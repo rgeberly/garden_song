@@ -17,8 +17,11 @@ const cv=document.getElementById('c');
 const m=cv.getContext('2d');
 const buf=document.createElement('canvas');
 const b=buf.getContext('2d');
+/* ?fxtest (the effect tester, js/25-fxtest.js): its panel takes SIDE_W px down the right */
+const FX_TEST=/[?&]fxtest\b/.test(location.search), SIDE_W=FX_TEST?380:0;
+const viewW=()=>Math.max(1,innerWidth-SIDE_W);
 function layout(){
-  const want=Math.round(LW*innerHeight/Math.max(1,innerWidth));
+  const want=Math.round(LW*innerHeight/viewW());
   const h=clamp(want,LH,LH+420);
   if(h===SCREEN_H&&cv.height===h*SC) return;
   SCREEN_H=h; EXTRA=h-LH; VIEW_H=Math.min(HUD_Y+EXTRA,MAX_VIEW_H);
@@ -26,7 +29,8 @@ function layout(){
   m.imageSmoothingEnabled=false; b.imageSmoothingEnabled=false;
 }
 function fit(){ layout();
-  const s=Math.min(innerWidth/(LW*SC),innerHeight/(SCREEN_H*SC));
+  const s=Math.min(viewW()/(LW*SC),innerHeight/(SCREEN_H*SC));
+  if(SIDE_W) document.getElementById('wrap').style.right=SIDE_W+'px';
   cv.style.width=(LW*SC*s)+'px'; cv.style.height=(SCREEN_H*SC*s)+'px'; }
 addEventListener('resize',fit);
 

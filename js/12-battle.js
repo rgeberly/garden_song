@@ -153,7 +153,7 @@ function startBattle(pest,kinds,quiet){
      over:null,pops:[],fx:[],anim:null,shout:null};
   B.party.forEach(id=>B.st[id]={});
   G.scene='battle'; setMusic(boss?'boss':'battle'); if(!quiet) sfx('battle_start'); partyImg(); backdropImg();
-  foeLines();
+  foeLines(); loadBattleSheets();
   setTimeout(nextActor,quiet?BI_FADE+400:900);
 }
 /* the pests' ground lines (see groundLine), worked out now, before the first frame: read
@@ -227,7 +227,7 @@ function glowList(){
   if(SCENE_GLOW_AT!==G.scene){ SCENE_GLOW_AT=G.scene; SCENE_GLOW=[]; }
   return SCENE_GLOW;
 }
-function glow(p){ glowList().push({t:0,life:600,size:5,vx:0,vy:0,g:0,drag:0,a:1,...p}); }
+function glow(p){ glowList().push(fxdGlow({t:0,life:600,size:5,vx:0,vy:0,g:0,drag:0,a:1,...p})); }
 function drawSceneGlow(dt){ if(SCENE_GLOW_AT===G.scene) SCENE_GLOW=drawGlowL(SCENE_GLOW,dt); }
 function drawGlow(dt){ B.glow=drawGlowL(B.glow,dt); }
 function drawGlowL(L,dt){
@@ -433,8 +433,10 @@ const TROUBLE_MS={poison:1100,venom:1100,sleep:1400,weak:1000,scared:900,blind:1
 function troubleFx(who,kind){
   if(!B||!TROUBLE_MS[kind]) return;
   const r=typeof who==='object'?foeBox(who):(()=>{ const s=slotOf(who), top=headOf(who); return {x:s.x-18*s.s,y:top-4,w:36*s.s,h:s.y-top+4}; })();
-  if(!playMoveSheet(sheetFor('trouble '+kind)||sheetFor(kind),[who])) (B.tfx||(B.tfx=[])).push({kind,r,t:0,seed:Math.random()*10});
-  if(!(sfx('trouble_'+kind)>0)) troubleSound(kind);
+  const D=drawnFor('trouble '+kind)||drawnFor(kind), S=sfxFor('trouble '+kind)||sfxFor(kind);   /* (the effect tester's settings) */
+  if(!playMoveSheet(sheetFor('trouble '+kind)||sheetFor(kind),[who])) (B.tfx||(B.tfx=[])).push({kind,r,t:-(D?Math.max(0,D.delay):0),seed:Math.random()*10,D});
+  if(S) playSfxUse(S);
+  if(!(S&&S.mute)&&!(sfx('trouble_'+kind)>0)) troubleSound(kind);
 }
 function troubleSound(kind){
   if(!AC) return; const t=AC.currentTime;
@@ -458,9 +460,10 @@ function troubleSound(kind){
 }
 function drawTroubles(dt){
   const L=B.tfx; if(!L||!L.length) return;
-  L.forEach(T=>{ T.t+=dt; const k=T.t/TROUBLE_MS[T.kind]; if(k>=1) return;
+  L.forEach(T=>{ T.t+=T.t<0||!T.D?dt:dt*T.D.fps/60; if(T.t<0) return; const k=T.t/TROUBLE_MS[T.kind]; if(k>=1) return;
     const {x,y,w,h}=T.r, cx=x+w*0.5, fade=k<0.75?1:1-(k-0.75)/0.25;
     b.save(); b.lineCap='round'; b.lineJoin='round';
+    const wasD=FXD; if(T.D){ drawnAround(T.D,cx,y+h*0.5,k); FXD={D:T.D,ax:cx,ay:y+h*0.5,mode:'frame'}; }   /* (the effect tester's settings) */
     if(T.kind==='poison'||T.kind==='venom'){
       /* drops slide down the body, leaving a thin glowing trail, and splat near the bottom */
       const col=T.kind==='venom'?'#5ac86a':'#a060d0', hi=T.kind==='venom'?'#c8f0b0':'#e0b0ff';
@@ -506,7 +509,7 @@ function drawTroubles(dt){
         b.globalAlpha=fade; b.strokeStyle='#3a6a2a'; b.lineWidth=3; b.beginPath(); P.forEach((p,j)=>j?b.lineTo(p[0],p[1]):b.moveTo(p[0],p[1])); b.stroke();
         b.strokeStyle='#8ad060'; b.lineWidth=1.4; b.stroke(); b.globalAlpha=1; }
     }
-    b.restore(); b.globalAlpha=1; });
+    FXD=wasD; b.restore(); b.globalAlpha=1; });
   B.tfx=L.filter(T=>T.t<TROUBLE_MS[T.kind]);
 }
 /* ---------- hit marks (FX2) ----------
@@ -522,6 +525,7 @@ const SKILL_MARK={peck:'beak',pounce:'claws',dswipe:'claws',slam:'bash'};
 /* the pests' blows, by their effect */
 const FOE_MARK={bite:'bite',pinch:'pinch',claw:'claws',peck:'beak',bash:'bash',dive:'bash',sting:'sting',spines:'sting'};
 function hitMark(type,x,y,s,dir,opt){ if(!FX2||!MARK_MS[type]) return;
+  if(FXD){ const D=FXD.D; x+=D.dx*DRAWN_PX; y+=D.dy*DRAWN_PX; s=(s||1)*D.size; if(D.flip) dir=-(dir||1); }   /* (a move's drawn-effect settings) */
   (B.marks||(B.marks=[])).push({type,x,y,s:s||1,dir:dir||1,t:0,seed:Math.random()*100,...opt});
   if(type==='chomp'||type==='karate') quake(type==='karate'?5:3.5,260); }
 /* on a pest (where a blow lands on it), or on a member; MARK_SCALE: how big they all are */
@@ -647,82 +651,296 @@ function sheetImg(key){
   if(!SHEET_IMG[key]){ const im=new Image(); im.src=EFFECTS[key].file; SHEET_IMG[key]=im; }
   const im=SHEET_IMG[key]; return im.complete&&im.naturalWidth?im:null;
 }
-/* play frames from..to of a sheet, centred on x,y, size across (scene px) */
-function playSheet(key,x,y,size,from,to){ if(!haveSheet(key)) return; sheetImg(key);
-  (B.sheets||(B.sheets=[])).push({key,x,y,size,from,to,t:0}); }
-/* hit i of n lands on pest f: its share of the sheet, over the pest */
-function sheetHit(key,f,i,n){ if(!haveSheet(key)) return;
-  const E=EFFECTS[key], r=foeBox(f), size=clamp(r.w*2.2,100,210);
-  playSheet(key,r.x+r.w*0.5,r.y+r.h*0.55,size,Math.floor(i*E.n/n),Math.floor((i+1)*E.n/n)-1); }
-/* Every move can have a sheet of its own, found by its name: effects/<move name>.png,
-   keyed like the sounds ("Harvest Hymn" -> harvest_hymn). Kaitlyn's kicks and songs, a
-   friend's attack or skill, a Pep Rally, a pest's move (a pest's own "<pest> <move>" first,
-   e.g. effects/hermit crab shell up.png, then just the move's). It plays as the move lands,
-   on whoever it lands on, and stands in for the move's drawn effect (B.anim.noFx).
-   SHEET_AT: 'group' plays it once over all of them, bigger; 'self' on whoever used it.
-   SHEET_SIZE: bigger or smaller than usual. A multi-hit move plays a share on each hit.
-   General ones: heal (anyone healed), and a trouble's (poison, sleep... or trouble_<kind>). */
-const SHEET_AT={}, SHEET_SIZE={};
-function sheetFor(name,sp){
-  if(!FX2||!name||typeof EFFECTS==='undefined') return null;
-  const L=sp?[soundKey(sp+' '+name),soundKey(PESTS[sp].name+' '+name)]:[];
-  L.push(soundKey(name));
-  return L.find(haveSheet)||null;
+/* Every move can have a sheet, found by its key (its name keyed like the sounds: "Harvest
+   Hymn" -> harvest_hymn; a pest's own "<pest> <move>" first, e.g. hermit_crab_shell_up, then
+   just the move's). Kaitlyn's kicks and songs, a friend's attack or skill, a Pep Rally, a
+   pest's move, and general ones: heal (anyone healed) and a trouble's (poison, sleep... or
+   trouble_<kind>). It plays as the move lands and stands in for the move's drawn effect
+   (B.anim.noFx). Which sheet and how: FX_USE (js/data/fxuse.js, made in the effect tester,
+   ?fxtest), or else effects/<move name>.png as it is (a library sheet only plays through FX_USE):
+     sheet   an EFFECTS key ('' for none: the drawn effect)
+     at      'each': on everyone it lands on; 'group': once, over all of them; 'self': on
+             whoever used it; 'fly': flies from whoever used it to each one; 'screen': once,
+             over the middle of the field
+     size    x the usual size (for a pest, a little over twice its width; a member, their height)
+     dx, dy  moved by that share of its size (+ right, + down)
+     fps     frames a second; gain: an added-light sheet drawn that many times over (brighter)
+     blend   'add': light added to the scene; 'paint': laid over it like paint (paintImg)
+     from,to the frames it plays (to -1: to the end); fade: the last share of them fades out
+     flip    mirrored; spin: turned that many degrees
+     hits    a move of several hits: 'split' plays a share of the frames on each hit's pest,
+             'each' all of them on each, 'once' all of them on the first
+     delay   ms after the move lands
+     layer   'front': over everyone; 'behind': on the field behind the party and the pests */
+const FX_DEF={sheet:'',at:'each',size:1,dx:0,dy:0,fps:SHEET_FPS,gain:SHEET_GAIN,blend:'add',from:0,to:-1,fade:0,flip:false,spin:0,hits:'split',delay:0,layer:'front'};
+/* a sheet's own defaults: one with a see-through background (not made on black: RPG Maker's,
+   or Effekseer's "Original image") is drawn as it is ('paint'), once, and at its own speed
+   when the build gives one (fps: RPG Maker's play at 15) */
+const sheetDef=k=>{ const E=haveSheet(k)&&EFFECTS[k];
+  return !E?FX_DEF:{...FX_DEF,fps:E.fps||SHEET_FPS,gain:E.add?SHEET_GAIN:1,blend:E.add?'add':'paint'}; };
+function fxUse(key){
+  if(!key||typeof EFFECTS==='undefined') return null;
+  const U=typeof FX_USE!=='undefined'&&FX_USE[key];
+  if(U) return U.sheet&&haveSheet(U.sheet)?{...sheetDef(U.sheet),...U}:null;
+  return haveSheet(key)&&!EFFECTS[key].lib?{...sheetDef(key),sheet:key}:null;
 }
+const fxKeys=(name,sp)=>(sp?[soundKey(sp+' '+name),soundKey(PESTS[sp].name+' '+name)]:[]).concat(soundKey(name));
+function sheetFor(name,sp){
+  if(!FX2||!name) return null;
+  return fxKeys(name,sp).find(fxUse)||null;
+}
+/* A move with no sheet keeps its drawn effects, and FX_USE can adjust them too (an entry
+   with sheet ''): size, nudge (dx, dy in DRAWN_PX), turn and mirror around where it lands,
+   brightness (gain/2: 2 is as drawn) and fade, and the speed (fps/60) and delay of what's drawn
+   while the move plays (drawnFx). The sparks and marks it leaves as it lands take its size,
+   nudge and brightness (FXD, set while they're made: fxdGlow, hitMark). */
+const DRAWN_PX=100;
+function drawnFor(name,sp){
+  if(!FX2||!name||typeof FX_USE==='undefined') return null;
+  const k=fxKeys(name,sp).find(k=>FX_USE[k]), U=k&&FX_USE[k];
+  return U&&!U.sheet?{...FX_DEF,...U}:null;
+}
+/* what a move's effect needs as it starts (anim takes it from B.sheetMove): its sheet (it then
+   stands in for the drawn effect), who it lands on (T, a function: for a sheet that starts
+   before the move lands, with a negative delay; null for a move of several random hits), who
+   used it, and the settings for its drawn effects when it has no sheet */
+const moveFx=(name,sp,sheet,T,user)=>({key:sheet||null,T,user,D:sheet?null:drawnFor(name,sp),dark:darkFor(name,sp),snd:sfxFor(name,sp)});
+/* A move's sound (FX_USE's sfx, set in the effect tester): one of SOUNDS (key) played delay ms
+   after the move lands (below 0: before, from its start at the earliest), vol times as loud;
+   mute: its usual sounds are silent while it plays (sfxGate: every sfx but this one, and the
+   made-up flute and blips, until its animation ends). Heal and the troubles play theirs as they
+   show (delay after that). */
+const SFX_DEF={key:'',delay:0,vol:1,mute:false};
+function sfxFor(name,sp){
+  if(!FX2||!name||typeof FX_USE==='undefined') return null;
+  const k=fxKeys(name,sp).find(k=>FX_USE[k]&&FX_USE[k].sfx);
+  return k?{...SFX_DEF,...FX_USE[k].sfx}:null;
+}
+let SFX_OWN=false;
+function playSfxUse(S,now){ if(!S.key) return;
+  const go=()=>{ SFX_OWN=true; try{ sfx(S.key,S.vol); } finally{ SFX_OWN=false; } };
+  if(now||!(S.delay>0)) go(); else setTimeout(go,S.delay); }
+const moveMuted=()=>!!(B&&((B.anim&&B.anim.snd&&B.anim.snd.mute)||(B.sheetMove&&B.sheetMove.snd&&B.sheetMove.snd.mute)));
+sfxGate=()=>SFX_OWN||!moveMuted();
+let FXD=null;
+function withFxd(D,ax,ay,mode,fn){ if(!D) return fn(); const was=FXD; FXD={D,ax,ay,mode};
+  try{ return fn(); } finally{ FXD=was; } }
+/* a glow made while a move's drawn-effect settings are on: 'frame' (drawn as it plays) moves
+   it with the canvas around ax,ay; 'hit' (as it lands) grows it where it is */
+function fxdGlow(p){
+  if(!FXD) return p;
+  const D=FXD.D, s=D.size, a=(D.spin||0)*Math.PI/180, c=Math.cos(a), n=Math.sin(a), fl=D.flip?-1:1;
+  const turn=(x,y)=>[x*fl*c-y*n,x*fl*n+y*c];
+  if(FXD.mode==='frame'){ const [x,y]=turn((p.x-FXD.ax)*s,(p.y-FXD.ay)*s); p.x=FXD.ax+x; p.y=FXD.ay+y; }
+  p.x+=D.dx*DRAWN_PX; p.y+=D.dy*DRAWN_PX;
+  const [vx,vy]=turn(p.vx*s,p.vy*s); p.vx=vx; p.vy=vy;
+  p.size*=s; if(p.r0!=null) p.r0*=s; if(p.r1!=null) p.r1*=s; if(p.w) p.w*=s;
+  p.a*=D.gain/2; return p;
+}
+/* the drawn effect of a move as it plays (fn(k), k 0..1), with its settings, around cx,cy (where it
+   lands, EX,EY, unless given: Meditate's, Focus's and an item's are around whoever uses them) */
+function drawnFx(A,k,fn,cx,cy){
+  const D=A&&A.dfx; if(!D) return fn(k);
+  const L=A.loopMs||A.dur, kk=(k*L-D.delay)*(D.fps/60)/L; if(kk<0||kk>1) return;
+  if(cx==null){ cx=EX; cy=EY; }
+  b.save(); drawnAround(D,cx,cy,kk); withFxd(D,cx,cy,'frame',()=>fn(kk)); b.restore();
+}
+/* the canvas set for drawn-effect settings D around cx,cy, kk (0..1) of the way through (fade) */
+function drawnAround(D,cx,cy,kk){
+  const fade=D.fade>0&&kk>1-D.fade?clamp((1-kk)/D.fade,0,1):1, br=D.gain/2;
+  if(fade<1||br!==1) b.filter='opacity('+fade+') brightness('+br+')';
+  b.translate(cx+D.dx*DRAWN_PX,cy+D.dy*DRAWN_PX); if(D.spin) b.rotate(D.spin*Math.PI/180);
+  b.scale(D.size*(D.flip?-1:1),D.size); b.translate(-cx,-cy);
+}
+/* the frames a use plays */
+function fxRange(U){ const n=EFFECTS[U.sheet].n, a=clamp(U.from|0,0,n-1);
+  return [a,U.to<0||U.to>=n?n-1:Math.max(a,U.to|0)]; }
+/* play frames from..to of a use's sheet, centred on x,y (on to x2,y2 if it flies), size across (scene px) */
+function playSheet(U,x,y,size,from,to,x2,y2){ sheetImg(U.sheet);
+  (B.sheets||(B.sheets=[])).push({U,x,y,x2,y2,size,from,to,t:-Math.max(0,U.delay||0)}); }   /* (a negative delay: anim's early) */
+/* a use played on targets (pests, or members by id); part [i,n]: hit i of n's share of the frames */
+function playUse(U,targets,user,part){
+  let [a,z]=fxRange(U);
+  if(part){ const N=z-a+1, [i,n]=part, s=a+Math.floor(i*N/n); z=Math.max(s,a+Math.floor((i+1)*N/n)-1); a=s; }
+  let T=[...new Set(targets||[])].filter(t=>t!=null);
+  if((U.at==='self'||!T.length)&&user!=null) T=[user];
+  if(!T.length) return;
+  const put=(q,size,q2)=>playSheet(U,q.x+U.dx*size,q.y+U.dy*size,size,a,z,q2&&q2.x+U.dx*size,q2&&q2.y+U.dy*size);
+  if(U.at==='group'&&T.length>1){ const P=T.map(sheetSpot), x=P.reduce((s,q)=>s+q.x,0)/P.length, y=P.reduce((s,q)=>s+q.y,0)/P.length;
+    const spread=Math.max(...P.map(q=>Math.hypot(q.x-x,q.y-y)));
+    put({x,y},clamp(spread*2+140,140,340)*U.size); return; }
+  if(U.at==='screen'){ const P=B.party.map(sheetSpot).concat(B.foes.map(sheetSpot));
+    put({x:LW/2,y:P.reduce((s,q)=>s+q.y,0)/P.length},LW*U.size); return; }
+  if(U.at==='fly'&&user!=null){ const from=sheetSpot(user);
+    T.forEach(t=>{ const q=sheetSpot(t); put(from,q.size*U.size,q); }); return; }
+  T.forEach(t=>{ const q=sheetSpot(t); put(q,q.size*U.size); });
+}
+/* The sheets a fight could play (its members' moves and Pep Rallies, its pests' moves, heal and
+   the troubles) load as it starts (paint ones made ready too, a few at a time) and are let go
+   when it ends: unpacked, each takes a few MB, too much to keep them all on a phone. */
+function battleSheets(){
+  const K=new Set(), add=k=>{ const U=fxUse(k); if(U) K.add(U.sheet); };
+  B.party.forEach(id=>{ add(soundKey(PARTY_INFO[id].attack));
+    (id==='kaitlyn'?MOVES:ALLY_SKILLS[id]||[]).forEach(mv=>add(soundKey(mv.name))); });
+  PEP_SONGS.concat({name:'heal'}).forEach(s=>add(soundKey(s.name)));
+  Object.keys(STATUS).forEach(k=>{ add(k); add(soundKey('trouble '+k)); });
+  Object.values(SKILL_SHEET).forEach(add);
+  B.foes.forEach(f=>(PESTS[f.sp].skills||[]).forEach(sk=>add(sheetFor(sk.name,f.sp))));
+  return [...K];
+}
+function loadBattleSheets(){
+  if(!FX2) return;
+  const paint=paintSheets();
+  battleSheets().forEach((k,i)=>{ sheetImg(k); const im=SHEET_IMG[k];
+    const ready=()=>{ if(paint.includes(k)) setTimeout(()=>paintImg(k),60*i); };
+    if(im.complete&&im.naturalWidth) ready(); else im.addEventListener('load',ready,{once:true}); });
+}
+const PREFETCHED=new Set();
+function releaseSheets(){ if(FX_TEST) return;
+  Object.keys(SHEET_IMG).forEach(k=>delete SHEET_IMG[k]); Object.keys(PAINT_IMG).forEach(k=>delete PAINT_IMG[k]); }
+/* the sheets moves play (the library's others load only in the effect tester) */
+const usedSheets=()=>typeof EFFECTS==='undefined'?[]:[...new Set(Object.keys(EFFECTS).filter(k=>!EFFECTS[k].lib)
+  .concat(typeof FX_USE==='undefined'?[]:Object.values(FX_USE).map(U=>U.sheet).filter(haveSheet)))];
+const paintSheets=()=>typeof FX_USE==='undefined'?[]:[...new Set(Object.values(FX_USE).filter(U=>U.blend==='paint'&&haveSheet(U.sheet)&&EFFECTS[U.sheet].add).map(U=>U.sheet))];
+/* hit i of n lands on t (a pest or a member): its share of the frames, or as the use says */
+function sheetHitOn(key,t,i,n,user){ const U=fxUse(key); if(!U) return;
+  if(U.hits==='once'){ if(i===0) playUse(U,U.at==='group'||U.at==='screen'?liveFoes():[t],user); return; }
+  playUse(U,[t],user,U.hits==='each'?null:[i,n]); }
+const sheetHit=(key,f,i,n)=>sheetHitOn(key,f,i,n,actor());
 /* where a sheet plays over someone: a pest, or a member (by id); its middle and size */
 function sheetSpot(t){
   if(typeof t==='object'){ const r=foeBox(t); return {x:r.x+r.w*0.5,y:r.y+r.h*0.55,size:clamp(r.w*2.2,100,210)}; }
   const s=slotOf(t), top=headOf(t); return {x:s.x,y:(s.y+top)/2,size:clamp((s.y-top)*2.4,90,200)};
 }
 function playMoveSheet(key,targets,user){
-  if(!key||!haveSheet(key)) return false;
-  const E=EFFECTS[key], at=SHEET_AT[key]||'each', k=SHEET_SIZE[key]||1;
-  let T=at==='self'&&user!=null?[user]:[...new Set(targets||[])];
-  if(!T.length&&user!=null) T=[user];
-  if(at==='group'&&T.length>1){ const P=T.map(sheetSpot), x=P.reduce((a,q)=>a+q.x,0)/P.length, y=P.reduce((a,q)=>a+q.y,0)/P.length;
-    const spread=Math.max(...P.map(q=>Math.hypot(q.x-x,q.y-y)));
-    playSheet(key,x,y,clamp(spread*2+140,140,340)*k,0,E.n-1); return true; }
-  T.forEach(t=>{ const q=sheetSpot(t); playSheet(key,q.x,q.y,q.size*k,0,E.n-1); });
-  return true;
+  const U=fxUse(key); if(!U) return false;
+  const E=B.anim&&B.anim.early; if(E&&E.done&&E.key===key) return true;      /* (it started early) */
+  playUse(U,targets,user); return true;
 }
-/* hit i of n lands on t (a pest or a member): its share of the frames */
-function sheetHitOn(key,t,i,n){ if(!haveSheet(key)) return;
-  const E=EFFECTS[key], q=sheetSpot(t), k=SHEET_SIZE[key]||1;
-  playSheet(key,q.x,q.y,q.size*k,Math.floor(i*E.n/n),Math.floor((i+1)*E.n/n)-1); }
 /* who a friend's skill lands on, for its sheet */
 function skillTargets(sk,f,to,id){
-  if(sk.mendAll||sk.cureAll||sk.guardAll||sk.coverAll||sk.regen||sk.heal) return B.party.filter(standing);
+  if(sk.mendAll||sk.cureAll||sk.guardAll||sk.coverAll||sk.regen) return B.party.filter(standing);
   if(sk.mend||sk.cover||sk.clear||sk.revive) return [to];
-  if(sk.shell||sk.graze) return [id];
+  if(sk.shell||sk.graze||sk.heal) return [id];             /* (heal: her own, Shed Skin, Nine Lives) */
   if(sk.all) return liveFoes();
   return f?[f]:[id];
 }
-const sheetFrame=S=>S.from+Math.floor(S.t*SHEET_FPS/1000);
+/* (a long sheet keeps every other frame: step 2, each one lasts two) */
+const sheetFrame=S=>S.from+Math.floor(Math.max(0,S.t)*S.U.fps/1000/(EFFECTS[S.U.sheet].step||1));
+/* one frame of a sheet, into c */
+function drawSheet(c,S){
+  const U=S.U, E=EFFECTS[U.sheet], im=sheetImg(U.sheet), f=sheetFrame(S); if(!im||f>S.to) return;
+  const k=S.to>S.from?(f-S.from)/(S.to-S.from):1, a=U.fade>0&&k>1-U.fade?clamp((1-k)/U.fade,0,1):1;
+  const x=S.x2==null?S.x:S.x+(S.x2-S.x)*k, y=S.y2==null?S.y:S.y+(S.y2-S.y)*k;
+  /* (blend 'add': light, either kind; 'paint': one made on black as paint (paintImg), a see-through one as it is) */
+  const paint=U.blend==='paint', src=paint&&E.add?paintImg(U.sheet):im; if(!src) return;
+  c.save(); if(!paint) c.globalCompositeOperation='lighter'; c.imageSmoothingEnabled=true;
+  c.translate(x,y); if(U.spin) c.rotate(U.spin*Math.PI/180); if(U.flip) c.scale(-1,1);
+  const g=Math.max(0,U.gain);                       /* (2.5: twice, and a third time at half strength) */
+  for(let i=0;i<Math.ceil(g);i++){ c.globalAlpha=a*Math.min(1,g-i);
+    c.drawImage(src,(f%E.cols)*E.cell,Math.floor(f/E.cols)*E.cell,E.cell,E.cell,-S.size/2,-S.size/2,S.size,S.size); }
+  c.restore();
+}
+/* the sheets in front of everyone (and moves them all on) */
 function drawSheets(dt){
   const L=B.sheets; if(!L||!L.length) return;
-  L.forEach(S=>{ S.t+=dt; const E=EFFECTS[S.key], im=sheetImg(S.key), f=sheetFrame(S); if(!im||f>S.to) return;
-    b.save(); if(E.add) b.globalCompositeOperation='lighter'; b.imageSmoothingEnabled=true;
-    for(let g=0;g<(E.add?SHEET_GAIN:1);g++)
-      b.drawImage(im,(f%E.cols)*E.cell,Math.floor(f/E.cols)*E.cell,E.cell,E.cell,S.x-S.size/2,S.y-S.size/2,S.size,S.size);
-    b.restore(); });
-  B.sheets=L.filter(S=>sheetFrame(S)<=S.to);
+  L.forEach(S=>{ S.t+=dt; if(S.t>=0&&S.U.layer!=='behind') drawSheet(b,S); });
+  B.sheets=L.filter(S=>S.t<0||sheetFrame(S)<=S.to);
+}
+/* layer 'behind': drawn with the front ones (after the hour's tint, so they look the same either
+   way) but on a canvas of their own with everyone standing on the field cut out of it (occ: how
+   each was drawn), so they show behind them; one pass for light, one for paint */
+const BEHIND_CV=document.createElement('canvas');
+function drawSheetsBehind(occ){
+  const L=(B.sheets||[]).filter(S=>S.t>=0&&S.U.layer==='behind'); if(!L.length) return;
+  const cv=BEHIND_CV, x=cv.getContext('2d');
+  if(cv.width!==b.canvas.width||cv.height!==b.canvas.height){ cv.width=b.canvas.width; cv.height=b.canvas.height; }
+  for(const paint of [false,true]){ const M=L.filter(S=>(S.U.blend==='paint')===paint); if(!M.length) continue;
+    x.setTransform(1,0,0,1,0,0); x.globalAlpha=1; x.globalCompositeOperation='source-over'; x.clearRect(0,0,cv.width,cv.height);
+    x.setTransform(b.getTransform());
+    M.forEach(S=>drawSheet(x,S));
+    x.globalCompositeOperation='destination-out';
+    occ.forEach(fn=>{ x.save(); fn(x); x.restore(); });
+    x.globalCompositeOperation='source-over';
+    b.save(); b.setTransform(1,0,0,1,0,0); b.globalAlpha=1; b.globalCompositeOperation=paint?'source-over':'lighter';
+    b.drawImage(cv,0,0); b.restore(); }
+}
+/* blend 'paint': a sheet made on black drawn like paint instead of added light, so dark and
+   cool colours (a blue swirl) still show on the bright garden: each pixel as opaque as it is
+   bright, in its own colour at full strength. Made once per sheet, the first time it's wanted. */
+const PAINT_IMG={};
+function paintImg(key){
+  if(PAINT_IMG[key]) return PAINT_IMG[key];
+  const im=sheetImg(key); if(!im) return null;
+  const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight;
+  const x=c.getContext('2d'); x.drawImage(im,0,0);
+  const D=x.getImageData(0,0,c.width,c.height), d=D.data;
+  for(let i=0;i<d.length;i+=4){ const m=Math.max(d[i],d[i+1],d[i+2]);
+    if(m<3){ d[i+3]=0; continue; } const k=255/m; d[i]*=k; d[i+1]*=k; d[i+2]*=k; d[i+3]=m; }
+  x.putImageData(D,0,0); return PAINT_IMG[key]=c;
 }
 /* FX2: HP coming back: a ring of light at their feet and a column of rising motes */
 function healFx(id){
-  if(playMoveSheet(sheetFor('heal'),[id])) return;             /* (effects/heal.png, when there is one) */
+  /* (the heal sheet, when there is one, unless the move plays one of its own) */
+  const S=sfxFor('heal'); if(S) playSfxUse(S);
+  if(!(B.anim&&B.anim.noFx)&&playMoveSheet(sheetFor('heal'),[id])) return;
   const s=slotOf(id), top=headOf(id);
-  glow({x:s.x,y:s.y-2,ring:true,r0:8*s.s,r1:30*s.s,w:2.5,life:500,col:'#8fe07a'});
-  for(let i=0;i<10;i++) glow({x:s.x+rnd(-14,14)*s.s,y:s.y-rnd(0,s.y-top),vy:-rnd(0.03,0.07),size:rnd(2.4,3.8),life:rnd(600,900),col:i%2?'#8fe07a':'#e8ffd8',fin:true});
+  withFxd(drawnFor('heal'),s.x,s.y,'frame',()=>{          /* (the effect tester's size, nudge, turn and brightness) */
+    glow({x:s.x,y:s.y-2,ring:true,r0:8*s.s,r1:30*s.s,w:2.5,life:500,col:'#8fe07a'});
+    for(let i=0;i<10;i++) glow({x:s.x+rnd(-14,14)*s.s,y:s.y-rnd(0,s.y-top),vy:-rnd(0.03,0.07),size:rnd(2.4,3.8),life:rnd(600,900),col:i%2?'#8fe07a':'#e8ffd8',fin:true}); });
 }
 /* hold (ms): a recorded voice that runs longer than the move; its animation loops until
    the voice is done. The move lands at its usual time, or with atEnd (Kaitlyn's songs)
    its effect plays last, landing as the song ends (it runs a little past the hold) */
-function anim(kind,dur,onHit,extra){ B.anim={kind,t:0,dur,hit:false,onHit,who:kind==='enemy'?null:actor(),noFx:!!B.sheetMove,...extra}; B.sheetMove=false;
+function anim(kind,dur,onHit,extra){ const M=B.sheetMove||{}; B.sheetMove=false;   /* (moveFx) */
+  B.anim={kind,t:0,dur,hit:false,onHit,who:kind==='enemy'?null:actor(),noFx:!!M.key,dfx:M.D||null,dark:M.dark||null,snd:M.snd?{...M.snd}:null,...extra};
   const A=B.anim;
+  if(A.dark) A.t=-Math.max(0,A.dark.preMs);       /* (darkness first: the field goes dark, then the move starts) */
   if(A.hold>dur){ A.loopMs=dur;
     if(A.atEnd){ A.fxFrom=A.hold-dur*0.55; A.dur=A.fxFrom+dur; }
     else { A.fxFrom=0; A.dur=A.hold; }
-    A.hitAt=A.fxFrom+dur*0.55; } }
+    A.hitAt=A.fxFrom+dur*0.55; }
+  /* a sheet with a negative delay starts that long before the move lands (from the start at the
+     earliest); when it lands, playMoveSheet leaves it be */
+  const U=M.key&&M.T&&fxUse(M.key);
+  if(U&&U.delay<0){ const hit=A.hitAt!=null?A.hitAt:(A.fxFrom||0)+0.55*(A.loopMs||A.dur);
+    A.early={key:M.key,U,T:M.T,user:M.user,at:Math.max(0,hit+U.delay)}; } }
+/* Darkness first (FX_USE's dark, set in the effect tester; Moonlight Slash: striking from the
+   darkness): the field fades to black over inMs, stays dark for the rest of preMs before the move
+   starts (anim's clock starts below 0) and while it plays, and fades back over outMs, all lit again
+   as it lands. max: how dark (1 black). A picture (moon: one of EFFECT_STILLS, made on black, drawn
+   as light so its black never shows) can be up while it's dark: size x the field's width, moved by
+   dx, dy of that width from the middle, growing by grow while it's up, gain times as bright. The
+   effects and sparks shine over it. */
+const DARK_DEF={preMs:220,inMs:120,outMs:260,max:1,moon:'',size:0.62,dx:0,dy:0,grow:0.1,gain:1};
+function darkFor(name,sp){
+  if(!FX2||!name||typeof FX_USE==='undefined') return null;
+  const k=fxKeys(name,sp).find(k=>FX_USE[k]&&FX_USE[k].dark);
+  return k?{...DARK_DEF,...FX_USE[k].dark}:null;
+}
+const animHit=A=>A.hitAt!=null?A.hitAt:(A.fxFrom||0)+0.55*(A.loopMs||A.dur);
+/* how far into the dark (0-1) */
+function darkAmt(A){ const D=A&&A.dark; if(!D) return 0;
+  const hit=animHit(A), t=A.t, e=v=>{ v=clamp(v,0,1); return v*v*(3-2*v); };
+  return Math.min(D.inMs>0?e((t+D.preMs)/D.inMs):1, D.outMs>0?e((hit-t)/D.outMs):t<hit?1:0); }
+const STILL_IMG={};
+function stillImg(k){
+  if(typeof EFFECT_STILLS==='undefined'||!EFFECT_STILLS[k]) return null;
+  if(!STILL_IMG[k]){ const im=new Image(); im.src=EFFECT_STILLS[k]; STILL_IMG[k]=im; }
+  const im=STILL_IMG[k]; return im.complete&&im.naturalWidth?im:null;
+}
+function drawDark(){ const A=B.anim, f=darkAmt(A); if(f<=0) return; const D=A.dark;
+  b.save(); b.setTransform(1,0,0,1,0,0); b.globalAlpha=f*clamp(D.max,0,1); b.fillStyle='#000'; b.fillRect(0,0,b.canvas.width,b.canvas.height); b.restore();   /* (all of it: on a tall screen the field reaches past LH) */
+  const im=D.moon&&stillImg(D.moon); if(!im) return;
+  const p=clamp((A.t+D.preMs)/(animHit(A)+D.preMs),0,1), w=LW*D.size*(1-D.grow/2+D.grow*p), h=w*im.naturalHeight/im.naturalWidth;
+  const cx=LW/2+D.dx*LW, cy=(BAND_TOP()+BAND_BOT())/2+D.dy*LW, g=Math.max(0,D.gain);
+  b.save(); b.globalCompositeOperation='lighter'; b.imageSmoothingEnabled=true;
+  for(let i=0;i<Math.ceil(g);i++){ b.globalAlpha=f*Math.min(1,g-i); b.drawImage(im,cx-w/2,cy-h/2,w,h); }
+  b.restore(); }
+function earlySheet(){ const E=B.anim&&B.anim.early;
+  if(E&&!E.done&&B.anim.t>=E.at){ E.done=true; playUse({...E.U,delay:0},E.T(),E.user); }
+  /* the move's own sound (sfx), at its time */
+  const S=B.anim&&B.anim.snd; if(S&&S.key&&!S.done&&B.anim.t>=animHit(B.anim)+S.delay){ S.done=true; playSfxUse(S,true); } }
 /* friends' skills with a recorded voice of their own (other Tiny One songs: tiny_songs) */
 const SKILL_SOUND={peck:'tiny_peckpeckpeck',trill:'tiny_disarmingtrill',wake:'tiny_wakeupcall'};
 /* other skills' voices: sfx/<skill name> (soundKey), when there's one (Ssssss, Fury Swipes, Shell Up...) */
@@ -1114,7 +1332,7 @@ const KICK_SHOUT=0.25;               /* how often a kick comes with a shout */
 function kick(f,pow,name,row,shouts,shout,dur){
   if(Math.random()<(shout===undefined?1:shout)) B.shout={txt:shouts[ri(0,shouts.length-1)],t:1500};
   B.kickVar=row; playOne('kick',0.55);
-  const sheet=sheetFor(name); B.sheetMove=!!sheet;
+  const sheet=sheetFor(name); B.sheetMove=moveFx(name,null,sheet,()=>[f],'kaitlyn');
   anim('kick',dur||1100,()=>{
     if(missed('kaitlyn')) return;
     focus(f); if(sheet) playMoveSheet(sheet,[f],'kaitlyn'); const cm=useCharge('kaitlyn'), dmg=soften(kickPower(pow)*rnd(0.85,1.15)*cm,foeDef(f));
@@ -1129,7 +1347,7 @@ function doAttack(f){
   /* the others' free hit, from Strength. Ivy's is a weak bite, but the venom always takes,
      and now and then it's too much */
   hitSound('whoosh',0.6);
-  const sheet=sheetFor(I.attack); B.sheetMove=!!sheet;
+  const sheet=sheetFor(I.attack); B.sheetMove=moveFx(I.attack,null,sheet,()=>[f],id);
   anim('lunge',900,()=>{
     if(missed(id)) return;
     focus(f); if(sheet) playMoveSheet(sheet,[f],id); const cm=useCharge(id), power=statOf(id,'str')*1.5*I.pow*weakMul(id)*cm*(wears(id,'fangpolish')?1.5:1);
@@ -1161,10 +1379,11 @@ function useSong(mv,f){
   G.player.mp-=mv.mp; B.turn='busy'; B.menu='cmd';
   /* the song's own recording (sfx/<song name>): she plays it through, and its effect lands
      as it ends (anim's atEnd) */
+  const sheet=sheetFor(mv.name);
+  B.sheetMove=moveFx(mv.name,null,sheet,mv.pow>0&&mv.hits?null:()=>mv.pow>0?(mv.all?liveFoes():f?[f]:[]):B.party.filter(standing),'kaitlyn');
   const acc=SONG_ACC, len=sfx(soundKey(mv.name));
-  if(len) duckMusic(len); else playOne('flute',0.5);
+  if(len) duckMusic(len); else if(!moveMuted()) playOne('flute',0.5);
   B.log=mv.name;
-  const sheet=sheetFor(mv.name); B.sheetMove=!!sheet;
   {
     anim(mv.fx,1500,()=>{
       if(sheet&&!(mv.pow>0&&mv.hits)) playMoveSheet(sheet,mv.pow>0?(mv.all?liveFoes():f?[f]:[]):B.party.filter(standing),'kaitlyn');
@@ -1176,7 +1395,7 @@ function useSong(mv,f){
         /* hits at whoever's still there, a moment apart (every one lands: see flurry) */
         const cm=useCharge('kaitlyn'), got=[]; let hitN=0;
         flurry(mv.hits,(t,up)=>{ const dmg=songHit(t,cm);
-          if(sheet) sheetHitOn(sheet,t,hitN++,mv.hits); else if(FX2&&mv.fx==='thorn') thornBurst(t);
+          if(sheet) sheetHitOn(sheet,t,hitN++,mv.hits,'kaitlyn'); else if(FX2&&mv.fx==='thorn') thornBurst(t);
           hitFoe(t,dmg,""); got.push(up&&t.hp<=0?dmg+" (it runs off)":String(dmg));
           B.log=total(got)+" damage in all!"; });
       } else if(mv.pow>0&&f){
@@ -1242,6 +1461,7 @@ function updateUlt(dt){
   const U=B.ult; if(!U) return 0;
   U.t+=dt;
   if(!U.played&&U.t>=ULT_GONE){ U.played=true; const s=U.s; playOne('flute',0.5); B.log=s.name;
+    B.sheetMove=moveFx(s.name,null,sheetFor(s.name),()=>s.pow||s.bindAll?liveFoes():B.party.filter(standing),'kaitlyn');
     anim(s.pow?'hymn':'lull',ULT_PLAY,()=>{ rallyLands(s,U.acc); U.lit=U.t; B.critT=320; quake(6,360); },
       {tgt:s.pow?liveFoes()[0]:null,heal:!s.pow&&!s.bindAll}); }
   if(U.lit!==null&&U.t-U.lit>=ULT_FADE){ B.ult=null; return 0; }
@@ -1388,11 +1608,12 @@ function pepFill(id,dmg){
    coming, until the last hit has landed. */
 function flurry(n,hit){
   let last=null; B.pending=(B.pending||0)+n;
+  const D=B.anim&&B.anim.dfx;                     /* (the move's drawn-effect settings, for its sparks) */
   for(let i=0;i<n;i++) setTimeout(()=>{
     if(!B) return; B.pending--;
     if(B.over) return;
     const L=liveFoes(), t=L.length?L[ri(0,L.length-1)]:last||B.foes[B.foes.length-1];
-    last=t; hit(t,t.hp>0);
+    last=t; withFxd(D,EX,EY,'hit',()=>hit(t,t.hp>0));
   },i*170);
 }
 /* healing: +h HP to member id, with a pop and a few sparkles */
@@ -1406,7 +1627,9 @@ function doTweet(){
   const id=actor(), I=PARTY_INFO[id];
   B.turn='busy';
   const len=sfx('tiny_tweet');
+  const sheet=sheetFor(I.attack); B.sheetMove=moveFx(I.attack,null,sheet,()=>B.party.filter(standing),id);
   anim('sing',1100,()=>{
+    if(sheet) playMoveSheet(sheet,B.party.filter(standing),id);
     B.party.filter(standing).forEach(m=>mendMember(m,member(m).maxhp*I.tweet*healMul(id)));
     B.log="";
     if(!len&&AC){ flute(19,AC.currentTime,.12,.3); flute(23,AC.currentTime+.1,.14,.3); }
@@ -1423,8 +1646,12 @@ function useSkill(sk,f,to){
   /* their recorded voice: from the start, or (pecks) with the hits */
   const voice=SKILL_SOUND[sk.id]||(id==='tiny'&&sk.song?'tiny_songs':null)||skillVoice(sk), atHit=voice&&sk.pecks;
   B.hitSnd=!!voice;                            /* (its voice does for the sound of its first hit) */
-  const sheet=sheetFor(sk.name)||(FX2&&haveSheet(SKILL_SHEET[sk.id])&&SKILL_SHEET[sk.id])||null; B.sheetMove=!!sheet&&!sk.pecks;
+  const sheet=sheetFor(sk.name)||(FX2&&fxUse(SKILL_SHEET[sk.id])&&SKILL_SHEET[sk.id])||null; B.sheetMove=moveFx(sk.name,null,sk.pecks?null:sheet,sk.pecks?null:()=>skillTargets(sk,f,to,id),id);
   const len=voice&&!atHit?sfx(voice):0;
+  /* pose 'victory' (Nine Lives: Tituba's eyeroll) plays its frames poseFrames (first, last; all of
+     them without), poseMs a frame, and the move lands as they end */
+  const V=sk.pose==='victory'&&PARTY_ART[id]&&PARTY_ART[id].victory,
+    PF=V?(sk.poseFrames||[0,V.f.length-1]).map(i=>clamp(i,0,V.f.length-1)):null, poseLen=V?(PF[1]-PF[0]+1)*(sk.poseMs||80):0;
   anim(kind,spell?1400:sk.song?1300:1000,()=>{
     if(atHit) sfx(voice);
     if(sheet&&!sk.pecks) playMoveSheet(sheet,skillTargets(sk,f,to,id),id);
@@ -1539,28 +1766,30 @@ function useSkill(sk,f,to){
     hitFoe(f,dmg,name+"'s "+sk.name+" hits for "+dmg+"!"+(bm>1?"  The venom bursts! (x"+bm+")":"")+(cm>1?"  A focused blow!":""));
     B.critUp=0;
     if(f.hp>0&&sk.bind&&Math.random()<sk.bind){ f.st.bound=1; troubleFx(f,'bound'); }
-  },{heal:kind_heal,tgt:f,hold:len*1000-200,sheet:!!sheet});
+  },{heal:kind_heal,tgt:f,hold:Math.max(len*1000-200,poseLen),sheet:!!sheet,pose:sk.pose||null,poseMs:sk.poseMs,poseFrames:PF,...(poseLen>len*1000-200?{atEnd:true}:{})});
 }
 /* Focus: braced like Meditate (half damage until their next turn), and the next hit they
    land is twice as hard */
 function doFocus(){
   const id=actor(), name=PARTY_INFO[id].name;
   B.turn='busy';
-  anim('focus',1100,()=>{ B.guard[id]=true; B.charged[id]=true;
+  const sheet=sheetFor('Focus'); B.sheetMove=moveFx('Focus',null,sheet,()=>[id],id);
+  anim('focus',1100,()=>{ B.guard[id]=true; B.charged[id]=true; if(sheet) playMoveSheet(sheet,[id],id);
     B.log=name+" focuses.";
-    if(!hitSound('focus')&&AC){ flute(14,AC.currentTime,.4,.35); flute(19,AC.currentTime+.15,.5,.3); } });
+    if(!hitSound('focus')&&AC&&!moveMuted()){ flute(14,AC.currentTime,.4,.35); flute(19,AC.currentTime+.15,.5,.3); } });
 }
 /* half damage until their next turn, and 5-10% of HP and MP back */
 function doMeditate(){
   const id=actor(), M=member(id), name=PARTY_INFO[id].name;
   B.turn='busy';
-  anim('meditate',1100,()=>{
+  const sheet=sheetFor('Meditate'); B.sheetMove=moveFx('Meditate',null,sheet,()=>[id],id);
+  anim('meditate',1100,()=>{ if(sheet) playMoveSheet(sheet,[id],id);
     const mx=memberMaxMp(id);
     const h=Math.max(1,Math.round(M.maxhp*rnd(0.05,0.10))), p=Math.max(1,Math.round(mx*rnd(0.05,0.10)));
     M.hp=Math.min(M.maxhp,M.hp+h); M.mp=Math.min(mx,M.mp+p); B.guard[id]=true;
     const s=slotOf(id); pop("+"+h,s.x,headOf(id),'#8fe07a');
     B.log="";
-    if(AC){ flute(9,AC.currentTime,.5,.35); flute(13,AC.currentTime+.18,.6,.3); }
+    if(AC&&!moveMuted()){ flute(9,AC.currentTime,.5,.35); flute(13,AC.currentTime+.18,.6,.3); }
   });
 }
 /* the one whose turn it is eats, or hands it to `to` */
@@ -1568,11 +1797,13 @@ function eatInBattle(sp,to){
   const id=actor(), name=PARTY_INFO[id].name;
   to=to||id;
   B.turn='busy'; B.menu='cmd';
-  anim('eat',800,()=>{
+  /* (every item eaten or drunk in a fight: "Healing item" in the effect tester) */
+  const sheet=sheetFor('Healing item'); B.sheetMove=moveFx('Healing item',null,sheet,()=>[to],id);
+  anim('eat',800,()=>{ if(sheet) playMoveSheet(sheet,[to],id);
     const before=member(to).hp, item=itemName(sp), text=useItem(sp,to), gain=member(to).hp-before, s=slotOf(to);
     if(gain>0) pop("+"+gain,s.x,headOf(to),'#8fe07a');
     B.log="";
-    if(isDrink(sp)) sfx('drink'); else if(!hitSound('eat_crop')&&AC){ blip(620,0.06,0.1,'sine'); flute(9,AC.currentTime+.06,.25,.4); }
+    if(isDrink(sp)) sfx('drink'); else if(!hitSound('eat_crop')&&AC&&!moveMuted()){ blip(620,0.06,0.1,'sine'); flute(9,AC.currentTime+.06,.25,.4); }
   },{eater:to});
 }
 
@@ -1583,7 +1814,8 @@ const PREP_MS=1800;
 /* the pause between one fighter's move and the next (ms), and how long a move's name shows
    before it happens (NAME_MS) */
 const TURN_GAP=650, NAME_MS=1800;
-function foeTurn(f){
+/* (force: this skill, whatever it would pick: the effect tester's Play the move) */
+function foeTurn(f,force){
   if(!B||B.over) return;
   const P=PESTS[f.sp], F=f.st;
   F.guard=0; focus(f); B.wane=F;
@@ -1603,7 +1835,7 @@ function foeTurn(f){
     pop("Furious!",EX,EY-34,'#ff7a50'); burst(EX,EY,'#ff7050',10,0.12); }
   const charged=F.charge; F.charge=0;
   /* a charged-up pest always lets loose with its strongest hit */
-  const sk=charged?P.skills.filter(s=>s.kind==='hit').sort((a,z)=>z.pow-a.pow)[0]:pickFoeSkill(f);
+  const sk=force||(charged?P.skills.filter(s=>s.kind==='hit').sort((a,z)=>z.pow-a.pow)[0]:pickFoeSkill(f));
   const live=B.party.filter(standing);
   let targets=sk.kind==='all'?live:sk.kind==='multi'?Array.from({length:sk.hits},()=>live[ri(0,live.length-1)])
                :sk.kind==='hit'||sk.kind==='steal'?[pickFoeTarget(live)]:[];
@@ -1615,8 +1847,8 @@ function foeTurn(f){
   const cover=savedFrom.length?{by:C.by,to:savedFrom}:null;
   const go=()=>{ if(!B||B.over) return; B.prep=null;
     if(sk===P.skills[0]&&!charged) B.log="";
+    const sheet=sheetFor(sk.name,f.sp); B.sheetMove=moveFx(sk.name,f.sp,sheet,()=>targets,f);
     if(targets.length&&sk.kind!=='all') hitSound('whoosh',0.6);
-    const sheet=sheetFor(sk.name,f.sp); B.sheetMove=!!sheet;
     anim('enemy',sk.kind==='multi'?1300:900,()=>{ if(sheet) playMoveSheet(sheet,targets,f); foeHits(f,sk,targets,charged,cover); },{fx:sk.fx,targets,self:!targets.length,foe:f}); };
   if(sk!==P.skills[0]||charged){
     B.prep={f,t:0};
@@ -1766,7 +1998,7 @@ function endBattle(){
   const hurt=B.party.filter(id=>id!=='kaitlyn'&&!standing(id));
   hurt.forEach(id=>{ const A=G.allies[id]; A.hurtUntil=G.day+HURT_DAYS; A.hp=0; G.party=G.party.filter(x=>x!==id); });
   if(hurt.length) say(hurt.map(id=>PARTY_INFO[id].name).join(" and ")+" got hurt and went home to rest (back in "+HURT_DAYS+" days).");
-  B=null; G.scene='world'; setMusic(areaMusic()); autoSave();
+  B=null; releaseSheets(); G.scene='world'; setMusic(areaMusic()); autoSave();
 }
 
 /* ---------- drawing the party ----------
@@ -1809,7 +2041,7 @@ function drawMember(c,id,x,y,k){
 }
 function drawMemberAt(c,id,x,y,k){
   const mine=B.anim&&B.anim.who===id, kind=mine?B.anim.kind:null;
-  if(mine&&B.anim.loopMs) k=(B.anim.t%B.anim.loopMs)/B.anim.loopMs;     /* looping while their voice goes on */
+  if(mine&&B.anim.loopMs) k=(Math.max(0,B.anim.t)%B.anim.loopMs)/B.anim.loopMs;     /* looping while their voice goes on */
   if(id==='kaitlyn'){
     if(B.over==='lose'||!standing(id)){ drawPose(c,1,x,y); return; }
     if(B.over==='win'){ const n=BRN[BROW.victory]||1; drawBattleRow(c,'victory',Math.floor(G.t/85)%n,x,y); return; }
@@ -1822,9 +2054,12 @@ function drawMemberAt(c,id,x,y,k){
   if(B.over==='win'){ const A=PARTY_ART[id]||{}, v=A.victory||A.spell;
     if(v){ const f=A.victory?v.f:v.f.slice(4,7), i=Math.floor(G.t/(A.victory?80:160))%f.length;
       partyFrame(c,f[i],v.ax,v.ay,x,y-(A.victory?0:Math.abs(Math.sin(G.t/240))*5)); return; } }
+  if(mine&&B.anim.pose==='victory'&&PARTY_ART[id]&&PARTY_ART[id].victory){ const v=PARTY_ART[id].victory;
+    const [a,z]=B.anim.poseFrames||[0,v.f.length-1];
+    partyFrame(c,v.f[Math.min(z,a+Math.floor(Math.max(0,B.anim.t)/(B.anim.poseMs||80)))],v.ax,v.ay,x,y); return; }
   if(kind==='spell'){ const a=PARTY_ART[id].spell;
     partyFrame(c,a.f[Math.min(a.f.length-1,Math.floor(k*a.f.length))],a.ax,a.ay,x,y); return; }
-  if(kind==='lunge'||kind==='sing'){ const a=PARTY_ART[id]&&PARTY_ART[id].attack;
+  if(kind==='lunge'||kind==='sing'||B.anim&&mine&&B.anim.pose==='attack'){ const a=PARTY_ART[id]&&PARTY_ART[id].attack;   /* (pose: a skill that plays their attack, as Graze's bite) */
     if(a) partyFrame(c,a.f[Math.min(a.f.length-1,Math.floor(k*a.f.length))],a.ax,a.ay,x,y);
     else drawReady(c,id,x,y,B.anim.t+1500);                       /* the strike part of the loop */
     return; }
@@ -2117,7 +2352,9 @@ const hasBackdrop=()=>typeof BACKDROPS!=='undefined'&&BACKDROPS.includes(backdro
    backdrops (hdPrebake). The first fight used to freeze for a quarter of a second. */
 function prebakeBattle(){
   hdPrebake(); partyImg();
-  if(typeof EFFECTS!=='undefined') Object.keys(EFFECTS).forEach(sheetImg);          /* (every effect sheet) */
+  if(typeof EFFECT_STILLS!=='undefined') Object.keys(EFFECT_STILLS).forEach(stillImg);   /* (the pictures a darkness can show) */
+  /* (every effect sheet a move plays, fetched so it's on hand; each fight unpacks its own: loadBattleSheets) */
+  if(!PREFETCHED.size) usedSheets().forEach(k=>{ PREFETCHED.add(k); fetch(EFFECTS[k].file).catch(()=>{}); });
   if(typeof PARTY_PORTRAITS!=='undefined') PARTY_PORTRAITS.forEach(portraitImg);        /* (every portrait, expressions too, for talk) */
   fishArtReady(); fishImg(); rhythmArt(); rhythmPic('vine'); rhythmPic('flute'); rhythmPic('rail'); rhythmPic('stamp');   /* (fishing's and the rhythm game's pictures, loading early too) */
   const sheets=[IMG_PARTY,IMG_EN,IMG_BATL,IMG_POSE,IMG_PT].filter(Boolean);
@@ -2336,8 +2573,9 @@ function drawBattleScene(dt){
   if(B.anim){
     /* k: how far its effect has got (a move held for a long voice plays its effect once,
        at the usual speed, from fxFrom; the rest is just the looping pose: fxOn) */
-    B.anim.t+=dt; k=clamp((B.anim.t-(B.anim.fxFrom||0))/(B.anim.loopMs||B.anim.dur),0,1);
-    if(!B.anim.hit&&(B.anim.hitAt!=null?B.anim.t>=B.anim.hitAt:k>=0.55)){ B.anim.hit=true; if(B.anim.onHit) B.anim.onHit(); }
+    B.anim.t+=dt; k=clamp((B.anim.t-(B.anim.fxFrom||0))/(B.anim.loopMs||B.anim.dur),0,1); earlySheet();
+    if(!B.anim.hit&&(B.anim.hitAt!=null?B.anim.t>=B.anim.hitAt:k>=0.55)){ B.anim.hit=true;
+      if(B.anim.onHit) withFxd(B.anim.dfx,EX,EY,'hit',B.anim.onHit); }
     if(B.anim.t>=B.anim.dur){ B.anim=null; afterAction(); }
   }
   const fxOn=!B.anim||!B.anim.loopMs||(B.anim.t>=B.anim.fxFrom&&B.anim.t<B.anim.fxFrom+B.anim.loopMs);
@@ -2353,6 +2591,7 @@ function drawBattleScene(dt){
   drawBattleBackdrop(dt);
   drawRainGround(b,BAND_TOP()+(BAND_BOT()-BAND_TOP())*0.5,BAND_BOT());   /* (on the ground, under everyone) */
   const ultA=updateUlt(dt); if(ultA>0) drawUltStage(ultA);
+  const occ=[];                                  /* (how each pest and member was drawn: drawSheetsBehind) */
   /* the pests, back to front: shadow, sprite, and a white flash when hit or about to
      use a special move. One lunges at whoever it attacks (further for a dive, a dash
      for zoomies). */
@@ -2381,6 +2620,7 @@ function drawBattleScene(dt){
     const sq=rc*rc*(f.hitBig?0.18:0.12)*Math.cos((1-rc)*9);                /* a squash that springs back */
     if(sq){ b.save(); b.translate(x,y); b.scale(1+sq,1-sq); b.translate(-x,-y); }
     drawEnemyArt(b,f.sp,x,y,p.s,pose);
+    { const al=b.globalAlpha; occ.push(c=>{ c.globalAlpha=al; if(sq){ c.translate(x,y); c.scale(1+sq,1-sq); c.translate(-x,-y); } drawEnemyArt(c,f.sp,x,y,p.s,pose); }); }
     b.globalAlpha=1;
     const prep=B.prep&&B.prep.f===f?Math.abs(Math.sin(B.prep.t/90))*0.75:0;
     flashOver(art,x,y,Math.max(f.flash/250,prep)*(1-f.fade));
@@ -2398,20 +2638,21 @@ function drawBattleScene(dt){
   placed.forEach(p=>{ const g=memberLine(p.id); castShadow(c=>drawMember(c,p.id,0,0,k),p.x,p.y,0,0.32,g); });
   /* Meditate's and Focus's rings and motes go behind the party */
   const behind=B.anim&&who&&(B.anim.kind==='meditate'||B.anim.kind==='focus');
-  if(behind&&fxOn&&!B.anim.noFx) drawSpellFx(B.anim.kind,k,who.x,who.y);
+  if(behind&&fxOn&&!B.anim.noFx) drawnFx(B.anim,k,kk=>drawSpellFx(B.anim.kind,kk,who.x,who.y),who.x,who.y-20);
   placed.forEach(p=>{
     if(B.turn==='player'&&!B.over&&actor()===p.id){        /* a warm glow under whoever's turn it is */
       b.globalAlpha=.35+Math.sin(G.t/260)*.12; b.fillStyle='#ffe08a';
       const s=slotOf(p.id).s; b.beginPath(); b.ellipse(p.x,p.y+1,30*s,8*s,0,0,7); b.fill(); b.globalAlpha=1; }
-    drawMember(b,p.id,p.x,p.y,k);
+    drawMember(b,p.id,p.x,p.y,k); occ.push(c=>drawMember(c,p.id,p.x,p.y,k));
     const r=mrc(p.id); if(r>0.3) flashOver(c=>drawMember(c,p.id,0,0,k),p.x,p.y,(r-0.3)/0.7);
   });
   tintBand(b,BAND_TOP(),BAND_BOT());       /* the hour's light over the field and everyone on it (the effects shine on top) */
   drawWeather(b,BAND_TOP(),BAND_BOT());
   if(HD()) hdLight(dt,1-ultA);
   if(B.ult&&ultA>0) drawUltFront(dt,ultA);
-  if(A){ focus(A.foe); if(!A.noFx) drawFoeFx(A.fx,k,A.targets); }
-  else if(B.anim&&who&&!behind&&fxOn&&!B.anim.noFx){ if(B.anim.tgt) focus(B.anim.tgt); drawSpellFx(B.anim.kind,k,who.x,who.y); }
+  drawDark();                                    /* (darkness first: the field dark, the effects shining over it) */
+  if(A){ focus(A.foe); if(!A.noFx) drawnFx(A,k,kk=>drawFoeFx(A.fx,kk,A.targets)); }
+  else if(B.anim&&who&&!behind&&fxOn&&!B.anim.noFx){ if(B.anim.tgt) focus(B.anim.tgt); const self=B.anim.kind==='eat'; drawnFx(B.anim,k,kk=>drawSpellFx(B.anim.kind,kk,who.x,who.y),self?who.x:null,self?who.y-30:null); }
   drawStatusTags();
   /* picking a target: a bouncing pointer over whoever is picked */
   const picking=B.turn==='player'&&B.menu==='target'&&B.tgt, tg=picking&&!B.tgt.all?B.tgt.list[B.tgt.i]:null;
@@ -2436,6 +2677,7 @@ function drawBattleScene(dt){
   drawThorns(dt);
   drawMarks(dt);
   drawTroubles(dt);
+  drawSheetsBehind(occ);
   drawSheets(dt);
   drawGlow(dt);
   if(HD()) hdVignette();

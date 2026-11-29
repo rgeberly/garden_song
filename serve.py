@@ -40,6 +40,13 @@ class H(http.server.SimpleHTTPRequestHandler):
         if self.client_address[0] not in ('127.0.0.1','::1','::ffff:127.0.0.1'): self.send_error(403); return
         try:
             body=json.loads(self.rfile.read(int(self.headers.get('Content-Length') or 0)) or b'{}')
+            # the effect tester (?fxtest) saves which effect each move plays
+            if self.path=='/api/fx-save':
+                text=str(body.get('text',''))
+                if not text.startswith('/* made by the effect tester') or 'const FX_USE={' not in text or len(text)>200000:
+                    raise ValueError('that is not the effect list')
+                with open(os.path.join('js','data','fxuse.js'),'w',encoding='utf-8',newline='\n') as f: f.write(text)
+                self.reply(200,{'ok':True}); return
             name=str(body.get('song',''))
             data=songs_data.load_data()
             if name not in data: raise ValueError('no song called "%s"'%name)

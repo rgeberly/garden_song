@@ -1,5 +1,5 @@
 # Garden Song to-do list
-What's still to make or do, as of Nov 27, 2026. Tick a box by changing `[ ]` to `[x]`.
+What's still to make or do, as of Nov 28, 2026. Tick a box by changing `[ ]` to `[x]`.
 
 ## Recently done (Nov 26-27)
 The Deep Forest (map, walls, front layer, its seven pests with AutoSprite art and their drops), stronger
@@ -91,56 +91,58 @@ sound each could share:
 - [ ] Pest voices in general: a squeak, a growl, a hiss... for when they're hit or beaten
 
 ## Battle effects (animated, made in Effekseer)
-Only Fury Swipes has one so far; every other move uses drawn-in-code light effects. Any move can have one
-now: save it in the art folder named after the move, e.g. `effects/harvest hymn.png` (see
-`effects/instructions.txt`), and run `python tools/build_effects.py`. It plays by itself as the move lands,
-on whoever it lands on, in place of the drawn effect, and a multi-hit move plays a share on each hit.
-A pest's own version: `effects/<pest> <move>.png` (e.g. `effects/hermit crab shell up.png`). General ones:
-`effects/heal.png` (anyone healed) and a trouble's (`effects/poison.png`, `sleep.png`...). Tell me if one
-should play once over a whole group, or on whoever used it, or bigger or smaller. The ones that would show
-off most:
+Nov 28: 26 Effekseer samples re-recorded closer are in the art folder's `effects/library/` (plus Sylph1
+recoloured as moonlight), and 32 moves have one to start with (`js/data/fxuse.js`). Try and tune them in the
+effect tester: http://localhost:8000/?fxtest (pick a move, pick an effect, set where it plays, size, speed,
+light or paint, Preview, then Save). More sheets: put them in `effects/library/` (or `effects/<move name>.png`)
+and run `python tools/build_effects.py`.
+- [ ] Go through the starting set in the tester and tune or swap what doesn't fit
+- [ ] Moves still without one (below); the trouble effects (poison, sleep...) too
+The moves from before, with what each has now:
 
 **Kaitlyn**
-- [ ] Karate Kick: a big impact burst on the pest
-- [ ] Harvest Hymn (her strongest song, Lv.11): vines and a burst of light over every pest
+- [x] Karate Kick: a big impact burst on the pest (ToonHit)
+- [x] Harvest Hymn (her strongest song, Lv.11): vines and a burst of light over every pest (Benediction)
 - [ ] Thorn Nocturne, Wasp Requiem, Bramble Waltz: one each over the pests
 - [ ] Frog Lullaby (sleep): drifting notes and Z's
 
 **Ivy**
-- [ ] Venom Burst: a green-purple poison explosion
-- [ ] Deathroll: a spinning coil
-- [ ] Snakespit: a spit of venom flying to the pest
-- [ ] Hypnosis: swirling rings
+- [x] Venom Burst: a green-purple poison explosion (Dark1)
+- [x] Deathroll: a spinning coil (MagicTornade)
+- [x] Snakespit: a spit of venom flying to the pest (MagicWater; try "Flies from the user")
+- [x] Hypnosis: swirling rings (AquaPoint)
 
 **Tituba**
-- [ ] Moonlight Slash: a pale crescent slash
-- [ ] Double Swipe: two claw slashes
-- [ ] Pounce: an impact
-- [ ] Nine Lives: a soft glow around her
+- [x] Moonlight Slash: a pale crescent slash (Sylph1 moon)
+- [x] Double Swipe: two claw slashes (Claw4)
+- [x] Pounce: an impact (Claw1)
+- [x] Nine Lives: a soft glow around her (Aura01)
 
 **Tex**
-- [ ] Shell Slam: a heavy ground impact
-- [ ] VitaShell and Shell Up: a shell-shaped shield of light
+- [x] Shell Slam: a heavy ground impact (StairBroken)
+- [x] VitaShell and Shell Up: a shell-shaped shield of light (Barrior01, Barrior03)
 - [ ] Cover: a shield in front of a friend
 
 **Tiny One**
-- [ ] Disarming Trill: sound waves over every pest
-- [ ] Dawn Chorus: a warm sunrise glow over the party
-- [ ] A True Bird's Nest: a ring of feathers and light
-- [ ] Wake-Up Call: a burst that brings a friend back
+- [x] Disarming Trill: sound waves over every pest (SonicBoom)
+- [x] Dawn Chorus: a warm sunrise glow over the party (ToonLight)
+- [x] A True Bird's Nest: a ring of feathers and light (Aura01, like Nine Lives)
+- [x] Wake-Up Call: a burst that brings a friend back (boss_death)
 
 **Pep Rallies** (they could each have a big one after the cut-in)
-- [ ] Rally Cry, Tangleroot Reel (roots), Clean Slate (a sparkling wave), Hype Up (flames of energy),
-      Safe and Sound (a dome), Grand Finale (the biggest burst there is)
+- [x] Rally Cry (Light1), Clean Slate (ToonWater), Hype Up (PowerUp), Safe and Sound (Barrior01), Grand Finale (Fireworks)
+- [ ] Tangleroot Reel (roots)
 
 **Pests**
-- [ ] Bigfoot: Boulder Toss (a flying boulder and a crash), Ground Pound (a shockwave across the party)
-- [ ] Toadstool: Spore Cloud (a purple cloud over the party)
-- [ ] Moose: Antler Charge; Owl: Hoot (sound rings)
-- [ ] Vengeful Ghost: Wail, Curse; HOA President: Noise Complaint (sound waves from a megaphone)
+- [x] Bigfoot: Boulder Toss (MagicMeteo), Ground Pound (Blow2)
+- [x] Toadstool: Spore Cloud (MagicDark)
+- [ ] Moose: Antler Charge
+- [x] Owl: Hoot (SonicBoom)
+- [x] Vengeful Ghost: Wail, Curse (MagicArea); HOA President: Noise Complaint (SonicBoom)
 
 **General**
-- [ ] Healing (one friend and everyone), reviving, poison, levelling up
+- [x] Healing (MagicHeal2), Cheery Chirp and Clear Note (HealPotion1)
+- [ ] Reviving, poison, levelling up
 
 ## Animations
 - [ ] Fix Ivy's victory animation

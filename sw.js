@@ -1,4 +1,4 @@
-const CACHE='kgs-v119';
+const CACHE='kgs-v120';
 const FILES=[
  "./",
  "assets/audio/music_battle.m4a",
@@ -76,6 +76,7 @@ const FILES=[
  "js/22-weather.js",
  "js/23-requests.js",
  "js/24-festivals.js",
+ "js/25-fxtest.js",
  "js/assets.js",
  "js/data/phrases.js",
  "js/data/art.js",
@@ -83,6 +84,7 @@ const FILES=[
  "js/data/songs.js",
  "js/data/sounds.js",
  "js/data/effects.js",
+ "js/data/fxuse.js",
  "manifest.json"
 ];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});

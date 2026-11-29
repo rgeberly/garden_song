@@ -156,8 +156,11 @@ function loadSounds(){
 /* play a sound (a random take, if it has several). vol: times its SOUND_VOL.
    Returns how long it lasts in seconds (0 if it can't play yet). */
 const SND_LAST={};
+/* sfxGate(key): false silences a sound (a battle move whose usual sounds are muted: moveMuted) */
+let sfxGate=null;
 function sfx(key,vol=1){
   sndN++;
+  if(sfxGate&&!sfxGate(key)) return 0;
   const S=typeof SOUNDS!=='undefined'&&SOUNDS[key]; if(!AC||!S) return 0;
   let takes=S.files.filter(f=>SND_BUF[f]);
   if(takes.length>1) takes=takes.filter(f=>f!==SND_LAST[key]);       /* not the same take twice running */
