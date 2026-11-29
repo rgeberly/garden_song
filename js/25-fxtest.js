@@ -59,7 +59,11 @@ function fxTick(){
   const A=B.anim, o=fxMove();                           /* (the playing move's usual length and frames, for Timing) */
   if(A&&A.who&&A.base&&o&&FXT.playing===o.grp+o.key&&A.who===(B.party.includes(o.user)?o.user:'kaitlyn')){
     const n=animFrames(A), was=FXT.seen[o.key];
-    if(!was||was.base!==A.base||was.n!==n){ FXT.seen[o.key]={base:A.base,n}; fxShowTime(); } }
+    if(!was||was.base!==A.base||was.n!==n||was.hit0!==A.hit0){ FXT.seen[o.key]={base:A.base,n,hit0:A.hit0,heard:was&&was.heard||[]}; fxShowTime(); }
+    FXT.anim=A; FXT.animKey=o.key; }
+  /* (the usual sounds it played: the anim keeps them after it's done) */
+  const H=FXT.anim&&FXT.anim.heard, S=H&&FXT.seen[FXT.animKey];
+  if(S){ const add=[...H].filter(k=>!S.heard.includes(k)); if(add.length){ S.heard=S.heard.concat(add).sort(); fxShowUsual(); } }
   if(FXT.tough){ fxTough();
     B.party.forEach(id=>{ const M=member(id); if(M.hp<M.maxhp*0.6) M.hp=M.maxhp; });
     B.foes.forEach(f=>{ if(f.hp<f.maxhp*0.6) f.hp=f.maxhp; }); }
@@ -169,6 +173,11 @@ const FXT_TIME=[
   {k:'len',label:"Length (ms)",min:0,   max:3000,step:10,  tip:"how long its animation plays (0: its usual length)"},
   {k:'hit',label:"Lands at",   min:0.01,max:0.99,step:0.01,tip:"how far through the animation the move lands: its damage, sounds, shake and sparks"},
 ];
+/* (len is dropped at 0; hit is kept whenever it's set: a move's own landing point isn't always 0.55) */
+const FXT_TKEEP={len:0,hit:undefined};
+/* the timing shown for a move: what's set, else its own (as seen when it played) */
+const fxTimeOf=o=>{ const t=(FX_USE[o.key]||{}).time||{}, s=FXT.seen[o.key];
+  return {len:t.len||0,hit:t.hit!=null?t.hit:s&&s.hit0!=null?s.hit0:TIME_DEF.hit}; };
 const FXT_HITS=[['split',"A share of it on each hit"],['each',"All of it on each hit"],['once',"All of it once, on the first hit"]];
 function fxSay(t){ const e=document.getElementById('fxt-msg'); if(e) e.textContent=t; }
 const fxEl=(tag,attrs,kids)=>{ const e=document.createElement(tag); Object.assign(e,attrs||{}); (kids||[]).forEach(k=>e.append(k)); return e; };
@@ -220,6 +229,8 @@ function fxBuild(){
 <div class="line">Sound <select id="fxt-snd" style="flex:1;width:auto"></select><button id="fxt-sndplay" title="Hear it">▶</button></div>
 <div id="fxt-sfields"></div>
 <label class="line"><input type="checkbox" id="fxt-mute"> Mute its usual sounds</label>
+<div class="note">Its usual sounds, each this many times as loud (0: silent):</div>
+<div id="fxt-usual"></div>
 <div class="note" id="fxt-sndnote"></div>
 <h2>Timing</h2>
 <div id="fxt-timebox"><div id="fxt-tfields"></div>
@@ -288,19 +299,19 @@ function fxBuild(){
   $('fxt-dreset').onclick=()=>{ const o=fxMove(); if(!o||!(FX_USE[o.key]||{}).dark) return;
     const was=FX_USE[o.key].dark; FX_USE[o.key]={...FX_USE[o.key],dark:was.moon?{moon:was.moon}:{}}; fxShow(); fxDarkChanged(); };
   $('fxt-snd').onchange=e=>{ fxPartSet(fxMove(),'sfx',SFX_DEF,{key:e.target.value}); fxShow(); fxDarkChanged(); };
-  $('fxt-mute').onchange=e=>{ fxPartSet(fxMove(),'sfx',SFX_DEF,{mute:e.target.checked}); fxShow(); fxDarkChanged(); };
+  $('fxt-mute').onchange=e=>{ fxPartSet(fxMove(),'sfx',SFX_DEF,{mute:e.target.checked}); fxShow(); fxDarkChanged(); };   /* (fxShow redraws the usual sounds, greyed while muted) */
   $('fxt-sndplay').onclick=()=>{ const k=$('fxt-snd').value; if(k) sfx(k,+$('fxt-sv-vol').value||1); };
   FXT_SND.forEach(F=>{ const r=$('fxt-sr-'+F.k), v=$('fxt-sv-'+F.k);
     r.oninput=()=>{ v.value=r.value; fxPartSet(fxMove(),'sfx',SFX_DEF,{[F.k]:+r.value}); fxDarkChanged(true); };
     v.onchange=()=>{ r.value=v.value; fxPartSet(fxMove(),'sfx',SFX_DEF,{[F.k]:+v.value}); fxDarkChanged(); }; });
   FXT_TIME.forEach(F=>{ const r=$('fxt-tr-'+F.k), v=$('fxt-tv-'+F.k);
-    r.oninput=()=>{ v.value=r.value; fxPartSet(fxMove(),'time',TIME_DEF,{[F.k]:+r.value}); fxShowTime(); fxDarkChanged(true); };
-    v.onchange=()=>{ r.value=v.value; fxPartSet(fxMove(),'time',TIME_DEF,{[F.k]:+v.value}); fxShowTime(); fxDarkChanged(); }; });
+    r.oninput=()=>{ v.value=r.value; fxPartSet(fxMove(),'time',FXT_TKEEP,{[F.k]:+r.value}); fxShowTime(); fxDarkChanged(true); };
+    v.onchange=()=>{ r.value=v.value; fxPartSet(fxMove(),'time',FXT_TKEEP,{[F.k]:+v.value}); fxShowTime(); fxDarkChanged(); }; });
   const fxFrameStep=d=>{ const o=fxMove(), s=o&&FXT.seen[o.key]; if(!s||!s.n) return;
-    const h=({...TIME_DEF,...((FX_USE[o.key]||{}).time||{})}).hit, f=clamp(Math.floor(h*s.n+1e-6)+d,0,s.n-1);
-    fxPartSet(o,'time',TIME_DEF,{hit:Math.round((f/s.n+0.001)*10000)/10000}); fxShowTime(); fxDarkChanged(); };
+    const h=fxTimeOf(o).hit, f=clamp(Math.floor(h*s.n+1e-6)+d,0,s.n-1);
+    fxPartSet(o,'time',FXT_TKEEP,{hit:Math.round((f/s.n+0.001)*10000)/10000}); fxShowTime(); fxDarkChanged(); };
   $('fxt-fprev').onclick=()=>fxFrameStep(-1); $('fxt-fnext').onclick=()=>fxFrameStep(1);
-  $('fxt-treset').onclick=()=>{ fxPartSet(fxMove(),'time',TIME_DEF,null); fxShowTime(); fxDarkChanged(); };
+  $('fxt-treset').onclick=()=>{ fxPartSet(fxMove(),'time',FXT_TKEEP,null); fxShowTime(); fxDarkChanged(); };
   $('fxt-speed').onchange=e=>{ playSpeed=+e.target.value; };
   $('fxt-play').onclick=fxPreview;
   $('fxt-full').onclick=fxPlay;
@@ -334,7 +345,7 @@ function fxPartSet(o,part,DEF,ch){ if(!o) return;
   const U=FX_USE[o.key]||{sheet:haveSheet(o.key)&&!EFFECTS[o.key].lib?o.key:''};
   const D={...(U[part]||{}),...(ch||{})}, out={};
   Object.keys(DEF).forEach(k=>{ if(D[k]!==undefined&&D[k]!==DEF[k]) out[k]=D[k]; });
-  const none=ch===null||part==='sfx'&&!out.key&&!out.mute||part==='time'&&!Object.keys(out).length;
+  const none=ch===null||part==='sfx'&&!out.key&&!out.mute&&!(out.vols&&Object.keys(out.vols).length)||part==='time'&&!Object.keys(out).length;
   const N={...U}; if(none) delete N[part]; else N[part]=out; FX_USE[o.key]=N; fxState(); }
 const fxDarkSet=(o,ch)=>fxPartSet(o,'dark',DARK_DEF,ch);
 let fxDarkT=0;
@@ -369,22 +380,40 @@ function fxShow(){
   const sd=(FX_USE[o.key]||{}).sfx, SD={...SFX_DEF,...(sd||{})};
   $('fxt-snd').value=SD.key||''; $('fxt-mute').checked=!!SD.mute; $('fxt-sndplay').disabled=!SD.key;
   FXT_SND.forEach(F=>{ const r=$('fxt-sr-'+F.k), v=$('fxt-sv-'+F.k); r.value=SD[F.k]; v.value=SD[F.k]; r.disabled=v.disabled=!SD.key; });
-  fxShowTime();
+  fxShowTime(); fxShowUsual();
   $('fxt-sndnote').textContent=o.grp==="Everyone"?"It plays as the look shows (Delay after that). Mute: its usual sound is silent."
     :"Delay: after the move lands (below 0: before it, from the start of the move at the earliest). Mute: its usual sounds are silent while it plays.";
   fxState();
+}
+/* the move's usual sounds (as heard when it played, and any already set), each with its volume
+   (FX_USE's sfx.vols: 1 as usual, 0 silent) */
+function fxShowUsual(){
+  const box=document.getElementById('fxt-usual'), o=fxMove(); if(!box||!o) return;
+  const sd=(FX_USE[o.key]||{}).sfx||{}, V=sd.vols||{}, s=FXT.seen[o.key];
+  const keys=[...new Set([...(s&&s.heard||[]),...Object.keys(V)])].filter(k=>k!==sd.key).sort();
+  if(o.grp==="Everyone"){ box.innerHTML=`<div class="note">(Its usual sound: Mute silences it.)</div>`; return; }
+  if(!keys.length){ box.innerHTML=`<div class="note">(Play the move to list them.)</div>`; return; }
+  box.innerHTML=keys.map(k=>`<div class="row" style="grid-template-columns:92px 1fr 52px 26px"><span class="key" style="font-size:11px;overflow:hidden;text-overflow:ellipsis" title="${k}">${k}</span>
+    <input type="range" min="0" max="3" step="0.05" data-k="${k}" value="${V[k]!=null?V[k]:1}"${sd.mute?' disabled':''}><input type="number" step="0.05" data-k="${k}" value="${V[k]!=null?V[k]:1}"${sd.mute?' disabled':''}><button data-play="${k}" title="Hear it" style="padding:2px 4px">▶</button></div>`).join('');
+  const set=(k,v)=>{ const o=fxMove(), W={...(((FX_USE[o.key]||{}).sfx||{}).vols||{})}; if(v===1) delete W[k]; else W[k]=v;
+    fxPartSet(o,'sfx',SFX_DEF,{vols:Object.keys(W).length?W:null}); };
+  box.querySelectorAll('input').forEach(e=>{ const k=e.dataset.k, twin=()=>box.querySelectorAll(`input[data-k="${k}"]`);
+    e.oninput=()=>{ if(e.type!=='range') return; twin().forEach(x=>x.value=e.value); set(k,+e.value); fxDarkChanged(true); };
+    e.onchange=()=>{ twin().forEach(x=>x.value=e.value); set(k,+e.value); fxDarkChanged(); }; });
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const k=b.dataset.play, V2=(((FX_USE[o.key]||{}).sfx||{}).vols||{}), v=V2[k]!=null?V2[k]:1;
+    if(typeof SOUNDS!=='undefined'&&SOUNDS[k]) sfx(k,v); else playOne(k,0.5*v); });
 }
 /* the Timing section: a party member's own moves only (not a Pep Rally, a pest's, heal or a trouble) */
 const fxTimed=o=>!!o&&o.user!=='foe'&&!o.pep&&o.grp!=="Everyone";
 function fxShowTime(){
   const $=id=>document.getElementById(id), o=fxMove(); if(!o||!$('fxt-timebox')) return;
   const on=fxTimed(o); $('fxt-timebox').style.display=on?'':'none'; $('fxt-notime').style.display=on?'none':''; if(!on) return;
-  const T={...TIME_DEF,...((FX_USE[o.key]||{}).time||{})}, s=FXT.seen[o.key];
+  const T=fxTimeOf(o), s=FXT.seen[o.key];
   FXT_TIME.forEach(F=>{ $('fxt-tr-'+F.k).value=T[F.k]; $('fxt-tv-'+F.k).value=T[F.k]; });
   const len=T.len>0?T.len:s&&s.base;
   $('fxt-frame').textContent=s&&s.n?"lands on frame "+(Math.floor(T.hit*s.n+1e-6)+1)+" of "+s.n:s?"(a still pose: no frames)":"";
   $('fxt-fprev').disabled=$('fxt-fnext').disabled=!(s&&s.n);
-  $('fxt-timenote').textContent=(s?"Its usual length is "+s.base+" ms. ":"Play the move once to see its usual length and frames. ")
+  $('fxt-timenote').textContent=(s?"Its usual length is "+s.base+" ms, landing "+Math.round(s.hit0*100)+"% through. ":"Play the move once to see its usual length and frames. ")
     +(len?"It lands "+Math.round(len*T.hit)+" ms in. ":"")
     +"Its damage, sounds, shake and sparks come then, and an effect's or a sound's Delay counts from then. A voice or song longer than the move holds it, looping.";
 }

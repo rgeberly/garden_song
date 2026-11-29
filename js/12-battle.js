@@ -711,10 +711,11 @@ const moveFx=(name,sp,sheet,T,user)=>({key:sheet||null,T,user,D:sheet?null:drawn
    marks come then, and so does all that's timed from it: a sheet's and a sound's delay, the
    darkness lifting, and its drawn effect (stretched so what it drew landing at 0.55 lands there). */
 const TIME_DEF={len:0,hit:0.55};
+/* (only what's set: a move without hit lands at its own point, anim's extra.hitK, else 0.55) */
 function timeFor(name,sp){
   if(sp||!name||typeof FX_USE==='undefined') return null;
   const k=fxKeys(name).find(k=>FX_USE[k]&&FX_USE[k].time);
-  return k?{...TIME_DEF,...FX_USE[k].time}:null;
+  return k?FX_USE[k].time:null;
 }
 /* how many frames the move's user plays across it (0: a still pose, or one timed on its own) */
 function animFrames(A){
@@ -733,7 +734,7 @@ function hitAlign(A,k){ const h=A&&A.hitK; if(h==null||Math.abs(h-0.55)<0.001) r
    mute: its usual sounds are silent while it plays (sfxGate: every sfx but this one, and the
    made-up flute and blips, until its animation ends). Heal and the troubles play theirs as they
    show (delay after that). */
-const SFX_DEF={key:'',delay:0,vol:1,mute:false};
+const SFX_DEF={key:'',delay:0,vol:1,mute:false,vols:null};
 function sfxFor(name,sp){
   if(!FX2||!name||typeof FX_USE==='undefined') return null;
   const k=fxKeys(name,sp).find(k=>FX_USE[k]&&FX_USE[k].sfx);
@@ -743,8 +744,18 @@ let SFX_OWN=false;
 function playSfxUse(S,now){ if(!S.key) return;
   const go=()=>{ SFX_OWN=true; try{ sfx(S.key,S.vol); } finally{ SFX_OWN=false; } };
   if(now||!(S.delay>0)) go(); else setTimeout(go,S.delay); }
-const moveMuted=()=>!!(B&&((B.anim&&B.anim.snd&&B.anim.snd.mute)||(B.sheetMove&&B.sheetMove.snd&&B.sheetMove.snd.mute)));
-sfxGate=()=>SFX_OWN||!moveMuted();
+/* the playing move's sound settings: mute, and vols, how loud each of its usual sounds plays
+   (by key, times its usual; 0 silent; set in the effect tester). heard: the usual sounds it's
+   played, for the tester's list. */
+const moveSnd=()=>B&&((B.anim&&B.anim.snd)||(B.sheetMove&&B.sheetMove.snd))||null;
+const moveMuted=()=>{ const S=moveSnd(); return !!(S&&S.mute); };
+function usualVol(key){
+  if(SFX_OWN) return 1;
+  if(B&&B.anim&&B.anim.who&&key) (B.anim.heard||(B.anim.heard=new Set())).add(key);
+  const S=moveSnd(); if(!S) return 1; if(S.mute) return 0;
+  const v=S.vols&&S.vols[key]; return v==null?1:v;
+}
+sfxGate=usualVol;
 let FXD=null;
 function withFxd(D,ax,ay,mode,fn){ if(!D) return fn(); const was=FXD; FXD={D,ax,ay,mode};
   try{ return fn(); } finally{ FXD=was; } }
@@ -917,8 +928,9 @@ function healFx(id){
    the voice is done. The move lands at its usual time, or with atEnd (Kaitlyn's songs)
    its effect plays last, landing as the song ends (it runs a little past the hold) */
 function anim(kind,dur,onHit,extra){ const M=B.sheetMove||{}; B.sheetMove=false;   /* (moveFx) */
-  const TM=M.tim, base=dur; if(TM&&TM.len>0) dur=TM.len;                      /* (its timing, from the effect tester: timeFor) */
-  B.anim={kind,t:0,dur,base,hitK:TM?clamp(TM.hit,0.01,0.99):0.55,hit:false,onHit,who:kind==='enemy'?null:actor(),noFx:!!M.key,dfx:M.D||null,dark:M.dark||null,snd:M.snd?{...M.snd}:null,...extra};
+  const TM=M.tim||{}, base=dur; if(TM.len>0) dur=TM.len;                      /* (its timing, from the effect tester: timeFor) */
+  const hit0=extra&&extra.hitK!=null?extra.hitK:0.55, hitK=TM.hit!=null?clamp(TM.hit,0.01,0.99):hit0;
+  B.anim={kind,t:0,dur,base,hit0,hit:false,onHit,who:kind==='enemy'?null:actor(),noFx:!!M.key,dfx:M.D||null,dark:M.dark||null,snd:M.snd?{...M.snd}:null,...extra,hitK};
   const A=B.anim;
   if(A.dark) A.t=-Math.max(0,A.dark.preMs);       /* (darkness first: the field goes dark, then the move starts) */
   if(A.hold>dur){ A.loopMs=dur;
@@ -1304,7 +1316,7 @@ function useSub(x){
   if(!canPay(x,id)){ B.log=x.hpCost?"Too worn out for that!":id==='kaitlyn'?"Not enough Music Points!":"Not enough MP!"; sfx('cant_do_that'); return; }
   const others=B.party.filter(m=>m!==id&&standing(m));
   const go=(f,to)=>plan({kind:x.hpCost?'karate':x.notes?'song':'skill',x,f,to});
-  if(x.hpCost) chooseFoe(f=>go(f));
+  if(x.hpCost){ if(x.all) chooseAll('foe',()=>go()); else chooseFoe(f=>go(f)); }
   else if(x.notes){ if(x.pow>0&&!x.all&&!x.hits) chooseFoe(f=>go(f));
     else chooseAll(x.pow>0?'foe':'ally',()=>go()); }
   else if(x.mend||x.clear) chooseAlly(to=>go(null,to));
@@ -1354,21 +1366,30 @@ const kickPower=pow=>statOf('kaitlyn','str')*1.5*pow*weakMul('kaitlyn')*(wears('
 /* Focus: a member's next hit (every hit of that one move) is twice as hard; this uses it up */
 function useCharge(id){ const m=B.charged[id]?(wears(id,'catnip')?2.5:2):1; B.charged[id]=false; return m; }   /* (x2.5 with Tituba's Catnip Sachet) */
 const KICK_SHOUT=0.25;               /* how often a kick comes with a shout */
-function kick(f,pow,name,row,shouts,shout,dur){
+/* Each kick's battle row (battle.png), how long it plays (ms) and how far through it lands:
+   Quick Kick's foot meets the pest on frame 9 of 20, Karate Kick's on 10 (its flash), and
+   Harvest Moon's flip comes down on 10. (The effect tester's Timing can change them.) */
+const KICKS={kick:{dur:1100,hit:0.4},karate:{dur:1500,hit:0.45},moon:{dur:1700,hit:0.46}};
+/* f: the foe, or null for every one (Harvest Moon: each takes spreadMul of it) */
+function kick(f,pow,name,row,shouts,shout){
   if(Math.random()<(shout===undefined?1:shout)) B.shout={txt:shouts[ri(0,shouts.length-1)],t:1500};
-  B.kickVar=row; playOne('kick',0.55);
-  const sheet=sheetFor(name); B.sheetMove=moveFx(name,null,sheet,()=>[f],'kaitlyn');
-  anim('kick',dur||1100,()=>{
+  const K=KICKS[row]||KICKS.kick, T=()=>f?[f]:liveFoes();
+  B.kickVar=BROW[row]!==undefined?row:'kick';
+  const sheet=sheetFor(name); B.sheetMove=moveFx(name,null,sheet,T,'kaitlyn');
+  anim('kick',K.dur,()=>{
     if(missed('kaitlyn')) return;
-    focus(f); if(sheet) playMoveSheet(sheet,[f],'kaitlyn'); const cm=useCharge('kaitlyn'), dmg=soften(kickPower(pow)*rnd(0.85,1.15)*cm,foeDef(f));
-    if(FX2) markFoe(row==='karate'?'karate':'kick',f); else { burst(EX-20,EY+16,'#ffe6a0',16,0.19); burst(EX-30,EY+34,'#d8c49a',12,0.13); }
-    B.hitSnd=hitSound('kick_hit'); hitFoe(f,dmg,name+" lands for "+dmg+"!"+(cm>1?"  A focused blow!":""));
-  },{tgt:f});
+    const L=T().filter(t=>t.hp>0); if(!L.length) return;
+    focus(L[0]); if(sheet) playMoveSheet(sheet,L,'kaitlyn');
+    const cm=useCharge('kaitlyn'), sp=spreadMul(L.length);
+    L.forEach(t=>{ const dmg=soften(kickPower(pow)*sp*rnd(0.85,1.15)*cm,foeDef(t));
+      if(FX2) markFoe(row==='kick'?'kick':'karate',t); else { burst(EX-20,EY+16,'#ffe6a0',16,0.19); burst(EX-30,EY+34,'#d8c49a',12,0.13); }
+      B.hitSnd=t===L[0]?hitSound('kick_hit'):true; hitFoe(t,dmg,name+" lands for "+dmg+"!"+(cm>1?"  A focused blow!":"")); });
+  },{tgt:f||null,hitK:K.hit});
 }
 function doAttack(f){
   const id=actor(), I=PARTY_INFO[id];
   B.turn='busy';
-  if(id==='kaitlyn'){ kick(f,I.pow,"Quick Kick",Math.random()<0.5?'kick':'kick2',KICK_SHOUTS,KICK_SHOUT); return; }
+  if(id==='kaitlyn'){ kick(f,I.pow,"Quick Kick",'kick',KICK_SHOUTS,KICK_SHOUT); return; }
   /* the others' free hit, from Strength. Ivy's is a weak bite, but the venom always takes,
      and now and then it's too much */
   hitSound('whoosh',0.6);
@@ -1386,13 +1407,13 @@ function doAttack(f){
     if(!f.boss&&Math.random()<KILL_CHANCE){ f.hp=0; B.log=PARTY_INFO.ivy.name+"'s venom finishes it!"; }
   },{tgt:f});
 }
-/* Karate Kick: twice a Quick Kick, paid for with a little of her HP (its own battle row
-   when battle.png has one) */
+/* Kaitlyn's kicks paid for with a little of her HP: Karate Kick (twice a Quick Kick) and
+   Harvest Moon (as hard, at every pest: all), each with its own battle row */
 function useKarate(mv,f){
   const id=actor(), M=member(id), c=hpCostOf(mv,id), s=slotOf(id);
   M.hp=Math.max(1,M.hp-c); pop("-"+c,s.x,headOf(id),'#ffb0a8');
   B.turn='busy'; B.menu='cmd';
-  kick(f,mv.pow,mv.name,BROW.karate!==undefined?'karate':'kick',KARATE_SHOUTS,KICK_SHOUT,1500);
+  kick(mv.all?null:f,mv.pow,mv.name,mv.id,KARATE_SHOUTS,KICK_SHOUT);
 }
 const songPower=()=>statOf('kaitlyn','int')*1.3*(wears('kaitlyn','polish')?1.3:1)*weakMul('kaitlyn')*songMul();   /* (Songday: stronger) */
 /* Tiny One's healing, with the Silver Bell on */

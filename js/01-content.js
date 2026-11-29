@@ -352,6 +352,8 @@ const MOVES=[
   /* Karate Kick first, before the songs, so it reads as a move of its own */
   {id:'karate',name:"Karate Kick",     lv:10,mp:0,  hpCost:0.1, pow:1.1, heal:0, fx:'kick',
    flavor:"Hi-YAH! She puts her whole heart (and a little of her health) into it."},
+  {id:'moon',  name:"Harvest Moon",    lv:14,mp:0,  hpCost:0.15,pow:1.1, heal:0, fx:'kick', all:true,
+   flavor:"A flying flip kick that sweeps through every pest in reach. Hard on the landing."},
   {id:'sprout',name:"Sprout Strike",   lv:1, mp:3,  notes:4,  pow:0.9,  heal:0, fx:'sprout', song:true, weak:0.75,
    flavor:"A peppy tune that makes roots burst up underfoot."},
   {id:'lull',  name:"Frog Lullaby",    lv:3, mp:4,  notes:4,  pow:0,    heal:0.25,fx:'lull', song:true,

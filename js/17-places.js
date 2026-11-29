@@ -545,7 +545,7 @@ function drawPlace(){
     const K=placeKait()/WORLD_ZOOM;                 /* her size here, around her feet */
     b.save(); b.translate(sx,sy); b.scale(K,K); b.translate(-sx,-sy); b.imageSmoothingEnabled=placeKait()!==1;
     drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving);
-    if(G.cast){ const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1); }
+    if(G.cast){ const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); }
     else drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving);
     b.restore(); }});
   ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());

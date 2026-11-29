@@ -181,6 +181,7 @@ function setSfx(key){
 const ONESHOT={};
 function playOne(key,vol){ sndN++;
   if(!ASSET_SFX[key]) return;
+  if(typeof sfxGate==='function'){ const m=sfxGate(key); if(!m) return; vol=(vol===undefined?0.5:vol)*m; }   /* (a move's usual sounds: usualVol) */
   try{
     let a=ONESHOT[key];
     if(!a){ a=new Audio(ASSET_SFX[key]); ONESHOT[key]=a; }
@@ -256,12 +257,15 @@ function drawPose(c,i,cx,footY){
   if(assetsReady<5) return;
   drawDev(c,IMG_POSE,i*POSE_META.cw,0,POSE_META.cw,POSE_META.ch,cx,footY,2,3);
 }
+/* (each frame is packed trimmed: [x,y,w,h] in the sheet, and ox,oy, its top left from the
+   bottom centre of a cw x ch cell, which stands on footY 3 px up, as drawDev places one) */
 function drawBattleRow(c,name,idx,cx,footY,zoom){
   if(assetsReady<3) return;
-  const row=BROW[name], n=BRN[row]||1;
-  const i=clamp(idx,0,n-1);
-  drawDev(c,IMG_BATL,i*BATL_META.cw,row*BATL_META.ch,
-    BATL_META.cw,BATL_META.ch,cx,footY,zoom||2,3);
+  const R=BATL_META.rows[BROW[name]]; if(!R) return;
+  const F=R.f[clamp(idx,0,R.n-1)], z=zoom||2;
+  c.save(); c.scale(z/SC,z/SC);
+  c.drawImage(IMG_BATL,F[0],F[1],F[2],F[3],Math.round(cx*SC/z+F[4]),Math.round(footY*SC/z+3+F[5]),F[2],F[3]);
+  c.restore();
 }
 /* a pest from enemies.webp (made at its battle size), standing on cx,footY; s scales it
    (1 in battle, smaller on the garden map) */

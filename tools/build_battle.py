@@ -1,13 +1,20 @@
 """Kaitlyn's battle sheet: assets/sprites/battle.png and BATL_META in js/assets.js.
 
-The kick, kick2, flute and victory rows come from party/Kaitlyn/battle.png in the art
-folder (14 frames of 190x196 each). The karate row is built from
-party/Kaitlyn/kaitlyn - karate kick - spritesheet.png (a 7-wide grid of 512px cells),
-every other frame, shrunk to the same height as her in the other rows.
+Rows (BATL_META.rows, by name):
+  - flute and victory: from party/Kaitlyn/battle.png in the art folder (14 frames of 190x196),
+  - kick (Quick Kick), karate (Karate Kick) and moon (Harvest Moon): from NEW_ROWS, sheets of
+    512 px cells (5 across, 20 frames, every frame placed alike, padded so nothing's cut off).
+Every row is sized and placed by her battle stance (assets/sprites/pose.png's first frame, made
+by build_art.py, which the game draws the same way): the new rows' first frame (her stance)
+stands as tall as it, with its feet and middle on it, and the old rows, painted about 6% smaller,
+are enlarged about her feet by the same measure (grow, in BATL_META: the garden draws the flute
+row smaller by it, so a field song looks as it did).
 
-The cells are made bigger than 190x196 so the jump and the high kick fit: the old rows
-are padded evenly left and right and at the top only, so they draw exactly where they
-did (the game anchors each cell at its bottom centre).
+Every frame is trimmed to what it draws and packed into the sheet (fixed cells big enough for
+the high kicks and the flip would make it far too big). BATL_META keeps the old cell size
+(cw, ch: the game anchors a frame at that cell's bottom centre) and, for each row, its frames
+as [x, y, w, h, ox, oy]: where it is in the sheet, and its top left from the cell's bottom
+centre.
 
 The victory row was painted smaller than the rest of her (her shorts, the same in every
 pose, cover about 680 px there and about 900 in her stance, ready and flute frames, so a
@@ -23,12 +30,13 @@ import numpy as np
 ART = r'C:\kaitlyns-garden-song-art\party\Kaitlyn'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OLD_CW, OLD_CH, OLD_N = 190, 196, 14
-OLD_ROWS = ['kick', 'kick2', 'flute', 'victory']
-CW, CH = 234, 224                  # the new cells (tall enough for the victory row's raised fist)
-KARATE_CELL, KARATE_COLS, KARATE_STEP = 512, 7, 2
-GROUND = 470                       # her feet in the karate sheet's first frame (cell px)
+OLD_ROWS = ['kick', 'kick2', 'flute', 'victory']     # (in the old battle.png)
+KEEP_OLD = ['flute', 'victory']
+NEW_ROWS = [('kick', 'kaitlyn - kick.png'), ('karate', 'kaitlyn - karate kick.png'), ('moon', 'kaitlyn - harvest moon.png')]
+NEW_CELL, NEW_COLS = 512, 5
+CW, CH = 234, 224                  # the old cells: frames are placed from their bottom centre
 VICTORY_SCALE = 1.15
-
+SHEET_W = 2048                     # the packed sheet's width
 
 def bbox(a):
     m = a[..., 3] > 40
@@ -66,53 +74,76 @@ def paste(dst, src, x, y):
         dst[y0:y1, x0:x1] = src[y0 - y:y1 - y, x0 - x:x1 - x]
 
 
+def trim(a, pad=1):
+    """the part of a frame that draws: (picture, x, y of its top left)"""
+    b = bbox(a)
+    x0, y0 = max(0, b[0] - pad), max(0, b[1] - pad)
+    x1, y1 = min(a.shape[1], b[2] + 1 + pad), min(a.shape[0], b[3] + 1 + pad)
+    return a[y0:y1, x0:x1], x0, y0
+
+
 def main():
     old = cv2.imread(os.path.join(ART, 'battle.png'), cv2.IMREAD_UNCHANGED)
-    kar = cv2.imread(os.path.join(ART, 'kaitlyn - karate kick - spritesheet.png'), cv2.IMREAD_UNCHANGED)
-    n_kar = (kar.shape[0] // KARATE_CELL) * KARATE_COLS
-    cells = [kar[(i // KARATE_COLS) * KARATE_CELL:(i // KARATE_COLS + 1) * KARATE_CELL,
-                 (i % KARATE_COLS) * KARATE_CELL:(i % KARATE_COLS + 1) * KARATE_CELL] for i in range(n_kar)]
-    cells = [c for c in cells if (c[..., 3] > 40).any()][::KARATE_STEP]
+    kx0, ky0, kx1, ky1 = bbox(old[0:OLD_CH, 0:OLD_CW])     # her in the old kick row's first frame
+    # her battle stance (pose.png's first frame, a cell of POSE_META's size placed like ours)
+    pm = json.loads(re.search(r'const POSE_META=(\{.*?\});', open(os.path.join(ROOT, 'js', 'assets.js'), encoding='utf-8').read()).group(1))
+    pose = cv2.imread(os.path.join(ROOT, 'assets', 'sprites', 'pose.png'), cv2.IMREAD_UNCHANGED)[:pm['ch'], :pm['cw']]
+    px0, py0, px1, py1 = bbox(pose)
+    feet_y = CH + (py1 - pm['ch'])                       # her feet and middle, in one of our cells
+    mid_x = CW / 2 + ((px0 + px1) / 2 - pm['cw'] / 2)
+    grow = (py1 - py0) / (ky1 - ky0)                     # the old rows, up to her stance's size
 
-    # her size and spot in the old kick row's first frame, matched by the karate row's first
-    kx0, ky0, kx1, ky1 = bbox(old[0:OLD_CH, 0:OLD_CW])
-    fx0, fy0, fx1, fy1 = bbox(cells[0])
-    k = (ky1 - ky0) / (fy1 - fy0)
-    pad_x, pad_y = (CW - OLD_CW) // 2, CH - OLD_CH
-    feet_y = ky1 + pad_y                                 # the old rows' feet, in a new cell
-    mid_x = (kx0 + kx1) / 2 + pad_x
-
-    rows = OLD_ROWS + ['karate']
-    sheet = np.zeros((CH * len(rows), CW * max(OLD_N, len(cells)), 4), np.uint8)
-    for r in range(len(OLD_ROWS)):
+    rows = []                                            # (name, [(picture, ox, oy) from the cell's bottom centre])
+    for name in KEEP_OLD:
+        r = OLD_ROWS.index(name); frames = []
         for i in range(OLD_N):
             src = old[r * OLD_CH:(r + 1) * OLD_CH, i * OLD_CW:(i + 1) * OLD_CW]
-            if OLD_ROWS[r] == 'victory':
-                # enlarged about her feet (the old rows' foot point, the same in every frame)
-                big = enlarge(src, VICTORY_SCALE)
-                cell = np.zeros((CH, CW, 4), np.uint8)
-                paste(cell, big, round(mid_x - (kx0 + kx1) / 2 * VICTORY_SCALE), round(feet_y - ky1 * VICTORY_SCALE))
-                sheet[r * CH:(r + 1) * CH, i * CW:(i + 1) * CW] = cell
-            else:
-                paste(sheet, src, i * CW + pad_x, r * CH + pad_y)
-    r = len(OLD_ROWS)
-    for i, c in enumerate(cells):
-        # a frame whose feet drift below the ground is lifted back onto it (jumps stay up)
-        lift = max(0, bbox(c)[3] - GROUND)
-        s = shrink(c, k)
-        x = round(mid_x - (fx0 + fx1) / 2 * k)
-        y = round(feet_y - (GROUND + lift) * k)
-        cell = np.zeros((CH, CW, 4), np.uint8); paste(cell, s, x, y)
-        sheet[r * CH:(r + 1) * CH, i * CW:(i + 1) * CW] = cell
+            # enlarged about her feet (the old rows' foot point, the same in every frame) onto her stance's
+            g = grow * (VICTORY_SCALE if name == 'victory' else 1)
+            big = enlarge(src, g)
+            t, x, y = trim(big)
+            frames.append((t, round(mid_x - (kx0 + kx1) / 2 * g) + x - CW // 2, round(feet_y - ky1 * g) + y - CH))
+        rows.append((name, frames))
+    k = None
+    for name, file in NEW_ROWS:
+        im = cv2.imread(os.path.join(ART, file), cv2.IMREAD_UNCHANGED)
+        n = (im.shape[0] // NEW_CELL) * NEW_COLS
+        cells = [im[(i // NEW_COLS) * NEW_CELL:(i // NEW_COLS + 1) * NEW_CELL,
+                    (i % NEW_COLS) * NEW_CELL:(i % NEW_COLS + 1) * NEW_CELL] for i in range(n)]
+        cells = [c for c in cells if (c[..., 3] > 40).any()]
+        fx0, fy0, fx1, fy1 = bbox(cells[0])               # her stance, the same in every sheet
+        if k is None: k = (py1 - py0) / (fy1 - fy0)
+        # the whole cell shrunk, so every frame moves the same (no wobble from trimming first)
+        ox0, oy0 = round(mid_x - (fx0 + fx1) / 2 * k), round(feet_y - fy1 * k)
+        frames = []
+        for c in cells:
+            t, x, y = trim(shrink(c, k)); frames.append((t, ox0 + x - CW // 2, oy0 + y - CH))
+        rows.append((name, frames))
+
+    # shelf packing: each row's frames left to right, a new shelf when one's full
+    place, x, y, shelf = [], 0, 0, 0
+    for name, frames in rows:
+        for t, ox, oy in frames:
+            h, w = t.shape[:2]
+            if x + w > SHEET_W: x, y, shelf = 0, y + shelf + 1, 0
+            place.append((x, y)); x += w + 1; shelf = max(shelf, h)
+    sheet = np.zeros((y + shelf, SHEET_W, 4), np.uint8)
+    meta = {'cw': CW, 'ch': CH, 'grow': round(grow, 4), 'rows': []}; j = 0
+    for name, frames in rows:
+        F = []
+        for t, ox, oy in frames:
+            px, py = place[j]; j += 1
+            sheet[py:py + t.shape[0], px:px + t.shape[1]] = t
+            F.append([px, py, t.shape[1], t.shape[0], int(ox), int(oy)])
+        meta['rows'].append({'name': name, 'n': len(F), 'f': F})
 
     cv2.imwrite(os.path.join(ROOT, 'assets', 'sprites', 'battle.png'), sheet, [cv2.IMWRITE_PNG_COMPRESSION, 9])
-    meta = {'cw': CW, 'ch': CH, 'rows': [{'name': n, 'n': OLD_N} for n in OLD_ROWS] + [{'name': 'karate', 'n': len(cells)}]}
     path = os.path.join(ROOT, 'js', 'assets.js')
     src = open(path, encoding='utf-8').read()
-    src, hits = re.subn(r'const BATL_META=\{.*?\};', lambda m: 'const BATL_META=' + json.dumps(meta) + ';', src, count=1)
+    src, hits = re.subn(r'const BATL_META=\{.*?\};', lambda m: 'const BATL_META=' + json.dumps(meta, separators=(',', ':')) + ';', src, count=1)
     if not hits: raise SystemExit('BATL_META not found in js/assets.js')
     open(path, 'w', encoding='utf-8', newline='').write(src)
-    print('battle.png', sheet.shape[1], 'x', sheet.shape[0], '| karate frames:', len(cells), '| scale', round(k, 3))
+    print('battle.png', sheet.shape[1], 'x', sheet.shape[0], '|', ', '.join(f"{n} {len(f)}" for n, f in rows), '| scale', round(k, 3), '| old rows x', round(grow, 3))
 
 
 if __name__ == '__main__':

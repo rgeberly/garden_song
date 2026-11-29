@@ -300,7 +300,7 @@ function drawWorld(){
     b.imageSmoothingEnabled=false;
     if(!G.swim) drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving);
     if(G.cast){                            /* playing a field song: her battle flute animation */
-      const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1);
+      const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1));
     } else if(G.swim){
       b.save(); b.beginPath(); b.rect(sx-200,sy-1000,400,979); b.clip();
       drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,true,G.player.moving); b.restore();
