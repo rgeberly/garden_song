@@ -29,7 +29,6 @@ function interact(){
   if(nearStall()){ openShop(); return; }
   if(nearDoor()){ travel(enterHouse,true); return; }
   const way=!ZONES&&nearGardenExit(); if(way){ goTo(way.to); return; }
-  if(G.swim){ G.party.forEach(id=>member(id).mp=memberMaxMp(id)); say("Music Points fully restored!"); return; }
   const frog=nearestFrog();
   if(frog){
     if(G.frogT<=0){ G.party.forEach(id=>member(id).hp=member(id).maxhp); G.frogT=gearOn('charm')?12000:25000;
@@ -116,15 +115,18 @@ function wanderSpot(){
    used in the garden and in the house */
 /* footsteps: one as each foot lands (four a walk cycle, on frames 0, 6, 12 and 18 of the walk
    rows), in the sound of the ground where she is (STEP_SOUND; snow outdoors in winter, but the
-   forest's painting is green all year), none while she swims */
+   forest's painting is green all year), and in the pool a churn of water every other step */
 const STEP_MS=WALK_CYCLE/4;
 const STEP_SOUND={garden:'grass_step',town:'gravel_step',mountain:'gravel_step',forest:'grass_step',
   house:'hardwood_step',cafe:'tile_step',music:'carpet_step',fishshop:'wood_step',bar:'wood_step'};
 /* (STEP_VOL: her footsteps are quieter than the step sounds' own level, which a move may use too;
    Settings > Sound > Footsteps turns them up or down from there) */
 const STEP_VOL=0.45;
+/* in the garden pool: a quiet churn of water every other step (its takes are long, so not
+   every one), SWIM_STEP_VOL of the step sounds' level */
+const SWIM_STEP_VOL=0.35; let swimStepN=0;
 function footstep(vol=1){
-  if(G.swim) return;
+  if(G.swim){ if(swimStepN++%2===0) sfx('fish_churnin',vol*SWIM_STEP_VOL,'steps'); return; }
   const g=G.area==='garden'&&G.indoors?'house':G.area, room=g==='house'||!!(PLACES[g]&&PLACES[g].room);
   sfx(!room&&g!=='forest'&&season()==='winter'?'light_snow_step':STEP_SOUND[g]||'grass_step',vol*STEP_VOL,'steps');
 }
@@ -308,18 +310,20 @@ function drawWorld(){
     } else if(G.swim){
       b.save(); b.beginPath(); b.rect(sx-200,sy-1000,400,979); b.clip();
       drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,true,G.player.moving); b.restore();
+      drawUnderwater(sx,sy);
       if(FX2) drawWaterline(sx,sy-21); else for(let i=-18;i<=18;i+=4) px(b,sx+i,sy-21+((i%3)?0:2),3,2,'#8fd8ee');
       drawMpMeter(b,sx,sy-62,G.player.mp/maxMp());       /* her MP, filling as she soaks */
     } else drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving);
     b.restore();
   }});
+  const now=performance.now(), gdt=Math.min(50,now-(drawWorld.last||now)); drawWorld.last=now;
+  b.save(); b.translate(-cam.x,-cam.y); drawSceneGlowUnder(gdt); b.restore();     /* the pool's ripples, under her */
   ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
   /* the front layer (tree tops and the like) goes over everyone */
   const fr=frontImg(season()); if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,WORLD_W,WORLD_H); }
   if(G.cast) drawCastFx(cam);
   if(G.croak) drawCroakFx(cam);
-  { const now=performance.now(), dt=Math.min(50,now-(drawWorld.last||now)); drawWorld.last=now;   /* splashes and ripples (garden px) */
-    b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(dt); b.restore(); }
+  b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(gdt); b.restore();   /* splashes (garden px) */
   /* shadows drift across the ground in world space, so they stay put
      relative to the garden while the camera moves */
   const day=daylight();
@@ -346,7 +350,6 @@ function drawWorld(){
   else if(nearStall(R)) label="Shop";
   else if(nearDoor(R)) label="Go inside";
   else if(!ZONES&&nearGardenExit(R)) label=nearGardenExit(R).label;
-  else if(G.swim) label="Refill MP";
   else if(f) label="Frog";
   else if(p) label=p.dead?(wormIn(p)?"Pick up worm":"Clear"):!p.sp?"Plant":p.stage>=3?"Harvest":p.growth>=plantNeed(p)?"Ripe tomorrow":p.sungDay===G.day?"Sung today":"Play song";
   if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74); }
@@ -388,8 +391,30 @@ function poolSplash(x,y,k){
 /* a quiet ring where she floats, or a little wake (rings and drops behind her) as she swims */
 function poolRipple(x,y,moving){
   if(!FX2) return;
-  glow({x,y,ring:true,r0:moving?5:8,r1:moving?17:24,w:moving?1.5:1.2,col:'#bfe8ff',life:moving?620:1300,a:moving?0.55:0.4});
-  if(moving) for(let i=0;i<2;i++) glow({x:x+rnd(-8,8),y:y-2,vx:rnd(-0.03,0.03),vy:rnd(-0.06,-0.03),g:0.0004,size:rnd(1.2,2),col:'#dff6ff',life:rnd(300,460)});
+  glowUnder({x,y,ring:true,r0:moving?5:8,r1:moving?17:24,w:moving?1.5:1.2,col:'#bfe8ff',life:moving?620:1300,a:moving?0.55:0.4});
+  if(moving) for(let i=0;i<2;i++) glowUnder({x:x+rnd(-8,8),y:y-2,vx:rnd(-0.03,0.03),vy:rnd(-0.06,-0.03),g:0.0004,size:rnd(1.2,2),col:'#dff6ff',life:rnd(300,460)});
+}
+/* her legs under the water (in her own px, feet at sy): drawn again below the waterline
+   (UW_TOP above her feet), tinted the pool's blue, faint and fading with depth (UW_A, UW_DEPTH),
+   each row nudged sideways by a slow ripple, as if seen through the water */
+const UW_K=2, UW_W=120, UW_H=80, UW_FOOT=64, UW_TOP=21, UW_A=0.55, UW_DEPTH=24, UW_TINT='rgba(60,140,185,.6)';
+let UW_CV=null;
+function drawUnderwater(sx,sy){
+  if(!animReady) return;
+  if(!UW_CV){ UW_CV=document.createElement('canvas'); UW_CV.width=UW_W*UW_K; UW_CV.height=UW_H*UW_K; }
+  const c=UW_CV.getContext('2d'), ox=UW_W/2;
+  c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation='source-over'; c.clearRect(0,0,UW_CV.width,UW_CV.height);
+  c.setTransform(UW_K,0,0,UW_K,0,0); c.imageSmoothingEnabled=false;
+  drawKaitlyn(c,ox,UW_FOOT,G.player.dir,G.player.animT||0,true,G.player.moving);
+  c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation='source-atop';
+  c.fillStyle=UW_TINT; c.fillRect(0,0,UW_CV.width,UW_CV.height); c.globalCompositeOperation='source-over';
+  const y0=UW_FOOT-UW_TOP;
+  b.save(); b.imageSmoothingEnabled=true;
+  for(let y=y0;y<UW_H;y+=2){ const d=(y-y0)/UW_DEPTH; if(d>=1) break;
+    b.globalAlpha=UW_A*(1-d*d);
+    const wx=Math.sin(G.t/280+y*0.5)*Math.min(1,0.3+d*2);
+    b.drawImage(UW_CV,0,y*UW_K,UW_CV.width,2*UW_K,sx-ox+wx,sy-UW_FOOT+y,UW_W,2); }
+  b.restore();
 }
 /* where the water meets her (in her own px, around her feet): a soft bright line that bobs */
 function drawWaterline(sx,wy){

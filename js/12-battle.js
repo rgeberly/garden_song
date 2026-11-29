@@ -221,14 +221,18 @@ function glowImg(col){
    expanding ring from r0 to r1, w thick; fin: fades in (rising motes) */
 /* (outside battle, in the rhythm game and the garden, they go in a list of the scene's own,
    cleared when the scene changes: drawSceneGlow) */
-let SCENE_GLOW=[], SCENE_GLOW_AT=null;
+/* (glowUnder: on the ground, drawn under everyone, like the pool's ripples: drawSceneGlowUnder) */
+let SCENE_GLOW=[], SCENE_GLOW_UNDER=[], SCENE_GLOW_AT=null;
 function glowList(){
   if(G.scene==='battle'&&B) return B.glow||(B.glow=[]);
-  if(SCENE_GLOW_AT!==G.scene){ SCENE_GLOW_AT=G.scene; SCENE_GLOW=[]; }
+  if(SCENE_GLOW_AT!==G.scene){ SCENE_GLOW_AT=G.scene; SCENE_GLOW=[]; SCENE_GLOW_UNDER=[]; }
   return SCENE_GLOW;
 }
-function glow(p){ glowList().push(fxdGlow({t:0,life:600,size:5,vx:0,vy:0,g:0,drag:0,a:1,...p})); }
+const glowP=p=>fxdGlow({t:0,life:600,size:5,vx:0,vy:0,g:0,drag:0,a:1,...p});
+function glow(p){ glowList().push(glowP(p)); }
+function glowUnder(p){ if(G.scene==='battle'){ glow(p); return; } glowList(); SCENE_GLOW_UNDER.push(glowP(p)); }
 function drawSceneGlow(dt){ if(SCENE_GLOW_AT===G.scene) SCENE_GLOW=drawGlowL(SCENE_GLOW,dt); }
+function drawSceneGlowUnder(dt){ if(SCENE_GLOW_AT===G.scene) SCENE_GLOW_UNDER=drawGlowL(SCENE_GLOW_UNDER,dt); }
 function drawGlow(dt){ B.glow=drawGlowL(B.glow,dt); }
 function drawGlowL(L,dt){
   if(!L||!L.length) return L||[];
