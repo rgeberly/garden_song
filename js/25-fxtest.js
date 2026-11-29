@@ -11,7 +11,7 @@ const FXT={key:null,saved:null,tough:true,auto:true,on:'move',pv:null,seen:{},pl
 /* every move that can have an effect: {grp, name, key, user ('kaitlyn', a friend, 'foe'),
    tg ('foe' one pest, 'foes' every pest, 'party', 'one' one member, 'self'), hits, sk} */
 function fxMoves(){
-  const L=[], seen=new Set(), add=o=>{ o.key=soundKey(o.name); if(seen.has(o.grp+o.key)) return; seen.add(o.grp+o.key); L.push(o); };
+  const L=[], seen=new Set(), add=o=>{ o.key=o.key||soundKey(o.name); if(seen.has(o.grp+o.key)) return; seen.add(o.grp+o.key); L.push(o); };
   /* (mv: Kaitlyn's move; attack: a plain attack; pep: a Pep Rally; sps: the pests that have it) */
   MOVES.forEach(mv=>add({grp:"Kaitlyn",name:mv.name,user:'kaitlyn',mv,attack:mv.id==='kick',tg:mv.pow>0?(mv.all||mv.hits?'foes':'foe'):'party',hits:mv.hits||0}));
   ['ivy','tiny','tituba','tex'].forEach(id=>{ const I=PARTY_INFO[id];
@@ -19,19 +19,25 @@ function fxMoves(){
     (ALLY_SKILLS[id]||[]).forEach(sk=>add({grp:I.name,name:sk.name,user:id,sk,hits:sk.pecks||0})); });
   PEP_SONGS.forEach(s=>add({grp:"Pep Rallies",name:s.name,user:'kaitlyn',pep:s,tg:s.pow||s.bindAll?'foes':'party'}));
   const pests={};
-  Object.keys(PESTS).forEach(sp=>(PESTS[sp].skills||[]).forEach(sk=>{ const k=soundKey(sk.name);
+  /* (one with a party move's name, Bite, has an entry for each pest, keyed by its species: rat_bite;
+     it never shares the friend's: fxKeys) */
+  Object.keys(PESTS).forEach(sp=>(PESTS[sp].skills||[]).forEach(sk=>{ const own=partyMoveKeys().has(soundKey(sk.name)), k=soundKey(own?sp+' '+sk.name:sk.name);
     if(!['hit','all','multi','steal','heal','guard','charge','hide'].includes(sk.kind)) return;   /* (not the crops they eat) */
-    const p=pests[k]||(pests[k]={name:sk.name,sk,who:[],sps:[]}); p.who.push(PESTS[sp].name); p.sps.push(sp); }));
-  Object.values(pests).sort((a,z)=>a.name<z.name?-1:1).forEach(p=>add({grp:"Pests",name:p.name,user:'foe',pestSkill:p.sk,sps:p.sps,
+    const p=pests[k]||(pests[k]={name:sk.name,key:k,label:own?sk.name+" ("+PESTS[sp].name+")":null,sk,who:[],sps:[]}); p.who.push(PESTS[sp].name); p.sps.push(sp); }));
+  Object.values(pests).sort((a,z)=>(a.label||a.name)<(z.label||z.name)?-1:1).forEach(p=>add({grp:"Pests",name:p.name,key:p.key,label:p.label,user:'foe',pestSkill:p.sk,sps:p.sps,
     tg:p.sk.kind==='all'?'party':['hit','steal','multi'].includes(p.sk.kind)?'one':'self',hits:p.sk.kind==='multi'?p.sk.hits:0,
     note:p.who.join(", ")}));
   /* (act: Meditate, Focus, or an item eaten or drunk) */
   add({grp:"Actions",name:"Meditate",user:'kaitlyn',act:'meditate',tg:'self',note:"Kaitlyn meditates"});
   add({grp:"Actions",name:"Focus",user:'kaitlyn',act:'focus',tg:'self',note:"Kaitlyn focuses"});
-  add({grp:"Actions",name:"Healing item",user:'kaitlyn',act:'item',tg:'one',note:"any item eaten or drunk in a fight"});
+  add({grp:"Actions",name:"Food item",user:'kaitlyn',act:'food',tg:'one',note:"anything eaten in a fight: a crop, a snack"});
+  add({grp:"Actions",name:"Drink item",user:'kaitlyn',act:'drink',tg:'one',note:"anything drunk in a fight: coffee, tea, cider..."});
   /* (dfields: the settings its drawn look takes, if not all of FXT_DRAWN) */
   add({grp:"Everyone",name:"heal",user:'kaitlyn',tg:'one',note:"anyone healed",dfields:['size','dx','dy','gain','spin']});
   Object.keys(STATUS).forEach(k=>add({grp:"Everyone",name:k,user:'foe',tg:'one',note:"a trouble: "+STATUS[k].name}));
+  /* (defeatFx: as a beaten pest starts to fade; a boss's as Defeated's while it has nothing set) */
+  add({grp:"Everyone",name:"Defeated",user:'foe',tg:'foe',note:"a pest beaten",dfields:['size','dx','dy','gain','spin']});
+  add({grp:"Everyone",name:"Boss defeated",user:'foe',tg:'foe',note:"a boss beaten (as Defeated while this has nothing set)",dfields:['size','dx','dy','gain','spin']});
   return L;
 }
 const fxMove=()=>FXT.moves.find(o=>o.grp+o.key===FXT.sel);
@@ -57,9 +63,10 @@ function fxRefill(){
 function fxTick(){
   if(!FX_TEST||!B||G.scene!=='battle') return;
   const A=B.anim, o=fxMove();                           /* (the playing move's usual length and frames, for Timing) */
-  if(A&&A.who&&A.base&&o&&FXT.playing===o.grp+o.key&&A.who===(B.party.includes(o.user)?o.user:'kaitlyn')){
+  if(A&&A.base&&o&&FXT.playing===o.grp+o.key&&(o.user==='foe'?A.kind==='enemy':A.who===(B.party.includes(o.user)?o.user:'kaitlyn'))){
     const n=animFrames(A), was=FXT.seen[o.key];
-    if(!was||was.base!==A.base||was.n!==n||was.hit0!==A.hit0){ FXT.seen[o.key]={base:A.base,n,hit0:A.hit0,heard:was&&was.heard||[]}; fxShowTime(); }
+    if(!was||was.base!==A.base||was.n!==n||was.hit0!==A.hit0||was.atEnd!==!!A.atEnd){
+      FXT.seen[o.key]={base:A.base,n,hit0:A.hit0,atEnd:!!A.atEnd,heard:was&&was.heard||[]}; fxShowTime(); }
     FXT.anim=A; FXT.animKey=o.key; }
   /* (the usual sounds it played: the anim keeps them after it's done) */
   const H=FXT.anim&&FXT.anim.heard, S=H&&FXT.seen[FXT.animKey];
@@ -80,7 +87,7 @@ function fxPreview(){
     :skillTargets(o.sk,foe0,'kaitlyn',user);
   const n=o.hits||0;
   if(n>1){ for(let i=0;i<n;i++) setTimeout(()=>{ if(!B) return; const L=tg==='party'||tg==='one'?B.party.filter(standing):liveFoes();
-      sheetHitOn(o.key,L[i%L.length],i,n,user); },i*170); }
+      sheetHitOn(o.key,L[i%L.length],i,n,user); },gameMs(i*FLURRY_GAP)); }
   else playUse(U,T,user);
   fxSay("");
 }
@@ -88,10 +95,12 @@ function fxPreview(){
    (the sheet set here, or else the drawn look and its sound) on whoever "Preview on" picks
    (Kaitlyn for "whoever the move hits"; heal only on the party) */
 function fxEveryone(o){
-  const foe0=liveFoes()[0]||B.foes[0], tg=FXT.on==='move'?'one':FXT.on;
+  const foe0=liveFoes()[0]||B.foes[0], tg=FXT.on==='move'?(o.tg==='foe'?'foe':'one'):FXT.on;
   const T=tg==='foe'?[foe0]:tg==='foes'?liveFoes():tg==='party'?B.party.filter(standing):['kaitlyn'];
   if(o.key==='heal'){ const P=T.filter(t=>typeof t==='string');
     (P.length?P:['kaitlyn']).forEach(id=>healFx(id)); return fxSay(P.length?"":"Heal plays on the party: on Kaitlyn here."); }
+  if(o.key==='defeated'||o.key==='boss_defeated'){ const P=T.filter(t=>typeof t==='object');
+    (P.length?P:[foe0]).forEach(f=>defeatFx(f,o.name)); return fxSay(P.length?"":"It plays on pests: on one here."); }
   T.forEach(t=>troubleFx(t,o.key)); fxSay("");
 }
 /* Play the move: the selected move for real, with its user's animation, sound, name and
@@ -108,16 +117,18 @@ function fxPlay(){
   const o=fxMove(); if(!o) return fxSay("Pick a move first.");
   if(o.grp==="Everyone") return fxPreview();           /* (heal and the troubles have no move of their own) */
   if(!B||G.scene!=='battle') fxFight(+document.getElementById('fxt-n').value,document.getElementById('fxt-sp').value);
-  if(o.pestSkill&&!B.foes.some(f=>f.hp>0&&PESTS[f.sp].skills.some(s=>s.name===o.name))){
+  if(o.pestSkill&&!B.foes.some(f=>f.hp>0&&o.sps.includes(f.sp))){
     fxSay("Starting a fight with a "+PESTS[o.sps[0]].name+"..."); fxFight(+document.getElementById('fxt-n').value,o.sps[0]); }
-  fxWhenIdle(()=>fxPlayNow(o));
+  const me=B; fxWhenIdle(()=>{ if(B===me) fxPlayNow(o); });     /* (not if New fight was pressed meanwhile) */
 }
 function fxPlayNow(o){
   fxSay(""); fxRefill(); FXT.playing=o.grp+o.key;
   B.order=[]; B.plan={}; B.pepPick=null; B.inputAt=0; B.menu='cmd'; B.tgt=null; B.turn='busy';
   const foe0=liveFoes()[0];
   if(o.pestSkill){                                       /* a pest's move */
-    const f=B.foes.find(f=>f.hp>0&&PESTS[f.sp].skills.some(s=>s.name===o.name)); f.st={};
+    const f=B.foes.find(f=>f.hp>0&&o.sps.includes(f.sp));
+    if(!f){ B.turn='player'; return fxSay("No pest here has "+o.name+": Play the move again."); }
+    f.st={};
     B.turn='enemy'; foeTurn(f,PESTS[f.sp].skills.find(s=>s.name===o.name)); return; }
   if(o.pep){                                             /* a Pep Rally: the rhythm game first, if wanted */
     B.act=B.party.indexOf('kaitlyn');
@@ -126,8 +137,8 @@ function fxPlayNow(o){
   const id=B.party.includes(o.user)?o.user:'kaitlyn';
   B.act=B.party.indexOf(id); B.st[id]={};
   if(o.act){                                             /* Meditate, Focus, or an item (the first she has; she's hurt a bit first) */
-    if(o.act!=='item'){ B.plan[id]={kind:o.act}; runPlan(id); return; }
-    const x=battleFood()[0]; if(!x){ B.turn='player'; return fxSay("There's nothing to eat."); }
+    if(o.act!=='food'&&o.act!=='drink'){ B.plan[id]={kind:o.act}; runPlan(id); return; }
+    const x=battleFood().find(x=>isDrink(x)===(o.act==='drink')); if(!x){ B.turn='player'; return fxSay("There's nothing to "+(o.act==='drink'?"drink.":"eat.")); }
     const M=member(id); M.hp=Math.round(M.maxhp*0.65); B.plan[id]={kind:'item',x,to:id}; runPlan(id); return; }
   const x=o.mv&&!o.attack?o.mv:o.sk||null;
   const kind=o.attack?(PARTY_INFO[id].tweet?'tweet':'attack'):x.hpCost?'karate':x.notes?'song':'skill';
@@ -163,9 +174,9 @@ const FXT_DARK=[
   {k:'grow',  label:"Grow",           min:-0.5,max:0.5,step:0.01,tip:"bigger by this share while it's up (below 0: shrinks)"},
   {k:'gain',  label:"Brightness",     min:0,  max:3,   step:0.05,tip:"the picture drawn this many times over"},
 ];
-/* a move's sound (FX_USE's sfx: SFX_DEF in js/12-battle.js) */
+/* each of a move's sounds (FX_USE's sfx list: SFX_ITEM in js/12-battle.js) */
 const FXT_SND=[
-  {k:'delay',label:"Delay (ms)",min:-2000,max:2000,step:10,tip:"after the move lands (below 0: before it lands)"},
+  {k:'delay',label:"Delay (ms)",min:-2000,max:2000,step:10,tip:"after the move lands, or with every hit after each one (below 0: before)"},
   {k:'vol',  label:"Volume",    min:0,    max:3,   step:0.05,tip:"times its usual loudness"},
 ];
 /* a party move's timing (FX_USE's time: TIME_DEF in js/12-battle.js) */
@@ -194,7 +205,8 @@ function fxBuild(){
 #fxt .note{color:#9aa6c8;font-size:11.5px} #fxt .key{color:#ffe08a;font-family:monospace}
 #fxt .line{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}
 #fxt canvas{background:#000;border:1px solid #4a5a80;border-radius:4px;display:block;margin:6px 0}
-#fxt-msg{color:#ffb070;min-height:1.3em} #fxt .dirty{color:#ffb070}`});
+#fxt-msg{color:#ffb070;min-height:1.3em} #fxt .dirty{color:#ffb070}
+#fxt .snd{border:1px solid #33405e;border-radius:6px;padding:3px 6px;margin:5px 0;background:#1b2334}`});
   document.head.append(st);
   const P=fxEl('div',{id:'fxt'}); document.body.append(P);
   /* keys typed here stay here (not the game's) */
@@ -226,8 +238,9 @@ function fxBuild(){
 <div id="fxt-dfields"></div>
 <div class="line"><button id="fxt-dreset">Darkness to default</button><span class="note">Play the move to see it</span></div></div>
 <h2>Sound</h2>
-<div class="line">Sound <select id="fxt-snd" style="flex:1;width:auto"></select><button id="fxt-sndplay" title="Hear it">▶</button></div>
-<div id="fxt-sfields"></div>
+<div class="note">Its own sounds, as many as you like, each with its own delay:</div>
+<div id="fxt-sndlist"></div>
+<div class="line"><button id="fxt-sndadd">+ Add a sound</button></div>
 <label class="line"><input type="checkbox" id="fxt-mute"> Mute its usual sounds</label>
 <div class="note">Its usual sounds, each this many times as loud (0: silent):</div>
 <div id="fxt-usual"></div>
@@ -239,6 +252,7 @@ function fxBuild(){
 <div class="note" id="fxt-timenote"></div></div>
 <div class="note" id="fxt-notime">Timing is for the party's own moves.</div>
 <div class="line">Run the fight at <select id="fxt-speed" style="flex:1;width:auto"><option value="1">full speed</option><option value="0.5">half speed</option><option value="0.25">a quarter speed</option><option value="0.1">a tenth speed</option></select></div>
+<div class="note">(Slowed down, recordings still play at full speed.)</div>
 <div class="line"><button id="fxt-full" class="go">▶▶ Play the move</button><span class="note">the whole move: who uses it, their animation, sound and timing</span></div>
 <label class="line" id="fxt-rhythmline"><input type="checkbox" id="fxt-rhythm"> Play the rhythm game first</label>
 <div class="line"><button id="fxt-play">▶ Preview</button>
@@ -255,7 +269,7 @@ function fxBuild(){
   FXT.moves=fxMoves();
   const groups=[...new Set(FXT.moves.map(o=>o.grp))];
   $('fxt-move').innerHTML=groups.map(g=>`<optgroup label="${g}">${FXT.moves.filter(o=>o.grp===g).map(o=>
-    `<option value="${o.grp+o.key}">${o.name}${typeof FX_USE!=='undefined'&&FX_USE[o.key]&&FX_USE[o.key].sheet?'  ✦':''}</option>`).join('')}</optgroup>`).join('');
+    `<option value="${o.grp+o.key}">${o.label||o.name}${typeof FX_USE!=='undefined'&&FX_USE[o.key]&&FX_USE[o.key].sheet?'  ✦':''}</option>`).join('')}</optgroup>`).join('');
   /* sheets: the library, then ones named after a move */
   const keys=Object.keys(EFFECTS).sort(), lib=keys.filter(k=>EFFECTS[k].lib), own=keys.filter(k=>!EFFECTS[k].lib);
   $('fxt-sheet').innerHTML=`<option value="">(none: its own drawn effect)</option>`
@@ -266,9 +280,7 @@ function fxBuild(){
   $('fxt-moon').innerHTML=`<option value="">(none: just dark)</option>`+Object.keys(typeof EFFECT_STILLS!=='undefined'?EFFECT_STILLS:{}).map(k=>`<option value="${k}">${k}</option>`).join('');
   $('fxt-dfields').innerHTML=FXT_DARK.map(F=>`<div class="row" title="${F.tip}"><span>${F.label}</span>
     <input type="range" id="fxt-dr-${F.k}" min="${F.min}" max="${F.max}" step="${F.step}"><input type="number" id="fxt-dv-${F.k}" step="${F.step}"></div>`).join('');
-  $('fxt-snd').innerHTML=`<option value="">(just its usual sounds)</option>`+Object.keys(typeof SOUNDS!=='undefined'?SOUNDS:{}).sort().map(k=>`<option value="${k}">${k}</option>`).join('');
-  $('fxt-sfields').innerHTML=FXT_SND.map(F=>`<div class="row" title="${F.tip}"><span>${F.label}</span>
-    <input type="range" id="fxt-sr-${F.k}" min="${F.min}" max="${F.max}" step="${F.step}"><input type="number" id="fxt-sv-${F.k}" step="${F.step}"></div>`).join('');
+  FXT.sndOpts=`<option value="">(pick a sound)</option>`+Object.keys(typeof SOUNDS!=='undefined'?SOUNDS:{}).sort().map(k=>`<option value="${k}">${k}</option>`).join('');
   $('fxt-tfields').innerHTML=FXT_TIME.map(F=>`<div class="row" title="${F.tip}"><span>${F.label}</span>
     <input type="range" id="fxt-tr-${F.k}" min="${F.min}" max="${F.max}" step="${F.step}"><input type="number" id="fxt-tv-${F.k}" step="${F.step}"></div>`).join('');
   /* wiring */
@@ -298,12 +310,8 @@ function fxBuild(){
     v.onchange=()=>{ r.value=v.value; fxDarkSet(fxMove(),{[F.k]:+v.value}); fxDarkChanged(); }; });
   $('fxt-dreset').onclick=()=>{ const o=fxMove(); if(!o||!(FX_USE[o.key]||{}).dark) return;
     const was=FX_USE[o.key].dark; FX_USE[o.key]={...FX_USE[o.key],dark:was.moon?{moon:was.moon}:{}}; fxShow(); fxDarkChanged(); };
-  $('fxt-snd').onchange=e=>{ fxPartSet(fxMove(),'sfx',SFX_DEF,{key:e.target.value}); fxShow(); fxDarkChanged(); };
+  $('fxt-sndadd').onclick=()=>{ const o=fxMove(); if(!o) return; const L=fxSndList(o); L.push({...SFX_ITEM}); fxSndWrite(o,L); fxShowSounds(); };
   $('fxt-mute').onchange=e=>{ fxPartSet(fxMove(),'sfx',SFX_DEF,{mute:e.target.checked}); fxShow(); fxDarkChanged(); };   /* (fxShow redraws the usual sounds, greyed while muted) */
-  $('fxt-sndplay').onclick=()=>{ const k=$('fxt-snd').value; if(k) sfx(k,+$('fxt-sv-vol').value||1); };
-  FXT_SND.forEach(F=>{ const r=$('fxt-sr-'+F.k), v=$('fxt-sv-'+F.k);
-    r.oninput=()=>{ v.value=r.value; fxPartSet(fxMove(),'sfx',SFX_DEF,{[F.k]:+r.value}); fxDarkChanged(true); };
-    v.onchange=()=>{ r.value=v.value; fxPartSet(fxMove(),'sfx',SFX_DEF,{[F.k]:+v.value}); fxDarkChanged(); }; });
   FXT_TIME.forEach(F=>{ const r=$('fxt-tr-'+F.k), v=$('fxt-tv-'+F.k);
     r.oninput=()=>{ v.value=r.value; fxPartSet(fxMove(),'time',FXT_TKEEP,{[F.k]:+r.value}); fxShowTime(); fxDarkChanged(true); };
     v.onchange=()=>{ r.value=v.value; fxPartSet(fxMove(),'time',FXT_TKEEP,{[F.k]:+v.value}); fxShowTime(); fxDarkChanged(); }; });
@@ -345,7 +353,7 @@ function fxPartSet(o,part,DEF,ch){ if(!o) return;
   const U=FX_USE[o.key]||{sheet:haveSheet(o.key)&&!EFFECTS[o.key].lib?o.key:''};
   const D={...(U[part]||{}),...(ch||{})}, out={};
   Object.keys(DEF).forEach(k=>{ if(D[k]!==undefined&&D[k]!==DEF[k]) out[k]=D[k]; });
-  const none=ch===null||part==='sfx'&&!out.key&&!out.mute&&!(out.vols&&Object.keys(out.vols).length)||part==='time'&&!Object.keys(out).length;
+  const none=ch===null||part==='sfx'&&!(out.list&&out.list.length)&&!out.mute&&!(out.vols&&Object.keys(out.vols).length)||part==='time'&&!Object.keys(out).length;
   const N={...U}; if(none) delete N[part]; else N[part]=out; FX_USE[o.key]=N; fxState(); }
 const fxDarkSet=(o,ch)=>fxPartSet(o,'dark',DARK_DEF,ch);
 let fxDarkT=0;
@@ -377,20 +385,55 @@ function fxShow(){
   $('fxt-dark').checked=!!dk; $('fxt-dark').disabled=!canDark; $('fxt-darkbox').style.display=dk&&canDark?'':'none';
   $('fxt-moon').value=DK.moon||'';
   FXT_DARK.forEach(F=>{ $('fxt-dr-'+F.k).value=DK[F.k]; $('fxt-dv-'+F.k).value=DK[F.k]; });
-  const sd=(FX_USE[o.key]||{}).sfx, SD={...SFX_DEF,...(sd||{})};
-  $('fxt-snd').value=SD.key||''; $('fxt-mute').checked=!!SD.mute; $('fxt-sndplay').disabled=!SD.key;
-  FXT_SND.forEach(F=>{ const r=$('fxt-sr-'+F.k), v=$('fxt-sv-'+F.k); r.value=SD[F.k]; v.value=SD[F.k]; r.disabled=v.disabled=!SD.key; });
-  fxShowTime(); fxShowUsual();
-  $('fxt-sndnote').textContent=o.grp==="Everyone"?"It plays as the look shows (Delay after that). Mute: its usual sound is silent."
-    :"Delay: after the move lands (below 0: before it, from the start of the move at the earliest). Mute: its usual sounds are silent while it plays.";
+  const sd=(FX_USE[o.key]||{}).sfx||{};
+  $('fxt-mute').checked=!!sd.mute;
+  fxShowSounds(); fxShowTime(); fxShowUsual();
+  $('fxt-sndnote').textContent=o.grp==="Everyone"?"They play as the look shows (Delay after that). Mute: its usual sound is silent."
+    :"Delay: after the move lands (below 0: before it, from the start of the move at the earliest)."+(fxMulti(o)?" With every hit: after each hit instead (below 0: before it).":"")
+    +" Mute: its usual sounds are silent while it plays, and nothing made-up plays in their place.";
   fxState();
+}
+/* its own sounds (FX_USE's sfx list), as the tester keeps them: each SFX_ITEM, only what differs
+   saved (a row not yet given a sound is kept here, and the game passes over it) */
+const fxSndList=o=>(((FX_USE[o.key]||{}).sfx||{}).list||[]).map(sfxItem);
+const fxSndTidy=x=>{ const out={key:x.key||''}; if(x.delay) out.delay=x.delay; if(x.vol!==1) out.vol=x.vol; if(x.each) out.each=true; return out; };
+const fxSndWrite=(o,L)=>fxPartSet(o,'sfx',SFX_DEF,{list:L.length?L.map(fxSndTidy):null});
+/* (a move of several quick hits: its sounds can play with every hit) */
+const fxMulti=o=>!!o&&o.hits>1;                 /* (a pest's too: they land one after another) */
+/* an older entry's one sound (key, delay, vol) as the first of its list */
+function fxSndMigrate(){ Object.keys(FX_USE).forEach(k=>{ const S=FX_USE[k].sfx; if(!S||S.key===undefined&&S.delay===undefined&&S.vol===undefined) return;
+  const N=sfxNorm(S), out={}; if(N.list.length) out.list=N.list.map(fxSndTidy); if(N.mute) out.mute=true; if(N.vols) out.vols=N.vols;
+  const U={...FX_USE[k]}; if(Object.keys(out).length) U.sfx=out; else delete U.sfx; FX_USE[k]=U; }); }
+/* hear a sound as it is (not through the playing move's settings) */
+function fxHear(k,v){ if(!k) return; if(typeof SOUNDS!=='undefined'&&SOUNDS[k]) return sfxOwn(k,v);
+  const was=SFX_OWN; SFX_OWN=true; try{ playOne(k,0.5*v); } finally{ SFX_OWN=was; } }
+/* the list of its own sounds: each a box with its sound, ▶, ✕ (take it off), Delay, Volume and,
+   for a move of several hits, With every hit */
+function fxShowSounds(){
+  const box=document.getElementById('fxt-sndlist'), o=fxMove(); if(!box||!o) return;
+  const L=fxSndList(o), multi=fxMulti(o);
+  box.innerHTML=L.length?L.map((x,i)=>`<div class="snd" data-i="${i}">
+    <div class="line"><select data-f="key" style="flex:1;width:auto">${FXT.sndOpts}</select><button data-a="play" title="Hear it" style="padding:2px 6px">▶</button><button data-a="del" title="Take this sound off" style="padding:2px 6px">✕</button></div>
+    ${FXT_SND.map(F=>`<div class="row" title="${F.tip}"><span>${F.label}</span><input type="range" data-f="${F.k}" min="${F.min}" max="${F.max}" step="${F.step}" value="${x[F.k]}"><input type="number" data-f="${F.k}" step="${F.step}" value="${x[F.k]}"></div>`).join('')}
+    ${multi?`<label class="line" title="Delay then counts from each hit"><input type="checkbox" data-f="each"${x.each?' checked':''}> With every hit (${o.hits} times)</label>`:''}</div>`).join('')
+    :`<div class="note">(None: just its usual sounds.)</div>`;
+  box.querySelectorAll('.snd').forEach(card=>{ const i=+card.dataset.i, sel=card.querySelector('select');
+    sel.value=L[i].key||'';
+    const upd=(ch,drag)=>{ const o=fxMove(), L2=fxSndList(o); if(!L2[i]) return; L2[i]={...L2[i],...ch}; fxSndWrite(o,L2); if(L2[i].key) fxDarkChanged(drag); };
+    sel.onchange=()=>{ upd({key:sel.value}); };
+    card.querySelectorAll('input[type=range],input[type=number]').forEach(e=>{ const k=e.dataset.f, twin=()=>card.querySelectorAll(`input[data-f="${k}"]`);
+      e.oninput=()=>{ if(e.type!=='range') return; twin().forEach(t=>t.value=e.value); upd({[k]:+e.value},true); };
+      e.onchange=()=>{ twin().forEach(t=>t.value=e.value); upd({[k]:+e.value}); }; });
+    const ck=card.querySelector('input[type=checkbox]'); if(ck) ck.onchange=()=>upd({each:ck.checked});
+    card.querySelector('[data-a=play]').onclick=()=>{ const x=fxSndList(fxMove())[i]; if(x) fxHear(x.key,x.vol); };
+    card.querySelector('[data-a=del]').onclick=()=>{ const o=fxMove(), L2=fxSndList(o); L2.splice(i,1); fxSndWrite(o,L2); fxShowSounds(); fxShowUsual(); fxDarkChanged(); }; });
 }
 /* the move's usual sounds (as heard when it played, and any already set), each with its volume
    (FX_USE's sfx.vols: 1 as usual, 0 silent) */
 function fxShowUsual(){
   const box=document.getElementById('fxt-usual'), o=fxMove(); if(!box||!o) return;
   const sd=(FX_USE[o.key]||{}).sfx||{}, V=sd.vols||{}, s=FXT.seen[o.key];
-  const keys=[...new Set([...(s&&s.heard||[]),...Object.keys(V)])].filter(k=>k!==sd.key).sort();
+  const keys=[...new Set([...(s&&s.heard||[]),...Object.keys(V)])].sort();
   if(o.grp==="Everyone"){ box.innerHTML=`<div class="note">(Its usual sound: Mute silences it.)</div>`; return; }
   if(!keys.length){ box.innerHTML=`<div class="note">(Play the move to list them.)</div>`; return; }
   box.innerHTML=keys.map(k=>`<div class="row" style="grid-template-columns:92px 1fr 52px 26px"><span class="key" style="font-size:11px;overflow:hidden;text-overflow:ellipsis" title="${k}">${k}</span>
@@ -401,7 +444,7 @@ function fxShowUsual(){
     e.oninput=()=>{ if(e.type!=='range') return; twin().forEach(x=>x.value=e.value); set(k,+e.value); fxDarkChanged(true); };
     e.onchange=()=>{ twin().forEach(x=>x.value=e.value); set(k,+e.value); fxDarkChanged(); }; });
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const k=b.dataset.play, V2=(((FX_USE[o.key]||{}).sfx||{}).vols||{}), v=V2[k]!=null?V2[k]:1;
-    if(typeof SOUNDS!=='undefined'&&SOUNDS[k]) sfx(k,v); else playOne(k,0.5*v); });
+    fxHear(k,v); });
 }
 /* the Timing section: a party member's own moves only (not a Pep Rally, a pest's, heal or a trouble) */
 const fxTimed=o=>!!o&&o.user!=='foe'&&!o.pep&&o.grp!=="Everyone";
@@ -409,11 +452,16 @@ function fxShowTime(){
   const $=id=>document.getElementById(id), o=fxMove(); if(!o||!$('fxt-timebox')) return;
   const on=fxTimed(o); $('fxt-timebox').style.display=on?'':'none'; $('fxt-notime').style.display=on?'none':''; if(!on) return;
   const T=fxTimeOf(o), s=FXT.seen[o.key];
+  /* (one that lands as its song or pose ends: anim's atEnd, as seen when it played, else by what it is) */
+  const atEnd=s&&s.atEnd!=null?s.atEnd:!!(o.mv&&o.mv.notes||o.sk&&o.sk.pose);
   FXT_TIME.forEach(F=>{ $('fxt-tr-'+F.k).value=T[F.k]; $('fxt-tv-'+F.k).value=T[F.k]; });
+  $('fxt-tr-hit').disabled=$('fxt-tv-hit').disabled=atEnd;
   const len=T.len>0?T.len:s&&s.base;
-  $('fxt-frame').textContent=s&&s.n?"lands on frame "+(Math.floor(T.hit*s.n+1e-6)+1)+" of "+s.n:s?"(a still pose: no frames)":"";
-  $('fxt-fprev').disabled=$('fxt-fnext').disabled=!(s&&s.n);
-  $('fxt-timenote').textContent=(s?"Its usual length is "+s.base+" ms, landing "+Math.round(s.hit0*100)+"% through. ":"Play the move once to see its usual length and frames. ")
+  $('fxt-frame').textContent=atEnd?"(it lands as it ends)":s&&s.n?"lands on frame "+(Math.floor(T.hit*s.n+1e-6)+1)+" of "+s.n:s?"(a still pose: no frames)":"";
+  $('fxt-fprev').disabled=$('fxt-fnext').disabled=atEnd||!(s&&s.n);
+  $('fxt-timenote').textContent=atEnd?(o.sk&&o.sk.pose?"It lands as its pose ends, so Lands at doesn't apply. ":"A song lands as its recording ends, so Lands at doesn't apply. ")
+      +"Length sets how long one loop of the animation is while it plays; an effect's or a sound's Delay counts from the landing."
+    :(s?"Its usual length is "+s.base+" ms, landing "+Math.round(s.hit0*100)+"% through. ":"Play the move once to see its usual length and frames. ")
     +(len?"It lands "+Math.round(len*T.hit)+" ms in. ":"")
     +"Its damage, sounds, shake and sparks come then, and an effect's or a sound's Delay counts from then. A voice or song longer than the move holds it, looping.";
 }
@@ -423,11 +471,12 @@ function fxState(){
   e.innerHTML=dirty?'<span class="dirty">Changes not saved yet.</span>':"Everything's saved.";
 }
 /* in a steady order, without moves set to nothing that weren't anything before */
-const fxKeep=U=>U.sheet||Object.keys(U).length>1;        /* (a sheet, or settings for its drawn effect) */
-function fxTidy(L){ const out={}; Object.keys(L).sort().forEach(k=>{ if(fxKeep(L[k])||FXT.saved&&FXT.saved[k]) out[k]=L[k]; }); return out; }
+/* (a sheet, settings for its drawn effect, or "Use its drawn effect" for a move with a sheet of its own) */
+const fxKeep=(U,k)=>!!(U.sheet||Object.keys(U).length>1||k&&haveSheet(k)&&!EFFECTS[k].lib);
+function fxTidy(L){ const out={}; Object.keys(L).sort().forEach(k=>{ if(fxKeep(L[k],k)||FXT.saved&&FXT.saved[k]) out[k]=L[k]; }); return out; }
 function fxText(){ const L=fxTidy(FX_USE);
   return "/* made by the effect tester (?fxtest, Save): which effect sheet each move plays and how (see FX_DEF in js/12-battle.js) */\n"
-    +"const FX_USE={\n"+Object.keys(L).filter(k=>fxKeep(L[k])).map(k=>JSON.stringify(k)+":"+JSON.stringify(L[k])).join(",\n")+"\n};\n"; }
+    +"const FX_USE={\n"+Object.keys(L).filter(k=>fxKeep(L[k],k)).map(k=>JSON.stringify(k)+":"+JSON.stringify(L[k])).join(",\n")+"\n};\n"; }
 function fxSave(){
   fetch('/api/fx-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:fxText()})})
     .then(r=>r.json()).then(r=>{ if(!r.ok) throw new Error(r.error);
@@ -455,6 +504,7 @@ function fxSheetLoop(t){
 /* start: once the title is up, into a fight */
 function fxStart(){
   if(typeof G==='undefined'||G.scene!=='title'){ setTimeout(fxStart,300); return; }
+  fxSndMigrate();
   FXT.saved=JSON.parse(JSON.stringify(FX_USE));
   fxBuild(); fxFight(3,'');
   setInterval(fxTick,100);

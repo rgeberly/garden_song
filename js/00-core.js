@@ -167,7 +167,7 @@ function initSfx(){
   if(sfxOn) return; sfxOn=true;
   for(const k in ASSET_SFX){
     if(k.startsWith('idle_')) continue;              /* her standing breaths: no longer played */
-    try{ const a=new Audio(ASSET_SFX[k]); a.loop=true; a.volume=SFX_LOOP_VOL*volK('sfx'); a.preload='auto'; SFX[k]=a; }
+    try{ const a=new Audio(ASSET_SFX[k]); a.loop=true; a.volume=SFX_LOOP_VOL*volK('steps'); a.preload='auto'; SFX[k]=a; }
     catch(e){}
   }
 }
@@ -185,7 +185,7 @@ function playOne(key,vol){ sndN++;
   try{
     let a=ONESHOT[key];
     if(!a){ a=new Audio(ASSET_SFX[key]); ONESHOT[key]=a; }
-    a.volume=(vol===undefined?0.5:vol)*volK('sfx'); a.currentTime=0;
+    a.volume=Math.min(1,(vol===undefined?0.5:vol)*volK(sndCat(key))); a.currentTime=0;
     const p=a.play(); if(p&&p.catch) p.catch(()=>{});
   }catch(e){}
 }

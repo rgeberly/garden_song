@@ -2,7 +2,7 @@
 """Run the game locally:  python3 serve.py   then open http://localhost:8000
 Pass --no-browser to skip opening a browser window.
 The song editor is at http://localhost:8000/tools/song-editor.html"""
-import http.server, os, sys, json, subprocess, webbrowser
+import http.server, os, sys, json, re, subprocess, webbrowser
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0,'tools'); import songs_data
 PORT=8000
@@ -38,6 +38,9 @@ class H(http.server.SimpleHTTPRequestHandler):
     # The song editor (tools/song-editor.html) saves through here: only from this computer
     def do_POST(self):
         if self.client_address[0] not in ('127.0.0.1','::1','::ffff:127.0.0.1'): self.send_error(403); return
+        # and only from this server's own pages (a page from elsewhere open in a browser here can't write)
+        origin=self.headers.get('Origin')
+        if origin and not re.match(r'^https?://(localhost|127\.0\.0\.1|\[::1\])(:%d)?$'%PORT,origin): self.send_error(403); return
         try:
             body=json.loads(self.rfile.read(int(self.headers.get('Content-Length') or 0)) or b'{}')
             # the effect tester (?fxtest) saves which effect each move plays

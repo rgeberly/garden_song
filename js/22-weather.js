@@ -152,7 +152,7 @@ function thunder(){
   n.buffer=wxNoise(); n.loop=true; f.type='lowpass'; f.frequency.setValueAtTime(320,t); f.frequency.exponentialRampToValueAtTime(90,t+2.6);
   const v=(G.indoors?0.35:0.7);
   g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(v,t+0.08); g.gain.setTargetAtTime(v*0.5,t+0.3,0.4); g.gain.exponentialRampToValueAtTime(0.001,t+3.2);
-  n.connect(f); f.connect(g); g.connect(sfxGain); n.start(t); n.stop(t+3.3);
+  n.connect(f); f.connect(g); g.connect(catOut('weather')); n.start(t); n.stop(t+3.3);
 }
 
 /* ---------- how it sounds ----------
@@ -186,7 +186,7 @@ function wxSoundTo(v,cut){
   if(!WX_SND.on&&v>0.001){
     const src=AC.createBufferSource(), hp=AC.createBiquadFilter(), lp=AC.createBiquadFilter(), g=AC.createGain();
     src.buffer=wxNoise(); src.loop=true; hp.type='highpass'; hp.frequency.value=260; lp.type='lowpass'; lp.frequency.value=cut;
-    g.gain.value=0; src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(sfxGain); src.start();
+    g.gain.value=0; src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(catOut('weather')); src.start();
     WX_SND.on={src,lp,g}; }
   if(WX_SND.on){ const t=AC.currentTime; WX_SND.on.g.gain.setTargetAtTime(v,t,0.6); WX_SND.on.lp.frequency.setTargetAtTime(cut,t,0.3);
     if(v<=0.001&&WX_SND.on.g.gain.value<0.002){ try{ WX_SND.on.src.stop(); }catch(e){} WX_SND.on=null; } }

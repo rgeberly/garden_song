@@ -2,34 +2,59 @@
    AUDIO
    ================================================================ */
 let AC=null,master=null,musicGain=null,sfxGain=null,noiseBuf=null;
-/* Volume (the Settings tab): Music and Sound effects, each 0 (off) to 10 (full), kept
-   in this browser (not in the save). Music is the tracks and the rhythm game's songs;
-   sound effects are everything else. */
-const VOL={music:10,sfx:10};
+/* Volume (Settings > Sound): each 0 (off) to 10 (full), kept in this browser (not in the save).
+   The music out and about (fmusic: the tracks, and the rhythm game's songs at the music stand)
+   and in fights (bmusic: the battle tracks, the victory fanfare, a Pep Rally's song); the sound
+   effects by kind (SND_CATS, sndCat): menus, battles, weather and the outdoors' background
+   sounds, footsteps, and everything else; and mute, which silences them all. */
+const VOL={fmusic:10,bmusic:10,menu:10,battle:10,weather:10,steps:10,other:10,mute:0};
+const SND_CATS=['menu','battle','weather','steps','other'];
 try{ const v=JSON.parse(localStorage.getItem('kgs-vol')||'{}');
-  ['music','sfx'].forEach(k=>{ if(v[k]>=0&&v[k]<=10) VOL[k]=Math.round(v[k]); }); }catch(e){}
+  if(v.music>=0&&v.fmusic==null) v.fmusic=v.bmusic=v.music;            /* (the old Music and Sound effects levels) */
+  if(v.sfx>=0&&v.menu==null) SND_CATS.forEach(k=>v[k]=v.sfx);
+  Object.keys(VOL).forEach(k=>{ if(v[k]>=0&&v[k]<=10) VOL[k]=Math.round(v[k]); }); }catch(e){}
 /* a level as a loudness: squared, so each step sounds about as big as the last */
-const volK=k=>(VOL[k]/10)**2;
+const volK=k=>VOL.mute?0:(VOL[k]/10)**2;
 const MASTER_VOL=0.5, MUSIC_GAIN=0.34, SFX_GAIN=0.75;
 let songGain=null;                         /* the rhythm game's recordings (music) */
+const CAT_GAIN={};                         /* each kind of sound effect's own level, into sfxGain */
+/* in a fight (its music and sounds are the battle ones) */
+const inFight=()=>{ try{ return !!B; }catch(e){ return false; } };    /* (B: js/12-battle.js) */
+const musicCat=k=>['battle','boss','boss2','victory'].includes(k)?'bmusic':'fmusic';
+/* what kind of sound a key is */
+function sndCat(key){
+  key=key||'';
+  if(key.startsWith('menu_')||key==='cant_do_that') return 'menu';
+  if(key.endsWith('_step')&&!inFight()) return 'steps';      /* (a move may use one: then it's a battle sound) */
+  if(key==='rain'||key==='thunder'||key.startsWith('background_')) return 'weather';   /* (in fights too) */
+  return inFight()?'battle':'other';
+}
+/* where a sound of that kind goes (a made-up one: fxOut, a battle's or else everything else's) */
+const catOut=cat=>AC&&CAT_GAIN[cat]||sfxGain;
+const fxOut=()=>catOut(inFight()?'battle':'other');
 function setVolume(k,v){
   VOL[k]=clamp(Math.round(v),0,10);
   try{ localStorage.setItem('kgs-vol',JSON.stringify(VOL)); }catch(e){}
   applyVolume();
 }
+/* the made-up music's and the rhythm game's levels, for out and about or a fight */
+function musicLevels(){ if(!AC) return; const c=inFight()?'bmusic':'fmusic';
+  musicGain.gain.value=MUSIC_GAIN*volK(c); songGain.gain.value=volK(c); }
 function applyVolume(){
-  if(AC){ musicGain.gain.value=MUSIC_GAIN*volK('music'); songGain.gain.value=volK('music'); sfxGain.gain.value=SFX_GAIN*volK('sfx'); }
+  if(AC){ musicLevels(); SND_CATS.forEach(c=>CAT_GAIN[c].gain.value=volK(c)); }
   const a=TRACKS[curTrack]; if(a&&!a.paused) fadeTo(a,trackVol(curTrack));
-  for(const k in SFX) SFX[k].volume=SFX_LOOP_VOL*volK('sfx');
+  for(const k in SFX) SFX[k].volume=SFX_LOOP_VOL*volK('steps');
 }
 function initAudio(){
   if(AC) return;
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
     master=AC.createGain(); master.gain.value=MASTER_VOL; master.connect(AC.destination);
-    musicGain=AC.createGain(); musicGain.gain.value=MUSIC_GAIN*volK('music'); musicGain.connect(master);
-    songGain=AC.createGain(); songGain.gain.value=volK('music'); songGain.connect(master);
-    sfxGain=AC.createGain(); sfxGain.gain.value=SFX_GAIN*volK('sfx'); sfxGain.connect(master);
+    musicGain=AC.createGain(); musicGain.connect(master);
+    songGain=AC.createGain(); songGain.connect(master);
+    sfxGain=AC.createGain(); sfxGain.gain.value=SFX_GAIN; sfxGain.connect(master);
+    SND_CATS.forEach(c=>{ const g=CAT_GAIN[c]=AC.createGain(); g.gain.value=volK(c); g.connect(sfxGain); });
+    musicLevels();
     const n=AC.sampleRate*0.5; noiseBuf=AC.createBuffer(1,n,AC.sampleRate);
     const d=noiseBuf.getChannelData(0); for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
   }catch(e){ AC=null; }
@@ -67,7 +92,7 @@ function loadSong(key){
 }
 function flute(semi,t,dur=0.5,vol=1,dest){
   if(!AC) return;
-  const out=dest||sfxGain,f=hz(semi),g=AC.createGain();
+  const out=dest||fxOut(),f=hz(semi),g=AC.createGain();
   g.gain.setValueAtTime(0.0001,t);
   g.gain.exponentialRampToValueAtTime(0.55*vol,t+0.055);
   g.gain.setValueAtTime(0.55*vol,t+Math.max(0.06,dur*0.55));
@@ -163,7 +188,8 @@ const SND_LAST={};
 /* sfxGate(key): how loud a sound plays, times (0 silences it: a battle move's usual sounds, as the
    effect tester sets them: usualVol) */
 let sfxGate=null;
-function sfx(key,vol=1){
+/* cat: the kind of sound it counts as (Settings > Sound), if not its own (sndCat) */
+function sfx(key,vol=1,cat){
   sndN++;
   if(sfxGate){ const m=sfxGate(key); if(!m) return 0; vol*=m; }
   const S=typeof SOUNDS!=='undefined'&&SOUNDS[key]; if(!AC||!S) return 0;
@@ -173,8 +199,14 @@ function sfx(key,vol=1){
   SND_LAST[key]=file;
   const B=SND_BUF[file], src=AC.createBufferSource(), g=AC.createGain();
   src.buffer=B.buf; g.gain.value=(SOUND_VOL[key]||0.6)*vol;
-  src.connect(g); g.connect(sfxGain); src.start(AC.currentTime,B.off);
+  src.connect(g); g.connect(catOut(cat||sndCat(key))); src.start(AC.currentTime,B.off);
   return B.buf.duration-B.off;
+}
+/* how long a sound lasts (s), without playing it: its takes once loaded, else its listed length */
+function soundDur(key){
+  const S=typeof SOUNDS!=='undefined'&&SOUNDS[key]; if(!S) return 0;
+  const L=S.files.map(f=>SND_BUF[f]).filter(Boolean).map(b=>b.buf.duration-b.off);
+  return L.length?Math.max(...L):S.dur||0;
 }
 /* a sound that repeats until stopped (one with SOUNDS[key].loop: just that exact span
    repeats, so there's no seam). Returns {set(vol,rate), stop()}, or null if it can't play
@@ -185,7 +217,7 @@ function sfxLoop(key,vol=1,rate=1){
   const src=AC.createBufferSource(), g=AC.createGain(), base=SOUND_VOL[key]||0.6;
   src.buffer=B.buf; src.loop=true; src.loopStart=B.off; src.loopEnd=B.off+(S.loop||B.buf.duration-B.off);
   g.gain.value=base*vol; src.playbackRate.value=rate;
-  src.connect(g); g.connect(sfxGain); src.start(AC.currentTime,B.off);
+  src.connect(g); g.connect(catOut(sndCat(key))); src.start(AC.currentTime,B.off);
   return {set(v,r,tc){ const t=AC.currentTime; g.gain.setTargetAtTime(base*v,t,tc||0.05); if(r) src.playbackRate.setTargetAtTime(r,t,0.05); },
           stop(){ const t=AC.currentTime; g.gain.setTargetAtTime(0,t,0.03); try{ src.stop(t+0.2); }catch(e){} }};
 }
@@ -193,7 +225,7 @@ function blip(f,dur,vol,type){ sndN++; if(!AC)return;
   const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
   o.type=type||'square'; o.frequency.value=f;
   g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
-  o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+dur); }
+  o.connect(g); g.connect(fxOut()); o.start(t); o.stop(t+dur); }
 /* water: a burst of filtered noise that falls away, over a little plop (vol 0..1) */
 function splashSound(vol){
   sndN++; if(!AC||!noiseBuf) return;
@@ -201,29 +233,29 @@ function splashSound(vol){
   const nz=AC.createBufferSource(); nz.buffer=noiseBuf;
   const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.setValueAtTime(1800,t); bp.frequency.exponentialRampToValueAtTime(700,t+0.35); bp.Q.value=0.8;
   const g=AC.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.5*v,t+0.015); g.gain.exponentialRampToValueAtTime(0.0001,t+0.42);
-  nz.connect(bp); bp.connect(g); g.connect(sfxGain||master); nz.start(t); nz.stop(t+0.45);
+  nz.connect(bp); bp.connect(g); g.connect(fxOut()||master); nz.start(t); nz.stop(t+0.45);
   const o=AC.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(420,t); o.frequency.exponentialRampToValueAtTime(110,t+0.12);
   const og=AC.createGain(); og.gain.setValueAtTime(0.25*v,t); og.gain.exponentialRampToValueAtTime(0.0001,t+0.15);
-  o.connect(og); og.connect(sfxGain||master); o.start(t); o.stop(t+0.16);
+  o.connect(og); og.connect(fxOut()||master); o.start(t); o.stop(t+0.16);
 }
 function thud(){ sndN++; if(!AC)return;
   const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
   o.type='sine'; o.frequency.setValueAtTime(200,t);
   o.frequency.exponentialRampToValueAtTime(60,t+0.13);
   g.gain.setValueAtTime(0.4,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.2);
-  o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+0.22); }
+  o.connect(g); g.connect(fxOut()); o.start(t); o.stop(t+0.22); }
 const THEME={prog:[[2,6,9],[-5,-1,2],[-1,2,6],[-3,1,4]]};
 /* recorded themes, cross-faded */
 const TRACKS={}; let curTrack=null, musicOn=false;
 const TRACK_VOL={title:0.55,calm:0.42,battle:0.5,boss:0.55};
-const trackVol=k=>(TRACK_VOL[k]||0.45)*volK('music');
+const trackVol=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k));
 function initMusic(){ musicOn=true; }
 /* a track is fetched the first time it's wanted (there are a lot of them now); all
    loop but the victory fanfare */
 /* where a track starts (seconds), and loops back to, if not its very beginning */
 const TRACK_START={title:16};
 function trackFor(k){
-  if(!TRACKS[k]&&ASSET_MUS[k]){ try{ const a=new Audio(ASSET_MUS[k]); a.volume=0; a._v=0; a.preload='auto'; TRACKS[k]=a;
+  if(!TRACKS[k]&&ASSET_MUS[k]){ try{ const a=new Audio(ASSET_MUS[k]); a.volume=0; a._v=0; a._cat=musicCat(k); a.preload='auto'; TRACKS[k]=a;
     const st=TRACK_START[k];
     a.loop=k!=='victory'&&!st;
     if(st) a.addEventListener('ended',()=>{ if(curTrack===k){ a.currentTime=st; const p=a.play(); if(p&&p.catch) p.catch(()=>{}); } });
@@ -254,7 +286,7 @@ function fadeTo(a,target,done){
   if(!a) return;
   if(a._f) clearInterval(a._f);
   if(a._v==null) a._v=0;
-  target=Math.max(0,Math.min(1,target)); a.muted=VOL.music===0;
+  target=Math.max(0,Math.min(1,target)); a.muted=!!a._cat&&volK(a._cat)===0;
   a._f=setInterval(()=>{
     const d=target-a._v;
     if(Math.abs(d)<0.04){ a._v=target; clearInterval(a._f); a._f=null; }

@@ -120,10 +120,13 @@ function wanderSpot(){
 const STEP_MS=WALK_CYCLE/4;
 const STEP_SOUND={garden:'grass_step',town:'gravel_step',mountain:'gravel_step',forest:'grass_step',
   house:'hardwood_step',cafe:'tile_step',music:'carpet_step',fishshop:'wood_step',bar:'wood_step'};
+/* (STEP_VOL: her footsteps are quieter than the step sounds' own level, which a move may use too;
+   Settings > Sound > Footsteps turns them up or down from there) */
+const STEP_VOL=0.45;
 function footstep(vol=1){
   if(G.swim) return;
   const g=G.area==='garden'&&G.indoors?'house':G.area, room=g==='house'||!!(PLACES[g]&&PLACES[g].room);
-  sfx(!room&&g!=='forest'&&season()==='winter'?'light_snow_step':STEP_SOUND[g]||'grass_step',vol);
+  sfx(!room&&g!=='forest'&&season()==='winter'?'light_snow_step':STEP_SOUND[g]||'grass_step',vol*STEP_VOL,'steps');
 }
 function walk(dt,speed,blocked){
   const P=G.player;
@@ -149,7 +152,8 @@ function walk(dt,speed,blocked){
     P.dir=dirFromVec(dx,dy);
     // steps quicken with boots/coffee (and slow in water) so her feet don't slide
     const was=P.walkT; P.walkT+=dt*mul; P.moving=true; P.animT=P.walkT;
-    if(Math.floor(P.walkT/STEP_MS)>Math.floor(was/STEP_MS)) footstep();
+    const step=P.running&&runReady?RUN_CYCLE/2:STEP_MS;          /* (a run row is one stride: two footfalls) */
+    if(Math.floor(P.walkT/step)>Math.floor(was/step)) footstep();
   } else {
     P.moving=false; P.running=false; P.walkT=0;
     P.idleT=(P.idleT||0)+dt; P.animT=P.idleT;

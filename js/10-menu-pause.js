@@ -137,10 +137,12 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
   {id:'run',name:"Running",opts:RUN_ORDER,label:v=>RUN_MODES[v],
    about:v=>(gearOn('boots')?"":"Needs the Sturdy Boots. ")+{hold:"Hold B to run, let go to walk.",walk:"Run all the time; hold B to slow to a walk.",toggle:"Press B to switch between running and walking."}[v],
    get:()=>G.runMode,set:v=>{ G.runMode=v; G.runOn=false; }},
-  volRow('music',"Music","The music, and the songs in the rhythm game."),
-  volRow('sfx',"Sound effects","Footsteps, menus, battles, doors, fishing and the friends' voices."),
+  /* opens the Sound window (soundRows); left/right mutes and unmutes everything at once */
+  {id:'sound',name:"Sound",opens:'sound',opts:['on','muted'],label:v=>v==='muted'?"Muted":"On",
+   about:v=>(v==='muted'?"Everything is silent for now. ":"Music and sounds, each kind on its own. ")+(IS_TOUCH?"Tap again to set each one.":"J to set each one."),
+   get:()=>VOL.mute?'muted':'on',set:v=>setVolume('mute',v==='muted'?1:0)},
   /* opens the Graphics window (gfxRows in 21-hd.js); left/right steps through its presets */
-  {id:'gfx',name:"Graphics",opens:true,opts:['low','medium','high'],label:v=>GFX_PRESET_NAME[v],
+  {id:'gfx',name:"Graphics",opens:'gfx',opts:['low','medium','high'],label:v=>GFX_PRESET_NAME[v],
    about:v=>"Depth blur, bloom, sunbeams and more. "+(IS_TOUCH?"Tap again to set each one.":"J to set each one."),
    get:()=>gfxPreset(),set:v=>gfxApplyPreset(v)},
   /* how late this device plays sound (RHYTHM_LAG, 11-rhythm.js): left/right nudge it, A tap along to set it */
@@ -160,10 +162,25 @@ function returnHome(){
   seasonMap(season());
   travel(()=>{ G.area='garden'; G.swim=false; enterHouse(); say("Back home. An hour went by."); });
 }
-/* a volume row: 0 (off) to 10, kept in this browser rather than the save (setVolume) */
+/* a volume row: 0 (off) to 10, kept in this browser rather than the save (setVolume). Changing
+   one plays a sound of its kind at the new level (VOL_SAMPLE; the menu's own click does for menus) */
+const VOL_SAMPLE={battle:['kick_hit',0.8],weather:['droplet',1],steps:['grass_step',STEP_VOL],other:['pickup',1]};
 function volRow(k,name,what){
   return {id:k,name,level:true,opts:[0,1,2,3,4,5,6,7,8,9,10],label:v=>v?String(v):"Off",
-    about:v=>what+(v?"":" Off for now."),get:()=>VOL[k],set:v=>setVolume(k,v)}; }
+    about:v=>what+(v?"":" Off for now.")+(VOL.mute?" (Mute all is on.)":""),get:()=>VOL[k],
+    set:v=>{ setVolume(k,v); const S=VOL_SAMPLE[k]; if(S) sfx(S[0],S[1],k); }}; }
+/* the rows of the Sound window: Mute all, then each kind of music and sound */
+function soundRows(){
+  return [{id:'smute',name:"Mute all",opts:['off','on'],label:v=>v==='on'?"On":"Off",
+      about:v=>v==='on'?"Everything is silent.":"Silences all the music and sounds at once.",get:()=>VOL.mute?'on':'off',set:v=>setVolume('mute',v==='on'?1:0)},
+    volRow('fmusic',"Field music","The music in the garden, the village and beyond, and the songs at the music stand."),
+    volRow('bmusic',"Battle music","The battle and boss themes, the victory fanfare and the Pep Rally songs."),
+    volRow('menu',"Menu sounds","Moving, choosing and backing out in the menus."),
+    volRow('battle',"Battle sounds","Hits, moves, songs and voices in a fight."),
+    volRow('weather',"Weather sounds","Rain and thunder, and the birds and the forest around you."),
+    volRow('steps',"Footsteps","Kaitlyn's steps as she walks and runs."),
+    volRow('other',"Other sounds","Doors, shops, fishing, the garden, and the friends' voices out and about.")];
+}
 /* d: +1 or -1. Levels stop at their ends; the other choices go round. */
 function stepSetting(S,d){ const o=S.opts, i=o.indexOf(S.get());
   const j=S.level?clamp(i+d,0,o.length-1):(i+d+o.length)%o.length;
@@ -687,7 +704,7 @@ function sysRows(){
   if(t==='Skills') return {h:24,rows:skillBook(whoId()).map(s=>({skill:s}))};
   if(t==='Items') return sys.cat?{h:22,rows:itemRows(sys.cat)}:{h:44,rows:ITEM_CATS.map(c=>({cat:c}))};
   if(t==='Equip') return {h:EQP.slotH,rows:EQUIP_SLOTS.map(([slot])=>({slot}))};
-  if(t==='Settings') return {h:44,rows:(sys.gfx?gfxRows():SETTINGS).map(S=>({set:S}))};
+  if(t==='Settings') return {h:44,rows:(sys.gfx==='gfx'?gfxRows():sys.gfx==='sound'?soundRows():SETTINGS).map(S=>({set:S}))};
   if(t==='Lore') return loreRows();
   return {h:44,rows:SAVE_ACTIONS.map((a,i)=>({save:i}))};
 }
@@ -701,9 +718,9 @@ const footH=()=>{ const t=sysTab();
   return ['Status','Skills','Settings'].includes(t)||(t==='Lore'&&sys.lore&&!sys.loreSel)?78:0; };
 const rowsFit=()=>{ const R=sysRows(); return Math.max(1,Math.floor((SYSW.page.h-pageRowsY()-footH()-8)/R.h)-(twoCol()?1:0)); };   /* (two columns: a line kept for the message) */
 function sysSee(i){ const n=rowsFit(); if(twoCol()) i=Math.floor(i/2); if(i<sys.top) sys.top=i; if(i>=sys.top+n) sys.top=i-n+1; }
-/* the Graphics window, opened from Settings, and B back out of it */
-function gfxOpen(){ sys.gfx=true; sys.idx=0; sys.top=0; sfx('menu_confirm'); }
-function gfxBack(){ if(!sys.gfx) return false; sys.gfx=false; sys.idx=SETTINGS.findIndex(S=>S.opens); sys.top=0; sysSee(sys.idx); return true; }
+/* the Graphics or Sound window (sys.gfx: 'gfx' or 'sound'), opened from Settings, and B back out of it */
+function gfxOpen(w){ sys.gfx=w||'gfx'; sys.idx=0; sys.top=0; sfx('menu_confirm'); }
+function gfxBack(){ if(!sys.gfx) return false; const w=sys.gfx; sys.gfx=false; sys.idx=SETTINGS.findIndex(S=>S.opens===w); sys.top=0; sysSee(sys.idx); return true; }
 function sysSetTab(t){ sys.tab=(t+SYSTABS.length)%SYSTABS.length; sys.idx=0; sys.top=0; sys.lore=null; sys.gfx=false; sys.loreSel=null; sys.held=null; sys.eq=null; sys.cat=null; }
 /* A on a tab: Status, Skills and Equip ask who first; the others open */
 function sysOpenTab(){
@@ -720,7 +737,7 @@ function sysActivate(i){
   else if(t==='Status'){ if(R.rename) renameMember(whoId()); }
   else if(t==='Skills') skillActivate(R.skill);
   else if(t==='Items') itemActivate(R);
-  else if(t==='Settings'){ if(R.set.act) sys.ask={home:true,idx:1}; else if(R.set.opens) gfxOpen(); else if(R.set.calib) calibOpen(); else stepSetting(R.set,1); }
+  else if(t==='Settings'){ if(R.set.act) sys.ask={home:true,idx:1}; else if(R.set.opens) gfxOpen(R.set.opens); else if(R.set.calib) calibOpen(); else stepSetting(R.set,1); }
   else if(t==='Lore') loreActivate(R);
   else if(t==='Equip') openEquipPick(whoId(),R.slot);
   else if(t==='Save'){
@@ -896,7 +913,7 @@ function sysFoot(){
                 :["????","Learned at level "+s.lv+"."]; }
   if(t==='Lore') return loreFoot(R);
   if(t==='Settings'&&R.set.act) return [R.set.name,R.set.about()+(IS_TOUCH?"  Tap again to go.":"  J to go.")];
-  if(t==='Settings'){ const S=R.set; return [S.name+":  "+S.label(S.get()),S.about(S.get())+(S.opens?"  ◀ ▶ for a preset.":S.level?(IS_TOUCH?"  Tap ◀ or ▶ to change.":"  ◀ ▶ to change."):IS_TOUCH?"  Tap again to change.":"  ◀ ▶ or J to change.")]; }
+  if(t==='Settings'){ const S=R.set; return [S.name+":  "+S.label(S.get()),S.about(S.get())+(S.opens==='gfx'?"  ◀ ▶ for a preset.":S.opens==='sound'?"  ◀ ▶ to mute or unmute.":S.level?(IS_TOUCH?"  Tap ◀ or ▶ to change.":"  ◀ ▶ to change."):IS_TOUCH?"  Tap again to change.":"  ◀ ▶ or J to change.")]; }
   return null;
 }
 function drawSysTabs(T){
@@ -974,7 +991,7 @@ function drawSys(){
     if(sys.lore==='songs'&&!sys.loreSel){ TS("Flute Mastery",P.x+14,P.y+54,17,'#c8d4ff');
       TS(fluteMastery().toLocaleString(),P.x+14+TW("Flute Mastery ",17),P.y+54,20,'#ffe08a',null,true);
       const tn=masteryTitle().name; TS(tn,P.x+P.w-12,P.y+54,fitSize(tn,16,P.w-170,true),'#ffe08a','right',true); } }
-  else if(t==='Settings'&&sys.gfx){ TS("Graphics",P.x+14,P.y+26,24,'#f4f6ff',null,true); TS("◀ back",P.x+P.w-12,P.y+26,15,'#8a94c4','right'); }
+  else if(t==='Settings'&&sys.gfx){ TS(sys.gfx==='sound'?"Sound":"Graphics",P.x+14,P.y+26,24,'#f4f6ff',null,true); TS("◀ back",P.x+P.w-12,P.y+26,15,'#8a94c4','right'); }
   else if(t==='Items'&&sys.cat){ TS(catNow().name,P.x+14,P.y+26,24,'#f4f6ff',null,true); TS("◀  ▶",P.x+P.w-14,P.y+26,20,'#c8d4ff','right',true); }
   else TS(t,P.x+14,P.y+26,24,'#f4f6ff',null,true);
   if(t==='Party') drawPartyText(P);

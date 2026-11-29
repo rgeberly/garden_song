@@ -108,6 +108,7 @@ const BATTLE_SONG={sprout:'sprout',lull:'lullaby',waltz:'waltz',req:'requiem',th
 const songKey=(plot,bc)=>bc?bc.song:plot&&plot.sp;
 function startStemPlayback(chart,leadMs){
   const SB=chart.bufs;                     /* the song's own recordings */
+  musicLevels();                           /* (the field's music level, or a fight's: a Pep Rally) */
   const t0=AC.currentTime+leadMs/1000;     /* song time 0 lands after the count-in */
   const bs=AC.createBufferSource(); bs.buffer=SB.backing;
   const bg=AC.createGain(); bg.gain.value=0.8;
@@ -223,7 +224,7 @@ function cancelRhythm(){
   if(!R_) return;
   stopStemPlayback();
   const bc=R_.battle;
-  if(musicGain) musicGain.gain.value=0.34;
+  musicLevels();
   if(bc&&bc.practice){ R_=null; G.scene='world'; setMusic(areaMusic()); say(bc.free||bc.test?"You put the flute down.":"You put the flute down. (Play for EXP again any time today.)"); return; }
   R_=null;
   if(bc&&bc.pep){                           /* a Pep Rally stopped: the meter stays full, and the round goes on */
@@ -324,9 +325,9 @@ const STAMP_MS=1000, STAMP_IN=170;
 function stampThump(){
   sfx('stamp')>0||(()=>{ if(!AC) return; const t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain();
     o.type='sine'; o.frequency.setValueAtTime(160,t); o.frequency.exponentialRampToValueAtTime(55,t+0.14);
-    g.gain.setValueAtTime(0.45,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.2); o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+0.22);
+    g.gain.setValueAtTime(0.45,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.2); o.connect(g); g.connect(fxOut()); o.start(t); o.stop(t+0.22);
     const nz=AC.createBufferSource(), f=AC.createBiquadFilter(), ng=AC.createGain(); nz.buffer=noiseBuf; f.type='lowpass'; f.frequency.value=900;
-    ng.gain.setValueAtTime(0.25,t); ng.gain.exponentialRampToValueAtTime(0.001,t+0.08); nz.connect(f); f.connect(ng); ng.connect(sfxGain); nz.start(t); nz.stop(t+0.1); })();
+    ng.gain.setValueAtTime(0.25,t); ng.gain.exponentialRampToValueAtTime(0.001,t+0.08); nz.connect(f); f.connect(ng); ng.connect(fxOut()); nz.start(t); nz.stop(t+0.1); })();
 }
 const accRank=acc=>acc>0.93?'S':acc>0.8?'A':acc>0.62?'B':acc>0.4?'C':'D';
 const rhythmAcc=()=>{ const tot=R_.perfect+R_.good+R_.miss||1;

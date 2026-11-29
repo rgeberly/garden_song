@@ -154,7 +154,7 @@ function startBattle(pest,kinds,quiet){
   B.party.forEach(id=>B.st[id]={});
   G.scene='battle'; setMusic(boss?'boss':'battle'); if(!quiet){ sfx('battle_start'); if(boss) sfx('cinematic_impact'); } partyImg(); backdropImg();
   foeLines(); loadBattleSheets();
-  setTimeout(nextActor,quiet?BI_FADE+400:900);
+  bLater(nextActor,quiet?BI_FADE+400:900);
 }
 /* the pests' ground lines (see groundLine), worked out now, before the first frame: read
    back in the middle of drawing one, each cost that frame tens of milliseconds */
@@ -435,8 +435,8 @@ function troubleFx(who,kind){
   const r=typeof who==='object'?foeBox(who):(()=>{ const s=slotOf(who), top=headOf(who); return {x:s.x-18*s.s,y:top-4,w:36*s.s,h:s.y-top+4}; })();
   const D=drawnFor('trouble '+kind)||drawnFor(kind), S=sfxFor('trouble '+kind)||sfxFor(kind);   /* (the effect tester's settings) */
   if(!playMoveSheet(sheetFor('trouble '+kind)||sheetFor(kind),[who])) (B.tfx||(B.tfx=[])).push({kind,r,t:-(D?Math.max(0,D.delay):0),seed:Math.random()*10,D});
-  if(S) playSfxUse(S);
-  if(!(S&&S.mute)&&!(sfx('trouble_'+kind)>0)) troubleSound(kind);
+  playSfxList(S,true);
+  if(!(S&&S.mute)&&!hitSound('trouble_'+kind)) troubleSound(kind);
 }
 function troubleSound(kind){
   if(!AC) return; const t=AC.currentTime;
@@ -444,7 +444,7 @@ function troubleSound(kind){
     o.frequency.setValueAtTime(f0,t+t0); o.frequency.exponentialRampToValueAtTime(f1,t+t0+dur);
     if(vib){ const l=AC.createOscillator(), lg=AC.createGain(); l.frequency.value=vib[0]; lg.gain.value=vib[1]; l.connect(lg); lg.connect(o.frequency); l.start(t+t0); l.stop(t+t0+dur); }
     g.gain.setValueAtTime(0.0001,t+t0); g.gain.exponentialRampToValueAtTime(vol,t+t0+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+t0+dur);
-    o.connect(g); g.connect(sfxGain); o.start(t+t0); o.stop(t+t0+dur+0.02); };
+    o.connect(g); g.connect(fxOut()); o.start(t+t0); o.stop(t+t0+dur+0.02); };
   if(kind==='poison'||kind==='venom'){ const k=kind==='venom'?0.8:1;      /* bloop-bloop-bloop */
     for(let i=0;i<3;i++) tone('sine',700*k-i*120,260*k-i*40,i*0.11,0.1,0.18); }
   else if(kind==='sleep'){ tone('sine',1100,330,0,0.55,0.16,[7,25]); tone('sine',330,520,0.55,0.25,0.12,[7,20]); }   /* a sleepy slide whistle */
@@ -452,11 +452,11 @@ function troubleSound(kind){
   else if(kind==='scared') tone('square',620,1300,0,0.22,0.06,[28,60]);       /* eep! */
   else if(kind==='blind'){ const nz=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain();   /* poof */
     nz.buffer=noiseBuf; f.type='lowpass'; f.frequency.setValueAtTime(2400,t); f.frequency.exponentialRampToValueAtTime(300,t+0.35);
-    g.gain.setValueAtTime(0.25,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.4); nz.connect(f); f.connect(g); g.connect(sfxGain); nz.start(t); nz.stop(t+0.42); }
+    g.gain.setValueAtTime(0.25,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.4); nz.connect(f); f.connect(g); g.connect(fxOut()); nz.start(t); nz.stop(t+0.42); }
   else if(kind==='bound'){ tone('sawtooth',150,110,0,0.18,0.08,[18,10]); tone('sawtooth',130,95,0.2,0.2,0.08,[18,10]); }   /* creak, creak */
   else if(kind==='hush'){ const nz=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain();   /* shhh */
     nz.buffer=noiseBuf; f.type='highpass'; f.frequency.value=3200; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.16,t+0.08);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+0.48); nz.connect(f); f.connect(g); g.connect(sfxGain); nz.start(t); nz.stop(t+0.5); }
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.48); nz.connect(f); f.connect(g); g.connect(fxOut()); nz.start(t); nz.stop(t+0.5); }
 }
 function drawTroubles(dt){
   const L=B.tfx; if(!L||!L.length) return;
@@ -684,7 +684,18 @@ function fxUse(key){
   if(U) return U.sheet&&haveSheet(U.sheet)?{...sheetDef(U.sheet),...U}:null;
   return haveSheet(key)&&!EFFECTS[key].lib?{...sheetDef(key),sheet:key}:null;
 }
-const fxKeys=(name,sp)=>(sp?[soundKey(sp+' '+name),soundKey(PESTS[sp].name+' '+name)]:[]).concat(soundKey(name));
+/* the keys a move's settings are looked up by: a pest's own first (its species and name, rat_bite),
+   then the move's name, unless a party member has a move of that name (Bite, Shell Up, Peck Peck
+   Peck): a pest never takes a friend's settings (partyMoveKeys) */
+let PARTY_MOVE_KEYS=null;
+function partyMoveKeys(){
+  if(!PARTY_MOVE_KEYS){ const K=PARTY_MOVE_KEYS=new Set(), add=n=>n&&K.add(soundKey(n));
+    MOVES.forEach(mv=>add(mv.name)); PEP_SONGS.forEach(s=>add(s.name));
+    Object.keys(PARTY_INFO).forEach(id=>{ add(PARTY_INFO[id].attack); (ALLY_SKILLS[id]||[]).forEach(sk=>add(sk.name)); }); }
+  return PARTY_MOVE_KEYS;
+}
+const fxKeys=(name,sp)=>(sp?[soundKey(sp+' '+name),soundKey(PESTS[sp].name+' '+name)]:[])
+  .concat(sp&&partyMoveKeys().has(soundKey(name))?[]:[soundKey(name)]);
 function sheetFor(name,sp){
   if(!FX2||!name) return null;
   return fxKeys(name,sp).find(fxUse)||null;
@@ -729,33 +740,60 @@ function animFrames(A){
 /* k (0-1 through the move) for its drawn effect, which was made to land at 0.55 */
 function hitAlign(A,k){ const h=A&&A.hitK; if(h==null||Math.abs(h-0.55)<0.001) return k;
   const H=clamp(h,0.02,0.98); return k<H?k*0.55/H:0.55+(k-H)*0.45/(1-H); }
-/* A move's sound (FX_USE's sfx, set in the effect tester): one of SOUNDS (key) played delay ms
-   after the move lands (below 0: before, from its start at the earliest), vol times as loud;
-   mute: its usual sounds are silent while it plays (sfxGate: every sfx but this one, and the
-   made-up flute and blips, until its animation ends). Heal and the troubles play theirs as they
-   show (delay after that). */
-const SFX_DEF={key:'',delay:0,vol:1,mute:false,vols:null};
+/* A move's sounds (FX_USE's sfx, set in the effect tester): list, any number of SOUNDS, each
+   (SFX_ITEM) played delay ms after the move lands (below 0: before, from its start at the
+   earliest), vol times as loud; each: a move of several quick hits (flurry) plays it with every
+   hit instead, delay ms after each one (below 0: before it). mute: its usual sounds are silent
+   while it plays (sfxGate: every sfx but its own, and the made-up flute and blips, until its
+   animation ends and its last hits have landed); vols: each usual sound's loudness, by key.
+   Heal and the troubles play theirs as they show (delay after that). (An older entry has one
+   sound as key, delay, vol: it's the list's first.) */
+const SFX_DEF={list:null,mute:false,vols:null};
+const SFX_ITEM={key:'',delay:0,vol:1,each:false};
+const sfxItem=x=>{ const it={...SFX_ITEM}; for(const k in x) if(x[k]!==undefined) it[k]=x[k]; return it; };
+function sfxNorm(U){
+  const L=(U.list||[]).slice(); if(U.key) L.unshift({key:U.key,delay:U.delay,vol:U.vol});
+  return {mute:!!U.mute,vols:U.vols||null,list:L.filter(x=>x&&x.key).map(sfxItem)};
+}
 function sfxFor(name,sp){
   if(!FX2||!name||typeof FX_USE==='undefined') return null;
   const k=fxKeys(name,sp).find(k=>FX_USE[k]&&FX_USE[k].sfx);
-  return k?{...SFX_DEF,...FX_USE[k].sfx}:null;
+  return k?sfxNorm(FX_USE[k].sfx):null;
 }
+/* game time to real time: timers run slower with the fight (the effect tester's slow motion) */
+const gameMs=ms=>(ms||0)/(typeof playSpeed==='number'&&playSpeed>0?playSpeed:1);
+/* a timer for this fight only: it does nothing if the fight has ended or another has begun */
+function bLater(fn,ms){ const me=B; return setTimeout(()=>{ if(B===me) fn(); },gameMs(ms)); }
+/* a move's own sound, which its settings don't silence or scale */
 let SFX_OWN=false;
-function playSfxUse(S,now){ if(!S.key) return;
-  const go=()=>{ SFX_OWN=true; try{ sfx(S.key,S.vol); } finally{ SFX_OWN=false; } };
-  if(now||!(S.delay>0)) go(); else setTimeout(go,S.delay); }
-/* the playing move's sound settings: mute, and vols, how loud each of its usual sounds plays
-   (by key, times its usual; 0 silent; set in the effect tester). heard: the usual sounds it's
-   played, for the tester's list. */
-const moveSnd=()=>B&&((B.anim&&B.anim.snd)||(B.sheetMove&&B.sheetMove.snd))||null;
+function sfxOwn(key,vol){ const was=SFX_OWN; SFX_OWN=true; try{ return sfx(key,vol); } finally{ SFX_OWN=was; } }
+/* one of a move's sounds (SFX_ITEM): now, or after its delay. once: not again if the same one
+   played in the last 100 ms (heal and the troubles, which show on each one they land on) */
+const SFX_USE_LAST={};
+function playSfxUse(x,now,once){ if(!x||!x.key) return;
+  const go=()=>{ if(once){ const t=performance.now(), k=x.key+'|'+x.delay+'|'+x.vol;
+      if(t-(SFX_USE_LAST[k]||-1e9)<100) return; SFX_USE_LAST[k]=t; }
+    sfxOwn(x.key,x.vol); };
+  if(now||!(x.delay>0)) go(); else bLater(go,x.delay); }
+const playSfxList=(S,once)=>{ if(S&&S.list) S.list.forEach(x=>playSfxUse(x,false,once)); };
+/* the playing move (its anim, or what's set up for it, B.sheetMove, before it starts; a
+   flurry's late hits hand theirs on: withMove): snd, its sound settings (mute, and vols, how
+   loud each of its usual sounds plays, by key, times its usual; 0 silent), and heard, the
+   usual sounds it's played, for the tester's list */
+let MOVE_A=null;
+function withMove(A,fn){ const was=MOVE_A; MOVE_A=A; try{ return fn(); } finally{ MOVE_A=was; } }
+const curMove=()=>MOVE_A||B&&(B.anim||B.sheetMove)||null;
+const moveSnd=()=>{ const M=curMove(); return M&&M.snd||null; };
 const moveMuted=()=>{ const S=moveSnd(); return !!(S&&S.mute); };
 function usualVol(key){
   if(SFX_OWN) return 1;
-  if(B&&B.anim&&B.anim.who&&key) (B.anim.heard||(B.anim.heard=new Set())).add(key);
-  const S=moveSnd(); if(!S) return 1; if(S.mute) return 0;
+  const M=curMove(); if(M&&key) (M.heard||(M.heard=new Set())).add(key);
+  const S=M&&M.snd; if(!S) return 1; if(S.mute) return 0;
   const v=S.vols&&S.vols[key]; return v==null?1:v;
 }
 sfxGate=usualVol;
+/* a usual sound the playing move has turned off (nothing made-up plays in its place) */
+const silenced=k=>!usualVol(k);
 let FXD=null;
 function withFxd(D,ax,ay,mode,fn){ if(!D) return fn(); const was=FXD; FXD={D,ax,ay,mode};
   try{ return fn(); } finally{ FXD=was; } }
@@ -820,6 +858,7 @@ function battleSheets(){
   PEP_SONGS.concat({name:'heal'}).forEach(s=>add(soundKey(s.name)));
   Object.keys(STATUS).forEach(k=>{ add(k); add(soundKey('trouble '+k)); });
   Object.values(SKILL_SHEET).forEach(add);
+  ['focus','meditate','healing_item','food_item','drink_item','defeated','boss_defeated'].forEach(add);   /* (Focus, Meditate, items, and pests beaten: any fight may) */
   B.foes.forEach(f=>(PESTS[f.sp].skills||[]).forEach(sk=>add(sheetFor(sk.name,f.sp))));
   return [...K];
 }
@@ -917,12 +956,25 @@ function paintImg(key){
 /* FX2: HP coming back: a ring of light at their feet and a column of rising motes */
 function healFx(id){
   /* (the heal sheet, when there is one, unless the move plays one of its own) */
-  const S=sfxFor('heal'); if(S) playSfxUse(S);
+  playSfxList(sfxFor('heal'),true);
   if(!(B.anim&&B.anim.noFx)&&playMoveSheet(sheetFor('heal'),[id])) return;
   const s=slotOf(id), top=headOf(id);
   withFxd(drawnFor('heal'),s.x,s.y,'frame',()=>{          /* (the effect tester's size, nudge, turn and brightness) */
     glow({x:s.x,y:s.y-2,ring:true,r0:8*s.s,r1:30*s.s,w:2.5,life:500,col:'#8fe07a'});
     for(let i=0;i<10;i++) glow({x:s.x+rnd(-14,14)*s.s,y:s.y-rnd(0,s.y-top),vy:-rnd(0.03,0.07),size:rnd(2.4,3.8),life:rnd(600,900),col:i%2?'#8fe07a':'#e8ffd8',fin:true}); });
+}
+/* FX2: a pest beaten, as it starts to fade away: the effect tester's "Defeated" (a boss's: "Boss
+   defeated", or Defeated's while that has nothing set), its sheet or else a puff of dust (its size,
+   nudge, turn and brightness from the tester; brightness 0 hides it), and its sounds */
+function defeatFx(f,as){                  /* (as: which one, for the tester's Preview) */
+  const name=as||(f.boss&&typeof FX_USE!=='undefined'&&FX_USE.boss_defeated?'Boss defeated':'Defeated');
+  playSfxList(sfxFor(name),true);
+  if(playMoveSheet(sheetFor(name),[f],null)||!FX2) return;
+  const r=foeBox(f), cx=r.x+r.w/2, cy=r.y+r.h*0.62, big=name==='Boss defeated'||f.boss?1.6:1;
+  withFxd(drawnFor(name),cx,cy,'frame',()=>{
+    glow({x:cx,y:r.y+r.h-4,ring:true,r0:r.w*0.15,r1:r.w*0.55*big,w:3,life:520,col:'#fff2d0',a:0.7});
+    for(let i=0;i<Math.round(14*big);i++) glow({x:cx+rnd(-r.w*0.4,r.w*0.4),y:cy+rnd(-r.h*0.35,r.h*0.3),vx:rnd(-0.04,0.04),vy:-rnd(0.01,0.05),
+      size:rnd(3,6)*big,life:rnd(450,800),col:i%3?'#e0d8c8':'#fff8e0',fin:true,a:0.6}); });
 }
 /* hold (ms): a recorded voice that runs longer than the move; its animation loops until
    the voice is done. The move lands at its usual time, or with atEnd (Kaitlyn's songs)
@@ -930,13 +982,17 @@ function healFx(id){
 function anim(kind,dur,onHit,extra){ const M=B.sheetMove||{}; B.sheetMove=false;   /* (moveFx) */
   const TM=M.tim||{}, base=dur; if(TM.len>0) dur=TM.len;                      /* (its timing, from the effect tester: timeFor) */
   const hit0=extra&&extra.hitK!=null?extra.hitK:0.55, hitK=TM.hit!=null?clamp(TM.hit,0.01,0.99):hit0;
-  B.anim={kind,t:0,dur,base,hit0,hit:false,onHit,who:kind==='enemy'?null:actor(),noFx:!!M.key,dfx:M.D||null,dark:M.dark||null,snd:M.snd?{...M.snd}:null,...extra,hitK};
+  B.anim={kind,t:0,dur,base,hit0,hit:false,onHit,who:kind==='enemy'?null:actor(),noFx:!!M.key,dfx:M.D||null,dark:M.dark||null,
+    snd:M.snd||null,heard:M.heard||null,...extra,hitK};
   const A=B.anim;
-  if(A.dark) A.t=-Math.max(0,A.dark.preMs);       /* (darkness first: the field goes dark, then the move starts) */
+  /* (darkness first: the field goes dark, then the move starts. A voice or song has already
+     started, so the move keeps time with it: its hold is that much shorter) */
+  if(A.dark){ const pre=Math.max(0,A.dark.preMs); A.t=-pre; if(A.hold>0) A.hold=Math.max(0,A.hold-pre); }
   if(A.hold>dur){ A.loopMs=dur;
     if(A.atEnd){ A.fxFrom=A.hold-dur*A.hitK; A.dur=A.fxFrom+dur; }
     else { A.fxFrom=0; A.dur=A.hold; }
     A.hitAt=A.fxFrom+dur*A.hitK; }
+  else if(A.atEnd&&A.hold>0) A.hitAt=A.hold;      /* (a pose shorter than the move, Nine Lives': it lands as the pose ends) */
   /* a sheet with a negative delay starts that long before the move lands (from the start at the
      earliest); when it lands, playMoveSheet leaves it be */
   const U=M.key&&M.T&&fxUse(M.key);
@@ -975,18 +1031,29 @@ function drawDark(){ const A=B.anim, f=darkAmt(A); if(f<=0) return; const D=A.da
   for(let i=0;i<Math.ceil(g);i++){ b.globalAlpha=f*Math.min(1,g-i); b.drawImage(im,cx-w/2,cy-h/2,w,h); }
   b.restore(); }
 function earlySheet(){ const E=B.anim&&B.anim.early;
-  if(E&&!E.done&&B.anim.t>=E.at){ E.done=true; playUse({...E.U,delay:0},E.T(),E.user); }
-  /* the move's own sound (sfx), at its time */
-  const S=B.anim&&B.anim.snd; if(S&&S.key&&!S.done&&B.anim.t>=animHit(B.anim)+S.delay){ S.done=true; playSfxUse(S,true); } }
+  if(E&&!E.done&&B.anim.t>=E.at){ E.done=true; playUse({...E.U,delay:0},E.T(),E.user); } }
+/* the move's own sounds (sfx), each at its time; one due as or after it lands is left out if it
+   missed (missed). Those played with every hit of a flurry (each) are flurry's. end: the move's
+   animation is over, so any still to come are timed from here. */
+function moveSounds(A,end){ const S=A&&A.snd; if(!S||!S.list) return;
+  const at=animHit(A);
+  S.list.forEach(x=>{ if(x.done||A.multi&&x.each) return;
+    const due=at+x.delay; if(!end&&A.t<due) return;
+    x.done=true; if(A.missed&&x.delay>=0) return;
+    if(A.t>=due) playSfxUse(x,true); else bLater(()=>playSfxUse(x,true),due-A.t); }); }
 /* friends' skills with a recorded voice of their own (other Tiny One songs: tiny_songs) */
 const SKILL_SOUND={peck:'tiny_peckpeckpeck',trill:'tiny_disarmingtrill',wake:'tiny_wakeupcall'};
 /* other skills' voices: sfx/<skill name> (soundKey), when there's one (Ssssss, Fury Swipes, Shell Up...) */
 const skillVoice=sk=>{ const k=soundKey(sk.name); return typeof SOUNDS!=='undefined'&&SOUNDS[k]?k:null; };
+/* play a voice or song and return its length (s): as long as it would be when the move's
+   settings silence it, so the move keeps its timing (0 if it can't play yet) */
+function voiceLen(key){ const n=sfx(key); if(n>0) return n; return silenced(key)?soundDur(key):0; }
 /* the sound of a friend's plain attack landing, and of a pest's blow landing (by its fx);
    anything else that hits: heavy_hit (thud() until it loads) */
 const ATTACK_SOUND={kaitlyn:'kick_hit',ivy:'bite',tituba:'slash',tex:'chomp'};
 const FOE_HIT_SOUND={bite:'bite',pinch:'pinch',peck:'peck',sting:'sting',spines:'sting',claw:'slash',bash:'heavy_hit',dive:'heavy_hit',kick:'heavy_hit',zoom:'heavy_hit'};
-const hitSound=(k,vol)=>sfx(k,vol)>0;
+/* (true too when the move's settings silence it: then nothing made-up plays instead) */
+const hitSound=(k,vol)=>sfx(k,vol)>0||silenced(k);
 const has=(id,s)=>B.st[id]&&B.st[id][s]>0;
 function addStatus(id,s){ if(!B.st[id]) B.st[id]={}; B.st[id][s]=STATUS[s].turns+(s==='sleep'?ri(0,1):0); troubleFx(id,s); }
 /* a trouble on a pest: turns left, or for Venom {n turns left, dmg each turn} */
@@ -1059,7 +1126,7 @@ function startActions(){
     if(x.guardAll) B.party.filter(standing).forEach(m=>{ B.guard[m]=true; }); }
   newRound();
   if(B.pepPick){ const s=B.pepPick; B.pepPick=null; playRally(s); return; }
-  setTimeout(nextActor,300);
+  bLater(nextActor,300);
 }
 function newRound(){
   const L=B.party.filter(standing).map(id=>({id,a:statOf(id,'agi')+rnd(0,4)}));
@@ -1077,12 +1144,12 @@ function nextActor(){
   if(!B.order.length){ beginRound(); return; }
   const id=B.order.shift();
   if(typeof id==='number'){ const f=B.foes[id]; if(f.hp<=0){ nextActor(); return; }
-    B.turn='enemy'; setTimeout(()=>foeTurn(f),TURN_GAP); return; }
+    B.turn='enemy'; bLater(()=>foeTurn(f),TURN_GAP); return; }
   if(!standing(id)||B.skipParty){ nextActor(); return; }
   B.act=B.party.indexOf(id);
   const why=memberTicks(id);
   if(B.over) return;
-  if(why){ B.turn='busy'; B.log=why; setTimeout(nextActor,1100); return; }
+  if(why){ B.turn='busy'; B.log=why; bLater(nextActor,1100); return; }
   runPlan(id);
 }
 function startTurn(){ B.turn='player'; B.menu='cmd'; B.idx=0; B.ctop=0; B.readyT=0; B.tgt=null; }
@@ -1091,8 +1158,8 @@ function startTurn(){ B.turn='player'; B.menu='cmd'; B.idx=0; B.ctop=0; B.readyT
 function runPlan(id){
   const P=B.plan[id]; delete B.plan[id];
   const nm=PARTY_INFO[id].name, x=P&&P.x, L=liveFoes();
-  const fizzle=t=>{ B.turn='busy'; B.log=t; setTimeout(nextActor,1000); };
-  if(!P){ B.turn='busy'; setTimeout(nextActor,150); return; }      /* (asleep when the moves were picked) */
+  const fizzle=t=>{ B.turn='busy'; B.log=t; bLater(nextActor,1000); };
+  if(!P){ B.turn='busy'; bLater(nextActor,150); return; }      /* (asleep when the moves were picked) */
   let f=P.f; if(f&&f.hp<=0) f=L[ri(0,L.length-1)];
   if(P.to&&!standing(P.to)&&!(x&&x.revive)) return fizzle(nm+" turns to help "+PARTY_INFO[P.to].name+", but they're down.");
   if(P.kind==='item'&&!(itemCount(x)>0)) return fizzle("There's no "+itemName(x)+" left!");
@@ -1102,7 +1169,7 @@ function runPlan(id){
   const plain=P.kind==='attack'||P.kind==='tweet'||P.kind==='meditate'||P.kind==='focus';
   if(plain) B.log="";
   else { B.turn='busy'; B.log=P.kind==='item'?itemName(x):x.name;
-    setTimeout(()=>{ if(B&&!B.over) runMove(id,P,f,x,L); },NAME_MS); return; }
+    bLater(()=>{ if(B&&!B.over) runMove(id,P,f,x,L); },NAME_MS); return; }
   runMove(id,P,f,x,L);
 }
 function runMove(id,P,f,x,L){
@@ -1141,9 +1208,9 @@ function downed(id){
 /* the next one acts (or the fight is over); called when a move's animation ends */
 function afterAction(){
   if(!B||B.over) return;
-  if(B.pending>0){ setTimeout(afterAction,120); return; }      /* a flurry's last hits still to land */
+  if(B.pending>0){ bLater(afterAction,120); return; }      /* a flurry's last hits still to land */
   if(allDown()){ winFight(); return; }
-  setTimeout(nextActor,TURN_GAP); B.turn='busy';
+  bLater(nextActor,TURN_GAP); B.turn='busy';
 }
 
 /* ---------- what each member can pick ---------- */
@@ -1356,9 +1423,11 @@ function hitFoe(f,dmg,label){
   if(f.st.guard) hitSound('blocked',0.7);
   if(B.hitSnd) B.hitSnd=false; else if(!hitSound('heavy_hit',0.8)) thud();     /* (unless the blow brought its own) */
   if(f.hp>0&&f.st.sleep&&Math.random()<0.4) f.st.sleep=0;   /* a hit may wake it */
+  return dmg;                                       /* (what it took: after a critical or a guard) */
 }
 /* Blind members miss half their attacks */
-function missed(id){ if(has(id,'blind')&&Math.random()<0.5){ B.log=PARTY_INFO[id].name+" misses!"; hitSound('miss'); return true; } return false; }
+function missed(id){ if(has(id,'blind')&&Math.random()<0.5){ B.log=PARTY_INFO[id].name+" misses!"; hitSound('miss');
+  if(B.anim) B.anim.missed=true; return true; } return false; }      /* (its own sounds from then on don't play: moveSounds) */
 /* how hard a member hits: Weak takes 40% off; the Moonlit Feather adds 25% at night */
 const weakMul=id=>(has(id,'weak')?0.6:1)*(wears(id,'moonfeather')&&isNight()?1.25:1);
 const kickPower=pow=>statOf('kaitlyn','str')*1.5*pow*weakMul('kaitlyn')*(wears('kaitlyn','kickers')?1.25:1);
@@ -1380,10 +1449,11 @@ function kick(f,pow,name,row,shouts,shout){
     if(missed('kaitlyn')) return;
     const L=T().filter(t=>t.hp>0); if(!L.length) return;
     focus(L[0]); if(sheet) playMoveSheet(sheet,L,'kaitlyn');
-    const cm=useCharge('kaitlyn'), sp=spreadMul(L.length);
+    const cm=useCharge('kaitlyn'), sp=spreadMul(L.length); let got=0;
     L.forEach(t=>{ const dmg=soften(kickPower(pow)*sp*rnd(0.85,1.15)*cm,foeDef(t));
       if(FX2) markFoe(row==='kick'?'kick':'karate',t); else { burst(EX-20,EY+16,'#ffe6a0',16,0.19); burst(EX-30,EY+34,'#d8c49a',12,0.13); }
-      B.hitSnd=t===L[0]?hitSound('kick_hit'):true; hitFoe(t,dmg,name+" lands for "+dmg+"!"+(cm>1?"  A focused blow!":"")); });
+      B.hitSnd=t===L[0]?hitSound('kick_hit'):true; got+=hitFoe(t,dmg,name+" lands for "+dmg+"!"+(cm>1?"  A focused blow!":"")); });
+    if(L.length>1) B.log=got+" damage in all!";                /* (Harvest Moon: the total) */
   },{tgt:f||null,hitK:K.hit});
 }
 function doAttack(f){
@@ -1392,8 +1462,8 @@ function doAttack(f){
   if(id==='kaitlyn'){ kick(f,I.pow,"Quick Kick",'kick',KICK_SHOUTS,KICK_SHOUT); return; }
   /* the others' free hit, from Strength. Ivy's is a weak bite, but the venom always takes,
      and now and then it's too much */
-  hitSound('whoosh',0.6);
   const sheet=sheetFor(I.attack); B.sheetMove=moveFx(I.attack,null,sheet,()=>[f],id);
+  hitSound('whoosh',0.6);                        /* (after its settings are in place, so they cover it) */
   anim('lunge',900,()=>{
     if(missed(id)) return;
     focus(f); if(sheet) playMoveSheet(sheet,[f],id); const cm=useCharge(id), power=statOf(id,'str')*1.5*I.pow*weakMul(id)*cm*(wears(id,'fangpolish')?1.5:1);
@@ -1427,8 +1497,8 @@ function useSong(mv,f){
      as it ends (anim's atEnd) */
   const sheet=sheetFor(mv.name);
   B.sheetMove=moveFx(mv.name,null,sheet,mv.pow>0&&mv.hits?null:()=>mv.pow>0?(mv.all?liveFoes():f?[f]:[]):B.party.filter(standing),'kaitlyn');
-  const acc=SONG_ACC, len=sfx(soundKey(mv.name));
-  if(len) duckMusic(len); else if(!moveMuted()) playOne('flute',0.5);
+  const acc=SONG_ACC, len=voiceLen(soundKey(mv.name));
+  if(len){ if(!silenced(soundKey(mv.name))) duckMusic(len); } else if(!moveMuted()) playOne('flute',0.5);
   B.log=mv.name;
   {
     anim(mv.fx,1500,()=>{
@@ -1442,20 +1512,21 @@ function useSong(mv,f){
         const cm=useCharge('kaitlyn'), got=[]; let hitN=0;
         flurry(mv.hits,(t,up)=>{ const dmg=songHit(t,cm);
           if(sheet) sheetHitOn(sheet,t,hitN++,mv.hits,'kaitlyn'); else if(FX2&&mv.fx==='thorn') thornBurst(t);
-          hitFoe(t,dmg,""); got.push(up&&t.hp<=0?dmg+" (it runs off)":String(dmg));
+          const d=hitFoe(t,dmg,""); got.push(up&&t.hp<=0?d+" (it runs off)":String(d));
           B.log=total(got)+" damage in all!"; });
       } else if(mv.pow>0&&f){
         /* a song for everyone hits every pest still there; then each may be troubled */
         const T=mv.all?liveFoes():[f], cm=useCharge('kaitlyn'), by={Weakened:[],Bound:[],Poisoned:[]}, sp=spreadMul(T.length);
+        let all=0;
         T.forEach(t=>{ const dmg=songHit(t,cm*sp);
-          hitFoe(t,dmg,mv.name+" hits for "+dmg+"!"+pc);
+          all+=hitFoe(t,dmg,mv.name+" hits for "+dmg+"!"+pc);
           if(t.hp<=0) return;
           if(mv.weak&&Math.random()<mv.weak){ foeStatus(t,'weak'); by.Weakened.push(t); }
           if(mv.bind&&Math.random()<mv.bind){ foeStatus(t,'bound'); by.Bound.push(t); }
           if(mv.poison&&Math.random()<mv.poison){ foeStatus(t,'poison'); by.Poisoned.push(t); } });
-        B.log="";
+        B.log=T.length>1?all+" damage in all!":"";
       } else B.log="";
-    },{tgt:f,hold:len*1000,atEnd:true});
+    },{tgt:f,hold:len*1000,atEnd:true,multi:mv.pow>0&&mv.hits>1});
   }
 }
 /* ---------- Pep Rally (PEP_SONGS) ----------
@@ -1481,33 +1552,38 @@ function playRally(s){
 const ULT_IN=260, ULT_OUT=1300, ULT_GONE=1520, ULT_PLAY=1800, ULT_FADE=450;
 function startUlt(s,acc){
   B.ult={t:0,s,acc,seed:Math.floor(Math.random()*9999)+1,notes:[],pops:[],lit:null,lastPop:0};
-  B.critT=200; duckMusic(3.6); ultStinger();
+  B.critT=200; duckMusic(3.6);
+  B.sheetMove=moveFx(s.name,null,null,null,'kaitlyn');   /* (the Pep Rally's sound settings cover its cut-in too) */
+  ultStinger();
 }
 function ultStinger(){
-  if(sfx('pep_cutin')>0||!AC) return;
+  if(hitSound('pep_cutin')||!AC) return;
   const t=AC.currentTime;
   /* a whoosh: noise through a filter sweeping up */
   const nz=AC.createBufferSource(), bp=AC.createBiquadFilter(), ng=AC.createGain();
   nz.buffer=noiseBuf; bp.type='bandpass'; bp.Q.value=1.1; bp.frequency.setValueAtTime(350,t); bp.frequency.exponentialRampToValueAtTime(5200,t+0.3);
   ng.gain.setValueAtTime(0.0001,t); ng.gain.exponentialRampToValueAtTime(0.55,t+0.14); ng.gain.exponentialRampToValueAtTime(0.001,t+0.42);
-  nz.connect(bp); bp.connect(ng); ng.connect(sfxGain); nz.start(t); nz.stop(t+0.45);
+  nz.connect(bp); bp.connect(ng); ng.connect(fxOut()); nz.start(t); nz.stop(t+0.45);
   /* a deep boom as it lands */
   const o=AC.createOscillator(), og=AC.createGain(); o.type='sine';
   o.frequency.setValueAtTime(150,t+0.2); o.frequency.exponentialRampToValueAtTime(38,t+0.75);
   og.gain.setValueAtTime(0.0001,t); og.gain.setValueAtTime(0.0001,t+0.19); og.gain.exponentialRampToValueAtTime(0.7,t+0.21); og.gain.exponentialRampToValueAtTime(0.001,t+0.85);
-  o.connect(og); og.connect(sfxGain); o.start(t); o.stop(t+0.9);
+  o.connect(og); og.connect(fxOut()); o.start(t); o.stop(t+0.9);
   /* and a bright chord, rolled up quickly, that rings */
   [1046.5,1318.5,1568,2093].forEach((f,i)=>{ const o=AC.createOscillator(), g=AC.createGain(), st=t+0.2+i*0.03;
     o.type=i%2?'triangle':'square'; o.frequency.value=f;
     g.gain.setValueAtTime(0.0001,st); g.gain.exponentialRampToValueAtTime(i%2?0.13:0.045,st+0.02); g.gain.exponentialRampToValueAtTime(0.001,st+1.1);
-    o.connect(g); g.connect(sfxGain); o.start(st); o.stop(st+1.15); });
+    o.connect(g); g.connect(fxOut()); o.start(st); o.stop(st+1.15); });
 }
 /* moves the moment on; returns how dark the stage is (0 once it's over) */
 function updateUlt(dt){
   const U=B.ult; if(!U) return 0;
   U.t+=dt;
-  if(!U.played&&U.t>=ULT_GONE){ U.played=true; const s=U.s; playOne('flute',0.5); B.log=s.name;
+  if(!U.played&&U.t>=ULT_GONE){ U.played=true; const s=U.s; B.log=s.name;
+    const was=B.sheetMove;                   /* (set up in startUlt, so its cut-in had its settings) */
     B.sheetMove=moveFx(s.name,null,sheetFor(s.name),()=>s.pow||s.bindAll?liveFoes():B.party.filter(standing),'kaitlyn');
+    if(was&&was.heard) B.sheetMove.heard=was.heard;
+    playOne('flute',0.5);
     anim(s.pow?'hymn':'lull',ULT_PLAY,()=>{ rallyLands(s,U.acc); U.lit=U.t; B.critT=320; quake(6,360); },
       {tgt:s.pow?liveFoes()[0]:null,heal:!s.pow&&!s.bindAll}); }
   if(U.lit!==null&&U.t-U.lit>=ULT_FADE){ B.ult=null; return 0; }
@@ -1631,7 +1707,8 @@ function rallyLands(s,acc){
      cures and heals) */
   const said=[];
   playMoveSheet(sheetFor(s.name),s.pow||s.bindAll?liveFoes():up,'kaitlyn');
-  if(s.pow){ const T=liveFoes(), sp=spreadMul(T.length); T.forEach(t=>hitFoe(t,soften(songPower()*s.pow*sp*(0.35+acc*1.1),foeDef(t),true),"")); }
+  if(s.pow){ const T=liveFoes(), sp=spreadMul(T.length); let all=0; T.forEach(t=>all+=hitFoe(t,soften(songPower()*s.pow*sp*(0.35+acc*1.1),foeDef(t),true),""));
+    if(T.length>1) said.push(all+" damage in all!"); }
   if(s.bindAll){ const got=liveFoes().filter(t=>Math.random()<0.4+0.6*acc); got.forEach(t=>{ foeStatus(t,'bound'); focus(t); burst(EX,EY+10,'#8a6a3a',10,0.1); });
     if(!got.length) said.push("The pests wriggle free."); }
   if(s.cureAll){ up.forEach(m=>{ Object.keys(STATUS).forEach(k=>B.st[m][k]=0); sparkle(m); }); said.push("Troubles shaken off!"); }
@@ -1652,15 +1729,21 @@ function pepFill(id,dmg){
    they're all beaten, on the last one it hit, so a flurry is never cut short. hit(t, up):
    up, whether t was standing. B.pending keeps beaten pests from fading, and the win from
    coming, until the last hit has landed. */
+/* Its sounds set to play with every hit (sfx list's each) play delay ms after each one (before,
+   below 0), and the hits that land after its animation is over still go by its sound settings
+   (withMove). */
+const FLURRY_GAP=170;
 function flurry(n,hit){
   let last=null; B.pending=(B.pending||0)+n;
-  const D=B.anim&&B.anim.dfx;                     /* (the move's drawn-effect settings, for its sparks) */
-  for(let i=0;i<n;i++) setTimeout(()=>{
-    if(!B) return; B.pending--;
+  const A=B.anim, D=A&&A.dfx, S=A&&A.snd;         /* (the move's drawn-effect settings, for its sparks) */
+  if(S&&S.list) S.list.filter(x=>x.each).forEach(x=>{
+    for(let i=0;i<n;i++) bLater(()=>playSfxUse(x,true),Math.max(0,i*FLURRY_GAP+x.delay)); });
+  for(let i=0;i<n;i++) bLater(()=>{
+    B.pending--;
     if(B.over) return;
     const L=liveFoes(), t=L.length?L[ri(0,L.length-1)]:last||B.foes[B.foes.length-1];
-    last=t; withFxd(D,EX,EY,'hit',()=>hit(t,t.hp>0));
-  },i*170);
+    last=t; withMove(A,()=>withFxd(D,EX,EY,'hit',()=>hit(t,t.hp>0)));
+  },i*FLURRY_GAP);
 }
 /* healing: +h HP to member id, with a pop and a few sparkles */
 function mendMember(id,h){
@@ -1672,8 +1755,8 @@ function mendMember(id,h){
 function doTweet(){
   const id=actor(), I=PARTY_INFO[id];
   B.turn='busy';
-  const len=sfx('tiny_tweet');
   const sheet=sheetFor(I.attack); B.sheetMove=moveFx(I.attack,null,sheet,()=>B.party.filter(standing),id);
+  const len=voiceLen('tiny_tweet');              /* (after its settings are in place, so they cover it) */
   anim('sing',1100,()=>{
     if(sheet) playMoveSheet(sheet,B.party.filter(standing),id);
     B.party.filter(standing).forEach(m=>mendMember(m,member(m).maxhp*I.tweet*healMul(id)));
@@ -1693,7 +1776,7 @@ function useSkill(sk,f,to){
   const voice=SKILL_SOUND[sk.id]||(id==='tiny'&&sk.song?'tiny_songs':null)||skillVoice(sk), atHit=voice&&sk.pecks;
   B.hitSnd=!!voice;                            /* (its voice does for the sound of its first hit) */
   const sheet=sheetFor(sk.name)||(FX2&&fxUse(SKILL_SHEET[sk.id])&&SKILL_SHEET[sk.id])||null; B.sheetMove=moveFx(sk.name,null,sk.pecks?null:sheet,sk.pecks?null:()=>skillTargets(sk,f,to,id),id);
-  const len=voice&&!atHit?sfx(voice):0;
+  const len=voice&&!atHit?voiceLen(voice):0;
   /* pose 'victory' (Nine Lives: Tituba's eyeroll) plays its frames poseFrames (first, last; all of
      them without), poseMs a frame, and the move lands as they end */
   const V=sk.pose==='victory'&&PARTY_ART[id]&&PARTY_ART[id].victory,
@@ -1756,7 +1839,7 @@ function useSkill(sk,f,to){
         if(sk.steal&&up){ const r=trySteal(id,t); if(r.k) took.push(GOODS[r.k].name); }
         if(has(id,'blind')&&Math.random()<0.5){ focus(t); pop("miss",EX,EY-10,'#e8eef8'); got.push("miss"); hitSound('miss'); }
         else { const dmg=soften(statOf(id,sk.stat||'agi')*(sk.full?1.5:1)*sk.pow*weakMul(id)*cm*rnd(0.85,1.15),foeDef(t));
-          hitFoe(t,dmg,""); burst(EX-10,EY+16,'#ffe6a0',8,0.14); got.push(up&&t.hp<=0?dmg+" (it runs off)":String(dmg)); }
+          const d=hitFoe(t,dmg,""); burst(EX-10,EY+16,'#ffe6a0',8,0.14); got.push(up&&t.hp<=0?d+" (it runs off)":String(d)); }
         B.log=total(got)+" damage in all!"+(took.length?"  Snitched "+listAnd(took)+"!":""); });
       return;
     }
@@ -1769,8 +1852,9 @@ function useSkill(sk,f,to){
       const cm=useCharge(id), T=liveFoes(), moon=sk.night&&isNight()?sk.night:1, sp=spreadMul(T.length);
       const by={Weakened:[],Poisoned:[],Envenomed:[],Blinded:[]};
       B.critUp=sk.crit||0;
+      let all=0;
       T.forEach(t=>{ const dmg=soften(statOf(id,st)*1.5*sk.pow*moon*sp*cm*weakMul(id)*(sk.song?songMul():1)*rnd(0.9,1.1),foeDef(t),magic);
-        hitFoe(t,dmg,"");
+        all+=hitFoe(t,dmg,"");
         if(t.hp<=0) return;
         if(sk.weak&&Math.random()<sk.weak){ foeStatus(t,'weak'); by.Weakened.push(t); }
         /* Snakespit: a separate chance of each */
@@ -1779,7 +1863,7 @@ function useSkill(sk,f,to){
           if(Math.random()<sk.spit){ foeStatus(t,'venom',venomDmg(id)); by.Envenomed.push(t); }
           if(Math.random()<sk.spit){ foeStatus(t,'blind'); by.Blinded.push(t); } } });
       B.critUp=0;
-      B.log=moon>1?"The moon makes it stronger!":"";
+      B.log=[T.length>1?all+" damage in all!":"",moon>1?"The moon makes it stronger!":""].filter(Boolean).join("  ");
       return;
     }
     if(sk.sleep){      /* Hypnosis: the foe nods off for a few turns (a boss shrugs it off more often) */
@@ -1812,7 +1896,7 @@ function useSkill(sk,f,to){
     hitFoe(f,dmg,name+"'s "+sk.name+" hits for "+dmg+"!"+(bm>1?"  The venom bursts! (x"+bm+")":"")+(cm>1?"  A focused blow!":""));
     B.critUp=0;
     if(f.hp>0&&sk.bind&&Math.random()<sk.bind){ f.st.bound=1; troubleFx(f,'bound'); }
-  },{heal:kind_heal,tgt:f,hold:Math.max(len*1000-200,poseLen),sheet:!!sheet,pose:sk.pose||null,poseMs:sk.poseMs,poseFrames:PF,...(poseLen>len*1000-200?{atEnd:true}:{})});
+  },{heal:kind_heal,tgt:f,hold:Math.max(len*1000-200,poseLen),sheet:!!sheet,multi:sk.pecks>1,pose:sk.pose||null,poseMs:sk.poseMs,poseFrames:PF,...(poseLen>len*1000-200?{atEnd:true}:{})});
 }
 /* Focus: braced like Meditate (half damage until their next turn), and the next hit they
    land is twice as hard */
@@ -1843,13 +1927,17 @@ function eatInBattle(sp,to){
   const id=actor(), name=PARTY_INFO[id].name;
   to=to||id;
   B.turn='busy'; B.menu='cmd';
-  /* (every item eaten or drunk in a fight: "Healing item" in the effect tester) */
-  const sheet=sheetFor('Healing item'); B.sheetMove=moveFx('Healing item',null,sheet,()=>[to],id);
+  /* (in the effect tester: "Food item" for anything eaten, a crop or a snack, and "Drink item"
+     for anything drunk (GOODS' drink: coffee, tea, cider...), each as "Healing item" says while
+     it has nothing set) */
+  const drink=isDrink(sp), own=drink?'Drink item':'Food item', fx=typeof FX_USE!=='undefined'&&FX_USE[soundKey(own)]?own:'Healing item';
+  const sheet=sheetFor(fx); B.sheetMove=moveFx(fx,null,sheet,()=>[to],id);
   anim('eat',800,()=>{ if(sheet) playMoveSheet(sheet,[to],id);
     const before=member(to).hp, item=itemName(sp), text=useItem(sp,to), gain=member(to).hp-before, s=slotOf(to);
     if(gain>0) pop("+"+gain,s.x,headOf(to),'#8fe07a');
     B.log="";
-    if(isDrink(sp)) sfx('drink'); else if(!hitSound('eat_crop')&&AC&&!moveMuted()){ blip(620,0.06,0.1,'sine'); flute(9,AC.currentTime+.06,.25,.4); }
+    /* (its usual sound: a gulp, or a munch) */
+    if(drink) sfx('drink'); else if(!hitSound('eat')&&!hitSound('eat_crop')&&AC&&!moveMuted()){ blip(620,0.06,0.1,'sine'); flute(9,AC.currentTime+.06,.25,.4); }
   },{eater:to});
 }
 
@@ -1872,10 +1960,10 @@ function foeTurn(f,force){
     if(poi){ d+=Math.max(1,Math.round(f.maxhp*0.07)); F.poison--; }
     f.hp=Math.max(0,f.hp-d); pop("-"+d,EX,EY-10,'#c88ae0'); burst(EX,EY+10,ven?'#5ab06a':'#b06ae0',8,0.1);
     B.log="";
-    if(f.hp<=0){ setTimeout(()=>{ if(!B||B.over) return; if(allDown()) winFight(); else nextActor(); },900); return; } }
-  if(F.bound>0){ F.bound--; B.log="The "+f.name+" can't move!"; setTimeout(nextActor,1400); return; }
-  if(F.sleep>0){ F.sleep--; B.log="The "+f.name+" is asleep."; setTimeout(nextActor,1400); return; }
-  if(F.scared>0){ F.scared--; if(Math.random()<0.5){ B.log="The "+f.name+" is too scared to move!"; setTimeout(nextActor,1400); return; } }
+    if(f.hp<=0){ bLater(()=>{ if(!B||B.over) return; if(allDown()) winFight(); else nextActor(); },900); return; } }
+  if(F.bound>0){ F.bound--; B.log="The "+f.name+" can't move!"; bLater(nextActor,1400); return; }
+  if(F.sleep>0){ F.sleep--; B.log="The "+f.name+" is asleep."; bLater(nextActor,1400); return; }
+  if(F.scared>0){ F.scared--; if(Math.random()<0.5){ B.log="The "+f.name+" is too scared to move!"; bLater(nextActor,1400); return; } }
   /* badly hurt (FURY_AT of its HP; half for a boss), it gets furious, once: hits harder from now on */
   if(!f.mad&&f.hp<f.maxhp*(f.boss?0.5:P.furyAt||FURY_AT)){ f.mad=true; f.atk*=FURY_ATK;
     pop("Furious!",EX,EY-34,'#ff7a50'); burst(EX,EY,'#ff7050',10,0.12); }
@@ -1895,11 +1983,13 @@ function foeTurn(f,force){
     if(sk===P.skills[0]&&!charged) B.log="";
     const sheet=sheetFor(sk.name,f.sp); B.sheetMove=moveFx(sk.name,f.sp,sheet,()=>targets,f);
     if(targets.length&&sk.kind!=='all') hitSound('whoosh',0.6);
-    anim('enemy',sk.kind==='multi'?1300:900,()=>{ if(sheet) playMoveSheet(sheet,targets,f); foeHits(f,sk,targets,charged,cover); },{fx:sk.fx,targets,self:!targets.length,foe:f}); };
+    const multi=sk.kind==='multi'&&targets.length>1;          /* (its hits land one after another: foeHits) */
+    anim('enemy',multi?1300:900,()=>{ if(sheet&&!multi) playMoveSheet(sheet,targets,f); foeHits(f,sk,targets,charged,cover,multi&&sheet); },
+      {fx:sk.fx,targets,self:!targets.length,foe:f,multi}); };
   if(sk!==P.skills[0]||charged){
     B.prep={f,t:0};
     B.log=sk.name;
-    blip(740,0.05,0.12,'triangle'); setTimeout(go,PREP_MS);
+    blip(740,0.05,0.12,'triangle'); bLater(go,PREP_MS);
   } else go();
 }
 /* A pest's choice of move: it heals only when hurt (more when badly hurt) and braces more
@@ -1923,7 +2013,8 @@ function pickFoeTarget(live){
 }
 function pickWeighted(list){ let t=list.reduce((a,s)=>a+s.w,0)*Math.random();
   for(const s of list){ t-=s.w; if(t<=0) return s; } return list[0]; }
-function foeHits(f,sk,targets,charged,cover){
+/* sheet: a move of several hits (multi) that has an effect sheet plays its share of it with each hit */
+function foeHits(f,sk,targets,charged,cover,sheet){
   if(!B||B.over) return;
   const F=f.st; focus(f);
   if(FX2&&(sk.kind==='guard'||sk.kind==='charge'||sk.kind==='heal'||sk.kind==='hide')){ const r=foeBox(f), cx=r.x+r.w/2, cy=r.y+r.h*0.6;
@@ -1943,8 +2034,9 @@ function foeHits(f,sk,targets,charged,cover){
     const s=slotOf(id); pop("-"+n+"c",s.x,headOf(id),'#ffd24a');
     B.log="The "+f.name+" makes off with "+n+"c!"; return;
   }
-  const lines=[], snd={};             /* (what to hear: one of each, however many it hit) */
-  targets.forEach(id=>{
+  /* one blow at member id (snd: what to hear; dealt: the damage it's done, for the total) */
+  const lines=[]; let dealt=0, hits=0;
+  const one=(id,snd)=>{
     if(!standing(id)) return;
     const name=PARTY_INFO[id].name, s=slotOf(id), M=member(id);
     if(sk.miss&&Math.random()<sk.miss){ pop("miss",s.x,headOf(id),'#e8eef8'); snd.miss=true; return; }
@@ -1959,7 +2051,7 @@ function foeHits(f,sk,targets,charged,cover){
       const polish=cover&&cover.by===id&&wears(id,'shellpolish')?0.7:1;      /* (Tex's Shell Polish, while covering) */
       const raw=f.atk*sk.pow*rnd(0.8,1.2)*(F.weak>0?0.6:1)*(charged?2:1)*pack*polish*(B.shell[id]?0.25:braced?0.5:1);
       const dmg=soften(raw,statOf(id,'def'));
-      M.hp=Math.max(0,M.hp-dmg); pepFill(id,dmg); snd.hit=true; if(B.shell[id]) snd.block=true;
+      M.hp=Math.max(0,M.hp-dmg); pepFill(id,dmg); dealt+=dmg; hits++; snd.hit=true; if(B.shell[id]) snd.block=true;
       /* a hit may wake you, as it may a pest */
       const S=B.st[id]; if(S&&S.sleep>0&&M.hp>0&&Math.random()<0.4) S.sleep=0;
       pop("-"+dmg,s.x,headOf(id),'#ff8a8a');
@@ -1972,13 +2064,31 @@ function foeHits(f,sk,targets,charged,cover){
     }
     if(standing(id)&&sk.st&&Math.random()<sk.p) addStatus(id,sk.st);
     if(!standing(id)){ lines.push(name+" is down!"); if(id==='kaitlyn'){ B.over='lose'; } }
-  });
-  if(cover) lines.unshift(PARTY_INFO[cover.by].name+" takes it for "+listAnd(cover.to.map(m=>PARTY_INFO[m].name))+"!");
-  B.log=lines.join("  ");
+  };
   /* its blow's own sound (FOE_HIT_SOUND), a block, a miss */
-  if(snd.hit&&!hitSound(FOE_HIT_SOUND[sk.fx]||'heavy_hit')) blip(180,0.09,0.2);
-  if(snd.block) hitSound('blocked'); else if(snd.miss&&!snd.hit) hitSound('miss');
-  if(B.over==='lose') B.log="Kaitlyn is worn out...";
+  const sounds=snd=>{ if(snd.hit&&!hitSound(FOE_HIT_SOUND[sk.fx]||'heavy_hit')) blip(180,0.09,0.2);
+    if(snd.block) hitSound('blocked'); else if(snd.miss&&!snd.hit) hitSound('miss'); };
+  /* the text: who Tex covered, the damage (in all, when it hit more than once), who's down */
+  const say=()=>{ const L=lines.slice();
+    if(hits>1||hits&&sk.kind==='multi'&&targets.length>1) L.unshift(dealt+" damage in all!");   /* (a flurry's from its first hit, as the party's) */
+    if(cover) L.unshift(PARTY_INFO[cover.by].name+" takes it for "+listAnd(cover.to.map(m=>PARTY_INFO[m].name))+"!");
+    B.log=B.over==='lose'?"Kaitlyn is worn out...":L.join("  "); };
+  if(sk.kind==='multi'&&targets.length>1){
+    /* a move of several hits lands them one after another, a moment apart (as the party's flurries):
+       each with its sound and its share of the sheet, the move's own sounds set to play with every
+       hit (each), and its settings still on for the ones after its animation (withMove) */
+    const A=B.anim, D=A&&A.dfx, S=A&&A.snd, n=targets.length;
+    B.pending=(B.pending||0)+n;
+    if(S&&S.list) S.list.filter(x=>x.each).forEach(x=>{
+      for(let i=0;i<n;i++) bLater(()=>playSfxUse(x,true),Math.max(0,i*FLURRY_GAP+x.delay)); });
+    targets.forEach((id,i)=>bLater(()=>{ B.pending--; if(B.over) return;
+      if(!standing(id)){ const up=B.party.filter(standing); if(!up.length) return; id=up[ri(0,up.length-1)]; }   /* (whoever's still up) */
+      withMove(A,()=>withFxd(D,EX,EY,'hit',()=>{ if(sheet) sheetHitOn(sheet,id,i,n,f);
+        const snd={}; one(id,snd); sounds(snd); say(); })); },i*FLURRY_GAP));
+    return; }
+  const snd={};                         /* (what to hear: one of each, however many it hit) */
+  targets.forEach(id=>one(id,snd));
+  say(); sounds(snd);
 }
 
 /* ---------- victory: rewards are given at once, the screen then shows them ---------- */
@@ -2622,7 +2732,8 @@ function drawBattleScene(dt){
     B.anim.t+=dt; k=clamp((B.anim.t-(B.anim.fxFrom||0))/(B.anim.loopMs||B.anim.dur),0,1); earlySheet();
     if(!B.anim.hit&&(B.anim.hitAt!=null?B.anim.t>=B.anim.hitAt:k>=(B.anim.hitK!=null?B.anim.hitK:0.55))){ B.anim.hit=true;
       if(B.anim.onHit) withFxd(B.anim.dfx,EX,EY,'hit',B.anim.onHit); }
-    if(B.anim.t>=B.anim.dur){ B.anim=null; afterAction(); }
+    if(B&&B.anim){ const A=B.anim, end=A.t>=A.dur; moveSounds(A,end);    /* (after it lands: a miss has said so) */
+      if(end){ B.anim=null; afterAction(); } }
   }
   const fxOn=!B.anim||!B.anim.loopMs||(B.anim.t>=B.anim.fxFrom&&B.anim.t<B.anim.fxFrom+B.anim.loopMs);
   /* the victory poses hold until a press (winSkip), then the results come in */
@@ -2644,7 +2755,9 @@ function drawBattleScene(dt){
   const A=B.anim&&B.anim.kind==='enemy'?B.anim:null;
   B.foes.slice().sort((a,z)=>foeSpot(a).y-foeSpot(z).y).forEach(f=>{
     if(f.shake>0) f.shake-=dt; if(f.flash>0) f.flash-=dt;
-    if((f.hp<=0&&!(B.pending>0))||B.over==='win') f.fade=Math.min(1,f.fade+dt/450);     /* a beaten pest fades away (once a flurry's done) */
+    if((f.hp<=0&&!(B.pending>0))||B.over==='win'){                         /* a beaten pest fades away (once a flurry's done) */
+      if(!f.fade&&!f.goneFx&&f.hp<=0){ f.goneFx=true; defeatFx(f); }
+      f.fade=Math.min(1,f.fade+dt/450); }
     if(f.fade>=1) return;
     if(f.hitT!=null) f.hitT+=dt;
     const rc=FX2&&f.hitT!=null&&f.hitT<300?1-f.hitT/300:0;                /* FX2 recoil, 1 -> 0 */
@@ -2860,7 +2973,7 @@ function drawBattleScene(dt){
     return;
   }
   if(B.over){
-    if(B.over==='lose'&&!B.loseSnd){ B.loseSnd=true; sfx('fail_level'); }
+    if(B.over==='lose'&&!B.loseSnd){ B.loseSnd=true; sfxOwn('fail_level'); }   /* (whatever the move that did it silences) */
     TS(B.over==='lose'?"Defeated...":"Got away!",180,334+dn,30,'#f4f6ff','center',true);
     TS(IS_TOUCH?"tap or press A to continue":"J / tap to continue",180,364+dn,17,'#c8d4ff','center');
   }
