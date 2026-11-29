@@ -36,8 +36,12 @@ START_DB = -30       # the sound starts where it first gets this loud (dB below 
 END_DB = -50         # and ends after it last is
 # sounds that loop while something goes on (the game repeats them seamlessly): no fades,
 # their end crossfaded into their start over LOOP_XFADE seconds, and their exact length kept
-LOOPS = {'fishing_reeling', 'rain'}
+LOOPS = {'fishing_reeling', 'rain', 'background_birds_chirping', 'background_forest_ambience'}
 LOOP_XFADE = 0.2
+# long background sounds: only their first LOOP_MAX seconds are kept (each is decoded into
+# memory at start-up), with a longer crossfade so the seam can't be heard
+LOOP_MAX = {'background_birds_chirping': 30, 'background_forest_ambience': 30}
+LOOP_XFADE_OF = {'background_birds_chirping': 1.0, 'background_forest_ambience': 1.0}
 
 
 def key_of(name):
@@ -51,7 +55,7 @@ def key_of(name):
     return re.sub(r'[\s\-]+', '_', k)
 
 
-def clean(y, loop=False):
+def clean(y, loop=False, key=None):
     """y: (channels, samples) float. Returns the cleaned, levelled copy."""
     # DC: a gentle 20 Hz high-pass, both ways so nothing shifts in time
     # left and right out of phase (they'd cancel on a phone's single speaker): the louder one alone
@@ -68,7 +72,9 @@ def clean(y, loop=False):
     s = max(0, loud[0] - int(0.004 * SR))
     e = min(out.shape[1], max(tail[-1], loud[-1]) + int(0.03 * SR))
     if loop:
-        out = out[:, s:].copy(); n = out.shape[1]; x = int(LOOP_XFADE * SR)
+        xf = LOOP_XFADE_OF.get(key, LOOP_XFADE); out = out[:, s:].copy()
+        if key in LOOP_MAX: out = out[:, :int((LOOP_MAX[key] + xf) * SR)]
+        n = out.shape[1]; x = int(xf * SR)
         k = np.linspace(0, np.pi / 2, x)
         out[:, :x] = out[:, :x] * np.sin(k) + out[:, n - x:] * np.cos(k)     # equal-power crossfade
         out = out[:, :n - x]
@@ -117,7 +123,7 @@ def main():
         y, _ = librosa.load(path, sr=SR, mono=False)
         if y.ndim == 1:
             y = y[None, :]
-        y = clean(y, key in LOOPS)
+        y = clean(y, key in LOOPS, key)
         encode(y, os.path.join(OUT_AUDIO, file + '.m4a'))
         S = sounds.setdefault(key, {'files': [], 'dur': 0})
         if key in LOOPS: S['loop'] = round(y.shape[1] / SR, 4)      # the exact length to repeat

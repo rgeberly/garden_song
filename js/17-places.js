@@ -308,7 +308,8 @@ function goTo(area){
     const a=z?{x:z.x,y:z.y-9,dir:z.dir}:area==='garden'?GARDEN_ARRIVE[from]:PLACES[area].arrive[from]||PLACES[area].arrive.garden;
     G.player.x=a.x; G.player.y=a.y; G.player.dir=a.dir; G.player.moving=false; exitArmed=false;
     if(area==='mountain') gatherToday();
-  },!!(PLACES[area]&&PLACES[area].room||PLACES[G.area]&&PLACES[G.area].room));     /* a shop's door */
+  },PLACES[area]&&PLACES[area].room&&area!=='bar'?'enter_shop'                     /* into a shop: its bell */
+    :!!(PLACES[area]&&PLACES[area].room||PLACES[G.area]&&PLACES[G.area].room));     /* a shop's door */
 }
 const nearGardenExit=(f=1)=>GARDEN_EXITS.find(e=>Math.hypot(G.player.x-e.x,G.player.y-e.y)<e.r*f);
 /* is x,y blocked by a place's painted walls? */

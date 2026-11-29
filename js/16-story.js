@@ -114,11 +114,12 @@ function drawPopup(text,who){
 }
 /* going from one place to another: footsteps over a fade to black and back (~2 s) */
 const TRAVEL_MS=1000;
-/* door: through a door (the house, a shop), so it opens, and shuts behind her on the far side */
+/* door: through a door (the house, a shop), so it opens, and shuts behind her on the far side
+   (or a sound's key to play there instead: a shop's bell) */
 function travel(arrive,door){
-  playStory([{run:()=>{ playOne('walk_down',0.55); if(door) sfx('open_door'); }},{fade:'out',ms:TRAVEL_MS},
-             {run:()=>{ arrive(); restartTrack('battle'); if(door) setTimeout(()=>sfx('close_door'),250); }},
-             {fade:'in',ms:TRAVEL_MS},{run:()=>stopOne('walk_down')}]);
+  playStory([{run:()=>{ [0,330,660].forEach(d=>setTimeout(()=>footstep(0.8),d)); if(door) sfx('open_door'); }},{fade:'out',ms:TRAVEL_MS},
+             {run:()=>{ arrive(); restartTrack('battle'); if(door) setTimeout(()=>sfx(door===true?'close_door':door),250); }},
+             {fade:'in',ms:TRAVEL_MS}]);
 }
 function place(x,y,dir){ const P=G.player; P.x=x; P.y=y; P.dir=dir; P.moving=false; P.walkT=0; G.swim=false; }
 

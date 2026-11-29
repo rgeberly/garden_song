@@ -114,7 +114,7 @@ function handIn(r){
   const W=REQUESTERS[r.who], who=personNamed(r.who), T=W.thanks[ri(0,W.thanks.length-1)];
   G.scene='world';
   playStory([{say:'npc',who,text:T},
-    {run:()=>{ sfx('buy'); say("Request done! +"+r.coins+"c"+(r.gift?" and "+GOODS[r.gift].name:"")+"."); autoSave(); }}]);
+    {run:()=>{ if(!(sfx('correct_order')>0)) sfx('buy'); say("Request done! +"+r.coins+"c"+(r.gift?" and "+GOODS[r.gift].name:"")+"."); autoSave(); }}]);
   return true;
 }
 

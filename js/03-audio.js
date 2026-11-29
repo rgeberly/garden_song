@@ -129,7 +129,11 @@ const SOUND_VOL={menu_move:0.45,menu_tab:0.5,menu_confirm:0.55,menu_cancel:0.55,
   tiny_tweet:0.8,tiny_songs:0.8,tiny_peckpeckpeck:0.8,tiny_disarmingtrill:0.8,tiny_wakeupcall:0.8,
   /* Kaitlyn's songs: her battle songs and field songs, each named for the song */
   sprout_strike:1.35,frog_lullaby:1.35,bramble_waltz:1.35,wasp_requiem:1.35,thorn_nocturne:1.35,harvest_hymn:1.35,
-  growth_reprise:1.35,pest_ward:1.35,sun_shower:1.35};
+  growth_reprise:1.35,pest_ward:1.35,sun_shower:1.35,
+  /* footsteps (footstep), the places' background sounds (updateAmbience) */
+  grass_step:0.3,gravel_step:0.3,hardwood_step:0.3,carpet_step:0.35,thick_carpet_step:0.35,tile_step:0.3,wood_step:0.3,
+  sand_step:0.3,light_snow_step:0.3,background_birds_chirping:0.2,background_forest_ambience:0.25,
+  jump_in_water:0.7,enter_shop:0.55,correct_order:0.7,fail_level:0.7,cinematic_impact:0.8};
 /* a sound's key from a name, as build_sfx.py makes them ("Sprout Strike" -> sprout_strike) */
 const soundKey=name=>name.toLowerCase().replace(/[\s\-]+/g,'_');
 /* While Kaitlyn plays one of her songs, the music steps back (to MUSIC_DUCK of its level)
@@ -181,7 +185,7 @@ function sfxLoop(key,vol=1,rate=1){
   src.buffer=B.buf; src.loop=true; src.loopStart=B.off; src.loopEnd=B.off+(S.loop||B.buf.duration-B.off);
   g.gain.value=base*vol; src.playbackRate.value=rate;
   src.connect(g); g.connect(sfxGain); src.start(AC.currentTime,B.off);
-  return {set(v,r){ const t=AC.currentTime; g.gain.setTargetAtTime(base*v,t,0.05); if(r) src.playbackRate.setTargetAtTime(r,t,0.05); },
+  return {set(v,r,tc){ const t=AC.currentTime; g.gain.setTargetAtTime(base*v,t,tc||0.05); if(r) src.playbackRate.setTargetAtTime(r,t,0.05); },
           stop(){ const t=AC.currentTime; g.gain.setTargetAtTime(0,t,0.03); try{ src.stop(t+0.2); }catch(e){} }};
 }
 function blip(f,dur,vol,type){ sndN++; if(!AC)return;

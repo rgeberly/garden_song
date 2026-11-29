@@ -66,7 +66,7 @@ function enterBattle(pest,kinds){
       vr:rnd(-0.006,0.006),delay:(d/Math.hypot(ox,oy))*120+rnd(0,40)}); }
   BI={t:0,pest,kinds,snap,shards,ox,oy,set:false};
   enemySheet(pest.species); pestPool().forEach(enemySheet);      /* (any pest that might join, loading while the screen shatters) */
-  G.scene='battleIn'; sfx('battle_start'); setMusic(PESTS[pest.species].boss?'boss':'battle');
+  G.scene='battleIn'; sfx('battle_start'); if(PESTS[pest.species].boss) sfx('cinematic_impact'); setMusic(PESTS[pest.species].boss?'boss':'battle');
 }
 /* drawn over the whole screen, after everything else */
 function drawBattleIn(dt){
@@ -152,7 +152,7 @@ function startBattle(pest,kinds,quiet){
      wane:null,                      /* the troubles to count down when the next one acts (see wane) */
      over:null,pops:[],fx:[],anim:null,shout:null};
   B.party.forEach(id=>B.st[id]={});
-  G.scene='battle'; setMusic(boss?'boss':'battle'); if(!quiet) sfx('battle_start'); partyImg(); backdropImg();
+  G.scene='battle'; setMusic(boss?'boss':'battle'); if(!quiet){ sfx('battle_start'); if(boss) sfx('cinematic_impact'); } partyImg(); backdropImg();
   foeLines(); loadBattleSheets();
   setTimeout(nextActor,quiet?BI_FADE+400:900);
 }
@@ -704,7 +704,30 @@ function drawnFor(name,sp){
    stands in for the drawn effect), who it lands on (T, a function: for a sheet that starts
    before the move lands, with a negative delay; null for a move of several random hits), who
    used it, and the settings for its drawn effects when it has no sheet */
-const moveFx=(name,sp,sheet,T,user)=>({key:sheet||null,T,user,D:sheet?null:drawnFor(name,sp),dark:darkFor(name,sp),snd:sfxFor(name,sp)});
+const moveFx=(name,sp,sheet,T,user)=>({key:sheet||null,T,user,D:sheet?null:drawnFor(name,sp),dark:darkFor(name,sp),snd:sfxFor(name,sp),tim:timeFor(name,sp)});
+/* A party member's move timing (FX_USE's time, set in the effect tester): len, how long its
+   animation plays (ms; 0: its usual length), and hit, how far through it the move lands (0-1: the
+   frame showing then is hit x its frame count: animFrames). Its damage, sounds, shake, sparks and
+   marks come then, and so does all that's timed from it: a sheet's and a sound's delay, the
+   darkness lifting, and its drawn effect (stretched so what it drew landing at 0.55 lands there). */
+const TIME_DEF={len:0,hit:0.55};
+function timeFor(name,sp){
+  if(sp||!name||typeof FX_USE==='undefined') return null;
+  const k=fxKeys(name).find(k=>FX_USE[k]&&FX_USE[k].time);
+  return k?{...TIME_DEF,...FX_USE[k].time}:null;
+}
+/* how many frames the move's user plays across it (0: a still pose, or one timed on its own) */
+function animFrames(A){
+  if(!A||!A.who) return 0; const id=A.who, kind=A.kind;
+  if(id==='kaitlyn'){ if(kind==='kick') return BRN[BROW[B.kickVar||'kick']]||0; if(SONG_FX.includes(kind)) return BRN[BROW.flute]||0; }
+  const P=PARTY_ART[id]; if(!P||A.pose==='victory') return 0;
+  if(kind==='spell') return P.spell?P.spell.f.length:0;
+  if(kind==='lunge'||kind==='sing'||A.pose==='attack') return P.attack?P.attack.f.length:0;
+  return 0;
+}
+/* k (0-1 through the move) for its drawn effect, which was made to land at 0.55 */
+function hitAlign(A,k){ const h=A&&A.hitK; if(h==null||Math.abs(h-0.55)<0.001) return k;
+  const H=clamp(h,0.02,0.98); return k<H?k*0.55/H:0.55+(k-H)*0.45/(1-H); }
 /* A move's sound (FX_USE's sfx, set in the effect tester): one of SOUNDS (key) played delay ms
    after the move lands (below 0: before, from its start at the earliest), vol times as loud;
    mute: its usual sounds are silent while it plays (sfxGate: every sfx but this one, and the
@@ -740,6 +763,7 @@ function fxdGlow(p){
 /* the drawn effect of a move as it plays (fn(k), k 0..1), with its settings, around cx,cy (where it
    lands, EX,EY, unless given: Meditate's, Focus's and an item's are around whoever uses them) */
 function drawnFx(A,k,fn,cx,cy){
+  k=hitAlign(A,k);
   const D=A&&A.dfx; if(!D) return fn(k);
   const L=A.loopMs||A.dur, kk=(k*L-D.delay)*(D.fps/60)/L; if(kk<0||kk>1) return;
   if(cx==null){ cx=EX; cy=EY; }
@@ -893,17 +917,18 @@ function healFx(id){
    the voice is done. The move lands at its usual time, or with atEnd (Kaitlyn's songs)
    its effect plays last, landing as the song ends (it runs a little past the hold) */
 function anim(kind,dur,onHit,extra){ const M=B.sheetMove||{}; B.sheetMove=false;   /* (moveFx) */
-  B.anim={kind,t:0,dur,hit:false,onHit,who:kind==='enemy'?null:actor(),noFx:!!M.key,dfx:M.D||null,dark:M.dark||null,snd:M.snd?{...M.snd}:null,...extra};
+  const TM=M.tim, base=dur; if(TM&&TM.len>0) dur=TM.len;                      /* (its timing, from the effect tester: timeFor) */
+  B.anim={kind,t:0,dur,base,hitK:TM?clamp(TM.hit,0.01,0.99):0.55,hit:false,onHit,who:kind==='enemy'?null:actor(),noFx:!!M.key,dfx:M.D||null,dark:M.dark||null,snd:M.snd?{...M.snd}:null,...extra};
   const A=B.anim;
   if(A.dark) A.t=-Math.max(0,A.dark.preMs);       /* (darkness first: the field goes dark, then the move starts) */
   if(A.hold>dur){ A.loopMs=dur;
-    if(A.atEnd){ A.fxFrom=A.hold-dur*0.55; A.dur=A.fxFrom+dur; }
+    if(A.atEnd){ A.fxFrom=A.hold-dur*A.hitK; A.dur=A.fxFrom+dur; }
     else { A.fxFrom=0; A.dur=A.hold; }
-    A.hitAt=A.fxFrom+dur*0.55; }
+    A.hitAt=A.fxFrom+dur*A.hitK; }
   /* a sheet with a negative delay starts that long before the move lands (from the start at the
      earliest); when it lands, playMoveSheet leaves it be */
   const U=M.key&&M.T&&fxUse(M.key);
-  if(U&&U.delay<0){ const hit=A.hitAt!=null?A.hitAt:(A.fxFrom||0)+0.55*(A.loopMs||A.dur);
+  if(U&&U.delay<0){ const hit=animHit(A);
     A.early={key:M.key,U,T:M.T,user:M.user,at:Math.max(0,hit+U.delay)}; } }
 /* Darkness first (FX_USE's dark, set in the effect tester; Moonlight Slash: striking from the
    darkness): the field fades to black over inMs, stays dark for the rest of preMs before the move
@@ -918,7 +943,7 @@ function darkFor(name,sp){
   const k=fxKeys(name,sp).find(k=>FX_USE[k]&&FX_USE[k].dark);
   return k?{...DARK_DEF,...FX_USE[k].dark}:null;
 }
-const animHit=A=>A.hitAt!=null?A.hitAt:(A.fxFrom||0)+0.55*(A.loopMs||A.dur);
+const animHit=A=>A.hitAt!=null?A.hitAt:(A.fxFrom||0)+(A.hitK!=null?A.hitK:0.55)*(A.loopMs||A.dur);
 /* how far into the dark (0-1) */
 function darkAmt(A){ const D=A&&A.dark; if(!D) return 0;
   const hit=animHit(A), t=A.t, e=v=>{ v=clamp(v,0,1); return v*v*(3-2*v); };
@@ -2574,7 +2599,7 @@ function drawBattleScene(dt){
     /* k: how far its effect has got (a move held for a long voice plays its effect once,
        at the usual speed, from fxFrom; the rest is just the looping pose: fxOn) */
     B.anim.t+=dt; k=clamp((B.anim.t-(B.anim.fxFrom||0))/(B.anim.loopMs||B.anim.dur),0,1); earlySheet();
-    if(!B.anim.hit&&(B.anim.hitAt!=null?B.anim.t>=B.anim.hitAt:k>=0.55)){ B.anim.hit=true;
+    if(!B.anim.hit&&(B.anim.hitAt!=null?B.anim.t>=B.anim.hitAt:k>=(B.anim.hitK!=null?B.anim.hitK:0.55))){ B.anim.hit=true;
       if(B.anim.onHit) withFxd(B.anim.dfx,EX,EY,'hit',B.anim.onHit); }
     if(B.anim.t>=B.anim.dur){ B.anim=null; afterAction(); }
   }
@@ -2814,6 +2839,7 @@ function drawBattleScene(dt){
     return;
   }
   if(B.over){
+    if(B.over==='lose'&&!B.loseSnd){ B.loseSnd=true; sfx('fail_level'); }
     TS(B.over==='lose'?"Defeated...":"Got away!",180,334+dn,30,'#f4f6ff','center',true);
     TS(IS_TOUCH?"tap or press A to continue":"J / tap to continue",180,364+dn,17,'#c8d4ff','center');
   }

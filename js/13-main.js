@@ -228,8 +228,10 @@ function drawTitleMenuWords(bot){
 }
 const AREA_SCENES=['world','sys','shop','menu','ask','fishing','story','levelup'];
 let last=performance.now();
+/* how fast the game runs (1; the effect tester's slow motion: playSpeed) */
+let playSpeed=1;
 function loop(now){
-  const dt=Math.min(50,now-last); last=now; G.t+=dt;
+  const dt=Math.min(50,now-last)*playSpeed; last=now; G.t+=dt;
   if(G.scene!=='title') G.play=(G.play||0)+dt;          /* play time (the menu shows it) */
   if(G.scene==='world') updateWorld(dt);
   else { if(sfxKey) stopSfx();
@@ -239,7 +241,7 @@ function loop(now){
          else if(G.msgT>0) G.msgT-=dt; }
   if(G.scene==='world'||G.scene==='story') updateIvy(dt);
   if(G.scene==='world'&&G.daily.rained!==G.day&&wx().water) wxMorning();      /* (a rainy day loaded or begun) */
-  updateWeatherSound();
+  updateWeatherSound(); updateAmbience();
   if(G.scene==='world'&&LV_UPS.length){ G.scene='levelup'; lvT=0; padVec={x:0,y:0}; padId=null; sfx('level_up'); }
   padRepeat(dt);
   /* out and about (and in the menus over it), the music follows the place and season */

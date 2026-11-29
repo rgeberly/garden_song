@@ -192,6 +192,36 @@ function wxSoundTo(v,cut){
     if(v<=0.001&&WX_SND.on.g.gain.value<0.002){ try{ WX_SND.on.src.stop(); }catch(e){} WX_SND.on=null; } }
 }
 
+/* ---------- the places' background sounds ----------
+   Birds in the garden, town and on the mountain by day (not in winter, rain, storms or snow;
+   fewer when it's cloudy or foggy), the forest's own sounds all day and night. Muffled
+   indoors, quieter in the menus and while fishing, gone in battles and the rhythm game.
+   Each fades in and out (AMB_FADE s) and stops a while after it's gone quiet. */
+const AMB={}, AMB_FADE=1.2;
+function ambienceWanted(){
+  const want={};
+  if(G.scene==='title'||G.area==null) return want;
+  const sc=G.scene, k=sc==='world'||sc==='story'?1:sc==='fishing'?0.8:['sys','shop','menu','ask','levelup'].includes(sc)?0.5:0;
+  if(!k) return want;
+  const inside=G.indoors||!!(PLACES[G.area]&&PLACES[G.area].room), v=k*(inside?0.3:1);
+  if(G.area==='forest'){ want.background_forest_ambience=v; return want; }
+  const hr=G.clock/60, w=wxKey();
+  if(hr>=SUNRISE&&hr<sunsetHour()&&season()!=='winter'&&!['rain','storm','snow'].includes(w))
+    want.background_birds_chirping=v*(w==='cloudy'||w==='fog'?0.6:1)*(hr<SUNRISE+0.5?(hr-SUNRISE)*2:1);
+  return want;
+}
+function updateAmbience(){
+  if(!AC||typeof SOUNDS==='undefined') return;
+  const want=ambienceWanted();
+  for(const key of new Set([...Object.keys(want),...Object.keys(AMB)])){
+    const v=want[key]||0; let A=AMB[key];
+    if(!A&&v>0.001&&SOUNDS[key]){ const l=sfxLoop(key,0); if(!l) continue; A=AMB[key]={l,v:0,off:0}; }
+    if(!A) continue;
+    if(Math.abs(v-A.v)>0.001){ A.l.set(v,null,AMB_FADE/3); A.v=v; A.off=v>0.001?0:G.t; }
+    if(A.v<=0.001&&A.off&&G.t-A.off>AMB_FADE*3000){ A.l.stop(); delete AMB[key]; }
+  }
+}
+
 /* ---------- a little picture of the weather (the clock, the menu's calendar) ---------- */
 function weatherIcon(c,k,x,y,r,night){
   c.save(); c.translate(x,y);

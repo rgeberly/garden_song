@@ -114,6 +114,17 @@ function wanderSpot(){
 }
 /* WASD / arrows / the pad move her at speed (px per ms) unless blocked(x,y) says no;
    used in the garden and in the house */
+/* footsteps: one as each foot lands (four a walk cycle, on frames 0, 6, 12 and 18 of the walk
+   rows), in the sound of the ground where she is (STEP_SOUND; snow outdoors in winter, but the
+   forest's painting is green all year), none while she swims */
+const STEP_MS=WALK_CYCLE/4;
+const STEP_SOUND={garden:'grass_step',town:'gravel_step',mountain:'gravel_step',forest:'grass_step',
+  house:'hardwood_step',cafe:'tile_step',music:'carpet_step',fishshop:'wood_step',bar:'wood_step'};
+function footstep(vol=1){
+  if(G.swim) return;
+  const g=G.area==='garden'&&G.indoors?'house':G.area, room=g==='house'||!!(PLACES[g]&&PLACES[g].room);
+  sfx(!room&&g!=='forest'&&season()==='winter'?'light_snow_step':STEP_SOUND[g]||'grass_step',vol);
+}
 function walk(dt,speed,blocked){
   const P=G.player;
   let dx=0,dy=0;
@@ -137,7 +148,8 @@ function walk(dt,speed,blocked){
     if(!blocked(P.x,ny)) P.y=ny;
     P.dir=dirFromVec(dx,dy);
     // steps quicken with boots/coffee (and slow in water) so her feet don't slide
-    P.walkT+=dt*mul; P.moving=true; P.animT=P.walkT;
+    const was=P.walkT; P.walkT+=dt*mul; P.moving=true; P.animT=P.walkT;
+    if(Math.floor(P.walkT/STEP_MS)>Math.floor(was/STEP_MS)) footstep();
   } else {
     P.moving=false; P.running=false; P.walkT=0;
     P.idleT=(P.idleT||0)+dt; P.animT=P.idleT;
@@ -361,7 +373,7 @@ function drawPrompt(label,cx,by){
    waterline 21 of her px above them) */
 const POOL_LINE=12-21/WORLD_ZOOM;
 function poolSplash(x,y,k){
-  if(!(sfx('splash',0.8*k)>0)&&!(sfx('fish_jump',0.5*k)>0)) blip(500,0.12,0.15,'sine');
+  if(!(sfx('splash',0.8*k)>0)&&!(k>=1&&sfx('jump_in_water')>0)&&!(sfx('fish_jump',0.5*k)>0)) blip(500,0.12,0.15,'sine');
   if(!FX2) return;
   glow({x,y,ring:true,r0:3,r1:26*k+8,w:2.6,col:'#cfefff',life:760,a:0.9});
   glow({x,y,ring:true,r0:2,r1:16*k+6,w:1.8,col:'#9fdcff',life:560,a:0.8});
