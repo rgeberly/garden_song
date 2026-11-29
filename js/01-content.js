@@ -46,23 +46,26 @@ const bySeason=L=>L.slice().sort((a,z)=>SEASON_RANK[SPECIES[a].best]-SEASON_RANK
 const UNLOCK_ORDER=['strawberry','tomato','sunflower','radish','blueberry','carrot','lemongrass','beet',
   'squash','melon','collards','pumpkin','satsuma','muscadine','avocado'];
 const unlockedFor=lv=>UNLOCK_ORDER.slice(0,2+lv);
-/* What eating a harvested crop does (from the Items menu). hp/mp restore; the rest
-   are timed in real ms: speed = walk 25% faster, calm = pests come half as often,
-   lure = pests come twice as often (more battles, more XP). */
+/* What eating a harvested crop does (from the Items menu). hp/mp restore that share (%) of
+   the eater's max HP and MP (pctOf), so they keep up as she grows; the rest are timed in
+   real ms: speed = walk 25% faster, calm = pests come half as often, lure = pests come
+   twice as often (more battles, more XP). */
 const EAT={
-  strawberry:{hp:8},                 blueberry:{mp:5},
-  tomato:    {hp:6,mp:3},            sunflower:{speed:60000},
-  lemongrass:{calm:120000},          squash:   {hp:15},
-  melon:     {hp:20,mp:8},           satsuma:  {mp:10,speed:30000},
-  muscadine: {lure:120000},          avocado:  {hp:30,mp:30},
-  radish:    {hp:5},                 carrot:   {mp:6},
-  beet:      {hp:10,mp:3},           pumpkin:  {hp:6},
-  collards:  {hp:14,mp:5},
+  strawberry:{hp:25},                blueberry:{mp:25},
+  tomato:    {hp:20,mp:15},          sunflower:{speed:60000},
+  lemongrass:{calm:120000},          squash:   {hp:45},
+  melon:     {hp:50,mp:25},          satsuma:  {mp:40,speed:30000},
+  muscadine: {lure:120000},          avocado:  {hp:75,mp:75},
+  radish:    {hp:15},                carrot:   {mp:30},
+  beet:      {hp:30,mp:10},          pumpkin:  {hp:20},
+  collards:  {hp:40,mp:15},
 };
+/* a share (%) of a max, at least 1 */
+const pctOf=(max,p)=>Math.max(1,Math.round(max*p/100));
 function eatText(sp){
   const e=EAT[sp]||{}, L=[];
-  if(e.hp) L.push("+"+e.hp+" HP");
-  if(e.mp) L.push("+"+e.mp+" MP");
+  if(e.hp) L.push("+"+e.hp+"% HP");
+  if(e.mp) L.push("+"+e.mp+"% MP");
   if(e.speed) L.push("faster for "+Math.round(e.speed/1000)+"s");
   if(e.calm) L.push("fewer pests for "+Math.round(e.calm/60000)+" min");
   if(e.lure) L.push("more pests for "+Math.round(e.lure/60000)+" min");
@@ -189,7 +192,7 @@ const PESTS={
     {name:"Antler Charge",kind:'hit',pow:1.4,w:2,st:'bound',p:0.3,fx:'zoom'},
     {name:"Stomp",kind:'all',pow:0.6,w:2,st:'weak',p:0.3,fx:'bash'},
     {name:"Bellow",kind:'charge',w:1,fx:'megaphone'}]},
-  bigfoot:{name:"Bigfoot",      hp:605,atk:42,def:10,agi:9,  xp:400,coin:150,min:1,col:'#6a4a30',lv:16,where:'forest',boss:true,size:1.5,
+  bigfoot:{name:"Bigfoot",      hp:1150,acts:2,atk:42,def:10,agi:9,  xp:400,coin:150,min:1,col:'#6a4a30',lv:16,where:'forest',boss:true,size:1.5,
           intro:"Bigfoot crashes out of the trees!",noFlee:"Bigfoot blocks the trail!",outro:"Bigfoot vanishes into the trees! ",
           about:"Real. Known as \"Meter\" in Europe.",skills:[
     {name:"Big Slap",kind:'hit',pow:1,w:3,fx:'bash'},
@@ -292,6 +295,8 @@ const EQUIP={
   clawcharm:{name:"Claw Charm",    slot:'acc',desc:"A badger's claw on a cord. +5 Strength.",own:()=>!!G.gear.clawcharm,stats:{str:5}},
   wishbone:{name:"Golden Wishbone",slot:'acc',desc:"Make a wish. +12 Luck.",own:()=>!!G.gear.wishbone,stats:{luk:12}},
   moonfeather:{name:"Moonlit Feather",slot:'acc',desc:"Hits 25% harder at night.",own:()=>!!G.gear.moonfeather},
+  /* a raccoon's rare drop (kept to wear the first time, like the forest's): a hat for Tituba */
+  mask:{name:"Bandit Mask",slot:'clothes',who:['tituba'],desc:"Tiny, stylish and suspicious. +3 Luck, +2 Agility, and her steals work more often.",own:()=>!!G.gear.mask,stats:{luk:3,agi:2}},
 };
 /* its picture (shop items/<name>; pic: when it was renamed since), and its description,
    which starts with whose it is when only one of them can wear it ("Tex only.") */
@@ -462,18 +467,20 @@ const ALLY_SKILLS={
      desc:"Wiggle, wiggle... leap! One foe, power x1.2 from Strength, with a big chance of a critical hit."},
     {id:'hiss',    name:"Hiss",           lv:3, mp:3, weakAll:0.5, scareAll:0.5,
      desc:"Ears back, fur up, very rude noise. Each foe may be scared (50%) and weakened (50%)."},
-    {id:'swipes',  name:"Fury Swipes",    lv:6, mp:5, pecks:4, pow:0.5, stat:'str',
+    {id:'swipes',  name:"Fury Swipes",    lv:6, mp:5, pecks:4, pow:0.5, stat:'str', full:true,
      desc:"A blur of claws. Four slashes at random foes, power x0.5 each from Strength."},
     {id:'ninelives',name:"Nine Lives",    lv:9, mp:6, heal:0.35, cure:true, pose:'victory', poseFrames:[17,32], poseMs:80,
      desc:"A cat always lands on her feet. Heals 35% of her HP and shakes off poison, blindness and weakness."},
     {id:'moonslash',name:"Moonlight Slash",lv:11,mp:9, pow:1.0, all:true, stat:'str', crit:0.15, night:1.25,
      desc:"One silver arc under the moon. Every foe, power x1.0 from Strength, with more critical hits. 25% stronger at night."},
-    {id:'dswipe',  name:"Double Swipe",   lv:12,mp:10, pecks:2, pow:1.1, stat:'str', full:true, steal:true,
-     desc:"Swipe, swipe, and something shiny's gone. Two hits at random foes, power x1.1 each from Strength, each trying to steal."},
+    {id:'burglar', name:"Cat Burglar",    lv:12,mp:10, pecks:3, pow:0.75, stat:'str', full:true, steal:true,
+     desc:"In, out, and nobody saw a thing. Three hits at random foes, power x0.75 each from Strength, each trying to steal."},
   ],
   /* Tex. shell: hits on him are quartered until his next turn; cover: until his next turn
      he takes the hits aimed at the friend he picks (braced); coverAll: at everyone;
-     graze: he mends himself at the start of each of his next n turns (like the Nest) */
+     graze: he mends himself at the start of each of his next n turns (like the Nest);
+     fireUp: the friend he picks is fired up (their next hit is doubled, like Focus).
+     Shell Up, Cover, Slow and Steady and VitaShell go first in the round (firstMove) */
   tex:[
     {id:'shell',   name:"Shell Up",       lv:1, mp:2, shell:true,
      desc:"In he goes. Hits on Tex do a quarter of the damage until his next turn."},
@@ -481,6 +488,8 @@ const ALLY_SKILLS={
      desc:"He plods in front of a friend. Until his next turn, hits meant for them hit Tex instead, and he's braced."},
     {id:'steady',  name:"Slow and Steady",lv:6, mp:6, guardAll:true,
      desc:"A calm old voice: no rush, no panic. Hits on everyone are halved until their next turn."},
+    {id:'sage',    name:"Sage Advice",    lv:8, mp:5, fireUp:true,
+     desc:"A few slow words of wisdom from a hundred winters. One friend is fired up: their next hit is twice as hard."},
     {id:'slam',    name:"Shell Slam",     lv:9, mp:6, pow:1.4, stat:'def',
      desc:"All that shell, all at once. One foe, power x1.4 from Defense."},
     {id:'graze',   name:"Graze",          lv:11,mp:5, graze:{n:3,share:0.15}, pose:'attack',

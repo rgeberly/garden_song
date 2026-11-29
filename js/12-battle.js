@@ -521,7 +521,7 @@ function drawTroubles(dt){
 const MARK_MS={roll:760,fangs:620,claws:480,chomp:560,kick:360,karate:460,beak:320,pinch:520,sting:620,bash:400,bite:520};
 /* each member's own hit (their regular attack), and skills that hit like it */
 const ATTACK_MARK={kaitlyn:'kick',ivy:'fangs',tituba:'claws',tex:'chomp'};
-const SKILL_MARK={peck:'beak',pounce:'claws',dswipe:'claws',slam:'bash'};
+const SKILL_MARK={peck:'beak',pounce:'claws',burglar:'claws',slam:'bash'};
 /* the pests' blows, by their effect */
 const FOE_MARK={bite:'bite',pinch:'pinch',claw:'claws',peck:'beak',bash:'bash',dive:'bash',sting:'sting',spines:'sting'};
 function hitMark(type,x,y,s,dir,opt){ if(!FX2||!MARK_MS[type]) return;
@@ -894,7 +894,7 @@ function playMoveSheet(key,targets,user){
 /* who a friend's skill lands on, for its sheet */
 function skillTargets(sk,f,to,id){
   if(sk.mendAll||sk.cureAll||sk.guardAll||sk.coverAll||sk.regen) return B.party.filter(standing);
-  if(sk.mend||sk.cover||sk.clear||sk.revive) return [to];
+  if(sk.mend||sk.cover||sk.clear||sk.revive||sk.fireUp) return [to];
   if(sk.shell||sk.graze||sk.heal) return [id];             /* (heal: her own, Shed Skin, Nine Lives) */
   if(sk.all) return liveFoes();
   return f?[f]:[id];
@@ -1069,13 +1069,18 @@ const total=got=>got.reduce((a,t)=>a+(parseInt(t)||0),0);
 function gotLogOld(by){ return Object.keys(by).filter(k=>by[k].length).map(k=>"  "+k+": "+listAnd(by[k].map(t=>t.name))+".").join(""); }
 /* Tituba's Snitch: (25 + 0.7 Luck + 0.5 Agility)% to steal from a pest, once per pest. It's
    the pest's rare thing Luck% of the time, otherwise its ordinary one. */
-const stealChance=id=>clamp((25+0.7*statOf(id,'luk')+0.5*statOf(id,'agi'))/100,0,1);
+const stealChance=id=>clamp((25+0.7*statOf(id,'luk')+0.5*statOf(id,'agi')+(wears(id,'mask')?STEAL_MASK:0))/100,0,1);
+const STEAL_MASK=15;            /* (the Bandit Mask: 15 points more) */
+/* a drop or a stolen thing goes in the basket: gear the first time (EQUIP), goods after;
+   the Bestiary remembers it was found (G.lore.found) */
+function gainDrop(k){ if(EQUIP[k]&&!EQUIP[k].cost&&!G.gear[k]) G.gear[k]=1; else G.goods[k]=(G.goods[k]||0)+1;
+  (G.lore.found||(G.lore.found={}))[k]=1; }
 function trySteal(id,f){
   const D=PEST_DROPS[f.sp];
   if(!D||f.stolen) return {why:'empty'};
   if(Math.random()>=stealChance(id)) return {why:'miss'};
   const k=Math.random()<statOf(id,'luk')/100?D[1]:D[0];
-  G.goods[k]=(G.goods[k]||0)+1; f.stolen=k; B.stolen.push(k);
+  gainDrop(k); f.stolen=k; B.stolen.push(k);
   focus(f); pop(GOODS[k].name+"!",EX,EY-34,'#ffe08a',20); burst(EX,EY,'#ffe08a',10,0.12);
   return {k};
 }
@@ -1128,12 +1133,16 @@ function startActions(){
   if(B.pepPick){ const s=B.pepPick; B.pepPick=null; playRally(s); return; }
   bLater(nextActor,300);
 }
+/* Tex's guarding moves (Shell Up, Cover, Slow and Steady, VitaShell) go before anyone else's,
+   so they're seen to take hold first */
+const firstMove=P=>{ const x=P&&P.x; return !!(x&&(x.shell||x.cover||x.coverAll||x.guardAll)); };
 function newRound(){
-  const L=B.party.filter(standing).map(id=>({id,a:statOf(id,'agi')+rnd(0,4)}));
+  const L=B.party.filter(standing).map(id=>({id,a:statOf(id,'agi')+rnd(0,4)+(firstMove(B.plan[id])?1000:0)}));
   B.foes.forEach((f,i)=>{ if(f.hp>0) L.push({id:i,a:f.agi+rnd(0,4)}); });
   B.order=L.sort((x,y)=>y.a-x.a).map(o=>o.id);
   /* a pest with acts gets that many turns a round: the extra ones fall anywhere in it */
-  B.foes.forEach((f,i)=>{ if(f.hp>0) for(let k=1;k<(PESTS[f.sp].acts||1);k++) B.order.splice(ri(0,B.order.length),0,i); });
+  const n0=L.filter(o=>o.a>=1000).length;
+  B.foes.forEach((f,i)=>{ if(f.hp>0) for(let k=1;k<(PESTS[f.sp].acts||1);k++) B.order.splice(ri(n0,B.order.length),0,i); });
 }
 /* whoever is next acts: a party member does what they picked, a pest (by number) takes
    its turn; when everyone has, a new round */
@@ -1387,6 +1396,7 @@ function useSub(x){
   else if(x.notes){ if(x.pow>0&&!x.all&&!x.hits) chooseFoe(f=>go(f));
     else chooseAll(x.pow>0?'foe':'ally',()=>go()); }
   else if(x.mend||x.clear) chooseAlly(to=>go(null,to));
+  else if(x.fireUp) chooseAlly(to=>go(null,to),B.party.filter(standing),others[0]||id);   /* Sage Advice: anyone up */
   else if(x.cover||x.coverAll){
     /* friends still standing, not Tex himself */
     if(!others.length){ B.log="There's no one to cover!"; sfx('cant_do_that'); return; }
@@ -1771,7 +1781,7 @@ function useSkill(sk,f,to){
   M.mp-=sk.mp; B.turn='busy'; B.menu='cmd';
   const spell=PARTY_ART[id]&&PARTY_ART[id].spell;      /* their own spell animation, when they have one */
   const kind=sk.graze?'meditate':sk.deathroll||sk.steal&&!sk.pecks?'lunge':spell?'spell':sk.song?'sing':sk.heal?'meditate':'lunge';
-  const kind_heal=!!(sk.heal||sk.mend||sk.mendAll||sk.cureAll||sk.guardAll||sk.clear||sk.revive||sk.shell||sk.cover||sk.coverAll||sk.graze);
+  const kind_heal=!!(sk.heal||sk.mend||sk.mendAll||sk.cureAll||sk.guardAll||sk.clear||sk.revive||sk.shell||sk.cover||sk.coverAll||sk.graze||sk.fireUp);
   /* their recorded voice: from the start, or (pecks) with the hits */
   const voice=SKILL_SOUND[sk.id]||(id==='tiny'&&sk.song?'tiny_songs':null)||skillVoice(sk), atHit=voice&&sk.pecks;
   B.hitSnd=!!voice;                            /* (its voice does for the sound of its first hit) */
@@ -1796,6 +1806,8 @@ function useSkill(sk,f,to){
     if(sk.coverAll){ B.cover={by:id,all:true}; B.guard[id]=true;
       B.party.filter(m=>m!==id&&standing(m)).forEach(m=>{ const s=slotOf(m); burst(s.x,headOf(m)+20*s.s,'#bfe8ff',6,0.06); });
       B.log=name+" guards everyone."; return; }
+    /* Sage Advice: the friend he picks is fired up (their next hit is doubled) */
+    if(sk.fireUp){ B.charged[to]=true; const s=slotOf(to); burst(s.x,headOf(to)+14*s.s,'#ffc070',10,0.08); B.log=PARTY_INFO[to].name+" is fired up!"; return; }
     /* Graze: Tex mends himself at the start of each of his next few turns */
     if(sk.graze){ B.regen[id]={n:sk.graze.n,share:sk.graze.share}; const s=slotOf(id); burst(s.x,headOf(id)+20*s.s,'#8fe07a',8,0.06);
       B.log=name+" will mend for "+sk.graze.n+" turns."; return; }
@@ -2117,11 +2129,12 @@ function winRewards(){
   const drops=B.stolen.slice();            /* what Tituba snitched is already in the basket */
   B.foes.forEach(f=>{ const D=PEST_DROPS[f.sp]; if(!D) return;
     const k=Math.random()<RARE_P*(f.champ?CHAMP_RARE:1)?D[1]:f.champ||Math.random()<DROP_P?D[0]:null;
-    if(k){ if(EQUIP[k]&&!G.gear[k]) G.gear[k]=1; else G.goods[k]=(G.goods[k]||0)+1; drops.push(k); } });   /* (gear: the first one found is kept to wear) */
+    if(k){ gainDrop(k); drops.push(k); } });   /* (gear: the first one found is kept to wear) */
   B.win={xp,coins,bonus,seed,from,who:up,t:0,drops,tick:0};
   G.coins+=coins; if(seed) G.seeds[seed]=(G.seeds[seed]||0)+1;
   G.pests=G.pests.filter(p=>p!==B.pest); G.mtnPests=G.mtnPests.filter(p=>p!==B.pest); if(G.fstPests) G.fstPests=G.fstPests.filter(p=>p!==B.pest);
-  B.foes.forEach(f=>G.lore.beat[f.sp]=(G.lore.beat[f.sp]||0)+1);      /* for the Bestiary */
+  B.foes.forEach(f=>{ G.lore.beat[f.sp]=(G.lore.beat[f.sp]||0)+1;      /* for the Bestiary (champ: the grumpy ones) */
+    if(f.champ){ const C=G.lore.champ||(G.lore.champ={}); C[f.sp]=(C[f.sp]||0)+1; } });
   up.forEach(id=>addXpTo(id,xp));          /* everyone still standing learns from it */
 }
 /* a moment's pause so the key that won the fight doesn't also close the screen */

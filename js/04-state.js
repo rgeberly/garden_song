@@ -85,7 +85,7 @@ const PARTY_INFO={
            base:{hp:26,mp:10,str:8,agi:11,def:3,int:4,luk:8}, grow:{hp:4.5,mp:1.4,str:2.2,agi:2,def:1,int:1,luk:1.6}},
   /* the tank: the slowest of them all, and the hardest to hurt */
   tex:    {name:"Tex", skills:"Skills", attack:"Bite", pow:0.6, role:"Old tortoise · slow and steady · has seen a hundred winters, and slept through most of them",
-           base:{hp:40,mp:10,str:6,agi:2,def:9,int:5,luk:4}, grow:{hp:7,mp:1.4,str:1.5,agi:0.5,def:2.2,int:1,luk:0.8}},
+           base:{hp:40,mp:10,str:6,agi:2,def:9,int:5,luk:4}, grow:{hp:7,mp:1.4,str:1.85,agi:0.5,def:2.2,int:1,luk:0.8}},
 };
 /* names: the ones they start with, and any the player has given them */
 const BORN_NAMES={}; for(const id in PARTY_INFO) BORN_NAMES[id]=PARTY_INFO[id].name;
@@ -217,6 +217,12 @@ function applySave(o){
   G.rod=o.rd!==undefined?o.rd:Object.keys(G.lore.fish).length||Object.keys(G.goods).some(k=>GOODS[k]&&GOODS[k].kind==='fish')?1:0;
   /* saves from before the Lore tab: the fish in the bag were surely caught */
   for(const k in G.goods) if(GOODS[k]&&GOODS[k].kind==='fish'&&G.goods[k]>0&&!G.lore.fish[k]) G.lore.fish[k]={n:G.goods[k],best:0};
+  /* the Bestiary's record of drops found (G.lore.found): older saves count what's in the bag,
+     worn, or sold to Juniper */
+  if(!G.lore.found){ G.lore.found={};
+    for(const sp in PEST_DROPS) PEST_DROPS[sp].forEach(k=>{ if(G.goods[k]>0||G.gear[k]&&EQUIP[k]&&!EQUIP[k].cost||G.pawn[k]>0) G.lore.found[k]=1; }); }
+  /* the Bandit Mask became Tituba's to wear: one in the bag from before is hers now */
+  if(G.goods.mask>0&&!G.gear.mask){ G.gear.mask=1; if(!--G.goods.mask) delete G.goods.mask; }
   /* a place whose layout changed since the save: don't leave her stuck in a tree */
   if(G.area!=='garden'&&placeSolid(P.x,P.y+9)){ const a=PLACES[G.area].arrive.garden; P.x=a.x; P.y=a.y; }
   (o.pl||[]).forEach((v,i)=>{ const p=plots[i]; if(!p)return;

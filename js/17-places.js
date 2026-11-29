@@ -12,14 +12,14 @@
 const GOODS={
   daisy:      {name:"Wild Daisy",       value:10, kind:'forage', season:'spring', col:'#f6f0d0', flavor:"A cheerful little flower. Loves me, loves me not."},
   violet:     {name:"Wood Violet",      value:14, kind:'forage', season:'spring', col:'#9a6ad8', flavor:"Shy, purple and sweet-smelling."},
-  wildberry:  {name:"Wild Strawberries",value:16, kind:'forage', season:'spring', col:'#e8433f', eat:{hp:6}, flavor:"Tiny but mighty flavorful."},
-  raspberry:  {name:"Wild Raspberries", value:18, kind:'forage', season:'summer', col:'#d8406a', eat:{hp:8}, flavor:"Thorny to pick, worth every scratch."},
-  mint:       {name:"Mountain Mint",    value:12, kind:'forage', season:'summer', col:'#6ad88a', eat:{mp:4}, flavor:"Clears the head like a mountain breeze."},
-  chanterelle:{name:"Chanterelle",      value:26, kind:'forage', season:'fall',   col:'#f0a83a', eat:{hp:10}, flavor:"The good orange mushroom Old Pete keeps talking about."},
-  porcini:    {name:"Porcini",          value:32, kind:'forage', season:'fall',   col:'#8a5a2a', eat:{hp:12,mp:3}, flavor:"Plump, nutty and adored by chefs."},
+  wildberry:  {name:"Wild Strawberries",value:16, kind:'forage', season:'spring', col:'#e8433f', eat:{hp:20}, flavor:"Tiny but mighty flavorful."},
+  raspberry:  {name:"Wild Raspberries", value:18, kind:'forage', season:'summer', col:'#d8406a', eat:{hp:25}, flavor:"Thorny to pick, worth every scratch."},
+  mint:       {name:"Mountain Mint",    value:12, kind:'forage', season:'summer', col:'#6ad88a', eat:{mp:20}, flavor:"Clears the head like a mountain breeze."},
+  chanterelle:{name:"Chanterelle",      value:26, kind:'forage', season:'fall',   col:'#f0a83a', eat:{hp:30}, flavor:"The good orange mushroom Old Pete keeps talking about."},
+  porcini:    {name:"Porcini",          value:32, kind:'forage', season:'fall',   col:'#8a5a2a', eat:{hp:35,mp:10}, flavor:"Plump, nutty and adored by chefs."},
   chestnut:   {name:"Chestnuts",        value:14, kind:'forage', season:'fall',   col:'#7a4a22', flavor:"Roasts beautifully on an open fire."},
   pinecone:   {name:"Pinecone",         value:8,  kind:'forage', season:'winter', col:'#8a6a3a', flavor:"Nature's little wooden ornament."},
-  winterberry:{name:"Winterberries",    value:20, kind:'forage', season:'winter', col:'#d8203a', eat:{mp:6}, flavor:"Bright red cheer in the snow."},
+  winterberry:{name:"Winterberries",    value:20, kind:'forage', season:'winter', col:'#d8203a', eat:{mp:25}, flavor:"Bright red cheer in the snow."},
   snowdrop:   {name:"Snowdrop",         value:24, kind:'forage', season:'winter', col:'#f4f8ff', flavor:"The first flower brave enough to face winter."},
   /* the rare flowers at the top of Bramble Peak, one for each season (SUMMIT_FLOWER) */
   mtnlily:    {name:"Alpine Lily",      value:150,kind:'forage', rare:true, season:'spring', col:'#f4a8c8', flavor:"A pink lily that only opens on the very top of the mountain, in the first warm days of spring."},
@@ -60,7 +60,7 @@ const GOODS={
   blackfeather:{name:"Black Feather",    value:6,   kind:'drop', col:'#2a3a5a', flavor:"Glossy, blue-black and a little smug."},
   spoon:       {name:"Shiny Spoon",      value:60,  kind:'drop', col:'#c8ccd8', flavor:"It's been polished to a mirror shine. By a crow."},
   trinket:     {name:"Trash Treasure",   value:8,   kind:'drop', col:'#8a8f96', flavor:"One raccoon's trash is another raccoon's treasure."},
-  mask:        {name:"Bandit Mask",      value:75,  kind:'drop', col:'#3a3a3a', flavor:"Tiny. Stylish. Suspicious."},
+  mask:        {name:"Bandit Mask",      value:75,  kind:'drop', col:'#3a3a3a', flavor:"Tiny. Stylish. Suspicious. Tituba could wear one."},
   chewball:    {name:"Chewed Ball",      value:8,   kind:'drop', col:'#e8d84a', flavor:"Soggy, beloved and slightly flat."},
   collar:      {name:"Fancy Collar",     value:80,  kind:'drop', col:'#d84a6a', flavor:"A jewelled collar. Woo looks better without it anyway."},
   wisp:        {name:"Wisp",             value:10,  kind:'drop', col:'#8ac4f0', flavor:"A little blue flame that won't go out."},
@@ -77,7 +77,7 @@ const GOODS={
   turkeyfeather:{name:"Turkey Feather",  value:12,  kind:'drop', col:'#8a5a3a', flavor:"Striped and stiff. Still smells smug."},
   wishbone:    {name:"Golden Wishbone",  value:260, kind:'drop', col:'#e8c050', flavor:"Shines like it already knows what you'll wish for."},
   puffball:    {name:"Puffball Spores",  value:14,  kind:'drop', col:'#c8b89a', flavor:"Don't sneeze. Don't."},
-  morel:       {name:"Morel",            value:140, kind:'drop', col:'#a08050', eat:{mp:12}, flavor:"A prized forest mushroom. Chefs adore it, and it clears the head."},
+  morel:       {name:"Morel",            value:140, kind:'drop', col:'#a08050', eat:{mp:50}, flavor:"A prized forest mushroom. Chefs adore it, and it clears the head."},
   badgerbristle:{name:"Badger Bristles", value:16,  kind:'drop', col:'#6a6a6a', flavor:"Stiff enough to scrub a pot. Or a bad attitude."},
   clawcharm:   {name:"Claw Charm",       value:240, kind:'drop', col:'#e8e0c8', flavor:"A badger's claw on a cord. Wearing it makes you braver than is wise."},
   owlfeather:  {name:"Owl Feather",      value:18,  kind:'drop', col:'#a08060', flavor:"Soft as a whisper. Makes no sound at all when it falls."},
@@ -90,12 +90,13 @@ const GOODS={
   gavel:       {name:"Gavel",            value:200, kind:'drop', col:'#8a5a2a', flavor:"The symbol of his power. It's very small."},
   koi:        {name:"Golden Koi",       value:180,kind:'fish', col:'#ffb02a', power:2.1, w:0.85, flavor:"A living treasure. Rumored to grant wishes (it doesn't)."},
   /* food and drink bought in town or at the stall: kept until used (not sold back).
-     use: hp/mp for whoever has it, hpAll/mpAll for the whole party, coffee: ms of speed */
+     use: hp/mp for whoever has it, hpAll/mpAll for the whole party (each a share, %, of their max,
+     like a forage's eat), coffee: ms of speed */
   coffee:     {name:"Coffee",           value:0,  kind:'food', drink:true, col:'#6a3a1a', use:{coffee:120000}, flavor:"Liquid motivation."},
-  tea:        {name:"Herbal Tea",       value:0,  kind:'food', drink:true, col:'#8ac86a', use:{mpAll:10}, flavor:"Calming herbs, steeped with care."},
-  bun:        {name:"Honey Bun",        value:0,  kind:'food', col:'#e8b04a', use:{hpAll:20}, flavor:"Sticky, sweet and a little bit glazed. Just like Mabel."},
-  cider:      {name:"Mug of Cider",     value:0,  kind:'food', drink:true, col:'#d8902a', use:{hpAll:15,mpAll:5}, flavor:"Hot spiced apple cider from the Tipsy Toad. Warms you right down to your boots."},
-  toddy:      {name:"Hot Toddy",        value:0,  kind:'food', drink:true, col:'#c86a2a', use:{mpAll:15}, flavor:"Honey, lemon and a little something. Gus swears it cures everything."},
+  tea:        {name:"Herbal Tea",       value:0,  kind:'food', drink:true, col:'#8ac86a', use:{mpAll:25}, flavor:"Calming herbs, steeped with care."},
+  bun:        {name:"Honey Bun",        value:0,  kind:'food', col:'#e8b04a', use:{hpAll:30}, flavor:"Sticky, sweet and a little bit glazed. Just like Mabel."},
+  cider:      {name:"Mug of Cider",     value:0,  kind:'food', drink:true, col:'#d8902a', use:{hpAll:25,mpAll:10}, flavor:"Hot spiced apple cider from the Tipsy Toad. Warms you right down to your boots."},
+  toddy:      {name:"Hot Toddy",        value:0,  kind:'food', drink:true, col:'#c86a2a', use:{mpAll:35}, flavor:"Honey, lemon and a little something. Gus swears it cures everything."},
 };
 const goodsList=()=>Object.keys(GOODS).filter(k=>G.goods[k]>0);
 const sellGoods=()=>goodsList().filter(k=>GOODS[k].kind!=='food'&&GOODS[k].kind!=='quest');   /* quest things are kept */
@@ -579,8 +580,8 @@ function drawPlace(){
 const TOWN_SHOPS={
   cafe:{title:"Mabel's Café", tabs:[{name:"Menu", items:()=>[
     {name:"Coffee",cost:30,art:{good:'coffee'},desc:"Walk 50% faster for 2 minutes. Goes in your bag.",buy:()=>addGood('coffee')},
-    {name:"Herbal Tea",cost:24,art:{good:'tea'},desc:"Restores 10 MP to everyone in the party. Goes in your bag.",buy:()=>addGood('tea')},
-    {name:"Honey Bun",cost:28,art:{good:'bun'},desc:"Restores 20 HP to everyone in the party. Goes in your bag.",buy:()=>addGood('bun')}]}]},
+    {name:"Herbal Tea",cost:24,art:{good:'tea'},desc:"Restores 25% of everyone's MP. Goes in your bag.",buy:()=>addGood('tea')},
+    {name:"Honey Bun",cost:28,art:{good:'bun'},desc:"Restores 30% of everyone's HP. Goes in your bag.",buy:()=>addGood('bun')}]}]},
   /* Rosa's music shop: flutes and things for them, and sheet music for new songs to
      practice at the music stand */
   music:{title:"Rosa's Music Shop", tabs:[
@@ -616,8 +617,8 @@ const TOWN_SHOPS={
         desc:GOODS[k].flavor+" Buy one back.",buy:()=>{ G.pawn[k]--; if(G.pawn[k]<=0) delete G.pawn[k]; addGood(k); }}))}]},
   /* the Tipsy Toad, from 6 PM */
   bar:{title:"The Tipsy Toad", tabs:[{name:"Drinks", items:()=>[
-    {name:"Mug of Cider",cost:40,art:{good:'cider'},desc:"Restores 15 HP and 5 MP to everyone in the party. Goes in your bag.",buy:()=>addGood('cider')},
-    {name:"Hot Toddy",cost:45,art:{good:'toddy'},desc:"Restores 15 MP to everyone in the party. Goes in your bag.",buy:()=>addGood('toddy')}]}]},
+    {name:"Mug of Cider",cost:40,art:{good:'cider'},desc:"Restores 25% of everyone's HP and 10% of their MP. Goes in your bag.",buy:()=>addGood('cider')},
+    {name:"Hot Toddy",cost:45,art:{good:'toddy'},desc:"Restores 35% of everyone's MP. Goes in your bag.",buy:()=>addGood('toddy')}]}]},
 };
 const buyBackPrice=k=>Math.ceil(goodsPrice(k)*1.5);
 /* shop rows for garden gear (GEAR) and equipment (EQUIP) not bought yet; G.gear[key] marks either */
@@ -639,16 +640,18 @@ function drawGoodIcon(c,k,cx,cy,box){
 const goodEffect=k=>GOODS[k].eat||GOODS[k].use;
 function effText(e){
   if(!e) return "";
-  return [e.hp&&"+"+e.hp+" HP",e.mp&&"+"+e.mp+" MP",e.hpAll&&"+"+e.hpAll+" HP to everyone",
-          e.mpAll&&"+"+e.mpAll+" MP to everyone",e.coffee&&"walk faster for "+Math.round(e.coffee/60000)+" min"].filter(Boolean).join(", ");
+  return [e.hp&&"+"+e.hp+"% HP",e.mp&&"+"+e.mp+"% MP",e.hpAll&&"+"+e.hpAll+"% HP to everyone",
+          e.mpAll&&"+"+e.mpAll+"% MP to everyone",e.coffee&&"walk faster for "+Math.round(e.coffee/60000)+" min"].filter(Boolean).join(", ");
 }
 /* use one good: its HP/MP go to member id, party-wide ones to everyone out with her */
 function useGood(k,id){
   const e=goodEffect(k), M=member(id||'kaitlyn');
   G.goods[k]--; if(G.goods[k]<=0) delete G.goods[k];
-  if(e.hp) M.hp=Math.min(M.maxhp,M.hp+e.hp);
-  if(e.mp) M.mp=Math.min(memberMaxMp(id||'kaitlyn'),M.mp+e.mp);
-  G.party.forEach(p=>{ const N=member(p); if(e.hpAll) N.hp=Math.min(N.maxhp,N.hp+e.hpAll); if(e.mpAll) N.mp=Math.min(memberMaxMp(p),N.mp+e.mpAll); });
+  const mm=memberMaxMp(id||'kaitlyn');
+  if(e.hp) M.hp=Math.min(M.maxhp,M.hp+pctOf(M.maxhp,e.hp));
+  if(e.mp) M.mp=Math.min(mm,M.mp+pctOf(mm,e.mp));
+  G.party.forEach(p=>{ const N=member(p), nm=memberMaxMp(p);
+    if(e.hpAll) N.hp=Math.min(N.maxhp,N.hp+pctOf(N.maxhp,e.hpAll)); if(e.mpAll) N.mp=Math.min(nm,N.mp+pctOf(nm,e.mpAll)); });
   if(e.coffee) G.coffeeT=Math.max(G.coffeeT,e.coffee);
   return effText(e);
 }

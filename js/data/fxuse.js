@@ -14,7 +14,7 @@ const FX_USE={
 "dawn_chorus":{"sheet":"steal1_b","at":"fly","fps":30,"fade":0.2,"delay":-300,"layer":"behind"},
 "deathroll":{"sheet":"magictornade","size":0.8,"gain":1.5,"blend":"paint","fade":0.2,"spin":90,"layer":"behind","sfx":{"list":[{"key":"low_boom","vol":1.5}]}},
 "disarming_trill":{"sheet":"sonicboom","at":"screen","size":0.8,"dx":0.34,"gain":1.5,"blend":"paint","sfx":{"list":[{"key":"menu_confirm"}]}},
-"double_swipe":{"sheet":"slash_smoke","dx":0.14,"fade":1,"spin":180,"sfx":{"list":[{"key":"sword"}]}},
+"cat_burglar":{"sheet":"slash_smoke","dx":0.14,"fade":1,"spin":180,"sfx":{"list":[{"key":"sword"}]}},
 "focus":{"sheet":"focus","dx":-0.04,"dy":-0.1,"blend":"paint","sfx":{"list":[{"key":"moonlight_slash","delay":-200,"vol":0.5}],"vols":{"focus":0.1}}},
 "frog_lullaby":{"sheet":"","sfx":{"list":[{"key":"drink"}]}},
 "fury_swipes":{"sheet":"fury_swipes","size":1.2,"fps":45,"gain":1,"to":16,"spin":-35,"sfx":{"vols":{"fury_swipes":3,"critical_hit":3}}},
