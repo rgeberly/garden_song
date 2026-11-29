@@ -9,6 +9,19 @@ const TABS=['Seeds','Yard','Sell'];
 const TAB_W=104, TAB_STEP=106;
 const TAB_YARD=1, TAB_SELL=2;     /* (gear is sold in town now: Rosa's and Juniper's) */
 const PER_PAGE=8;
+/* buying several at once: anything with a stock (seeds, food and drink, buy-backs) can be
+   bought up to that many (and what she can pay for) in the confirm window, shop.qty. It shows
+   as two digits (x01); each can be picked (shop.cIdx: 0 Buy, 1 Cancel, 2 tens, 3 ones) and
+   turned up or down like a lock's wheel, 0-9 round, then kept between 1 and what she can have */
+const SHOP_MAX_QTY=99;
+const qtyMax=it=>it&&it.stock&&!it.sell?Math.max(1,Math.min(it.stock,SHOP_MAX_QTY,Math.floor(G.coins/it.cost))):1;
+function shopDigit(pos,d){
+  const m=qtyMax(shop.confirm), t=Math.floor(shop.qty/10), o=shop.qty%10;
+  const want=pos===2?((t+d+10)%10)*10+o:t*10+(o+d+10)%10, q=clamp(want,1,m);
+  if(q!==want) sfx('cant_do_that');
+  shop.qty=q;
+}
+const CONFIRM_ORDER=[2,3,0,1];                         /* left to right: tens, ones, Buy, Cancel */
 let shop={tab:0,idx:0,page:0,confirm:null,town:null,who:null};
 /* opens on Sell when she is carrying a harvest */
 function openShop(){
@@ -30,7 +43,7 @@ function shopItems(){
       desc:S.flavor+" "+(S.kind==='raised'?"Raised beds only. ":S.kind==='ground'?"Ground plots only. ":S.kind==='tree'?"Grows in a stone ring. ":"")+
         "Needs "+S.grow+" growth (about "+Math.ceil(S.grow/SONG_GROWTH)+" songs), "+growNeed(s,S.best)+
         " in "+SEASON_NAME[S.best]+". Sells for "+sellPrice(s)+"c.",
-      note:"you have x"+(G.seeds[s]||0)}; });
+      stock:SHOP_MAX_QTY,have:G.seeds[s]||0}; });
   if(shop.tab===TAB_YARD) return YARD.filter(g=>!(g.gear?G.gear:G.yard)[g.id]).map(g=>({type:'yard',...g,desc:cap(g.desc)+"."}));
   /* Sell: one row per crop carried, then Sell all */
   const l=cropList().map(sp=>{ const S=SPECIES[sp], n=G.crops[sp];
@@ -71,24 +84,26 @@ function askBuy(i){
     coinChime(); shopClampIdx(); autoSave(); return; }
   if(it.type==='sellall'){ shop.confirm=it; shop.cIdx=0; return; }
   if(G.coins<it.cost){ say("Not enough coins."); sfx('cant_do_that'); return; }
-  shop.confirm=it; shop.cIdx=0;
+  shop.confirm=it; shop.cIdx=0; shop.qty=1;
 }
 /* a town shop's buy or sell (its buy() does it; a sale adds its own coins) */
-function townDeal(it){
+function townDeal(it,n){
   if(!it.sell&&G.coins<it.cost){ say("Not enough coins."); sfx('cant_do_that'); return; }
-  if(it.buy()===false) return;
-  if(!it.sell) G.coins-=it.cost;
+  let got=0;
+  for(let i=0;i<(it.sell?1:n||1);i++){ if(!it.sell&&G.coins<it.cost||it.buy()===false) break;
+    if(!it.sell) G.coins-=it.cost; got++; }
+  if(!got) return;
   if(it.sell){ say(it.done||(it.all?"Sold everything for "+it.cost+"c!":"Sold a "+it.name+" for "+it.cost+"c.")); coinChime(); }
-  else { say("Bought "+(it.count!==undefined?"back ":"")+it.name+"."); sfx('buy'); }
+  else { say("Bought "+(it.count!==undefined?"back ":"")+it.name+(got>1?" x"+got:"")+"."); sfx('buy'); }
   shopClampIdx(); autoSave();
 }
 function doBuy(){
-  const it=shop.confirm; shop.confirm=null;
-  if(it&&it.type==='town'){ townDeal(it); return; }
+  const it=shop.confirm, n=Math.min(shop.qty||1,qtyMax(it)); shop.confirm=null;
+  if(it&&it.type==='town'){ townDeal(it,n); return; }
   if(it&&it.type==='sellall'){ sellAll(); shopClampIdx(); return; }
-  if(!it||G.coins<it.cost) return;
-  G.coins-=it.cost;
-  if(it.type==='seed'){ G.seeds[it.id]=(G.seeds[it.id]||0)+1; say("Bought a "+seedName(it.id)+"."); }
+  if(!it||G.coins<it.cost*n) return;
+  G.coins-=it.cost*n;
+  if(it.type==='seed'){ G.seeds[it.id]=(G.seeds[it.id]||0)+n; say(n>1?"Bought "+n+" of "+seedName(it.id)+".":"Bought a "+seedName(it.id)+"."); }
   else if(it.type==='coffee'){ addGood('coffee'); say("Coffee's in your bag. Drink it from the menu's Items."); }
   else if(it.type==='gear'){ G.gear[it.id]=true; say(it.name+" — "+it.desc);
     if(it.id==='cloth') G.player.mp=maxMp();
@@ -102,9 +117,14 @@ function doBuy(){
 function shopSetTab(t){ const n=shopTabs().length; shop.tab=(t+n)%n; shop.idx=0; shop.page=0; }
 function shopKey(k){
   if(shop.confirm){
-    if(isLeft(k)||isRight(k)||isUp(k)||isDown(k)) shop.cIdx=1-shop.cIdx;
-    if(isOk(k)){ if(shop.cIdx===0) doBuy(); else shop.confirm=null; }
-    if(isBack(k)) shop.confirm=null;
+    const many=qtyMax(shop.confirm)>1, digit=shop.cIdx>=2;
+    if(many){
+      if(isLeft(k)||isRight(k)){ const O=CONFIRM_ORDER; shop.cIdx=O[(O.indexOf(shop.cIdx)+(isLeft(k)?3:1))%4]; }
+      if(isUp(k)||isDown(k)){ if(digit) shopDigit(shop.cIdx,isUp(k)?1:-1); else shop.cIdx=shop.cIdx===0?2:3; }   /* (Buy is under the tens, Cancel under the ones) */
+    }
+    else if(isLeft(k)||isRight(k)||isUp(k)||isDown(k)) shop.cIdx=1-shop.cIdx;
+    if(isOk(k)){ if(digit) shop.cIdx=0; else if(shop.cIdx===0) doBuy(); else shop.confirm=null; }
+    if(isBack(k)){ if(digit) shop.cIdx=1; else shop.confirm=null; }      /* (on a digit, back only steps down to the buttons) */
     return;
   }
   const n=pageItems().length||1;
@@ -120,9 +140,19 @@ function shopKey(k){
 /* layout: the list down the left, the item card beside it */
 const SHOP_LIST={x:21,y:198,w:166,step:26,h:25}, SHOP_CARD={x:196,y:196,w:143,h:212};
 const SHOP_BUY={x:SHOP_CARD.x+12,y:SHOP_CARD.y+178,w:SHOP_CARD.w-24,h:24};
+/* the confirm window: where things go, with or without the how-many digits (Q: their boxes,
+   tens then ones, an arrow zone of ar above and below each) */
+const SHOP_QTY={x:180,y:252,w:36,h:42,gap:6,ar:22};
+const qtyBoxX=pos=>pos===2?SHOP_QTY.x-SHOP_QTY.gap/2-SHOP_QTY.w:SHOP_QTY.x+SHOP_QTY.gap/2;
+const confirmLay=many=>many?{py:150,ph:256,title:184,name:210,have:228,cost:334,btn:356,hint:424}
+                           :{py:180,ph:180,title:216,name:256,have:0,cost:282,btn:306,hint:375};
 function shopTouch(x,y){
   if(shop.confirm){
-    if(y>306&&y<348){ if(x<180) doBuy(); else shop.confirm=null; }
+    const Q=SHOP_QTY, many=qtyMax(shop.confirm)>1, Ly=confirmLay(many);
+    if(many) for(const pos of [2,3]){ const bx=qtyBoxX(pos);
+      if(x>bx-6&&x<bx+Q.w+6&&y>Q.y-Q.ar&&y<Q.y+Q.h+Q.ar){
+        shop.cIdx=pos; if(y<Q.y) shopDigit(pos,1); else if(y>Q.y+Q.h) shopDigit(pos,-1); return; } }
+    if(y>Ly.btn&&y<Ly.btn+42){ if(x<180) doBuy(); else shop.confirm=null; }
     return;
   }
   if(y>444){ G.scene='world'; autoSave(); return; }
@@ -179,22 +209,33 @@ function drawShop(){
     winButton(BUY.x,BUY.y,BUY.w,BUY.h,ok,!ok);
   }
   if(pageCount()>1){ winButton(21,414,69,26,false); winButton(270,414,69,26,false); }
-  if(shop.confirm){
+  if(shop.confirm){ const Q=SHOP_QTY, many=qtyMax(shop.confirm)>1, Ly=confirmLay(many);
     b.globalAlpha=.6; px(b,0,0,LW,LH,'#0d1410'); b.globalAlpha=1;
-    panel(30,180,300,180);
+    panel(30,Ly.py,300,Ly.ph);
+    if(many) [2,3].forEach(pos=>{ const x=qtyBoxX(pos), cx=x+Q.w/2, on=shop.cIdx===pos;
+      winButton(x,Q.y,Q.w,Q.h,on);
+      b.fillStyle=on?'#ffd870':'rgba(200,212,255,.55)';            /* the arrows above and below */
+      b.beginPath(); b.moveTo(cx-8,Q.y-5); b.lineTo(cx+8,Q.y-5); b.lineTo(cx,Q.y-15); b.fill();
+      b.beginPath(); b.moveTo(cx-8,Q.y+Q.h+5); b.lineTo(cx+8,Q.y+Q.h+5); b.lineTo(cx,Q.y+Q.h+15); b.fill(); });
     [51,192].forEach((bx,i)=>{ const on=shop.cIdx===i;
-      winButton(bx,306,117,42,on); if(on) fluteCursor(bx+33,327); });
+      winButton(bx,Ly.btn,117,42,on); if(on) fluteCursor(bx+33,Ly.btn+21); });
   }
   blit();
   if(shop.confirm){
-    const sellAllAsk=shop.confirm.type==='sellall'||!!shop.confirm.all;
-    TS(sellAllAsk?"Sell everything?":"Confirm purchase",180,216,26,WIN_TXT.title,'center',true);
-    TS(sellAllAsk?shop.confirm.desc:shop.confirm.name,180,256,sellAllAsk?19:22,WIN_TXT.body,'center',true);
-    TS((sellAllAsk?"You get ":"Cost ")+shop.confirm.cost+"c",180,282,20,WIN_TXT.gold,'center',true);
-    TS("you have "+G.coins+"c",180,298,16,WIN_TXT.note,'center');
-    TS(sellAllAsk?"Sell":"Buy",118,333,24,WIN_TXT.title,'center',true);
-    TS("Cancel",259,333,24,WIN_TXT.title,'center',true);
-    keyHint("A/D choose  ·  J confirm  ·  H back",180,375);
+    const C=shop.confirm, sellAllAsk=C.type==='sellall'||!!C.all, Q=SHOP_QTY, many=qtyMax(C)>1, n=many?shop.qty:1, Ly=confirmLay(many);
+    TS(sellAllAsk?"Sell everything?":"Confirm purchase",180,Ly.title,26,WIN_TXT.title,'center',true);
+    TS(sellAllAsk?C.desc:C.name,180,Ly.name,sellAllAsk?19:22,WIN_TXT.body,'center',true);
+    if(many){
+      if(C.have!==undefined) TS("you have "+C.have,180,Ly.have,16,WIN_TXT.note,'center');
+      const my=Q.y+Q.h/2+9, ds=String(n).padStart(2,'0');
+      TS("x",qtyBoxX(2)-14,my,24,WIN_TXT.title,'center',true);
+      [2,3].forEach((pos,i)=>TS(ds[i],qtyBoxX(pos)+Q.w/2,my,28,WIN_TXT.title,'center',true)); }
+    TS((sellAllAsk?"You get ":"Cost ")+C.cost*n+"c",180,Ly.cost,20,WIN_TXT.gold,'center',true);
+    TS("your coins: "+G.coins+"c",180,Ly.cost+16,16,WIN_TXT.note,'center');
+    TS(sellAllAsk?"Sell":"Buy",118,Ly.btn+27,24,WIN_TXT.title,'center',true);
+    TS("Cancel",259,Ly.btn+27,24,WIN_TXT.title,'center',true);
+    keyHint(many?"A/D pick a digit or button  ·  W/S change it  ·  J confirm  ·  H back":"A/D choose  ·  J confirm  ·  H back",180,Ly.hint,
+      many?"tap the arrows to change how many":undefined);
     return;
   }
   const title=shop.town?TOWN_SHOPS[shop.town].title:"Garden Stall";
@@ -204,7 +245,11 @@ function drawShop(){
   shopTabs().forEach((t,i)=>TS(t,21+i*TAB_STEP+TAB_W/2,181,TW(t,20)>TAB_W-10?17:20,i===shop.tab?WIN_TXT.gold:WIN_TXT.body,'center',i===shop.tab));
   items.forEach((it,i)=>{ const y=L.y+i*L.step, afford=can(it);
     const label=it.name+(it.type==='crop'?" x"+G.crops[it.id]:it.type==='good'?" x"+G.goods[it.id]:it.count!==undefined?" x"+it.count:"");
-    TS(label,L.x+ROW_PAD+1,y+17,TW(label,19)>L.w-ROW_PAD-48?16:19,afford?WIN_TXT.title:WIN_TXT.off,null,i===shop.idx||it.type==='sellall'||it.all);
+    /* what she already has of something for sale, after its name, quieter */
+    const own=!it.sell&&it.count===undefined&&it.have>0?" x"+it.have:"", bold=i===shop.idx||it.type==='sellall'||!!it.all;
+    const fs=TW(label+own,19,bold)>L.w-ROW_PAD-48?16:19;
+    TS(label,L.x+ROW_PAD+1,y+17,fs,afford?WIN_TXT.title:WIN_TXT.off,null,bold);
+    if(own) TS(own,L.x+ROW_PAD+1+TW(label,fs,bold),y+17,fs-1,WIN_TXT.body,null,false);
     TS((it.sell?"+":"")+it.cost+"c",L.x+L.w-6,y+17,18,it.sell?WIN_TXT.good:afford?WIN_TXT.gold:WIN_TXT.off,'right',true); });
   if(!items.length&&shop.town) wrapLines(shopTab().empty||"Sold out!",18,300).forEach((ln,i)=>TS(ln,180,230+i*18,18,WIN_TXT.note,'center'));
   else if(!items.length) TS(shop.tab===TAB_SELL?"Nothing to sell yet.":"Sold out — you have it all!",104,230,20,WIN_TXT.note,'center');
@@ -214,7 +259,8 @@ function drawShop(){
     wrapLines(sel.name,20,C.w-14).slice(0,2).forEach((ln,i)=>TS(ln,cx,C.y+114+i*15,20,WIN_TXT.title,'center',true));
     const top=C.y+114+(TW(sel.name,20,true)>C.w-14?30:16);
     wrapLines(sel.desc,16,C.w-16).slice(0,4).forEach((ln,i)=>TS(ln,cx,top+i*13,16,WIN_TXT.body,'center'));
-    if(sel.note) TS(sel.note,C.x+8,C.y+16,14,WIN_TXT.note,'left');      /* (up in the corner: long descriptions fill the bottom) */
+    const note=sel.note||(sel.have!==undefined?"you have x"+sel.have:"");
+    if(note) TS(note,C.x+8,C.y+16,15,WIN_TXT.note,'left');      /* (up in the corner: long descriptions fill the bottom) */
     const ok=can(sel), BUY=SHOP_BUY;
     TS(sel.btn||(ok?"Buy  ·  "+sel.cost+"c":"Need "+sel.cost+"c"),BUY.x+BUY.w/2,BUY.y+16.5,18,ok?WIN_TXT.gold:WIN_TXT.off,'center',true);
   }

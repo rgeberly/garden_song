@@ -573,15 +573,18 @@ function drawPlace(){
 /* ---------- town shops ----------
    They open after the shopkeeper's lines, in the same window as the garden stall
    (09-menu-shop.js), with the keeper's portrait. Each has tabs: {name, items(), empty}
-   where an item is {name,cost,desc,buy, sell?, all?, count?, art?}: buy() does the
-   buying or selling (return false to refuse; a sale adds its own coins), all asks first
-   (Sell everything), count shows how many you have, art picks its picture (see
-   drawShopArt). startTab: which tab it opens on. */
+   where an item is {name,cost,desc,buy, sell?, all?, count?, stock?, have?, art?}: buy()
+   does the buying or selling of one (return false to refuse; a sale adds its own coins),
+   all asks first (Sell everything), count shows how many in the list, stock lets several be
+   bought at once (up to that many), have is how many she already has, art picks its
+   picture (see drawShopArt). startTab: which tab it opens on. */
+/* food and drink sold by the cup or plate: any number at once */
+const foodRow=(k,cost,desc)=>({name:GOODS[k].name,cost,art:{good:k},desc,stock:SHOP_MAX_QTY,have:G.goods[k]||0,buy:()=>addGood(k)});
 const TOWN_SHOPS={
   cafe:{title:"Mabel's Café", tabs:[{name:"Menu", items:()=>[
-    {name:"Coffee",cost:30,art:{good:'coffee'},desc:"Walk 50% faster for 2 minutes. Goes in your bag.",buy:()=>addGood('coffee')},
-    {name:"Herbal Tea",cost:24,art:{good:'tea'},desc:"Restores 25% of everyone's MP. Goes in your bag.",buy:()=>addGood('tea')},
-    {name:"Honey Bun",cost:28,art:{good:'bun'},desc:"Restores 30% of everyone's HP. Goes in your bag.",buy:()=>addGood('bun')}]}]},
+    foodRow('coffee',30,"Walk 50% faster for 2 minutes. Goes in your bag."),
+    foodRow('tea',24,"Restores 25% of everyone's MP. Goes in your bag."),
+    foodRow('bun',28,"Restores 30% of everyone's HP. Goes in your bag.")]}]},
   /* Rosa's music shop: flutes and things for them, and sheet music for new songs to
      practice at the music stand */
   music:{title:"Rosa's Music Shop", tabs:[
@@ -613,12 +616,12 @@ const TOWN_SHOPS={
           buy:()=>{ G.coins+=tot; sellGoods().forEach(k=>{ pawn(k,G.goods[k]); delete G.goods[k]; }); }}); }
       return L; }},
     {name:"Buy back", empty:"Nothing of yours on my shelves.", items:()=>
-      Object.keys(G.pawn).filter(k=>G.pawn[k]>0&&GOODS[k]).map(k=>({name:GOODS[k].name,count:G.pawn[k],cost:buyBackPrice(k),art:{good:k},
+      Object.keys(G.pawn).filter(k=>G.pawn[k]>0&&GOODS[k]).map(k=>({name:GOODS[k].name,count:G.pawn[k],stock:G.pawn[k],have:G.goods[k]||0,cost:buyBackPrice(k),art:{good:k},
         desc:GOODS[k].flavor+" Buy one back.",buy:()=>{ G.pawn[k]--; if(G.pawn[k]<=0) delete G.pawn[k]; addGood(k); }}))}]},
   /* the Tipsy Toad, from 6 PM */
   bar:{title:"The Tipsy Toad", tabs:[{name:"Drinks", items:()=>[
-    {name:"Mug of Cider",cost:40,art:{good:'cider'},desc:"Restores 25% of everyone's HP and 10% of their MP. Goes in your bag.",buy:()=>addGood('cider')},
-    {name:"Hot Toddy",cost:45,art:{good:'toddy'},desc:"Restores 35% of everyone's MP. Goes in your bag.",buy:()=>addGood('toddy')}]}]},
+    foodRow('cider',40,"Restores 25% of everyone's HP and 10% of their MP. Goes in your bag."),
+    foodRow('toddy',45,"Restores 35% of everyone's MP. Goes in your bag.")]}]},
 };
 const buyBackPrice=k=>Math.ceil(goodsPrice(k)*1.5);
 /* shop rows for garden gear (GEAR) and equipment (EQUIP) not bought yet; G.gear[key] marks either */

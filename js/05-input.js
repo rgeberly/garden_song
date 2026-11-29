@@ -67,7 +67,7 @@ function menuState(){
   if(s==='sys'){ const picking=sys.focus==='who';
     tab=J([sys.tab,picking?0:sys.who,sys.cat||'']); cur=J([sys.idx,sys.top,picking?sys.who:-1,sys.eq&&sys.eq.idx,sys.pick&&sys.pick.idx,sys.ask&&sys.ask.idx,sys.loreSel&&sys.loreSel.k,sys.loreMove]);
     depth=(sys.focus==='tabs'?0:picking?1:2)+!!sys.lore+!!sys.loreSel+!!sys.cat+(sys.held!=null)+!!sys.eq+!!sys.pick+!!sys.ask; }
-  else if(s==='shop'){ tab=J(shop.tab); cur=J([shop.idx,shop.page,shop.cIdx]); depth=shop.confirm?1:0; }
+  else if(s==='shop'){ tab=J(shop.tab); cur=J([shop.idx,shop.page,shop.cIdx,shop.qty]); depth=shop.confirm?1:0; }
   else if(s==='menu') cur=J(menu.idx);
   else if(s==='title'){ cur=J(TM.idx); depth=(TM.mode==='main'?0:1)+!!TM.ask; }
   else if(s==='ask'&&ask){ cur=J(ask.idx); depth=ask.mode?1:0; }
