@@ -1,0 +1,4 @@
+/* made by tools/build_outfits.py: Kaitlyn in her bikini (layout like ANIM_META) and changing in and out */
+const BIKINI_META={"cw": 103, "ch": 192, "foot": 173, "dirs": ["up", "northeast", "east", "southeast", "down"], "rows": [{"dir": "up", "anim": "idle", "n": 25}, {"dir": "up", "anim": "walk", "n": 22}, {"dir": "northeast", "anim": "idle", "n": 25}, {"dir": "northeast", "anim": "walk", "n": 22}, {"dir": "east", "anim": "idle", "n": 25}, {"dir": "east", "anim": "walk", "n": 22}, {"dir": "southeast", "anim": "idle", "n": 25}, {"dir": "southeast", "anim": "walk", "n": 22}, {"dir": "down", "anim": "idle", "n": 25}, {"dir": "down", "anim": "walk", "n": 22}]};
+const SWIM_IN_META={"img": "assets/sprites/kaitlyn_swim_in.webp", "cw": 183, "ch": 192, "foot": 173, "n": 64, "per": 10};
+const SWIM_OUT_META={"img": "assets/sprites/kaitlyn_swim_out.webp", "cw": 131, "ch": 192, "foot": 173, "n": 64, "per": 10};

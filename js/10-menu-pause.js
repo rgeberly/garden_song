@@ -11,6 +11,7 @@ const CAST_MS=2400, CAST_HIT=1300, REPRISE_SHARE=0.2;
 const fieldUsable=f=>f.id!=='reprise'||G.daily.reprise!==G.day;
 function castField(f){
   if(G.indoors){ say("Play field songs out in the garden."); sfx('cant_do_that'); return; }
+  if(G.suit||G.poolSeq){ say("Not while swimming!"); sfx('cant_do_that'); return; }
   if(!fieldUsable(f)){ say("Growth Reprise is spent for today. Try again tomorrow!"); sfx('cant_do_that'); return; }
   if(G.player.mp<f.mp){ say("Not enough Music Points."); sfx('cant_do_that'); return; }
   G.player.mp-=f.mp;

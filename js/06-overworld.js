@@ -24,6 +24,10 @@ function interact(){
   if(G.cast) return;                       /* mid-song */
   if(G.area!=='garden'){ placeInteract(); return; }
   if(G.indoors){ houseInteract(); return; }
+  if(G.poolSeq) return;                    /* getting in or out of the pool */
+  if(atLadderTop()){ goSwimming(); return; }
+  if(atLadderWater()){ finishSwimming(); return; }
+  if(G.suit) return;                       /* (swimming: nothing else to do from the water) */
   if(nearIvy()){ talkIvy(); return; }
   const fr=nearFriend(); if(fr){ talkFriend(fr); return; }       /* Tex, stuck on the ice */
   if(nearStall()){ openShop(); return; }
@@ -165,11 +169,13 @@ function walk(dt,speed,blocked){
 function updateWorld(dt){
   tickClock(dt);
   if(G.scene!=='world') return;          /* midnight sent her to bed */
+  if(G.area!=='garden'||G.indoors){ G.poolSeq=null; G.suit=G.wet=false; }   /* (gone from the pool) */
   if(G.area!=='garden'){ updatePlace(dt); return; }
   if(G.indoors){ updateHouse(dt); return; }
   if(updateCast(dt)) return;               /* she stands and plays a field song */
   const P=G.player;
-  walk(dt,WALK_SPEED,(x,y)=>solidAt(x,y+9));
+  if(G.poolSeq) updatePoolSeq(dt);
+  else walk(dt,WALK_SPEED,(x,y)=>solidAt(x,y+9)||poolWall(x,y+9));
   P.x=clamp(P.x,21,WORLD_W-21); P.y=clamp(P.y,24,WORLD_H-30);
   /* walking down the path to town or up the trail takes her there */
   const z=herZone();
@@ -179,6 +185,11 @@ function updateWorld(dt){
   G.swim=season()!=='winter'&&inPool(P.x,P.y+9);   /* frozen in winter: she walks on the ice */
   if(G.swim&&!wasSwim){ say("Ahh. Music Points restoring..."); poolSplash(P.x,P.y+POOL_LINE,1); }
   else if(!G.swim&&wasSwim) poolSplash(P.x,P.y+POOL_LINE,0.55);
+  /* (in the water she's in her bikini, out of it not, but while she changes: a save made in
+     the pool, or a trip elsewhere, sorts itself out) */
+  if(!G.poolSeq){ if(G.swim&&!G.suit) G.suit=true; else if(G.suit&&!G.swim) G.suit=false; }
+  if(G.swim) G.wet=true; else if(!G.suit&&!G.poolSeq) G.wet=false;
+  if(G.wet&&!G.swim) drip(dt);
   if(G.swim){ G.swimFx=(G.swimFx||0)-dt;                  /* a ring now and then, a wake while she swims */
     if(G.swimFx<=0){ G.swimFx=P.moving?190:1100; poolRipple(P.x,P.y+POOL_LINE,P.moving); } }
   if(G.swim){ G.mpTick+=dt; if(G.mpTick>380){ G.mpTick=0;
@@ -187,11 +198,13 @@ function updateWorld(dt){
   for(const k of ['coffeeT','snackT','calmT','lureT']) if(G[k]>0) G[k]=Math.max(0,G[k]-dt);
   /* lantern and lemongrass keep pests away, muscadine draws them in */
   const pestMul=(yardOn('lantern')?1.4:1)*(G.calmT>0?2:1)*(G.lureT>0?0.5:1);
-  keepTestPest(dt);
-  G.pestTimer-=dt;
-  if(G.pestTimer<=0){ G.pestTimer=rnd(10000,17000)*pestMul/(diff().spawn*wxSpawn()); spawnPest(); }
+  const shy=!!(G.suit||G.poolSeq);          /* in her bikini: pests keep away, and no fights */
+  if(!shy){ keepTestPest(dt);
+    G.pestTimer-=dt;
+    if(G.pestTimer<=0){ G.pestTimer=rnd(10000,17000)*pestMul/(diff().spawn*wxSpawn()); spawnPest(); } }
+  else pestsLeave(dt);
   const meanLv=G.party.reduce((a,id)=>a+member(id).lv,0)/G.party.length;
-  for(const p of G.pests){
+  for(const p of (shy?[]:G.pests)){
     if(Math.hypot(p.x-P.x,p.y-(P.y+6))<20){ enterBattle(p); return; }
     /* a pest well below the party (more than TIMID_GAP levels) turns tail when she comes near */
     const near=Math.hypot(p.x-P.x,p.y-P.y);
@@ -305,7 +318,9 @@ function drawWorld(){
     b.save(); b.translate(sx,sy); b.scale(1/WORLD_ZOOM,1/WORLD_ZOOM); b.translate(-sx,-sy);
     b.imageSmoothingEnabled=false;
     if(!G.swim) drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving);
-    if(G.cast){                            /* playing a field song: her battle flute animation */
+    const ch=G.poolSeq&&G.poolSeq.steps[G.poolSeq.i];
+    if(ch&&ch.change&&drawSwimChange(b,ch.change,Math.min(1,G.poolSeq.t/SWIM_CHANGE_MS),sx,sy)){}   /* changing in or out */
+    else if(G.cast){                       /* playing a field song: her battle flute animation */
       const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1));
     } else if(G.swim){
       b.save(); b.beginPath(); b.rect(sx-200,sy-1000,400,979); b.clip();
@@ -323,7 +338,7 @@ function drawWorld(){
   const fr=frontImg(season()); if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,WORLD_W,WORLD_H); }
   if(G.cast) drawCastFx(cam);
   if(G.croak) drawCroakFx(cam);
-  b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(gdt); b.restore();   /* splashes (garden px) */
+  b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(gdt); drawDrips(gdt); b.restore();   /* splashes, drips (garden px) */
   /* shadows drift across the ground in world space, so they stay put
      relative to the garden while the camera moves */
   const day=daylight();
@@ -350,6 +365,9 @@ function drawWorld(){
   else if(nearStall(R)) label="Shop";
   else if(nearDoor(R)) label="Go inside";
   else if(!ZONES&&nearGardenExit(R)) label=nearGardenExit(R).label;
+  else if(G.poolSeq||G.suit&&!atLadderWater()) label=null;
+  else if(atLadderTop()) label="Go swimming";
+  else if(atLadderWater()) label="Finish swimming";
   else if(f) label="Frog";
   else if(p) label=p.dead?(wormIn(p)?"Pick up worm":"Clear"):!p.sp?"Plant":p.stage>=3?"Harvest":p.growth>=plantNeed(p)?"Ripe tomorrow":p.sungDay===G.day?"Sung today":"Play song";
   if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74); }
@@ -393,6 +411,77 @@ function poolRipple(x,y,moving){
   if(!FX2) return;
   glowUnder({x,y,ring:true,r0:moving?5:8,r1:moving?17:24,w:moving?1.5:1.2,col:'#bfe8ff',life:moving?620:1300,a:moving?0.55:0.4});
   if(moving) for(let i=0;i<2;i++) glowUnder({x:x+rnd(-8,8),y:y-2,vx:rnd(-0.03,0.03),vy:rnd(-0.06,-0.03),g:0.0004,size:rnd(1.2,2),col:'#dff6ff',life:rnd(300,460)});
+}
+/* ---------- swimming ----------
+   The pool's steps (LADDER: their x, where she stands at the top on the lawn, where she
+   stands in the water at their foot, and how far either side of x counts as at them). At the
+   top, "Go swimming" (A) has her change into her bikini (SWIM_IN_META) and walk down into
+   the water. She can't get into the pool any other way, nor out but by the steps
+   (poolWall): "Finish swimming" there walks her up, dripping (drip, while G.wet), and she changes back
+   (SWIM_OUT_META; until it's made, the changing-in played backwards). The steps of either
+   are G.poolSeq (steps, i, t; updatePoolSeq). In her bikini (G.suit) the pests leave the
+   garden and none can start a fight (pestsLeave), as she has no battle art in it, and field
+   songs wait. Not in winter: the pool's frozen and she walks on the ice. */
+const LADDER={x:360,top:531,water:594,half:20};
+const SWIM_CHANGE_MS=4096;                 /* 64 frames, 64 ms each: the length of their sounds */
+const SWIM_SOUND={in:'kaitlyn_ready_to_swim',out:'kaitlyn_done_swimming'};   /* (from the first frame) */
+const DRIP_STOP_FRAME=12;                  /* changing back, she's done toweling off at this frame (from 1) */
+const swimSeason=()=>season()!=='winter';
+const atLadderTop=()=>swimSeason()&&!G.suit&&!G.poolSeq&&Math.abs(G.player.x-LADDER.x)<LADDER.half&&
+                      G.player.y>LADDER.top-14&&!inPool(G.player.x,G.player.y+9);
+const atLadderWater=()=>!!G.suit&&G.swim&&!G.poolSeq&&Math.abs(G.player.x-LADDER.x)<LADDER.half+6&&G.player.y<LADDER.water+16;
+const poolWall=(x,fy)=>swimSeason()&&(G.suit?!inPool(x,fy):inPool(x,fy));
+function goSwimming(){ startPoolSeq([{walk:{x:LADDER.x,y:LADDER.top}},{change:'in'},{walk:{x:LADDER.x,y:LADDER.water}}]); }
+function finishSwimming(){ startPoolSeq([{walk:{x:LADDER.x,y:LADDER.water}},{walk:{x:LADDER.x,y:LADDER.top}},{change:'out'}]); }
+function startPoolSeq(steps){ G.poolSeq={steps,i:0,t:0}; padVec={x:0,y:0}; for(const k in keys) keys[k]=false; }
+function updatePoolSeq(dt){
+  const S=G.poolSeq, P=G.player, st=S.steps[S.i];
+  if(!st){ G.poolSeq=null; P.moving=false; return; }
+  if(st.walk){
+    const dx=st.walk.x-P.x, dy=st.walk.y-P.y, d=Math.hypot(dx,dy), mul=G.swim?0.62:1, sp=WALK_SPEED*mul*dt;
+    if(d<=sp){ P.x=st.walk.x; P.y=st.walk.y; S.i++; S.t=0; return; }
+    P.x+=dx/d*sp; P.y+=dy/d*sp; P.dir=dirFromVec(dx,dy);
+    const was=P.walkT; P.walkT+=dt*mul; P.moving=true; P.running=false; P.animT=P.walkT;
+    if(Math.floor(P.walkT/STEP_MS)>Math.floor(was/STEP_MS)) footstep();
+    return; }
+  /* changing: facing us, standing still, its sound with it */
+  P.moving=false; P.walkT=0; P.dir=4; P.idleT=(P.idleT||0)+dt; P.animT=P.idleT;
+  if(!S.t) sfx(SWIM_SOUND[st.change]);
+  S.t+=dt;
+  if(st.change==='out'&&S.t>=(DRIP_STOP_FRAME-1)/64*SWIM_CHANGE_MS) G.wet=false;
+  if(S.t>=SWIM_CHANGE_MS){ G.suit=st.change==='in'; S.i++; S.t=0;
+    if(!G.suit) say("All dried off."); }
+}
+/* water running off her as she climbs out and changes back: drops (DRIPS, garden px) that
+   fall from her hair and body (her figure is about DRIP_H tall above her feet) to the
+   ground and leave a little ring there. Drawn as drops, not light, so they show on the
+   bright lawn (drawDrips). */
+const DRIP_H=62, DRIP_G=0.0011; let dripT=0, DRIPS=[];
+function drip(dt){
+  dripT-=dt; if(dripT>0) return; dripT=rnd(35,90);
+  const P=G.player, foot=P.y+12;
+  DRIPS.push({x:P.x+rnd(-7,7),y:foot-rnd(DRIP_H*0.3,DRIP_H*0.92),vy:rnd(0,0.02),foot:foot+rnd(-2,2)});
+}
+function drawDrips(dt){
+  if(!DRIPS.length) return;
+  b.save();
+  DRIPS=DRIPS.filter(d=>{ d.vy+=DRIP_G*dt; d.y+=d.vy*dt;
+    if(d.y>=d.foot){ if(FX2&&Math.random()<0.5) glowUnder({x:d.x,y:d.foot,ring:true,r0:1,r1:rnd(3,6),w:1,col:'#bfe8ff',life:380,a:0.5}); return false; }
+    const len=1.6+d.vy*12;
+    b.globalAlpha=0.9; b.fillStyle='#4f9fd0';                    /* a drop: darker edge, bright middle */
+    b.beginPath(); b.ellipse(d.x,d.y,1.15,len*0.6+0.5,0,0,TAU); b.fill();
+    b.fillStyle='#e8f8ff'; b.beginPath(); b.ellipse(d.x-0.2,d.y-0.2,0.55,len*0.35+0.3,0,0,TAU); b.fill();
+    return true; });
+  b.restore();
+}
+/* in her bikini: every pest about runs off the nearest edge of the garden */
+function pestsLeave(dt){
+  const P=G.player;
+  for(let i=G.pests.length-1;i>=0;i--){ const p=G.pests[i];
+    if(!p.leave){ const ex=p.x<WORLD_W/2?-40:WORLD_W+40; p.leave={x:ex,y:p.y}; }
+    const dx=p.leave.x-p.x, dy=p.leave.y-p.y, d=Math.hypot(dx,dy)||1, sp=0.09*dt;
+    p.x+=dx/d*sp; p.y+=dy/d*sp; p.face=dx>0; p.moving=true; p.target=null; p.roam=null; p.flee=true;
+    if(d<sp+2||p.x<-30||p.x>WORLD_W+30) G.pests.splice(i,1); }
 }
 /* her legs under the water (in her own px, feet at sy): drawn again below the waterline
    (UW_TOP above her feet), tinted the pool's blue, faint and fading with depth (UW_A, UW_DEPTH),

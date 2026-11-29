@@ -10,7 +10,8 @@ and dashes as underscores ("cant do that" -> cant_do_that). A name ending in a n
 Along the way each recording is cleaned up, without touching the original:
   - any DC offset is taken out (a slow drift that can click),
   - left and right out of phase: only the louder side is kept,
-  - silence before the sound starts is cut (so it plays the moment it's called for),
+  - silence before the sound starts is cut (so it plays the moment it's called for; not
+    for TIMED ones, made to go with an animation),
     and quiet room noise after it ends,
   - it fades in over a few milliseconds and out at the end (no clicks; a longer fade
     when the recording stops while still sounding),
@@ -37,6 +38,8 @@ END_DB = -50         # and ends after it last is
 # sounds that loop while something goes on (the game repeats them seamlessly): no fades,
 # their end crossfaded into their start over LOOP_XFADE seconds, and their exact length kept
 LOOPS = {'fishing_reeling', 'rain', 'background_birds_chirping', 'background_forest_ambience'}
+# sounds made to play with an animation, from its first frame: their start is kept as recorded
+TIMED = {'kaitlyn_ready_to_swim', 'kaitlyn_done_swimming'}
 LOOP_XFADE = 0.2
 # long background sounds: only their first LOOP_MAX seconds are kept (each is decoded into
 # memory at start-up), with a longer crossfade so the seam can't be heard
@@ -69,7 +72,7 @@ def clean(y, loop=False, key=None):
         return out
     loud = np.where(mono > pk * 10 ** (START_DB / 20))[0]
     tail = np.where(mono > pk * 10 ** (END_DB / 20))[0]
-    s = max(0, loud[0] - int(0.004 * SR))
+    s = 0 if key in TIMED else max(0, loud[0] - int(0.004 * SR))
     e = min(out.shape[1], max(tail[-1], loud[-1]) + int(0.03 * SR))
     if loop:
         xf = LOOP_XFADE_OF.get(key, LOOP_XFADE); out = out[:, s:].copy()

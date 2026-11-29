@@ -234,8 +234,30 @@ function drawFluteInHand(c,cx,footY,dir){
 }
 /* which sheet cell she shows: shared by her sprite and her cast shadow. Running is her
    moving while G.player.running (set as she moves, in walk()). */
+/* her bikini (tools/build_outfits.py: BIKINI_META, laid out like anim.png), worn while she
+   swims (G.suit, in the garden only); and her changing into it and out of it (SWIM_IN_META,
+   SWIM_OUT_META: one sheet each, per frames to a row). Loaded at start-up. */
+const IMG_BIKINI=new Image(); IMG_BIKINI.src='assets/sprites/kaitlyn_bikini.webp';
+const BIKINI_ROW={}; BIKINI_META.rows.forEach((r,i)=>{ BIKINI_ROW[r.anim+'_'+r.dir]=i; });
+const BIKINI_IDLE_FRAME_MS=100;            /* (its walk keeps anim.png's pace a frame: WALK_CYCLE/24) */
+const SWIM_IMG={};
+[['in',SWIM_IN_META],['out',SWIM_OUT_META]].forEach(([k,M])=>{ if(M){ const im=new Image(); im.src=M.img; SWIM_IMG[k]={img:im,M}; } });
+const imgOk=im=>im.complete&&im.naturalWidth>0;
+const suited=()=>!!G.suit&&G.area==='garden'&&!G.indoors&&imgOk(IMG_BIKINI);
+/* one frame of her changing (way 'in' or 'out', k from 0 to 1); with no changing-back sheet
+   yet, the changing-in one plays backwards */
+function drawSwimChange(c,way,k,cx,footY){
+  const S=SWIM_IMG[way]||SWIM_IMG.in; if(!S||!imgOk(S.img)) return false;
+  const M=S.M, back=way==='out'&&!SWIM_IMG.out;
+  let i=Math.min(M.n-1,Math.floor(k*M.n)); if(back) i=M.n-1-i;
+  drawDev(c,S.img,(i%M.per)*M.cw,Math.floor(i/M.per)*M.ch,M.cw,M.ch,cx,footY,1,M.ch-M.foot,false);
+  return true;
+}
 function kaitlynFrame(dir,frameT,moving){
   const [dname,flip]=DIRMAP[dir&7];
+  if(suited()){ const M=BIKINI_META, row=BIKINI_ROW[(moving?'walk':'idle')+'_'+dname], n=M.rows[row].n;
+    const i=Math.floor(frameT/(moving?WALK_CYCLE/24:BIKINI_IDLE_FRAME_MS))%n;
+    return {img:IMG_BIKINI, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip}; }
   if(moving&&G.player.running&&runReady){
     const row=RUN_ROW[dname], n=RUN_META.rows[row].n, i=Math.floor(frameT/(RUN_CYCLE/n))%n, M=RUN_META;
     return {img:IMG_RUN, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip};
