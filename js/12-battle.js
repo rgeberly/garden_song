@@ -112,6 +112,10 @@ function startBattle(pest,kinds,quiet){
   const spot={}; slots.forEach((id,i)=>{ if(id) spot[id]=i; });       /* each one's spot (PARTY_SPOTS) */
   /* one more for each extra member, most of the time; a full party of five meets 1-5
      (FULL_PARTY_FOES) */
+  /* a pest she ran from brings the same company back, at the same levels and as grumpy
+     (pest.enc, kept when she flees: endBattle) */
+  const enc=!kinds&&pest.enc&&pest.enc[0]&&pest.enc[0].sp===pest.species?pest.enc:null;
+  if(enc) kinds=enc.map(e=>e.sp);
   if(!kinds){ kinds=[pest.species];
     const pk=PESTS[pest.species].pack; if(pk) for(let i=ri(pk[0],pk[1]);i>0;i--) kinds.push(pest.species);   /* (a pack comes together) */
     const more=boss?0:party.length===5?pickWeighted(FULL_PARTY_FOES).n-1
@@ -119,8 +123,8 @@ function startBattle(pest,kinds,quiet){
     for(let i=0;i<more&&kinds.length<5;i++){ const pool=pestPool().filter(k=>!(PESTS[k].one&&kinds.includes(k)));   /* (only one moose) */
       if(pool.length) kinds.push(pool[ri(0,pool.length-1)]); } }
   const D=diff();                      /* the Settings tab's difficulty */
-  const foes=kinds.map((sp,i)=>{ const lv=i?pestLevel(sp):(pest.lv||PESTS[sp].lv), S=pestStats(sp,lv);
-    const champ=i?rollChamp(sp):!!pest.champ;           /* (the one she walked into was grumpy on the map too) */
+  const foes=kinds.map((sp,i)=>{ const lv=enc?enc[i].lv:i?pestLevel(sp):(pest.lv||PESTS[sp].lv), S=pestStats(sp,lv);
+    const champ=enc?!!enc[i].champ:i?rollChamp(sp):!!pest.champ;           /* (the one she walked into was grumpy on the map too) */
     if(champ){ S.hp*=CHAMP.hp; S.atk*=CHAMP.atk; S.def*=CHAMP.def; S.xp=Math.round(S.xp*CHAMP.reward); S.coin=Math.round(S.coin*CHAMP.reward); }
     S.hp=Math.round(S.hp*D.hp); S.atk*=D.atk;
     return {sp,lv,...S,maxhp:S.hp,hp:S.hp,name:(champ?"Grumpy ":"")+PESTS[sp].name,boss:!!PESTS[sp].boss,champ,
@@ -146,7 +150,7 @@ function startBattle(pest,kinds,quiet){
      regen:{},                       /* members mending each turn: {n turns left, share of max HP} */
      st:{},                          /* members' troubles: st[id][status]=turns left */
      order:[], turn:'busy', tgt:null, inspect:null, prep:null, banner:null, lastFoe:foes[0],
-     log:boss?PESTS[pest.species].intro:foes.length===1?"A "+foes[0].name+" blocks your path!"
+     log:boss?PESTS[pest.species].intro:foes.length===1?cap(aOrAn(foes[0].name))+" blocks your path!"
         :foes.length===2?listAnd(foes.map(f=>f.name))+" block your path!":"A party of pests blocks your path!",
      stolen:[],                      /* what Tituba has snitched this fight */
      wane:null,                      /* the troubles to count down when the next one acts (see wane) */
@@ -2166,7 +2170,8 @@ function endBattle(){
     G.pests=G.pests.filter(p=>p!==B.pest); G.mtnPests=G.mtnPests.filter(p=>p!==B.pest); if(G.fstPests) G.fstPests=G.fstPests.filter(p=>p!==B.pest); G.player.x=338; G.player.y=396; G.indoors=false; G.area='garden';
     const lost=Math.floor(G.coins*0.5); G.coins-=lost;
     say("A frog nudged you awake by the pool. You dropped "+lost+"c."); }
-  else { B.pest.x+=rnd(-60,60); B.pest.y+=rnd(-60,60); say("You slipped away."); }
+  else { B.pest.x+=rnd(-60,60); B.pest.y+=rnd(-60,60); say("You slipped away.");
+    B.pest.enc=B.foes.map(f=>({sp:f.sp,lv:f.lv,champ:f.champ})); }      /* (the same lot, if she meets it again) */
   /* friends who fell go home to recover */
   const hurt=B.party.filter(id=>id!=='kaitlyn'&&!standing(id));
   hurt.forEach(id=>{ const A=G.allies[id]; A.hurtUntil=G.day+HURT_DAYS; A.hp=0; G.party=G.party.filter(x=>x!==id); });
@@ -2323,8 +2328,9 @@ const MEMBER_LINE=new Map();
    at its own size and scaled (a line y=a+b*x scales to y=a*s+b*x); null for one without */
 const FOE_LINE=new Map();
 /* lines measured by hand, where the automatic one goes wrong (Bigfoot's feet are far apart, at
-   different heights, and it tipped his shadow the wrong way): [a, b] at size 1 */
-const FOE_GROUND={bigfoot:[-1.2,0.076]};
+   different heights, and it tipped his shadow the wrong way; the Hermit Crab's lowest points are
+   its claws, held up off the ground, so it stood above its shadow): [a, b] at size 1 */
+const FOE_GROUND={bigfoot:[-1.2,0.076], crab:[-12,0]};
 function foeLine(sp,s){
   if(FOE_GROUND[sp]) return [FOE_GROUND[sp][0]*s,FOE_GROUND[sp][1]];
   if(!enemyAnim(sp,'stance')||!enemySheet(sp)) return null;     /* (worked out once its frames have loaded) */
@@ -2515,6 +2521,18 @@ function TO(t,x,y,size,col,align,bold,w){ const o=w||1.2;
    it loads; it's made ready ahead, see prebakeBattle). */
 const BACK_HORIZON={spring:0.50,summer:0.53,fall:0.53,winter:0.57,
   mountain_spring:0.56,mountain_summer:0.56,mountain_fall:0.50,mountain_winter:0.60}, BACK_IMG={};
+/* a backdrop raised that many scene px from there, for more of its field: summer's grass
+   starts below its fence and sunflowers, so the top spot stood on them. Its bottom then
+   stops short of the band's (behind the command windows), and a mirrored copy of its last
+   stretch fills the rest (drawBackPic). */
+const BACK_LIFT={summer:114};
+function drawBackPic(c,im,x,y,w,h,bot){
+  c.drawImage(im,x,y,w,h);
+  const gap=bot-(y+h); if(gap<=0) return;
+  const k=Math.min(1,gap/h)*im.naturalHeight;                  /* (the picture's last rows, upside down) */
+  c.save(); c.translate(0,2*(y+h)); c.scale(1,-1);
+  c.drawImage(im,0,im.naturalHeight-k,im.naturalWidth,k,x,y+h-gap,w,gap); c.restore();
+}
 const backdropKey=()=>{ const s=season(), has=k=>typeof BACKDROPS!=='undefined'&&BACKDROPS.includes(k);
   if(G.area==='forest'&&has('forest_'+s)) return 'forest_'+s;
   return (G.area==='mountain'||G.area==='forest')&&has('mountain_'+s)?'mountain_'+s:s; };
@@ -2558,7 +2576,7 @@ function backdropImg(){
 function backPlace(im,s,T0,T1){
   const f=BACK_HORIZON[s]||0.5, r=im.naturalWidth/im.naturalHeight;
   const h=Math.max((T1-HORIZON)/(1-f),(HORIZON-T0)/f,LW/r), w=h*r;
-  return [(LW-w)/2,HORIZON-f*h,w,h];
+  return [(LW-w)/2,HORIZON-f*h-(BACK_LIFT[s]||0),w,h];
 }
 function drawBattleBackdrop(dt){
   const P=BACKDROP[season()]||BACKDROP.spring, T0=BAND_TOP(), T1=BAND_BOT(), im=backdropImg();
@@ -2567,7 +2585,7 @@ function drawBattleBackdrop(dt){
     b.save(); b.imageSmoothingEnabled=true;
     /* with depth of field and bloom (Settings > Graphics; made ahead, hdPrebake) */
     if(GFX.dof||GFX.bloom) b.drawImage(hdBackdrop(im,x,y,w,h,T0,T1),0,T0,LW,T1-T0);
-    else b.drawImage(im,x,y,w,h); b.restore();
+    else drawBackPic(b,im,x,y,w,h,T1); b.restore();
   } else { b.fillStyle='#000'; b.fillRect(0,T0,LW,T1-T0); }      /* its painting is still loading */
   backdropLife(P,T0,T1,dt);
 }

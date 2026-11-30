@@ -228,13 +228,13 @@ function cancelRhythm(){
   if(bc&&bc.practice){ R_=null; G.scene='world'; setMusic(areaMusic()); say(bc.free||bc.test?"You put the flute down.":"You put the flute down. (Play for EXP again any time today.)"); return; }
   R_=null;
   if(bc&&bc.pep){                           /* a Pep Rally stopped: the meter stays full, and the round goes on */
-    G.pep=PEP_MAX; G.scene='battle'; setMusic(B&&B.boss?'boss':'battle');
+    G.pep=PEP_MAX; G.scene='battle'; setMusic(B&&B.boss?'boss':'battle',true);
     if(B){ B.log="Kaitlyn saves the rally for later."; setTimeout(nextActor,600); }
     return; }
   if(bc){                                   /* give the Music Points back */
     G.player.mp=Math.min(maxMp(),G.player.mp+(bc.mp||0));
     G.scene='battle'; if(B){ B.turn='player'; B.log="Kaitlyn lowers the flute."; }
-    setMusic(B&&B.boss?'boss':'battle');
+    setMusic(B&&B.boss?'boss':'battle',true);
   } else {
     G.scene='world'; setMusic(areaMusic()); say("Song cancelled.");
   }
@@ -335,7 +335,7 @@ const rhythmAcc=()=>{ const tot=R_.perfect+R_.good+R_.miss||1;
 function finishRhythm(){
   stopStemPlayback();
   const acc=rhythmAcc();
-  setMusic(B?(B.boss?'boss':'battle'):areaMusic());
+  setMusic(B?(B.boss?'boss':'battle'):areaMusic(),true);
   if(R_.battle){ const cb=R_.battle.cb, combo=R_.maxcombo; R_=null; cb(acc,combo); return; }
   const plot=R_.plot,S=SPECIES[plot.sp];
   plot.sungDay=G.day;
@@ -558,8 +558,7 @@ function drawRhythm(){
     panel(36,150,288,180);
     if(R_.frogT>0){ const bo=Math.abs(Math.sin(G.t/220))*6;
       drawFrog(b,74,292-bo,G.t,2);                        /* (to the side of the stamp) */
-      for(let i=0;i<3;i++){ const a=G.t/300+i*2.1;
-        noteGlyph(b,Math.round(84+Math.cos(a)*28),Math.round(292-bo-6+Math.sin(a)*14),'#ffe08a',1); } }
+      frogNotes(74,292-bo); }
     const acc=rhythmAcc(); drawStamp(accRank(acc),180,284);
     drawSceneGlow(16);
   }
@@ -596,6 +595,19 @@ function drawRhythm(){
     if(R_.stamped&&rank==='S') TS("the frogs approve!",180,327,19,WIN_TXT.good,'center',true);
     else if(R_.stamped) TS("tap to continue",180,327,17,WIN_TXT.dim,'center');
   }
+}
+
+/* the frog's song when it approves: smooth notes (ultNote, like a Pep Rally's) rising from it
+   one after another, swaying, glowing and fading as they go (x,y: the frog, as drawFrog) */
+const FROG_NOTES={n:4, ms:1700, rise:52, size:11};
+function frogNotes(x,y){
+  const N=FROG_NOTES; b.save(); b.imageSmoothingEnabled=true;
+  for(let i=0;i<N.n;i++){
+    const k=(G.t/N.ms+i/N.n)%1, a=k<0.15?k/0.15:1-(k-0.15)/0.85;
+    const nx=x+20+i%2*6+Math.sin(k*TAU*1.3+i*1.9)*9, ny=y-2-k*N.rise, col=ULT_COLS[i%ULT_COLS.length];
+    b.globalAlpha=a; b.shadowColor=col; b.shadowBlur=5;
+    ultNote(b,nx,ny,N.size*(0.85+0.3*Math.min(1,k*3)),col,Math.sin(k*TAU+i)*0.3,i%2===1); }
+  b.restore();
 }
 
 /* ---------- rhythm timing (Settings > Rhythm timing) ----------

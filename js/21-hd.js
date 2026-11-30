@@ -82,7 +82,7 @@ function hdBackdrop(im,x,y,w,h,T0,T1){
   const key=im.src+'|'+[x,y,w,h,T0,T1].map(v=>v.toFixed(1)).join(',')+'|'+GFX.dof+','+GFX.bloom;
   if(HD_BACK.has(key)) return HD_BACK.get(key);
   const S=SC, W=LW*S, H=(T1-T0)*S, cv=hdCanvas(W,H), c=cv.getContext('2d');
-  c.imageSmoothingEnabled=true; c.drawImage(im,x*S,(y-T0)*S,w*S,h*S);
+  c.imageSmoothingEnabled=true; drawBackPic(c,im,x*S,(y-T0)*S,w*S,h*S,H);
   /* (both worked out at a quarter size: soft things anyway) */
   const q=hdCanvas(W/4,H/4), qc=q.getContext('2d'); qc.imageSmoothingEnabled=true; qc.drawImage(cv,0,0,q.width,q.height);
   const dk=gfxK('dof'), bk=gfxK('bloom'), bloom=bk>0?hdBloom(q):null, soft=dk>0?hdBlur(q,HD_DOF.px*Math.min(1.3,0.4+0.6*dk)):null;

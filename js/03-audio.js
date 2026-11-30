@@ -295,12 +295,14 @@ function fadeTo(a,target,done){
     if(!a._f&&done) done();
   },40);
 }
-function setMusic(mode){
+/* resume: back to a track where it was left (the fight's music after a song or a Pep Rally
+   in it), not from the top */
+function setMusic(mode,resume){
   if(mode===curTrack) return;
   const old=TRACKS[curTrack];
   if(old) fadeTo(old,0,()=>{ try{old.pause();}catch(e){} });
   curTrack=mode;
   const a=trackFor(mode);
-  if(a){ try{ a.volume=0; a._v=0; if(mode==='victory'||mode==='battle'||mode==='boss'||mode==='boss2') a.currentTime=0; cueTrack(a,mode); const p=a.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
+  if(a){ try{ a.volume=0; a._v=0; if(!resume){ if(mode==='victory'||mode==='battle'||mode==='boss'||mode==='boss2') a.currentTime=0; cueTrack(a,mode); } const p=a.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
          fadeTo(a,trackVol(mode)); }
 }

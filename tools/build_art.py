@@ -88,6 +88,8 @@ SHOP_PHOTOS.update({'silk cocoon': (2.0, 6), 'pearl': (2.0, 6), 'goat hair': (2.
 # Shop pictures with a pale painted shadow under them (the game draws its own): below this
 # share of the picture's height, pale greyish beige is cleared.
 SHOP_FLOOR = {'music stand': 0.65}
+# seed packets whose white body touches the white background: filled back in (fill_packet)
+SHOP_PACKETS = {'squash seed', 'lemongrass seed'}
 SHOP_HOLES = {'harvest basket': 2000, 'coffee': 2000, 'watering can': 2000, 'seed apron': 2000, 'moonstone collar': 2000}
 # Party members in battle, sized on their first ready frame, in sheet px (the game draws
 # these at 2 device px each): Kaitlyn as tall as her pose.png battle stance (189 px),
@@ -247,6 +249,27 @@ def remove_white(a, hole=0, soft_holes=False):
         for i in range(1, n):
             if st[i, 4] < big * 0.002: res[lab == i, 3] = 0
     return np.clip(res, 0, 255).astype(np.uint8)
+
+
+def fill_packet(im, src, least=0.01):
+    """A seed packet whose white body reaches the background's white: the cut-out leaves
+    the body see-through. Its outline is its solid part's convex hull, and what was cleared
+    inside that is put back, where it's one stretch of at least `least` of the picture (the
+    body), not small gaps like a hang hole or the teeth of a crimped edge."""
+    solid = (im[..., 3] > 128).astype(np.uint8)
+    pts = cv2.findNonZero(solid)
+    hull = np.zeros(solid.shape, np.uint8)
+    cv2.fillConvexPoly(hull, cv2.convexHull(pts), 1)
+    cleared = ((hull > 0) & (im[..., 3] < 250)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(cleared, connectivity=4)
+    back = np.zeros(solid.shape, bool)
+    for i in range(1, n):
+        if st[i, 4] >= least * solid.size: back |= lab == i
+    back = cv2.dilate(back.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool) & (hull > 0)
+    out = im.copy()
+    out[back, :3] = src[back, :3]
+    out[back, 3] = 255
+    return out
 
 
 def remove_edge_colour(a, tol=14, flat=False):
@@ -702,6 +725,7 @@ def main():
         elif name in SHOP_SOFT_HOLES: im = remove_white(src, SHOP_SOFT_HOLES[name], soft_holes=True)
         else: im = remove_white(src, SHOP_HOLES.get(name, 0))
         if name in SHOP_POINT_HOLES: im = clear_holes(im, src, SHOP_POINT_HOLES[name], 70, 40)
+        if name in SHOP_PACKETS: im = fill_packet(im, src)
         if name in SHOP_FLOOR:
             hsv = cv2.cvtColor(np.ascontiguousarray(im[..., :3]), cv2.COLOR_BGR2HSV)
             floor = (hsv[..., 2] > 140) & (hsv[..., 1] < 85); floor[:int(im.shape[0] * SHOP_FLOOR[name])] = False

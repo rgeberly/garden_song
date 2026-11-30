@@ -127,7 +127,7 @@ const SYSTABS=['Items','Skills','Equip','Status','Party','Lore','Settings','Save
 const SAVE_ACTIONS=["Copy save code","Paste a save code","Save now","Quit to title"];
 const SYSW={page:{x:8,y:8,w:256,h:464}, tab:{x:270,y:8,w:84,h:35,step:39}, info:{x:270,y:322,w:84,h:150}};
 const sysTab=()=>SYSTABS[sys.tab];
-const onHome=()=>sys.focus==='tabs'||sys.focus==='who';
+const onHome=()=>sys.focus==='tabs'||sys.focus==='who'||sys.focus==='sing';
 /* rows start this far down the page (Status, Skills and Equip have a portrait above them) */
 const pageRowsY=()=>pagesWho()?92:sysTab()==='Party'?44:sysTab()==='Lore'&&sys.lore==='songs'&&!sys.loreSel?68:48;   /* (Song Scores: room for Flute Mastery) */
 function openSys(){ if(G.cast) return; G.code=exportCode();
@@ -267,80 +267,114 @@ function loreLines(){
   return L;
 }
 const LORE_PIC={y:58,h:124};          /* the picture on a fish's page: top and height, from the page's top */
-/* A pest's page spreads over the whole menu (the tabs step aside: sysPage), with the pest as
-   big as it stands in a fight of its own (beastScale) in a box as tall as it needs, and below
-   it its words, moves, levels, base stats, drops (???? until found: G.lore.found) and how many
-   have been beaten. Its moves can be tapped, or picked with up/down and played with A: it
-   plays its attack and its sounds (loreMovePlay). */
+/* A pest's page spreads over the whole menu (the tabs step aside: sysPage), with the pest in
+   a box of its own on the right (BEAST_BOX, the same on every page, so the words don't move
+   with its size), as big as it stands in a fight of its own and only smaller if it won't fit
+   (beastScale). Beside it its words, moves and levels; under both its base stats, drops
+   (???? until found: G.lore.found) and how many have been beaten. Its moves can be tapped,
+   or picked with up/down and played with A: it plays its attack and its sounds
+   (loreMovePlay). */
 const SYSW_WIDE={x:8,y:8,w:346,h:464};
 const loreWide=()=>sysTab()==='Lore'&&!!sys.loreSel&&sys.loreSel.kind==='beast';
 const sysPage=()=>loreWide()?SYSW_WIDE:SYSW.page;
-const BEAST_MAX_H=105;   /* no pest is drawn taller than this on its page, so every page fits one way */
+const BEAST_BOX={w:176,y:40,h:236,pad:12};     /* (page px: its width, top and height; room left round the pest) */
+/* its words beside the picture start this far down the box (the same on every page; higher
+   only if they'd run past its bottom), and the stats and drops under it are this much bigger */
+const BEAST_TEXT_DOWN=52, BEAST_LOW_UP=3;
 const beastFight=sp=>(PESTS[sp].size||1)*depthScale(foeForm(1)[0][1]);
 function beastRawH(sp,s){ const A=enemyAnim(sp,'stance');
   if(A) return A.ay*ENEMY_ANIM[sp].k/SC*s;
   const a=typeof ENEMY_ART!=='undefined'&&ENEMY_ART[sp]; return a?a.ay/SC*s:60; }
-const beastScale=sp=>{ const s=beastFight(sp), h=beastRawH(sp,s); return h>BEAST_MAX_H?s*BEAST_MAX_H/h:s; };
-const beastH=sp=>beastRawH(sp,beastScale(sp));
+/* what it covers standing (its stance's first frame) at size 1, from where it stands:
+   {l, r, top} in page px, measured by drawing it once its frames are in (BEAST_EXT); until
+   then a guess from its still picture's shape */
+const BEAST_EXT=new Map(), EXT_CV=document.createElement('canvas'), EXT_RES=2, EXT_W=480, EXT_H=420;
+function beastExt(sp){
+  if(BEAST_EXT.has(sp)) return BEAST_EXT.get(sp);
+  const a=typeof ENEMY_ART!=='undefined'&&ENEMY_ART[sp], h=beastRawH(sp,1), w=a?h*a.r[2]/a.r[3]:h, guess={l:-w/2,r:w/2,top:h};
+  if(enemyAnim(sp,'stance')&&!enemySheet(sp)) return guess;            /* (its frames are still loading) */
+  EXT_CV.width=EXT_W*EXT_RES; EXT_CV.height=EXT_H*EXT_RES;
+  const c=EXT_CV.getContext('2d',{willReadFrequently:true});
+  c.setTransform(EXT_RES,0,0,EXT_RES,EXT_W/2*EXT_RES,(EXT_H-20)*EXT_RES);
+  drawEnemyArt(c,sp,0,0,1,enemyAnim(sp,'stance')?{kind:'stance',f:0}:undefined);
+  const d=c.getImageData(0,0,EXT_CV.width,EXT_CV.height).data, W=EXT_CV.width;
+  let x0=1e9,x1=-1,y0=1e9;
+  for(let i=3;i<d.length;i+=4) if(d[i]>40){ const p=(i-3)/4, x=p%W, y=(p-x)/W; if(x<x0) x0=x; if(x>x1) x1=x; if(y<y0) y0=y; }
+  if(x1<0) return guess;
+  const e={l:x0/EXT_RES-EXT_W/2,r:(x1+1)/EXT_RES-EXT_W/2,top:EXT_H-20-y0/EXT_RES};
+  BEAST_EXT.set(sp,e); return e;
+}
+const beastScale=sp=>{ const s=beastFight(sp), B=BEAST_BOX, e=beastExt(sp);
+  return s*Math.min(1,(B.h-B.pad*2)/(e.top*s),(B.w-B.pad*2)/((e.r-e.l)*s)); };
+/* where it stands in its box: its middle, not its feet, in the box's middle */
+const beastShift=(sp,s)=>{ const e=beastExt(sp); return -(e.l+e.r)/2*s; };
 function lorePicBox(){ const S=sys.loreSel;
-  return S&&S.kind==='beast'?{y:40,h:clamp(Math.round(beastH(S.k))+18,96,210)}:LORE_PIC; }
-/* how its page's words go: in order, the stats in a column; if that won't fit (the tallest
-   pests), the drops and beatings sit beside the stats instead, then smaller */
-function beastLayout(P,fs,side){
-  const sp=sys.loreSel.k, Pe=PESTS[sp], lh=fs+3, x0=P.x+18, w=P.w-36, ops=[], hits=[], Bx=lorePicBox();
-  let y=P.y+Bx.y+Bx.h+fs+8;
-  const put=(t,x,yy,col,bold,align)=>ops.push({t,x,y:yy,col,bold,align});
-  const para=(t,col,bold)=>{ wrapLines(t,fs,w).forEach(ln=>{ put(ln,x0,y,col,bold); y+=lh; }); };
-  para(Pe.about,'#c8d4ff'); y+=4;
+  return S&&S.kind==='beast'?{x:SYSW_WIDE.w-16-BEAST_BOX.w,y:BEAST_BOX.y,w:BEAST_BOX.w,h:BEAST_BOX.h}:LORE_PIC; }
+/* how its page's words go: its words, moves and levels beside the picture, then under both
+   the stats in a column with the drops and beatings beside them; smaller if they won't fit */
+function beastLayout(P,fs){
+  const sp=sys.loreSel.k, Pe=PESTS[sp], x0=P.x+18, ops=[], hits=[], Bx=lorePicBox(), w=Bx.x-28;
+  let lh=fs+3;
+  const put=(t,x,yy,col,bold,align,size)=>ops.push({t,x,y:yy,col,bold,align,size});
+  const tags=[Pe.boss&&"Boss",Pe.acts>1&&"acts "+(Pe.acts===2?"twice":Pe.acts+" times")+" a round",
+    Pe.night&&"comes out at night",Pe.fly&&"flies"].filter(Boolean);
+  /* the words, the moves and the level each start in the same place on every page: the
+     words and the moves get as many lines as the longest any pest has (beastRoom) */
+  const R=beastRoom(fs,w);
+  let y=P.y+Bx.y+fs+2+clamp(Bx.h-(R.about+1+R.moves+3)*lh-26,0,BEAST_TEXT_DOWN);
+  const para=(t,col,bold,ww)=>{ wrapLines(t,fs,ww||w).forEach(ln=>{ put(ln,x0,y,col,bold); y+=lh; }); };
+  const y1=y+R.about*lh+6;
+  para(Pe.about,'#c8d4ff'); y=y1;
   /* Moves: each one a button */
-  let x=x0; put("Moves:",x,y,'#b8f0a0',true); x+=TW("Moves: ",fs,true);
+  put("Moves:",x0,y,'#b8f0a0',true); y+=lh; let x=x0+8; const y2=y+R.moves*lh+6;
   Pe.skills.forEach((sk,i)=>{ const t=sk.name+(i<Pe.skills.length-1?",":""), tw=TW(t,fs,true);
-    if(x+tw>x0+w){ x=x0+12; y+=lh; }
+    if(x+tw>x0+w&&x>x0+8){ x=x0+8; y+=lh; }
     put(t,x,y,sys.loreMove===i?'#ffe08a':'#e4f8d8',true);
     hits.push({i,x:x-4,y:y-fs-1,w:TW(sk.name,fs,true)+8,h:lh+2,u:sys.loreMove===i});
     x+=tw+TW(" ",fs); });
-  y+=lh+4;
-  const tags=[Pe.boss&&"Boss",Pe.acts>1&&"acts "+(Pe.acts===2?"twice":Pe.acts+" times")+" a round",
-    Pe.night&&"comes out at night",Pe.fly&&"flies"].filter(Boolean);
-  para("Level "+Pe.lv+"-"+(Pe.lv+PEST_LV_REACH)+(tags.length?"  ·  "+tags.join("  ·  "):""),'#ffe08a',true);
-  y+=8;
+  y=y2;
+  para("Level "+Pe.lv+"-"+(Pe.lv+PEST_LV_REACH),'#ffe08a',true);
+  if(tags.length) para(tags.join("  ·  "),'#ffe08a');
+  /* under the picture (or the words, if they run longer) */
+  y=Math.max(y-lh+12,P.y+Bx.y+Bx.h+10);
+  const fl=fs+BEAST_LOW_UP; lh=fl+4; y+=fl;                  /* (the stats and drops, bigger) */
+  const putL=(t,x,yy,col,bold,align)=>put(t,x,yy,col,bold,align,fl);
   const stats=[["HP",Pe.hp],["Attack",Pe.atk],["Defense",Pe.def],["Agility",Pe.agi],["EXP",Pe.xp],["Coins",Pe.coin]];
   const found=k=>!!(G.lore.found&&G.lore.found[k]), D=PEST_DROPS[sp];
   const drops=D?[["Common Drop",D[0]],["Rare Drop",D[1]]]:[];
   const n=G.lore.beat[sp]||0, c=(G.lore.champ&&G.lore.champ[sp])||0;
   const beat=[["# Beaten (Normal)",n-c]].concat(Pe.boss?[]:[["# Beaten (Grumpy)",c]]);
-  const nx=x0+8+TW("Defense",fs)+34;                           /* where the stats' numbers end */
-  const statCol=yy=>{ put("Base Stats",x0,yy,'#f4f6ff',true); yy+=lh;
-    stats.forEach(([l,v])=>{ put(l,x0+8,yy,'#c8d4ff'); put(String(Math.round(v)),nx,yy,'#f4f6ff',true,'right'); yy+=lh; });
-    return yy; };
-  if(!side){
-    y=statCol(y)+8;
-    const dx=x0+TW("Common Drop:",fs)+24;
-    drops.forEach(([l,k])=>{ put(l+":",x0,y,'#ffd0a0'); put(found(k)?GOODS[k].name:"????",dx,y,'#f4f6ff',true); y+=lh; });
-    y+=8;
-    const bx=x0+TW("# Beaten (Grumpy):",fs)+40;
-    beat.forEach(([l,v])=>{ put(l+":",x0,y,'#aab6e8'); put(String(v),bx,y,'#f4f6ff',true,'right'); y+=lh; });
-  } else {
-    const y0=y, rx=nx+40, rw=rx+TW("# Beaten (Grumpy):",fs)+34;
-    let ry=y0;
-    drops.forEach(([l,k])=>{ put(l+":",rx,ry,'#ffd0a0'); ry+=lh; put(found(k)?GOODS[k].name:"????",rx+10,ry,'#f4f6ff',true); ry+=lh; });
-    ry+=6;
-    beat.forEach(([l,v])=>{ put(l+":",rx,ry,'#aab6e8'); put(String(v),rw,ry,'#f4f6ff',true,'right'); ry+=lh; });
-    y=Math.max(statCol(y0),ry);
-  }
+  const nx=x0+8+TW("Defense",fl)+40;                           /* where the stats' numbers end */
+  const y0=y, rx=P.x+Math.round(P.w*0.44), rw=P.x+P.w-18;
+  putL("Base Stats",x0,y,'#f4f6ff',true); y+=lh;
+  stats.forEach(([l,v])=>{ putL(l,x0+8,y,'#c8d4ff'); putL(String(Math.round(v)),nx,y,'#f4f6ff',true,'right'); y+=lh; });
+  let ry=y0;
+  drops.forEach(([l,k])=>{ putL(l+":",rx,ry,'#ffd0a0'); ry+=lh; putL(found(k)?GOODS[k].name:"????",rx+10,ry,'#f4f6ff',true); ry+=lh; });
+  ry+=6;
+  beat.forEach(([l,v])=>{ putL(l+":",rx,ry,'#aab6e8'); putL(String(v),rw,ry,'#f4f6ff',true,'right'); ry+=lh; });
+  y=Math.max(y,ry);
   return {ops,hits,fs,bottom:y-lh+4};
 }
+/* how many lines the longest words and the longest list of moves take, of any pest's (with a
+   spare line after each: BEAST_SPARE) */
+const BEAST_SPARE=1, BEAST_ROOM={};
+const moveLines=(Pe,fs,w)=>{ let n=1, x=8; Pe.skills.forEach((sk,i)=>{ const tw=TW(sk.name+(i<Pe.skills.length-1?",":""),fs,true);
+  if(x+tw>w&&x>8){ x=8; n++; } x+=tw+TW(" ",fs); }); return n; };
+function beastRoom(fs,w){ const key=fs+'|'+w;
+  if(!BEAST_ROOM[key]){ const L=Object.values(PESTS);
+    BEAST_ROOM[key]={about:Math.max(...L.map(Pe=>wrapLines(Pe.about,fs,w).length))+BEAST_SPARE,
+      moves:Math.max(...L.map(Pe=>moveLines(Pe,fs,w)))+BEAST_SPARE}; }
+  return BEAST_ROOM[key]; }
 function beastLayoutFit(P){
-  for(const [fs,side] of [[15,false],[15,true],[14,true],[13,true]]){
-    const L=beastLayout(P,fs,side); if(L.bottom<=P.y+P.h-8) return L; }
-  return beastLayout(P,12,true);
+  for(const fs of [15,14,13]){ const L=beastLayout(P,fs); if(L.bottom<=P.y+P.h-8) return L; }
+  return beastLayout(P,12);
 }
 /* playing one of its moves on its page: its attack (either, if it has two), a lunge, and the
    sounds it makes in a fight (its own, from the effect tester, as it lands; else its blow's) */
 const LORE_ANIM_MS=900, SELF_KINDS=['guard','charge','heal','hide'];
 function loreMovePlay(i){
   const sp=sys.loreSel.k, sk=PESTS[sp].skills[i]; if(!sk) return;
-  sys.loreMove=i;
+  sys.loreMove=i; sys.lorePlayed=true;
   sys.loreAnim={sp,i,t0:performance.now(),kind:enemyAnim(sp,'attack2')&&Math.random()<0.5?'attack2':'attack'};
   const self=SELF_KINDS.includes(sk.kind), hitMs=LORE_ANIM_MS*0.55, S=sfxFor(sk.name,sp);
   sndN++;                                                         /* (no menu click over it) */
@@ -356,17 +390,20 @@ function loreKeepSheet(){ const S=sys.loreSel, sp=S&&S.kind==='beast'&&sysTab()=
   sys.loreShown=sp; if(sp&&!ENEMY_SHEET[sp]) (sys.loreNew||(sys.loreNew={}))[sp]=1;
   if(sp) enemySheet(sp); }
 function loreDetailBack(P){
-  const S=sys.loreSel, cx=P.x+P.w/2, Bx=lorePicBox();
-  b.fillStyle='rgba(10,15,42,.55)'; b.beginPath(); b.roundRect(P.x+16,P.y+Bx.y,P.w-32,Bx.h,8); b.fill();
-  if(S.kind==='beast'){ const sp=S.k, s=beastScale(sp), fy=P.y+Bx.y+Bx.h-9;
+  const S=sys.loreSel, Bx=lorePicBox(), bx=P.x+(Bx.x!==undefined?Bx.x:16), bw=Bx.w||P.w-32, cx=bx+bw/2;
+  b.fillStyle='rgba(10,15,42,.55)'; b.beginPath(); b.roundRect(bx,P.y+Bx.y,bw,Bx.h,8); b.fill();
+  if(S.kind==='beast'){ const sp=S.k, s=beastScale(sp), fy=P.y+Bx.y+Bx.h-BEAST_BOX.pad;
+    b.save(); b.beginPath(); b.roundRect(bx,P.y+Bx.y,bw,Bx.h,8); b.clip();
     const LA=sys.loreAnim&&sys.loreAnim.sp===sp?sys.loreAnim:null, k=LA?(performance.now()-LA.t0)/LORE_ANIM_MS:2;
     let pose={kind:'stance',t:G.t}, dx=0, fl=0;
     if(k<1){ const sk=PESTS[sp].skills[LA.i], self=SELF_KINDS.includes(sk.kind), atk=!self&&enemyAnim(sp,LA.kind);
       if(atk) pose={kind:LA.kind,f:k*atk.f.length};
       if(self) fl=Math.sin(k*Math.PI)*0.45; else dx=Math.round(Math.sin(k*Math.PI)*(atk?-18:-38)); }
     else if(LA) sys.loreAnim=null;
+    dx+=beastShift(sp,s);
     drawEnemyArt(b,sp,cx+dx,fy,s,pose);
     if(fl>0) flashOver(c=>drawEnemyArt(c,sp,0,0,s,pose),cx+dx,fy,fl);
+    b.restore();
     const L=sys.loreLay=beastLayoutFit(P);
     L.hits.forEach(h=>{ if(h.u){ b.fillStyle='rgba(255,224,138,.16)'; b.beginPath(); b.roundRect(h.x,h.y,h.w,h.h,4); b.fill(); } }); }
   else drawGoodIcon(b,S.k,cx,P.y+Bx.y+Bx.h/2,90);
@@ -374,12 +411,12 @@ function loreDetailBack(P){
 function loreDetailText(P){
   const S=sys.loreSel, Bx=lorePicBox();
   if(S.kind==='beast'){ const L=sys.loreLay||beastLayoutFit(P);
-    L.ops.forEach(o=>TS(o.t,o.x,o.y,L.fs,o.col,o.align||null,o.bold)); }
+    L.ops.forEach(o=>TS(o.t,o.x,o.y,o.size||L.fs,o.col,o.align||null,o.bold)); }
   else { let y=P.y+Bx.y+Bx.h+26;
     loreLines().forEach(l=>{ wrapLines(l.t,l.size,P.w-36).forEach(ln=>{ TS(ln,P.x+18,y,l.size,l.col,null,l.bold); y+=l.size>16?19:17; }); y+=6; }); }
   /* arrows on the picture's sides (a tap there turns to the next one) */
-  const ay=P.y+Bx.y+Bx.h/2+7;
-  TS("◀",P.x+30,ay,22,'#c8d4ff','center',true); TS("▶",P.x+P.w-30,ay,22,'#c8d4ff','center',true);
+  const ay=P.y+Bx.y+Bx.h/2+7, ax0=Bx.x!==undefined?P.x+Bx.x+12:P.x+30, ax1=Bx.x!==undefined?P.x+Bx.x+Bx.w-12:P.x+P.w-30;
+  TS("◀",ax0,ay,22,'#c8d4ff','center',true); TS("▶",ax1,ay,22,'#c8d4ff','center',true);
 }
 function loreRowPic(r,P,y,h){
   if(r.beast&&knowBeast(r.beast)){ const a=typeof ENEMY_ART!=='undefined'&&ENEMY_ART[r.beast];
@@ -520,8 +557,45 @@ function skillActivate(s){
   if(member(id).lv<s.lv){ sfx('cant_do_that'); return; }
   if(s.field){ castField(s); return; }
   if(!s.fieldUse){ say(s.name+" is used in battle."); return; }
-  if((s.mend||s.revive)&&G.party.length>1){ sys.pick={skill:s,by:id,idx:0}; return; }
-  fieldSkill(id,s,s.mend||s.revive?G.party[0]:null);
+  openSing(id,s);
+}
+/* Tiny One's songs from the Skills page are sung on the main screen, where everyone's HP and
+   MP show (sys.focus 'sing', sys.sing): pick who on the party rows (Cheery Chirp, Wake-Up
+   Call; Dawn Chorus is for everyone), and the song plays there, light rising over whoever
+   it reaches as their HP fills up (SING_FILL_MS) and what they got back floats up. It stays
+   on that screen to see it, or to sing again; B goes back to the Skills page. */
+const SING_FILL_MS=900, SING_SHOW_MS=1800;
+const singAll=s=>!!s.mendAll;
+function openSing(id,s){
+  const tiny=G.party.indexOf(id), down=G.party.findIndex(n=>member(n).hp<=0);
+  sys.sing={by:id,skill:s,idx:s.revive&&down>=0?down:0,fx:{}}; sys.focus='sing';
+  if(tiny>=0&&!s.revive&&G.party.length>1){                   /* (the first who could use it) */
+    const i=G.party.findIndex(n=>member(n).hp>0&&member(n).hp<member(n).maxhp); if(i>=0) sys.sing.idx=i; }
+}
+const singTarget=()=>G.party[clamp(sys.sing.idx,0,G.party.length-1)];
+function singNow(){
+  const S=sys.sing, before={}; G.party.forEach(n=>before[n]=member(n).hp);
+  fieldSkill(S.by,S.skill,singAll(S.skill)?null:singTarget());
+  const P=sysPage(), now=Date.now();
+  G.party.forEach(n=>{ const M=member(n); if(M.hp<=before[n]) return;
+    S.fx[n]={t:now,from:before[n],to:M.hp};
+    const j=partySlots().indexOf(n); if(j<0) return;
+    const x=P.x+34, y=P.y+HOME.top+j*HOME.row+26;
+    glow({x,y:y+4,ring:true,r0:6,r1:34,w:2.5,life:600,col:"#8fe07a"});
+    for(let i=0;i<12;i++) glow({x:x+rnd(-20,20),y:y+rnd(-4,22),vy:-rnd(0.03,0.07),size:rnd(2.4,3.8),life:rnd(700,1000),col:i%2?'#8fe07a':'#e8ffd8',fin:true});
+    for(let i=0;i<6;i++) glow({x:P.x+186+rnd(0,P.w-198),y:y-1,vy:-rnd(0.01,0.03),size:rnd(2,3),life:rnd(500,800),col:'#c8ffb0',fin:true}); });
+}
+/* the HP a row shows: while a song's healing fills it, on its way from what it was */
+function shownHp(id){
+  const M=member(id), f=sys.sing&&sys.sing.fx[id]; if(!f) return M.hp;
+  const k=Math.min(1,(Date.now()-f.t)/SING_FILL_MS), e=1-Math.pow(1-k,3);
+  return k>=1?M.hp:Math.round(f.from+(f.to-f.from)*e);
+}
+function singKey(k){
+  const S=sys.sing, m=G.party.length;
+  if(isBack(k)){ sys.sing=null; sys.focus='list'; return; }
+  if(isOk(k)){ singNow(); return; }
+  if(!singAll(S.skill)&&(isUp(k)||isDown(k))) S.idx=(S.idx+(isUp(k)?m-1:1))%m;
 }
 /* ---------- the Party page ----------
    The active team's five spots, top to bottom as they stand in battle (G.slots; Kaitlyn
@@ -634,7 +708,7 @@ function memberRowBack(P,id,y){
   portraitBox(id,P.x+11,y+3,46,46);
   if(away){ b.fillStyle='rgba(10,15,42,.45)'; b.fillRect(P.x+11,y+3,46,46); }
   const gx=P.x+186, gw=P.w-198;
-  gauge(gx,y+25,gw,5,M.hp,M.maxhp,'#e8504a','#ffa8a0'); gauge(gx,y+39,gw,5,M.mp,memberMaxMp(id),'#4aa8f0','#b0e0ff');
+  gauge(gx,y+25,gw,5,shownHp(id),M.maxhp,'#e8504a','#ffa8a0'); gauge(gx,y+39,gw,5,M.mp,memberMaxMp(id),'#4aa8f0','#b0e0ff');
 }
 function memberRowText(P,id,y){
   const M=member(id), away=!G.party.includes(id), nm=PARTY_INFO[id].name;
@@ -643,7 +717,10 @@ function memberRowText(P,id,y){
   TS("Lv."+M.lv,P.x+186,y+17,16,'#ffe08a',null,true);
   if(away) TS(isHurt(id)?"hurt "+(G.allies[id].hurtUntil-G.day)+"d":"at home",P.x+P.w-12,y+17,13,isHurt(id)?'#ffb0a8':'#8a94c4','right');
   const lx=P.x+182-TW("999/999",13)-4;
-  [["HP",M.hp+"/"+M.maxhp,y+30,'#ffb0a8'],["MP",M.mp+"/"+memberMaxMp(id),y+44,'#a8d8ff']].forEach(([lab,v,ty,col])=>{
+  const f=sys.sing&&sys.sing.fx[id], ago=f?Date.now()-f.t:1e9;
+  if(ago<SING_SHOW_MS){ m.save(); m.globalAlpha=Math.min(1,(SING_SHOW_MS-ago)/400);   /* what the song gave back, floating up */
+    TO("+"+(f.to-f.from),P.x+34,y+34-Math.min(1,ago/700)*18,19,'#b8f0a0','center',true); m.restore(); }
+  [["HP",shownHp(id)+"/"+M.maxhp,y+30,'#ffb0a8'],["MP",M.mp+"/"+memberMaxMp(id),y+44,'#a8d8ff']].forEach(([lab,v,ty,col])=>{
     TS(v,P.x+182,ty,13,col,'right'); TS(lab,lx,ty,12,'#c8d4ff','right',true); });
 }
 /* ---------- the main screen ----------
@@ -657,7 +734,8 @@ const homeRowAt=(P,y)=>{ const j=Math.floor((y-P.y-HOME.top)/HOME.row); return j
 const whoInParty=()=>clamp(sys.who,0,G.party.length-1);
 function drawHomeBack(P){
   partySlots().forEach((id,i)=>{ if(!id) return; const y=P.y+HOME.top+i*HOME.row;
-    litBox(P.x+6,y,P.w-12,HOME.row-4,sys.focus==='who'&&whoId()===id,false); memberRowBack(P,id,y); });
+    const lit=sys.focus==='who'?whoId()===id:sys.focus==='sing'&&(singAll(sys.sing.skill)||singTarget()===id);
+    litBox(P.x+6,y,P.w-12,HOME.row-4,lit,false); memberRowBack(P,id,y); });
   /* the calendar: one box a day */
   const cx0=P.x+12, cw=(P.w-24)/DAYS_PER_SEASON, cy=P.y+HOME.cal+8, today=dayOfSeason();
   b.fillStyle='rgba(10,15,42,.35)'; b.fillRect(cx0,cy,cw*DAYS_PER_SEASON,HOME.calH);
@@ -709,7 +787,10 @@ function drawHomeText(P){
   TS(pl,P.x+14,sy+2,fitSize(pl,24,P.w-100,true),'#f4f6ff',null,true);
   TS(weekday()+", "+SEASON_NAME[season()]+" "+dayOfSeason()+"  ·  "+(festNow()?festNow().name:wx().name)+(songday()?"  ·  songs +"+Math.round((SONGDAY_MUL-1)*100)+"%":""),P.x+14,sy+22,15,'#c8d4ff');
   TS(SEASON_NAME[season()],P.x+P.w-34,sy+6,16,'#f4f6ff','right',true);
-  const t=sysTab(), hint=sys.focus==='who'?(IS_TOUCH?"Tap whose "+t+" to see":"Whose "+t+"?  J: pick · H: back")
+  const t=sysTab(), sg=sys.sing&&sys.focus==='sing'?sys.sing.skill:null;
+  if(sg){ if(!(G.msgT>0)) TS(singAll(sg)?(IS_TOUCH?"Tap to sing "+sg.name+" for everyone":sg.name+" for everyone  ·  J: sing · H: back")
+    :(IS_TOUCH?"Tap who to sing "+sg.name+" for":sg.name+": for whom?  J: sing · H: back"),P.x+P.w/2,P.y+P.h-14,14,'#ffe08a','center'); return; }
+  const hint=sys.focus==='who'?(IS_TOUCH?"Tap whose "+t+" to see":"Whose "+t+"?  J: pick · H: back")
     :IS_TOUCH?"Tap "+t+" again to open it":"J: open "+t+" · H: close";
   if(!(G.msgT>0)) TS(hint,P.x+P.w/2,P.y+P.h-14,14,sys.focus==='who'?'#ffe08a':'#8a94c4','center');
 }
@@ -899,8 +980,10 @@ function sysKey(k){
     return; }
   if(sys.loreSel&&(isLeft(k)||isRight(k))){ loreFlip(isLeft(k)?-1:1); return; }   /* the next pest or fish */
   if(loreWide()&&(isUp(k)||isDown(k))){ const n=PESTS[sys.loreSel.k].skills.length, m=sys.loreMove;   /* a pest's moves */
-    sys.loreMove=m==null?(isUp(k)?n-1:0):(m+(isUp(k)?n-1:1))%n; return; }
-  if(loreWide()&&isOk(k)&&sys.loreMove!=null){ loreMovePlay(sys.loreMove); return; }
+    sys.loreMove=m==null?(isUp(k)?n-1:0):(m+(isUp(k)?n-1:1))%n; sys.lorePlayed=false; return; }
+  /* A plays its moves in turn, from the first (or the one picked with up/down) */
+  if(loreWide()&&isOk(k)){ const n=PESTS[sys.loreSel.k].skills.length, m=sys.loreMove;
+    loreMovePlay(m==null?0:sys.lorePlayed?(m+1)%n:m); return; }
   if(sys.loreSel&&(isOk(k)||isBack(k))){ sys.loreSel=null; return; }      /* a Lore page closes */
   if(sys.focus==='tabs'){
     if(isUp(k)) sysSetTab(sys.tab-1);
@@ -909,6 +992,7 @@ function sysKey(k){
     else if(isBack(k)||k==='m') G.scene='world';
     return;
   }
+  if(sys.focus==='sing'){ singKey(k); return; }
   if(sys.focus==='who'){ const m=G.party.length;     /* (up and down the team, top to bottom) */
     if(isUp(k)) sys.who=(sys.who+m-1)%m;
     else if(isDown(k)) sys.who=(sys.who+1)%m;
@@ -957,6 +1041,10 @@ function sysTouch(x,y){
     return; }
   if(x<P.x||x>P.x+P.w||y<P.y||y>P.y+P.h) return;
   /* the main screen: a tap on someone opens their page (Status, Skills or Equip) */
+  if(sys.focus==='sing'){ const j=homeRowAt(P,y), id=j>=0?partySlots()[j]:null;   /* (a tap on someone sings for them; again, for everyone) */
+    if(!id) return; const i=G.party.indexOf(id);
+    if(singAll(sys.sing.skill)||i===sys.sing.idx) singNow(); else sys.sing.idx=i;
+    return; }
   if(onHome()){ const j=homeRowAt(P,y);
     if(j>=0&&pagesWho()) sysOpenWho(memberOrder().indexOf(partySlots()[j]));
     return; }
@@ -966,7 +1054,8 @@ function sysTouch(x,y){
   /* Lore: a tap on a page, or on a list's title, goes back a level */
   /* (on a page, a tap on either side of the picture turns to the next one) */
   if(t==='Lore'&&sys.loreSel){ const Bx=lorePicBox();
-    if(y>P.y+Bx.y&&y<P.y+Bx.y+Bx.h&&Math.abs(x-P.x-P.w/2)>P.w*0.25){ loreFlip(x<P.x+P.w/2?-1:1); return; }
+    const bx=P.x+(Bx.x!==undefined?Bx.x:0), bw=Bx.w||P.w;           /* (the picture's outer quarters) */
+    if(y>P.y+Bx.y&&y<P.y+Bx.y+Bx.h&&x>=bx&&x<=bx+bw&&Math.abs(x-bx-bw/2)>bw*0.25){ loreFlip(x<bx+bw/2?-1:1); return; }
     const h=loreWide()&&sys.loreLay&&sys.loreLay.hits.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);   /* a pest's move */
     if(h){ loreMovePlay(h.i); return; } }
   if(t==='Lore'&&(sys.loreSel||(sys.lore&&y<P.y+pageRowsY()-6))){ loreBack(); return; }
@@ -1040,7 +1129,7 @@ function drawSys(){
   const rowY=i=>P.y+pageRowsY()+(i-sys.top)*R.h, two=!home&&twoCol();
   const vis=home||t==='Party'||t==='Equip'||two?[]:R.rows.slice(sys.top,sys.top+fit);
   const cells=two?R.rows.slice(sys.top*2,(sys.top+fit)*2).map((r,j)=>({r,i:sys.top*2+j})):[];
-  if(home) drawHomeBack(P);
+  if(home){ drawHomeBack(P); const now=Date.now(); drawSceneGlow(Math.min(50,now-(sys.glowT||now))); sys.glowT=now; }
   else {
     /* Status, Skills and Equip: whose page it is, with their portrait */
     if(pagesWho()) portraitBox(whoId(),P.x+12,P.y+10,64,76);
