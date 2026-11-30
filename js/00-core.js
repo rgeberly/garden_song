@@ -138,28 +138,30 @@ IMG_ANIM.onload=()=>{animReady=true;assetsReady++;};
 IMG_ANIM.onerror=()=>{loadErr.push('anim');};
 IMG_ANIM.src=ASSET_ANIM;
 const AM=ANIM_META;
-/* Every walk row is 24 frames = four steps of 6 frames, starting on the left
-   foot (walkT resets on stop). 1400ms puts a relaxed step every 350ms: ~25px
-   steps at WALK_SPEED, so the feet keep pace with the ground. Idle rows are 8 frames. */
+/* Her sheets (tools/build_kaitlyn.py, js/data/kaitlyn.js): a row per direction, all eight
+   (none mirrored), idle and walk in one sheet (ANIM_META) and running in another (RUN_META).
+   Every walk row is one stride, both feet (23 frames), starting with her feet apart (walkT
+   resets on stop): WALK_CYCLE of 700ms puts a relaxed step every 350ms, so the feet keep pace
+   with the ground. Idle rows (28 frames) play at IDLE_FRAME_MS a frame. */
 /* The garden is drawn at WORLD_ZOOM (zoomed out) while Kaitlyn keeps her own size,
    so she covers 1/WORLD_ZOOM more ground per step: her feet still keep pace. */
 const WORLD_ZOOM=0.8;
-const WALK_CYCLE=1400, IDLE_CYCLE=1600, WALK_SPEED=0.072/WORLD_ZOOM;   // world px per ms
-/* game dir 0 N,1 NE,2 E,3 SE,4 S,5 SW,6 W,7 NW  ->  sheet + horizontal flip.
-   SW, W and NW are mirrors of SE, E and NE. */
+const WALK_CYCLE=700, IDLE_FRAME_MS=100, WALK_SPEED=0.072/WORLD_ZOOM;   // world px per ms
+/* game dir 0 N,1 NE,2 E,3 SE,4 S,5 SW,6 W,7 NW  ->  one of five facings + horizontal flip,
+   for what's still drawn mirrored (the flute in her hand, SW, W and NW mirroring SE, E, NE) */
 const DIRMAP=[['up',0],['northeast',0],['east',0],['southeast',0],
               ['down',0],['southeast',1],['east',1],['northeast',1]];
 const ROWOF={};
 AM.rows.forEach((r,i)=>{ ROWOF[r.anim+'_'+r.dir]=i; });
 const ROWN=AM.rows.map(r=>r.n);
-/* --- running (B, with the Sturdy Boots): its own sheet, run.png (tools/build_run.py), a
-   row per direction. Each row is one stride of both feet; RUN_CYCLE is in the same
-   step time as walking (walkT runs twice as fast while she runs), so a stride takes
-   about 0.7 s and her feet keep pace at double speed. Until it loads she walks. --- */
+/* --- running (B, with the Sturdy Boots): its own sheet (RUN_META), a row per direction.
+   Each row is two strides, four footfalls (28 frames); RUN_CYCLE is in the same step time
+   as walking (walkT runs twice as fast while she runs), so a stride takes about 0.7 s and
+   her feet keep pace at double speed. Until it loads she walks. --- */
 const IMG_RUN=new Image(); let runReady=false;
 IMG_RUN.onload=()=>{runReady=true;};
-IMG_RUN.src='assets/sprites/run.png';
-const RUN_CYCLE=1400, RUN_ROW={}; RUN_META.rows.forEach((r,i)=>{ RUN_ROW[r.dir]=i; });
+IMG_RUN.src=RUN_META.img;
+const RUN_CYCLE=2800, RUN_ROW={}; RUN_META.rows.forEach((r,i)=>{ RUN_ROW[r.dir]=i; });
 
 /* --- footstep / breathing loops that ride along with the animation --- */
 const SFX={}, SFX_LOOP_VOL=0.22; let sfxKey=null, sfxAnim=null, sfxOn=false;
@@ -234,12 +236,12 @@ function drawFluteInHand(c,cx,footY,dir){
 }
 /* which sheet cell she shows: shared by her sprite and her cast shadow. Running is her
    moving while G.player.running (set as she moves, in walk()). */
-/* her bikini (tools/build_outfits.py: BIKINI_META, laid out like anim.png), worn while she
+/* her bikini (tools/build_outfits.py: BIKINI_META, laid out like ANIM_META), worn while she
    swims (G.suit, in the garden only); and her changing into it and out of it (SWIM_IN_META,
    SWIM_OUT_META: one sheet each, per frames to a row). Loaded at start-up. */
 const IMG_BIKINI=new Image(); IMG_BIKINI.src='assets/sprites/kaitlyn_bikini.webp';
 const BIKINI_ROW={}; BIKINI_META.rows.forEach((r,i)=>{ BIKINI_ROW[r.anim+'_'+r.dir]=i; });
-const BIKINI_IDLE_FRAME_MS=100;            /* (its walk keeps anim.png's pace a frame: WALK_CYCLE/24) */
+const BIKINI_IDLE_FRAME_MS=100, BIKINI_WALK_FRAME_MS=1400/24;   /* (its walk rows are 24 frames, four steps) */
 const SWIM_IMG={};
 [['in',SWIM_IN_META],['out',SWIM_OUT_META]].forEach(([k,M])=>{ if(M){ const im=new Image(); im.src=M.img; SWIM_IMG[k]={img:im,M}; } });
 const imgOk=im=>im.complete&&im.naturalWidth>0;
@@ -289,17 +291,17 @@ function kaitlynFrame(dir,frameT,moving){
   const [dname,flip]=DIRMAP[dir&7];
   if(suited()){ const M=BIKINI_META, eight=M.dirs.length>=8;   /* (all eight directions: her bikini isn't the same both sides) */
     const row=BIKINI_ROW[(moving?'walk':'idle')+'_'+(eight?M.dirs[dir&7]:dname)], n=M.rows[row].n;
-    const i=Math.floor(frameT/(moving?WALK_CYCLE/24:BIKINI_IDLE_FRAME_MS))%n;
+    const i=Math.floor(frameT/(moving?BIKINI_WALK_FRAME_MS:BIKINI_IDLE_FRAME_MS))%n;
     return {img:IMG_BIKINI, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:eight?false:flip}; }
   if(moving&&G.player.running&&runReady){
-    const row=RUN_ROW[dname], n=RUN_META.rows[row].n, i=Math.floor(frameT/(RUN_CYCLE/n))%n, M=RUN_META;
-    return {img:IMG_RUN, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip};
+    const M=RUN_META, row=RUN_ROW[M.dirs[dir&7]], n=M.rows[row].n, i=Math.floor(frameT/(RUN_CYCLE/n))%n;
+    return {img:IMG_RUN, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:false};
   }
-  const row=ROWOF[(moving?'walk':'idle')+'_'+dname];
+  const row=ROWOF[(moving?'walk':'idle')+'_'+AM.dirs[dir&7]];
   const n=ROWN[row]||1;
-  const per=(moving?WALK_CYCLE:IDLE_CYCLE)/n;
+  const per=moving?WALK_CYCLE/n:IDLE_FRAME_MS;
   const i=Math.floor(frameT/per)%n;
-  return {img:IMG_ANIM, sx:i*AM.cw, sy:row*AM.ch, cw:AM.cw, ch:AM.ch, foot:AM.foot, flip};
+  return {img:IMG_ANIM, sx:i*AM.cw, sy:row*AM.ch, cw:AM.cw, ch:AM.ch, foot:AM.foot, flip:false};
 }
 function drawKaitlyn(c,cx,footY,dir,frameT,swim,moving){
   if(!animReady) return;

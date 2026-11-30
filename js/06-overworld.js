@@ -117,10 +117,9 @@ function wanderSpot(){
 }
 /* WASD / arrows / the pad move her at speed (px per ms) unless blocked(x,y) says no;
    used in the garden and in the house */
-/* footsteps: one as each foot lands (four a walk cycle, on frames 0, 6, 12 and 18 of the walk
-   rows), in the sound of the ground where she is (STEP_SOUND; snow outdoors in winter, but the
+/* footsteps: one as each foot lands (two a walk cycle, a run row's four), in the sound of the ground where she is (STEP_SOUND; snow outdoors in winter, but the
    forest's painting is green all year), and in the pool a churn of water every other step */
-const STEP_MS=WALK_CYCLE/4;
+const STEP_MS=WALK_CYCLE/2;
 const STEP_SOUND={garden:'grass_step',town:'gravel_step',mountain:'gravel_step',forest:'grass_step',
   house:'hardwood_step',cafe:'tile_step',music:'carpet_step',fishshop:'wood_step',bar:'wood_step'};
 /* (STEP_VOL: her footsteps are quieter than the step sounds' own level, which a move may use too;
@@ -161,7 +160,7 @@ function walk(dt,speed,blocked){
     P.dir=dirFromVec(dx,dy);
     // steps quicken with boots/coffee (and slow in water) so her feet don't slide
     const was=P.walkT; P.walkT+=dt*mul; P.moving=true; P.animT=P.walkT;
-    const step=G.swim&&P.running?SWIM_CYCLE/2:P.running&&runReady?RUN_CYCLE/2:STEP_MS;   /* (a run row is one stride: two footfalls; a swim row two strokes) */
+    const step=G.swim&&P.running?SWIM_CYCLE/2:P.running&&runReady?RUN_CYCLE/4:STEP_MS;   /* (a run row is two strides: four footfalls; a swim row two strokes) */
     if(Math.floor(P.walkT/step)>Math.floor(was/step)) footstep();
   } else {
     P.moving=false; P.running=false; P.walkT=0;

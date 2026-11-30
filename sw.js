@@ -1,4 +1,4 @@
-const CACHE='kgs-v129';
+const CACHE='kgs-v130';
 const FILES=[
  "./",
  "assets/audio/music_battle.m4a",
@@ -15,8 +15,8 @@ const FILES=[
  "assets/audio/sfx_victory.mp3",
  "assets/icons/icon-192.png",
  "assets/icons/icon-512.png",
- "assets/sprites/anim.png",
- "assets/sprites/run.png",
+ "assets/sprites/kaitlyn_walk.webp",
+ "assets/sprites/kaitlyn_run.webp",
  "assets/sprites/kaitlyn_bikini.webp",
  "assets/sprites/kaitlyn_bikini_swim.webp",
  "assets/sprites/kaitlyn_swim_in.webp",
@@ -84,7 +84,7 @@ const FILES=[
  "js/assets.js",
  "js/data/phrases.js",
  "js/data/art.js",
- "js/data/run.js",
+ "js/data/kaitlyn.js",
  "js/data/outfits.js",
  "js/data/songs.js",
  "js/data/sounds.js",

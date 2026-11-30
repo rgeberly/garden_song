@@ -14,7 +14,7 @@ From the art folder's party/Kaitlyn/outfits/bikini/ (AutoSprite sheets, 5x5 cell
     -> assets/sprites/kaitlyn_swim_in.webp, SWIM_IN_META
   Kaitlyn - done_swimming*.png, when there is one: changing back
     -> assets/sprites/kaitlyn_swim_out.webp, SWIM_OUT_META
-Everything is scaled so her standing figure matches anim.png's (FIG_H px, feet on FOOT of a
+Everything is scaled so her standing figure matches her walking sheet's (FIG_H px, feet on FOOT of a
 CH-tall cell), and written to js/data/outfits.js."""
 import os, re, glob, json
 import cv2, numpy as np
@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_SPR = os.path.join(ROOT, 'assets', 'sprites')
 OUT_JS = os.path.join(ROOT, 'js', 'data', 'outfits.js')
 
-FIG_H, CH, FOOT = 165, 192, 173          # anim.png: her figure's height, the cell's, where her feet are
+FIG_H, CH, FOOT = 165, 192, 173          # her walking sheet's figure height, the cell's, where her feet are
 DIRS = ['up', 'northeast', 'east', 'southeast', 'down', 'southwest', 'west', 'northwest']   # G.player.dir 0-7
 FILE_DIR = {'north': 'up', 'northeast': 'northeast', 'east': 'east', 'southeast': 'southeast', 'south': 'down',
             'southwest': 'southwest', 'west': 'west', 'northwest': 'northwest'}
@@ -142,7 +142,7 @@ def main():
             if not n:
                 raise SystemExit('missing bikini %s %s' % (kind, fdir))
             sets[(d, kind)] = load(n)
-    # her size from the idle facing down, like anim.png's
+    # her size from the idle facing down, like her walking sheet's
     f0 = sets[('down', 'idle')][0]
     ys = np.where((f0[:, :, 3] > ALPHA).any(1))[0]
     scale = FIG_H / (ys[-1] - ys[0] + 1)
