@@ -3,8 +3,13 @@
 
 From the art folder's party/Kaitlyn/outfits/bikini/ (AutoSprite sheets, 5x5 cells of 256 px):
   Kaitlyn - bikini - idle <n> <dir>.png, Kaitlyn - bikini - walk <n> <dir>.png
-    -> assets/sprites/kaitlyn_bikini.webp, laid out like anim.png (a row per direction and
-       kind, up/northeast/east/southeast/down; the west ones are drawn flipped), BIKINI_META
+    -> assets/sprites/kaitlyn_bikini.webp, a row per direction and kind, all eight directions
+       (DIRS, in the game's dir order: none are mirrored, as her bikini isn't the same both
+       sides), BIKINI_META
+  Kaitlyn - bikini - swimming <n> <dir>.png (5 across, 4 down, of 256 px): swimming, lying in
+    the water, her running in the pool -> assets/sprites/kaitlyn_bikini_swim.webp, a row per
+    direction, each frame placed so the middle of her (the median of each direction's frames'
+    centroids) is at mid of a cw x ch cell, BIKINI_SWIM_META
   Kaitlyn - ready_to_swim*.png (8x8 cells of 256 px): changing into the bikini
     -> assets/sprites/kaitlyn_swim_in.webp, SWIM_IN_META
   Kaitlyn - done_swimming*.png, when there is one: changing back
@@ -20,21 +25,22 @@ OUT_SPR = os.path.join(ROOT, 'assets', 'sprites')
 OUT_JS = os.path.join(ROOT, 'js', 'data', 'outfits.js')
 
 FIG_H, CH, FOOT = 165, 192, 173          # anim.png: her figure's height, the cell's, where her feet are
-DIRS = ['up', 'northeast', 'east', 'southeast', 'down']
-FILE_DIR = {'north': 'up', 'northeast': 'northeast', 'east': 'east', 'southeast': 'southeast', 'south': 'down'}
+DIRS = ['up', 'northeast', 'east', 'southeast', 'down', 'southwest', 'west', 'northwest']   # G.player.dir 0-7
+FILE_DIR = {'north': 'up', 'northeast': 'northeast', 'east': 'east', 'southeast': 'southeast', 'south': 'down',
+            'southwest': 'southwest', 'west': 'west', 'northwest': 'northwest'}
 ALPHA = 20                               # an alpha above this counts as drawn
 WEBP_Q = 92                              # (its alpha is kept exactly)
 
 
-def cells(img, n):
-    """the n x n grid's cells that have anything in them, in reading order"""
-    c = img.shape[0] // n
+def cells(img, n, c=None):
+    """the grid's cells (n across and down, or of c px) that have anything in them, in reading order"""
+    c = c or img.shape[0] // n
     out = []
-    for i in range(n * n):
-        r, k = divmod(i, n)
-        cell = img[r * c:(r + 1) * c, k * c:(k + 1) * c]
-        if (cell[:, :, 3] > ALPHA).sum() > 200:
-            out.append(cell)
+    for r in range(img.shape[0] // c):
+        for k in range(img.shape[1] // c):
+            cell = img[r * c:(r + 1) * c, k * c:(k + 1) * c]
+            if (cell[:, :, 3] > ALPHA).sum() > 200:
+                out.append(cell)
     return out
 
 
@@ -77,11 +83,53 @@ def width_needed(frames, scale):
     return int(np.ceil(a * scale * 2)) + 4
 
 
-def load(name):
+def load(name, c=None):
     im = cv2.imread(os.path.join(ART, name), cv2.IMREAD_UNCHANGED)
     if im is None or im.shape[2] != 4:
         raise SystemExit('cannot read ' + name)
-    return cells(im, grid_of(im))
+    return cells(im, 0, c) if c else cells(im, grid_of(im))
+
+
+def box(f):
+    a = f[:, :, 3] > ALPHA
+    ys, xs = np.where(a.any(1))[0], np.where(a.any(0))[0]
+    return xs[0], ys[0], xs[-1] + 1, ys[-1] + 1
+
+
+def swim_rows(find, scale):
+    """the swimming frames: each direction's middle (of all its frames' boxes together) put at
+    the middle of a cell big enough for every frame, one row per direction"""
+    sets, mids = {}, {}
+    for fdir, d in FILE_DIR.items():
+        n = find(r'Kaitlyn - bikini - swimming \d %s\.png' % fdir)
+        if not n:
+            return None
+        fr = load(n, 256)
+        cs = []                                            # (the middle of her body: each frame's
+        for f in fr:                                       #  centroid, not its box, which a raised
+            ys, xs = np.nonzero(f[:, :, 3] > ALPHA)        #  arm would pull up)
+            cs.append((xs.mean(), ys.mean()))
+        mids[d] = tuple(np.median(np.array(cs), 0))
+        sets[d] = fr
+    half_w = max(max(abs(box(f)[0] - mids[d][0]), abs(box(f)[2] - mids[d][0])) for d in DIRS for f in sets[d])
+    half_h = max(max(abs(box(f)[1] - mids[d][1]), abs(box(f)[3] - mids[d][1])) for d in DIRS for f in sets[d])
+    cw, ch = int(np.ceil(half_w * scale)) * 2 + 4, int(np.ceil(half_h * scale)) * 2 + 4
+    n = max(len(sets[d]) for d in DIRS)
+    sheet = np.zeros((ch * len(DIRS), cw * n, 4), np.uint8)
+    for r, d in enumerate(DIRS):
+        for i, f in enumerate(sets[d]):
+            s = cv2.resize(f, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+            x0 = i * cw + cw // 2 - int(round(mids[d][0] * scale))
+            y0 = r * ch + ch // 2 - int(round(mids[d][1] * scale))
+            sh, sw = s.shape[:2]
+            sx0, sy0 = max(0, i * cw - x0), max(0, r * ch - y0)
+            sx1, sy1 = sw - max(0, x0 + sw - (i + 1) * cw), sh - max(0, y0 + sh - (r + 1) * ch)
+            dst = sheet[y0 + sy0:y0 + sy1, x0 + sx0:x0 + sx1]
+            src = s[sy0:sy1, sx0:sx1]
+            np.copyto(dst, src, where=src[:, :, 3:4] > dst[:, :, 3:4])
+    cv2.imwrite(os.path.join(OUT_SPR, 'kaitlyn_bikini_swim.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q])
+    return {'img': 'assets/sprites/kaitlyn_bikini_swim.webp', 'cw': cw, 'ch': ch, 'mid': ch // 2,
+            'dirs': DIRS, 'rows': [{'dir': d, 'n': len(sets[d])} for d in DIRS]}
 
 
 def main():
@@ -111,6 +159,7 @@ def main():
         sheet[i * CH:(i + 1) * CH, :s.shape[1]] = s
     cv2.imwrite(os.path.join(OUT_SPR, 'kaitlyn_bikini.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q])
     meta = {'BIKINI_META': {'cw': cw, 'ch': CH, 'foot': FOOT, 'dirs': DIRS, 'rows': rows}}
+    meta['BIKINI_SWIM_META'] = swim_rows(find, scale)
     # the changing animations (one row each; wide enough for the shirt flung out)
     for key, pat, out in (('SWIM_IN_META', r'Kaitlyn - ready[ _]to[ _]swim.*\.png', 'kaitlyn_swim_in.webp'),
                           ('SWIM_OUT_META', r'Kaitlyn - done[ _]swimming.*\.png', 'kaitlyn_swim_out.webp')):

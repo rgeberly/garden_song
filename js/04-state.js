@@ -45,7 +45,7 @@ const DIFF_ORDER=['easy','normal','hard'];
 const RUN_MODES={hold:"Hold B to run",walk:"Hold B to walk",toggle:"B switches"}, RUN_ORDER=['hold','walk','toggle'];
 const runWanted=()=>{ const held=btnBHeld||keys['h']||keys['escape']||keys['shift'];
   return G.runMode==='walk'?!held:G.runMode==='toggle'?G.runOn:held; };
-const running=()=>gearOn('boots')&&!G.swim&&runWanted();
+const running=()=>gearOn('boots')&&(!G.swim||!!G.suit)&&runWanted();   /* (in the pool: swimming) */
 const diff=()=>DIFFICULTY[G.diff]||DIFFICULTY.normal;
 /* an accessory works when it's owned and not switched off in the Gear tab */
 const gearOn=id=>!!G.gear[id]&&!G.gearOff[id];

@@ -243,6 +243,38 @@ const BIKINI_IDLE_FRAME_MS=100;            /* (its walk keeps anim.png's pace a 
 const SWIM_IMG={};
 [['in',SWIM_IN_META],['out',SWIM_OUT_META]].forEach(([k,M])=>{ if(M){ const im=new Image(); im.src=M.img; SWIM_IMG[k]={img:im,M}; } });
 const imgOk=im=>im.complete&&im.naturalWidth>0;
+/* swimming (BIKINI_SWIM_META: a row for each of the eight directions, in dir order): her running
+   in the pool. Each frame's middle of her is at mid of its cell, drawn on the waterline; a
+   SWIM_CYCLE of walkT is the whole stroke, both arms. Her back half is under the water: the
+   frame is cut across the way she faces, SWIM_SINK cell px ahead of her middle (softly, over
+   SWIM_SOFT); behind that she's drawn like her legs under the water as she wades (tinted
+   UW_TINT, UW_A faint, fading towards her feet), and her feet come up out of it as she kicks
+   (past SWIM_FEET behind her middle, softly over SWIM_FEET_SOFT) */
+const IMG_BIKINI_SWIM=new Image();
+if(typeof BIKINI_SWIM_META!=='undefined'&&BIKINI_SWIM_META) IMG_BIKINI_SWIM.src=BIKINI_SWIM_META.img;
+const SWIM_CYCLE=1500, SWIM_SINK=-12, SWIM_SOFT=14, SWIM_FEET=70, SWIM_FEET_SOFT=12;
+let SWIM_CV=null;
+const swimStroke=()=>!!G.suit&&G.swim&&G.player.moving&&G.player.running&&imgOk(IMG_BIKINI_SWIM);
+function drawKaitlynSwim(c,cx,waterY,dir,frameT){
+  const M=BIKINI_SWIM_META, d=dir&7, row=d, n=M.rows[row].n, i=Math.floor(frameT/(SWIM_CYCLE/n))%n;
+  if(!SWIM_CV) SWIM_CV=[0,1].map(()=>{ const cv=document.createElement('canvas'); cv.width=M.cw; cv.height=M.ch; return cv; });
+  const [A,U]=SWIM_CV, a=A.getContext('2d'), u=U.getContext('2d'), W=M.cw, H=M.ch;
+  const fx=Math.sin(d*Math.PI/4), fy=-Math.cos(d*Math.PI/4), at=k=>[W/2+fx*k,M.mid+fy*k];
+  for(const g of [a,u]){ g.globalCompositeOperation='source-over'; g.globalAlpha=1; g.clearRect(0,0,W,H);
+    g.drawImage(IMG_BIKINI_SWIM,i*W,row*H,W,H,0,0,W,H); }
+  /* along her, from just ahead of the cut (0) back to just past where her feet come out (1) */
+  const k0=SWIM_SINK+SWIM_SOFT/2, k1=-SWIM_FEET-SWIM_FEET_SOFT/2, L=k0-k1, s1=SWIM_SOFT/L, s2=1-SWIM_FEET_SOFT/L;
+  let gr=a.createLinearGradient(...at(k0),...at(k1));                         /* above: her front, and her feet */
+  gr.addColorStop(0,'#000'); gr.addColorStop(s1,'rgba(0,0,0,0)'); gr.addColorStop(s2,'rgba(0,0,0,0)'); gr.addColorStop(1,'#000');
+  a.globalCompositeOperation='destination-in'; a.fillStyle=gr; a.fillRect(0,0,W,H);
+  u.globalCompositeOperation='source-atop'; u.fillStyle=UW_TINT; u.fillRect(0,0,W,H);   /* under: the rest, tinted */
+  gr=u.createLinearGradient(...at(k0),...at(k1));
+  gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(s1,'rgba(0,0,0,'+UW_A+')');
+  gr.addColorStop(s2,'rgba(0,0,0,'+UW_A*0.4+')'); gr.addColorStop(1,'rgba(0,0,0,0)');
+  u.globalCompositeOperation='destination-in'; u.fillStyle=gr; u.fillRect(0,0,W,H);
+  drawDev(c,U,0,0,W,H,cx,waterY,1,H-M.mid,false);
+  drawDev(c,A,0,0,W,H,cx,waterY,1,H-M.mid,false);
+}
 const suited=()=>!!G.suit&&G.area==='garden'&&!G.indoors&&imgOk(IMG_BIKINI);
 /* one frame of her changing (way 'in' or 'out', k from 0 to 1); with no changing-back sheet
    yet, the changing-in one plays backwards */
@@ -255,9 +287,10 @@ function drawSwimChange(c,way,k,cx,footY){
 }
 function kaitlynFrame(dir,frameT,moving){
   const [dname,flip]=DIRMAP[dir&7];
-  if(suited()){ const M=BIKINI_META, row=BIKINI_ROW[(moving?'walk':'idle')+'_'+dname], n=M.rows[row].n;
+  if(suited()){ const M=BIKINI_META, eight=M.dirs.length>=8;   /* (all eight directions: her bikini isn't the same both sides) */
+    const row=BIKINI_ROW[(moving?'walk':'idle')+'_'+(eight?M.dirs[dir&7]:dname)], n=M.rows[row].n;
     const i=Math.floor(frameT/(moving?WALK_CYCLE/24:BIKINI_IDLE_FRAME_MS))%n;
-    return {img:IMG_BIKINI, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip}; }
+    return {img:IMG_BIKINI, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:eight?false:flip}; }
   if(moving&&G.player.running&&runReady){
     const row=RUN_ROW[dname], n=RUN_META.rows[row].n, i=Math.floor(frameT/(RUN_CYCLE/n))%n, M=RUN_META;
     return {img:IMG_RUN, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip};

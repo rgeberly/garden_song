@@ -621,16 +621,19 @@ function drawMeter(c,cx,cy,pct,ready,health){
     if(h>0.2||Math.floor(Date.now()/250)%2) pill(c,x0,cy+5.2,Math.max(2.6,w*h),2.6,shade(c,cy+5.2,2.6,...col)); }
   c.restore();
 }
-/* Kaitlyn's MP as she soaks in the pool: a bar like a plant's, in blue, glowing when full */
-function drawMpMeter(c,cx,cy,pct){
-  const w=30, x0=cx-w/2, full=pct>=1;
-  c.save();
-  pill(c,x0-2,cy-2,w+4,8,'rgba(10,18,40,0.5)');
-  pill(c,x0,cy,w,4,'rgba(255,255,255,0.14)');
-  if(full){ c.shadowColor='rgba(150,210,255,'+(0.55+0.35*Math.sin(Date.now()/240))+')'; c.shadowBlur=5; }
-  const fw=w*clamp(pct,0,1); if(fw>0) pill(c,x0,cy,fw,4,shade(c,cy,4,'#b8e8ff','#3a8ae8'));
-  c.shadowBlur=0;
-  if(fw>2) pill(c,x0+1,cy+0.6,fw-2,1.1,'rgba(255,255,255,0.5)');      /* the shine */
+/* Kaitlyn's HP and MP as she soaks in the pool: two pills like a plant's meter, HP above in
+   green and MP under it in blue, each glowing when full */
+function drawSwimMeter(c,cx,cy,hp,mp,alpha=1){
+  if(alpha<=0) return;
+  const w=30, x0=cx-w/2, glowA=0.55+0.35*Math.sin(Date.now()/240);
+  c.save(); c.globalAlpha=alpha;
+  pill(c,x0-2,cy-2,w+4,12,'rgba(10,18,40,0.5)');                           /* the backing */
+  [[cy,4.2,hp,['#c8f48a','#4ea836'],'170,240,140'],[cy+5.6,3.4,mp,['#b8e8ff','#3a8ae8'],'150,210,255']].forEach(([y,h,v,col,gl])=>{
+    pill(c,x0,y,w,h,'rgba(255,255,255,0.14)');                              /* the empty track */
+    if(v>=1){ c.shadowColor='rgba('+gl+','+glowA+')'; c.shadowBlur=5; }
+    const fw=w*clamp(v,0,1); if(fw>0) pill(c,x0,y,fw,h,shade(c,y,h,...col));
+    c.shadowBlur=0;
+    if(fw>2) pill(c,x0+1,y+0.5,fw-2,h*0.27,'rgba(255,255,255,0.5)'); });    /* the shine */
   c.restore();
 }
 function drawStall(c,x,y){
