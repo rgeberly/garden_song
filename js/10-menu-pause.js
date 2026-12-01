@@ -603,6 +603,7 @@ function shownHp(id){
 function singKey(k){
   const S=sys.sing, m=G.party.length;
   if(isBack(k)){ sys.sing=null; sys.focus='list'; return; }
+  if(k==='m'){ sys.sing=null; G.scene='world'; return; }
   if(isOk(k)){ singNow(); return; }
   if(!singAll(S.skill)&&(isUp(k)||isDown(k))) S.idx=(S.idx+(isUp(k)?m-1:1))%m;
 }
@@ -763,6 +764,7 @@ function drawHomeBack(P){
     b.beginPath(); b.roundRect(x+0.5,y+0.5,w-1,h-1,4); b.stroke();
     const F=festOf(first+d), iy=y+h-9;
     b.globalAlpha=gone?0.45:1;
+    b.fillStyle='rgba(24,32,74,.85)'; b.beginPath(); b.arc(x+w/2,iy,Math.min(8.5,w/2-1.5),0,7); b.fill();   /* (a dark disc, so pale icons show) */
     if(F) festFlag(b,x+w/2,iy,6,F.icon); else weatherIcon(b,wxOf(first+d),x+w/2,iy,6,false);
     b.globalAlpha=1;
     if(gone){ b.strokeStyle='rgba(126,224,138,.85)'; b.lineWidth=2; b.lineCap='round';   /* (a tick for each day gone) */

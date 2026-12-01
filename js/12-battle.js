@@ -1007,9 +1007,9 @@ const TWIN_SKILLS=['slam','constrict','peck','pounce','swipes','moonslash','burg
 function twinHit(onHit,extra){
   return ()=>{ onHit(); if(!B||B.over) return;
     B.pending=(B.pending||0)+1;
-    bLater(()=>{ B.pending--; const t=extra&&extra.tgt;
+    bLater(()=>{ B.pending--; const t=extra&&!extra.twinAll&&extra.tgt;      /* (twinAll: a move on every pest) */
       if(!B||B.over||!liveFoes().length||t&&typeof t==='object'&&t.hp<=0) return;
-      onHit(); },TWIN_GAP); };
+      B.twinAgain=true; try{ onHit(); } finally{ B.twinAgain=false; } },TWIN_GAP); };   /* (twinAgain: the opening's sounds, once) */
 }
 function anim(kind,dur,onHit,extra){ const M=B.sheetMove||{}; B.sheetMove=false;   /* (moveFx) */
   if(B.twin){ B.twin=false; onHit=twinHit(onHit,extra); }
@@ -1564,14 +1564,15 @@ function hitFriend(to,dmg,snd){
   B.log=""; if(!standing(to)){ B.log=PARTY_INFO[to].name+" is down!"; if(to==='kaitlyn'){ B.over='lose'; B.log="Kaitlyn is worn out..."; } }
 }
 /* Confused: each turn it counts down, and half the time (instead of their move) a member hits
-   a teammate or themself, a pest one of the pests (itself too) with its plain hit. True when
-   that's what happened. */
+   a teammate or themself, a pest one of the pests (itself too) with its plain hit; Tiny One, whose
+   own move is a healing Tweet, tweets for the pests instead. True when that's what happened. */
 function confusedTurn(id){
   const S=B.st[id]; S.confuse--;
   if(Math.random()>=0.5) return false;
   const up=B.party.filter(standing), to=up[ri(0,up.length-1)];
   B.turn='busy'; B.log=PARTY_INFO[id].name+" is confused!"; troubleFx(id,'confuse');
-  bLater(()=>{ if(!B||B.over) return; B.act=B.party.indexOf(id); B.log=""; attackFriend(to); },1100);
+  bLater(()=>{ if(!B||B.over) return; B.act=B.party.indexOf(id); B.log="";
+    if(PARTY_INFO[id].tweet) doTweet(true); else attackFriend(to); },1100);     /* (Tiny One's own move heals: the pests, now) */
   return true;
 }
 function foeConfused(f){
@@ -1856,14 +1857,18 @@ function mendMember(id,h){
   if(FX2) healFx(id); else burst(s.x,headOf(id)+14*s.s,'#c8f0b0',7,0.08); return h;
 }
 /* Tiny One's Tweet: everyone standing gets back a share of their max HP (PARTY_INFO tweet) */
-function doTweet(){
+/* (onFoes: confused, he cheers up the pests instead: confusedTurn) */
+function doTweet(onFoes){
   const id=actor(), I=PARTY_INFO[id];
-  B.turn='busy';
-  const sheet=sheetFor(I.attack); B.sheetMove=moveFx(I.attack,null,sheet,()=>B.party.filter(standing),id);
+  B.turn='busy'; B.menu='cmd';
+  const who=()=>onFoes?liveFoes():B.party.filter(standing);
+  const sheet=sheetFor(I.attack); B.sheetMove=moveFx(I.attack,null,sheet,who,id);
   const len=voiceLen('tiny_tweet');              /* (after its settings are in place, so they cover it) */
   anim('sing',1100,()=>{
-    if(sheet) playMoveSheet(sheet,B.party.filter(standing),id);
-    B.party.filter(standing).forEach(m=>mendMember(m,member(m).maxhp*I.tweet*healMul(id)));
+    if(sheet) playMoveSheet(sheet,who(),id);
+    if(onFoes) liveFoes().forEach(f=>{ const h=Math.max(1,Math.round(f.maxhp*I.tweet*healMul(id))); f.hp=Math.min(f.maxhp,f.hp+h);
+      focus(f); pop("+"+h,EX,EY-10,'#8fe07a'); });
+    else B.party.filter(standing).forEach(m=>mendMember(m,member(m).maxhp*I.tweet*healMul(id)));
     B.log="";
     if(!len&&AC){ flute(19,AC.currentTime,.12,.3); flute(23,AC.currentTime+.1,.14,.3); }
   },{heal:true,hold:len*1000-200});
@@ -1886,7 +1891,7 @@ function useSkill(sk,f,to){
   const V=sk.pose==='victory'&&PARTY_ART[id]&&PARTY_ART[id].victory,
     PF=V?(sk.poseFrames||[0,V.f.length-1]).map(i=>clamp(i,0,V.f.length-1)):null, poseLen=V?(PF[1]-PF[0]+1)*(sk.poseMs||80):0;
   anim(kind,spell?1400:sk.song?1300:1000,()=>{
-    if(atHit) sfx(voice);
+    if(atHit&&!B.twinAgain) sfx(voice);
     if(sheet&&!sk.pecks) playMoveSheet(sheet,skillTargets(sk,f,to,id),id);
     /* Tiny One's songs */
     if(sk.mend){ const h=mendMember(to,member(to).maxhp*sk.mend*healMul(id));
@@ -2002,7 +2007,7 @@ function useSkill(sk,f,to){
     hitFoe(f,dmg,name+"'s "+sk.name+" hits for "+dmg+"!"+(bm>1?"  The venom bursts! (x"+bm+")":"")+(cm>1?"  A focused blow!":""));
     B.critUp=0;
     if(f.hp>0&&sk.bind&&Math.random()<sk.bind){ f.st.bound=1; troubleFx(f,'bound'); }
-  },{heal:kind_heal,tgt:f,hold:Math.max(len*1000-200,poseLen),sheet:!!sheet,multi:sk.pecks>1,pose:sk.pose||null,poseMs:sk.poseMs,poseFrames:PF,...(poseLen>len*1000-200?{atEnd:true}:{})});
+  },{heal:kind_heal,tgt:f,twinAll:!!sk.all,hold:Math.max(len*1000-200,poseLen),sheet:!!sheet,multi:sk.pecks>1,pose:sk.pose||null,poseMs:sk.poseMs,poseFrames:PF,...(poseLen>len*1000-200?{atEnd:true}:{})});
 }
 /* Focus: braced like Meditate (half damage until their next turn), and the next hit they
    land is twice as hard */
@@ -2640,7 +2645,7 @@ function prebakeBattle(){
   if(!PREFETCHED.size) usedSheets().forEach(k=>{ PREFETCHED.add(k); fetch(EFFECTS[k].file).catch(()=>{}); });
   if(typeof PARTY_PORTRAITS!=='undefined') PARTY_PORTRAITS.forEach(portraitImg);        /* (every portrait, expressions too, for talk) */
   fishArtReady(); fishImg(); rhythmArt(); rhythmPic('vine'); rhythmPic('flute'); rhythmPic('rail'); rhythmPic('stamp');   /* (fishing's and the rhythm game's pictures, loading early too) */
-  const sheets=[IMG_PARTY,IMG_EN,IMG_BATL,IMG_POSE,IMG_PT].filter(Boolean);
+  const sheets=[IMG_PARTY,IMG_EN,IMG_BATL,IMG_POSE,IMG_PT].concat(kaitRed()?[RED_IMG.party,RED_IMG.batl,RED_IMG.pose,RED_IMG.pt]:[]).filter(Boolean);   /* (her Red Flannel's, while she wears it) */
   Promise.all(sheets.map(im=>im.decode?im.decode().catch(()=>{}):null)).then(()=>{
     /* (drawn once, tiny, into the canvases a battle draws them into, so they're uploaded
        and ready there too) */
@@ -2771,7 +2776,7 @@ function drawFoeFx(fx,k,targets){
    guarding or charging, and a member braced by Meditate. */
 const ICON_COL={guard:'#3a8a5a',charge:'#d84a3a',regen:'#4aa84a'}, ICON_ALPHA=0.5;
 function foeIcons(f){ const F=f.st;
-  return ['venom','poison','blind','scared','bound','weak','sleep','guard','charge'].filter(k=>!!F[k]); }
+  return ['venom','poison','blind','scared','bound','weak','sleep','confuse','guard','charge'].filter(k=>!!F[k]); }
 function memberIcons(id){ const S=B.st[id]||{};
   return Object.keys(STATUS).filter(k=>S[k]>0).concat(B.guard[id]?['guard']:[],B.charged[id]?['charge']:[],B.regen[id]&&B.regen[id].n>0?['regen']:[]); }
 function statusIcon(x,y,k){
@@ -2791,6 +2796,9 @@ function statusIcon(x,y,k){
   else if(k==='weak'){ b.moveTo(x,y-2.3); b.lineTo(x,y+1.8); b.moveTo(x-1.7,y+0.2); b.lineTo(x,y+2.1); b.lineTo(x+1.7,y+0.2); b.stroke(); }
   else if(k==='scared'){ b.moveTo(x,y-2.3); b.lineTo(x,y+0.6); b.stroke(); b.beginPath(); b.arc(x,y+2,0.6,0,7); b.fill(); }
   else if(k==='bound'){ b.arc(x-0.9,y,1.5,0,7); b.stroke(); b.beginPath(); b.arc(x+0.9,y,1.5,0,7); b.stroke(); }
+  else if(k==='confuse'){ b.arc(x,y-0.9,1.4,Math.PI*1.05,Math.PI*2.35); b.lineTo(x,y+0.9); b.stroke(); b.beginPath(); b.arc(x,y+2.2,0.55,0,7); b.fill(); }
+  else if(k==='hush'){ b.arc(x-0.7,y+1.4,1.05,0,7); b.fill(); b.beginPath(); b.moveTo(x+0.3,y+1.3); b.lineTo(x+0.3,y-2.3); b.lineTo(x+1.6,y-1.6); b.stroke();
+    b.beginPath(); b.moveTo(x-2.4,y+2.4); b.lineTo(x+2.4,y-2.4); b.stroke(); }
   else if(k==='guard'){ b.moveTo(x-2,y-2); b.lineTo(x+2,y-2); b.lineTo(x+2,y); b.quadraticCurveTo(x+1.6,y+1.8,x,y+2.5); b.quadraticCurveTo(x-1.6,y+1.8,x-2,y); b.closePath(); b.fill(); }
   else if(k==='regen'){ b.moveTo(x,y-2.3); b.lineTo(x,y+2.3); b.moveTo(x-2.3,y); b.lineTo(x+2.3,y); b.stroke(); }
   else if(k==='charge'){ b.moveTo(x+0.6,y-2.6); b.lineTo(x-1.4,y+0.3); b.lineTo(x+0.2,y+0.3); b.lineTo(x-0.6,y+2.6); b.lineTo(x+1.4,y-0.4); b.lineTo(x-0.2,y-0.4); b.closePath(); b.fill(); }
@@ -2808,7 +2816,8 @@ function drawStatusTags(){
 const ST_DESC={poison:"loses 7% of max HP every turn",blind:"attacks miss half the time",
   sleep:"can't act (a hit may wake them)",weak:"hits do 40% less damage",scared:"half the time too scared to move",
   bound:"held fast: loses a turn",guard:"braced: hits on it are halved until its next turn",charge:"its next hit is twice as hard",
-  braced:"braced: hits on them are halved until their next turn", charged:"focused: their next hit is twice as hard"};
+  braced:"hits on them are halved until their next turn", charged:"their next hit is twice as hard",
+  hush:"can't use songs or skills",confuse:"half the time hits a teammate or themself instead"};
 function inspectInfo(x){
   const out={lines:[]}, add=(t,col,size,bold)=>out.lines.push({t,col:col||'#c8d4ff',size:size||17,bold});
   const trouble=(name,col,what,left)=>add("• "+name+": "+what+(left?" ("+left+" turn"+(left===1?"":"s")+" left)":"")+".",col,17);
@@ -2824,6 +2833,7 @@ function inspectInfo(x){
     if(F.bound) S.push(["Bound",'#d8b07a',ST_DESC.bound,0]);
     if(F.weak) S.push(["Weak",'#f0b070',ST_DESC.weak,F.weak]);
     if(F.sleep) S.push(["Asleep",'#9ac0ff',ST_DESC.sleep,F.sleep]);
+    if(F.confuse>0) S.push(["Confused",'#f0a8e0',ST_DESC.confuse,F.confuse]);
     if(F.guard) S.push(["Guarding",'#8fe0a8',ST_DESC.guard,0]);
     if(F.charge) S.push(["Charged up",'#ff9a8a',ST_DESC.charge,0]);
     if(S.length){ add("Troubles","#ffe08a",18,true); S.forEach(s=>trouble(...s)); } else add("Nothing troubling it.",'#8a94c4',16);

@@ -12,8 +12,8 @@
              (their next hit doubled, like Focus),
      foe / foeAll: a trouble thrown at one pest / every pest, cure: the troubles it cures
              (a list, or 'all').
-   Fight-only things (battleOnly) wait for a fight; field-only ones (fieldOnly) can't be
-   used in one. Supplies (kind 'supply') are kept until used, like food, and not sold.
+   Fight-only things (battleOnly) wait for a fight; the clock, lure, bait, chum and coffee
+   aren't offered in one (battleItems). Supplies (kind 'supply') are kept until used, like food, and not sold.
    ================================================================ */
 Object.assign(GOODS,{
   /* Mabel's Café */
@@ -71,7 +71,6 @@ Object.assign(GOODS,{
 const boughtGood=k=>GOODS[k]&&(GOODS[k].kind==='food'||GOODS[k].kind==='supply');
 const BATTLE_KEYS=['revive','guard','guardAll','fire','fireAll','foe','foeAll','cure'];
 const battleOnly=e=>!!e&&['guard','guardAll','fire','fireAll','foe','foeAll','cure'].some(k=>e[k]);
-const fieldOnly=e=>!!e&&['lure','clock','bait','chum','coffee'].some(k=>e[k]);
 const CLOCK_FX_MIN=360;                     /* the clock items last 6 hours of the game's day */
 /* the timed effects that run in the game's minutes (passTime), and their pills */
 const MIN_BUFFS=[['clockFast',"Fast clock",'#e8a03a'],['clockSlow',"Slow clock",'#7ac8e8'],

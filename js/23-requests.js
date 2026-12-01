@@ -18,7 +18,7 @@ const REQUESTERS={
   "Mr. Hollis":{kinds:['fish'],
                 asks:["A customer wants a catch mounted on the wall. Could you bring me {what}?","Need {what} for a bait study. Don't ask.","Bet you can't land {what}. Prove me wrong."],
                 thanks:["Now that's a fine catch. You've got the knack.","Ha! Well done. Here's what I owe you."]},
-  "Juniper":   {kinds:['drop'], goods:['lostring','pearl','button','irishell'],
+  "Juniper":   {kinds:['drop'], goods:['button','shellshard','blackfeather','trinket'],
                 asks:["A collector's asking for {what}. We'll split the money!","I'll take {what}, good price.","Shelf's looking bare. Could you find {what}?"],
                 thanks:["Ooh, these'll sell in a heartbeat. Pleasure doing business!","Perfect condition. Well, close enough!"]},
   "Old Pete":  {crops:['tomato','collards','radish','beet','carrot','squash'], goods:['chanterelle','porcini','mint','chestnut','pinecone'],

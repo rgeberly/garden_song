@@ -357,6 +357,7 @@ function equipChoices(id,slot){
 }
 /* put k (an EQUIP key, or null for nothing) in one of a member's slots */
 function wearEquip(id,slot,k){
+  if(k==='redflannel'&&typeof RED_IMG!=='undefined') Object.values(RED_IMG).forEach(im=>{ if(im.decode) im.decode().catch(()=>{}); });   /* (her red pictures, ready before they're needed) */
   const cur=equipOf(id)[slot]||null; if(k===cur) return;
   equipOf(id)[slot]=k; refitMember(id);
   say(k?PARTY_INFO[id].name+" puts on the "+EQUIP[k].name+".":PARTY_INFO[id].name+" takes off the "+EQUIP[cur].name+".");
