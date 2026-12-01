@@ -113,8 +113,9 @@ function fxWhenIdle(go,tries){
   if((tries||0)>150) return fxSay("The fight is busy: try again in a moment.");
   fxSay("Waiting for the moves menu..."); setTimeout(()=>fxWhenIdle(go,(tries||0)+1),100);
 }
-function fxPlay(){
+function fxPlay(crit){
   const o=fxMove(); if(!o) return fxSay("Pick a move first.");
+  FXT.crit=!!crit;
   if(o.grp==="Everyone") return fxPreview();           /* (heal and the troubles have no move of their own) */
   if(!B||G.scene!=='battle') fxFight(+document.getElementById('fxt-n').value,document.getElementById('fxt-sp').value);
   if(o.pestSkill&&!B.foes.some(f=>f.hp>0&&o.sps.includes(f.sp))){
@@ -124,11 +125,13 @@ function fxPlay(){
 function fxPlayNow(o){
   fxSay(""); fxRefill(); FXT.playing=o.grp+o.key;
   B.order=[]; B.plan={}; B.pepPick=null; B.inputAt=0; B.menu='cmd'; B.tgt=null; B.turn='busy';
+  B.forceCrit=!!FXT.crit;                                /* (every hit critical, until the next round: beginRound) */
+  B.forceTwin=!!document.getElementById('fxt-twin').checked;   /* (as if its user wore the Genji Gloves) */
   const foe0=liveFoes()[0];
   if(o.pestSkill){                                       /* a pest's move */
     const f=B.foes.find(f=>f.hp>0&&o.sps.includes(f.sp));
     if(!f){ B.turn='player'; return fxSay("No pest here has "+o.name+": Play the move again."); }
-    f.st={};
+    f.st={}; if(FXT.crit) f.st.charge=1;                 /* (a pest's hits can't be critical: a powered-up huge blow instead) */
     B.turn='enemy'; foeTurn(f,PESTS[f.sp].skills.find(s=>s.name===o.name)); return; }
   if(o.pep){                                             /* a Pep Rally: the rhythm game first, if wanted */
     B.act=B.party.indexOf('kaitlyn');
@@ -253,7 +256,7 @@ function fxBuild(){
 <div class="note" id="fxt-notime">Timing is for the party's own moves.</div>
 <div class="line">Run the fight at <select id="fxt-speed" style="flex:1;width:auto"><option value="1">full speed</option><option value="0.5">half speed</option><option value="0.25">a quarter speed</option><option value="0.1">a tenth speed</option></select></div>
 <div class="note">(Slowed down, recordings still play at full speed.)</div>
-<div class="line"><button id="fxt-full" class="go">▶▶ Play the move</button><span class="note">the whole move: who uses it, their animation, sound and timing</span></div>
+<div class="line"><button id="fxt-full" class="go">▶▶ Play the move</button><button id="fxt-crit" class="go">▶▶ Play the move (critical)</button><label class="note"><input type="checkbox" id="fxt-twin"> Genji Gloves (a party move lands twice)</label><span class="note">the whole move: who uses it, their animation, sound and timing (critical: every hit is a critical one; a pest's move is a powered-up huge blow)</span></div>
 <label class="line" id="fxt-rhythmline"><input type="checkbox" id="fxt-rhythm"> Play the rhythm game first</label>
 <div class="line"><button id="fxt-play">▶ Preview</button>
  <select id="fxt-on" style="flex:1;width:auto"><option value="move">on whoever the move hits</option><option value="foe">on one pest</option><option value="foes">on every pest</option><option value="one">on Kaitlyn</option><option value="party">on the whole party</option></select></div>
@@ -322,7 +325,7 @@ function fxBuild(){
   $('fxt-treset').onclick=()=>{ fxPartSet(fxMove(),'time',FXT_TKEEP,null); fxShowTime(); fxDarkChanged(); };
   $('fxt-speed').onchange=e=>{ playSpeed=+e.target.value; };
   $('fxt-play').onclick=fxPreview;
-  $('fxt-full').onclick=fxPlay;
+  $('fxt-full').onclick=()=>fxPlay(false); $('fxt-crit').onclick=()=>fxPlay(true);
   $('fxt-undo').onclick=()=>{ const o=fxMove(); if(!o) return; const was=FXT.saved[o.key];
     if(was) FX_USE[o.key]=JSON.parse(JSON.stringify(was)); else delete FX_USE[o.key]; fxShow(); fxPreview(); };
   $('fxt-none').onclick=()=>{ const o=fxMove(); if(!o) return; FX_USE[o.key]=fxWithParts(o,{sheet:''}); fxShow(); };

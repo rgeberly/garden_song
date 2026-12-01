@@ -1131,7 +1131,7 @@ const soften=(raw,def,magic)=>Math.max(1,Math.round(raw*16/(16+def*(magic?0.5:1)
 function beginRound(){
   if(!B||B.over) return;
   if(allDown()){ winFight(); return; }
-  B.plan={}; B.pepPick=null; B.shieldAll=false; B.skipParty=false;
+  B.plan={}; B.pepPick=null; B.shieldAll=false; B.skipParty=false; B.forceCrit=false; B.forceTwin=false;
   B.inputs=topDown(B.party).filter(id=>standing(id)&&!(B.st[id].sleep>0));
   B.inputAt=0;
   if(B.inputs.length) askInput(); else startActions();
@@ -1218,7 +1218,7 @@ function runPlan(id){
 }
 function runMove(id,P,f,x,L){
   /* (the Genji Gloves: plain attacks on a pest and damaging skills and songs land twice) */
-  B.twin=perkOf(id,'twin')>0&&(P.kind==='attack'&&typeof f==='object'||P.kind==='karate'||
+  B.twin=(perkOf(id,'twin')>0||B.forceTwin)&&(          /* (forceTwin: the effect tester's Genji Gloves box) */P.kind==='attack'&&typeof f==='object'||P.kind==='karate'||
     (P.kind==='skill'||P.kind==='song')&&x&&(x.pow>0||x.pecks||x.deathroll));
   if(P.kind==='item'){ if(itemCount(x)>0){ const e=itemEff(x); if(e&&(e.foe||e.foeAll)) throwInBattle(x,f); else eatInBattle(x,P.to||id); } return; }
   if(P.kind==='attack') doAttack(f);
@@ -1465,7 +1465,7 @@ function tryFlee(){
   B.plan={}; B.skipParty=true; startActions(); B.log="Couldn't get away!";
 }
 function hitFoe(f,dmg,label){
-  const crit=B.turn!=='enemy'&&Math.random()<critChance(actor());
+  const crit=B.turn!=='enemy'&&(B.forceCrit||Math.random()<critChance(actor()));   /* (forceCrit: the effect tester's Play the move (critical)) */
   if(crit){ const d=Math.round(dmg*CRIT_MUL); label=label.replace(String(dmg),String(d))+"  Critical hit!"; dmg=d; }
   /* a guarding pest takes half from every hit until its next turn (when it lets its guard down) */
   if(f.st.guard){ const d=Math.max(1,Math.round(dmg/2)); label=label.replace(String(dmg),String(d))+"  It's guarding!"; dmg=d; }
