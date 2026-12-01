@@ -152,7 +152,11 @@ function shopArtImg(){
    the game; the others load when first needed); null until it has arrived */
 const PORTRAIT_IMG={};
 function portraitImg(id){
-  if(id==='kaitlyn') return IMG_PT.complete&&IMG_PT.naturalWidth?IMG_PT:null;
+  if(id==='kaitlyn'){ const PT=kaitImg(IMG_PT,'pt'); return PT.complete&&PT.naturalWidth?PT:null; }
+  /* (her faces in her Red Flannel: their own copies, RED_FACES) */
+  if(kaitRed()&&typeof RED_FACES!=='undefined'&&RED_FACES.includes(id)){ const k=id+'_red';
+    if(!PORTRAIT_IMG[k]){ PORTRAIT_IMG[k]=new Image(); PORTRAIT_IMG[k].src='assets/sprites/portrait_'+id+'_red.png'; }
+    const im=PORTRAIT_IMG[k]; if(im.complete&&im.naturalWidth) return im; }
   const src=ASSET_PORTRAITS[id]||(typeof PARTY_PORTRAITS!=='undefined'&&PARTY_PORTRAITS.includes(id)&&'assets/sprites/portrait_'+id+'.png')
     ||(typeof PEOPLE_PORTRAITS!=='undefined'&&PEOPLE_PORTRAITS[id]);
   if(!src) return null;

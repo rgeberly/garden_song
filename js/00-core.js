@@ -158,6 +158,16 @@ const ROWN=AM.rows.map(r=>r.n);
    Each row is two strides, four footfalls (28 frames); RUN_CYCLE is in the same step time
    as walking (walkT runs twice as fast while she runs), so a stride takes about 0.7 s and
    her feet keep pace at double speed. Until it loads she walks. --- */
+/* --- her Red Flannel (tools/build_red.py): the same sheets recolored, loaded at start-up and
+   used while it's her clothes (EQUIP redflannel): kaitImg swaps one in once it has loaded.
+   Her frames from party.webp are packed in a sheet of their own (RED_PARTY: where each went). --- */
+const RED_IMG={};
+[['anim','kaitlyn_walk_red.webp'],['run','kaitlyn_run_red.webp'],['batl','battle_red.webp'],['pose','pose_red.webp'],
+ ['pt','portrait_red.png'],['party','kaitlyn_party_red.webp'],['swimin','kaitlyn_swim_in_red.webp'],['swimout','kaitlyn_swim_out_red.webp']]
+  .forEach(([k,f])=>{ const im=new Image(); im.src='assets/sprites/'+f; RED_IMG[k]=im; });
+const kaitRed=()=>!!(G.equip&&G.equip.kaitlyn&&G.equip.kaitlyn.clothes==='redflannel');
+const redOk=k=>RED_IMG[k]&&RED_IMG[k].complete&&RED_IMG[k].naturalWidth>0;
+const kaitImg=(im,k)=>kaitRed()&&redOk(k)?RED_IMG[k]:im;
 const IMG_RUN=new Image(); let runReady=false;
 IMG_RUN.onload=()=>{runReady=true;};
 IMG_RUN.src=RUN_META.img;
@@ -284,7 +294,7 @@ function drawSwimChange(c,way,k,cx,footY){
   const S=SWIM_IMG[way]||SWIM_IMG.in; if(!S||!imgOk(S.img)) return false;
   const M=S.M, back=way==='out'&&!SWIM_IMG.out;
   let i=Math.min(M.n-1,Math.floor(k*M.n)); if(back) i=M.n-1-i;
-  drawDev(c,S.img,(i%M.per)*M.cw,Math.floor(i/M.per)*M.ch,M.cw,M.ch,cx,footY,1,M.ch-M.foot,false);
+  drawDev(c,kaitImg(S.img,S===SWIM_IMG.in?'swimin':'swimout'),(i%M.per)*M.cw,Math.floor(i/M.per)*M.ch,M.cw,M.ch,cx,footY,1,M.ch-M.foot,false);
   return true;
 }
 function kaitlynFrame(dir,frameT,moving){
@@ -295,13 +305,13 @@ function kaitlynFrame(dir,frameT,moving){
     return {img:IMG_BIKINI, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:eight?false:flip}; }
   if(moving&&G.player.running&&runReady){
     const M=RUN_META, row=RUN_ROW[M.dirs[dir&7]], n=M.rows[row].n, i=Math.floor(frameT/(RUN_CYCLE/n))%n;
-    return {img:IMG_RUN, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:false};
+    return {img:kaitImg(IMG_RUN,'run'), sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:false};
   }
   const row=ROWOF[(moving?'walk':'idle')+'_'+AM.dirs[dir&7]];
   const n=ROWN[row]||1;
   const per=moving?WALK_CYCLE/n:IDLE_FRAME_MS;
   const i=Math.floor(frameT/per)%n;
-  return {img:IMG_ANIM, sx:i*AM.cw, sy:row*AM.ch, cw:AM.cw, ch:AM.ch, foot:AM.foot, flip:false};
+  return {img:kaitImg(IMG_ANIM,'anim'), sx:i*AM.cw, sy:row*AM.ch, cw:AM.cw, ch:AM.ch, foot:AM.foot, flip:false};
 }
 function drawKaitlyn(c,cx,footY,dir,frameT,swim,moving){
   if(!animReady) return;
@@ -312,7 +322,7 @@ function drawKaitlyn(c,cx,footY,dir,frameT,swim,moving){
 /* pose 0 = battle stance, pose 1 = defeated */
 function drawPose(c,i,cx,footY){
   if(assetsReady<5) return;
-  drawDev(c,IMG_POSE,i*POSE_META.cw,0,POSE_META.cw,POSE_META.ch,cx,footY,2,3);
+  drawDev(c,kaitImg(IMG_POSE,'pose'),i*POSE_META.cw,0,POSE_META.cw,POSE_META.ch,cx,footY,2,3);
 }
 /* (each frame is packed trimmed: [x,y,w,h] in the sheet, and ox,oy, its top left from the
    bottom centre of a cw x ch cell, which stands on footY 3 px up, as drawDev places one) */
@@ -321,7 +331,7 @@ function drawBattleRow(c,name,idx,cx,footY,zoom){
   const R=BATL_META.rows[BROW[name]]; if(!R) return;
   const F=R.f[clamp(idx,0,R.n-1)], z=zoom||2;
   c.save(); c.scale(z/SC,z/SC);
-  c.drawImage(IMG_BATL,F[0],F[1],F[2],F[3],Math.round(cx*SC/z+F[4]),Math.round(footY*SC/z+3+F[5]),F[2],F[3]);
+  c.drawImage(kaitImg(IMG_BATL,'batl'),F[0],F[1],F[2],F[3],Math.round(cx*SC/z+F[4]),Math.round(footY*SC/z+3+F[5]),F[2],F[3]);
   c.restore();
 }
 /* a pest from enemies.webp (made at its battle size), standing on cx,footY; s scales it
@@ -362,8 +372,8 @@ function drawEnemyArt(c,species,cx,footY,s,pose){
 /* the whole portrait image at its own size (times s), top-left at x,y */
 function portrait(c,x,y,s){
   if(assetsReady<2) return;
-  const z=s||1, w=IMG_PT.naturalWidth, h=IMG_PT.naturalHeight;
+  const PT=kaitImg(IMG_PT,'pt'), z=s||1, w=PT.naturalWidth, h=PT.naturalHeight;
   c.save(); c.scale(z/SC,z/SC); c.imageSmoothingEnabled=z!==1;
-  c.drawImage(IMG_PT,0,0,w,h,Math.round(x*SC/z),Math.round(y*SC/z),w,h);
+  c.drawImage(PT,0,0,w,h,Math.round(x*SC/z),Math.round(y*SC/z),w,h);
   c.restore();
 }

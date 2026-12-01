@@ -465,10 +465,11 @@ function drawYawn(){
   b.globalAlpha=.35; px(b,0,0,LW,VIEW_H,'#0d1410'); b.globalAlpha=1;
   panel(x,y,w,h);
   b.fillStyle='rgba(10,15,42,.55)'; b.beginPath(); b.roundRect(x+9,y+9,86,h-18,4); b.fill();
-  if(IMG_PT.complete&&IMG_PT.naturalWidth){
-    const ph=h-22, pw=ph*IMG_PT.naturalWidth/IMG_PT.naturalHeight;
+  const PT=kaitImg(IMG_PT,'pt');
+  if(PT.complete&&PT.naturalWidth){
+    const ph=h-22, pw=ph*PT.naturalWidth/PT.naturalHeight;
     b.save(); b.beginPath(); b.rect(x+9,y+9,86,h-18); b.clip(); b.imageSmoothingEnabled=true;
-    b.drawImage(IMG_PT,x+9+(86-pw)/2,y+11,pw,ph); b.restore();
+    b.drawImage(PT,x+9+(86-pw)/2,y+11,pw,ph); b.restore();
   }
   blit();
   TS("Kaitlyn",x+108,y+28,22,WIN_TXT.gold,'left',true);

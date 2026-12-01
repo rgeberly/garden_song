@@ -271,6 +271,8 @@ const EQUIP={
   reedwhistle:{name:"Reed Whistle", slot:'weapon',who:['tiny'],cost:480,desc:"A tiny carved whistle to sing along with. +3 Intelligence, +3 max MP.",own:()=>!!G.gear.reedwhistle,stats:{int:3,mp:3}},
   /* clothes */
   flannel: {name:"Evergreen Flannel",slot:'clothes',who:['kaitlyn'],desc:"Her favorite green plaid shirt. +2 Defense.",own:()=>true,stats:{def:2}},
+  /* her flannel in red over a black tank top (her pictures swap to tools/build_red.py's while she wears it) */
+  redflannel:{name:"Red Flannel",slot:'clothes',who:['kaitlyn'],cost:600,desc:"Her plaid in red, over a black tank top. +3 Defense, +3 Strength.",own:()=>!!G.gear.redflannel,stats:{def:3,str:3}},
   overalls:{name:"Garden Overalls",slot:'clothes',who:['kaitlyn'],cost:520,desc:"Sturdy denim with deep pockets. +2 Defense, +2 Strength.",own:()=>!!G.gear.overalls,stats:{def:2,str:2}},
   mosswrap:{name:"Mossy Wrap",     slot:'clothes',who:['ivy'],cost:400,desc:"Soft moss and ivy leaves. +2 Defense, +2 Agility.",own:()=>!!G.gear.mosswrap,stats:{def:2,agi:2}},
   acorncap:{name:"Acorn Cap",      slot:'clothes',who:['tiny'],cost:360,desc:"A little hat just her size. +2 Defense, +5 max HP.",own:()=>!!G.gear.acorncap,stats:{def:2,hp:5}},

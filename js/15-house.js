@@ -247,6 +247,7 @@ function drawHouse(){
 const loadImg=src=>new Promise(r=>{ if(!src){ r(null); return; } const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=src; });
 function shareFace(){
   const tier=masteryTitle().i, want=tier>=6?'kaitlyn-big-smile':tier>=3?'kaitlyn-grin':'kaitlyn-warm-smile';
+  if(kaitRed()) return typeof RED_FACES!=='undefined'&&RED_FACES.includes(want)?'assets/sprites/portrait_'+want+'_red.png':RED_IMG.pt.src;
   return typeof PARTY_PORTRAITS!=='undefined'&&PARTY_PORTRAITS.includes(want)?'assets/sprites/portrait_'+want+'.png':IMG_PT.src;
 }
 async function makeShareCard(){

@@ -1764,7 +1764,7 @@ function drawUltBand(){
   for(let l=0;l<5;l++){ m.beginPath(); m.moveTo(X0,sy+l*4); m.lineTo(X0+W,sy+l*4); m.stroke(); }
   for(let n=0;n<9;n++){ const x=X0+((n*57-t*0.55)%W+W)%W; ultNote(m,x,sy+4+((n*5)%7-3)*2,11,n%2?'#fff2c0':'#ffffff',0,n%3===1); }
   /* her portrait, two afterimages trailing it */
-  const im=IMG_PT; if(im.complete&&im.naturalWidth){
+  const im=kaitImg(IMG_PT,'pt'); if(im.complete&&im.naturalWidth){
     const ph=BH*1.62, pw=ph*im.naturalWidth/im.naturalHeight, pin=1-Math.pow(1-clamp((t-60)/300,0,1),3);
     const px0=-LW/2+4-(1-pin)*120+t*0.012, py=-10-0.39*ph;
     m.imageSmoothingEnabled=true;
@@ -2258,8 +2258,11 @@ function partyImg(){
 const READY_MS={kaitlyn:70,ivy:50,tituba:60,tex:80}, READY_FADE=220;
 /* a party.webp frame at 2 device px per sheet px, its ax,ay on the given feet */
 function partyFrame(c,r,ax,ay,x,y){
-  const img=partyImg(); if(!img||!r) return false;
-  const [sx,sy,w,h]=r;
+  let img=partyImg(); if(!img||!r) return false;
+  let [sx,sy,w,h]=r;
+  /* (one of Kaitlyn's, in her Red Flannel: from its own sheet) */
+  const q=kaitRed()&&redOk('party')&&typeof RED_PARTY!=='undefined'&&RED_PARTY[sx+','+sy];
+  if(q){ img=RED_IMG.party; [sx,sy]=q; }
   c.save(); c.translate(x,y); c.scale(2/SC,2/SC);
   c.drawImage(img,sx,sy,w,h,-ax,-ay,w,h); c.restore(); return true;
 }
