@@ -12,14 +12,14 @@
 const GOODS={
   daisy:      {name:"Wild Daisy",       value:10, kind:'forage', season:'spring', col:'#f6f0d0', flavor:"A cheerful little flower. Loves me, loves me not."},
   violet:     {name:"Wood Violet",      value:14, kind:'forage', season:'spring', col:'#9a6ad8', flavor:"Shy, purple and sweet-smelling."},
-  wildberry:  {name:"Wild Strawberries",value:16, kind:'forage', season:'spring', col:'#e8433f', eat:{hp:20}, flavor:"Tiny but mighty flavorful."},
-  raspberry:  {name:"Wild Raspberries", value:18, kind:'forage', season:'summer', col:'#d8406a', eat:{hp:25}, flavor:"Thorny to pick, worth every scratch."},
-  mint:       {name:"Mountain Mint",    value:12, kind:'forage', season:'summer', col:'#6ad88a', eat:{mp:20}, flavor:"Clears the head like a mountain breeze."},
-  chanterelle:{name:"Chanterelle",      value:26, kind:'forage', season:'fall',   col:'#f0a83a', eat:{hp:30}, flavor:"The good orange mushroom Old Pete keeps talking about."},
-  porcini:    {name:"Porcini",          value:32, kind:'forage', season:'fall',   col:'#8a5a2a', eat:{hp:35,mp:10}, flavor:"Plump, nutty and adored by chefs."},
+  wildberry:  {name:"Wild Strawberries",value:16, kind:'forage', season:'spring', col:'#e8433f', eat:{hp:15}, flavor:"Tiny but mighty flavorful."},
+  raspberry:  {name:"Wild Raspberries", value:18, kind:'forage', season:'summer', col:'#d8406a', eat:{hp:20}, flavor:"Thorny to pick, worth every scratch."},
+  mint:       {name:"Mountain Mint",    value:12, kind:'forage', season:'summer', col:'#6ad88a', eat:{mp:15}, flavor:"Clears the head like a mountain breeze."},
+  chanterelle:{name:"Chanterelle",      value:26, kind:'forage', season:'fall',   col:'#f0a83a', eat:{hp:20}, flavor:"The good orange mushroom Old Pete keeps talking about."},
+  porcini:    {name:"Porcini",          value:32, kind:'forage', season:'fall',   col:'#8a5a2a', eat:{hp:25,mp:10}, flavor:"Plump, nutty and adored by chefs."},
   chestnut:   {name:"Chestnuts",        value:14, kind:'forage', season:'fall',   col:'#7a4a22', flavor:"Roasts beautifully on an open fire."},
   pinecone:   {name:"Pinecone",         value:8,  kind:'forage', season:'winter', col:'#8a6a3a', flavor:"Nature's little wooden ornament."},
-  winterberry:{name:"Winterberries",    value:20, kind:'forage', season:'winter', col:'#d8203a', eat:{mp:25}, flavor:"Bright red cheer in the snow."},
+  winterberry:{name:"Winterberries",    value:20, kind:'forage', season:'winter', col:'#d8203a', eat:{mp:20}, flavor:"Bright red cheer in the snow."},
   snowdrop:   {name:"Snowdrop",         value:24, kind:'forage', season:'winter', col:'#f4f8ff', flavor:"The first flower brave enough to face winter."},
   /* the rare flowers at the top of Bramble Peak, one for each season (SUMMIT_FLOWER) */
   mtnlily:    {name:"Alpine Lily",      value:150,kind:'forage', rare:true, season:'spring', col:'#f4a8c8', flavor:"A pink lily that only opens on the very top of the mountain, in the first warm days of spring."},
@@ -70,14 +70,14 @@ const GOODS={
   tusk:        {name:"Tusk",             value:12,  kind:'drop', col:'#f0e8d0', flavor:"Curved, chipped and still a bit muddy."},
   truffle:     {name:"Truffle",          value:130, kind:'drop', col:'#5a4030', flavor:"The boar's favorite snack. Chefs pay a fortune for these."},
   bearfur:     {name:"Bear Fur",         value:15,  kind:'drop', col:'#2e2a2a', flavor:"A thick, warm tuft. Smells like the woods."},
-  honeycomb:   {name:"Honeycomb",        value:150, kind:'drop', col:'#f0b030', flavor:"Dripping with wild honey. The bear won't miss it. Probably."},
+  honeycomb:   {name:"Honeycomb",        value:45,  kind:'drop', col:'#f0b030', eat:{hp:15,mp:15}, flavor:"Dripping with wild honey. The bear won't miss it. Probably."},
   /* the Deep Forest's (silverfang, wishbone, clawcharm, moonfeather: gear too, see EQUIP) */
   wolffur:     {name:"Wolf Fur",         value:16,  kind:'drop', col:'#8a8a90', flavor:"Grey, thick and full of burrs."},
   silverfang:  {name:"Silver Wolf Fang", pic:'silver fang', value:220, kind:'drop', col:'#d8dce4', flavor:"A wolf's fang with a strange silver shine. Ivy keeps eyeing it."},
   turkeyfeather:{name:"Turkey Feather",  value:12,  kind:'drop', col:'#8a5a3a', flavor:"Striped and stiff. Still smells smug."},
   wishbone:    {name:"Golden Wishbone",  value:260, kind:'drop', col:'#e8c050', flavor:"Shines like it already knows what you'll wish for."},
   puffball:    {name:"Puffball Spores",  value:14,  kind:'drop', col:'#c8b89a', flavor:"Don't sneeze. Don't."},
-  morel:       {name:"Morel",            value:140, kind:'drop', col:'#a08050', eat:{mp:50}, flavor:"A prized forest mushroom. Chefs adore it, and it clears the head."},
+  morel:       {name:"Morel",            value:140, kind:'drop', col:'#a08050', eat:{mp:40}, flavor:"A prized forest mushroom. Chefs adore it, and it clears the head."},
   badgerbristle:{name:"Badger Bristles", value:16,  kind:'drop', col:'#6a6a6a', flavor:"Stiff enough to scrub a pot. Or a bad attitude."},
   clawcharm:   {name:"Claw Charm",       value:240, kind:'drop', col:'#e8e0c8', flavor:"A badger's claw on a cord. Wearing it makes you braver than is wise."},
   owlfeather:  {name:"Owl Feather",      value:18,  kind:'drop', col:'#a08060', flavor:"Soft as a whisper. Makes no sound at all when it falls."},
@@ -93,13 +93,13 @@ const GOODS={
      use: hp/mp for whoever has it, hpAll/mpAll for the whole party (each a share, %, of their max,
      like a forage's eat), coffee: ms of speed */
   coffee:     {name:"Coffee",           value:0,  kind:'food', drink:true, col:'#6a3a1a', use:{coffee:120000}, flavor:"Liquid motivation."},
-  tea:        {name:"Herbal Tea",       value:0,  kind:'food', drink:true, col:'#8ac86a', use:{mpAll:25}, flavor:"Calming herbs, steeped with care."},
-  bun:        {name:"Honey Bun",        value:0,  kind:'food', col:'#e8b04a', use:{hpAll:30}, flavor:"Sticky, sweet and a little bit glazed. Just like Mabel."},
-  cider:      {name:"Mug of Cider",     value:0,  kind:'food', drink:true, col:'#d8902a', use:{hpAll:25,mpAll:10}, flavor:"Hot spiced apple cider from the Tipsy Toad. Warms you right down to your boots."},
-  toddy:      {name:"Hot Toddy",        value:0,  kind:'food', drink:true, col:'#c86a2a', use:{mpAll:35}, flavor:"Honey, lemon and a little something. Gus swears it cures everything."},
+  tea:        {name:"Herbal Tea",       value:0,  kind:'food', drink:true, col:'#8ac86a', use:{mpAll:20}, flavor:"Calming herbs, steeped with care."},
+  bun:        {name:"Honey Bun",        value:0,  kind:'food', col:'#e8b04a', use:{hpAll:20}, flavor:"Sticky, sweet and a little bit glazed. Just like Mabel."},
+  cider:      {name:"Mug of Cider",     value:0,  kind:'food', drink:true, col:'#d8902a', use:{hpAll:20,mpAll:10}, flavor:"Hot spiced apple cider from the Tipsy Toad. Warms you right down to your boots."},
+  toddy:      {name:"Hot Toddy",        value:0,  kind:'food', drink:true, col:'#c86a2a', use:{mpAll:25}, flavor:"Honey, lemon and a little something. Gus swears it cures everything."},
 };
 const goodsList=()=>Object.keys(GOODS).filter(k=>G.goods[k]>0);
-const sellGoods=()=>goodsList().filter(k=>GOODS[k].kind!=='food'&&GOODS[k].kind!=='quest');   /* quest things are kept */
+const sellGoods=()=>goodsList().filter(k=>!boughtGood(k)&&GOODS[k].kind!=='quest');   /* quest things are kept, and bought ones (26-items.js) */
 /* the ones with no use but selling (nothing to eat or drink): Sell all unusable */
 const uselessGoods=()=>sellGoods().filter(k=>!(GOODS[k].eat||GOODS[k].use));
 const addGood=(k,n)=>{ G.goods[k]=(G.goods[k]||0)+(n||1); };
@@ -308,7 +308,7 @@ function goTo(area){
     const z=zoneArrival(area,from);         /* from the entry/exit maps, feet; else the old spots */
     const a=z?{x:z.x,y:z.y-9,dir:z.dir}:area==='garden'?GARDEN_ARRIVE[from]:PLACES[area].arrive[from]||PLACES[area].arrive.garden;
     G.player.x=a.x; G.player.y=a.y; G.player.dir=a.dir; G.player.moving=false; exitArmed=false;
-    if(area==='mountain') gatherToday();
+    if(area==='mountain') gatherToday(); if(area==='forest') forestGatherToday();
   },PLACES[area]&&PLACES[area].room&&area!=='bar'?'enter_shop'                     /* into a shop: its bell */
     :!!(PLACES[area]&&PLACES[area].room||PLACES[G.area]&&PLACES[G.area].room));     /* a shop's door */
 }
@@ -363,6 +363,7 @@ function spawnMtnPest(){
 function updateMountainPests(dt){
   const P=G.player;
   if(G.area==='mountain'&&PLACE_COL.mountain&&(!G.daily.spots||G.daily.gatherDay!==G.day)) gatherToday();   /* a new day, or the walls just loaded */
+  if(G.area==='forest'&&placeCol('forest')&&(!G.daily.fspots||G.daily.fday!==G.day)) forestGatherToday();
   G.mtnT=(G.mtnT===undefined?3000:G.mtnT)-dt;
   if(G.mtnT<=0){ G.mtnT=rnd(9000,15000)/(diff().spawn*wxSpawn()); if(roamList().length<ROAM_MAX[G.area]) spawnMtnPest(); }
   for(const p of roamList()){
@@ -395,13 +396,18 @@ function gatherToday(){
   G.daily.spots=L;
 }
 /* today's gathering spots where she is */
-const gatherSpots=()=>G.area==='mountain'&&G.daily.spots&&G.daily.gatherDay===G.day?G.daily.spots:(curPlace().gather||null);
+const gatherSpots=()=>G.area==='forest'?(G.daily.fspots&&G.daily.fday===G.day?G.daily.fspots:null)
+  :G.area==='mountain'&&G.daily.spots&&G.daily.gatherDay===G.day?G.daily.spots:(curPlace().gather||null);
+/* what's been picked today where she is (the forest keeps its own list) */
+const gatherPicked=()=>G.area==='forest'?(G.daily.fpicked||(G.daily.fpicked=[])):(G.daily.picked||(G.daily.picked=[]));
 /* what grows at spot i today (the same all day), or null if it's been picked */
 function gatherAt(i){
-  if((G.daily.picked||[]).includes(i)) return null;
-  const opts=Object.keys(GOODS).filter(k=>GOODS[k].kind==='forage'&&!GOODS[k].rare&&GOODS[k].season===season());
-  let s=(G.day*7919+i*104729)%2147483647; s=(s*16807)%2147483647;
-  const q=tinyGather(s); if(q) return q;        /* twigs and pinestraw for Tiny One's nest */
+  if(gatherPicked().includes(i)) return null;
+  const here=G.area==='forest'?'forest':'mountain';         /* (each place has its own: GOODS' where) */
+  const opts=Object.keys(GOODS).filter(k=>GOODS[k].kind==='forage'&&!GOODS[k].rare&&GOODS[k].season===season()&&(GOODS[k].where||'mountain')===here);
+  let s=(G.day*7919+i*104729+(here==='forest'?31337:0))%2147483647; s=(s*16807)%2147483647;
+  const q=here==='mountain'&&tinyGather(s); if(q) return q;        /* twigs and pinestraw for Tiny One's nest */
+  if(!opts.length) return null;
   if(s%5===0) return null;                    /* not every spot has something every day */
   return opts[s%opts.length];
 }
@@ -448,7 +454,7 @@ function placeInteract(){
   if(nearSummit()){ const k=summitBloom(); (G.daily.picked||(G.daily.picked=[])).push('summit'); G.goods[k]=(G.goods[k]||0)+1;
     const nm=GOODS[k].name; say("Found "+(/^[aeiou]/i.test(nm)?"an ":"a ")+nm+"! A rare flower from the top of the mountain."); sfx('get_key_item'); passTime(5); autoSave(); return; }
   const g=nearGather();
-  if(g>=0){ const k=gatherAt(g); G.daily.picked.push(g); G.goods[k]=(G.goods[k]||0)+1;
+  if(g>=0){ const k=gatherAt(g); gatherPicked().push(g); G.goods[k]=(G.goods[k]||0)+1;
     say("Found "+GOODS[k].name+"!"+tinyFoundText(k)); sfx('pickup'); passTime(5); autoSave(); return; }
   if(nearPond()){ if(!G.rod) say("You'll need a rod and reel. Mr. Hollis sells them in town."); else startFishing(); return; }
   say("The mountain air is lovely.".replace("The mountain air is lovely.",G.area==='town'?"Willowbrook is bustling today.":"The mountain air is lovely."));
@@ -578,30 +584,26 @@ function drawPlace(){
    all asks first (Sell everything), count shows how many in the list, stock lets several be
    bought at once (up to that many), have is how many she already has, art picks its
    picture (see drawShopArt). startTab: which tab it opens on. */
-/* food and drink sold by the cup or plate: any number at once */
-const foodRow=(k,cost,desc)=>({name:GOODS[k].name,cost,art:{good:k},desc,stock:SHOP_MAX_QTY,have:G.goods[k]||0,buy:()=>addGood(k)});
+/* (food, drink and supplies are sold by goodRow: 26-items.js) */
 const TOWN_SHOPS={
-  cafe:{title:"Mabel's Café", tabs:[{name:"Menu", items:()=>[
-    foodRow('coffee',30,"Walk 50% faster for 2 minutes. Goes in your bag."),
-    foodRow('tea',24,"Restores 25% of everyone's MP. Goes in your bag."),
-    foodRow('bun',28,"Restores 30% of everyone's HP. Goes in your bag.")]}]},
+  cafe:{title:"Mabel's Café", tabs:[{name:"Menu", items:()=>goodRows(CAFE_MENU)}]},      /* (26-items.js) */
   /* Rosa's music shop: flutes and things for them, and sheet music for new songs to
      practice at the music stand */
   music:{title:"Rosa's Music Shop", tabs:[
-    {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi','muramatsu','reedwhistle','polish','cloth'])},
+    {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi','muramatsu','reedwhistle','polish','cloth']).concat(goodRows(MUSIC_SUPPLIES))},
     {name:"Sheet music", empty:"Nothing new in yet. Check back soon!", items:()=>
       PRACTICE_SONGS.filter(s=>!songKnown(s)).map(s=>({name:s.name,cost:s.cost,art:{shop:'sheet music'},
         desc:"A new song to practice at home: up to "+practiceXp(1,s)+" EXP a day.",buy:()=>{ G.sheets.push(s.id); }}))}]},
   /* Mr. Hollis: the next rod and reel up, one set at a time */
-  fishing:{title:"Hollis Fishing Supply", tabs:[{name:"Rods", empty:"You've got the best rod I sell!", items:()=>{
+  fishing:{title:"Hollis Fishing Supply", tabs:[{name:"Shop", empty:"You've got the best rod I sell!", items:()=>{
     const n=(G.rod||0)+1;
-    return n<RODS.length?[{name:RODS[n].name,cost:RODS[n].cost,desc:RODS[n].about+(n===1?" You need one to fish.":""),buy:()=>{ G.rod=n; }}]:[]; }}]},
+    return (n<RODS.length?[{name:RODS[n].name,cost:RODS[n].cost,desc:RODS[n].about+(n===1?" You need one to fish.":""),buy:()=>{ G.rod=n; }}]:[]).concat(goodRows(FISH_SUPPLIES)); }}]},
   /* Juniper sells gear, buys forage, fish and what pests leave behind, and sells back
      anything she bought from you (G.pawn) for half again as much */
   junk:{title:"Juniper's Junk Shop", startTab:()=>sellGoods().length?1:0, tabs:[
     {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['charm','boots','can','basket','apron','overalls','mosswrap','acorncap','fangcaps',
       'kickers','scalecharm','scarf','clover','fangpolish','bell',
-      'clawtips','ribbon','catnip','moonstone','dentures','mossshell','sunstone','shellpolish'])},
+      'clawtips','ribbon','catnip','moonstone','dentures','mossshell','sunstone','shellpolish']).concat(goodRows(JUNK_SUPPLIES))},
     {name:"Sell", empty:"Nothing to sell — try foraging on the mountain!", items:()=>{
       const L=sellGoods().map(k=>({sell:true,name:GOODS[k].name,count:G.goods[k],cost:goodsPrice(k),art:{good:k},
         desc:(GOODS[k].flavor?GOODS[k].flavor+" ":"")+"You can buy it back later for "+buyBackPrice(k)+"c.",btn:"Sell 1  ·  "+goodsPrice(k)+"c",
@@ -619,9 +621,7 @@ const TOWN_SHOPS={
       Object.keys(G.pawn).filter(k=>G.pawn[k]>0&&GOODS[k]).map(k=>({name:GOODS[k].name,count:G.pawn[k],stock:G.pawn[k],have:G.goods[k]||0,cost:buyBackPrice(k),art:{good:k},
         desc:GOODS[k].flavor+" Buy one back.",buy:()=>{ G.pawn[k]--; if(G.pawn[k]<=0) delete G.pawn[k]; addGood(k); }}))}]},
   /* the Tipsy Toad, from 6 PM */
-  bar:{title:"The Tipsy Toad", tabs:[{name:"Drinks", items:()=>[
-    foodRow('cider',40,"Restores 25% of everyone's HP and 10% of their MP. Goes in your bag."),
-    foodRow('toddy',45,"Restores 35% of everyone's MP. Goes in your bag.")]}]},
+  bar:{title:"The Tipsy Toad", tabs:[{name:"Food & Drink", items:()=>goodRows(BAR_MENU)}]},
 };
 const buyBackPrice=k=>Math.ceil(goodsPrice(k)*1.5);
 /* shop rows for garden gear (GEAR) and equipment (EQUIP) not bought yet; G.gear[key] marks either */
@@ -637,37 +637,17 @@ function gearRows(keys){
 const pawn=(k,n)=>{ G.pawn[k]=(G.pawn[k]||0)+n; };
 /* a good's picture (shop items/<name>), fitted into a box centred on cx,cy */
 function drawGoodIcon(c,k,cx,cy,box){
-  drawShopPic(GOODS[k].pic||GOODS[k].name.toLowerCase(),cx,cy,box,box);
+  if(drawShopPic(GOODS[k].pic||GOODS[k].name.toLowerCase(),cx,cy,box,box)) return;
+  /* no picture yet: a round token in its colour, with a shine */
+  const r=box*0.32, col=GOODS[k].col||'#c8c8c8';
+  c.save(); const g=c.createRadialGradient(cx-r*0.35,cy-r*0.4,r*0.1,cx,cy,r);
+  g.addColorStop(0,'#ffffff'); g.addColorStop(0.35,col); g.addColorStop(1,'rgba(0,0,0,.35)');
+  c.fillStyle=col; c.beginPath(); c.arc(cx,cy,r,0,TAU); c.fill(); c.fillStyle=g; c.globalAlpha=0.6; c.fill(); c.globalAlpha=1;
+  c.lineWidth=Math.max(1,r*0.12); c.strokeStyle='rgba(20,20,40,.7)'; c.stroke(); c.restore();
 }
 /* what eating or drinking a good does (forage: eat, food: use), in words */
 const goodEffect=k=>GOODS[k].eat||GOODS[k].use;
-function effText(e){
-  if(!e) return "";
-  return [e.hp&&"+"+e.hp+"% HP",e.mp&&"+"+e.mp+"% MP",e.hpAll&&"+"+e.hpAll+"% HP to everyone",
-          e.mpAll&&"+"+e.mpAll+"% MP to everyone",e.coffee&&"walk faster for "+Math.round(e.coffee/60000)+" min"].filter(Boolean).join(", ");
-}
-/* use one good: its HP/MP go to member id, party-wide ones to everyone out with her */
-function useGood(k,id){
-  const e=goodEffect(k), M=member(id||'kaitlyn');
-  G.goods[k]--; if(G.goods[k]<=0) delete G.goods[k];
-  const mm=memberMaxMp(id||'kaitlyn');
-  if(e.hp) M.hp=Math.min(M.maxhp,M.hp+pctOf(M.maxhp,e.hp));
-  if(e.mp) M.mp=Math.min(mm,M.mp+pctOf(mm,e.mp));
-  G.party.forEach(p=>{ const N=member(p), nm=memberMaxMp(p);
-    if(e.hpAll) N.hp=Math.min(N.maxhp,N.hp+pctOf(N.maxhp,e.hpAll)); if(e.mpAll) N.mp=Math.min(nm,N.mp+pctOf(nm,e.mpAll)); });
-  if(e.coffee) G.coffeeT=Math.max(G.coffeeT,e.coffee);
-  return effText(e);
-}
-function eatGood(k,id){
-  const g=GOODS[k]; if(!goodEffect(k)){ say(g.kind==='quest'?g.flavor:"Better to sell the "+g.name+"."); sfx('cant_do_that'); return; }
-  id=id||'kaitlyn';
-  say(PARTY_INFO[id].name+(g.kind==='food'?" had the ":" ate the ")+g.name+": "+useGood(k,id)+"."); if(g.drink) sfx('drink'); else blip(620,0.06,0.1,'sine'); autoSave();
-}
-/* what can be eaten or drunk in battle: crops (by species) and goods ('g:'+key) that heal */
-function battleItems(){
-  return cropList().filter(sp=>EAT[sp]&&(EAT[sp].hp||EAT[sp].mp)).concat(
-    goodsList().filter(k=>{ const e=goodEffect(k); return e&&(e.hp||e.mp||e.hpAll||e.mpAll); }).map(k=>'g:'+k));
-}
+/* (effText, useGood, eatGood and battleItems: 26-items.js) */
 const isGoodKey=k=>k.startsWith('g:');
 const itemName=k=>isGoodKey(k)?GOODS[k.slice(2)].name:SPECIES[k].name;
 const itemCount=k=>isGoodKey(k)?G.goods[k.slice(2)]:G.crops[k];

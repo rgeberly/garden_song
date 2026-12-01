@@ -97,6 +97,60 @@ as Kaitlyn, so a squarish picture a little taller than wide works best).
 |---|---|
 | `shop items/Notice Board.png` | a small wooden village notice board standing on two posts with a little shingled roof, a cork board with several paper notes and requests pinned to it with red pins, cozy painted style to match a pixel-art farming game, front view, isolated on a plain white background, no text |
 
+## New food, drink, supplies, forest forage and Tituba's gear: AutoSprite items
+
+Each is in the game already, drawn as a coloured dot until its picture arrives. AutoSprite assets, style
+"painted", quality "ultra". Silver Claws replaces the Silver Claw Tips picture; Sticky Paws is the black
+bear's new rare drop.
+
+| Save as | Description |
+|---|---|
+| `shop items/Blueberry Muffin.png` | a big blueberry muffin with a crunchy sugar top in a paper liner, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Lavender Latte.png` | a lavender latte in a ceramic mug with purple-tinted foam and a sprig of lavender, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Garden Quiche.png` | a slice of vegetable quiche with spinach and tomato on a small plate, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Chicken Pot Pie.png` | a whole golden chicken pot pie in a round dish with a flaky crust and steam vents, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Pink Lemonade.png` | a glass pitcher of pink lemonade with lemon slices and ice, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Double Espresso.png` | a double espresso in a tiny white cup with rich crema, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Chamomile Tea.png` | a cup of chamomile tea with little daisy-like chamomile flowers floating on top, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Angel Food Cake.png` | a slice of fluffy white angel food cake with whipped cream and a strawberry, glowing faintly, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Mabel's Sampler.png` | a large platter of assorted café pastries, sandwiches and cookies, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Soft Pretzel.png` | a giant golden soft pretzel sprinkled with coarse salt, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Toad-in-the-Hole.png` | toad-in-the-hole: sausages baked in a puffy yorkshire pudding in a small skillet, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Honey Mead.png` | a rustic glass of golden honey mead, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Fisherman's Chowder.png` | a big pot of creamy fish chowder with a ladle, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Elderberry Wine.png` | a dusty old bottle of dark purple elderberry wine with a cork, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Liquid Courage.png` | a small shot glass of fiery orange liquor with a tiny flame-like glow, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Gus's Moonshine.png` | a stoneware moonshine jug marked XXX with a cork, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Gus's Hearty Feast.png` | a hearty pub feast: roast, potatoes, gravy and a slice of pie on a wooden board, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Stinky Cheese.png` | a wedge of very smelly blue cheese with green stink lines, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Trash Can Lid.png` | a dented round metal trash can lid with a handle, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Patio Umbrella.png` | a big red-and-white striped patio umbrella, closed, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Pepper Shaker.png` | a black pepper shaker, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Rotten Egg.png` | a cracked, greenish rotten egg, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Sticky Net.png` | a small bundle of sticky rope netting, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Wet Blanket.png` | a soggy, dripping wet folded blanket, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Sleeping Powder.png` | a little pouch of shimmering purple sleeping powder tied with a string, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Funhouse Mirror.png` | a small hand mirror with a wavy, warped funhouse reflection, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Stink Bomb.png` | a round glass stink bomb filled with green gas and a fuse, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Antidote.png` | a small green glass bottle of antidote with a cork and a label, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Eye Drops.png` | a small bottle of eye drops with a dropper cap, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Smelling Salts.png` | a little vintage glass vial of smelling salts, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Chocolate Bar.png` | a chocolate bar in a half-open wrapper, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Cure-All Tonic.png` | an old-timey medicine bottle of pink cure-all tonic with a fancy label, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Throat Lozenge.png` | a few honey-lemon throat lozenges in wax paper, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Live Bait.png` | a small tub of fishing bait with wriggly worms, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Chum Bucket.png` | a small metal bucket full of fishing chum, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Fiddleheads.png` | a handful of curled fiddlehead ferns, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Wild Ramps.png` | a bunch of wild ramps with broad green leaves and red-purple stems, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Blackberries.png` | a small pile of ripe blackberries, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Wild Ginseng.png` | a gnarled wild ginseng root with a few leaves, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Hazelnuts.png` | a small pile of hazelnuts, some in their frilly husks, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Hen of the Woods.png` | a large frilly hen-of-the-woods maitake mushroom, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Turkey Tail.png` | a cluster of striped turkey tail shelf mushrooms on a bit of bark, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Wintergreen.png` | a sprig of wintergreen with glossy leaves and red berries, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Silver Claws.png` | a set of curved silver cat claws, like a cat's weapon in a fantasy game, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Sticky Paws.png` | a pair of siamese cat paws, cream with dark brown tips, dripping with golden honey, realistic studio product photo, isolated on pure white background, centered |
+
 ## Optional: more
 
 - More garden wildlife (`creatures/<Name>-spritesheet.png`, like the bluebird, monarch, bumblebee and

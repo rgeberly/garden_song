@@ -31,11 +31,12 @@ function currentMap(){
 /* ---------- the clock ---------- */
 function tickClock(dt){
   if(G.indoors||G.cast) return;            /* not indoors, nor while she plays a field song */
-  passTime(dt/MS_PER_MINUTE);
+  passTime(dt/MS_PER_MINUTE*clockMul());    /* (a Double Espresso or Chamomile Tea: 26-items.js) */
 }
-/* move the clock on (game minutes); at midnight she falls asleep */
+/* move the clock on (game minutes); at midnight she falls asleep. The effects timed in the
+   game's minutes run down with it (MIN_BUFFS). */
 function passTime(min){
-  G.clock+=min;
+  G.clock+=min; tickMinBuffs(min);
   if(G.clock>=MIDNIGHT){ G.clock=MIDNIGHT; goToSleep(true); }
 }
 function clockText(){
@@ -400,6 +401,7 @@ function doorstep(){
 function wakeUp(){
   const before=season();
   G.day++; G.clock=WAKE_AT; ripenPlants(); restartTrack('battle');   /* a new day's first fight starts its theme fresh */
+  MIN_BUFFS.forEach(([k])=>{ G[k]=0; });            /* (yesterday's clock, bait and chum have worn off) */
   prebakeBattle();                                 /* (a new season's battle backdrops, a new friend's shadows) */
   /* a night's sleep: everyone rested, and the pests have wandered off */
   G.party.forEach(id=>{ const M=member(id); M.hp=M.maxhp; M.mp=memberMaxMp(id); });

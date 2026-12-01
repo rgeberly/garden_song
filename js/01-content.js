@@ -51,14 +51,14 @@ const unlockedFor=lv=>UNLOCK_ORDER.slice(0,2+lv);
    real ms: speed = walk 25% faster, calm = pests come half as often, lure = pests come
    twice as often (more battles, more XP). */
 const EAT={
-  strawberry:{hp:25},                blueberry:{mp:25},
-  tomato:    {hp:20,mp:15},          sunflower:{speed:60000},
-  lemongrass:{calm:120000},          squash:   {hp:45},
-  melon:     {hp:50,mp:25},          satsuma:  {mp:40,speed:30000},
-  muscadine: {lure:120000},          avocado:  {hp:75,mp:75},
-  radish:    {hp:15},                carrot:   {mp:30},
-  beet:      {hp:30,mp:10},          pumpkin:  {hp:20},
-  collards:  {hp:40,mp:15},
+  strawberry:{hp:20},                blueberry:{mp:20},
+  tomato:    {hp:15,mp:10},          sunflower:{speed:60000},
+  lemongrass:{calm:120000},          squash:   {hp:35},
+  melon:     {hp:40,mp:20},          satsuma:  {mp:30,speed:30000},
+  muscadine: {lure:120000},          avocado:  {hp:55,mp:55},
+  radish:    {hp:10},                carrot:   {mp:20},
+  beet:      {hp:25,mp:10},          pumpkin:  {hp:15},
+  collards:  {hp:30,mp:10},
 };
 /* a share (%) of a max, at least 1 */
 const pctOf=(max,p)=>Math.max(1,Math.round(max*p/100));
@@ -173,7 +173,7 @@ const PESTS={
     {name:"Strut",kind:'guard',w:1,fx:'shell'}]},
   toadstool:{name:"Toadstool Sprite",hp:132,atk:21,def:7,agi:6,xp:76, coin:26,min:1, col:'#d04a3a',lv:12,where:'forest',
           about:"Mushrooms, mushrooms, crawlin' on your body.",skills:[
-    {name:"Puff",kind:'hit',pow:0.8,w:3,st:'sleep',p:0.3,fx:'gloom'},
+    {name:"Puff",kind:'hit',pow:0.8,w:3,st:'confuse',p:0.35,fx:'gloom'},
     {name:"Spore Cloud",kind:'all',pow:0.5,w:2,st:'poison',p:0.5,fx:'gloom'},
     {name:"Soak Up Rain",kind:'heal',heal:0.2,w:1,fx:'snack'}]},
   badger :{name:"Honey Badger", hp:162,atk:26,def:10,agi:9,  xp:85, coin:30,min:1, col:'#5a5a5a',lv:12,where:'forest',furyAt:0.5,
@@ -233,13 +233,15 @@ const rollChamp=sp=>!PESTS[sp].boss&&Math.random()<CHAMP_P;
 /* what each pest may leave behind when it's beaten: [ordinary, rare] (GOODS keys), and
    the chances of each */
 const PEST_DROPS={wolf:['wolffur','silverfang'],turkey:['turkeyfeather','wishbone'],toadstool:['puffball','morel'],badger:['badgerbristle','clawcharm'],
-  owl:['owlfeather','moonfeather'],moose:['shedantler','velvetantler'],bigfoot:['footprint','blurryphoto'],beetle:['dungball','irishell'],wasp:['paperscrap','royaljelly'],rat:['button','lostring'],saddleback:['bristle','cocoon'],seagull:['gullfeather','stolenfry'],ghost:['ecto','locket'],crab:['shellshard','pearl'],crow:['blackfeather','spoon'],raccoon:['trinket','mask'],woo:['chewball','collar'],vghost:['wisp','ribbon'],goat:['goathair','bell'],boar:['tusk','truffle'],bear:['bearfur','honeycomb'],hoa:['citation','gavel']};
+  owl:['owlfeather','moonfeather'],moose:['shedantler','velvetantler'],bigfoot:['footprint','blurryphoto'],beetle:['dungball','irishell'],wasp:['paperscrap','royaljelly'],rat:['button','lostring'],saddleback:['bristle','cocoon'],seagull:['gullfeather','stolenfry'],ghost:['ecto','locket'],crab:['shellshard','pearl'],crow:['blackfeather','spoon'],raccoon:['trinket','mask'],woo:['chewball','collar'],vghost:['wisp','ribbon'],goat:['goathair','bell'],boar:['tusk','truffle'],bear:['honeycomb','stickypaws'],hoa:['citation','gavel']};
 const DROP_P=0.45, RARE_P=0.06;
 /* the troubles anyone can be in, with how long they last (turns) and a tag colour */
 const STATUS={poison:{name:"Poison",tag:"PSN",col:'#a05ad8',turns:3}, blind:{name:"Blind",tag:"BLD",col:'#5a5a6a',turns:3},
   sleep:{name:"Asleep",tag:"SLP",col:'#5a8ad8',turns:2}, weak:{name:"Weak",tag:"WK",col:'#d88a3a',turns:3},
   hush:{name:"Hushed",tag:"HSH",col:'#8a9ab0',turns:2},      /* no songs or skills (the owl's Hoot) */
   scared:{name:"Scared",tag:"SCR",col:'#6a4aa8',turns:2}, bound:{name:"Bound",tag:"BND",col:'#8a6a3a',turns:1},
+  /* half the time they hit a teammate or themself instead (12-battle.js: confusedTurn) */
+  confuse:{name:"Confused",tag:"CNF",col:'#e07ac8',turns:3},
   /* Ivy's venom: only pests get it (a fixed amount each turn, from her Intelligence) */
   venom:{name:"Venom",tag:"VNM",col:'#2f7a3a',turns:3}};
 /* Garden gear: always working once bought (each can be switched off in the Equip tab).
@@ -282,7 +284,7 @@ const EQUIP={
   scarf:   {name:"Downy Scarf",    slot:'acc',cost:400,desc:"+10 max HP.",own:()=>!!G.gear.scarf,stats:{hp:10}},
   clover:  {name:"Four-Leaf Clover",slot:'acc',cost:300,desc:"+4 Luck.",own:()=>!!G.gear.clover,stats:{luk:4}},
   /* Tituba's and Tex's (sold at Juniper's) */
-  clawtips:{name:"Silver Claw Tips",slot:'weapon',who:['tituba'],cost:520,desc:"Sharp little silver tips. +4 Strength, more critical hits.",own:()=>!!G.gear.clawtips,stats:{str:4}},
+  clawtips:{name:"Silver Claws",pic:'silver claw tips',slot:'weapon',who:['tituba'],cost:520,desc:"A set of curved silver claws, sharp as can be. +4 Strength, more critical hits.",own:()=>!!G.gear.clawtips,stats:{str:4}},
   ribbon:  {name:"Velvet Ribbon",  slot:'clothes',who:['tituba'],cost:420,desc:"A soft ribbon with a bow. +1 Defense, +4 Agility.",own:()=>!!G.gear.ribbon,stats:{def:1,agi:4}},
   catnip:  {name:"Catnip Sachet",  slot:'acc',who:['tituba'],cost:450,desc:"Focus charges her next hit to x2.5 instead of x2.",own:()=>!!G.gear.catnip},
   moonstone:{name:"Moonstone Collar",slot:'acc',who:['tituba'],cost:600,desc:"+4 Luck, and a 10% chance to dodge a pest's hit.",own:()=>!!G.gear.moonstone,stats:{luk:4}},
@@ -296,6 +298,8 @@ const EQUIP={
   wishbone:{name:"Golden Wishbone",slot:'acc',desc:"Make a wish. +12 Luck.",own:()=>!!G.gear.wishbone,stats:{luk:12}},
   moonfeather:{name:"Moonlit Feather",slot:'acc',desc:"Hits 25% harder at night.",own:()=>!!G.gear.moonfeather},
   /* a raccoon's rare drop (kept to wear the first time, like the forest's): a hat for Tituba */
+  /* the black bear's rare drop: claws for Tituba, not strong, but things stick to them (STEAL_STICKY) */
+  stickypaws:{name:"Sticky Paws",slot:'weapon',who:['tituba'],desc:"Little siamese paws dripping with wild honey. +2 Strength, +3 Luck, and her steals work much more often.",own:()=>!!G.gear.stickypaws,stats:{str:2,luk:3}},
   mask:{name:"Bandit Mask",slot:'clothes',who:['tituba'],desc:"Tiny, stylish and suspicious. +3 Luck, +2 Agility, and her steals work more often.",own:()=>!!G.gear.mask,stats:{luk:3,agi:2}},
 };
 /* its picture (shop items/<name>; pic: when it was renamed since), and its description,

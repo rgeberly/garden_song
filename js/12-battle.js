@@ -437,7 +437,7 @@ function drawThorns(dt){
    a sleeper, arrows sink past the weakened, sweat flies off the scared, ink puffs over the
    blinded, vines cinch round the bound. Then the usual marker shows. The sound is a
    recording, sfx/trouble <kind>.wav, once there is one; until then a little made-up one. */
-const TROUBLE_MS={poison:1100,venom:1100,sleep:1400,weak:1000,scared:900,blind:1000,bound:900,hush:1000};
+const TROUBLE_MS={poison:1100,venom:1100,sleep:1400,weak:1000,scared:900,blind:1000,bound:900,hush:1000,confuse:1300};
 function troubleFx(who,kind){
   if(!B||!TROUBLE_MS[kind]) return;
   const r=typeof who==='object'?foeBox(who):(()=>{ const s=slotOf(who), top=headOf(who); return {x:s.x-18*s.s,y:top-4,w:36*s.s,h:s.y-top+4}; })();
@@ -462,6 +462,7 @@ function troubleSound(kind){
     nz.buffer=noiseBuf; f.type='lowpass'; f.frequency.setValueAtTime(2400,t); f.frequency.exponentialRampToValueAtTime(300,t+0.35);
     g.gain.setValueAtTime(0.25,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.4); nz.connect(f); f.connect(g); g.connect(fxOut()); nz.start(t); nz.stop(t+0.42); }
   else if(kind==='bound'){ tone('sawtooth',150,110,0,0.18,0.08,[18,10]); tone('sawtooth',130,95,0.2,0.2,0.08,[18,10]); }   /* creak, creak */
+  else if(kind==='confuse'){ tone('sine',520,780,0,0.3,0.12,[9,90]); tone('sine',780,420,0.3,0.4,0.1,[9,90]); }   /* woozy wobble */
   else if(kind==='hush'){ const nz=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain();   /* shhh */
     nz.buffer=noiseBuf; f.type='highpass'; f.frequency.value=3200; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.16,t+0.08);
     g.gain.exponentialRampToValueAtTime(0.0001,t+0.48); nz.connect(f); f.connect(g); g.connect(fxOut()); nz.start(t); nz.stop(t+0.5); }
@@ -510,6 +511,15 @@ function drawTroubles(dt){
       const q=clamp(T.t/250,0,1), nx=cx, ny=y-6-q*6;
       noteGlyph(b,Math.round(nx),Math.round(ny),'#f4f6ff',fade);
       glowPath([[nx-9,ny+7],[nx+9,ny-9]],'#ff5040',2.4,fade*clamp((T.t-180)/150,0,1));
+    } else if(T.kind==='confuse'){
+      /* little stars circling the head, and a wobbling "?" */
+      const q=clamp(T.t/250,0,1), hy=y+h*0.08;
+      for(let i=0;i<4;i++){ const a=T.t/260+i*TAU/4, sx=cx+Math.cos(a)*w*0.42, sy=hy+Math.sin(a)*5;
+        glowAt(sx,sy,6,i%2?'#ffe08a':'#ff9ad8',0.7*fade*q);
+        b.globalAlpha=fade*q; b.fillStyle=i%2?'#fff4c0':'#ffd0f0'; b.beginPath();
+        for(let j=0;j<10;j++){ const r=j%2?1.4:3.6, aa=j*Math.PI/5-Math.PI/2+a; b.lineTo(sx+Math.cos(aa)*r,sy+Math.sin(aa)*r); } b.fill(); }
+      b.globalAlpha=fade*q; b.font='bold 14px Verdana'; b.textAlign='center'; b.fillStyle='#ffe0f4'; b.strokeStyle='#5a1a4a'; b.lineWidth=1.4;
+      const qx=cx+Math.sin(T.t/120)*3, qy=hy-12; b.strokeText('?',qx,qy); b.fillText('?',qx,qy); b.globalAlpha=1;
     } else if(T.kind==='bound'){
       /* two vine loops tighten round them */
       for(let i=0;i<2;i++){ const q=easeOut(T.t/450), rx=(w*0.75-q*w*0.25), ry=6+i*2, yy=y+h*(0.45+i*0.22), P=[];
@@ -1077,8 +1087,8 @@ const total=got=>got.reduce((a,t)=>a+(parseInt(t)||0),0);
 function gotLogOld(by){ return Object.keys(by).filter(k=>by[k].length).map(k=>"  "+k+": "+listAnd(by[k].map(t=>t.name))+".").join(""); }
 /* Tituba's Snitch: (25 + 0.7 Luck + 0.5 Agility)% to steal from a pest, once per pest. It's
    the pest's rare thing Luck% of the time, otherwise its ordinary one. */
-const stealChance=id=>clamp((25+0.7*statOf(id,'luk')+0.5*statOf(id,'agi')+(wears(id,'mask')?STEAL_MASK:0))/100,0,1);
-const STEAL_MASK=15;            /* (the Bandit Mask: 15 points more) */
+const stealChance=id=>clamp((25+0.7*statOf(id,'luk')+0.5*statOf(id,'agi')+(wears(id,'mask')?STEAL_MASK:0)+(wears(id,'stickypaws')?STEAL_STICKY:0))/100,0,1);
+const STEAL_MASK=15, STEAL_STICKY=25;     /* (the Bandit Mask: 15 points more; Sticky Paws: 25) */
 /* a drop or a stolen thing goes in the basket: gear the first time (EQUIP), goods after;
    the Bestiary remembers it was found (G.lore.found) */
 function gainDrop(k){ if(EQUIP[k]&&!EQUIP[k].cost&&!G.gear[k]) G.gear[k]=1; else G.goods[k]=(G.goods[k]||0)+1;
@@ -1133,6 +1143,8 @@ function startActions(){
   B.turn='busy'; B.menu='cmd'; B.tgt=null;
   for(const id in B.plan){ const P=B.plan[id], x=P.x||{};
     if(P.kind==='meditate'||P.kind==='focus'||x.shell||x.cover||x.coverAll) B.guard[id]=true;
+    /* (a Trash Can Lid or Patio Umbrella braces them from the start of the round too) */
+    const ie=P.kind==='item'&&itemEff(P.x); if(ie&&ie.guard&&P.to) B.guard[P.to]=true; if(ie&&ie.guardAll) B.party.filter(standing).forEach(m=>{ B.guard[m]=true; });
     if(x.shell) B.shell[id]=true;
     if(x.cover&&P.to) B.cover={by:id,to:P.to};
     if(x.coverAll) B.cover={by:id,all:true};
@@ -1177,8 +1189,9 @@ function runPlan(id){
   const nm=PARTY_INFO[id].name, x=P&&P.x, L=liveFoes();
   const fizzle=t=>{ B.turn='busy'; B.log=t; bLater(nextActor,1000); };
   if(!P){ B.turn='busy'; bLater(nextActor,150); return; }      /* (asleep when the moves were picked) */
-  let f=P.f; if(f&&f.hp<=0) f=L[ri(0,L.length-1)];
-  if(P.to&&!standing(P.to)&&!(x&&x.revive)) return fizzle(nm+" turns to help "+PARTY_INFO[P.to].name+", but they're down.");
+  if(has(id,'confuse')&&confusedTurn(id)) return;
+  let f=P.f; if(f&&f.hp<=0||typeof f==='string'&&!standing(f)) f=L[ri(0,L.length-1)];
+  if(P.to&&!standing(P.to)&&!(x&&(x.revive||(itemEff(x)||{}).revive))) return fizzle(nm+" turns to help "+PARTY_INFO[P.to].name+", but they're down.");
   if(P.kind==='item'&&!(itemCount(x)>0)) return fizzle("There's no "+itemName(x)+" left!");
   if(x&&P.kind!=='item'&&!canPay(x,id)) return fizzle(nm+" is too worn out for "+x.name+".");
   /* a skill, song or item shows its name for a moment first (NAME_MS); a plain attack
@@ -1190,7 +1203,7 @@ function runPlan(id){
   runMove(id,P,f,x,L);
 }
 function runMove(id,P,f,x,L){
-  if(P.kind==='item'){ if(itemCount(x)>0) eatInBattle(x,P.to||id); return; }
+  if(P.kind==='item'){ if(itemCount(x)>0){ const e=itemEff(x); if(e&&(e.foe||e.foeAll)) throwInBattle(x,f); else eatInBattle(x,P.to||id); } return; }
   if(P.kind==='attack') doAttack(f);
   else if(P.kind==='tweet') doTweet();
   else if(P.kind==='meditate') doMeditate();
@@ -1283,8 +1296,9 @@ function subInfo(x){
    pick: arrows and A, or a tap on them; back returns to where it came from. */
 /* Always a pick, even with only one to choose (so the foe's HP shows, and no misfires).
    The lists run top to bottom on the screen. */
-function chooseFoe(then){
-  const L=topDown(liveFoes());
+/* (friends: the party standing come after the pests, for a plain attack on one of them) */
+function chooseFoe(then,friends){
+  const L=topDown(liveFoes()).concat(friends?topDown(B.party.filter(standing)):[]);
   B.tgt={kind:'foe',list:L,i:Math.max(0,L.indexOf(B.lastFoe)),then,back:B.menu}; B.menu='target';
   sfx('menu_confirm');
 }
@@ -1303,7 +1317,7 @@ function chooseAll(kind,then,list){
 }
 function pickTarget(i){
   const t=B.tgt, x=t.list[i]; B.tgt=null; B.menu='cmd';
-  if(t.kind==='foe'&&!t.all) B.lastFoe=x;
+  if(t.kind==='foe'&&!t.all&&typeof x==='object') B.lastFoe=x;
   t.then(x);
 }
 function cancelTarget(){ B.menu=B.tgt.back; B.tgt=null; sfx('menu_cancel'); }
@@ -1378,7 +1392,7 @@ function battleTouch(x,y){
 }
 /* a command picked: the move (and who it's for) is set down for when their turn comes */
 function pickCmd(c){
-  if(c==='attack'){ if(PARTY_INFO[actor()].tweet) chooseAll('ally',()=>plan({kind:'tweet'})); else chooseFoe(f=>plan({kind:'attack',f})); }
+  if(c==='attack'){ if(PARTY_INFO[actor()].tweet) chooseAll('ally',()=>plan({kind:'tweet'})); else chooseFoe(f=>plan({kind:'attack',f}),true); }
   else if(c==='skills') openSub('skills');
   else if(c==='meditate') plan({kind:'meditate'});
   else if(c==='focus') plan({kind:'focus'});
@@ -1393,8 +1407,14 @@ function useSub(x){
     if(x.save) B.log="Kaitlyn saves the rally for later.";
     startActions(); return; }
   if(B.menu==='items'){
-    const e=isGoodKey(x)?goodEffect(x.slice(2)):null;
-    if(e&&(e.hpAll||e.mpAll)) chooseAll('ally',()=>plan({kind:'item',x,to:id})); else chooseAlly(to=>plan({kind:'item',x,to}));
+    const e=itemEff(x);
+    if(e&&e.revive){ const down=B.party.filter(m=>!standing(m));       /* (a revive: for someone who's down) */
+      if(!down.length){ B.log="No one is down."; sfx('cant_do_that'); return; }
+      chooseAlly(to=>plan({kind:'item',x,to}),down); }
+    else if(e&&e.foeAll) chooseAll('foe',()=>plan({kind:'item',x,to:id}));
+    else if(e&&e.foe) chooseFoe(f=>plan({kind:'item',x,f,to:id}));
+    else if(e&&(e.hpAll||e.mpAll||e.guardAll||e.fireAll)) chooseAll('ally',()=>plan({kind:'item',x,to:id}));
+    else chooseAlly(to=>plan({kind:'item',x,to}));
     return;
   }
   if(!canPay(x,id)){ B.log=x.hpCost?"Too worn out for that!":id==='kaitlyn'?"Not enough Music Points!":"Not enough MP!"; sfx('cant_do_that'); return; }
@@ -1441,6 +1461,7 @@ function hitFoe(f,dmg,label){
   if(f.st.guard) hitSound('blocked',0.7);
   if(B.hitSnd) B.hitSnd=false; else if(!hitSound('heavy_hit',0.8)) thud();     /* (unless the blow brought its own) */
   if(f.hp>0&&f.st.sleep&&Math.random()<0.4) f.st.sleep=0;   /* a hit may wake it */
+  if(f.hp>0&&f.st.confuse>0&&Math.random()<CONFUSE_CLEAR) f.st.confuse=0;   /* or clear its head */
   return dmg;                                       /* (what it took: after a critical or a guard) */
 }
 /* Blind members miss half their attacks */
@@ -1475,6 +1496,7 @@ function kick(f,pow,name,row,shouts,shout){
   },{tgt:f||null,hitK:K.hit});
 }
 function doAttack(f){
+  if(typeof f==='string'){ attackFriend(f); return; }
   const id=actor(), I=PARTY_INFO[id];
   B.turn='busy';
   if(id==='kaitlyn'){ kick(f,I.pow,"Quick Kick",'kick',KICK_SHOUTS,KICK_SHOUT); return; }
@@ -1494,6 +1516,48 @@ function doAttack(f){
     burst(EX,EY+10,'#5ab06a',12,0.12);
     if(!f.boss&&Math.random()<KILL_CHANCE){ f.hp=0; B.log=PARTY_INFO.ivy.name+"'s venom finishes it!"; }
   },{tgt:f});
+}
+/* A member hits a friend (picked, or when confused): their own plain attack, softened by the
+   friend's Defense, with no Pep for it (pepFill isn't called). It always wakes a sleeper, and
+   may shake off confusion (CONFUSE_CLEAR). */
+const CONFUSE_CLEAR=0.5;
+function attackFriend(to){
+  const id=actor(), I=PARTY_INFO[id], s=slotOf(to);
+  B.turn='busy'; B.menu='cmd';
+  const aim=()=>{ EX=s.x; EY=headOf(to)+(s.y-headOf(to))*0.4; };
+  const land=()=>{ aim(); if(missed(id)) return;
+    const raw=id==='kaitlyn'?kickPower(I.pow):statOf(id,'str')*1.5*I.pow;
+    hitFriend(to,soften(raw*weakMul(id)*useCharge(id)*rnd(0.85,1.15),statOf(to,'def')),id==='kaitlyn'?'kick_hit':ATTACK_SOUND[id]); };
+  aim();
+  if(id==='kaitlyn'){ B.kickVar='kick'; anim('kick',KICKS.kick.dur,land,{tgt:null,hitK:KICKS.kick.hit}); }
+  else { hitSound('whoosh',0.6); anim('lunge',900,land,{tgt:null}); }
+}
+function hitFriend(to,dmg,snd){
+  const M=member(to), s=slotOf(to);
+  M.hp=Math.max(0,M.hp-dmg); pop("-"+dmg,s.x,headOf(to),'#ff8a8a');
+  if(FX2){ (B.mhit||(B.mhit={}))[to]={t:0,big:false}; impactFx(s.x+8*s.s,(s.y+headOf(to))/2,false,'hurt'); B.stopT=Math.max(B.stopT||0,60); quake(1.8,180); }
+  else burst(s.x,s.y-80,'#ff9a8a',8);
+  if(!(snd&&hitSound(snd))) hitSound('heavy_hit',0.8);
+  const S=B.st[to]; if(S&&M.hp>0){ if(S.sleep>0) S.sleep=0; if(S.confuse>0&&Math.random()<CONFUSE_CLEAR) S.confuse=0; }
+  B.log=""; if(!standing(to)){ B.log=PARTY_INFO[to].name+" is down!"; if(to==='kaitlyn'){ B.over='lose'; B.log="Kaitlyn is worn out..."; } }
+}
+/* Confused: each turn it counts down, and half the time (instead of their move) a member hits
+   a teammate or themself, a pest one of the pests (itself too) with its plain hit. True when
+   that's what happened. */
+function confusedTurn(id){
+  const S=B.st[id]; S.confuse--;
+  if(Math.random()>=0.5) return false;
+  const up=B.party.filter(standing), to=up[ri(0,up.length-1)];
+  B.turn='busy'; B.log=PARTY_INFO[id].name+" is confused!"; troubleFx(id,'confuse');
+  bLater(()=>{ if(!B||B.over) return; B.act=B.party.indexOf(id); B.log=""; attackFriend(to); },1100);
+  return true;
+}
+function foeConfused(f){
+  const L=liveFoes(), t=L[ri(0,L.length-1)], sk=PESTS[f.sp].skills.find(s=>s.pow>0)||{pow:1,fx:'bash'};
+  B.log="The "+f.name+" is confused!"; troubleFx(f,'confuse');
+  bLater(()=>{ if(!B||B.over) return; B.log=""; hitSound('whoosh',0.6);
+    anim('enemy',900,()=>{ focus(t); const dmg=soften(f.atk*sk.pow*rnd(0.8,1.2)*(f.st.weak>0?0.6:1),foeDef(t));
+      B.hitSnd=hitSound(FOE_HIT_SOUND[sk.fx]||'heavy_hit'); hitFoe(t,dmg,""); },{fx:sk.fx,targets:[],self:true,foe:f}); },1100);
 }
 /* Kaitlyn's kicks paid for with a little of her HP: Karate Kick (twice a Quick Kick) and
    Harvest Moon (as hard, at every pest: all), each with its own battle row */
@@ -1984,6 +2048,7 @@ function foeTurn(f,force){
   if(F.bound>0){ F.bound--; B.log="The "+f.name+" can't move!"; bLater(nextActor,1400); return; }
   if(F.sleep>0){ F.sleep--; B.log="The "+f.name+" is asleep."; bLater(nextActor,1400); return; }
   if(F.scared>0){ F.scared--; if(Math.random()<0.5){ B.log="The "+f.name+" is too scared to move!"; bLater(nextActor,1400); return; } }
+  if(F.confuse>0){ F.confuse--; if(Math.random()<0.5){ foeConfused(f); return; } }
   /* badly hurt (FURY_AT of its HP; half for a boss), it gets furious, once: hits harder from now on */
   if(!f.mad&&f.hp<f.maxhp*(f.boss?0.5:P.furyAt||FURY_AT)){ f.mad=true; f.atk*=FURY_ATK;
     pop("Furious!",EX,EY-34,'#ff7a50'); burst(EX,EY,'#ff7050',10,0.12); }
@@ -2074,6 +2139,7 @@ function foeHits(f,sk,targets,charged,cover,sheet){
       M.hp=Math.max(0,M.hp-dmg); pepFill(id,dmg); dealt+=dmg; hits++; snd.hit=true; if(B.shell[id]) snd.block=true;
       /* a hit may wake you, as it may a pest */
       const S=B.st[id]; if(S&&S.sleep>0&&M.hp>0&&Math.random()<0.4) S.sleep=0;
+      if(S&&S.confuse>0&&M.hp>0&&Math.random()<CONFUSE_CLEAR) S.confuse=0;
       pop("-"+dmg,s.x,headOf(id),'#ff8a8a');
       if(FX2){ (B.mhit||(B.mhit={}))[id]={t:0,big:!!charged}; impactFx(s.x+8*s.s,(s.y+headOf(id))/2,charged,'hurt');
         if(FOE_MARK[sk.fx]) markMember(FOE_MARK[sk.fx],id,{jx:rnd(-6,6),jy:rnd(-6,6)});
@@ -2883,7 +2949,7 @@ function drawBattleScene(dt){
   const list=(B.menu==='skills'||B.menu==='items'||B.menu==='pep')&&pick, L=list?subList():null;
   const PR=partyRow(), compact=PR<PARTY_ROW; let msgA=0;
   /* the pests' window shows only while picking one: its name, HP and level */
-  const FW=tg&&B.tgt.kind==='foe'?{x:W.foe.x,y:W.foe.y,w:W.foe.w,h:8+FOE_ROW}:null, FB=FW?FW.y+FW.h:W.foe.y;
+  const FW=tg&&typeof tg==='object'?{x:W.foe.x,y:W.foe.y,w:W.foe.w,h:8+FOE_ROW}:null, FB=FW?FW.y+FW.h:W.foe.y;
   /* Kaitlyn's shout, a special move's name: little windows by whoever it is */
   let shoutAt=null, bannerAt=null;
   if(B.shout){ const s=slotOf('kaitlyn'), kx=who&&who.id==='kaitlyn'?who.x:s.x, w=TW(B.shout.txt,24,true)+20;
@@ -2902,7 +2968,7 @@ function drawBattleScene(dt){
     } else {
       rpgWin(W.cmd); rpgWin(W.party); rpgWin(W.info);
       topDown(B.party).forEach((m,i)=>{ const y=W.party.y+3+i*PR, M=member(m);     /* top to bottom, as they stand */
-        const lit=pick&&(picking&&B.tgt.kind==='ally'?(B.tgt.all?B.tgt.list.includes(m):m===tg):m===id);
+        const lit=pick&&(picking&&(B.tgt.kind==='ally'||typeof tg==='string')?(B.tgt.all?B.tgt.list.includes(m):m===tg):m===id);
         if(lit){ b.fillStyle='rgba(150,180,255,.22)'; b.beginPath(); b.roundRect(W.party.x+5,y,W.party.w-10,PR-(compact?1:2),4); b.fill(); }
         gauge(W.party.x+82,y+(compact?11:17),58,compact?3:5,M.hp,M.maxhp,'#e8504a','#ffa8a0');
         gauge(W.party.x+150,y+(compact?11:17),50,compact?3:5,M.mp,memberMaxMp(m),'#4aa8f0','#b0e0ff'); });
@@ -2976,7 +3042,7 @@ function drawBattleScene(dt){
       const ac=B.anim&&B.anim.kind==='enemy'?B.anim.foe:B.prep?B.prep.f:null;
       const allOf=L=>L.length===1?(typeof L[0]==='object'?L[0].name:PARTY_INFO[L[0]].name):B.tgt.kind==='foe'?"Every foe":L.length===B.party.filter(standing).length?"Everyone":listAnd(L.map(m=>PARTY_INFO[m].name));
       const [t1,t2]=picking&&B.tgt.all?[allOf(B.tgt.list),"Press again to go"]
-        :picking?(B.tgt.kind==='foe'?[tg.name,"HP "+tg.hp+"/"+tg.maxhp+" · Lv."+tg.lv]:[PARTY_INFO[tg].name,"HP "+member(tg).hp+"/"+member(tg).maxhp])
+        :picking?(typeof tg==='object'?[tg.name,"HP "+tg.hp+"/"+tg.maxhp+" · Lv."+tg.lv]:[PARTY_INFO[tg].name,"HP "+member(tg).hp+"/"+member(tg).maxhp])
         :pick?cmdInfo(CMDS[B.idx],id):[B.turn==='enemy'&&ac?"The "+ac.name+"'s turn":"…",""];
       TS(t1,W.info.x+10,W.info.y+14,21,'#f4f6ff',null,true);
       wrapLines(t2,18,W.info.w-16).slice(0,1).forEach(ln=>TS(ln,W.info.x+10,W.info.y+28,18,'#c8d4ff'));

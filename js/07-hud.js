@@ -170,17 +170,19 @@ function drawShopPic(key,cx,cy,bw,bh){
    the garden view, each with a coloured dot and the seconds left. */
 const BUFFS=[['coffeeT','Coffee','#a8682a'],['snackT','Quick feet','#5aa347'],
              ['calmT','Calm garden','#5a9ad8'],['lureT','Pest lure','#c0563a']];
-const activeBuffs=()=>BUFFS.filter(([k])=>G[k]>0);
+/* (and the ones timed in the game's minutes: MIN_BUFFS, 26-items.js) */
+const activeBuffs=()=>BUFFS.filter(([k])=>G[k]>0).concat(MIN_BUFFS.filter(([k])=>G[k]>0).map(([k,n,c])=>[k,n,c,true]));
+const buffText=([k,name,,min])=>name+" "+(min?minText(G[k]):Math.ceil(G[k]/1000)+"s");
 function drawBuffsBack(){
   activeBuffs().forEach(([k,name,col],i)=>{
-    const w=TW(name+" 000s",16,true)+20, x=5, y=VIEW_H-24-i*20;
+    const w=TW(name+(k.endsWith('Min')||k.startsWith('clock')?" 0h 00m":" 000s"),16,true)+20, x=5, y=VIEW_H-24-i*20;
     rpgWin({x,y,w,h:16},CLOCK_GLASS);
     b.fillStyle=col; b.beginPath(); b.arc(x+9,y+8,3.2,0,7); b.fill();
   });
 }
 function drawBuffsText(){
-  activeBuffs().forEach(([k,name],i)=>{
-    TS(name+" "+Math.ceil(G[k]/1000)+"s",5+16,VIEW_H-24-i*20+11.5,16,WIN_TXT.title,'left',true);
+  activeBuffs().forEach((B_,i)=>{
+    TS(buffText(B_),5+16,VIEW_H-24-i*20+11.5,16,WIN_TXT.title,'left',true);
   });
 }
 /* small key reminder along the bottom of a menu */

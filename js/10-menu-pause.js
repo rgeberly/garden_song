@@ -467,6 +467,7 @@ function loreFoot(R){
    which can be switched off (G.gearOff, by id: the yard's don't share ids with the gear). */
 const ITEM_CATS=[
   {id:'use',     name:"Consumables",  about:"Things to eat and drink"},
+  {id:'battle',  name:"Battle Items", about:"Things to use in a fight"},
   {id:'harvest', name:"Harvest",      about:"Crops, fish and things foraged"},
   {id:'seeds',   name:"Seeds",        about:"Seeds and saplings to plant"},
   {id:'trinkets',name:"Trinkets",     about:"Pest finds, only good for selling"},
@@ -478,7 +479,7 @@ function gardenGear(){
     .concat(YARD.filter(y=>YARD_TOGGLES.includes(y.id)&&G.yard[y.id]).map(y=>({...y,yard:true})));
 }
 const gardenGearOn=g=>g.yard?yardOn(g.id):gearOn(g.id);
-const KIND_RANK={food:0,forage:1,fish:2,drop:3,quest:4};
+const KIND_RANK={food:0,supply:0.5,forage:1,fish:2,drop:3,quest:4};
 const byKind=L=>L.slice().sort((a,z)=>KIND_RANK[GOODS[a].kind]-KIND_RANK[GOODS[z].kind]);
 function keyItems(){
   const L=[];
@@ -489,8 +490,9 @@ function keyItems(){
 }
 function itemRows(cat){
   const crops=cropList().map(sp=>({crop:sp})), goods=goodsList();
-  if(cat==='use') return byKind(goods.filter(k=>GOODS[k].kind==='food')).map(k=>({good:k})).concat(crops,
-    byKind(goods.filter(k=>GOODS[k].kind!=='food'&&goodEffect(k))).map(k=>({good:k})));
+  if(cat==='use') return byKind(goods.filter(k=>boughtGood(k)&&!battleOnly(goodEffect(k)))).map(k=>({good:k})).concat(crops,
+    byKind(goods.filter(k=>!boughtGood(k)&&goodEffect(k))).map(k=>({good:k})));
+  if(cat==='battle') return goods.filter(k=>battleOnly(goodEffect(k))).map(k=>({good:k}));
   if(cat==='harvest') return crops.concat(byKind(goods.filter(k=>['forage','fish'].includes(GOODS[k].kind)||(GOODS[k].kind==='drop'&&goodEffect(k)))).map(k=>({good:k})));
   if(cat==='seeds') return bySeason(Object.keys(G.seeds).filter(k=>G.seeds[k]>0)).map(sp=>({seed:sp}));
   if(cat==='trinkets') return goods.filter(k=>GOODS[k].kind==='drop'&&!goodEffect(k)).map(k=>({good:k}));
@@ -507,7 +509,7 @@ function itemInfo(r){
   if(r.crop){ const S=SPECIES[r.crop];
     return {name:S.name,n:G.crops[r.crop],desc:(S.flavor?S.flavor+" ":"")+"Eat (A): "+eatText(r.crop)+". Sells for "+sellPrice(r.crop)+"c at the stall.",pic:()=>(cx,cy,s)=>drawCropIcon(b,r.crop,cx,cy,s)}; }
   if(r.good){ const g=GOODS[r.good], e=goodEffect(r.good);
-    const use=e?(g.kind==='food'?"Use (A): ":"Eat (A): ")+effText(e)+".":"", sell=g.kind==='food'||g.kind==='quest'?"":" Sells for "+goodsPrice(r.good)+"c at Juniper's.";
+    const use=e?(battleOnly(e)?"In a fight: ":boughtGood(r.good)?"Use (A): ":"Eat (A): ")+effText(e)+".":"", sell=boughtGood(r.good)||g.kind==='quest'?"":" Sells for "+goodsPrice(r.good)+"c at Juniper's.";
     return {name:g.name,n:G.goods[r.good],desc:(g.flavor?g.flavor+" ":"")+use+sell,pic:()=>(cx,cy,s)=>drawGoodIcon(b,r.good,cx,cy,s)}; }
   if(r.seed){ const S=SPECIES[r.seed];
     return {name:seedName(r.seed),n:G.seeds[r.seed],desc:(S.kind==='tree'?"Plant it in a stone ring.":S.kind==='raised'?"Plant it in a raised bed.":S.kind==='ground'?"Plant it in the ground plot.":"Plant it in an empty garden spot.")+" Does best in "+SEASON_NAME[S.best]+".",
@@ -523,7 +525,12 @@ function itemActivate(R){
   if(R.seed){ say("Plant seeds from the garden: walk up to an empty spot."); sfx('cant_do_that'); return; }
   if(R.key){ say(R.key.name+": "+R.key.desc); return; }
   const k=R.crop||'g:'+R.good;
-  if(R.good&&!goodEffect(R.good)){ eatGood(R.good); return; }
+  if(R.good&&(!goodEffect(R.good)||battleOnly(goodEffect(R.good)))){ eatGood(R.good); return; }
+  /* a revive, out of a fight: for a friend resting at home (who, if more than one) */
+  if(R.good&&goodEffect(R.good).revive){ const L=restingFriends();
+    if(!L.length){ say("Everyone's on their feet."); sfx('cant_do_that'); return; }
+    if(L.length>1){ sys.pick={k,idx:0,list:L}; return; }
+    feed(k,L[0]); return; }
   /* something that helps one person: choose who (if there's a choice); anything else
      is asked about first */
   if(oneTarget(k)&&G.party.length>1){ sys.pick={k,idx:0}; return; }
@@ -730,6 +737,7 @@ function memberRowText(P,id,y){
    week as a calendar (days gone crossed out, today circled); where she is, and the
    season. While picking whose page to open (sys.focus 'who') a row is lit. */
 const HOME={top:10,row:56,cal:308,calH:32,loc:378};
+const CAL={h:44};          /* a calendar day's card */
 /* the main screen shows the five spots as they stand (G.slots), an empty one left blank;
    friends at home aren't shown (their pages are still a left/right away) */
 const homeRowAt=(P,y)=>{ const j=Math.floor((y-P.y-HOME.top)/HOME.row); return j>=0&&j<PARTY_MAX&&partySlots()[j]?j:-1; };
@@ -738,57 +746,97 @@ function drawHomeBack(P){
   partySlots().forEach((id,i)=>{ if(!id) return; const y=P.y+HOME.top+i*HOME.row;
     const lit=sys.focus==='who'?whoId()===id:sys.focus==='sing'&&(singAll(sys.sing.skill)||singTarget()===id);
     litBox(P.x+6,y,P.w-12,HOME.row-4,lit,false); memberRowBack(P,id,y); });
-  /* the calendar: one box a day */
-  const cx0=P.x+12, cw=(P.w-24)/DAYS_PER_SEASON, cy=P.y+HOME.cal+8, today=dayOfSeason();
-  b.fillStyle='rgba(10,15,42,.35)'; b.fillRect(cx0,cy,cw*DAYS_PER_SEASON,HOME.calH);
-  b.strokeStyle='rgba(230,234,246,.85)'; b.lineWidth=1;
-  for(let d=0;d<DAYS_PER_SEASON;d++){ const x=cx0+d*cw;
-    b.strokeRect(Math.round(x)+0.5,cy+0.5,Math.round(cw),HOME.calH);
-    if(d+1<today){ b.strokeStyle='rgba(255,224,138,.8)'; b.lineWidth=1.4;
-      b.beginPath(); b.moveTo(x+cw*0.25,cy+HOME.calH-4); b.lineTo(x+cw*0.75,cy+4); b.stroke();
-      b.strokeStyle='rgba(230,234,246,.85)'; b.lineWidth=1; }
-    if(d+1===today){ b.strokeStyle='#7ee08a'; b.lineWidth=1.8; b.beginPath(); b.ellipse(x+cw/2,cy+HOME.calH/2,cw/2-2,HOME.calH/2-2,0,0,7); b.stroke();
-      b.strokeStyle='rgba(230,234,246,.85)'; b.lineWidth=1; } }
-  /* the week's weather, under each day (Sunday's always sunny, Waterday's always wet) */
-  const first=G.day-today+1;
-  for(let d=0;d<DAYS_PER_SEASON;d++){ const F=festOf(first+d);       /* (a festival day: its flag) */
-    if(F) festFlag(b,cx0+d*cw+cw/2,cy+HOME.calH+9,6,F.icon); else weatherIcon(b,wxOf(first+d),cx0+d*cw+cw/2,cy+HOME.calH+9,6,false); }
-  /* where she is, and the season */
-  const sy=P.y+HOME.loc, sx=P.x+P.w-64;
-  b.fillStyle='rgba(10,15,42,.35)'; b.beginPath(); b.roundRect(sx-6,sy-14,64,28,6); b.fill();
-  seasonIcon(b,season(),P.x+P.w-20,sy,9);
+  /* the calendar: a card a day (CAL), the day's weather (or festival flag) at its foot; days
+     gone faded with a tick, today lifted and lit in gold */
+  const cx0=P.x+12, cw=(P.w-24)/DAYS_PER_SEASON, cy=P.y+HOME.cal+6, today=dayOfSeason(), first=G.day-today+1;
+  for(let d=0;d<DAYS_PER_SEASON;d++){ const x=cx0+d*cw+1, w=cw-2, now=d+1===today, gone=d+1<today, y=cy-(now?2:0), h=CAL.h+(now?4:0);
+    b.save();
+    if(now){ b.shadowColor='rgba(255,214,110,.75)'; b.shadowBlur=8; }
+    const g=b.createLinearGradient(0,y,0,y+h);
+    if(now){ g.addColorStop(0,'#fff3c8'); g.addColorStop(1,'#f0c860'); }
+    else if(gone){ g.addColorStop(0,'rgba(120,130,175,.35)'); g.addColorStop(1,'rgba(60,70,120,.35)'); }
+    else { g.addColorStop(0,'#e8ecfa'); g.addColorStop(1,'#b8c2e4'); }
+    b.fillStyle=g; b.beginPath(); b.roundRect(x,y,w,h,4); b.fill(); b.shadowBlur=0;
+    b.fillStyle=now?'#c8901a':gone?'rgba(150,160,210,.35)':SEASON_COL[season()][0];      /* (the top band, in the season's colour) */
+    b.beginPath(); b.roundRect(x,y,w,5,[4,4,0,0]); b.fill();
+    b.strokeStyle=now?'#a8741a':gone?'rgba(150,160,210,.3)':'rgba(255,255,255,.7)'; b.lineWidth=now?1.4:1;
+    b.beginPath(); b.roundRect(x+0.5,y+0.5,w-1,h-1,4); b.stroke();
+    const F=festOf(first+d), iy=y+h-9;
+    b.globalAlpha=gone?0.45:1;
+    if(F) festFlag(b,x+w/2,iy,6,F.icon); else weatherIcon(b,wxOf(first+d),x+w/2,iy,6,false);
+    b.globalAlpha=1;
+    if(gone){ b.strokeStyle='rgba(126,224,138,.85)'; b.lineWidth=2; b.lineCap='round';   /* (a tick for each day gone) */
+      b.beginPath(); b.moveTo(x+w*0.28,y+15); b.lineTo(x+w*0.45,y+20); b.lineTo(x+w*0.74,y+10); b.stroke(); }
+    b.restore(); }
+  /* where she is, and the season: a medallion */
+  const sy=P.y+HOME.loc, mx=P.x+P.w-26;
+  seasonBadge(b,season(),mx,sy+2,17);
+}
+/* the season's colours: [main, light, dark] */
+const SEASON_COL={spring:['#e87aa8','#ffd8e8','#8a3a64'],summer:['#e8a830','#fff0b0','#8a5a10'],
+  fall:['#d8682a','#ffd0a0','#7a3010'],winter:['#2e6aae','#8cbce8','#163c6a']};
+/* a round badge: a ring in the season's colours, its picture glowing in the middle */
+function seasonBadge(c,s,x,y,r){
+  const C=SEASON_COL[s]||SEASON_COL.spring;
+  c.save();
+  c.shadowColor=C[0]; c.shadowBlur=10;
+  const g=c.createRadialGradient(x-r*0.3,y-r*0.35,r*0.1,x,y,r);
+  g.addColorStop(0,'#ffffff'); g.addColorStop(0.45,C[1]); g.addColorStop(1,C[0]);
+  c.fillStyle=g; c.beginPath(); c.arc(x,y,r,0,TAU); c.fill(); c.shadowBlur=0;
+  c.lineWidth=2.2; c.strokeStyle='#fff8e8'; c.stroke();
+  c.lineWidth=1; c.strokeStyle=C[2]; c.beginPath(); c.arc(x,y,r+1.6,0,TAU); c.stroke();
+  c.restore();
+  seasonIcon(c,s,x,y,r*0.68);
 }
 /* a little picture of the season: a blossom, the sun, a maple leaf or a snowflake */
 function seasonIcon(c,s,x,y,r){
-  c.save(); c.translate(x,y);
-  if(s==='spring'){ c.fillStyle='#f6a8c8';
-    for(let i=0;i<5;i++){ const a=i*TAU/5-Math.PI/2; c.beginPath(); c.ellipse(Math.cos(a)*r*0.55,Math.sin(a)*r*0.55,r*0.45,r*0.32,a,0,7); c.fill(); }
-    c.fillStyle='#ffe08a'; c.beginPath(); c.arc(0,0,r*0.28,0,7); c.fill(); }
-  else if(s==='summer'){ c.strokeStyle='#f0a83a'; c.lineWidth=r*0.16;
-    for(let i=0;i<8;i++){ const a=i*Math.PI/4; c.beginPath(); c.moveTo(Math.cos(a)*r*0.68,Math.sin(a)*r*0.68); c.lineTo(Math.cos(a)*r,Math.sin(a)*r); c.stroke(); }
-    c.fillStyle='#f6cc4a'; c.beginPath(); c.arc(0,0,r*0.5,0,7); c.fill(); }
-  else if(s==='fall'){ c.fillStyle='#e8702a'; c.beginPath();
-    const pts=[[0,-1],[0.22,-0.45],[0.62,-0.62],[0.48,-0.18],[0.95,0.02],[0.42,0.22],[0.5,0.58],[0.08,0.4],[0,0.62],[-0.08,0.4],[-0.5,0.58],[-0.42,0.22],[-0.95,0.02],[-0.48,-0.18],[-0.62,-0.62],[-0.22,-0.45]];
-    pts.forEach(([px,py],i)=>i?c.lineTo(px*r,py*r):c.moveTo(px*r,py*r)); c.closePath(); c.fill();
-    c.strokeStyle='#8a3a12'; c.lineWidth=r*0.1; c.beginPath(); c.moveTo(0,r*0.62); c.lineTo(0,r); c.stroke(); }
-  else { c.strokeStyle='#d8eeff'; c.lineWidth=r*0.14; c.lineCap='round';
+  c.save(); c.translate(x,y); c.lineJoin='round'; c.lineCap='round';
+  if(s==='spring'){                                    /* a cherry blossom: five notched petals */
+    for(let i=0;i<5;i++){ const a=i*TAU/5-Math.PI/2;
+      c.save(); c.rotate(a);
+      const g=c.createLinearGradient(0,0,r,0); g.addColorStop(0,'#ffe4f0'); g.addColorStop(1,'#f07aa8');
+      c.fillStyle=g; c.strokeStyle='#b84a7a'; c.lineWidth=r*0.07;
+      c.beginPath(); c.moveTo(0,0); c.bezierCurveTo(r*0.35,-r*0.55,r*1.0,-r*0.42,r*0.98,-r*0.08);
+      c.lineTo(r*0.84,0); c.lineTo(r*0.98,r*0.08); c.bezierCurveTo(r*1.0,r*0.42,r*0.35,r*0.55,0,0); c.fill(); c.stroke();
+      c.restore(); }
+    c.fillStyle='#ffe08a'; c.beginPath(); c.arc(0,0,r*0.22,0,TAU); c.fill();
+    c.fillStyle='#e8a030'; for(let i=0;i<5;i++){ const a=i*TAU/5; c.beginPath(); c.arc(Math.cos(a)*r*0.32,Math.sin(a)*r*0.32,r*0.07,0,TAU); c.fill(); } }
+  else if(s==='summer'){                               /* the sun: rays and a glowing face */
+    for(let i=0;i<12;i++){ const a=i*TAU/12, l=i%2?0.82:1.02;
+      c.strokeStyle=i%2?'#ffd060':'#f0a020'; c.lineWidth=r*(i%2?0.12:0.17);
+      c.beginPath(); c.moveTo(Math.cos(a)*r*0.62,Math.sin(a)*r*0.62); c.lineTo(Math.cos(a)*r*l,Math.sin(a)*r*l); c.stroke(); }
+    const g=c.createRadialGradient(-r*0.15,-r*0.18,r*0.05,0,0,r*0.52); g.addColorStop(0,'#fff8c0'); g.addColorStop(1,'#f0a828');
+    c.fillStyle=g; c.beginPath(); c.arc(0,0,r*0.5,0,TAU); c.fill(); c.strokeStyle='#c87818'; c.lineWidth=r*0.06; c.stroke(); }
+  else if(s==='fall'){                                 /* a maple leaf, shaded, with its veins */
+    const pts=[[0,-1],[0.2,-0.5],[0.62,-0.66],[0.47,-0.2],[0.95,0],[0.42,0.2],[0.52,0.56],[0.09,0.38],[0.05,0.62],[-0.05,0.62],[-0.09,0.38],[-0.52,0.56],[-0.42,0.2],[-0.95,0],[-0.47,-0.2],[-0.62,-0.66],[-0.2,-0.5]];
+    const g=c.createLinearGradient(-r,-r,r,r); g.addColorStop(0,'#ffb040'); g.addColorStop(0.55,'#e8602a'); g.addColorStop(1,'#a8301a');
+    c.fillStyle=g; c.strokeStyle='#6a2010'; c.lineWidth=r*0.07;
+    c.beginPath(); pts.forEach(([px,py],i)=>i?c.lineTo(px*r,py*r):c.moveTo(px*r,py*r)); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle='rgba(120,30,10,.7)'; c.lineWidth=r*0.06;
+    [[0,-0.85],[0.75,-0.05],[-0.75,-0.05],[0.42,0.45],[-0.42,0.45]].forEach(([px,py])=>{ c.beginPath(); c.moveTo(0,r*0.35); c.lineTo(px*r,py*r); c.stroke(); });
+    c.strokeStyle='#6a2010'; c.lineWidth=r*0.1; c.beginPath(); c.moveTo(0,r*0.35); c.lineTo(r*0.05,r*1.0); c.stroke(); }
+  else {                                               /* a snowflake, its arms branched and glowing */
+    c.shadowColor='#bfe4ff'; c.shadowBlur=r*0.5;
     for(let i=0;i<6;i++){ const a=i*Math.PI/3, ex=Math.cos(a)*r, ey=Math.sin(a)*r;
-      c.beginPath(); c.moveTo(0,0); c.lineTo(ex,ey); c.stroke();
-      const bx=Math.cos(a)*r*0.6, by=Math.sin(a)*r*0.6;
-      for(const s2 of [-1,1]){ const b2=a+s2*0.7; c.beginPath(); c.moveTo(bx,by); c.lineTo(bx+Math.cos(b2)*r*0.32,by+Math.sin(b2)*r*0.32); c.stroke(); } } }
+      c.strokeStyle='#ffffff'; c.lineWidth=r*0.16; c.beginPath(); c.moveTo(0,0); c.lineTo(ex,ey); c.stroke();
+      for(const t of [0.45,0.72]){ const bx=Math.cos(a)*r*t, by=Math.sin(a)*r*t, l=r*(t<0.5?0.3:0.22);
+        for(const s2 of [-1,1]){ const b2=a+s2*0.75; c.beginPath(); c.moveTo(bx,by); c.lineTo(bx+Math.cos(b2)*l,by+Math.sin(b2)*l); c.stroke(); } } }
+    c.shadowBlur=0; c.fillStyle='#d8f0ff'; c.beginPath(); c.arc(0,0,r*0.16,0,TAU); c.fill(); }
   c.restore();
 }
 /* the largest size (down to lo) at which t fits in w */
 const fitSize=(t,size,w,bold,lo)=>{ let s=size; while(s>(lo||9)&&TW(t,s,bold)>w) s--; return s; };
 function drawHomeText(P){
   partySlots().forEach((id,i)=>{ if(id) memberRowText(P,id,P.y+HOME.top+i*HOME.row); });
-  const cx0=P.x+12, cw=(P.w-24)/DAYS_PER_SEASON, cy=P.y+HOME.cal+8, today=dayOfSeason();
-  WEEKDAYS.forEach((d,i)=>TS(d,cx0+i*cw+cw/2,cy-3,fitSize(d,11,cw-1,false,7),i+1===today?'#b8f0a0':'#aab6e8','center'));
-  for(let d=0;d<DAYS_PER_SEASON;d++) TS(String(d+1),cx0+d*cw+cw/2,cy+HOME.calH/2+7,21,d+1<today?'#8a94c4':'#f4f6ff','center',true);
+  const cx0=P.x+12, cw=(P.w-24)/DAYS_PER_SEASON, cy=P.y+HOME.cal+6, today=dayOfSeason();
+  WEEKDAYS.forEach((d,i)=>TS(d,cx0+i*cw+cw/2,cy-4,fitSize(d,11,cw-1,false,7),i+1===today?'#ffe08a':'#aab6e8','center',i+1===today));
+  for(let d=0;d<DAYS_PER_SEASON;d++){ const now=d+1===today, gone=d+1<today;
+    if(gone) continue;                             /* (a day gone shows its tick instead) */
+    T(String(d+1),cx0+d*cw+cw/2,cy+22-(now?2:0),now?20:18,now?'#6a3a08':'#2a3466','center',true); }
   const sy=P.y+HOME.loc, pl=placeName();
   TS(pl,P.x+14,sy+2,fitSize(pl,24,P.w-100,true),'#f4f6ff',null,true);
   TS(weekday()+", "+SEASON_NAME[season()]+" "+dayOfSeason()+"  ·  "+(festNow()?festNow().name:wx().name)+(songday()?"  ·  songs +"+Math.round((SONGDAY_MUL-1)*100)+"%":""),P.x+14,sy+22,15,'#c8d4ff');
-  TS(SEASON_NAME[season()],P.x+P.w-34,sy+6,16,'#f4f6ff','right',true);
+  TS(SEASON_NAME[season()],P.x+P.w-48,sy+8,17,(SEASON_COL[season()]||SEASON_COL.spring)[1],'right',true);
   const t=sysTab(), sg=sys.sing&&sys.focus==='sing'?sys.sing.skill:null;
   if(sg){ if(!(G.msgT>0)) TS(singAll(sg)?(IS_TOUCH?"Tap to sing "+sg.name+" for everyone":sg.name+" for everyone  ·  J: sing · H: back")
     :(IS_TOUCH?"Tap who to sing "+sg.name+" for":sg.name+": for whom?  J: sing · H: back"),P.x+P.w/2,P.y+P.h-14,14,'#ffe08a','center'); return; }
@@ -933,6 +981,8 @@ function oneTarget(k){
 function feed(k,id){ sys.pick=null; sys.ask=null; if(isGoodKey(k)) eatGood(k.slice(2),id); else eatCrop(k,id); }
 /* choosing who in the window over the page: an item, or Tiny One's song */
 function pickWho(id){ const p=sys.pick; if(p.skill) fieldSkill(p.by,p.skill,id); else feed(p.k,id); }
+/* who the pick window offers: the party, or (a revive) the friends resting at home */
+const pickList=()=>sys.pick&&sys.pick.list||G.party;
 /* a window over the page (who has it, or are you sure) */
 const modal=()=>sys.pick||sys.ask||sys.slotPick;
 /* Save now: into this game's own slot, or a copy into another (to come back to that moment
@@ -958,7 +1008,7 @@ function sysStep(d){ const L=sysRows().rows, n=L.length; if(!n) return;
 function sysKey(k){
   if(sys.share){ shareKey(k); return; }
   const n=sysRows().rows.length, t=sysTab();
-  if(sys.pick){ const P=G.party, m=P.length;
+  if(sys.pick){ const P=pickList(), m=P.length;
     if(isUp(k)) sys.pick.idx=(sys.pick.idx+m-1)%m;
     else if(isDown(k)) sys.pick.idx=(sys.pick.idx+1)%m;
     else if(isOk(k)) pickWho(P[sys.pick.idx]);
@@ -1025,7 +1075,7 @@ function sysTouch(x,y){
   if(sys.share){ shareTouch(x,y); return; }
   const T=SYSW.tab, P=sysPage(), t=sysTab();
   if(sys.pick){ const j=Math.floor((y-PICK.y-40)/PICK.row);
-    if(x>PICK.x&&x<PICK.x+PICK.w&&j>=0&&j<G.party.length){ if(sys.pick.idx===j) pickWho(G.party[j]); else sys.pick.idx=j; }
+    if(x>PICK.x&&x<PICK.x+PICK.w&&j>=0&&j<pickList().length){ if(sys.pick.idx===j) pickWho(pickList()[j]); else sys.pick.idx=j; }
     else sys.pick=null;
     return; }
   if(sys.ask){ const j=Math.floor((y-PICK.y-40)/PICK.row);
@@ -1158,9 +1208,9 @@ function drawSys(){
     winCursor(PICK.x+6,PICK.y+40+sys.slotPick.idx*PICK.row,PICK.w-12,PICK.row-2); }
   if(sys.ask){ rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h:48+2*PICK.row+22});
     winCursor(PICK.x+6,PICK.y+40+sys.ask.idx*PICK.row,PICK.w-12,PICK.row-2); }
-  if(sys.pick){ const h=48+G.party.length*PICK.row; rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h});
+  if(sys.pick){ const h=48+pickList().length*PICK.row; rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h});
     winCursor(PICK.x+6,PICK.y+40+sys.pick.idx*PICK.row,PICK.w-12,PICK.row-2);
-    G.party.forEach((id,i)=>{ const M=member(id), y=PICK.y+40+i*PICK.row;
+    pickList().forEach((id,i)=>{ const M=member(id), y=PICK.y+40+i*PICK.row;
       gauge(PICK.x+150,y+12,110,5,M.hp,M.maxhp,'#e8504a','#ffa8a0'); gauge(PICK.x+150,y+26,110,5,M.mp,memberMaxMp(id),'#4aa8f0','#b0e0ff'); }); }
   blit();
   if(modal()){ drawModalWords(); return; }      /* the dimmed page's words stay hidden */
@@ -1244,12 +1294,12 @@ function drawModalWords(){
     TS("It takes 1 hour of the day.",PICK.x+PICK.w/2,PICK.y+48+2*PICK.row+8,15,'#ffe08a','center');
     return; }
   if(sys.ask){ const k=sys.ask.k, e=isGoodKey(k)?goodEffect(k.slice(2)):EAT[k];
-    TS((isGoodKey(k)&&GOODS[k.slice(2)].kind==='food'?"Use the ":"Eat the ")+itemName(k)+"?",PICK.x+PICK.w/2,PICK.y+26,20,'#f4f6ff','center',true);
+    TS((isGoodKey(k)&&boughtGood(k.slice(2))?"Use the ":"Eat the ")+itemName(k)+"?",PICK.x+PICK.w/2,PICK.y+26,20,'#f4f6ff','center',true);
     ["Yes","No"].forEach((t,i)=>TS(t,PICK.x+48,PICK.y+40+i*PICK.row+25,21,'#f4f6ff',null,i===sys.ask.idx));
     TS(isGoodKey(k)?effText(e):eatText(k),PICK.x+PICK.w/2,PICK.y+48+2*PICK.row+8,15,'#b8f0a0','center'); }
   if(sys.pick){ const p=sys.pick;
-    TS(p.skill?p.skill.name+": for whom?":"Who has the "+itemName(p.k)+"?",PICK.x+PICK.w/2,PICK.y+26,20,'#f4f6ff','center',true);
-    G.party.forEach((id,i)=>{ const M=member(id), y=PICK.y+40+i*PICK.row;
+    TS(p.skill?p.skill.name+": for whom?":p.list?"Who gets the "+itemName(p.k)+"?":"Who has the "+itemName(p.k)+"?",PICK.x+PICK.w/2,PICK.y+26,20,'#f4f6ff','center',true);
+    pickList().forEach((id,i)=>{ const M=member(id), y=PICK.y+40+i*PICK.row;
       TS(PARTY_INFO[id].name,PICK.x+38,y+22,20,'#f4f6ff',null,i===p.idx);
       TS(M.hp+"/"+M.maxhp,PICK.x+PICK.w-14,y+10,13,'#ffb0a8','right'); TS(M.mp+"/"+memberMaxMp(id),PICK.x+PICK.w-14,y+38,13,'#a8d8ff','right'); }); }
 }
