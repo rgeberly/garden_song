@@ -33,14 +33,13 @@ Object.assign(GOODS,{
   chowder:   {name:"Fisherman's Chowder",value:0, kind:'food', col:'#f0e8d0', use:{hpAll:45,mpAll:15}, flavor:"A pot of creamy chowder, thick with whatever Hollis caught."},
   wine:      {name:"Elderberry Wine",    value:0, kind:'food', drink:true, col:'#5a2a5a', use:{mpAll:45}, flavor:"A dusty bottle from the back. Gus says it's a very good year."},
   courage:   {name:"Liquid Courage",     value:0, kind:'food', drink:true, col:'#e8702a', use:{fire:1}, flavor:"One sip and you'll fight anything. Two and you'll fight the bartender."},
-  moonshine: {name:"Gus's Moonshine",    value:0, kind:'food', drink:true, col:'#d8e8f0', use:{fireAll:1}, flavor:"A jug with three X's on it. Everyone gets a sip."},
   feast:     {name:"Gus's Hearty Feast", value:0, kind:'food', col:'#b8682a', use:{hpAll:70,mpAll:50}, flavor:"Roast, potatoes, pie and gravy. Nobody leaves hungry."},
   /* Juniper's supplies */
   cheese:    {name:"Stinky Cheese",      value:0, kind:'supply', col:'#e8d070', use:{lure:180000}, flavor:"Every pest for miles can smell it. So can you."},
   lid:       {name:"Trash Can Lid",      value:0, kind:'supply', col:'#9aa0a8', use:{guard:1}, flavor:"A dented metal lid. Makes a fine shield."},
   umbrella:  {name:"Patio Umbrella",     value:0, kind:'supply', col:'#d85a5a', use:{guardAll:1}, flavor:"Big enough for the whole party to duck under."},
   pepper:    {name:"Pepper Shaker",      value:0, kind:'supply', col:'#3a3a3a', use:{foe:'blind'}, flavor:"Right in the eyes. Not very sporting."},
-  egg:       {name:"Rotten Egg",         value:0, kind:'supply', col:'#c8d070', use:{foe:'poison'}, flavor:"Found it behind the shed. It's been there a while."},
+  rottenegg: {name:"Rotten Egg",         value:0, kind:'supply', col:'#c8d070', use:{foe:'poison'}, flavor:"Found it behind the shed. It's been there a while."},
   net:       {name:"Sticky Net",         value:0, kind:'supply', col:'#c8b88a', use:{foe:'bound'}, flavor:"Tangly, gluey and very hard to wriggle out of."},
   blanket:   {name:"Wet Blanket",        value:0, kind:'supply', col:'#6a8ab0', use:{foe:'weak'}, flavor:"Takes the fight right out of anyone."},
   powder:    {name:"Sleeping Powder",    value:0, kind:'supply', col:'#b8a8e8', use:{foe:'sleep'}, flavor:"One puff and it's off to dreamland."},
@@ -155,14 +154,31 @@ function throwInBattle(x,f){
       foeStatus(t,s); });
     B.log=""; },{eater:id});
 }
+/* ---------- gear perks ----------
+   Effects that add up over everything a member wears (EQUIP's perks), so the same kind
+   stacks: coin, xp, rare (shares more: 0.15 is +15%; the party's, added up over everyone
+   standing: partyPerk), steal (points), song, venom (shares more), bind (a plain hit's chance
+   to Bind), twin (the Genji Gloves), immune (troubles they can't get: immuneTo). */
+function perkOf(id,k){ const E=G.equip[id]; if(!E) return 0; let n=0;
+  for(const [s] of EQUIP_SLOTS){ const it=EQUIP[E[s]], v=it&&it.perks&&it.perks[k]; if(typeof v==='number') n+=v; } return n; }
+const partyPerk=k=>(B&&G.scene==='battle'?B.party.filter(standing):G.party).reduce((a,id)=>a+perkOf(id,k),0);
+const immuneTo=(id,s)=>EQUIP_SLOTS.some(([sl])=>{ const it=EQUIP[(G.equip[id]||{})[sl]]; return !!(it&&it.perks&&it.perks.immune&&it.perks.immune.includes(s)); });
+/* (the Rotten Egg was briefly kept as 'egg', Tiny One's egg's key: a save holding eggs with Tiny One past
+   the egg stage gets them back as Rotten Eggs) */
+function rottenEggFix(){ if(G.goods.egg>0&&G.story&&G.story.tiny&&G.story.tiny!=='egg'&&G.story.tiny!=='lost'){ G.goods.rottenegg=(G.goods.rottenegg||0)+G.goods.egg; delete G.goods.egg; } }
+/* a save from before some finds could be worn: one of each it holds (and doesn't wear yet) becomes gear */
+function dropsToGear(){
+  Object.keys(G.goods).forEach(k=>{ const g=(typeof DROP_GEAR!=='undefined'&&DROP_GEAR[k])||k;
+    if(G.goods[k]>0&&EQUIP[g]&&!EQUIP[g].cost&&!G.gear[g]&&GOODS[k]&&GOODS[k].kind==='drop'){ G.gear[g]=1; if(--G.goods[k]<=0) delete G.goods[k]; } });
+}
 /* ---------- the shops' rows ---------- */
 const goodRow=(k,cost)=>({name:GOODS[k].name,cost,art:{good:k},desc:cap(effText(goodEffect(k)))+". Goes in your bag.",
   stock:SHOP_MAX_QTY,have:G.goods[k]||0,buy:()=>addGood(k)});
-const CAFE_MENU=[['coffee',30],['tea',24],['bun',28],['muffin',18],['latte',22],['quiche',45],['potpie',85],
-  ['lemonade',80],['espresso',60],['chamomile',120],['cake',150],['sampler',260]];
-const BAR_MENU=[['cider',40],['toddy',45],['pretzel',18],['toadhole',35],['mead',38],['courage',55],
-  ['chowder',110],['wine',120],['moonshine',240],['feast',320]];
-const JUNK_SUPPLIES=[['cheese',60],['lid',40],['umbrella',160],['pepper',50],['egg',45],['net',70],['blanket',55],
+const CAFE_MENU=[['coffee',30],['tea',24],['bun',28],['muffin',18],['latte',22],['quiche',45],['potpie',300],
+  ['lemonade',300],['espresso',60],['chamomile',120],['cake',500],['sampler',1000]];
+const BAR_MENU=[['cider',200],['toddy',200],['pretzel',18],['toadhole',35],['mead',38],['courage',200],
+  ['chowder',600],['wine',400],['feast',2500]];
+const JUNK_SUPPLIES=[['cheese',60],['lid',40],['umbrella',160],['pepper',50],['rottenegg',45],['net',70],['blanket',55],
   ['powder',85],['mirror',90],['stinkbomb',130],['antidote',25],['eyedrops',25],['salts',35],['chocolate',30],['tonic',120]];
 const MUSIC_SUPPLIES=[['lozenge',30]], FISH_SUPPLIES=[['bait',40],['chum',90]];
 const goodRows=L=>L.map(([k,c])=>goodRow(k,c));

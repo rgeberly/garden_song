@@ -590,18 +590,18 @@ const TOWN_SHOPS={
   /* Rosa's music shop: flutes and things for them, and sheet music for new songs to
      practice at the music stand */
   music:{title:"Rosa's Music Shop", tabs:[
-    {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi','muramatsu','reedwhistle','polish','cloth']).concat(goodRows(MUSIC_SUPPLIES))},
+    {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi','muramatsu','reedwhistle','brasswhistle','polish','cloth','metronome','cardigan']).concat(goodRows(MUSIC_SUPPLIES))},
     {name:"Sheet music", empty:"Nothing new in yet. Check back soon!", items:()=>
       PRACTICE_SONGS.filter(s=>!songKnown(s)).map(s=>({name:s.name,cost:s.cost,art:{shop:'sheet music'},
         desc:"A new song to practice at home: up to "+practiceXp(1,s)+" EXP a day.",buy:()=>{ G.sheets.push(s.id); }}))}]},
   /* Mr. Hollis: the next rod and reel up, one set at a time */
   fishing:{title:"Hollis Fishing Supply", tabs:[{name:"Shop", empty:"You've got the best rod I sell!", items:()=>{
     const n=(G.rod||0)+1;
-    return (n<RODS.length?[{name:RODS[n].name,cost:RODS[n].cost,desc:RODS[n].about+(n===1?" You need one to fish.":""),buy:()=>{ G.rod=n; }}]:[]).concat(goodRows(FISH_SUPPLIES)); }}]},
+    return (n<RODS.length?[{name:RODS[n].name,cost:RODS[n].cost,desc:RODS[n].about+(n===1?" You need one to fish.":""),buy:()=>{ G.rod=n; }}]:[]).concat(gearRows(['slicker']),goodRows(FISH_SUPPLIES)); }}]},
   /* Juniper sells gear, buys forage, fish and what pests leave behind, and sells back
      anything she bought from you (G.pawn) for half again as much */
   junk:{title:"Juniper's Junk Shop", startTab:()=>sellGoods().length?1:0, tabs:[
-    {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['charm','boots','can','basket','apron','overalls','redflannel','mosswrap','acorncap','fangcaps',
+    {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['charm','boots','can','basket','apron','overalls','redflannel','sundress','coinpurse','venomcaps','hoodie','twincharm','mosswrap','acorncap','fangcaps',
       'kickers','scalecharm','scarf','clover','fangpolish','bell',
       'clawtips','ribbon','catnip','moonstone','dentures','mossshell','sunstone','shellpolish']).concat(goodRows(JUNK_SUPPLIES))},
     {name:"Sell", empty:"Nothing to sell — try foraging on the mountain!", items:()=>{

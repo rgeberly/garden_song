@@ -208,7 +208,7 @@ function applySave(o){
   G.fest=o.fs||null;                                 /* (festival placings, 24-festivals.js) */
   G.story=o.st||{}; G.daily=o.dl||{}; G.gearOff=o.gf||{}; G.diff=DIFFICULTY[o.df]?o.df:'normal';
   if(o.t){ [G.day,G.clock]=o.t; G.indoors=!!o.t[2]; G.area=PLACES[o.t[3]]?o.t[3]:'garden'; preloadSeasonMaps(); }
-  G.goods=o.gd||{};
+  G.goods=o.gd||{}; dropsToGear(); rottenEggFix();          /* (finds that can be worn now: 26-items.js) */
   G.lore=o.lr||{beat:{},fish:{},inch:1};
   /* saves from before lengths were in inches (by species): their biggest catches were in
      made-up centimetres, so those start over */

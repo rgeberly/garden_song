@@ -997,7 +997,19 @@ function defeatFx(f,as){                  /* (as: which one, for the tester's Pr
 /* hold (ms): a recorded voice that runs longer than the move; its animation loops until
    the voice is done. The move lands at its usual time, or with atEnd (Kaitlyn's songs)
    its effect plays last, landing as the song ends (it runs a little past the hold) */
+/* the Genji Gloves: a move set to land twice (B.twin, from runMove) runs its landing again
+   TWIN_GAP later, its opening (darkness, a song, its voice) only once; not on a foe already
+   beaten, and the fight waits for it (B.pending) */
+const TWIN_GAP=260;
+function twinHit(onHit,extra){
+  return ()=>{ onHit(); if(!B||B.over) return;
+    B.pending=(B.pending||0)+1;
+    bLater(()=>{ B.pending--; const t=extra&&extra.tgt;
+      if(!B||B.over||!liveFoes().length||t&&typeof t==='object'&&t.hp<=0) return;
+      onHit(); },TWIN_GAP); };
+}
 function anim(kind,dur,onHit,extra){ const M=B.sheetMove||{}; B.sheetMove=false;   /* (moveFx) */
+  if(B.twin){ B.twin=false; onHit=twinHit(onHit,extra); }
   const TM=M.tim||{}, base=dur; if(TM.len>0) dur=TM.len;                      /* (its timing, from the effect tester: timeFor) */
   const hit0=extra&&extra.hitK!=null?extra.hitK:0.55, hitK=TM.hit!=null?clamp(TM.hit,0.01,0.99):hit0;
   B.anim={kind,t:0,dur,base,hit0,hit:false,onHit,who:kind==='enemy'?null:actor(),noFx:!!M.key,dfx:M.D||null,dark:M.dark||null,
@@ -1073,10 +1085,10 @@ const FOE_HIT_SOUND={bite:'bite',pinch:'pinch',peck:'peck',sting:'sting',spines:
 /* (true too when the move's settings silence it: then nothing made-up plays instead) */
 const hitSound=(k,vol)=>sfx(k,vol)>0||silenced(k);
 const has=(id,s)=>B.st[id]&&B.st[id][s]>0;
-function addStatus(id,s){ if(!B.st[id]) B.st[id]={}; B.st[id][s]=STATUS[s].turns+(s==='sleep'?ri(0,1):0); troubleFx(id,s); }
+function addStatus(id,s){ if(immuneTo(id,s)){ const p=slotOf(id); pop("immune",p.x,headOf(id),'#e8eef8',16); return; } if(!B.st[id]) B.st[id]={}; B.st[id][s]=STATUS[s].turns+(s==='sleep'?ri(0,1):0); troubleFx(id,s); }
 /* a trouble on a pest: turns left, or for Venom {n turns left, dmg each turn} */
 function foeStatus(f,s,dmg){ if(s==='venom') f.st.venom={n:STATUS.venom.turns,dmg}; else f.st[s]=STATUS[s].turns+(s==='sleep'?ri(0,1):0); troubleFx(f,s); }
-const venomDmg=id=>Math.round(2+statOf(id,'int')*0.5);
+const venomDmg=id=>Math.round((2+statOf(id,'int')*0.5)*(1+perkOf(id,'venom')));
 /* Blind and Weak count down once the turn they hampered is over (B.wane: whose they are),
    so they last all their turns */
 function wane(S){ ['blind','weak','hush'].forEach(k=>{ if(S[k]>0) S[k]--; }); }
@@ -1087,11 +1099,13 @@ const total=got=>got.reduce((a,t)=>a+(parseInt(t)||0),0);
 function gotLogOld(by){ return Object.keys(by).filter(k=>by[k].length).map(k=>"  "+k+": "+listAnd(by[k].map(t=>t.name))+".").join(""); }
 /* Tituba's Snitch: (25 + 0.7 Luck + 0.5 Agility)% to steal from a pest, once per pest. It's
    the pest's rare thing Luck% of the time, otherwise its ordinary one. */
-const stealChance=id=>clamp((25+0.7*statOf(id,'luk')+0.5*statOf(id,'agi')+(wears(id,'mask')?STEAL_MASK:0)+(wears(id,'stickypaws')?STEAL_STICKY:0))/100,0,1);
+const stealChance=id=>clamp((25+0.7*statOf(id,'luk')+0.5*statOf(id,'agi')+(wears(id,'mask')?STEAL_MASK:0)+(wears(id,'stickypaws')?STEAL_STICKY:0)+perkOf(id,'steal'))/100,0,1);
 const STEAL_MASK=15, STEAL_STICKY=25;     /* (the Bandit Mask: 15 points more; Sticky Paws: 25) */
 /* a drop or a stolen thing goes in the basket: gear the first time (EQUIP), goods after;
    the Bestiary remembers it was found (G.lore.found) */
-function gainDrop(k){ if(EQUIP[k]&&!EQUIP[k].cost&&!G.gear[k]) G.gear[k]=1; else G.goods[k]=(G.goods[k]||0)+1;
+const DROP_GEAR={bell:'mtnbell',pearl:'pearlearring',cocoon:'silkcape'};     /* (a find whose gear has another key) */
+function gainDrop(k){ const g=DROP_GEAR[k]||k;
+  if(EQUIP[g]&&!EQUIP[g].cost&&!G.gear[g]) G.gear[g]=1; else G.goods[k]=(G.goods[k]||0)+1;
   (G.lore.found||(G.lore.found={}))[k]=1; }
 function trySteal(id,f){
   const D=PEST_DROPS[f.sp];
@@ -1203,6 +1217,9 @@ function runPlan(id){
   runMove(id,P,f,x,L);
 }
 function runMove(id,P,f,x,L){
+  /* (the Genji Gloves: plain attacks on a pest and damaging skills and songs land twice) */
+  B.twin=perkOf(id,'twin')>0&&(P.kind==='attack'&&typeof f==='object'||P.kind==='karate'||
+    (P.kind==='skill'||P.kind==='song')&&x&&(x.pow>0||x.pecks||x.deathroll));
   if(P.kind==='item'){ if(itemCount(x)>0){ const e=itemEff(x); if(e&&(e.foe||e.foeAll)) throwInBattle(x,f); else eatInBattle(x,P.to||id); } return; }
   if(P.kind==='attack') doAttack(f);
   else if(P.kind==='tweet') doTweet();
@@ -1511,6 +1528,7 @@ function doAttack(f){
     if(FX2&&ATTACK_MARK[id]) markFoe(ATTACK_MARK[id],f); else burst(EX-20,EY+20,'#ffe6a0',14,0.17);
     B.hitSnd=!!ATTACK_SOUND[id]&&hitSound(ATTACK_SOUND[id]);
     hitFoe(f,dmg,I.name+"'s "+I.attack+" hits for "+dmg+"!"+(cm>1?"  A focused blow!":""));
+    if(f.hp>0&&Math.random()<perkOf(id,'bind')) foeStatus(f,'bound');            /* (the Gavel) */
     if(f.hp<=0||!I.venom) return;
     foeStatus(f,'venom',venomDmg(id));
     burst(EX,EY+10,'#5ab06a',12,0.12);
@@ -1567,7 +1585,7 @@ function useKarate(mv,f){
   B.turn='busy'; B.menu='cmd';
   kick(mv.all?null:f,mv.pow,mv.name,mv.id,KARATE_SHOUTS,KICK_SHOUT);
 }
-const songPower=()=>statOf('kaitlyn','int')*1.3*(wears('kaitlyn','polish')?1.3:1)*weakMul('kaitlyn')*songMul();   /* (Songday: stronger) */
+const songPower=()=>statOf('kaitlyn','int')*1.3*(wears('kaitlyn','polish')?1.3:1)*(1+perkOf('kaitlyn','song'))*weakMul('kaitlyn')*songMul();   /* (Songday: stronger) */
 /* Tiny One's healing, with the Silver Bell on */
 const healMul=id=>(wears(id,'bell')?1.2:1)*(id==='tiny'?songMul():1);     /* (Tiny One's heals are songs) */
 /* Kaitlyn's songs play out on their own like anyone's skill (no rhythm game): as strong
@@ -2196,13 +2214,14 @@ function winRewards(){
   const luck=Math.max(...up.map(id=>statOf(id,'luk')));
   const seed=Math.random()<SEED_LOOT+luck*0.004&&G.unlocked.length?G.unlocked[ri(0,G.unlocked.length-1)]:null;
   const bonus=Math.random()<luck*0.015;
-  const xp=B.foes.reduce((a,f)=>a+f.xp,0);
-  const coins=Math.round(B.foes.reduce((a,f)=>a+f.coin,0)*(bonus?1.5:1));
+  /* (gear perks: the party's EXP, coins and rare finds, added up over everyone standing) */
+  const xp=Math.round(B.foes.reduce((a,f)=>a+f.xp,0)*(1+partyPerk('xp')));
+  const coins=Math.round(B.foes.reduce((a,f)=>a+f.coin,0)*(bonus?1.5:1)*(1+partyPerk('coin')));
   const from={}; up.forEach(id=>{ const M=member(id); from[id]={lv:M.lv,xp:M.xp,next:M.next}; });
   /* drops: each pest may leave an ordinary thing, or (rarely) a special one */
   const drops=B.stolen.slice();            /* what Tituba snitched is already in the basket */
   B.foes.forEach(f=>{ const D=PEST_DROPS[f.sp]; if(!D) return;
-    const k=Math.random()<RARE_P*(f.champ?CHAMP_RARE:1)?D[1]:f.champ||Math.random()<DROP_P?D[0]:null;
+    const k=Math.random()<RARE_P*(f.champ?CHAMP_RARE:1)*(1+partyPerk('rare'))?D[1]:f.champ||Math.random()<DROP_P?D[0]:null;
     if(k){ gainDrop(k); drops.push(k); } });   /* (gear: the first one found is kept to wear) */
   B.win={xp,coins,bonus,seed,from,who:up,t:0,drops,tick:0};
   G.coins+=coins; if(seed) G.seeds[seed]=(G.seeds[seed]||0)+1;

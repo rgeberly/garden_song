@@ -268,15 +268,24 @@ const EQUIP={
   fife:    {name:"Bamboo Fife",    slot:'weapon',who:['kaitlyn'],cost:450, desc:"A light little fife. +2 Intelligence, +2 Agility.",own:()=>!!G.gear.fife,stats:FLUTE_INFO.fife.stats},
   /* the others' weapons */
   fangcaps:{name:"Fang Caps",pic:'silver fang caps',slot:'weapon',who:['ivy'],cost:480,desc:"Shiny caps for her fangs. +3 Strength.",own:()=>!!G.gear.fangcaps,stats:{str:3}},
+  venomcaps:{name:"Venom Fang Caps",slot:'weapon',who:['ivy'],cost:620,desc:"Hollow caps that hold a little extra venom. +2 Strength, and her venom does 50% more.",own:()=>!!G.gear.venomcaps,stats:{str:2},perks:{venom:0.5}},
+  brasswhistle:{name:"Brass Whistle",slot:'weapon',who:['tiny'],cost:650,desc:"A shiny little brass whistle. +5 Intelligence, +2 Agility.",own:()=>!!G.gear.brasswhistle,stats:{int:5,agi:2}},
   reedwhistle:{name:"Reed Whistle", slot:'weapon',who:['tiny'],cost:480,desc:"A tiny carved whistle to sing along with. +3 Intelligence, +3 max MP.",own:()=>!!G.gear.reedwhistle,stats:{int:3,mp:3}},
   /* clothes */
   flannel: {name:"Evergreen Flannel",slot:'clothes',who:['kaitlyn'],desc:"Her favorite green plaid shirt. +2 Defense.",own:()=>true,stats:{def:2}},
   /* her flannel in red over a black tank top (her pictures swap to tools/build_red.py's while she wears it) */
   redflannel:{name:"Red Flannel",slot:'clothes',who:['kaitlyn'],cost:600,desc:"Her plaid in red, over a black tank top. +3 Defense, +3 Strength.",own:()=>!!G.gear.redflannel,stats:{def:3,str:3}},
+  sundress:{name:"Sunflower Sundress",slot:'clothes',who:['kaitlyn'],cost:700,desc:"Light, yellow and twirly. +3 Defense, +4 Agility, and the party gets 10% more EXP.",own:()=>!!G.gear.sundress,stats:{def:3,agi:4},perks:{xp:0.1}},
+  slicker:{name:"Rain Slicker",slot:'clothes',who:['kaitlyn'],cost:650,desc:"A bright yellow slicker with a hood. +4 Defense, +3 Luck, and she can't be Blinded.",own:()=>!!G.gear.slicker,stats:{def:4,luk:3},perks:{immune:['blind']}},
+  cardigan:{name:"Cozy Cardigan",slot:'clothes',who:['kaitlyn'],cost:750,desc:"A soft knitted cardigan with wooden buttons. +3 Defense, +4 Intelligence, +10 max MP.",own:()=>!!G.gear.cardigan,stats:{def:3,int:4,mp:10}},
   overalls:{name:"Garden Overalls",slot:'clothes',who:['kaitlyn'],cost:520,desc:"Sturdy denim with deep pockets. +2 Defense, +2 Strength.",own:()=>!!G.gear.overalls,stats:{def:2,str:2}},
   mosswrap:{name:"Mossy Wrap",     slot:'clothes',who:['ivy'],cost:400,desc:"Soft moss and ivy leaves. +2 Defense, +2 Agility.",own:()=>!!G.gear.mosswrap,stats:{def:2,agi:2}},
   acorncap:{name:"Acorn Cap",      slot:'clothes',who:['tiny'],cost:360,desc:"A little hat just her size. +2 Defense, +5 max HP.",own:()=>!!G.gear.acorncap,stats:{def:2,hp:5}},
   /* accessories (owned once bought: G.gear[key]) */
+  metronome:{name:"Metronome",     slot:'acc',who:['kaitlyn'],cost:500,desc:"Keeps her songs in perfect time: they hit 15% harder.",own:()=>!!G.gear.metronome,perks:{song:0.15}},
+  coinpurse:{name:"Coin Purse",    slot:'acc',cost:550,desc:"The party picks up 20% more coins from fights.",own:()=>!!G.gear.coinpurse,perks:{coin:0.2}},
+  /* the best there is: plain attacks and damaging skills land twice (twinHit, 12-battle.js) */
+  twincharm:{name:"Genji Gloves",  slot:'acc',cost:4800,desc:"Legendary gloves. Plain attacks and damaging skills land twice.",own:()=>!!G.gear.twincharm,perks:{twin:1}},
   polish:  {name:"Flute Polish",   slot:'acc',who:['kaitlyn'],cost:420,desc:"Songs do 30% more damage.",own:()=>!!G.gear.polish},
   cloth:   {name:"Cleaning Cloth", slot:'acc',cost:480,desc:"+8 max MP.",own:()=>!!G.gear.cloth,stats:{mp:8}},
   kickers: {name:"Spiked Boots",pic:'garden boots',slot:'acc',who:['kaitlyn'],cost:380,desc:"Kicks hit 25% harder.",own:()=>!!G.gear.kickers},
@@ -288,6 +297,7 @@ const EQUIP={
   /* Tituba's and Tex's (sold at Juniper's) */
   clawtips:{name:"Silver Claws",pic:'silver claw tips',slot:'weapon',who:['tituba'],cost:520,desc:"A set of curved silver claws, sharp as can be. +4 Strength, more critical hits.",own:()=>!!G.gear.clawtips,stats:{str:4}},
   ribbon:  {name:"Velvet Ribbon",  slot:'clothes',who:['tituba'],cost:420,desc:"A soft ribbon with a bow. +1 Defense, +4 Agility.",own:()=>!!G.gear.ribbon,stats:{def:1,agi:4}},
+  hoodie:  {name:"Cat Burglar Hoodie",slot:'clothes',who:['tituba'],cost:560,desc:"A tiny black hoodie with ear holes. +2 Defense, +3 Agility, and her steals work more often.",own:()=>!!G.gear.hoodie,stats:{def:2,agi:3},perks:{steal:10}},
   catnip:  {name:"Catnip Sachet",  slot:'acc',who:['tituba'],cost:450,desc:"Focus charges her next hit to x2.5 instead of x2.",own:()=>!!G.gear.catnip},
   moonstone:{name:"Moonstone Collar",slot:'acc',who:['tituba'],cost:600,desc:"+4 Luck, and a 10% chance to dodge a pest's hit.",own:()=>!!G.gear.moonstone,stats:{luk:4}},
   dentures:{name:"Wooden Dentures",slot:'weapon',who:['tex'],cost:480,desc:"Someone's old wooden false teeth. +4 Strength, and pests go for him more.",own:()=>!!G.gear.dentures,stats:{str:4}},
@@ -299,6 +309,19 @@ const EQUIP={
   clawcharm:{name:"Claw Charm",    slot:'acc',desc:"A badger's claw on a cord. +5 Strength.",own:()=>!!G.gear.clawcharm,stats:{str:5}},
   wishbone:{name:"Golden Wishbone",slot:'acc',desc:"Make a wish. +12 Luck.",own:()=>!!G.gear.wishbone,stats:{luk:12}},
   moonfeather:{name:"Moonlit Feather",slot:'acc',desc:"Hits 25% harder at night.",own:()=>!!G.gear.moonfeather},
+  /* pests' finds that can be worn (the first one found is kept to wear: gainDrop; DROP_GEAR
+     names the ones whose gear has a key of its own), each with its find's picture */
+  collar:{name:"Fancy Collar",slot:'acc',desc:"Tricky Woo's jewelled collar. +5 Luck, and the party picks up 15% more coins.",own:()=>!!G.gear.collar,stats:{luk:5},perks:{coin:0.15}},
+  lostring:{name:"Lost Ring",slot:'acc',desc:"A little gold ring. +3 Intelligence, +3 Luck.",own:()=>!!G.gear.lostring,stats:{int:3,luk:3}},
+  locket:{name:"Ghostly Locket",slot:'acc',desc:"A faded picture of someone smiling. Whoever wears it can't be Scared.",own:()=>!!G.gear.locket,perks:{immune:['scared']}},
+  mtnbell:{name:"Mountain Bell",pic:'mountain bell',slot:'acc',desc:"Rings sweetly with every step. The party gets 15% more EXP.",own:()=>!!G.gear.mtnbell,perks:{xp:0.15}},
+  spoon:{name:"Shiny Spoon",slot:'acc',desc:"Polished to a mirror shine by a crow. Rare finds turn up 50% more often.",own:()=>!!G.gear.spoon,perks:{rare:0.5}},
+  pearlearring:{name:"Pearl Earring",pic:'pearl',slot:'acc',desc:"A hermit crab's pearl, set as an earring. +6 Intelligence.",own:()=>!!G.gear.pearlearring,stats:{int:6}},
+  blurryphoto:{name:"Blurry Photo",slot:'acc',desc:"Definitely Bigfoot. Rare finds turn up twice as often.",own:()=>!!G.gear.blurryphoto,perks:{rare:1}},
+  irishell:{name:"Iridescent Shell",slot:'clothes',who:['tex'],desc:"A beetle's shimmering shell, fitted over his own. +4 Defense, +4 Intelligence.",own:()=>!!G.gear.irishell,stats:{def:4,int:4}},
+  velvetantler:{name:"Velvet Antler",slot:'weapon',who:['tex'],desc:"A moose's fuzzy antler to butt with. +9 Strength.",own:()=>!!G.gear.velvetantler,stats:{str:9}},
+  gavel:{name:"Gavel",slot:'weapon',who:['tex'],desc:"Order in the garden! +8 Strength, and his plain hits sometimes Bind a pest.",own:()=>!!G.gear.gavel,stats:{str:8},perks:{bind:0.15}},
+  silkcape:{name:"Silk Cape",pic:'silk cocoon',slot:'clothes',who:['tiny'],desc:"Spun from a silk cocoon. +3 Defense, +6 max MP.",own:()=>!!G.gear.silkcape,stats:{def:3,mp:6}},
   /* a raccoon's rare drop (kept to wear the first time, like the forest's): a hat for Tituba */
   /* the black bear's rare drop: claws for Tituba, not strong, but things stick to them (STEAL_STICKY) */
   stickypaws:{name:"Sticky Paws",slot:'weapon',who:['tituba'],desc:"Little siamese paws dripping with wild honey. +2 Strength, +3 Luck, and her steals work much more often.",own:()=>!!G.gear.stickypaws,stats:{str:2,luk:3}},

@@ -97,7 +97,7 @@ as Kaitlyn, so a squarish picture a little taller than wide works best).
 |---|---|
 | `shop items/Notice Board.png` | a small wooden village notice board standing on two posts with a little shingled roof, a cork board with several paper notes and requests pinned to it with red pins, cozy painted style to match a pixel-art farming game, front view, isolated on a plain white background, no text |
 
-## New food, drink, supplies, forest forage and Tituba's gear: AutoSprite items
+## New food, drink, supplies, forest forage and gear: AutoSprite items
 
 Each is in the game already, drawn as a coloured dot until its picture arrives. AutoSprite assets, style
 "painted", quality "ultra". Silver Claws replaces the Silver Claw Tips picture; Sticky Paws is the black
@@ -120,7 +120,6 @@ bear's new rare drop.
 | `shop items/Fisherman's Chowder.png` | a big pot of creamy fish chowder with a ladle, realistic studio product photo, isolated on pure white background, centered |
 | `shop items/Elderberry Wine.png` | a dusty old bottle of dark purple elderberry wine with a cork, realistic studio product photo, isolated on pure white background, centered |
 | `shop items/Liquid Courage.png` | a small shot glass of fiery orange liquor with a tiny flame-like glow, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Gus's Moonshine.png` | a stoneware moonshine jug marked XXX with a cork, realistic studio product photo, isolated on pure white background, centered |
 | `shop items/Gus's Hearty Feast.png` | a hearty pub feast: roast, potatoes, gravy and a slice of pie on a wooden board, realistic studio product photo, isolated on pure white background, centered |
 | `shop items/Stinky Cheese.png` | a wedge of very smelly blue cheese with green stink lines, realistic studio product photo, isolated on pure white background, centered |
 | `shop items/Trash Can Lid.png` | a dented round metal trash can lid with a handle, realistic studio product photo, isolated on pure white background, centered |
@@ -150,6 +149,15 @@ bear's new rare drop.
 | `shop items/Wintergreen.png` | a sprig of wintergreen with glossy leaves and red berries, realistic studio product photo, isolated on pure white background, centered |
 | `shop items/Silver Claws.png` | a set of curved silver cat claws, like a cat's weapon in a fantasy game, realistic studio product photo, isolated on pure white background, centered |
 | `shop items/Sticky Paws.png` | a pair of siamese cat paws, cream with dark brown tips, dripping with golden honey, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Sunflower Sundress.png` | a light yellow sundress with a little sunflower print, folded neatly, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Rain Slicker.png` | a bright yellow hooded rain slicker raincoat, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Cozy Cardigan.png` | a soft cream knitted cardigan with wooden buttons, folded, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Metronome.png` | a small wooden pyramid metronome with a brass pendulum, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Coin Purse.png` | a little brown leather coin purse with a clasp, a few gold coins peeking out, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Genji Gloves.png` | a pair of legendary armored samurai-style gloves, deep red and gold, glowing faintly, a high-tier magical accessory, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Venom Fang Caps.png` | a pair of small hollow green-tinted fang caps for a snake's fangs, with a drop of venom, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Brass Whistle.png` | a small shiny brass whistle on a cord, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Cat Burglar Hoodie.png` | a tiny black hoodie made for a cat, with ear holes in the hood, realistic studio product photo, isolated on pure white background, centered |
 
 ## Optional: more
 
