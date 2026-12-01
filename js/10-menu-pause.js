@@ -922,7 +922,7 @@ function drawEquipText(P){
 function sysRows(){
   const t=sysTab();
   if(t==='Party') return {h:PTY.row,rows:partyRows()};        /* (its own page: drawPartyBack) */
-  if(t==='Status') return {h:28,rows:STATS.map(k=>({stat:k})).concat([{crit:true},{rename:true}])};
+  if(t==='Status') return {h:STATUS_ROW,rows:STATS.map(k=>({stat:k})).concat([{crit:true},{rename:true}])};
   if(t==='Skills') return {h:24,rows:skillBook(whoId()).map(s=>({skill:s}))};
   if(t==='Items') return sys.cat?{h:22,rows:itemRows(sys.cat)}:{h:44,rows:ITEM_CATS.map(c=>({cat:c}))};
   if(t==='Equip') return {h:EQP.slotH,rows:EQUIP_SLOTS.map(([slot])=>({slot}))};
@@ -935,6 +935,12 @@ const twoCol=()=>sysTab()==='Items'&&!!sys.cat;
 const ITEM_COL={gap:4};
 function itemCell(i){ const P=SYSW.page, w=(P.w-12-ITEM_COL.gap)/2, line=Math.floor(i/2)-sys.top;
   return {x:P.x+6+(i%2)*(w+ITEM_COL.gap),y:P.y+pageRowsY()+line*22,w,h:21}; }
+/* the Status page: tighter rows (STATUS_ROW), and under them a panel of what their gear does
+   (memberEffects, 26-items.js), two to a line; * marks what's for the whole party */
+const STATUS_ROW=21;
+function statusFx(P,R){ const L=memberEffects(whoId()), y=P.y+pageRowsY()+R.rows.length*R.h+6;
+  const lh=15, h=Math.max(46,30+Math.ceil(L.length/2)*lh+4);
+  return {L,y,h:Math.min(h,P.y+P.h-footH()-8-y),lh,cw:(P.w-36)/2}; }
 const footH=()=>{ const t=sysTab();
   if(t==='Items') return sys.cat?96:0;
   return ['Status','Skills','Settings'].includes(t)||(t==='Lore'&&sys.lore&&!sys.loreSel)?78:0; };
@@ -1190,11 +1196,12 @@ function drawSys(){
     else if(two) cells.forEach(({i})=>{ const C=itemCell(i); litBox(C.x,C.y,C.w,C.h,sys.focus==='list'&&i===sys.idx,false); });
     else if(sys.focus==='list'&&R.rows.length) winCursor(P.x+6,rowY(sys.idx),P.w-12,R.h-2);
     vis.forEach((r,j)=>{ const i=sys.top+j, y=rowY(i);
-      if(t==='Status'&&r.stat){ const v=statOf(whoId(),r.stat), mx={hp:300,mp:120}[r.stat]||80; gauge(P.x+150,y+12,90,5,v,mx,'#f0c84a','#fff0b0'); }
-      if(t==='Status'&&r.crit) gauge(P.x+150,y+12,90,5,critBase(whoId()),0.4,'#ff9a3a','#ffd0a0');
+      if(t==='Status'&&r.stat){ const v=statOf(whoId(),r.stat), mx={hp:300,mp:120}[r.stat]||80; gauge(P.x+150,y+8,90,4,v,mx,'#f0c84a','#fff0b0'); }
+      if(t==='Status'&&r.crit) gauge(P.x+150,y+8,90,4,critBase(whoId()),0.4,'#ff9a3a','#ffd0a0');
       if(t==='Lore') loreRowPic(r,P,y,R.h); });
-    if(t==='Status'){ const id=whoId(), M=member(id);
-      gauge(P.x+20,P.y+pageRowsY()+(STATS.length+2)*R.h+12,P.w-40,6,M.xp,M.next,'#f0c84a','#fff0b0'); }
+    if(t==='Status'){ const id=whoId(), M=member(id), E=statusFx(P,R);
+      gauge(P.x+88,P.y+57,P.w-102,5,M.xp,M.next,'#f0c84a','#fff0b0');            /* (EXP, under her level) */
+      b.fillStyle='rgba(10,15,42,.35)'; b.beginPath(); b.roundRect(P.x+10,E.y,P.w-20,E.h,6); b.fill(); }
     if(t==='Lore'&&sys.loreSel) loreDetailBack(P);
     if(footH()) rpgWin({x:P.x+6,y:P.y+P.h-footH()-4,w:P.w-12,h:footH()});
     /* Items: the highlighted thing's picture in the footer (the only one shown) */
@@ -1223,7 +1230,8 @@ function drawSys(){
     TS(PARTY_INFO[id].name,P.x+88,P.y+30,26,'#f4f6ff',null,true);
     TS("Lv."+M.lv+"   "+(MEMBER_CLASS[id]||""),P.x+88,P.y+50,17,'#ffe08a',null,true);
     if(many) TS("◀  ▶",P.x+P.w-14,P.y+30,22,'#c8d4ff','right',true);
-    wrapLines(PARTY_INFO[id].role,13,P.w-100).slice(0,2).forEach((ln,i)=>TS(ln,P.x+88,P.y+66+i*12,13,'#aab6e8')); }
+    if(t==='Status') TS("EXP "+M.xp+" / "+M.next+"  to Lv."+(M.lv+1),P.x+88,P.y+76,13,'#ffe08a');
+    else wrapLines(PARTY_INFO[id].role,13,P.w-100).slice(0,2).forEach((ln,i)=>TS(ln,P.x+88,P.y+66+i*12,13,'#aab6e8')); }
   else if(t==='Party') TS("Active team  "+G.party.length+"/"+PARTY_MAX,P.x+14,P.y+26,24,'#f4f6ff',null,true);
   else if(t==='Lore'){ TS(loreTitle(),P.x+14,P.y+26,sys.loreSel?22:24,'#f4f6ff',null,true);
     if(sys.lore&&!sys.loreSel) TS("◀ back",P.x+P.w-12,P.y+26,15,'#8a94c4','right');
@@ -1236,12 +1244,12 @@ function drawSys(){
   if(t==='Party') drawPartyText(P);
   if(t==='Equip') drawEquipText(P);
   vis.forEach((r,j)=>{ const i=sys.top+j, y=rowY(i), sel=sys.focus==='list'&&i===sys.idx;
-    if(t==='Status'&&r.rename) TS("✎  Rename "+PARTY_INFO[whoId()].name,P.x+38,y+17,18,'#ffe08a',null,sel);
-    else if(t==='Status'&&r.crit){ TS("Crit rate",P.x+38,y+17,19,'#e4e8ff',null,sel); TS(critText(critBase(whoId())),P.x+142,y+17,19,'#ffffff','right',true); }
+    if(t==='Status'&&r.rename) TS("✎  Rename "+PARTY_INFO[whoId()].name,P.x+38,y+15,16,'#ffe08a',null,sel);
+    else if(t==='Status'&&r.crit){ TS("Crit rate",P.x+38,y+15,17,'#e4e8ff',null,sel); TS(critText(critBase(whoId())),P.x+142,y+15,17,'#ffffff','right',true); }
     else if(t==='Status'){ const id=whoId(), v=statOf(id,r.stat), eb=equipBonus(id,r.stat);
-      TS(STAT_NAME[r.stat],P.x+38,y+17,19,'#e4e8ff',null,sel);
-      TS(r.stat==='hp'?member(id).hp+"/"+v:r.stat==='mp'?member(id).mp+"/"+v:String(v),P.x+142,y+17,19,'#ffffff','right',true);
-      if(eb) TS("+"+eb,P.x+P.w-12,y+17,15,'#b8f0a0','right'); }
+      TS(STAT_NAME[r.stat],P.x+38,y+15,17,'#e4e8ff',null,sel);
+      TS(r.stat==='hp'?member(id).hp+"/"+v:r.stat==='mp'?member(id).mp+"/"+v:String(v),P.x+142,y+15,17,'#ffffff','right',true);
+      if(eb) TS("+"+eb,P.x+P.w-12,y+15,14,'#b8f0a0','right'); }
     else if(t==='Skills'){ const s=r.skill, known=member(whoId()).lv>=s.lv;
       TS(known?s.name:"????",P.x+44,y+16,18,known?(s.field||s.fieldUse?'#b8f0a0':'#f4f6ff'):'#7c84b0',null,sel);
       if(!known) TS("Lv."+s.lv,P.x+P.w-12,y+16,14,'#8a94c4','right');
@@ -1264,8 +1272,12 @@ function drawSys(){
   if(t==='Items'&&sys.cat&&!R.rows.length) TS({use:"Nothing to eat or drink yet.",harvest:"Nothing harvested yet.",seeds:"No seeds. The stall sells them.",
     trinkets:"No trinkets. Pests drop them.",gear:"No garden gear yet.",key:"Nothing here yet."}[sys.cat],P.x+P.w/2,P.y+90,16,'#aab6e8','center');
   if(t==='Save') TS("Slot "+G.slot+" · Lv."+G.player.lv+" · "+G.coins+"c · "+SEASON_NAME[season()]+" Day "+G.day,P.x+P.w/2,P.y+250,17,'#c8d4ff','center');
-  if(t==='Status'){ const id=whoId(), M=member(id), y=P.y+pageRowsY()+(STATS.length+2)*R.h+8;
-    TS("EXP "+M.xp+" / "+M.next+" to Lv."+(M.lv+1),P.x+20,y,17,'#ffe08a',null,true); }
+  if(t==='Status'){ const E=statusFx(P,R);
+    TS("Effects",P.x+18,E.y+16,16,'#f4f6ff',null,true);
+    if(!E.L.length) TS("Nothing special from their gear yet.",P.x+18,E.y+34,13,'#8a94c4');
+    E.L.forEach((e,i)=>{ const col=i%2, row=Math.floor(i/2), x=P.x+18+col*E.cw, y=E.y+34+row*E.lh;
+      const tx=e.t+(e.party?" *":""); TS(tx,x,y,fitSize(tx,13,E.cw-8,false,10),e.party?'#ffe08a':'#c8f0b0'); });
+    if(E.L.some(e=>e.party)) TS("* for the whole party",P.x+P.w-18,E.y+16,12,'#ffe08a','right'); }
   if(t!=='Party'&&t!=='Equip'&&sys.top>0) TS("▲",P.x+P.w-20,P.y+pageRowsY()-4,14,'#c8d4ff','center');
   if(t!=='Party'&&t!=='Equip'&&sys.top+fit<(two?Math.ceil(R.rows.length/2):R.rows.length)) TS("▼",P.x+P.w-20,P.y+P.h-footH()-10,14,'#c8d4ff','center');
   if(footH()){ const fy=P.y+P.h-footH()-4;

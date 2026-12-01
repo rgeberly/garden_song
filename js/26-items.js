@@ -171,6 +171,29 @@ function dropsToGear(){
   Object.keys(G.goods).forEach(k=>{ const g=(typeof DROP_GEAR!=='undefined'&&DROP_GEAR[k])||k;
     if(G.goods[k]>0&&EQUIP[g]&&!EQUIP[g].cost&&!G.gear[g]&&GOODS[k]&&GOODS[k].kind==='drop'){ G.gear[g]=1; if(--G.goods[k]<=0) delete G.goods[k]; } });
 }
+/* ---------- what a member's gear does, for the Status page ----------
+   Each effect in words, and whether it's the whole party's (party: added up over everyone,
+   marked * there). The perks add up over all their gear; the older one-off effects are
+   listed by the gear that has them (WEAR_EFFECTS). */
+const WEAR_EFFECTS={kickers:"Kicks hit 25% harder",fangpolish:"Plain bites hit 50% harder",bell:"Heals 20% more",
+  catnip:"Focus charges x2.5",moonstone:"Dodges 10% of hits",dentures:"Pests go for him more",
+  sunstone:"Mends 5% HP each turn",shellpolish:"Takes 30% less while covering",moonfeather:"Hits 25% harder at night",
+  clawtips:"More critical hits"};
+const pct=v=>Math.round(v*100)+"%";
+function memberEffects(id){
+  const L=[], add=(t,party)=>L.push({t,party:!!party});
+  const coin=perkOf(id,'coin'), xp=perkOf(id,'xp'), rare=perkOf(id,'rare');
+  if(perkOf(id,'twin')>0) add("Attacks and damaging skills land twice");
+  const song=(wears(id,'polish')?1.3:1)*(1+perkOf(id,'song'))-1; if(song>0.001) add("Songs hit "+pct(song)+" harder");
+  if(perkOf(id,'venom')) add("Venom +"+pct(perkOf(id,'venom')));
+  const steal=perkOf(id,'steal')+(wears(id,'mask')?STEAL_MASK:0)+(wears(id,'stickypaws')?STEAL_STICKY:0);
+  if(steal) add("Steal chance +"+steal);
+  if(perkOf(id,'bind')) add("Plain hits may Bind ("+pct(perkOf(id,'bind'))+")");
+  EQUIP_SLOTS.forEach(([s])=>{ const k=(G.equip[id]||{})[s]; if(k&&WEAR_EFFECTS[k]) add(WEAR_EFFECTS[k]); });
+  EQUIP_SLOTS.forEach(([s])=>{ const it=EQUIP[(G.equip[id]||{})[s]]; (it&&it.perks&&it.perks.immune||[]).forEach(t=>add("Can't be "+STATUS[t].name)); });
+  if(coin) add("Coins +"+pct(coin),true); if(xp) add("EXP +"+pct(xp),true); if(rare) add("Rare finds +"+pct(rare),true);
+  return L.filter((e,i)=>L.findIndex(x=>x.t===e.t)===i);
+}
 /* ---------- the shops' rows ---------- */
 const goodRow=(k,cost)=>({name:GOODS[k].name,cost,art:{good:k},desc:cap(effText(goodEffect(k)))+". Goes in your bag.",
   stock:SHOP_MAX_QTY,have:G.goods[k]||0,buy:()=>addGood(k)});
