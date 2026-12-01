@@ -285,7 +285,7 @@ const EQUIP={
   metronome:{name:"Metronome",     slot:'acc',who:['kaitlyn'],cost:500,desc:"Keeps her songs in perfect time: they hit 15% harder.",own:()=>!!G.gear.metronome,perks:{song:0.15}},
   coinpurse:{name:"Coin Purse",    slot:'acc',cost:550,desc:"The party picks up 20% more coins from fights.",own:()=>!!G.gear.coinpurse,perks:{coin:0.2}},
   /* the best there is: plain attacks and damaging skills land twice (twinHit, 12-battle.js) */
-  twincharm:{name:"Genji Gloves",  slot:'acc',cost:4800,desc:"Legendary gloves. Plain attacks and damaging skills land twice.",own:()=>!!G.gear.twincharm,perks:{twin:1}},
+  twincharm:{name:"Genji Gloves",  slot:'acc',cost:4800,desc:"Physical attacks land twice, even kicks, pecks, and bites. The name \"GREG\" seems to be written inside with a Sharpie.",own:()=>!!G.gear.twincharm,perks:{twin:1}},
   polish:  {name:"Flute Polish",   slot:'acc',who:['kaitlyn'],cost:420,desc:"Songs do 30% more damage.",own:()=>!!G.gear.polish},
   cloth:   {name:"Cleaning Cloth", slot:'acc',cost:480,desc:"+8 max MP.",own:()=>!!G.gear.cloth,stats:{mp:8}},
   kickers: {name:"Spiked Boots",pic:'garden boots',slot:'acc',who:['kaitlyn'],cost:380,desc:"Kicks hit 25% harder.",own:()=>!!G.gear.kickers},

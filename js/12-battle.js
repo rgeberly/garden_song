@@ -1001,6 +1001,9 @@ function defeatFx(f,as){                  /* (as: which one, for the tester's Pr
    TWIN_GAP later, its opening (darkness, a song, its voice) only once; not on a foe already
    beaten, and the fight waits for it (B.pending) */
 const TWIN_GAP=260;
+/* the physical skills the Genji Gloves double (by id): Shell Slam, Constrict, Peck Peck Peck, Pounce,
+   Fury Swipes, Moonlight Slash, Cat Burglar */
+const TWIN_SKILLS=['slam','constrict','peck','pounce','swipes','moonslash','burglar'];
 function twinHit(onHit,extra){
   return ()=>{ onHit(); if(!B||B.over) return;
     B.pending=(B.pending||0)+1;
@@ -1217,9 +1220,10 @@ function runPlan(id){
   runMove(id,P,f,x,L);
 }
 function runMove(id,P,f,x,L){
-  /* (the Genji Gloves: plain attacks on a pest and damaging skills and songs land twice) */
-  B.twin=(perkOf(id,'twin')>0||B.forceTwin)&&(          /* (forceTwin: the effect tester's Genji Gloves box) */P.kind==='attack'&&typeof f==='object'||P.kind==='karate'||
-    (P.kind==='skill'||P.kind==='song')&&x&&(x.pow>0||x.pecks||x.deathroll));
+  /* (the Genji Gloves: physical moves land twice: a plain attack on a pest, Karate Kick and Harvest
+     Moon, and the skills in TWIN_SKILLS) */
+  B.twin=(perkOf(id,'twin')>0||B.forceTwin)&&(          /* (forceTwin: the effect tester's Genji Gloves box) */
+    P.kind==='attack'&&typeof f==='object'||P.kind==='karate'||P.kind==='skill'&&x&&TWIN_SKILLS.includes(x.id));
   if(P.kind==='item'){ if(itemCount(x)>0){ const e=itemEff(x); if(e&&(e.foe||e.foeAll)) throwInBattle(x,f); else eatInBattle(x,P.to||id); } return; }
   if(P.kind==='attack') doAttack(f);
   else if(P.kind==='tweet') doTweet();

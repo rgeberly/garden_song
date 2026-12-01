@@ -256,7 +256,7 @@ function fxBuild(){
 <div class="note" id="fxt-notime">Timing is for the party's own moves.</div>
 <div class="line">Run the fight at <select id="fxt-speed" style="flex:1;width:auto"><option value="1">full speed</option><option value="0.5">half speed</option><option value="0.25">a quarter speed</option><option value="0.1">a tenth speed</option></select></div>
 <div class="note">(Slowed down, recordings still play at full speed.)</div>
-<div class="line"><button id="fxt-full" class="go">▶▶ Play the move</button><button id="fxt-crit" class="go">▶▶ Play the move (critical)</button><label class="note"><input type="checkbox" id="fxt-twin"> Genji Gloves (a party move lands twice)</label><span class="note">the whole move: who uses it, their animation, sound and timing (critical: every hit is a critical one; a pest's move is a powered-up huge blow)</span></div>
+<div class="line"><button id="fxt-full" class="go">▶▶ Play the move</button><button id="fxt-crit" class="go">▶▶ Play the move (critical)</button><label class="note"><input type="checkbox" id="fxt-twin"> Genji Gloves (a physical move lands twice)</label><span class="note">the whole move: who uses it, their animation, sound and timing (critical: every hit is a critical one; a pest's move is a powered-up huge blow)</span></div>
 <label class="line" id="fxt-rhythmline"><input type="checkbox" id="fxt-rhythm"> Play the rhythm game first</label>
 <div class="line"><button id="fxt-play">▶ Preview</button>
  <select id="fxt-on" style="flex:1;width:auto"><option value="move">on whoever the move hits</option><option value="foe">on one pest</option><option value="foes">on every pest</option><option value="one">on Kaitlyn</option><option value="party">on the whole party</option></select></div>

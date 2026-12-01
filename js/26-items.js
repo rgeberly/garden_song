@@ -183,7 +183,7 @@ const pct=v=>Math.round(v*100)+"%";
 function memberEffects(id){
   const L=[], add=(t,party)=>L.push({t,party:!!party});
   const coin=perkOf(id,'coin'), xp=perkOf(id,'xp'), rare=perkOf(id,'rare');
-  if(perkOf(id,'twin')>0) add("Attacks and damaging skills land twice");
+  if(perkOf(id,'twin')>0) add("Physical attacks land twice");
   const song=(wears(id,'polish')?1.3:1)*(1+perkOf(id,'song'))-1; if(song>0.001) add("Songs hit "+pct(song)+" harder");
   if(perkOf(id,'venom')) add("Venom +"+pct(perkOf(id,'venom')));
   const steal=perkOf(id,'steal')+(wears(id,'mask')?STEAL_MASK:0)+(wears(id,'stickypaws')?STEAL_STICKY:0);
