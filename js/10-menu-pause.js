@@ -392,7 +392,9 @@ function loreKeepSheet(){ const S=sys.loreSel, sp=S&&S.kind==='beast'&&sysTab()=
 function loreDetailBack(P){
   const S=sys.loreSel, Bx=lorePicBox(), bx=P.x+(Bx.x!==undefined?Bx.x:16), bw=Bx.w||P.w-32, cx=bx+bw/2;
   b.fillStyle='rgba(10,15,42,.55)'; b.beginPath(); b.roundRect(bx,P.y+Bx.y,bw,Bx.h,8); b.fill();
-  if(S.kind==='beast'){ const sp=S.k, s=beastScale(sp), fy=P.y+Bx.y+Bx.h-BEAST_BOX.pad;
+  /* (one that flies hangs in the air: its middle level with the arrows, as it hovers in a fight) */
+  if(S.kind==='beast'){ const sp=S.k, s=beastScale(sp), fy=PESTS[sp].fly?Math.min(P.y+Bx.y+Bx.h-BEAST_BOX.pad,P.y+Bx.y+Bx.h/2+beastExt(sp).top*s/2)
+                                                                     :P.y+Bx.y+Bx.h-BEAST_BOX.pad;
     b.save(); b.beginPath(); b.roundRect(bx,P.y+Bx.y,bw,Bx.h,8); b.clip();
     const LA=sys.loreAnim&&sys.loreAnim.sp===sp?sys.loreAnim:null, k=LA?(performance.now()-LA.t0)/LORE_ANIM_MS:2;
     let pose={kind:'stance',t:G.t}, dx=0, fl=0;
