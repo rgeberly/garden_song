@@ -37,7 +37,7 @@ function friendHere(id){
   };
   if(id==='tituba'){ const s=tituStage();
     if(s==='stray'||s==='aloof') return barOpen()?{id,...TITU_TOWN,where:'town',flip:true}:null;
-    if(s==='joined'){ const h=home({id,...TITU_BED}); if(h) h.anim='curl'; return h; }   /* (on the bed: curled up asleep, sleepingImg) */
+    if(s==='joined'){ const h=home({id,...TITU_BED}); if(h){ h.anim='curl'; if(h.mood==='happy') h.mood='sleep'; } return h; }   /* (on the bed: curled up asleep, sleepingImg, with Zs over her rather than a smile) */
   }
   if(id==='tex'){ const s=texStage();
     if(s==='stuck') return {id,...texIce(),where:'garden',anim:'fumble'};

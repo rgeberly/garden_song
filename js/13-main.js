@@ -230,7 +230,17 @@ const AREA_SCENES=['world','sys','shop','menu','ask','fishing','story','levelup'
 let last=performance.now();
 /* how fast the game runs (1; the effect tester's slow motion: playSpeed) */
 let playSpeed=1;
+/* one frame; an error in it is logged and the game carries on (it used to stop the loop for
+   good, freezing the screen): the canvases are reset, as it may have left a clip or a
+   transform behind */
+let loopErrs=0;
 function loop(now){
+  try{ frame(now); }
+  catch(e){ if(loopErrs++<5) console.error(e);
+    [m,b].forEach(c=>{ if(c.reset) c.reset(); c.imageSmoothingEnabled=false; }); }
+  requestAnimationFrame(loop);
+}
+function frame(now){
   const dt=Math.min(50,now-last)*playSpeed; last=now; G.t+=dt;
   if(G.scene!=='title') G.play=(G.play||0)+dt;          /* play time (the menu shows it) */
   if(G.scene==='world') updateWorld(dt);
@@ -271,7 +281,6 @@ function loop(now){
   /* going into a battle: over everything */
   if(G.scene==='battleIn') drawBattleIn(dt);
   else if(G.scene==='battle') drawBattleFadeIn(dt);
-  requestAnimationFrame(loop);
 }
 /* ---- loading screen: assets now arrive over the network ---- */
 function drawLoading(){
