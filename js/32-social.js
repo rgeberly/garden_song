@@ -1,0 +1,151 @@
+/* ================================================================
+   FRIENDS IN TOWN, AND CRAFTING
+   - Friendship (G.hearts, save key hr: points by name). Talking to someone the first time
+     each day, handing in their request and giving them a gift (once a day each) all raise it;
+     every HEART_PTS is a heart, up to HEART_MAX. Each has things they love (LOVES), found out
+     by giving them one (G.lovesFound); anyone likes a home-cooked dish. Shopkeepers take
+     gifts in their shop (a Gift tab: giftRows); the others offer it after talking (the ask
+     window, kind 'gift'). Lore > Townsfolk shows them all.
+   - Crafting at Juniper's (a Craft tab: CRAFTS): common pest finds and a fee make a rarer
+     one (gainDrop: worn gear the first time, as if found).
+   ================================================================ */
+const FOLK=['Mabel','Gus','Rosa','Mr. Hollis','Juniper','Old Pete','Milo'];
+const HEART_PTS=10, HEART_MAX=5;
+const LOVES={Mabel:['strawberry','blueberry','honeycomb','berryjam'],Gus:['muscadine','honeycomb','truffle','greensstew'],
+  Rosa:['violet','mtnlily','gentian','frostrose','edelweiss','sorbet'],'Mr. Hollis':['tarpon','koi','salmon','grilledfish'],
+  Juniper:['pearl','irishell','spoon','lostring','gavel','blurryphoto'],'Old Pete':['chanterelle','porcini','morel','pumpkinsoup','risotto'],
+  Milo:['strawberry','chewball','button','satsumatart']};
+/* what they can't stand (a gift of one gets them nothing, and is remembered: G.hatesFound, save key hf) */
+const DISLIKES={Mabel:['dungball','rottenegg','stinkbomb'],Gus:['radish','mint','paperscrap'],Rosa:['puffball','dungball','rottenegg'],
+  'Mr. Hollis':['minnow','gullfeather','stolenfry'],Juniper:['collards','beet','tomato'],'Old Pete':['avocado','satsuma','lemongrass'],
+  Milo:['collards','radish','beet']};
+/* their pages in Lore > Townsfolk (loreLines, 10-menu-pause.js): who they are, where to find
+   them, and a word round town about what they like (and don't) */
+const FOLK_INFO={
+  Mabel:{role:"Mabel's Café",where:"At the café, 8 AM to 6 PM",
+    about:"Runs the café on the plaza. Calls everyone \"dear\" and has never once let anyone leave hungry.",
+    hint:"She puts berries in everything she bakes, and swears by honey from the hills.",
+    hate:"She keeps a spotless kitchen. Nothing smelly, please."},
+  Gus:{role:"The Tipsy Toad",where:"Behind the bar, from 6 PM",
+    about:"Keeps Willowbrook's only bar. Promises to play the old piano every night, and sometimes does.",
+    hint:"He makes his own wine from muscadine grapes, and goes misty-eyed over truffles.",
+    hate:"Anything that tastes like toothpaste or a salad. And paperwork."},
+  Rosa:{role:"Rosa's Music Shop",where:"At the music shop 8 AM to 6 PM; the Tipsy Toad in the evening",
+    about:"Knows every song worth knowing and sells the sheet music for the stand at home.",
+    hint:"She keeps mountain flowers pressed between the pages of her music.",
+    hate:"Anything that makes a singer sneeze or a room smell."},
+  'Mr. Hollis':{role:"Hollis Fishing Supply",where:"At the fishing shop 8 AM to 6 PM; the Tipsy Toad in the evening",
+    about:"Rods, reels and good advice. His fish stories are longer than his fish.",
+    hint:"He still talks about the big ones that got away: tarpon, salmon, a golden koi.",
+    hate:"Bait is bait, not a present. And he's had words with the gulls."},
+  Juniper:{role:"Juniper's Junk Shop",where:"By her shop on the plaza, 8 AM to 6 PM; the Tipsy Toad in the evening",
+    about:"Buys anything, sells it back, and can make a pile of finds into a treasure.",
+    hint:"She can't resist anything shiny or odd. The stranger the find, the better.",
+    hate:"Not much of a vegetable person."},
+  'Old Pete':{role:"Old gardener",where:"On the plaza by day; the Tipsy Toad in the evening",
+    about:"Willowbrook's oldest gardener. Full of advice, some of it true.",
+    hint:"He knows every mushroom on the mountain, and how to cook it.",
+    hate:"Nothing newfangled. He likes his crops the way they grew in his day."},
+  Milo:{role:"Kid about town",where:"Playing on the plaza until 8 PM",
+    about:"A boy with very big ideas, mostly about snakes.",
+    hint:"He likes sweet things, strawberries most of all, and anything he can play with.",
+    hate:"Vegetables. All of them. Especially the green ones."},
+};
+const hateKnown=(name,k)=>!!(G.hatesFound&&(G.hatesFound[name]||[]).includes(k));
+const heartPts=n=>(G.hearts||{})[n]||0;
+const heartsOf=n=>Math.min(HEART_MAX,Math.floor(heartPts(n)/HEART_PTS));
+const heartText=n=>"♥".repeat(heartsOf(n))+"♡".repeat(HEART_MAX-heartsOf(n));
+function befriend(name,pts,why){
+  if(!FOLK.includes(name)) return;
+  const H=G.hearts||(G.hearts={}), was=heartsOf(name);
+  H[name]=Math.min(HEART_PTS*HEART_MAX,(H[name]||0)+pts);
+  if(heartsOf(name)>was) setTimeout(()=>{ say(name+" likes you more!  "+heartText(name)); sfx('level_up'); },why==='talk'?0:1400);
+}
+/* talking: once a day each */
+function folkTalked(name){
+  const D=G.daily.talked||(G.daily.talked={});
+  if(D.day!==G.day){ for(const k in D) delete D[k]; D.day=G.day; }
+  if(D[name]) return; D[name]=1; befriend(name,2,'talk');
+}
+/* ---------- gifts ---------- */
+const giftedToday=n=>(G.daily.gifts&&G.daily.gifts.day===G.day&&G.daily.gifts[n]);
+const giftable=()=>cropList().map(sp=>({crop:sp})).concat(goodsList().filter(k=>{ const g=GOODS[k]; return g.kind!=='quest'&&(g.kind!=='food'||g.cooked); }).map(k=>({good:k})));
+const giftKey=x=>x.crop||x.good, giftName=x=>x.crop?SPECIES[x.crop].name:GOODS[x.good].name;
+function giftWorth(name,x){ const k=giftKey(x); if((LOVES[name]||[]).includes(k)) return 'love'; if((DISLIKES[name]||[]).includes(k)) return 'hate';
+  if(x.good&&GOODS[x.good].cooked) return 'like'; return 'fine'; }
+function giveGift(name,x){
+  if(giftedToday(name)){ say(name+" already got a gift today."); sfx('cant_do_that'); return false; }
+  const k=giftKey(x), bag=x.crop?G.crops:G.goods; if(!(bag[k]>0)) return false;
+  bag[k]--; if(bag[k]<=0) delete bag[k];
+  const D=G.daily.gifts&&G.daily.gifts.day===G.day?G.daily.gifts:(G.daily.gifts={day:G.day}); D[name]=1;
+  const w=giftWorth(name,x);
+  if(w==='love'){ const F=G.lovesFound||(G.lovesFound={}); (F[name]||(F[name]=[])).includes(k)||F[name].push(k); }
+  if(w==='hate'){ const F=G.hatesFound||(G.hatesFound={}); (F[name]||(F[name]=[])).includes(k)||F[name].push(k); }
+  if(w!=='hate') befriend(name,w==='love'?8:w==='like'?5:2,'gift');
+  say(w==='love'?name+" loves the "+giftName(x)+"! ♥":w==='like'?name+" is delighted with the "+giftName(x)+"."
+     :w==='hate'?name+" takes the "+giftName(x)+"... with a polite smile. Not a favorite.":name+" thanks you for the "+giftName(x)+".");
+  sfx(w==='love'?'get_key_item':w==='hate'?'cant_do_that':'buy'); autoSave(); return true;
+}
+/* what she could give, best first: what they're known to love, then home-cooked dishes, then the rest */
+const loveKnown=(name,x)=>!!(G.lovesFound&&(G.lovesFound[name]||[]).includes(giftKey(x)));
+function giftOrder(name){
+  const rank=x=>giftWorth(name,x)==='love'&&loveKnown(name,x)?0:hateKnown(name,giftKey(x))?3:x.good&&GOODS[x.good].cooked?1:2;   /* (an unknown love or dislike doesn't give itself away) */
+  return giftable().map((x,i)=>({x,i,r:rank(x)})).sort((a,z)=>a.r-z.r||a.i-z.i).map(o=>o.x);
+}
+/* a shop's Gift tab (its keeper's name) */
+function giftRows(name){
+  if(giftedToday(name)) return [];
+  return giftOrder(name).map(x=>{ const w=giftWorth(name,x), known=w!=='love'||loveKnown(name,x);
+    return {name:giftName(x),cost:0,art:x.crop?{crop:x.crop}:{good:x.good},count:x.crop?G.crops[x.crop]:G.goods[x.good],
+      desc:"Give one to "+name+"."+(w==='love'&&known?" "+name+" loves this!":w==='hate'&&hateKnown(name,giftKey(x))?" Not one of "+name+"'s favorites.":w==='like'?" A home-cooked dish: anyone likes that.":"")+"  "+heartText(name),
+      btn:"Give",now:true,buy:()=>{ giveGift(name,x); return false; }}; });
+}
+/* a Gift tab with nothing in it: given one today already, or nothing to give */
+const giftEmpty=(name,thanks)=>giftedToday(name)?thanks||name+" already got a gift today.":"Nothing to give yet. Crops, finds and home-cooked dishes all make nice gifts.";
+/* the others: after a chat, the ask window */
+let giftFor=null;
+function askGift(name){ giftFor=name; ask={idx:0,top:0,kind:'gift'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask'; }
+const giftChoices=()=>[{id:'no',name:"Not now"}].concat(giftOrder(giftFor).map(x=>({id:'gift',x,name:giftName(x)})));
+function drawGiftAsk(V){
+  TS("A gift for "+giftFor+"?",LW/2,ASK.y+32,27,WIN_TXT.title,'center',true);
+  TS(heartText(giftFor),LW/2,ASK.y+56,20,'#ff9ab8','center',true);
+  TS("One a day. Everyone has favorites.",LW/2,ASK.y+76,15,WIN_TXT.note,'center');
+  V.forEach((c,j)=>{ const y=ASK.y+ASK.top+j*askRow()+22;
+    if(c.id==='no'){ TS(c.name,LW/2+12,y,22,WIN_TXT.title,'center',true); return; }
+    const n=c.x.crop?G.crops[c.x.crop]:G.goods[c.x.good], love=giftWorth(giftFor,c.x)==='love'&&loveKnown(giftFor,c.x);
+    TS(c.name,ASK.x+30,y,20,WIN_TXT.title,'left',true);
+    if(love) TS("♥",ASK.x+ASK.w-58,y,18,'#ff9ab8','right',true);            /* (one they're known to love) */
+    else if(giftWorth(giftFor,c.x)==='hate'&&hateKnown(giftFor,giftKey(c.x))) TS("✕",ASK.x+ASK.w-58,y,16,'#9aa0c0','right',true);
+    TS("x"+n,ASK.x+ASK.w-20,y,16,WIN_TXT.gold,'right',true); });
+  const top=ask.top||0;
+  if(top>0) TS("▲",LW/2,ASK.y+ASK.top-6,18,WIN_TXT.note,'center');
+  if(top+ASK_FIT<askChoices().length) TS("▼",LW/2,ASK.y+askH()+4,18,WIN_TXT.note,'center');
+}
+
+/* ---------- crafting at Juniper's ---------- */
+const CRAFTS=[
+  {make:'silverfang',  fee:120,needs:[['wolffur',6],['goathair',4]]},
+  {make:'clawcharm',   fee:120,needs:[['badgerbristle',6],['tusk',2]]},
+  {make:'wishbone',    fee:150,needs:[['turkeyfeather',8],['button',3]]},
+  {make:'moonfeather', fee:150,needs:[['owlfeather',6],['wisp',3]]},
+  {make:'mask',        fee:90, needs:[['trinket',6],['blackfeather',4]]},
+  {make:'collar',      fee:90, needs:[['chewball',5],['button',4]]},
+  {make:'stickypaws',  fee:110,needs:[['honeycomb',4],['bristle',4]]},
+  {make:'lostring',    fee:60, needs:[['button',8]]},
+  {make:'pearl',       fee:60, needs:[['shellshard',8]]},
+  {make:'spoon',       fee:60, needs:[['blackfeather',6],['button',2]]},
+  {make:'velvetantler',fee:150,needs:[['shedantler',4],['goathair',4]]},
+  {make:'cocoon',      fee:60, needs:[['bristle',8]]},
+];
+const craftOk=C=>C.needs.every(([k,n])=>(G.goods[k]||0)>=n);
+/* (a recipe shows once she's come across everything it takes: no spoilers) */
+const seenGood=k=>!!((G.lore.found&&G.lore.found[k])||G.goods[k]>0||G.pawn[k]>0);
+function craftRows(){
+  return CRAFTS.filter(C=>C.needs.every(([k])=>seenGood(k))).map(C=>{ const g=GOODS[C.make], gear=(typeof DROP_GEAR!=='undefined'&&DROP_GEAR[C.make])||C.make, wear=EQUIP[gear]&&!EQUIP[gear].cost;
+    const need=C.needs.map(([k,n])=>n+" "+GOODS[k].name+" ("+Math.min(G.goods[k]||0,n)+"/"+n+")").join(", ");
+    return {name:g.name,cost:C.fee,art:{good:C.make},desc:"Needs "+need+"."+(wear&&!G.gear[gear]?" The first one is yours to wear.":""),
+      btn:craftOk(C)?"Craft  ·  "+C.fee+"c":"Not enough yet",
+      buy:()=>{ if(!craftOk(C)){ say("Not enough to make "+aOrAn(g.name)+" yet."); sfx('cant_do_that'); return false; }
+        C.needs.forEach(([k,n])=>{ G.goods[k]-=n; if(G.goods[k]<=0) delete G.goods[k]; });
+        gainDrop(C.make); return true; },done:"Juniper made "+aOrAn(g.name)+" for you!"}; });
+}

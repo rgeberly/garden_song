@@ -159,6 +159,22 @@ bear's new rare drop.
 | `shop items/Brass Whistle.png` | a small shiny brass whistle on a cord, realistic studio product photo, isolated on pure white background, centered |
 | `shop items/Cat Burglar Hoodie.png` | a tiny black hoodie made for a cat, with ear holes in the hood, realistic studio product photo, isolated on pure white background, centered |
 
+## Home-cooked dishes: AutoSprite items
+
+Cooked in Kaitlyn's kitchen (in the game already, as coloured dots until their pictures arrive).
+
+| Save as | Description |
+|---|---|
+| `shop items/Garden Salad.png` | a fresh garden salad with tomato, radish and carrot in a wooden bowl, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Berry Jam.png` | a small glass jar of homemade strawberry and blueberry jam with a gingham cloth lid, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Pumpkin Soup.png` | a bowl of creamy orange pumpkin soup with a swirl of cream, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Grilled Fish.png` | a grilled fish on a plate with lemongrass and a lemon wedge, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Mushroom Risotto.png` | a bowl of creamy mushroom risotto with chanterelles and porcini, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Melon Sorbet.png` | a scoop of pale green melon sorbet in a glass dish with a mint leaf, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Avocado Toast.png` | a slice of avocado toast topped with tomato, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Hearty Greens Stew.png` | a rustic bowl of stew with collard greens, beets and fish, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Honey Satsuma Tart.png` | a golden tart topped with glazed satsuma slices and drizzled honey, realistic studio product photo, isolated on pure white background, centered |
+
 ## Optional: more
 
 - More garden wildlife (`creatures/<Name>-spritesheet.png`, like the bluebird, monarch, bumblebee and

@@ -68,11 +68,19 @@ function fillScreen(c,col,alpha){
 const rnd=(a,z)=>a+Math.random()*(z-a);
 const ri=(a,z)=>Math.floor(rnd(a,z+1));
 const FONT="Verdana, sans-serif";
+/* Text size (Settings > Text size, localStorage kgs-text): small words are drawn bigger, the
+   smaller the more (up to TEXT_SIZES' share at 14 and under), titles hardly at all (none from
+   TEXT_TOP up), so the layouts keep their shape. T and TW both go through fontPx, so anything
+   fitted with TW fits as drawn. */
+const TEXT_SIZES={normal:0,large:0.4,larger:0.6}, TEXT_TOP=36;
+let TEXT_SIZE=(()=>{ try{ const v=localStorage.getItem('kgs-text'); return TEXT_SIZES[v]!==undefined?v:'large'; }catch(e){ return 'large'; } })();
+function setTextSize(v){ TEXT_SIZE=v; try{ localStorage.setItem('kgs-text',v); }catch(e){} }
+const fontPx=s=>{ const up=TEXT_SIZES[TEXT_SIZE]||0; return s>=TEXT_TOP?s:Math.round(s*(1+up*Math.min(1,(TEXT_TOP-s)/(TEXT_TOP-14)))*2)/2; };
 function T(t,x,y,size,col,align,bold){
-  m.font=(bold?'bold ':'')+size+'px '+FONT; m.fillStyle=col;
+  m.font=(bold?'bold ':'')+fontPx(size)+'px '+FONT; m.fillStyle=col;
   m.textAlign=align||'left'; m.fillText(t,x*SC,y*SC);
 }
-function TW(t,size,bold){ m.font=(bold?'bold ':'')+size+'px '+FONT;
+function TW(t,size,bold){ m.font=(bold?'bold ':'')+fontPx(size)+'px '+FONT;
   return m.measureText(t).width/SC; }
 
 /* ---------------- atlases ---------------- */
@@ -165,7 +173,7 @@ const RED_IMG={};
 [['anim','kaitlyn_walk_red.webp'],['run','kaitlyn_run_red.webp'],['batl','battle_red.webp'],['pose','pose_red.webp'],
  ['pt','portrait_red.png'],['party','kaitlyn_party_red.webp'],['swimin','kaitlyn_swim_in_red.webp'],['swimout','kaitlyn_swim_out_red.webp']]
   .forEach(([k,f])=>{ const im=new Image(); im.src='assets/sprites/'+f; RED_IMG[k]=im; });
-const kaitRed=()=>!!(G.equip&&G.equip.kaitlyn&&G.equip.kaitlyn.clothes==='redflannel');
+const kaitRed=()=>typeof lookNow==='function'?lookNow()==='red':!!(G.equip&&G.equip.kaitlyn&&G.equip.kaitlyn.clothes==='redflannel');   /* (her look: the wardrobe, 30-home.js) */
 const redOk=k=>RED_IMG[k]&&RED_IMG[k].complete&&RED_IMG[k].naturalWidth>0;
 const kaitImg=(im,k)=>kaitRed()&&redOk(k)?RED_IMG[k]:im;
 const IMG_RUN=new Image(); let runReady=false;

@@ -146,6 +146,10 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
   {id:'gfx',name:"Graphics",opens:'gfx',opts:['low','medium','high'],label:v=>GFX_PRESET_NAME[v],
    about:v=>"Depth blur, bloom, sunbeams and more. "+(IS_TOUCH?"Tap again to set each one.":"J to set each one."),
    get:()=>gfxPreset(),set:v=>gfxApplyPreset(v)},
+  /* how big the words are (fontPx, 00-core.js; kept on this device, not in the save) */
+  {id:'text',name:"Text size",opts:['normal','large','larger'],label:v=>({normal:"Normal",large:"Large",larger:"Larger"})[v],
+   about:v=>v==='normal'?"The words at their first size.":v==='large'?"Smaller words drawn bigger, easier to read on a phone.":"Bigger still. A few long lines may squeeze.",
+   get:()=>TEXT_SIZE,set:v=>setTextSize(v)},
   /* how late this device plays sound (RHYTHM_LAG, 11-rhythm.js): left/right nudge it, A tap along to set it */
   {id:'lag',name:"Rhythm timing",calib:true,level:true,opts:Array.from({length:61},(_,i)=>-100+i*5),
    label:v=>(v>0?"+":"")+v+" ms",
@@ -210,7 +214,8 @@ const playText=()=>{ const s=Math.floor((G.play||0)/1000), h=Math.floor(s/3600),
    its page (sys.loreSel); B steps back a level at a time. */
 const LORE_KINDS=[{id:'beasts',name:"Bestiary",about:"The pests you've beaten"},{id:'fish',name:"Fish",about:"Every fish in the mountain pond"},
   {id:'songs',name:"Song Scores",about:"Your best at the music stand"},
-  {id:'memories',name:"Memories",about:"Moments with your friends, to see again"}];
+  {id:'memories',name:"Memories",about:"Moments with your friends, to see again"},
+  {id:'folk',name:"Townsfolk",about:"Your friends in Willowbrook"}];
 const beastKeys=()=>Object.keys(PESTS), fishKeys=()=>Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish');
 const knowBeast=k=>(G.lore.beat[k]||0)>0, knowFish=k=>!!G.lore.fish[k];
 /* when a fish bites (the pond freezes over in winter) */
@@ -220,6 +225,7 @@ function loreRows(){
   if(sys.lore==='beasts') return {h:40,rows:beastKeys().map(k=>({beast:k}))};
   if(sys.lore==='fish') return {h:40,rows:fishKeys().map(k=>({fish:k}))};
   if(sys.lore==='memories') return {h:40,rows:MEMORIES.map(M=>({mem:M}))};
+  if(sys.lore==='folk') return {h:40,rows:FOLK.map(n=>({folk:n}))};
   if(sys.lore==='songs') return {h:40,rows:[{share:true}].concat(allSongs().map(s=>({song:s})))};
   return {h:56,rows:LORE_KINDS.map(L=>({lore:L}))};
 }
@@ -227,6 +233,7 @@ function loreActivate(R){
   if(R.lore){ sys.lore=R.lore.id; sys.idx=0; sys.top=0; sfx('menu_confirm'); return; }
   if(R.share){ openShareCard(); return; }
   if(R.song) return;                                    /* (its score is all on its row) */
+  if(R.folk){ sys.loreSel={kind:'folk',k:R.folk}; sfx('menu_confirm'); return; }   /* (their page: who they are, what they like) */
   if(R.mem){ if(!R.mem.seen()){ sfx('cant_do_that'); return; } playMemory(R.mem); return; }
   const k=R.beast||R.fish;
   if(!(R.beast?knowBeast(k):knowFish(k))){ sfx('cant_do_that'); return; }
@@ -235,7 +242,7 @@ function loreActivate(R){
 /* left/right on a page: the next pest or fish she knows, round the list (the list's
    pointer follows, so B lands on it) */
 function loreFlip(d){
-  const S=sys.loreSel, beast=S.kind==='beast', L=beast?beastKeys():fishKeys(), know=beast?knowBeast:knowFish;
+  const S=sys.loreSel, beast=S.kind==='beast', folk=S.kind==='folk', L=folk?FOLK:beast?beastKeys():fishKeys(), know=folk?()=>true:beast?knowBeast:knowFish;
   let i=L.indexOf(S.k);
   for(let n=0;n<L.length;n++){ i=(i+d+L.length)%L.length; if(know(L[i])) break; }
   if(L[i]===S.k) return;
@@ -249,16 +256,28 @@ function loreBack(){
 }
 function loreTitle(){
   const S=sys.loreSel;
-  if(S) return S.kind==='beast'?PESTS[S.k].name:GOODS[S.k].name;
+  if(S) return S.kind==='folk'?S.k:S.kind==='beast'?PESTS[S.k].name:GOODS[S.k].name;
   if(sys.lore==='beasts') return "Bestiary  "+beastKeys().filter(knowBeast).length+"/"+beastKeys().length;
   if(sys.lore==='fish') return "Fish  "+fishKeys().filter(knowFish).length+"/"+fishKeys().length;
   if(sys.lore==='songs'){ const L=allSongs(); return "Song Scores  "+L.filter(s=>songBest(s.key)).length+"/"+L.length; }
   if(sys.lore==='memories') return "Memories  "+MEMORIES.filter(M=>M.seen()).length+"/"+MEMORIES.length;
+  if(sys.lore==='folk') return "Townsfolk";
   return "Lore";
 }
-/* a fish's page, as lines of text */
+/* a fish's page, or a townsperson's, as lines of text */
+const thingName=k=>SPECIES[k]?SPECIES[k].name:GOODS[k]?GOODS[k].name:k;
 function loreLines(){
   const S=sys.loreSel, L=[], add=(t,col,size,bold)=>L.push({t,col:col||'#c8d4ff',size:size||17,bold});
+  if(S.kind==='folk'){ const n=S.k, I=FOLK_INFO[n]||{}, love=(G.lovesFound&&G.lovesFound[n])||[], hate=(G.hatesFound&&G.hatesFound[n])||[];
+    const nl=(LOVES[n]||[]).length, nh=(DISLIKES[n]||[]).length;
+    add(heartText(n)+"   "+(I.role||""),'#ff9ab8',19,true);
+    add(I.where||"",'#aab6e8',16);
+    add(I.about||"",'#e4e8ff',17);
+    add("Heard round town: "+(I.hint||""),'#ffe08a',16);
+    add("Loves ("+love.length+"/"+nl+"): "+(love.length?love.map(thingName).join(", "):"give gifts to find out"),'#b8f0a0',17,true);
+    add("Dislikes ("+hate.length+"/"+nh+"): "+(hate.length?hate.map(thingName).join(", "):"???"),'#c8b0d8',17,true);
+    if(I.hate) add(I.hate,'#aab6e8',16);
+    return L; }
   const g=GOODS[S.k], F=G.lore.fish[S.k];
   add(g.flavor);
   add("Sells for "+goodsPrice(S.k)+"c",'#ffe08a',17,true);
@@ -408,6 +427,7 @@ function loreDetailBack(P){
     b.restore();
     const L=sys.loreLay=beastLayoutFit(P);
     L.hits.forEach(h=>{ if(h.u){ b.fillStyle='rgba(255,224,138,.16)'; b.beginPath(); b.roundRect(h.x,h.y,h.w,h.h,4); b.fill(); } }); }
+  else if(S.kind==='folk'){ const h=Bx.h-8, w=h; portraitBox(S.k.toLowerCase(),cx-w/2,P.y+Bx.y+4,w,h); }
   else drawGoodIcon(b,S.k,cx,P.y+Bx.y+Bx.h/2,90);
 }
 function loreDetailText(P){
@@ -437,6 +457,7 @@ function loreRowText(r,P,y,h,sel){
       TS(Math.round(B.acc*100)+"%",P.x+P.w-40,y+h/2+6,17,'#ffe08a','right',true); }
     else if(known) TS("not played",P.x+P.w-12,y+h/2+5,14,'#8a94c4','right');
     return; }
+  if(r.folk){ TS(r.folk,P.x+20,y+h/2+6,18,'#f4f6ff',null,sel); TS(heartText(r.folk),P.x+P.w-12,y+h/2+6,17,'#ff9ab8','right',true); return; }
   if(r.mem){ const seen=r.mem.seen();
     TS(seen?r.mem.name:"???",P.x+44,y+h/2+6,18,seen?'#f4f6ff':'#7c84b0',null,sel);
     if(seen) TS("▶",P.x+P.w-14,y+h/2+6,15,'#ffe08a','right'); return; }
@@ -455,6 +476,8 @@ function loreFoot(R){
     if(!s.known&&!B) return ["???",s.how];
     return [s.name+"  ("+s.kind+")",B?"Best "+Math.round(B.acc*100)+"% (rank "+accRank(B.acc)+")  ·  best combo "+B.combo+"  ·  played "+B.n+" time"+(B.n===1?"":"s")+".  Flute Mastery "+songMastery(s)+" of "+s.pts+"."
                     :"Not played yet. Play it at the music stand at home. Worth up to "+s.pts+" Flute Mastery."]; }
+  if(R.folk){ const F=(G.lovesFound&&G.lovesFound[R.folk])||[];
+    return [R.folk+"  "+heartText(R.folk),"Talk once a day, help with their requests and bring gifts. "+(F.length?"Loves: "+F.map(thingName).join(", ")+".":"Find out what they love by giving gifts.")+"  (A for more)"]; }
   if(R.mem) return R.mem.seen()?[R.mem.name,R.mem.about+".  (A to watch)"]:["???","A moment still to come."];
   if(R.beast){ const k=R.beast; return knowBeast(k)?[PESTS[k].name,PESTS[k].about+"  (A for more)"]:["???","Not beaten yet."]; }
   if(R.fish){ const g=GOODS[R.fish]; return knowFish(R.fish)?[g.name,g.flavor+" Sells for "+goodsPrice(R.fish)+"c.  (A for more)"]
@@ -499,7 +522,7 @@ function itemRows(cat){
   if(cat==='gear') return gardenGear().map(g=>({gear:g}));
   return keyItems();
 }
-const catCount=id=>itemRows(id).reduce((a,r)=>a+(r.crop?G.crops[r.crop]:r.good?G.goods[r.good]:r.seed?G.seeds[r.seed]:1),0);
+const catCount=id=>itemRows(id).length;          /* (how many kinds of thing, not how many in all) */
 const catNow=()=>ITEM_CATS.find(c=>c.id===sys.cat);
 function stepCat(d){ const i=ITEM_CATS.findIndex(c=>c.id===sys.cat), n=ITEM_CATS.length;
   sys.cat=ITEM_CATS[((i+d)%n+n)%n].id; sys.idx=0; sys.top=0; }
@@ -534,6 +557,7 @@ function itemActivate(R){
   /* something that helps one person: choose who (if there's a choice); anything else
      is asked about first */
   if(oneTarget(k)&&G.party.length>1){ sys.pick={k,idx:0}; return; }
+  if(allTarget(k)){ sys.pick={k,idx:0,all:true}; return; }
   sys.ask={k,idx:0};
 }
 function ownedGearList(){ return GEAR.filter(g=>G.gear[g.id]); }
@@ -986,9 +1010,16 @@ function oneTarget(k){
   const e=isGoodKey(k)?goodEffect(k.slice(2)):EAT[k];
   return !!e&&!!(e.hp||e.mp);
 }
+/* or everyone's HP or MP (shown in the same window, everyone picked: sys.pick.all) */
+function allTarget(k){
+  const e=isGoodKey(k)?goodEffect(k.slice(2)):EAT[k];
+  return !!e&&!!(e.hpAll||e.mpAll);
+}
 function feed(k,id){ sys.pick=null; sys.ask=null; if(isGoodKey(k)) eatGood(k.slice(2),id); else eatCrop(k,id); }
 /* choosing who in the window over the page: an item, or Tiny One's song */
-function pickWho(id){ const p=sys.pick; if(p.skill) fieldSkill(p.by,p.skill,id); else feed(p.k,id); }
+function pickWho(id){ const p=sys.pick; if(p.skill) fieldSkill(p.by,p.skill,id); else feed(p.k,p.all?'kaitlyn':id); }
+/* the window's rows start under its title (a song's "for whom?"; an item needs none: its name's on the page) */
+const pickY0=()=>sys.pick&&sys.pick.skill?40:12;
 /* who the pick window offers: the party, or (a revive) the friends resting at home */
 const pickList=()=>sys.pick&&sys.pick.list||G.party;
 /* a window over the page (who has it, or are you sure) */
@@ -1082,8 +1113,8 @@ const PICK={x:40,y:150,w:280,row:40};
 function sysTouch(x,y){
   if(sys.share){ shareTouch(x,y); return; }
   const T=SYSW.tab, P=sysPage(), t=sysTab();
-  if(sys.pick){ const j=Math.floor((y-PICK.y-40)/PICK.row);
-    if(x>PICK.x&&x<PICK.x+PICK.w&&j>=0&&j<pickList().length){ if(sys.pick.idx===j) pickWho(pickList()[j]); else sys.pick.idx=j; }
+  if(sys.pick){ const j=Math.floor((y-PICK.y-pickY0())/PICK.row);
+    if(x>PICK.x&&x<PICK.x+PICK.w&&j>=0&&j<pickList().length){ if(sys.pick.idx===j||sys.pick.all) pickWho(pickList()[j]); else sys.pick.idx=j; }
     else sys.pick=null;
     return; }
   if(sys.ask){ const j=Math.floor((y-PICK.y-40)/PICK.row);
@@ -1217,9 +1248,9 @@ function drawSys(){
     winCursor(PICK.x+6,PICK.y+40+sys.slotPick.idx*PICK.row,PICK.w-12,PICK.row-2); }
   if(sys.ask){ rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h:48+2*PICK.row+22});
     winCursor(PICK.x+6,PICK.y+40+sys.ask.idx*PICK.row,PICK.w-12,PICK.row-2); }
-  if(sys.pick){ const h=48+pickList().length*PICK.row; rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h});
-    winCursor(PICK.x+6,PICK.y+40+sys.pick.idx*PICK.row,PICK.w-12,PICK.row-2);
-    pickList().forEach((id,i)=>{ const M=member(id), y=PICK.y+40+i*PICK.row;
+  if(sys.pick){ const y0=pickY0(), h=y0+8+pickList().length*PICK.row; rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h});
+    pickList().forEach((id,i)=>{ if(sys.pick.all||i===sys.pick.idx) winCursor(PICK.x+6,PICK.y+y0+i*PICK.row,PICK.w-12,PICK.row-2); });
+    pickList().forEach((id,i)=>{ const M=member(id), y=PICK.y+y0+i*PICK.row;
       gauge(PICK.x+150,y+12,110,5,M.hp,M.maxhp,'#e8504a','#ffa8a0'); gauge(PICK.x+150,y+26,110,5,M.mp,memberMaxMp(id),'#4aa8f0','#b0e0ff'); }); }
   blit();
   if(modal()){ drawModalWords(); return; }      /* the dimmed page's words stay hidden */
@@ -1312,8 +1343,8 @@ function drawModalWords(){
     ["Yes","No"].forEach((t,i)=>TS(t,PICK.x+48,PICK.y+40+i*PICK.row+25,21,'#f4f6ff',null,i===sys.ask.idx));
     TS(isGoodKey(k)?effText(e):eatText(k),PICK.x+PICK.w/2,PICK.y+48+2*PICK.row+8,15,'#b8f0a0','center'); }
   if(sys.pick){ const p=sys.pick;
-    TS(p.skill?p.skill.name+": for whom?":p.list?"Who gets the "+itemName(p.k)+"?":"Who has the "+itemName(p.k)+"?",PICK.x+PICK.w/2,PICK.y+26,20,'#f4f6ff','center',true);
-    pickList().forEach((id,i)=>{ const M=member(id), y=PICK.y+40+i*PICK.row;
-      TS(PARTY_INFO[id].name,PICK.x+38,y+22,20,'#f4f6ff',null,i===p.idx);
+    if(p.skill) TS(p.skill.name+": for whom?",PICK.x+PICK.w/2,PICK.y+26,20,'#f4f6ff','center',true);
+    pickList().forEach((id,i)=>{ const M=member(id), y=PICK.y+pickY0()+i*PICK.row;
+      TS(PARTY_INFO[id].name,PICK.x+38,y+22,20,'#f4f6ff',null,p.all||i===p.idx);
       TS(M.hp+"/"+M.maxhp,PICK.x+PICK.w-14,y+10,13,'#ffb0a8','right'); TS(M.mp+"/"+memberMaxMp(id),PICK.x+PICK.w-14,y+38,13,'#a8d8ff','right'); }); }
 }

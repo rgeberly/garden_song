@@ -131,11 +131,11 @@ const SIL=document.createElement('canvas'); SIL.width=SIL_W; SIL.height=SIL_H;
 const SILG=SIL.getContext('2d');
 const SOFT=document.createElement('canvas'); SOFT.width=Math.ceil(SIL_W/3); SOFT.height=Math.ceil(SIL_H/3);
 const SOFTG=SOFT.getContext('2d');
-function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors){
+function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors,alpha){
   if(!animReady) return;
-  const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl;
+  const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, A=alpha===undefined?1:alpha;
   const fx=cxL*SC, fy=footL*SC, s=sunAt(G.clock/60);
-  c.save(); c.scale(1/SC,1/SC);
+  c.save(); c.scale(1/SC,1/SC); c.globalAlpha=A;
   /* contact patch, wider for side views */
   const side=(dir===2||dir===6)?1.25:(dir%2?1.12:1), rx=22*side, ry=8;
   c.save(); c.translate(fx,fy); c.scale(1,ry/rx);
@@ -160,7 +160,7 @@ function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors){
     SOFTG.clearRect(0,0,SOFT.width,SOFT.height); SOFTG.imageSmoothingEnabled=true;
     SOFTG.drawImage(SIL,0,0,f.cw,f.ch,0,0,sw,sh);
     const {gx,gy,len}=s;
-    c.globalAlpha=0.30*s.strength*wxShade(); c.imageSmoothingEnabled=true;
+    c.globalAlpha=0.30*s.strength*wxShade()*A; c.imageSmoothingEnabled=true;
     c.translate(fx,fy);
     c.transform(gy,-gx,-len*gx,-len*gy*GROUND_TILT,0,0);
     c.drawImage(SOFT,0,0,sw,sh,-f.cw/2,-f.foot,f.cw,f.ch);
@@ -263,6 +263,22 @@ let ask=null;
 function askSleep(){
   ask={idx:0,top:0,kind:'sleep'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask';
 }
+/* Wait (a tap on the clock, or T): let an hour or a few go by, wherever she is, so a place that
+   opens later (the Tipsy Toad at 6 PM) isn't a long stand about. Only as long as the day has left
+   (not past midnight); the clock's effects run down with it (passTime). */
+const WAIT_HOURS=[1,2,3,4,6];
+function askWait(){
+  if(G.scene!=='world'||G.poolSeq||G.cast) return;
+  ask={idx:0,top:0,kind:'wait'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask';
+}
+function waitChoices(){
+  const L=WAIT_HOURS.filter(h=>G.clock+h*60<MIDNIGHT-10).map(h=>({id:'wait',h,name:"Wait "+h+" hour"+(h>1?"s":"")}));
+  return L.concat([{id:'no',name:"Never mind"}]);
+}
+function waitFor(h){
+  travel(()=>{ passTime(h*60); const t=clockText(); say("Time passes... It's "+t.h+":"+t.mm+" "+t.ap+"."); });
+}
+const onClock=(x,y)=>x>CLOCK.x&&x<CLOCK.x+CLOCK.w&&y>clockY()&&y<clockY()+CLOCK.h;
 /* the same window at the music stand: the songs she knows, and what each is worth */
 function askStand(){
   ask={idx:0,top:0,kind:'stand',mode:SONG_TEST?'test':null}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask';
@@ -274,7 +290,8 @@ function standChoices(){
   if(ask.mode==='free') return practiceSongs().map(s=>({id:'free',name:s.name,s})).concat([{id:'back',name:"Back"}]);
   return knownSongs().map(s=>({id:'song',name:s.name,song:s})).concat([{id:'back',name:"Back"}]);
 }
-const askChoices=()=>ask&&ask.kind==='stand'?standChoices():ask&&ask.kind==='board'?boardChoices():ask&&ask.kind==='fest'?festChoices():sleepChoices();
+const askChoices=()=>ask&&ask.kind==='stand'?standChoices():ask&&ask.kind==='board'?boardChoices():ask&&ask.kind==='fest'?festChoices()
+  :ask&&ask.kind==='cook'?cookChoices():ask&&ask.kind==='wardrobe'?wardrobeChoices():ask&&ask.kind==='gift'?giftChoices():ask&&ask.kind==='wait'?waitChoices():sleepChoices();   /* (the kitchen and wardrobe: 30-home.js) */
 function sleepChoices(){
   const L=[{id:'night',name:"Sleep till morning"}];
   if(G.clock<12*60-30) L.push({id:'nap',name:"Nap till noon",to:12*60});
@@ -283,7 +300,7 @@ function sleepChoices(){
   return L;
 }
 const ASK={x:40,y:70,w:280,top:92,row:40};
-const askRow=()=>ask&&(ask.kind==='stand'||ask.kind==='board'||ask.kind==='fest')?52:ASK.row;   /* songs get room for their EXP line */
+const askRow=()=>ask&&['stand','board','fest'].includes(ask.kind)?52:ask&&['cook','wardrobe'].includes(ask.kind)?46:ASK.row;   /* songs get room for their EXP line (dishes and looks a little less, so six fit) */
 /* at most ASK_FIT rows show at once; a longer list scrolls */
 const ASK_FIT=6, askVis=()=>Math.min(ASK_FIT,askChoices().length);
 const askH=()=>ASK.top+askVis()*askRow()+10;
@@ -315,6 +332,9 @@ function askAnswer(c){
   if(c&&c.id==='auto'){ songAuto=!songAuto; return; }       /* song test: stays open */
   if(ask&&ask.kind==='board'&&c&&c.id==='req'){ if(handIn(c.r)) ask=null; return; }   /* (not enough yet: it stays open) */
   if(ask&&ask.kind==='fest'&&c&&c.id==='enter'){ ask=null; G.scene='world'; festEnter(c.e); return; }
+  if(ask&&ask.kind==='cook'&&c&&c.id==='cook'){ cook(c.R); return; }                    /* (it stays open, to cook more) */
+  if(ask&&ask.kind==='wardrobe'&&c&&c.id==='look'){ pickLook(c.look); return; }
+  if(ask&&ask.kind==='gift'&&c&&c.id==='gift'){ ask=null; G.scene='world'; giveGift(giftFor,c.x); return; }
   /* the music stand: how she'll play, then which song; B or Back from the songs goes back */
   if(ask&&ask.kind==='stand'&&c&&c.id==='mode'){
     if(c.mode==='exp'&&G.daily.practice===G.day){ sfx('cant_do_that'); return; }
@@ -325,6 +345,7 @@ function askAnswer(c){
   if(c&&c.id==='test') testSong(c.key);
   else if(c&&c.id==='song') startPractice(c.song);
   else if(c&&c.id==='free') playForPractice(c.s);
+  else if(c&&c.id==='wait') waitFor(c.h);
   else if(c&&c.id==='night') goToSleep(false);
   else if(c&&c.id==='nap') goToSleep(false,c.to); }
 function drawAsk(){
@@ -340,6 +361,8 @@ function drawAsk(){
   blit();
   if(ask.kind==='board'){ drawBoardAsk(V,top); b.restore(); m.restore(); return; }
   if(ask.kind==='fest'){ drawFestAsk(V); b.restore(); m.restore(); return; }
+  if(ask.kind==='cook'||ask.kind==='wardrobe'){ drawHomeAsk(V,top); b.restore(); m.restore(); return; }
+  if(ask.kind==='gift'){ drawGiftAsk(V); b.restore(); m.restore(); return; }
   if(stand){
     if(top>0) TS("▲",LW/2,ASK.y+ASK.top-6,18,WIN_TXT.note,'center');
     if(top+ASK_FIT<L.length) TS("▼",LW/2,ASK.y+askH()+4,18,WIN_TXT.note,'center');
@@ -379,6 +402,16 @@ function drawAsk(){
       TS("up to "+practiceXp(1,c.song)+" EXP · "+(c.song.min||60)+" min",ASK.x+50,y+18,17,WIN_TXT.mp,'left'); });
     b.restore(); m.restore(); return;
   }
+  if(ask.kind==='wait'){ const t=clockText();
+    TS("Wait a while?",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
+    TS("It's "+t.h+":"+t.mm+" "+t.ap+".",LW/2,ASK.y+54,20,WIN_TXT.body,'center');
+    TS("Let the time go by, to be somewhere when it opens.",LW/2,ASK.y+73,16,WIN_TXT.note,'center');
+    V.forEach((c,j)=>{ const y=ASK.y+ASK.top+j*askRow()+23;
+      if(c.id!=='wait'){ TS(c.name,LW/2+12,y,22,WIN_TXT.title,'center',true); return; }
+      const at=(G.clock+c.h*60)%MIDNIGHT, hh=Math.floor(at/60), mm=String(Math.floor(at)%60).padStart(2,'0');
+      TS(c.name,ASK.x+50,y,21,WIN_TXT.title,'left',true);
+      TS("till "+(((hh+11)%12)+1)+":"+mm+" "+(hh<12?"AM":"PM"),ASK.x+ASK.w-30,y,18,WIN_TXT.mp,'right'); });
+    b.restore(); m.restore(); return; }
   const early=G.clock<=EARLY_BED, t=clockText();
   TS("Time for bed?",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
   TS("It's "+t.h+":"+t.mm+" "+t.ap+".",LW/2,ASK.y+54,20,WIN_TXT.body,'center');

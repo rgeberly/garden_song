@@ -25,13 +25,17 @@ const GFX_ITEMS=[['dof',"Depth blur","The far edges of the scene go soft (top an
   ['shafts',"Sunbeams","Soft shafts of daylight slanting down."],
   ['motes',"Floating motes","Dust drifting in the light by day, fireflies at night."],
   ['grade',"Colour grade","Warm light up top, cool shade below."],
-  ['vignette',"Vignette","Darker corners, to draw the eye to the middle."]];
+  ['vignette',"Vignette","Darker corners, to draw the eye to the middle."],
+  ['lights',"Night lights","Windows, lamps and the pool light up after dark, and light falls on Kaitlyn."],
+  ['water',"Water","Reflections and shimmering light on the water."],
+  ['camera',"Battle camera","The view pushes in on big moves, with cut-ins and a slow-motion finishing blow."]];
 const GFX_PRESETS={low:0,medium:5,high:8}, GFX_TUNED=7, GFX_DEFAULT='medium';
 const GFX={};
 GFX_ITEMS.forEach(([k])=>GFX[k]=GFX_PRESETS[GFX_DEFAULT]);
 try{ const v=JSON.parse(localStorage.getItem('kgs-gfx')||'{}'); for(const k in GFX) if(v[k]>=0&&v[k]<=10) GFX[k]=Math.round(v[k]); }catch(e){}
 const gfxK=k=>GFX[k]/GFX_TUNED;                         /* 1 at the tuned strength */
-const HD=()=>GFX_ITEMS.some(([k])=>GFX[k]>0);            /* anything on at all */
+const GFX_OWN=['lights','water','camera'];             /* (their own systems: 27-lights.js, 28-water.js, 29-camera.js) */
+const HD=()=>GFX_ITEMS.some(([k])=>!GFX_OWN.includes(k)&&GFX[k]>0);   /* any of the HD look on at all */
 let gfxBakeT=0;
 function setGfx(k,v){ GFX[k]=clamp(Math.round(v),0,10); try{ localStorage.setItem('kgs-gfx',JSON.stringify(GFX)); }catch(e){}
   clearTimeout(gfxBakeT); gfxBakeT=setTimeout(hdPrebake,250); }        /* (once the presses settle) */

@@ -191,6 +191,8 @@ function houseInteract(){
   if(nearTinyNest()){ tinyInteract(); return; }
   const fr=nearFriend(); if(fr){ talkFriend(fr); return; }       /* Tituba and Tex at home */
   if(nearStand()){ askStand(); return; }
+  if(nearKitchen()){ askCook(); return; }                  /* (30-home.js) */
+  if(nearWardrobe()){ askWardrobe(); return; }
   if(nearBed()){ askSleep(); return; }
   if(nearHouseDoor()){ travel(leaveHouse,true); return; }
   say("Home sweet home.");
@@ -234,7 +236,7 @@ function drawHouse(){
   blit();
   drawClockText(); drawBuffsText();
   const pal=nearFriend(PROMPT_REACH);
-  const label=nearIvy(PROMPT_REACH)?ivyLabel():nearTinyNest(PROMPT_REACH*1.4)?tinyLabel():pal?friendLabel(pal):nearStand()?"Play flute"
+  const label=nearIvy(PROMPT_REACH)?ivyLabel():nearTinyNest(PROMPT_REACH*1.4)?tinyLabel():pal?friendLabel(pal):nearStand()?"Play flute":nearKitchen()?"Cook":nearWardrobe()?"Wardrobe"
     :nearBed()?"Sleep":nearHouseDoor()?"Go outside":null;
   if(label&&G.scene==='world') drawPrompt(label,sx,sy-74*HOUSE_KAIT);
   drawHUD();

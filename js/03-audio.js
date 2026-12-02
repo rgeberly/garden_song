@@ -247,7 +247,7 @@ function thud(){ sndN++; if(!AC)return;
 const THEME={prog:[[2,6,9],[-5,-1,2],[-1,2,6],[-3,1,4]]};
 /* recorded themes, cross-faded */
 const TRACKS={}; let curTrack=null, musicOn=false;
-const TRACK_VOL={title:0.55,calm:0.42,battle:0.5,boss:0.55};
+const TRACK_VOL={title:0.55,calm:0.42,battle:0.5,boss:0.55,home:0.55};
 const trackVol=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k));
 function initMusic(){ musicOn=true; }
 /* a track is fetched the first time it's wanted (there are a lot of them now); all
@@ -271,9 +271,10 @@ function cueTrack(a,k){
 }
 /* the music for where she is and the season: the garden and home (spring keeps the
    original calm theme), the village, and the mountain (one theme for spring and summer,
-   one for fall and winter) */
+   one for fall and winter); in the house, Home Sweet Home (its flute and backing in one: music_home) */
 function areaMusic(){
   const s=season();
+  if(G.indoors&&G.area==='garden') return 'home';
   if(G.area==='town'||(typeof PLACES!=='undefined'&&PLACES[G.area]&&PLACES[G.area].room)) return s+'_village';
   if(G.area==='mountain'||G.area==='forest') return s==='spring'||s==='summer'?'springsummer_mountain':'fallwinter_mountain';   /* (the forest: the mountain's, for now) */
   return s==='spring'?'calm':s+'_garden';

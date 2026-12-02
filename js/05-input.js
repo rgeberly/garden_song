@@ -106,6 +106,7 @@ function touchAt(x,y,id,hy){
   if(G.scene==='levelup'){ levelUpTap(); return; }
   if(G.scene==='fishing'){ fishTouch(x,y,id); return; }
   if(G.scene==='world'&&x>SYS.x&&x<SYS.x+SYS.w&&hy>SYS.y&&hy<SYS.y+SYS.h) openSys();
+  else if(G.scene==='world'&&onClock(x,y)) askWait();          /* (the clock: wait a while, 14-daytime.js) */
 }
 function onTouchMove(x,y,id,hy){
   if(padId===id) setPad(x,hy);
@@ -131,6 +132,7 @@ function pressKey(k){
   else if(G.scene==='title') titleKey(k);
   else if(G.scene==='world'&&(isOk(k)||k==='e')) interact();
   else if(G.scene==='world'&&k==='m') openSys();
+  else if(G.scene==='world'&&k==='t') askWait();
   else if(G.scene==='world'&&isBack(k)&&G.runMode==='toggle'&&gearOn('boots')){ G.runOn=!G.runOn; say(G.runOn?"Running.":"Walking."); }
   else if(G.scene==='menu') menuKey(k);
   else if(G.scene==='shop') shopKey(k);

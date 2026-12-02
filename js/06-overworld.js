@@ -135,6 +135,7 @@ function footstep(vol=1){
   if(G.swim){ if(swimStepN++%2===0) sfx('fish_churnin',vol*SWIM_STEP_VOL,'steps'); return; }
   const g=G.area==='garden'&&G.indoors?'house':G.area, room=g==='house'||!!(PLACES[g]&&PLACES[g].room);
   sfx(!room&&g!=='forest'&&season()==='winter'?'light_snow_step':STEP_SOUND[g]||'grass_step',vol*STEP_VOL,'steps');
+  footPrint();                                         /* (in snow or mud: 31-world.js) */
 }
 function walk(dt,speed,blocked){
   const P=G.player;
@@ -324,25 +325,25 @@ function drawWorld(){
     const sx=G.player.x-cam.x, sy=G.player.y+12-cam.y;
     b.save(); b.translate(sx,sy); b.scale(1/WORLD_ZOOM,1/WORLD_ZOOM); b.translate(-sx,-sy);
     b.imageSmoothingEnabled=false;
-    if(!G.swim) drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving);
-    const ch=G.poolSeq&&G.poolSeq.steps[G.poolSeq.i];
-    if(ch&&ch.change&&drawSwimChange(b,ch.change,Math.min(1,G.poolSeq.t/SWIM_CHANGE_MS),sx,sy)){}   /* changing in or out */
-    else if(G.cast){                       /* playing a field song: her battle flute animation */
-      const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1));
-    } else if(G.swim&&swimStroke()){       /* swimming: lying in the water, the middle of her on the waterline */
+    const sf=stepFade(); if(!G.swim&&sf>0) drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving,false,sf);
+    if(kaitlynSpecial()) drawKaitlynNow(b,sx,sy);   /* changing in or out of her bikini, or playing a field song */
+    else if(G.swim&&swimStroke()){       /* swimming: lying in the water, the middle of her on the waterline */
       drawKaitlynSwim(b,sx,sy-WATER_UP,G.player.dir,G.player.animT||0);
       drawSwimMeter(b,sx,sy+meterY(true),G.player.hp/G.player.maxhp,G.player.mp/maxMp(),meterAlpha());
     } else if(G.swim){
-      b.save(); b.beginPath(); b.rect(sx-200,sy-1000,400,1000-WATER_UP); b.clip();
+      const wu=wadeUp();                 /* (on the steps the water's only partway up her) */
+      b.save(); b.beginPath(); b.rect(sx-200,sy-1000,400,1000-wu); b.clip();
       drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,true,G.player.moving); b.restore();
-      drawUnderwater(sx,sy);
-      if(FX2) drawWaterline(sx,sy-WATER_UP); else for(let i=-18;i<=18;i+=4) px(b,sx+i,sy-WATER_UP+((i%3)?0:2),3,2,'#8fd8ee');
+      drawUnderwater(sx,sy,wu);
+      if(FX2) drawWaterline(sx,sy-wu); else for(let i=-18;i<=18;i+=4) px(b,sx+i,sy-wu+((i%3)?0:2),3,2,'#8fd8ee');
       drawSwimMeter(b,sx,sy+meterY(false),G.player.hp/G.player.maxhp,G.player.mp/maxMp(),meterAlpha());   /* her HP and MP, filling as she soaks */
-    } else drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving);
+    } else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,1/WORLD_ZOOM); }   /* (for the night lights' rim on her: 27-lights.js) */
     b.restore();
   }});
   const now=performance.now(), gdt=Math.min(50,now-(drawWorld.last||now)); drawWorld.last=now;
   b.save(); b.translate(-cam.x,-cam.y); drawSceneGlowUnder(gdt); b.restore();     /* the pool's ripples, under her */
+  drawWaterFx(cam,'garden',1/WORLD_ZOOM);              /* (reflections and light on the pool: 28-water.js) */
+  drawPrints(cam);                                     /* (footprints in snow or mud: 31-world.js) */
   ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
   /* the front layer (tree tops and the like) goes over everyone */
   const fr=frontImg(season()); if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,WORLD_W,WORLD_H); }
@@ -360,7 +361,8 @@ function drawWorld(){
   sun.addColorStop(0.6,'rgba(255,240,190,0.03)');
   sun.addColorStop(1,'rgba(30,50,25,0.10)');
   b.globalAlpha=day; b.fillStyle=sun; b.fillRect(0,0,LW,VIEW_H); b.globalAlpha=1;
-  tintView(b);
+  drawDrift(cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);     /* (petals and leaves on the wind: 31-world.js) */
+  nightView(b,cam,'garden');                          /* (the hour's tint, with the night's lights: 27-lights.js) */
   drawWeather(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);
   hdField(false,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);   /* the HD look (Settings > Graphics) */
   b.restore();
@@ -476,6 +478,15 @@ const atLadderTop=()=>swimSeason()&&!G.suit&&!G.poolSeq&&Math.abs(G.player.x-LAD
                       G.player.y>LADDER.top-14&&!inPool(G.player.x,G.player.y+9);
 const atLadderWater=()=>!!G.suit&&G.swim&&!G.poolSeq&&Math.abs(G.player.x-LADDER.x)<LADDER.half+6&&G.player.y<LADDER.water+16;
 const poolWall=(x,fy)=>swimSeason()&&(G.suit?!inPool(x,fy):onPoolEdge(x,fy));
+/* on the steps the change is gradual: going down, her shadow and her reflection from the bank
+   fade out before she reaches the water (stepFade: 1 at the top, 0 where she steps in,
+   STEP_WET_Y), then the water rises up her legs to her waist by their foot (wadeUp, her px
+   above her feet) and her reflection in it fades in (wadeIn); the other way going up */
+const STEP_WET_Y=POOL.y+F(.02)-9;          /* (G.swim from here down: inPool at her feet) */
+const onSteps=()=>swimSeason()&&Math.abs(G.player.x-LADDER.x)<LADDER.half+6;
+const stepFade=()=>onSteps()?1-clamp((G.player.y-LADDER.top)/(STEP_WET_Y-4-LADDER.top),0,1):1;
+const wadeIn=()=>onSteps()?clamp((G.player.y-STEP_WET_Y)/(LADDER.water-STEP_WET_Y),0,1):1;
+const wadeUp=()=>WATER_UP*(0.12+0.88*wadeIn());
 function goSwimming(){ startPoolSeq([{walk:{x:LADDER.x,y:LADDER.top}},{change:'in'},{walk:{x:LADDER.x,y:LADDER.water}}]); }
 function finishSwimming(){ startPoolSeq([{walk:{x:LADDER.x,y:LADDER.water}},{walk:{x:LADDER.x,y:LADDER.top}},{change:'out'}]); }
 function startPoolSeq(steps){ G.poolSeq={steps,i:0,t:0}; padVec={x:0,y:0}; for(const k in keys) keys[k]=false; }
@@ -588,8 +599,18 @@ function pestsLeave(dt){
    (UW_TOP above her feet), tinted the pool's blue, faint and fading with depth (UW_A, UW_DEPTH),
    each row nudged sideways by a slow ripple, as if seen through the water */
 const UW_K=2, UW_W=120, UW_H=80, UW_FOOT=64, UW_TOP=WATER_UP, UW_A=0.55, UW_DEPTH=32, UW_TINT='rgba(60,140,185,.6)';
+/* her when she's not just standing or walking: changing in or out of her bikini, or playing a
+   field song (her battle flute animation). drawKaitlynNow draws whatever she shows (also her
+   reflection's frame: 28-water.js) */
+function kaitlynSpecial(){ const ch=G.poolSeq&&G.poolSeq.steps[G.poolSeq.i]; return !!(ch&&ch.change&&SWIM_IMG.in)||!!G.cast; }
+function drawKaitlynNow(c,sx,sy){
+  const ch=G.poolSeq&&G.poolSeq.steps[G.poolSeq.i], P=G.player;
+  if(ch&&ch.change&&drawSwimChange(c,ch.change,Math.min(1,G.poolSeq.t/SWIM_CHANGE_MS),sx,sy)) return;
+  if(G.cast){ const n=BRN[BROW.flute]||1; drawBattleRow(c,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); return; }
+  drawKaitlyn(c,sx,sy,P.dir,P.animT||0,!!G.swim,P.moving);
+}
 let UW_CV=null;
-function drawUnderwater(sx,sy){
+function drawUnderwater(sx,sy,wu){
   if(!animReady) return;
   if(!UW_CV){ UW_CV=document.createElement('canvas'); UW_CV.width=UW_W*UW_K; UW_CV.height=UW_H*UW_K; }
   const c=UW_CV.getContext('2d'), ox=UW_W/2;
@@ -598,7 +619,7 @@ function drawUnderwater(sx,sy){
   drawKaitlyn(c,ox,UW_FOOT,G.player.dir,G.player.animT||0,true,G.player.moving);
   c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation='source-atop';
   c.fillStyle=UW_TINT; c.fillRect(0,0,UW_CV.width,UW_CV.height); c.globalCompositeOperation='source-over';
-  const y0=UW_FOOT-UW_TOP;
+  const y0=UW_FOOT-(wu===undefined?UW_TOP:wu);
   b.save(); b.imageSmoothingEnabled=true;
   for(let y=y0;y<UW_H;y+=2){ const d=(y-y0)/UW_DEPTH; if(d>=1) break;
     b.globalAlpha=UW_A*(1-d*d);

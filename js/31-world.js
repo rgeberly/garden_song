@@ -1,0 +1,105 @@
+/* ================================================================
+   A LIVING WORLD
+   - Footprints: in snow (winter, outdoors but the forest) and mud (a rainy or stormy day),
+     each step leaves a print where her foot lands, one foot then the other, fading over
+     PRINT_MS (footPrint, from footstep; drawPrints under everyone).
+   - Drifting petals and leaves: blossom petals in spring, leaves in fall, carried across the
+     view by a wind that gusts now and then (drawDrift, over everyone and under the hour's
+     tint). How many: Settings > Graphics > Floating motes.
+   ================================================================ */
+const PRINT_MS=24000, PRINT_MAX=70;
+let PRINTS=[], printSide=1;
+function printGround(){
+  if(G.indoors) return null; const pl=PLACES[G.area]; if(pl&&pl.room) return null;
+  if(season()==='winter'&&G.area!=='forest') return 'snow';
+  const w=typeof wxKey==='function'?wxKey():''; return w==='rain'||w==='storm'?'mud':null;
+}
+function footPrint(){
+  const kind=printGround(); if(!kind||G.swim) return;
+  const P=G.player, ax=P.aimX||0, ay=(P.aimX||P.aimY)?P.aimY||0:1, d=Math.hypot(ax,ay)||1; printSide=-printSide;   /* (straight east or west aimY is 0: not "none") */
+  PRINTS.push({area:G.area,x:P.x-ay/d*3.5*printSide,y:P.y+10+ax/d*2*printSide,a:Math.atan2(ay,ax),kind,t:G.t});
+  if(PRINTS.length>PRINT_MAX) PRINTS.shift();
+}
+/* under everyone, in the place's px (b at WORLD_ZOOM, cam: the camera) */
+function drawPrints(cam){
+  PRINTS=PRINTS.filter(p=>G.t-p.t<PRINT_MS&&G.t>=p.t);
+  b.save(); b.translate(-cam.x,-cam.y);
+  PRINTS.forEach(p=>{ if(p.area!==G.area) return; const age=(G.t-p.t)/PRINT_MS, a=(1-age)*(1-age);
+    b.save(); b.translate(p.x,p.y); b.rotate(p.a+Math.PI/2);
+    b.fillStyle=p.kind==='snow'?'rgba(96,116,170,'+(0.62*a)+')':'rgba(56,38,20,'+(0.5*a)+')';
+    b.beginPath(); b.ellipse(0,-1.8,2.6,3.8,0,0,TAU); b.fill(); b.beginPath(); b.ellipse(0,3.6,2.1,1.9,0,0,TAU); b.fill();
+    b.restore(); });
+  b.restore();
+}
+
+/* ---------- drifting petals and leaves (over the view, but in the place's own px, so they
+   stay put on the ground as the camera moves: drawDrift(ox,oy), the camera in screen px) ----------
+   Spring: cherry blossom petals (notched at the tip) and now and then a whole five-petal
+   blossom; fall: maple, oak and plain pointed leaves with their veins and stems. Each is a
+   little picture baked once (driftPic), tumbling as it falls (squashed as it turns over). */
+let DRIFT=[], windT=0, gust=0, driftCam=null;
+const DRIFT_KIND={
+  spring:{pics:[['petal','#ffe4ee','#f4a6c4',5],['petal','#fff0f5','#f8bcd2',4],['blossom','#ffe8f0','#f2a0c0',1]],n:16,size:[3.2,4.6]},
+  fall:{pics:[['maple','#f08a30','#b8401a',3],['maple','#e8502a','#962a14',2],['oak','#d89a3a','#8a5a1e',2],['leaf','#f0b848','#b07020',2],['leaf','#c8602a','#7a3416',2]],n:14,size:[4,6]}};
+const DRIFT_PX=40, DRIFT_PICS={};
+function leafPath(c,kind){
+  c.beginPath();
+  if(kind==='petal'){ c.moveTo(0,0.95); c.bezierCurveTo(0.75,0.45,0.66,-0.62,0.22,-0.95); c.lineTo(0,-0.7); c.lineTo(-0.22,-0.95); c.bezierCurveTo(-0.66,-0.62,-0.75,0.45,0,0.95); }
+  else if(kind==='maple'){ const R=[[0,-1],[0.13,-0.6],[0.36,-0.74],[0.3,-0.4],[0.86,-0.52],[0.62,-0.2],[0.78,-0.02],[0.4,0.06],[0.46,0.32],[0.12,0.2],[0,0.4]];
+    R.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y)); for(let i=R.length-2;i>0;i--) c.lineTo(-R[i][0],R[i][1]); }
+  else if(kind==='oak'){ c.moveTo(0,-1); const L=[[0.28,-0.82],[0.2,-0.6],[0.46,-0.46],[0.26,-0.26],[0.5,-0.06],[0.28,0.12],[0.4,0.34],[0.12,0.46],[0,0.55]];
+    L.forEach(([x,y],i)=>{ const [px,py]=i?L[i-1]:[0,-1]; c.quadraticCurveTo((px+x)/2+0.14,(py+y)/2,x,y); });
+    for(let i=L.length-2;i>=-1;i--){ const [x,y]=i>=0?L[i]:[0,-1], [px,py]=L[i+1]; c.quadraticCurveTo(-((px+x)/2+0.14),(py+y)/2,-x,y); } }
+  else { c.moveTo(0,-1); c.quadraticCurveTo(0.62,-0.42,0,0.62); c.quadraticCurveTo(-0.62,-0.42,0,-1); }
+  c.closePath();
+}
+function driftPic(kind,a,z){
+  const key=kind+a+z; if(DRIFT_PICS[key]) return DRIFT_PICS[key];
+  const S=DRIFT_PX, cv=document.createElement('canvas'); cv.width=cv.height=S; const c=cv.getContext('2d');
+  c.translate(S/2,S/2); const R=S*0.46; c.scale(R,R); c.lineJoin='round'; c.lineCap='round';
+  const shape=(dx,dy,rot,sc)=>{ c.save(); c.translate(dx,dy); c.rotate(rot); c.scale(sc,sc);
+    leafPath(c,kind==='blossom'?'petal':kind);
+    const g=c.createLinearGradient(0,1,0,-1); g.addColorStop(0,z); g.addColorStop(0.55,a); g.addColorStop(1,a);
+    c.fillStyle=g; c.fill(); c.lineWidth=0.06; c.strokeStyle=z; c.globalAlpha=0.6; c.stroke(); c.globalAlpha=1;
+    if(kind==='petal'||kind==='blossom'){ c.strokeStyle='rgba(255,255,255,.55)'; c.lineWidth=0.05; c.beginPath(); c.moveTo(0,0.7); c.lineTo(0,-0.4); c.stroke(); }
+    else { c.strokeStyle=z; c.lineWidth=0.06; c.beginPath(); c.moveTo(0,kind==='maple'?0.4:0.6); c.lineTo(0,-0.8);   /* (its midrib, veins and stem) */
+      if(kind==='maple'){ c.moveTo(0,0.1); c.lineTo(0.6,-0.4); c.moveTo(0,0.1); c.lineTo(-0.6,-0.4); c.moveTo(0,0.2); c.lineTo(0.36,0.22); c.moveTo(0,0.2); c.lineTo(-0.36,0.22); }
+      else for(let i=0;i<3;i++){ const y=-0.4+i*0.3; c.moveTo(0,y+0.12); c.lineTo(0.3,y-0.06); c.moveTo(0,y+0.12); c.lineTo(-0.3,y-0.06); }
+      c.stroke(); c.lineWidth=0.08; c.beginPath(); c.moveTo(0,kind==='maple'?0.4:0.6); c.lineTo(0.04,0.98); c.stroke(); }
+    c.restore(); };
+  if(kind==='blossom'){ for(let i=0;i<5;i++) shape(Math.sin(i*TAU/5)*0.5,-Math.cos(i*TAU/5)*0.5,i*TAU/5,0.52);
+    c.fillStyle='#e0608a'; c.beginPath(); c.arc(0,0,0.16,0,TAU); c.fill();
+    c.fillStyle='#fff2a0'; for(let i=0;i<6;i++){ c.beginPath(); c.arc(Math.cos(i)*0.2,Math.sin(i)*0.2,0.05,0,TAU); c.fill(); } }
+  else shape(0,0,0,1);
+  return DRIFT_PICS[key]=cv;
+}
+function drawDrift(ox,oy){
+  const now=performance.now(), dt=Math.min(50,now-(drawDrift.last||now)); drawDrift.last=now;   /* (its own clock: the same speed at any frame rate) */
+  const K=DRIFT_KIND[season()], lv=typeof GFX!=='undefined'?(GFX.motes||0)/GFX_TUNED:1;
+  if(!K||G.indoors||lv<=0||(PLACES[G.area]&&PLACES[G.area].room)||['rain','storm','snow'].includes(typeof wxKey==='function'?wxKey():'')){ DRIFT=[]; driftCam=null; return; }
+  /* the camera moved: they stay where they were over the ground (a jump, to another place, starts afresh) */
+  ox=ox||0; oy=oy||0;
+  if(driftCam&&driftCam.area===G.area&&Math.hypot(ox-driftCam.x,oy-driftCam.y)<120) DRIFT.forEach(p=>{ p.x-=ox-driftCam.x; p.y-=oy-driftCam.y; });
+  else if(driftCam) DRIFT=[];
+  driftCam={x:ox,y:oy,area:G.area};
+  windT-=dt; if(windT<=0){ windT=rnd(5000,11000); gust=1; } gust=Math.max(0,gust-dt/2600);
+  const want=Math.round(K.n*Math.min(1.3,lv)), wind=0.018+gust*0.05;
+  const pick=()=>{ const tot=K.pics.reduce((a,q)=>a+q[3],0); let r=rnd(0,tot); return K.pics.find(q=>(r-=q[3])<0)||K.pics[0]; };
+  while(DRIFT.length<want){ const q=pick();
+    DRIFT.push({x:rnd(-40,LW),y:rnd(-20,VIEW_H*0.8),vy:rnd(0.008,0.02),s:rnd(K.size[0],K.size[1])*(q[0]==='blossom'?1.15:1),
+      pic:driftPic(q[0],q[1],q[2]),ph:rnd(0,TAU),sp:rnd(0.6,1.4),spin:rnd(-0.004,0.004),r:rnd(0,TAU),tilt:rnd(0,TAU),ts:rnd(0.0015,0.004)}); }
+  b.save(); b.imageSmoothingEnabled=true;
+  DRIFT.forEach(p=>{ p.x+=(wind*p.sp+Math.sin(G.t/600+p.ph)*0.012)*dt; p.y+=(p.vy+Math.cos(G.t/500+p.ph)*0.006)*dt;
+    p.r+=p.spin*dt*(1+gust*3); p.tilt+=p.ts*dt*(1+gust*2);
+    /* off an edge: back in on the side the wind brings them from (or the one the camera's heading to) */
+    if(p.x>LW+40){ p.x=rnd(-60,-10); p.y=rnd(-20,VIEW_H*0.7); }
+    else if(p.x<-80) p.x+=LW+110;
+    if(p.y>VIEW_H+30){ p.y=rnd(-40,-10); p.x=rnd(-40,LW); }
+    else if(p.y<-60) p.y+=VIEW_H+80;
+    const fl=Math.cos(p.tilt);                               /* (turning over as it falls: its back a little darker) */
+    b.save(); b.translate(p.x,p.y); b.rotate(p.r); b.scale(1,Math.max(0.18,Math.abs(fl)));
+    b.globalAlpha=fl<0?0.78:0.92; const w=p.s*2.2;
+    b.drawImage(p.pic,-w/2,-w/2,w,w);
+    b.restore(); });
+  b.restore();
+}

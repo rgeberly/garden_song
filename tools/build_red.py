@@ -14,7 +14,14 @@ And the shop's picture: the art folder's shop items/Evergreen Flannel recolored 
 shop items/Red Flannel.png (made once: a hand-made one there is never overwritten).
 
 The plaid is the green in big stretches (merged by a closing, so her green eyes are left
-alone, and in a portrait only its own greens, not a spell's glow); the shirt is white touching the plaid (not her eyes or teeth), with its grey shading."""
+alone, and in a portrait only its own greens, not a spell's glow). The light patches by the plaid
+are judged whole, so no frame gets half of one: pale green ones are the rolled-up cuffs (a pale
+red), white ones the shirt (black, with its grey shading and its pale edge against the skirt),
+except those mostly ringed by denim with denim over them too: the holes in her skirt stay as
+they are (a sliver of her top between the plaid and the skirt, as in a side view, is black; a
+small patch is a cuff only if it's clearly green, and none that's a third plain white), and the
+pale blends round the top are darkened so it has no light outline. A bright, pale
+green patch (her flute's music notes) isn't plaid."""
 import os, re, json, glob
 import cv2, numpy as np
 
@@ -37,25 +44,65 @@ def recolor(im, touch_px=3, tight=False):
     if n > 1:
         keep = np.zeros(n, bool)
         keep[1:] = st[1:, 4] >= max(30, st[1:, 4].max() * 0.004 if n > 40 else st[1:, 4].max() * 0.08)
+        # (not a pale bright glow, as her flute's music notes are: the plaid is darker and deeper)
+        gi = lab[green]; gc = np.maximum(np.bincount(gi, minlength=n), 1)
+        mv = np.bincount(gi, weights=V[green], minlength=n) / gc; ms = np.bincount(gi, weights=S[green], minlength=n) / gc
+        keep &= ~((mv > 175) & (ms < 90))
         green &= keep[lab]
     out = hsv.copy()
     out[..., 0] = np.where(green, RED_HUE, H)
     out[..., 1] = np.where(green, np.clip(S * 1.1 + 25, 0, 255), S)
-    white = ((S < 40) & (V > 150) & (a > 0))
-    if tight: white[:int(im.shape[0] * 0.6)] = False     # (a portrait's shirt is below her face: not her eyes, nor a spell's glow)
-    white = white.astype(np.uint8)
     near = cv2.dilate(green.astype(np.uint8), np.ones((touch_px * 2 + 1,) * 2, np.uint8)) > 0
-    n, lab, st, _ = cv2.connectedComponentsWithStats(white, connectivity=8)
+    denim = (H >= 95) & (H <= 130) & (S >= 60) & (a > 0)
+    # the light parts by the plaid, each patch as a whole (so a frame never has half of one):
+    # pale green (S well above a white's) is the cuffs' inside, turned a pale red; white is the
+    # shirt (black) unless it's mostly ringed by denim (the holes in her skirt) or by the cuffs
+    light = ((V >= 100) & (S < 60) & (((H >= 33) & (H <= 95)) | (S < 18)) & ~green & (a > 0)).astype(np.uint8)
+    if tight: light[:int(im.shape[0] * 0.6)] = 0     # (a portrait's shirt is below her face: not her eyes, nor a spell's glow)
+    cuff = np.zeros(light.shape, bool); shirt = np.zeros(light.shape, bool)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(light, connectivity=8)
     if n > 1:
+        idx = lab.ravel(); Sf = S.ravel().astype(np.float64)
+        cnt = np.bincount(idx, minlength=n).astype(np.float64)
+        meanS = np.bincount(idx, weights=Sf, minlength=n) / np.maximum(cnt, 1)
         touch = np.bincount(lab[near].ravel(), minlength=n)
-        keep = (touch / np.maximum(st[:, 4], 1) > 0.02) & (st[:, 4] > 12); keep[0] = False
-        shirt = keep[lab]
-    else:
-        shirt = np.zeros(white.shape, bool)
-    grey = (S < 45) & (V > 70) & (V <= 150) & (a > 0)
+        ring = (cv2.dilate(light, np.ones((3, 3), np.uint8)) > 0) & (light == 0) & (a > 0) & (V >= 55)   # (not counting the outlines)
+        # each ring pixel belongs to the patch it borders (the largest label nearby)
+        rl = cv2.dilate(lab.astype(np.float32), np.ones((3, 3), np.uint8)).astype(np.int32)
+        ringN = np.bincount(rl[ring].ravel(), minlength=n).astype(np.float64)
+        ringD = np.bincount(rl[ring & (H >= 90) & (H <= 135) & (S >= 20)].ravel(), minlength=n).astype(np.float64)   # (denim, its pale fraying too)
+        # (and above it: a hole in the skirt has denim over it too; a sliver of her top shows
+        # between the plaid over it and the skirt under it)
+        ys = np.indices(lab.shape)[0]
+        cy = np.bincount(idx, weights=ys.ravel().astype(np.float64), minlength=n) / np.maximum(cnt, 1)
+        up = ring & (ys < cy[rl])
+        upN = np.maximum(np.bincount(rl[up].ravel(), minlength=n), 1)
+        upD = np.bincount(rl[up & (H >= 90) & (H <= 135) & (S >= 20)].ravel(), minlength=n) / upN
+        upG = np.bincount(rl[up & green].ravel(), minlength=n) / upN
+        hole = (ringD / np.maximum(ringN, 1) >= np.where(cnt >= 40, 0.5, 0.2)) & (cnt < 150) & (upD >= 0.1) & (upG < 0.55)
+        by = touch / np.maximum(cnt, 1) > 0.02
+        # (a cuff is a clear pale green; the sliver of white top at her chest in a side view is
+        # tinged green by the plaid round it but paler, and small: a small patch must be greener)
+        white = np.bincount(lab[S < 15].ravel(), minlength=n) / np.maximum(cnt, 1)   # (a third of it plain white: her top)
+        isCuff = by & (meanS >= np.where(cnt >= 20, 23, 30)) & (cnt > 3) & (white < 0.3)
+        isShirt = by & ~isCuff & (cnt > 4) & ~hole     # (a small one by much denim, with denim over it: a hole; a big one is her top, its hem on the skirt)
+        isCuff[0] = isShirt[0] = False
+        cuff = isCuff[lab]; shirt = isShirt[lab]
+        # and the shirt's own small bits (its hem against the skirt, a highlight): white specks right by it
+        by_shirt = np.bincount(lab[cv2.dilate(shirt.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0].ravel(), minlength=n)
+        bits = (by_shirt > 0) & ~isCuff & ~isShirt & (cnt <= 60) & (meanS < 17); bits[0] = False
+        shirt |= bits[lab]
+    out[..., 0] = np.where(cuff, RED_HUE, out[..., 0])
+    out[..., 1] = np.where(cuff, np.clip(S * 1.3 + 22, 30, 120), out[..., 1])
+    grey = (S < 45) & (V > 70) & (a > 0) & ~green & ~cuff & ~denim     # (its shading, and its pale edge against the skirt)
     shirt |= grey & (cv2.dilate(shirt.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)
     out[..., 2] = np.where(shirt, np.clip(18 + (V - 70) * 0.28, 10, 80), out[..., 2])
     out[..., 1] = np.where(shirt, np.clip(S * 0.4, 0, 40), out[..., 1])
+    # and the pale pixels round it (white blended with the plaid or the skirt: they'd be a light
+    # outline round a black top), darkened, keeping their hue; not her skin, nor the denim itself
+    rim = (cv2.dilate(shirt.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0) & ~shirt & ~cuff & ~denim & (a > 0) \
+          & (V > 130) & (S < 120) & ~((H <= 25) & (S >= 40))
+    out[..., 2] = np.where(rim, V * 0.45, out[..., 2])
     res = cv2.cvtColor(out.astype(np.uint8), cv2.COLOR_HSV2BGR)
     return np.dstack([res, a]) if im.shape[2] == 4 else res
 

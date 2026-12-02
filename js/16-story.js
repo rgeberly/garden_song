@@ -24,10 +24,11 @@ function nextStep(){
   if(s.pic!==undefined){ story.pic=s.pic; if(s.pic) sceneImg(s.pic); nextStep(); return; }
   if(s.fade){ story.from=story.fade; story.to=s.fade==='out'?1:0; }
   if(s.popup&&!sfx('get_key_item')&&AC){ flute(9,AC.currentTime,.3,.6); flute(13,AC.currentTime+.12,.3,.6); flute(16,AC.currentTime+.24,.6,.6); }
-  if(s.say) storyVoice(s);
+  if(s.say){ storyVoice(s); story.blipN=0; }
 }
 /* the friends' recorded voices, on their lines that are just sounds: Tituba's "Mrrp",
    Tiny One's "Tweet!" */
+const voicedLine=s=>s.say==='tituba'&&/^m+r+/i.test(s.text)||s.say==='tiny'&&/^tweet/i.test(s.text);
 function storyVoice(s){
   if(s.say==='tituba'&&/^m+r+/i.test(s.text)) sfx('tituba_meow');
   else if(s.say==='tiny'&&/^tweet/i.test(s.text)) sfx('tiny_tweet',0.8);
@@ -38,6 +39,22 @@ function updateStory(dt){
   else if(s.wait&&story.t>=s.wait) nextStep();          /* wait: ms of the scene playing on its own (an animation) */
 }
 const typed=s=>Math.min(s.text.length,Math.floor(story.t/TALK_MS));
+/* each speaker's voice: a soft little blip every other letter as their line types out, at a
+   pitch of their own (TALK_VOICE; anyone else's from their name), and their portrait bobs as
+   they talk (talkBob) */
+const TALK_VOICE={kaitlyn:[620,'triangle'],ivy:[430,'sine'],tiny:[1180,'sine'],tituba:[780,'triangle'],tex:[250,'triangle'],
+  gus:[230,'square'],mabel:[700,'triangle'],juniper:[860,'triangle'],rosa:[940,'sine'],'mr. hollis':[340,'square'],'old pete':[300,'square']};
+function talkVoice(s){ const k=s.who?s.who.name.toLowerCase():s.say;
+  if(TALK_VOICE[k]) return TALK_VOICE[k];
+  let h=0; for(const ch of String(k)) h=(h*31+ch.charCodeAt(0))%997; return [380+h%520,h%2?'triangle':'sine']; }
+function talkBlips(s,n){
+  if(n<=(story.blipN||0)){ story.blipN=Math.min(story.blipN||0,n); return; }
+  const was=story.blipN||0; story.blipN=n;
+  if(n>=s.text.length&&story.t>=1e8||voicedLine(s)) return;          /* (skipped to the end: no burst; a recorded meow or tweet: no blips over it) */
+  for(let i=was;i<n;i++){ const ch=s.text[i]; if(i%2||!/[a-z0-9]/i.test(ch)) continue;
+    const [f,type]=talkVoice(s); blip(f*(0.94+((i*7)%5)*0.03)*(/[aeiou]/i.test(ch)?1.06:1),0.055,0.045*volK('other'),type); break; }
+}
+const talkBob=(s,n)=>n<s.text.length?Math.abs(Math.sin(story.t/70))*2.2:Math.sin(G.t/900)*0.6;
 /* a tap first finishes the line being typed, then moves on */
 function storyTap(){
   const s=story&&story.steps[story.i]; if(!s) return;
@@ -79,21 +96,22 @@ function drawStory(){
 }
 /* the talk box along the bottom of the view: portrait, name, the line typing out */
 function drawTalk(s,bottom){
-  const x=10, h=112, y=bottom-h-12, w=LW-20, who=s.who?{name:s.who.name,col:'#c8b8ff'}:SPEAKER[s.say];
+  const x=10, w=LW-20, L=wrapLines(s.text,23,w-120), h=Math.max(112,52+L.length*19), y=bottom-h-12, who=s.who?{name:s.who.name,col:'#c8b8ff'}:SPEAKER[s.say];   /* (taller, upward, for a long line) */
   wipeBuf();
   panel(x,y,w,h);
   b.fillStyle='rgba(10,15,42,.55)'; b.beginPath(); b.roundRect(x+9,y+9,86,h-18,4); b.fill();
   /* townsfolk by name; face: another portrait (a baby's, or Kaitlyn's expressions: kaitlyn-<expression>),
      their usual one if it hasn't loaded */
   const im=(s.face&&portraitImg(s.face))||portraitImg(s.who?s.who.name.toLowerCase():s.say);
+  const nT=typed(s), bob=talkBob(s,nT); talkBlips(s,nT);
   if(im){ const ph=h-22, pw=ph*im.naturalWidth/im.naturalHeight;
     b.save(); b.beginPath(); b.rect(x+9,y+9,86,h-18); b.clip(); b.imageSmoothingEnabled=true;
-    b.drawImage(im,x+9+(86-pw)/2,y+11,pw,ph); b.restore(); }
+    b.drawImage(im,x+9+(86-pw)/2-bob*0.3,y+11-bob,pw+bob*0.6,ph+bob); b.restore(); }      /* (bobbing as they talk) */
   else if(s.who){ b.save(); b.translate(x+52,y+h-8); b.scale(2.6,2.6); drawPerson(b,{...s.who,x:0,y:0}); b.restore(); }
   blit();
   TS(s.label||who.name,x+108,y+26,20,who.col,'left',true);       /* label: a one-off name for this line */
   const n=typed(s);
-  wrapLines(s.text,23,w-120).reduce((acc,ln,i)=>{
+  L.reduce((acc,ln,i)=>{
     const left=Math.max(0,n-acc); if(left>0) TS(ln.slice(0,left),x+108,y+50+i*19,21,WIN_TXT.title);
     return acc+ln.length+1; },0);
   if(n>=s.text.length&&Math.floor(G.t/400)%2===0) TS("▼",x+w-14,y+h-10,16,WIN_TXT.gold,'center');

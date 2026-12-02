@@ -109,7 +109,7 @@ function handIn(r){
   if(have<r.n){ say(r.who+" needs "+howMany(r)+". You have "+have+"."); sfx('cant_do_that'); return false; }
   if(r.type==='crop'){ G.crops[r.key]-=r.n; if(G.crops[r.key]<=0) delete G.crops[r.key]; }
   else { G.goods[r.key]-=r.n; if(G.goods[r.key]<=0) delete G.goods[r.key]; }
-  const S=reqState(); S.list=S.list.filter(q=>q!==r); S.done[r.who]=(S.done[r.who]||0)+1;
+  const S=reqState(); S.list=S.list.filter(q=>q!==r); S.done[r.who]=(S.done[r.who]||0)+1; befriend(r.who,4,'request');   /* (32-social.js) */
   G.coins+=r.coins; if(r.gift) G.goods[r.gift]=(G.goods[r.gift]||0)+1;
   const W=REQUESTERS[r.who], who=personNamed(r.who), T=W.thanks[ri(0,W.thanks.length-1)];
   G.scene='world';

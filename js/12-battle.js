@@ -194,9 +194,17 @@ function pop(txt,x,y,col,size){ B.pops.push({txt,x,y,t:1100,col,size,fx2:FX2}); 
    luckier they are */
 /* (Tituba's claws add PARTY_INFO crit, and some skills B.critUp for their own hits) */
 /* critBase: from Luck, her own sharpness and gear (shown in the menu); a skill's own boost on top in battle */
-const CRIT_MUL=1.75, critBase=id=>0.03+statOf(id,'luk')*0.004+((PARTY_INFO[id]&&PARTY_INFO[id].crit)||0)
-  +(wears(id,'clawtips')?0.06:0);            /* (Tituba's Silver Claw Tips) */
+const CRIT_MUL=1.75, CRIT_KEEP=0.75, critBase=id=>(0.03+statOf(id,'luk')*0.004+((PARTY_INFO[id]&&PARTY_INFO[id].crit)||0)
+  +(wears(id,'clawtips')?0.06:0))*CRIT_KEEP;   /* (Tituba's Silver Claw Tips; CRIT_KEEP: a quarter less, as inspired skills crit too) */
 const critChance=id=>critBase(id)+((B&&B.critUp)||0);
+/* Inspired: now and then (INSPIRE_P) a skill or song gets the cut-in (29-camera.js), and then
+   it's at its best: every hit critical, its chances certain (Hypnosis, Constrict's hold,
+   Snakespit, Snitch...: lucky), its healing half as much again (INSPIRE_HEAL, in mendMember).
+   Not for a guard or a cure, which it wouldn't change (inspirable). B.inspire lasts the move. */
+const INSPIRE_P=0.10, INSPIRE_HEAL=1.5;
+const lucky=p=>!!(B&&B.inspire)||Math.random()<p;
+const inspirable=x=>!!x&&!(x.shell||x.cover||x.coverAll||x.guardAll||x.fireUp||x.clear||x.cureAll);
+const inspireMul=()=>B&&B.inspire?INSPIRE_HEAL:1;
 function burst(x,y,col,n,spd){
   if(FX2){ for(let i=0;i<(n||10);i++){ const a=rnd(0,Math.PI*2), sp=rnd(0.35,1)*(spd||0.13);     /* glowing, in FX2 */
     glow({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*0.6-0.06,drag:0.05,g:0.0002,size:rnd(2.6,4.2),life:rnd(450,700),col}); } return; }
@@ -1113,7 +1121,7 @@ function gainDrop(k){ const g=DROP_GEAR[k]||k;
 function trySteal(id,f){
   const D=PEST_DROPS[f.sp];
   if(!D||f.stolen) return {why:'empty'};
-  if(Math.random()>=stealChance(id)) return {why:'miss'};
+  if(!lucky(stealChance(id))) return {why:'miss'};
   const k=Math.random()<statOf(id,'luk')/100?D[1]:D[0];
   gainDrop(k); f.stolen=k; B.stolen.push(k);
   focus(f); pop(GOODS[k].name+"!",EX,EY-34,'#ffe08a',20); burst(EX,EY,'#ffe08a',10,0.12);
@@ -1134,7 +1142,7 @@ const soften=(raw,def,magic)=>Math.max(1,Math.round(raw*16/(16+def*(magic?0.5:1)
 function beginRound(){
   if(!B||B.over) return;
   if(allDown()){ winFight(); return; }
-  B.plan={}; B.pepPick=null; B.shieldAll=false; B.skipParty=false; B.forceCrit=false; B.forceTwin=false;
+  B.plan={}; B.pepPick=null; B.shieldAll=false; B.skipParty=false; B.forceCrit=false; B.forceTwin=false; B.inspire=false;
   B.inputs=topDown(B.party).filter(id=>standing(id)&&!(B.st[id].sleep>0));
   B.inputAt=0;
   if(B.inputs.length) askInput(); else startActions();
@@ -1174,6 +1182,7 @@ function startActions(){
    so they're seen to take hold first */
 const firstMove=P=>{ const x=P&&P.x; return !!(x&&(x.shell||x.cover||x.coverAll||x.guardAll)); };
 function newRound(){
+  B.roundN=(B.roundN||0)+1;                /* (a pest that acts more than once a round counts its troubles once: foeTurn) */
   const L=B.party.filter(standing).map(id=>({id,a:statOf(id,'agi')+rnd(0,4)+(firstMove(B.plan[id])?1000:0)}));
   B.foes.forEach((f,i)=>{ if(f.hp>0) L.push({id:i,a:f.agi+rnd(0,4)}); });
   B.order=L.sort((x,y)=>y.a-x.a).map(o=>o.id);
@@ -1216,6 +1225,8 @@ function runPlan(id){
   const plain=P.kind==='attack'||P.kind==='tweet'||P.kind==='meditate'||P.kind==='focus';
   if(plain) B.log="";
   else { B.turn='busy'; B.log=P.kind==='item'?itemName(x):x.name;
+    if(P.kind!=='item'){ B.inspire=inspirable(x)&&(B.forceCrit||Math.random()<INSPIRE_P);     /* (the tester's critical play is inspired too) */
+      if(B.inspire) startCutin(id,x,P.kind); B.camWant={who:id,f}; }     /* (29-camera.js) */
     bLater(()=>{ if(B&&!B.over) runMove(id,P,f,x,L); },NAME_MS); return; }
   runMove(id,P,f,x,L);
 }
@@ -1259,7 +1270,9 @@ function downed(id){
 /* the next one acts (or the fight is over); called when a move's animation ends */
 function afterAction(){
   if(!B||B.over) return;
+  B.camWant=null;                                     /* (the camera eases back out) */
   if(B.pending>0){ bLater(afterAction,120); return; }      /* a flurry's last hits still to land */
+  B.inspire=false;
   if(allDown()){ winFight(); return; }
   bLater(nextActor,TURN_GAP); B.turn='busy';
 }
@@ -1415,8 +1428,8 @@ function battleTouch(x,y){
 function pickCmd(c){
   if(c==='attack'){ if(PARTY_INFO[actor()].tweet) chooseAll('ally',()=>plan({kind:'tweet'})); else chooseFoe(f=>plan({kind:'attack',f}),true); }
   else if(c==='skills') openSub('skills');
-  else if(c==='meditate') plan({kind:'meditate'});
-  else if(c==='focus') plan({kind:'focus'});
+  else if(c==='meditate') chooseAlly(()=>plan({kind:'meditate'}),[actor()]);    /* (pointed at themselves: one more press) */
+  else if(c==='focus') chooseAlly(()=>plan({kind:'focus'}),[actor()]);
   else if(c==='items') openSub('items');
   else tryFlee();
 }
@@ -1469,11 +1482,12 @@ function tryFlee(){
   B.plan={}; B.skipParty=true; startActions(); B.log="Couldn't get away!";
 }
 function hitFoe(f,dmg,label){
-  const crit=B.turn!=='enemy'&&(B.forceCrit||Math.random()<critChance(actor()));   /* (forceCrit: the effect tester's Play the move (critical)) */
+  const crit=B.turn!=='enemy'&&(B.forceCrit||B.inspire||Math.random()<critChance(actor()));   /* (forceCrit: the effect tester's Play the move (critical)) */
   if(crit){ const d=Math.round(dmg*CRIT_MUL); label=label.replace(String(dmg),String(d))+"  Critical hit!"; dmg=d; }
   /* a guarding pest takes half from every hit until its next turn (when it lets its guard down) */
   if(f.st.guard){ const d=Math.max(1,Math.round(dmg/2)); label=label.replace(String(dmg),String(d))+"  It's guarding!"; dmg=d; }
   f.hp=Math.max(0,f.hp-dmg); f.shake=crit?520:340; f.flash=crit?320:200; focus(f);
+  if(f.hp<=0&&allDown()) startFinisher(f);            /* (the last one: slow motion, 29-camera.js) */
   if(FX2){ const r=foeBox(f); f.hitT=0; f.hitBig=crit;
     B.stopT=Math.max(B.stopT||0,crit?130:70); quake(crit?5:2.2,crit?340:200);
     impactFx(r.x+r.w*0.42,r.y+r.h*0.5,crit); }
@@ -1481,7 +1495,7 @@ function hitFoe(f,dmg,label){
   else pop("-"+dmg,EX,EY-10,'#ffd24a');
   if(f.st.guard) hitSound('blocked',0.7);
   if(B.hitSnd) B.hitSnd=false; else if(!hitSound('heavy_hit',0.8)) thud();     /* (unless the blow brought its own) */
-  if(f.hp>0&&f.st.sleep&&Math.random()<0.4) f.st.sleep=0;   /* a hit may wake it */
+  if(f.hp>0&&f.st.sleep&&Math.random()<0.4){ f.st.sleep=0; if(f.st.was) f.st.was.sleep=false; }   /* a hit may wake it */
   if(f.hp>0&&f.st.confuse>0&&Math.random()<CONFUSE_CLEAR) f.st.confuse=0;   /* or clear its head */
   return dmg;                                       /* (what it took: after a critical or a guard) */
 }
@@ -1626,8 +1640,8 @@ function useSong(mv,f){
         T.forEach(t=>{ const dmg=songHit(t,cm*sp);
           all+=hitFoe(t,dmg,mv.name+" hits for "+dmg+"!"+pc);
           if(t.hp<=0) return;
-          if(mv.weak&&Math.random()<mv.weak){ foeStatus(t,'weak'); by.Weakened.push(t); }
-          if(mv.bind&&Math.random()<mv.bind){ foeStatus(t,'bound'); by.Bound.push(t); }
+          if(mv.weak&&lucky(mv.weak)){ foeStatus(t,'weak'); by.Weakened.push(t); }
+          if(mv.bind&&lucky(mv.bind)){ foeStatus(t,'bound'); by.Bound.push(t); }
           if(mv.poison&&Math.random()<mv.poison){ foeStatus(t,'poison'); by.Poisoned.push(t); } });
         B.log=T.length>1?all+" damage in all!":"";
       } else B.log="";
@@ -1852,7 +1866,7 @@ function flurry(n,hit){
 }
 /* healing: +h HP to member id, with a pop and a few sparkles */
 function mendMember(id,h){
-  const M=member(id), s=slotOf(id); h=Math.max(1,Math.round(h));
+  const M=member(id), s=slotOf(id); h=Math.max(1,Math.round(h*inspireMul()));
   M.hp=Math.min(M.maxhp,M.hp+h); pop("+"+h,s.x,headOf(id),'#8fe07a');
   if(FX2) healFx(id); else burst(s.x,headOf(id)+14*s.s,'#c8f0b0',7,0.08); return h;
 }
@@ -1908,18 +1922,18 @@ function useSkill(sk,f,to){
     /* Sage Advice: the friend he picks is fired up (their next hit is doubled) */
     if(sk.fireUp){ B.charged[to]=true; const s=slotOf(to); burst(s.x,headOf(to)+14*s.s,'#ffc070',10,0.08); B.log=PARTY_INFO[to].name+" is fired up!"; return; }
     /* Graze: Tex mends himself at the start of each of his next few turns */
-    if(sk.graze){ B.regen[id]={n:sk.graze.n,share:sk.graze.share}; const s=slotOf(id); burst(s.x,headOf(id)+20*s.s,'#8fe07a',8,0.06);
+    if(sk.graze){ B.regen[id]={n:sk.graze.n,share:sk.graze.share*inspireMul()}; const s=slotOf(id); burst(s.x,headOf(id)+20*s.s,'#8fe07a',8,0.06);
       B.log=name+" will mend for "+sk.graze.n+" turns."; return; }
     /* Tituba's Hiss: each foe may be scared, and may be weakened */
     if(sk.weakAll||sk.scareAll){ const by={Scared:[],Weakened:[]};
       liveFoes().forEach(t=>{ let any=false;
-        if(sk.scareAll&&Math.random()<sk.scareAll){ foeStatus(t,'scared'); by.Scared.push(t); any=true; }
-        if(sk.weakAll&&Math.random()<sk.weakAll){ foeStatus(t,'weak'); by.Weakened.push(t); any=true; }
+        if(sk.scareAll&&lucky(sk.scareAll)){ foeStatus(t,'scared'); by.Scared.push(t); any=true; }
+        if(sk.weakAll&&lucky(sk.weakAll)){ foeStatus(t,'weak'); by.Weakened.push(t); any=true; }
         if(any){ focus(t); burst(EX,EY+10,'#f0b070',8,0.1); } });
       B.log=by.Scared.length||by.Weakened.length?"":"No one's impressed."; return; }
     /* Ivy's Ssssss: one foe is scared */
     if(sk.scare){
-      if(Math.random()<sk.scare){ foeStatus(f,'scared'); B.log=""; }
+      if(lucky(sk.scare)){ foeStatus(f,'scared'); B.log=""; }
       else B.log="The "+f.name+" isn't scared.";
       return; }
     /* Tituba's Snitch */
@@ -1929,7 +1943,7 @@ function useSkill(sk,f,to){
         :"Nothing left to steal.";
       return; }
     if(sk.mendAll){ B.party.filter(standing).forEach(m=>{ mendMember(m,member(m).maxhp*sk.mendAll*healMul(id));
-        if(sk.regen) B.regen[m]={n:sk.regen.n,share:sk.regen.share*healMul(id)}; });
+        if(sk.regen) B.regen[m]={n:sk.regen.n,share:sk.regen.share*healMul(id)*inspireMul()}; });
       B.log=sk.regen?"Everyone will keep mending for "+sk.regen.n+" turns.":""; return; }
     if(sk.clear){ const S=B.st[to]||(B.st[to]={}); Object.keys(STATUS).forEach(k=>S[k]=0);
       const s=slotOf(to); burst(s.x,headOf(to)+14*s.s,'#fff6c8',8,0.08);
@@ -1967,23 +1981,23 @@ function useSkill(sk,f,to){
       T.forEach(t=>{ const dmg=soften(statOf(id,st)*1.5*sk.pow*moon*sp*cm*weakMul(id)*(sk.song?songMul():1)*rnd(0.9,1.1),foeDef(t),magic);
         all+=hitFoe(t,dmg,"");
         if(t.hp<=0) return;
-        if(sk.weak&&Math.random()<sk.weak){ foeStatus(t,'weak'); by.Weakened.push(t); }
+        if(sk.weak&&lucky(sk.weak)){ foeStatus(t,'weak'); by.Weakened.push(t); }
         /* Snakespit: a separate chance of each */
         if(sk.spit){
-          if(Math.random()<sk.spit){ foeStatus(t,'poison'); by.Poisoned.push(t); }
-          if(Math.random()<sk.spit){ foeStatus(t,'venom',venomDmg(id)); by.Envenomed.push(t); }
-          if(Math.random()<sk.spit){ foeStatus(t,'blind'); by.Blinded.push(t); } } });
+          if(lucky(sk.spit)){ foeStatus(t,'poison'); by.Poisoned.push(t); }
+          if(lucky(sk.spit)){ foeStatus(t,'venom',venomDmg(id)); by.Envenomed.push(t); }
+          if(lucky(sk.spit)){ foeStatus(t,'blind'); by.Blinded.push(t); } } });
       B.critUp=0;
       B.log=[T.length>1?all+" damage in all!":"",moon>1?"The moon makes it stronger!":""].filter(Boolean).join("  ");
       return;
     }
     if(sk.sleep){      /* Hypnosis: the foe nods off for a few turns (a boss shrugs it off more often) */
-      if(Math.random()<sk.sleep*(f.boss?0.5:1)){ f.st.sleep=2+ri(0,1); troubleFx(f,'sleep'); B.log=""; }
+      if(lucky(sk.sleep*(f.boss?0.5:1))){ f.st.sleep=2+ri(0,1); troubleFx(f,'sleep'); B.log=""; }
       else B.log="The "+f.name+" shakes it off.";
       return;
     }
     if(sk.heal){
-      const h=Math.round(M.maxhp*sk.heal), s=slotOf(id);
+      const h=Math.round(M.maxhp*sk.heal*inspireMul()), s=slotOf(id);
       M.hp=Math.min(M.maxhp,M.hp+h); pop("+"+h,s.x,headOf(id),'#8fe07a');
       if(sk.cure) ['poison','blind','weak'].forEach(k=>B.st[id][k]=0);
       B.log="";
@@ -2006,7 +2020,7 @@ function useSkill(sk,f,to){
     if(FX2&&SKILL_MARK[sk.id]) markFoe(SKILL_MARK[sk.id],f);
     hitFoe(f,dmg,name+"'s "+sk.name+" hits for "+dmg+"!"+(bm>1?"  The venom bursts! (x"+bm+")":"")+(cm>1?"  A focused blow!":""));
     B.critUp=0;
-    if(f.hp>0&&sk.bind&&Math.random()<sk.bind){ f.st.bound=1; troubleFx(f,'bound'); }
+    if(f.hp>0&&sk.bind&&lucky(sk.bind)){ f.st.bound=1; troubleFx(f,'bound'); }
   },{heal:kind_heal,tgt:f,twinAll:!!sk.all,hold:Math.max(len*1000-200,poseLen),sheet:!!sheet,multi:sk.pecks>1,pose:sk.pose||null,poseMs:sk.poseMs,poseFrames:PF,...(poseLen>len*1000-200?{atEnd:true}:{})});
 }
 /* Focus: braced like Meditate (half damage until their next turn), and the next hit they
@@ -2042,10 +2056,14 @@ function eatInBattle(sp,to){
      for anything drunk (GOODS' drink: coffee, tea, cider...), each as "Healing item" says while
      it has nothing set) */
   const drink=isDrink(sp), own=drink?'Drink item':'Food item', fx=typeof FX_USE!=='undefined'&&FX_USE[soundKey(own)]?own:'Healing item';
-  const sheet=sheetFor(fx); B.sheetMove=moveFx(fx,null,sheet,()=>[to],id);
-  anim('eat',800,()=>{ if(sheet) playMoveSheet(sheet,[to],id);
-    const before=member(to).hp, item=itemName(sp), text=useItem(sp,to), gain=member(to).hp-before, s=slotOf(to);
-    if(gain>0) pop("+"+gain,s.x,headOf(to),'#8fe07a');
+  /* (one for everyone: its look on each of them, and each one's HP back over their head) */
+  const e=itemEff(sp), all=!!(e&&(e.hpAll||e.mpAll||e.guardAll||e.fireAll)), who=()=>all?B.party.filter(standing):[to];
+  const sheet=sheetFor(fx); B.sheetMove=moveFx(fx,null,sheet,who,id);
+  anim('eat',800,()=>{ const W=who(); if(sheet) playMoveSheet(sheet,W,id);
+    const before=W.map(m=>member(m).hp), item=itemName(sp), text=useItem(sp,to);
+    W.forEach((m,i)=>{ const gain=member(m).hp-before[i], s=slotOf(m);
+      if(gain>0) pop("+"+gain,s.x,headOf(m),'#8fe07a');
+      if(all&&FX2&&!sheet) healFx(m); });
     B.log="";
     /* (its usual sound: a gulp, or a munch) */
     if(drink) sfx('drink'); else if(!hitSound('eat')&&!hitSound('eat_crop')&&AC&&!moveMuted()){ blip(620,0.06,0.1,'sine'); flute(9,AC.currentTime+.06,.25,.4); }
@@ -2063,9 +2081,12 @@ const TURN_GAP=650, NAME_MS=1800;
 function foeTurn(f,force){
   if(!B||B.over) return;
   const P=PESTS[f.sp], F=f.st;
-  F.guard=0; focus(f); B.wane=F;
+  /* a pest that acts more than once a round (a boss) takes its poison and venom, and counts
+     its troubles down, only on its first turn of the round, so they last it as long as anyone */
+  const first=F.roundN!==B.roundN; F.roundN=B.roundN;
+  F.guard=0; focus(f); if(first) B.wane=F;
   /* Venom (a set amount) and Poison (7% of its max HP, as for the party) */
-  const ven=!!F.venom, poi=F.poison>0;
+  const ven=first&&!!F.venom, poi=first&&F.poison>0;
   if(ven||poi){ let d=0;
     if(ven){ d+=F.venom.dmg; if(--F.venom.n<=0) F.venom=null; }
     if(poi){ d+=Math.max(1,Math.round(f.maxhp*0.07)); F.poison--; }
@@ -2073,9 +2094,12 @@ function foeTurn(f,force){
     B.log="";
     if(f.hp<=0){ bLater(()=>{ if(!B||B.over) return; if(allDown()) winFight(); else nextActor(); },900); return; } }
   if(F.bound>0){ F.bound--; B.log="The "+f.name+" can't move!"; bLater(nextActor,1400); return; }
-  if(F.sleep>0){ F.sleep--; B.log="The "+f.name+" is asleep."; bLater(nextActor,1400); return; }
-  if(F.scared>0){ F.scared--; if(Math.random()<0.5){ B.log="The "+f.name+" is too scared to move!"; bLater(nextActor,1400); return; } }
-  if(F.confuse>0){ F.confuse--; if(Math.random()<0.5){ foeConfused(f); return; } }
+  /* (its later turns that round go as its first did: F.was) */
+  if(first) F.was={sleep:F.sleep>0,scared:F.scared>0,confuse:F.confuse>0};
+  const on=k=>first?F[k]>0:!!(F.was&&F.was[k]);
+  if(on('sleep')){ if(first) F.sleep--; B.log="The "+f.name+" is asleep."; bLater(nextActor,1400); return; }
+  if(on('scared')){ if(first) F.scared--; if(Math.random()<0.5){ B.log="The "+f.name+" is too scared to move!"; bLater(nextActor,1400); return; } }
+  if(on('confuse')){ if(first) F.confuse--; if(Math.random()<0.5){ foeConfused(f); return; } }
   /* badly hurt (FURY_AT of its HP; half for a boss), it gets furious, once: hits harder from now on */
   if(!f.mad&&f.hp<f.maxhp*(f.boss?0.5:P.furyAt||FURY_AT)){ f.mad=true; f.atk*=FURY_ATK;
     pop("Furious!",EX,EY-34,'#ff7a50'); burst(EX,EY,'#ff7050',10,0.12); }
@@ -2099,6 +2123,7 @@ function foeTurn(f,force){
     anim('enemy',multi?1300:900,()=>{ if(sheet&&!multi) playMoveSheet(sheet,targets,f); foeHits(f,sk,targets,charged,cover,multi&&sheet); },
       {fx:sk.fx,targets,self:!targets.length,foe:f,multi}); };
   if(sk!==P.skills[0]||charged){
+    B.camWant={foe:f};                                   /* (the camera looks its way: 29-camera.js) */
     B.prep={f,t:0};
     B.log=sk.name;
     blip(740,0.05,0.12,'triangle'); bLater(go,PREP_MS);
@@ -2675,7 +2700,7 @@ function backPlace(im,s,T0,T1){
   const h=Math.max((T1-HORIZON)/(1-f),(HORIZON-T0)/f,LW/r), w=h*r;
   return [(LW-w)/2,HORIZON-f*h-(BACK_LIFT[s]||0),w,h];
 }
-function drawBattleBackdrop(dt){
+function drawBattleBackdrop(dt,part){
   const P=BACKDROP[season()]||BACKDROP.spring, T0=BAND_TOP(), T1=BAND_BOT(), im=backdropImg();
   if(im){
     const [x,y,w,h]=backPlace(im,backdropKey(),T0,T1);
@@ -2684,7 +2709,7 @@ function drawBattleBackdrop(dt){
     if(GFX.dof||GFX.bloom) b.drawImage(hdBackdrop(im,x,y,w,h,T0,T1),0,T0,LW,T1-T0);
     else drawBackPic(b,im,x,y,w,h,T1); b.restore();
   } else { b.fillStyle='#000'; b.fillRect(0,T0,LW,T1-T0); }      /* its painting is still loading */
-  backdropLife(P,T0,T1,dt);
+  if(part!=='far') backdropLife(P,T0,T1,dt);       /* (the camera's far layer: just the picture) */
 }
 /* over the backdrop: drifting petals/leaves/snow, the hour */
 function backdropLife(P,T0,T1,dt){
@@ -2774,39 +2799,51 @@ function drawFoeFx(fx,k,targets){
 /* Troubles as little round icons by each fighter's back (the party faces right, the pests
    left), one under another; a tap on them tells what each one does. Also a pest that's
    guarding or charging, and a member braced by Meditate. */
-const ICON_COL={guard:'#3a8a5a',charge:'#d84a3a',regen:'#4aa84a'}, ICON_ALPHA=0.5;
+const ICON_COL={guard:'#3a8a5a',charge:'#d84a3a',regen:'#4aa84a'}, ICON_ALPHA=0.6;
 function foeIcons(f){ const F=f.st;
   return ['venom','poison','blind','scared','bound','weak','sleep','confuse','guard','charge'].filter(k=>!!F[k]); }
 function memberIcons(id){ const S=B.st[id]||{};
   return Object.keys(STATUS).filter(k=>S[k]>0).concat(B.guard[id]?['guard']:[],B.charged[id]?['charge']:[],B.regen[id]&&B.regen[id].n>0?['regen']:[]); }
-function statusIcon(x,y,k){
+function statusIcon(x,y,k,c){ c=c||b;
   const r=3.9, col=ICON_COL[k]||(STATUS[k]&&STATUS[k].col)||'#888';
-  b.fillStyle='#0a0f2a'; b.beginPath(); b.arc(x,y,r+0.8,0,7); b.fill();
-  b.fillStyle=col; b.beginPath(); b.arc(x,y,r,0,7); b.fill();
-  b.fillStyle='#ffffff'; b.strokeStyle='#ffffff'; b.lineWidth=0.9; b.lineCap='round'; b.lineJoin='round';
-  b.beginPath();
+  c.fillStyle='#0a0f2a'; c.beginPath(); c.arc(x,y,r+0.8,0,7); c.fill();
+  c.fillStyle=col; c.beginPath(); c.arc(x,y,r,0,7); c.fill();
+  c.fillStyle='#ffffff'; c.strokeStyle='#ffffff'; c.lineWidth=0.9; c.lineCap='round'; c.lineJoin='round';
+  c.beginPath();
   if(k==='venom'){       /* a little skull and crossbones */
-    b.lineWidth=0.7; b.moveTo(x-2.3,y-0.3); b.lineTo(x+2.3,y+2.5); b.moveTo(x+2.3,y-0.3); b.lineTo(x-2.3,y+2.5); b.stroke();
-    [[-2.3,-0.3],[2.3,-0.3],[-2.3,2.5],[2.3,2.5]].forEach(([dx,dy])=>{ b.beginPath(); b.arc(x+dx,y+dy,0.55,0,7); b.fill(); });
-    b.beginPath(); b.arc(x,y-1.1,1.75,0,7); b.fill(); b.fillRect(x-0.95,y+0.1,1.9,1.0);
-    b.fillStyle=STATUS.venom.col; b.fillRect(x-1.0,y-1.45,0.75,0.75); b.fillRect(x+0.25,y-1.45,0.75,0.75); }
-  else if(k==='poison'){ b.moveTo(x,y-2.6); b.quadraticCurveTo(x+2.1,y+0.2,x+1.6,y+1.2); b.arc(x,y+1,1.65,0.1,Math.PI-0.1); b.quadraticCurveTo(x-2.1,y+0.2,x,y-2.6); b.fill(); }
-  else if(k==='blind'){ b.ellipse(x,y,2.5,1.4,0,0,7); b.stroke(); b.beginPath(); b.moveTo(x-2.2,y+2); b.lineTo(x+2.2,y-2); b.stroke(); }
-  else if(k==='sleep'){ b.moveTo(x-1.6,y-1.7); b.lineTo(x+1.6,y-1.7); b.lineTo(x-1.6,y+1.7); b.lineTo(x+1.6,y+1.7); b.stroke(); }
-  else if(k==='weak'){ b.moveTo(x,y-2.3); b.lineTo(x,y+1.8); b.moveTo(x-1.7,y+0.2); b.lineTo(x,y+2.1); b.lineTo(x+1.7,y+0.2); b.stroke(); }
-  else if(k==='scared'){ b.moveTo(x,y-2.3); b.lineTo(x,y+0.6); b.stroke(); b.beginPath(); b.arc(x,y+2,0.6,0,7); b.fill(); }
-  else if(k==='bound'){ b.arc(x-0.9,y,1.5,0,7); b.stroke(); b.beginPath(); b.arc(x+0.9,y,1.5,0,7); b.stroke(); }
-  else if(k==='confuse'){ b.arc(x,y-0.9,1.4,Math.PI*1.05,Math.PI*2.35); b.lineTo(x,y+0.9); b.stroke(); b.beginPath(); b.arc(x,y+2.2,0.55,0,7); b.fill(); }
-  else if(k==='hush'){ b.arc(x-0.7,y+1.4,1.05,0,7); b.fill(); b.beginPath(); b.moveTo(x+0.3,y+1.3); b.lineTo(x+0.3,y-2.3); b.lineTo(x+1.6,y-1.6); b.stroke();
-    b.beginPath(); b.moveTo(x-2.4,y+2.4); b.lineTo(x+2.4,y-2.4); b.stroke(); }
-  else if(k==='guard'){ b.moveTo(x-2,y-2); b.lineTo(x+2,y-2); b.lineTo(x+2,y); b.quadraticCurveTo(x+1.6,y+1.8,x,y+2.5); b.quadraticCurveTo(x-1.6,y+1.8,x-2,y); b.closePath(); b.fill(); }
-  else if(k==='regen'){ b.moveTo(x,y-2.3); b.lineTo(x,y+2.3); b.moveTo(x-2.3,y); b.lineTo(x+2.3,y); b.stroke(); }
-  else if(k==='charge'){ b.moveTo(x+0.6,y-2.6); b.lineTo(x-1.4,y+0.3); b.lineTo(x+0.2,y+0.3); b.lineTo(x-0.6,y+2.6); b.lineTo(x+1.4,y-0.4); b.lineTo(x-0.2,y-0.4); b.closePath(); b.fill(); }
-  b.lineCap='butt'; b.lineJoin='miter';
+    c.lineWidth=0.7; c.moveTo(x-2.3,y-0.3); c.lineTo(x+2.3,y+2.5); c.moveTo(x+2.3,y-0.3); c.lineTo(x-2.3,y+2.5); c.stroke();
+    [[-2.3,-0.3],[2.3,-0.3],[-2.3,2.5],[2.3,2.5]].forEach(([dx,dy])=>{ c.beginPath(); c.arc(x+dx,y+dy,0.55,0,7); c.fill(); });
+    c.beginPath(); c.arc(x,y-1.1,1.75,0,7); c.fill(); c.fillRect(x-0.95,y+0.1,1.9,1.0);
+    c.fillStyle=STATUS.venom.col; c.fillRect(x-1.0,y-1.45,0.75,0.75); c.fillRect(x+0.25,y-1.45,0.75,0.75); }
+  else if(k==='poison'){ c.moveTo(x,y-2.6); c.quadraticCurveTo(x+2.1,y+0.2,x+1.6,y+1.2); c.arc(x,y+1,1.65,0.1,Math.PI-0.1); c.quadraticCurveTo(x-2.1,y+0.2,x,y-2.6); c.fill(); }
+  else if(k==='blind'){ c.ellipse(x,y,2.5,1.4,0,0,7); c.stroke(); c.beginPath(); c.moveTo(x-2.2,y+2); c.lineTo(x+2.2,y-2); c.stroke(); }
+  else if(k==='sleep'){ c.moveTo(x-1.6,y-1.7); c.lineTo(x+1.6,y-1.7); c.lineTo(x-1.6,y+1.7); c.lineTo(x+1.6,y+1.7); c.stroke(); }
+  else if(k==='weak'){ c.moveTo(x,y-2.3); c.lineTo(x,y+1.8); c.moveTo(x-1.7,y+0.2); c.lineTo(x,y+2.1); c.lineTo(x+1.7,y+0.2); c.stroke(); }
+  else if(k==='scared'){ c.moveTo(x,y-2.3); c.lineTo(x,y+0.6); c.stroke(); c.beginPath(); c.arc(x,y+2,0.6,0,7); c.fill(); }
+  else if(k==='bound'){ c.arc(x-0.9,y,1.5,0,7); c.stroke(); c.beginPath(); c.arc(x+0.9,y,1.5,0,7); c.stroke(); }
+  else if(k==='confuse'){ c.arc(x,y-0.9,1.4,Math.PI*1.05,Math.PI*2.35); c.lineTo(x,y+0.9); c.stroke(); c.beginPath(); c.arc(x,y+2.2,0.55,0,7); c.fill(); }
+  else if(k==='hush'){ c.arc(x-0.7,y+1.4,1.05,0,7); c.fill(); c.beginPath(); c.moveTo(x+0.3,y+1.3); c.lineTo(x+0.3,y-2.3); c.lineTo(x+1.6,y-1.6); c.stroke();
+    c.beginPath(); c.moveTo(x-2.4,y+2.4); c.lineTo(x+2.4,y-2.4); c.stroke(); }
+  else if(k==='guard'){ c.moveTo(x-2,y-2); c.lineTo(x+2,y-2); c.lineTo(x+2,y); c.quadraticCurveTo(x+1.6,y+1.8,x,y+2.5); c.quadraticCurveTo(x-1.6,y+1.8,x-2,y); c.closePath(); c.fill(); }
+  else if(k==='regen'){ c.moveTo(x,y-2.3); c.lineTo(x,y+2.3); c.moveTo(x-2.3,y); c.lineTo(x+2.3,y); c.stroke(); }
+  else if(k==='charge'){ c.moveTo(x+0.6,y-2.6); c.lineTo(x-1.4,y+0.3); c.lineTo(x+0.2,y+0.3); c.lineTo(x-0.6,y+2.6); c.lineTo(x+1.4,y-0.4); c.lineTo(x-0.2,y-0.4); c.closePath(); c.fill(); }
+  c.lineCap='butt'; c.lineJoin='miter';
 }
+/* each icon drawn once, whole, into a little picture (ICON_PIC), so it can be laid over the
+   scene see-through all at once (drawn piece by piece at ICON_ALPHA, its layers added up to
+   nearly solid) */
+const ICON_PIC={}, ICON_PX=36, ICON_BOX=10;
+function iconPic(k){
+  if(ICON_PIC[k]) return ICON_PIC[k];
+  const cv=document.createElement('canvas'); cv.width=cv.height=ICON_PX; const c=cv.getContext('2d');
+  c.scale(ICON_PX/ICON_BOX,ICON_PX/ICON_BOX); statusIcon(ICON_BOX/2,ICON_BOX/2,k,c);
+  return ICON_PIC[k]=cv;
+}
+/* (only while the moves are being picked: in the middle of the action they'd be in the way) */
 function drawStatusTags(){
-  const column=(x,y,list)=>{ b.globalAlpha=ICON_ALPHA; list.forEach((k,i)=>statusIcon(x,y+i*9.5,k)); b.globalAlpha=1; };
-  if(B.over==='win') return;
+  const column=(x,y,list)=>{ b.globalAlpha=ICON_ALPHA; b.imageSmoothingEnabled=true;
+    list.forEach((k,i)=>b.drawImage(iconPic(k),x-ICON_BOX/2,y+i*9.5-ICON_BOX/2,ICON_BOX,ICON_BOX)); b.globalAlpha=1; };
+  if(B.over==='win'||B.turn!=='player') return;
   B.party.forEach(id=>{ if(!standing(id)) return; const s=slotOf(id), L=memberIcons(id), big=id==='kaitlyn';
     if(L.length) column(s.x-(big?21:20)*s.s,s.y-(big?88:24)*s.s,L); });      /* Kaitlyn's by her shoulder */
   if(!B.over) liveFoes().forEach(f=>{ const L=foeIcons(f), r=foeBox(f); if(L.length) column(r.x+r.w+1,r.y+r.h*0.3,L); });
@@ -2858,7 +2895,7 @@ function inspectLayout(){
   I.lines.forEach(l=>wrapLines(l.t,l.size,INSPECT.w-INSPECT.pad*2).forEach((t,i)=>rows.push({...l,t:i&&l.t.startsWith("•")?"   "+t:t})));
   return {I,rows,h:40+rows.length*15+20};
 }
-function drawBattle(dt){ drawBattleScene(dt); drawUltBand(); }
+function drawBattle(dt){ drawBattleScene(dt); drawUltBand(); drawCutin(dt); }      /* (a big move's cut-in: 29-camera.js) */
 function drawBattleScene(dt){
   if(B.stopT>0){ B.stopT-=dt; dt=0; }          /* FX2 hit-stop: a blow freezes everything for a moment */
   if(B.turn==='player') B.readyT+=dt;
@@ -2881,8 +2918,10 @@ function drawBattleScene(dt){
   /* FX2: the scene (not the windows) shakes after a blow */
   let qx=0,qy=0; if(B.quake){ B.quake.t-=dt; if(B.quake.t<=0) B.quake=null;
     else { const q=B.quake.mag*B.quake.t/B.quake.ms; qx=Math.round(rnd(-1,1)*q); qy=Math.round(rnd(-1,1)*q*0.6); } }
+  const CAM=B.camNow=battleCam(dt);              /* (the battle camera: 29-camera.js) */
   b.save(); b.translate(qx,qy);
-  drawBattleBackdrop(dt);
+  camBackdrop(dt,CAM);
+  if(CAM.on) camApply(b,CAM,1);
   drawRainGround(b,BAND_TOP()+(BAND_BOT()-BAND_TOP())*0.5,BAND_BOT());   /* (on the ground, under everyone) */
   const ultA=updateUlt(dt); if(ultA>0) drawUltStage(ultA);
   const occ=[];                                  /* (how each pest and member was drawn: drawSheetsBehind) */
@@ -2988,10 +3027,10 @@ function drawBattleScene(dt){
   const FW=tg&&typeof tg==='object'?{x:W.foe.x,y:W.foe.y,w:W.foe.w,h:8+FOE_ROW}:null, FB=FW?FW.y+FW.h:W.foe.y;
   /* Kaitlyn's shout, a special move's name: little windows by whoever it is */
   let shoutAt=null, bannerAt=null;
-  if(B.shout){ const s=slotOf('kaitlyn'), kx=who&&who.id==='kaitlyn'?who.x:s.x, w=TW(B.shout.txt,24,true)+20;
-    shoutAt={x:clamp(kx-w/2,6,LW-6-w),y:s.y-150*s.s,w,h:24,tx:clamp(kx,6+w/2,LW-6-w/2),kx:clamp(kx,20,LW-20)}; }
-  if(B.banner){ const r=foeBox(B.banner.f), w=TW(B.banner.txt,24,true)+24, cx=clamp(r.x+r.w/2,6+w/2,LW-6-w/2);
-    bannerAt={x:cx-w/2,y:Math.max(FB+6,r.y-34),w,h:24,cx}; }
+  if(B.shout){ const s=slotOf('kaitlyn'), [kx,ky]=camPt(who&&who.id==='kaitlyn'?who.x:s.x,s.y-150*s.s), w=TW(B.shout.txt,24,true)+20;   /* (where the camera shows her) */
+    shoutAt={x:clamp(kx-w/2,6,LW-6-w),y:ky,w,h:24,tx:clamp(kx,6+w/2,LW-6-w/2),kx:clamp(kx,20,LW-20)}; }
+  if(B.banner){ const r=foeBox(B.banner.f), [bx,by]=camPt(r.x+r.w/2,r.y-34), w=TW(B.banner.txt,24,true)+24, cx=clamp(bx,6+w/2,LW-6-w/2);
+    bannerAt={x:cx-w/2,y:Math.max(FB+6,by),w,h:24,cx}; }
   const fadeIn=t=>Math.min(1,t/250);
   if(!B.over){
     if(B.log!==B.logSeen){ B.logSeen=B.log; B.logT=0; } else B.logT+=dt;
@@ -3089,9 +3128,10 @@ function drawBattleScene(dt){
   B.pops.forEach(p=>{ p.t-=dt; p.y-=dt*0.03;
     if(p.fx2){ /* FX2: it pops in big, settles, and springs up a little */
       const e=1100-p.t, sc=e<90?0.6+0.9*e/90:e<230?1.5-0.5*(e-90)/140:1, up=16*(1-Math.pow(1-Math.min(1,e/320),3));
-      m.globalAlpha=Math.min(1,p.t/400); TO(p.txt,p.x,p.y-up,(p.size||40)*sc,p.col,'center',true,(p.size?2:1.6)*sc); m.globalAlpha=1; return; }
-    const hop=Math.max(0,Math.sin((1100-p.t)/140))*6*Math.max(0,(p.t-600)/500);
-    m.globalAlpha=Math.min(1,p.t/400); TO(p.txt,p.x,p.y-hop,p.size||40,p.col,'center',true,p.size?2:1.6); m.globalAlpha=1; });
+      const [cx,cy]=camPt(p.x,p.y);                 /* (where the camera shows that spot) */
+      m.globalAlpha=Math.min(1,p.t/400); TO(p.txt,cx,cy-up,(p.size||40)*sc,p.col,'center',true,(p.size?2:1.6)*sc); m.globalAlpha=1; return; }
+    const hop=Math.max(0,Math.sin((1100-p.t)/140))*6*Math.max(0,(p.t-600)/500), [cx,cy]=camPt(p.x,p.y);
+    m.globalAlpha=Math.min(1,p.t/400); TO(p.txt,cx,cy-hop,p.size||40,p.col,'center',true,p.size?2:1.6); m.globalAlpha=1; });
   B.pops=B.pops.filter(p=>p.t>0);
   if(insp){
     const {I,rows}=insp, X=INSPECT.x+INSPECT.pad;

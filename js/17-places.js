@@ -449,7 +449,9 @@ function placeInteract(){
   if(nearBoard()){ openBoard(); return; }
   if(nearBooth()){ boothTalk(); return; }
   if(who){ const lines=personLines(who).map(t=>({say:'npc',who,text:t}));
+    folkTalked(who.name);                                      /* (friendship: 32-social.js) */
     if(who.shop) lines.push({run:()=>openTownShop(who.shop,who)});
+    else if(FOLK.includes(who.name)&&!giftedToday(who.name)&&giftable().length) lines.push({run:()=>askGift(who.name)});
     playStory(lines); return; }
   if(nearSummit()){ const k=summitBloom(); (G.daily.picked||(G.daily.picked=[])).push('summit'); G.goods[k]=(G.goods[k]||0)+1;
     const nm=GOODS[k].name; say("Found "+(/^[aeiou]/i.test(nm)?"an ":"a ")+nm+"! A rare flower from the top of the mountain."); sfx('get_key_item'); passTime(5); autoSave(); return; }
@@ -553,8 +555,9 @@ function drawPlace(){
     b.save(); b.translate(sx,sy); b.scale(K,K); b.translate(-sx,-sy); b.imageSmoothingEnabled=placeKait()!==1;
     drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving);
     if(G.cast){ const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); }
-    else drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving);
+    else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,K); }
     b.restore(); }});
+  if(!P.room){ drawWaterFx(cam,G.area,placeKait()/WORLD_ZOOM); drawPrints(cam); }     /* (the pond's reflections and light: 28-water.js; footprints: 31-world.js) */
   ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
   /* what she walks behind (maps/<place>_<season>_front: tree tops and the like) goes over everyone */
   const fr=frontImg(placeMapKey(G.area)||G.area+'_'+season());       /* (the painting's own: it may be another season's) */ if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,placeW(P),placeH(P)); }
@@ -564,7 +567,7 @@ function drawPlace(){
     b.fillStyle='#fff6d8'; b.fillText(p.name,p.x-cam.x,ny+7.5); b.textAlign='left';
     if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();
-  if(!P.room){ tintView(b); drawWeather(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM); }   /* lamps are lit indoors */
+  if(!P.room){ drawDrift(cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);nightView(b,cam,G.area); drawWeather(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM); }   /* lamps are lit indoors */
   hdField(!!P.room,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);   /* the HD look (Settings > Graphics) */
   b.restore();
   drawClockBack(); drawBuffsBack();
@@ -586,18 +589,21 @@ function drawPlace(){
    picture (see drawShopArt). startTab: which tab it opens on. */
 /* (food, drink and supplies are sold by goodRow: 26-items.js) */
 const TOWN_SHOPS={
-  cafe:{title:"Mabel's Café", tabs:[{name:"Menu", items:()=>goodRows(CAFE_MENU)}]},      /* (26-items.js) */
+  cafe:{title:"Mabel's Café", tabs:[{name:"Menu", items:()=>goodRows(CAFE_MENU)},      /* (26-items.js) */
+    {name:"Gift", empty:()=>giftEmpty('Mabel',"Mabel already got a gift today. Thank you, dear!"), items:()=>giftRows('Mabel')}]},   /* (32-social.js) */
   /* Rosa's music shop: flutes and things for them, and sheet music for new songs to
      practice at the music stand */
   music:{title:"Rosa's Music Shop", tabs:[
     {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi','muramatsu','reedwhistle','brasswhistle','polish','cloth','metronome','cardigan']).concat(goodRows(MUSIC_SUPPLIES))},
     {name:"Sheet music", empty:"Nothing new in yet. Check back soon!", items:()=>
       PRACTICE_SONGS.filter(s=>!songKnown(s)).map(s=>({name:s.name,cost:s.cost,art:{shop:'sheet music'},
-        desc:"A new song to practice at home: up to "+practiceXp(1,s)+" EXP a day.",buy:()=>{ G.sheets.push(s.id); }}))}]},
+        desc:"A new song to practice at home: up to "+practiceXp(1,s)+" EXP a day.",buy:()=>{ G.sheets.push(s.id); }}))},
+    {name:"Gift", empty:()=>giftEmpty('Rosa'), items:()=>giftRows('Rosa')}]},
   /* Mr. Hollis: the next rod and reel up, one set at a time */
   fishing:{title:"Hollis Fishing Supply", tabs:[{name:"Shop", empty:"You've got the best rod I sell!", items:()=>{
     const n=(G.rod||0)+1;
-    return (n<RODS.length?[{name:RODS[n].name,cost:RODS[n].cost,desc:RODS[n].about+(n===1?" You need one to fish.":""),buy:()=>{ G.rod=n; }}]:[]).concat(gearRows(['slicker']),goodRows(FISH_SUPPLIES)); }}]},
+    return (n<RODS.length?[{name:RODS[n].name,cost:RODS[n].cost,desc:RODS[n].about+(n===1?" You need one to fish.":""),buy:()=>{ G.rod=n; }}]:[]).concat(gearRows(['slicker']),goodRows(FISH_SUPPLIES)); }},
+    {name:"Gift", empty:()=>giftEmpty('Mr. Hollis'), items:()=>giftRows('Mr. Hollis')}]},
   /* Juniper sells gear, buys forage, fish and what pests leave behind, and sells back
      anything she bought from you (G.pawn) for half again as much */
   junk:{title:"Juniper's Junk Shop", startTab:()=>sellGoods().length?1:0, tabs:[
@@ -619,9 +625,12 @@ const TOWN_SHOPS={
       return L; }},
     {name:"Buy back", empty:"Nothing of yours on my shelves.", items:()=>
       Object.keys(G.pawn).filter(k=>G.pawn[k]>0&&GOODS[k]).map(k=>({name:GOODS[k].name,count:G.pawn[k],stock:G.pawn[k],have:G.goods[k]||0,cost:buyBackPrice(k),art:{good:k},
-        desc:GOODS[k].flavor+" Buy one back.",buy:()=>{ G.pawn[k]--; if(G.pawn[k]<=0) delete G.pawn[k]; addGood(k); }}))}]},
+        desc:GOODS[k].flavor+" Buy one back.",buy:()=>{ G.pawn[k]--; if(G.pawn[k]<=0) delete G.pawn[k]; addGood(k); }}))},
+    {name:"Craft", empty:"Bring me what the pests leave behind, and I'll see what I can make of it.", items:()=>craftRows()},
+    {name:"Gift", empty:()=>giftEmpty('Juniper'), items:()=>giftRows('Juniper')}]},
   /* the Tipsy Toad, from 6 PM */
-  bar:{title:"The Tipsy Toad", tabs:[{name:"Food & Drink", items:()=>goodRows(BAR_MENU)}]},
+  bar:{title:"The Tipsy Toad", tabs:[{name:"Food & Drink", items:()=>goodRows(BAR_MENU)},
+    {name:"Gift", empty:()=>giftEmpty('Gus'), items:()=>giftRows('Gus')}]},
 };
 const buyBackPrice=k=>Math.ceil(goodsPrice(k)*1.5);
 /* shop rows for garden gear (GEAR) and equipment (EQUIP) not bought yet; G.gear[key] marks either */
