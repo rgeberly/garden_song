@@ -1,9 +1,9 @@
-const CACHE='kgs-v143';
+const CACHE='kgs-v144';
 const FILES=[
  "./",
  "assets/audio/music_battle.m4a",
  "assets/audio/music_boss.m4a",
- "assets/audio/music_calm.m4a",
+ "assets/audio/music_spring_garden.m4a",
  "assets/audio/music_title.m4a",
  "assets/audio/sfx_flute.mp3",
  "assets/audio/sfx_idle_down.mp3",

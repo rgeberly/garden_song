@@ -247,7 +247,7 @@ function thud(){ sndN++; if(!AC)return;
 const THEME={prog:[[2,6,9],[-5,-1,2],[-1,2,6],[-3,1,4]]};
 /* recorded themes, cross-faded */
 const TRACKS={}; let curTrack=null, musicOn=false;
-const TRACK_VOL={title:0.55,calm:0.42,battle:0.5,boss:0.55,home:0.55,bar:0.5};
+const TRACK_VOL={title:0.55,calm:0.42,battle:0.5,boss:0.55,home:0.55};
 /* Late at night the field music fades away outdoors (MUSIC_NIGHT: over 9 PM to 10 PM, by the
    clock), leaving the background sounds and footsteps; in the house and the town's rooms it
    plays on. updateNightMusic keeps the playing track's level with the clock. */
@@ -284,17 +284,17 @@ function cueTrack(a,k){
   const st=TRACK_START[k]||0; if(!st) return;
   if(a.readyState>=1) a.currentTime=st; else a.addEventListener('loadedmetadata',()=>{ a.currentTime=st; },{once:true});
 }
-/* the music for where she is and the season: the garden and home (spring keeps the
-   original calm theme), the village, and the mountain (one theme for spring and summer,
+/* the music for where she is and the season: the garden, the village, and the mountain (one theme for spring and summer,
    one for fall and winter); in the house, Home Sweet Home (its flute and backing in one: music_home);
-   the Tipsy Toad gets its own once there is one (ASSET_MUS.bar), the village's till then */
+   the Tipsy Toad its own (music_bar). The first spring garden and village themes (calm,
+   spring_village_old) are kept on standby, for somewhere new later. */
 function areaMusic(){
   const s=season();
   if(G.indoors&&G.area==='garden') return 'home';
-  if(G.area==='bar'&&ASSET_MUS.bar) return 'bar';        /* (the Tipsy Toad's own tune, once it's listed: music_bar) */
+  if(G.area==='bar') return 'bar';                       /* (the Tipsy Toad's own tune) */
   if(G.area==='town'||(typeof PLACES!=='undefined'&&PLACES[G.area]&&PLACES[G.area].room)) return s+'_village';
   if(G.area==='mountain'||G.area==='forest') return s==='spring'||s==='summer'?'springsummer_mountain':'fallwinter_mountain';   /* (the forest: the mountain's, for now) */
-  return s==='spring'?'calm':s+'_garden';
+  return s+'_garden';
 }
 /* A fade keeps its own count of the level (a._v) instead of reading a.volume back: on
    iPhones and iPads a track's volume can't be set (it always reads 1), so a fade that

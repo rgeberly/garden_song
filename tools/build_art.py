@@ -164,6 +164,8 @@ ENEMIES = {'dung beetle': ('beetle', 190), 'paper wasp': ('wasp', 220), 'garden 
            # the Deep Forest's
            'timber wolf': ('wolf', 250), 'wild turkey': ('turkey', 240), 'toadstool sprite': ('toadstool', 180),
            'honey badger': ('badger', 180), 'great horned owl': ('owl', 250), 'bull moose': ('moose', 520), 'bigfoot': ('bigfoot', 380)}
+SLEEP_W = 300          # a party member's sleeping picture, px wide
+SLEEP_HOLE = 150       # (curled up, the white gaps between paws and tail are smaller)
 PORTRAIT_H = 312        # Kaitlyn's portrait.png height, in px
 STANCE_HOLE = 400       # white showing through a coil of a battle stance is background too
 SCENE_W = 1080          # story pictures fill the 360-wide screen at 3 device px each
@@ -758,7 +760,7 @@ def main():
     # party members: the ready loop, sized by PARTY_FIT on its first frame; the still
     # battle stance is fitted to the width of that first frame and stands where it does.
     # ax,ay is where the feet (or belly) touch the ground, within each frame.
-    pframes, pmeta, pfaces = [], {}, []
+    pframes, pmeta, pfaces, psleep = [], {}, [], []
     for name, F in sorted(party_files().items()):
         if name not in PARTY_IN_GAME:
             print('  party/' + name + ': not in the game yet (add it to PARTY_IN_GAME once it is)'); continue
@@ -829,6 +831,12 @@ def main():
             cv2.imwrite(os.path.join(OUT, 'portrait_' + out + '.png'), shrink(im, PORTRAIT_H / im.shape[0]),
                         [cv2.IMWRITE_PNG_COMPRESSION, 9])
             pfaces.append(out)
+        # curled up asleep (on the bed at home: "<Name> - sleeping"): a still picture of its own,
+        # SLEEP_W px wide, drawn at a share of its stance's width (SLEEP_SIZE in 20-friends.js)
+        if F.get('sleeping'):
+            im = trim(remove_white(load(F['sleeping']), SLEEP_HOLE), 0)
+            cv2.imwrite(os.path.join(OUT, name + '_sleeping.png'), shrink(im, SLEEP_W / im.shape[1]), [cv2.IMWRITE_PNG_COMPRESSION, 9])
+            psleep.append(name)
     # expressions for talk: party/<Name>/<name>-portrait-<expression>.png|jpg, trimmed like the
     # portrait and saved as portrait_<id>-<expression> ("battle shout" -> kaitlyn-battle-shout);
     # one with a checkerboard painted in behind it has that cleared instead of white
@@ -1121,6 +1129,7 @@ def main():
         fh.write('const FX_ART=' + json.dumps({n: v for n, v in cmeta.items() if kind[n] == 'fx'}, separators=(',', ':')) + ';\n')
         fh.write('const PARTY_ART=' + json.dumps(pmeta, separators=(',', ':')) + ';\n')
         fh.write('const PARTY_PORTRAITS=' + json.dumps(sorted(pfaces)) + ';\n')
+        fh.write('const PARTY_SLEEPING=' + json.dumps(sorted(psleep)) + ';\n')
         fh.write('const ENEMY_ART=' + json.dumps(emeta, separators=(',', ':')) + ';\n')
         fh.write('const ENEMY_ANIM=' + json.dumps(eanim, separators=(',', ':')) + ';\n')
         fh.write('const NOTE_ART=' + json.dumps(nmeta, separators=(',', ':')) + ';\n')

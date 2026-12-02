@@ -2669,6 +2669,7 @@ function prebakeBattle(){
   /* (every effect sheet a move plays, fetched so it's on hand; each fight unpacks its own: loadBattleSheets) */
   if(!PREFETCHED.size) usedSheets().forEach(k=>{ PREFETCHED.add(k); fetch(EFFECTS[k].file).catch(()=>{}); });
   if(typeof PARTY_PORTRAITS!=='undefined') PARTY_PORTRAITS.forEach(portraitImg);        /* (every portrait, expressions too, for talk) */
+  if(typeof PARTY_SLEEPING!=='undefined') PARTY_SLEEPING.forEach(sleepingImg);        /* (friends curled up asleep at home: 20-friends.js) */
   fishArtReady(); fishImg(); rhythmArt(); rhythmPic('vine'); rhythmPic('flute'); rhythmPic('rail'); rhythmPic('stamp');   /* (fishing's and the rhythm game's pictures, loading early too) */
   const sheets=[IMG_PARTY,IMG_EN,IMG_BATL,IMG_POSE,IMG_PT].concat(kaitRed()?[RED_IMG.party,RED_IMG.batl,RED_IMG.pose,RED_IMG.pt]:[]).filter(Boolean);   /* (her Red Flannel's, while she wears it) */
   Promise.all(sheets.map(im=>im.decode?im.decode().catch(()=>{}):null)).then(()=>{
