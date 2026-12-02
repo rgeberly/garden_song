@@ -107,6 +107,31 @@ def recolor(im, touch_px=3, tight=False):
     return np.dstack([res, a]) if im.shape[2] == 4 else res
 
 
+# portraits holding something green of its own (her frog mug in "coffee"): the thing stays as
+# painted, and every bit of the plaid round it turns red, the collar above it too (keep_green)
+GREEN_THINGS = {'kaitlyn-coffee'}
+def keep_green(im, out):
+    hsv = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2HSV).astype(np.int32); H, S, V = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    green = (H >= 32) & (H <= 95) & (S >= 45) & (im[..., 3] > 0)
+    # the thing: its light green body, filled and grown to take in its outline and handle; its
+    # greens are yellower than the plaid's (H up to 50), its outline dark; its little feet under it
+    light = (green & (V >= 150)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(light, connectivity=8)
+    body = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 300 and st[i, 1] > im.shape[0] // 2]).astype(np.uint8)
+    if not body.any(): return out
+    cnts, _ = cv2.findContours(body, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    fill = np.zeros_like(body); cv2.drawContours(fill, cnts, -1, 1, -1)
+    zone = cv2.dilate(fill, np.ones((31, 31), np.uint8)) > 0
+    yy, xx = np.indices(im.shape[:2]); bx = np.where(body.any(0))[0]; bot = np.where(body.any(1))[0].max()
+    feet = (yy > bot - 8) & (yy < bot + 30) & (xx >= bx.min() - 4) & (xx <= bx.max() + 4)
+    thing = zone & ((H <= 50) | (S < 45) | (V < 60)) | feet & ((H <= 50) & (S >= 45) | (V < 60))
+    out = out.copy(); out[thing] = im[thing]
+    fix = green & ~thing
+    oh = cv2.cvtColor(out[..., :3], cv2.COLOR_BGR2HSV).astype(np.int32)
+    oh[..., 0] = np.where(fix, RED_HUE, oh[..., 0]); oh[..., 1] = np.where(fix, np.clip(S * 1.1 + 25, 0, 255), oh[..., 1])
+    out[..., :3] = cv2.cvtColor(oh.astype(np.uint8), cv2.COLOR_HSV2BGR)
+    return out
+
 def red_name(f):
     b, e = os.path.splitext(f)
     return b + '_red' + e
@@ -125,8 +150,10 @@ def main():
     for p in [os.path.join(SPR, 'portrait.png')] + sorted(glob.glob(os.path.join(SPR, 'portrait_kaitlyn-*.png'))):
         if p.endswith('_red.png'): continue
         im = cv2.imread(p, cv2.IMREAD_UNCHANGED)
-        cv2.imwrite(red_name(p), recolor(im, tight=True), [cv2.IMWRITE_PNG_COMPRESSION, 9])
         m = re.match(r'portrait_(kaitlyn-.+)\.png$', os.path.basename(p))
+        out = recolor(im, tight=True)
+        if m and m.group(1) in GREEN_THINGS: out = keep_green(im, out)
+        cv2.imwrite(red_name(p), out, [cv2.IMWRITE_PNG_COMPRESSION, 9])
         if m: faces.append(m.group(1))
     # her frames from the shared party sheet, packed in a row of their own
     src = open(os.path.join(ROOT, 'js', 'data', 'art.js'), encoding='utf-8').read()

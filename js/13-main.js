@@ -245,7 +245,7 @@ function loop(now){
   if(G.scene==='world'&&LV_UPS.length){ G.scene='levelup'; lvT=0; padVec={x:0,y:0}; padId=null; sfx('level_up'); }
   padRepeat(dt);
   /* out and about (and in the menus over it), the music follows the place and season */
-  if(musicOn&&AREA_SCENES.includes(G.scene)) setMusic(areaMusic());
+  if(musicOn&&AREA_SCENES.includes(G.scene)){ setMusic(areaMusic()); updateNightMusic(); }   /* (fading out late at night outdoors) */
   /* the garden scenes use the whole screen; the others sit centred in it */
   const off=sceneOff();
   m.setTransform(1,0,0,1,0,0); m.fillStyle='#141c14'; m.fillRect(0,0,LW*SC,SCREEN_H*SC);

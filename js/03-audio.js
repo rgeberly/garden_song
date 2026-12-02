@@ -157,7 +157,7 @@ const SOUND_VOL={menu_move:0.45,menu_tab:0.5,menu_confirm:0.55,menu_cancel:0.55,
   growth_reprise:1.35,pest_ward:1.35,sun_shower:1.35,
   /* footsteps (footstep), the places' background sounds (updateAmbience) */
   grass_step:0.3,gravel_step:0.3,hardwood_step:0.3,carpet_step:0.35,thick_carpet_step:0.35,tile_step:0.3,wood_step:0.3,
-  sand_step:0.3,light_snow_step:0.3,background_birds_chirping:0.2,background_forest_ambience:0.25,
+  sand_step:0.3,light_snow_step:0.3,background_birds_chirping:0.2,background_forest_ambience:0.25,background_night:0.25,
   jump_in_water:0.7,enter_shop:0.55,correct_order:0.7,fail_level:0.7,cinematic_impact:0.8};
 /* a sound's key from a name, as build_sfx.py makes them ("Sprout Strike" -> sprout_strike) */
 const soundKey=name=>name.toLowerCase().replace(/[\s\-]+/g,'_');
@@ -247,8 +247,23 @@ function thud(){ sndN++; if(!AC)return;
 const THEME={prog:[[2,6,9],[-5,-1,2],[-1,2,6],[-3,1,4]]};
 /* recorded themes, cross-faded */
 const TRACKS={}; let curTrack=null, musicOn=false;
-const TRACK_VOL={title:0.55,calm:0.42,battle:0.5,boss:0.55,home:0.55};
-const trackVol=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k));
+const TRACK_VOL={title:0.55,calm:0.42,battle:0.5,boss:0.55,home:0.55,bar:0.5};
+/* Late at night the field music fades away outdoors (MUSIC_NIGHT: over 9 PM to 10 PM, by the
+   clock), leaving the background sounds and footsteps; in the house and the town's rooms it
+   plays on. updateNightMusic keeps the playing track's level with the clock. */
+const MUSIC_NIGHT=[21,22];
+function nightMusicK(k){
+  if(typeof G==='undefined'||!G||G.scene==='title'||typeof PLACES==='undefined'||k!==areaMusic()) return 1;
+  if(G.indoors||(PLACES[G.area]&&PLACES[G.area].room)) return 1;
+  return clamp((MUSIC_NIGHT[1]-G.clock/60)/(MUSIC_NIGHT[1]-MUSIC_NIGHT[0]),0,1);
+}
+const trackVol=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k))*nightMusicK(k);
+function updateNightMusic(){
+  const a=TRACKS[curTrack]; if(!a||a._f||performance.now()<duckUntil) return;   /* (not mid-fade or turned down for a song) */
+  const v=Math.min(1,trackVol(curTrack));
+  if(Math.abs((a._v||0)-v)>0.005){ a._v=v; try{ a.volume=v; }catch(e){} }
+  a.muted=!!a._cat&&volK(a._cat)===0||v<=0;          /* (where a track's volume can't be set, it's at least silent after 10 PM) */
+}
 function initMusic(){ musicOn=true; }
 /* a track is fetched the first time it's wanted (there are a lot of them now); all
    loop but the victory fanfare */
@@ -271,10 +286,12 @@ function cueTrack(a,k){
 }
 /* the music for where she is and the season: the garden and home (spring keeps the
    original calm theme), the village, and the mountain (one theme for spring and summer,
-   one for fall and winter); in the house, Home Sweet Home (its flute and backing in one: music_home) */
+   one for fall and winter); in the house, Home Sweet Home (its flute and backing in one: music_home);
+   the Tipsy Toad gets its own once there is one (ASSET_MUS.bar), the village's till then */
 function areaMusic(){
   const s=season();
   if(G.indoors&&G.area==='garden') return 'home';
+  if(G.area==='bar'&&ASSET_MUS.bar) return 'bar';        /* (the Tipsy Toad's own tune, once it's listed: music_bar) */
   if(G.area==='town'||(typeof PLACES!=='undefined'&&PLACES[G.area]&&PLACES[G.area].room)) return s+'_village';
   if(G.area==='mountain'||G.area==='forest') return s==='spring'||s==='summer'?'springsummer_mountain':'fallwinter_mountain';   /* (the forest: the mountain's, for now) */
   return s==='spring'?'calm':s+'_garden';
@@ -287,7 +304,7 @@ function fadeTo(a,target,done){
   if(!a) return;
   if(a._f) clearInterval(a._f);
   if(a._v==null) a._v=0;
-  target=Math.max(0,Math.min(1,target)); a.muted=!!a._cat&&volK(a._cat)===0;
+  target=Math.max(0,Math.min(1,target)); a.muted=!!a._cat&&volK(a._cat)===0||target<=0&&a===TRACKS[curTrack];
   a._f=setInterval(()=>{
     const d=target-a._v;
     if(Math.abs(d)<0.04){ a._v=target; clearInterval(a._f); a._f=null; }

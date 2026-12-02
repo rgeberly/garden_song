@@ -553,7 +553,7 @@ function drawPlace(){
     const sx=G.player.x-cam.x, sy=G.player.y+12-cam.y;
     const K=placeKait()/WORLD_ZOOM;                 /* her size here, around her feet */
     b.save(); b.translate(sx,sy); b.scale(K,K); b.translate(-sx,-sy); b.imageSmoothingEnabled=placeKait()!==1;
-    drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving);
+    drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving,!!(PLACES[G.area]&&PLACES[G.area].room));   /* (in a shop or the bar: no sun, just the patch) */
     if(G.cast){ const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); }
     else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,K); }
     b.restore(); }});

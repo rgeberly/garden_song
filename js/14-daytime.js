@@ -4,7 +4,8 @@
    she is out in the garden (the world scene, not indoors), so menus,
    songs (field songs too) and battles stop time.
    ================================================================ */
-const WAKE_AT=6*60, EARLY_BED=22*60, MIDNIGHT=24*60;
+/* the clock runs on past midnight (24:00 and up) until DAY_END, 2 AM, when she falls asleep */
+const WAKE_AT=6*60, EARLY_BED=22*60, MIDNIGHT=24*60, DAY_END=26*60;
 const MS_PER_MINUTE=500, DAYS_PER_SEASON=10, SEASONS=['spring','summer','fall','winter'];
 const SEASON_NAME={spring:'Spring',summer:'Summer',fall:'Fall',winter:'Winter'};
 /* night (night-only pests and fish, moves that are stronger at night): from 7 PM, whatever the season */
@@ -33,11 +34,11 @@ function tickClock(dt){
   if(G.indoors||G.cast) return;            /* not indoors, nor while she plays a field song */
   passTime(dt/MS_PER_MINUTE*clockMul());    /* (a Double Espresso or Chamomile Tea: 26-items.js) */
 }
-/* move the clock on (game minutes); at midnight she falls asleep. The effects timed in the
+/* move the clock on (game minutes); at 2 AM (DAY_END) she falls asleep. The effects timed in the
    game's minutes run down with it (MIN_BUFFS). */
 function passTime(min){
   G.clock+=min; tickMinBuffs(min);
-  if(G.clock>=MIDNIGHT){ G.clock=MIDNIGHT; goToSleep(true); }
+  if(G.clock>=DAY_END){ G.clock=DAY_END; goToSleep(true); }
 }
 function clockText(){
   const mins=Math.floor(G.clock)%MIDNIGHT, h=Math.floor(mins/60), mm=mins%60;
@@ -122,8 +123,8 @@ function tintView(c){
   c.fillStyle='rgb('+t.rgb.join(',')+')'; c.fillRect(0,0,LW,VIEW_H); c.restore();
 }
 
-/* Her shadow, made from her current frame: a soft patch under the boots plus the
-   silhouette laid along the ground away from the sun. Scratch canvases hold the
+/* Her shadow, made from her current frame: the silhouette laid along the ground away from
+   the sun, or a soft patch under her boots where there's no sun (indoors, at night). Scratch canvases hold the
    flat silhouette and a 1/3-size copy that softens its edges when scaled back up. */
 /* big enough for a walking or a running frame */
 const SIL_W=Math.max(AM.cw,RUN_META.cw,BIKINI_META.cw), SIL_H=Math.max(AM.ch,RUN_META.ch,BIKINI_META.ch);
@@ -136,13 +137,16 @@ function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors,alpha){
   const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, A=alpha===undefined?1:alpha;
   const fx=cxL*SC, fy=footL*SC, s=sunAt(G.clock/60);
   c.save(); c.scale(1/SC,1/SC); c.globalAlpha=A;
-  /* contact patch, wider for side views */
-  const side=(dir===2||dir===6)?1.25:(dir%2?1.12:1), rx=22*side, ry=8;
-  c.save(); c.translate(fx,fy); c.scale(1,ry/rx);
-  const grad=c.createRadialGradient(0,0,0,0,0,rx);
-  grad.addColorStop(0,'rgba('+rgb+',.34)'); grad.addColorStop(.6,'rgba('+rgb+',.2)');
-  grad.addColorStop(1,'rgba('+rgb+',0)');
-  c.fillStyle=grad; c.beginPath(); c.arc(0,0,rx,0,7); c.fill(); c.restore();
+  /* a soft patch under her boots, only where she casts no shadow (indoors, at night), fading
+     as the sun's shadow comes in at dawn and goes at dusk */
+  const patch=indoors?1:1-s.strength;
+  if(patch>0.01){
+    const side=(dir===2||dir===6)?1.25:(dir%2?1.12:1), rx=22*side, ry=8;
+    c.save(); c.globalAlpha=A*patch; c.translate(fx,fy); c.scale(1,ry/rx);
+    const grad=c.createRadialGradient(0,0,0,0,0,rx);
+    grad.addColorStop(0,'rgba('+rgb+',.34)'); grad.addColorStop(.6,'rgba('+rgb+',.2)');
+    grad.addColorStop(1,'rgba('+rgb+',0)');
+    c.fillStyle=grad; c.beginPath(); c.arc(0,0,rx,0,7); c.fill(); c.restore(); }
   /* cast shadow: height runs along the shadow direction (ground y squashed for the
      top-down view), width across it, turned so her left and right stay on the same
      sides (gy>=0 all day, so (gy,-gx) never mirrors her); sprite y is negative
@@ -265,14 +269,14 @@ function askSleep(){
 }
 /* Wait (a tap on the clock, or T): let an hour or a few go by, wherever she is, so a place that
    opens later (the Tipsy Toad at 6 PM) isn't a long stand about. Only as long as the day has left
-   (not past midnight); the clock's effects run down with it (passTime). */
+   (not past 2 AM); the clock's effects run down with it (passTime). */
 const WAIT_HOURS=[1,2,3,4,6];
 function askWait(){
   if(G.scene!=='world'||G.poolSeq||G.cast) return;
   ask={idx:0,top:0,kind:'wait'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask';
 }
 function waitChoices(){
-  const L=WAIT_HOURS.filter(h=>G.clock+h*60<MIDNIGHT-10).map(h=>({id:'wait',h,name:"Wait "+h+" hour"+(h>1?"s":"")}));
+  const L=WAIT_HOURS.filter(h=>G.clock+h*60<DAY_END-10).map(h=>({id:'wait',h,name:"Wait "+h+" hour"+(h>1?"s":"")}));
   return L.concat([{id:'no',name:"Never mind"}]);
 }
 function waitFor(h){
@@ -447,12 +451,55 @@ function wakeUp(){
   G.area='garden'; G.indoors=true; G.player.x=HOUSE.wake.x; G.player.y=HOUSE.wake.y; G.player.dir=4;   /* up beside the bed */
   G.player.moving=false; G.player.walkT=0; G.swim=false;
   preloadSeasonMaps();
-  sleep.say=season()!==before?SEASON_NAME[season()]+" is here!":"Good morning! Day "+G.day+".";
-  if(sleep.early){ G.coffeeT=120000; sleep.say+="  Early to bed: free coffee!"; }
-  if(back.length) sleep.say+="  "+back.join(" and ")+" is feeling better!";
-  wxMorning(); sleep.say+="  "+wxSay();
+  if(sleep.early) G.coffeeT=120000;                /* (early to bed: a free coffee) */
+  wxMorning();
   boardMorning();                                  /* (a new request on the town board) */
-  const fm=festMorning(); if(fm) sleep.say+="  "+fm;
+  sleep.talk=morningTalk({season:season()!==before?season():null,coffee:sleep.early,back});
+}
+/* ---------- her good morning ----------
+   Waking in the morning, Kaitlyn says a line or two in the talk box: hello and the day's
+   weather (or the new season), what's on (a festival today or tomorrow, Songday, a friend
+   back on their feet), and her coffee if she went to bed early enough for it. Each part has
+   several ways to say it (MORNING), picked at random, so it stays fresh. */
+const oneOf=L=>L[Math.floor(Math.random()*L.length)];
+const MORNING={
+  hello:["Good morning!","Rise and shine!","Morning, garden!","*Stretch* Ahh, good morning!","Hello, new day!","Mmm, what a good sleep!"],
+  season:{spring:"Spring is here! Everything's waking up, just like me.",summer:"Summer's here! Long, warm days in the garden, here I come!",
+    fall:"Fall is here! Crunchy leaves and harvest time. My favorite!",winter:"Winter's here! Everything's so crisp and cozy."},
+  wx:{
+    sunny:["Not a cloud in the sky. The plants will love my songs today!","It's a gorgeous sunny day, perfect for singing to the garden.",
+      "Look at all that sunshine! Let's make it a good one.","The sun's out and so am I. The garden's going to grow so well today!"],
+    cloudy:["A little cloudy today, but that's cozy gardening weather.","Grey skies... nothing a happy tune can't brighten!",
+      "A soft, cloudy morning. Nice and calm. Let's get growing!"],
+    rain:["Listen to that rain! The garden's getting a big drink, so no watering for me.","It's raining, so the plants are all watered. Lucky me!",
+      "Pitter patter... the rain's watering everything today. Maybe I'll go fishing!"],
+    storm:["Whoa, a storm! The garden's watered, but the pests will be restless. Stay sharp!","Thunder and rain! The plants are happy, but I'd better watch for pests."],
+    snow:["It snowed! Everything's so quiet and sparkly. The pests are staying in where it's warm.","A snow day! Bundle up... at least the pests are hiding from the cold."],
+    fog:["It's so foggy out. Pests could be hiding anywhere, so I'll keep my eyes open.","Ooh, a misty morning. Kind of magical! I'll watch out for sneaky pests, though."]},
+  festToday:["It's the {name} in town today! I can't wait!","Today's the {name}! I should head into town for the {contest}.",
+    "The {name} is today! Town's going to be so lively. Let's go show them what I've got!"],
+  festSoon:["The {name} is tomorrow! I'd better get ready for the {contest}.","Ooh, tomorrow's the {name}. Time to prepare!",
+    "Just one more day till the {name}! I'm so excited."],
+  songday:["And it's Songday! My songs are {pct}% stronger today.","It's Songday! My flute's feeling extra powerful today. Let's make some music!"],
+  holiday:["It's a holiday! A perfect day to treat myself."],
+  back:["{who} {is} feeling better! It's so good to have you back.","Look who's back on their feet! Welcome back, {who}!"],
+  coffee:["Mmmm, time for my coffee. Early to bed really pays off!","First things first: coffee! Mmm, that's the good stuff.",
+    "Ahh, a fresh cup of coffee. I feel like I could run all day!","Mmm, nothing beats a morning coffee after a good night's sleep."],
+  cheer:["Let's make today amazing!","Okay, garden, here I come!","Today's going to be a great day.","Let's do this!"]};
+function morningTalk(o){
+  const fill=(t,v)=>t.replace(/\{(\w+)\}/g,(_,k)=>v[k]), k=wxKey(), wd=weekdayOf(G.day);
+  const L=[], add=(text,face)=>L.push({say:'kaitlyn',face,text});
+  const storm=k==='storm'||k==='fog';
+  add((o.season?MORNING.season[o.season]:oneOf(MORNING.hello))+" "+oneOf(MORNING.wx[k]||MORNING.wx.sunny),
+    o.season?'kaitlyn-amazed':storm?'kaitlyn-determined':oneOf(['kaitlyn-warm-smile','kaitlyn-big-smile']));
+  const ft=festOf(G.day), fs=!ft&&festOf(G.day+1);
+  if(ft||fs) add(fill(oneOf(ft?MORNING.festToday:MORNING.festSoon),ft||fs),ft?'kaitlyn-amazed':'kaitlyn-big-smile');
+  if(wd==='Songday') add(fill(oneOf(MORNING.songday),{pct:Math.round((SONGDAY_MUL-1)*100)}),'kaitlyn-grin');
+  else if(wd==='Holiday'&&!ft) add(oneOf(MORNING.holiday),'kaitlyn-grin');
+  if(o.back.length) add(fill(oneOf(MORNING.back),{who:o.back.join(" and "),is:o.back.length>1?"are":"is"}),'kaitlyn-warm-smile');
+  if(o.coffee) add(oneOf(MORNING.coffee),'kaitlyn-coffee');   /* (her frog mug: party/Kaitlyn/kaitlyn-portrait-coffee.jpg) */
+  if(L.length<3&&Math.random()<0.5) L[L.length-1].text+=" "+oneOf(MORNING.cheer);
+  return L;
 }
 /* a nap: the clock moves on, and everyone gets back half of what they're missing */
 function napDone(){
@@ -471,7 +518,7 @@ function updateSleep(dt){
 function sleepNext(){
   const next={yawn:'out',out:'night',night:'in',in:null}[sleep.phase];
   if(next==='night'){ if(sleep.nap) napDone(); else wakeUp(); }    /* swap the day (or the hour) while the screen is dark */
-  if(!next){ G.scene='world'; say(sleep.say); sleep=null; autoSave(); return; }
+  if(!next){ G.scene='world'; const talk=sleep.talk; if(talk) playStory(talk); else say(sleep.say); sleep=null; autoSave(); return; }   /* (a morning: her good morning, 'story') */
   sleep.phase=next; sleep.t=0;
 }
 /* a tap or key during the yawn skips straight to bed */

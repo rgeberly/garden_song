@@ -158,7 +158,7 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
   /* act: A asks, then does it (no choices to step through) */
   {id:'home',name:"Return to Home",act:true,opts:[],label:()=>"",get:()=>null,set:()=>{},
    about:()=>"Warps you to Kaitlyn's house, in case you're ever stuck. It takes 1 hour of the day."}];
-/* Return to Home: an hour passes (or she falls asleep, if that's midnight), then she's home */
+/* Return to Home: an hour passes (or she falls asleep, if that's 2 AM), then she's home */
 const HOME_COST=60;
 function returnHome(){
   sys.ask=null;

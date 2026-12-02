@@ -51,7 +51,7 @@ function ingTake(k,n){
 }
 function cook(R){
   if(!canCook(R)){ sfx('cant_do_that'); say("Not enough for "+GOODS[R.id].name+" yet."); return false; }
-  if(G.clock+COOK_MIN>=MIDNIGHT){ sfx('cant_do_that'); say("Too late to cook. Time for bed!"); return false; }   /* (it would send her to sleep mid-recipe) */
+  if(G.clock+COOK_MIN>=DAY_END){ sfx('cant_do_that'); say("Too late to cook. Time for bed!"); return false; }   /* (it would send her to sleep mid-recipe) */
   R.needs.forEach(([k,n])=>ingTake(k,n)); addGood(R.id);
   (G.lore.cooked||(G.lore.cooked={}))[R.id]=(G.lore.cooked[R.id]||0)+1;
   passTime(COOK_MIN); sfx('eat_crop')>0||sfx('menu_confirm');

@@ -193,21 +193,36 @@ function wxSoundTo(v,cut){
 }
 
 /* ---------- the places' background sounds ----------
-   Birds in the garden, town and on the mountain by day (not in winter, rain, storms or snow;
-   fewer when it's cloudy or foggy), the forest's own sounds all day and night. Muffled
-   indoors, quieter in the menus and while fishing, gone in battles and the rhythm game.
-   Each fades in and out (AMB_FADE s) and stops a while after it's gone quiet. */
-const AMB={}, AMB_FADE=1.2;
+   By day: birds in the garden, town and on the mountain (not in winter, rain, storms or snow;
+   fewer when it's cloudy or foggy), the forest's own sounds there. They fade in over the half
+   hour after sunrise and out over the hour round sunset (DAY_FADE: from half an hour before
+   to half an hour after). By night: night birds and frogs in the garden, on the mountain and
+   in the forest (NIGHT_PLACES), faintly in town as if from them (NIGHT_TOWN; not in winter
+   or snow, quieter when it's wet, cloudy or foggy), fading in over the hour after sunset (NIGHT_FADE), so the two overlap a while,
+   each turned down. Muffled indoors, quieter in the menus and while fishing, gone in battles
+   and the rhythm game. Each fades in and out (AMB_FADE s) and stops a while after it's gone
+   quiet. */
+const AMB={}, AMB_FADE=1.2, DAY_FADE=0.5, NIGHT_FADE=1, NIGHT_PLACES=['garden','mountain','forest'], NIGHT_TOWN=0.35;
+/* how much of the day's sounds and the night's there are at this hour (0 to 1 each) */
+function dayNightMix(hr){
+  const set=sunsetHour();
+  const day=clamp((hr-SUNRISE)*2,0,1)*clamp((set+DAY_FADE-hr)/(DAY_FADE*2),0,1);
+  const night=clamp((hr-set)/NIGHT_FADE,0,1);
+  return {day,night};
+}
 function ambienceWanted(){
   const want={};
   if(G.scene==='title'||G.area==null) return want;
   const sc=G.scene, k=sc==='world'||sc==='story'?1:sc==='fishing'?0.8:['sys','shop','menu','ask','levelup'].includes(sc)?0.5:0;
   if(!k) return want;
   const inside=G.indoors||!!(PLACES[G.area]&&PLACES[G.area].room), v=k*(inside?0.3:1);
-  if(G.area==='forest'){ want.background_forest_ambience=v; return want; }
-  const hr=G.clock/60, w=wxKey();
-  if(hr>=SUNRISE&&hr<sunsetHour()&&season()!=='winter'&&!['rain','storm','snow'].includes(w))
-    want.background_birds_chirping=v*(w==='cloudy'||w==='fog'?0.6:1)*(hr<SUNRISE+0.5?(hr-SUNRISE)*2:1);
+  const hr=G.clock/60, w=wxKey(), mix=dayNightMix(hr), winter=season()==='winter';
+  const nightHere=NIGHT_PLACES.includes(G.area)?1:G.area==='town'?NIGHT_TOWN:0;    /* (town: faintly, from the garden and the hills) */
+  if(mix.night>0&&nightHere&&!winter&&w!=='snow')
+    want.background_night=v*nightHere*mix.night*(w==='rain'||w==='storm'||w==='cloudy'||w==='fog'?0.6:1);
+  if(G.area==='forest'){ if(mix.day>0) want.background_forest_ambience=v*mix.day; return want; }
+  if(mix.day>0&&!winter&&!['rain','storm','snow'].includes(w))
+    want.background_birds_chirping=v*mix.day*(w==='cloudy'||w==='fog'?0.6:1);
   return want;
 }
 function updateAmbience(){

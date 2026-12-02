@@ -37,14 +37,14 @@ START_DB = -30       # the sound starts where it first gets this loud (dB below 
 END_DB = -50         # and ends after it last is
 # sounds that loop while something goes on (the game repeats them seamlessly): no fades,
 # their end crossfaded into their start over LOOP_XFADE seconds, and their exact length kept
-LOOPS = {'fishing_reeling', 'rain', 'background_birds_chirping', 'background_forest_ambience'}
+LOOPS = {'fishing_reeling', 'rain', 'background_birds_chirping', 'background_forest_ambience', 'background_night'}
 # sounds made to play with an animation, from its first frame: their start is kept as recorded
 TIMED = {'kaitlyn_ready_to_swim', 'kaitlyn_done_swimming'}
 LOOP_XFADE = 0.2
 # long background sounds: only their first LOOP_MAX seconds are kept (each is decoded into
 # memory at start-up), with a longer crossfade so the seam can't be heard
-LOOP_MAX = {'background_birds_chirping': 30, 'background_forest_ambience': 30}
-LOOP_XFADE_OF = {'background_birds_chirping': 1.0, 'background_forest_ambience': 1.0}
+LOOP_MAX = {'background_birds_chirping': 30, 'background_forest_ambience': 30, 'background_night': 30}
+LOOP_XFADE_OF = {'background_birds_chirping': 1.0, 'background_forest_ambience': 1.0, 'background_night': 1.0}
 
 
 def key_of(name):
