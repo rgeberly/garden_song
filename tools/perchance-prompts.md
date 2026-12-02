@@ -89,7 +89,8 @@ They're simple drawn stand-ins in town now; only their portraits are art. Use ea
 
 ## The town's notice board: AutoSprite (or Perchance)
 
-The request board on the town plaza is drawn in code for now. A picture saved as
+Done (Dec 2, 2026): made in AutoSprite (painted, ultra, category prop) from the description below,
+saved as `shop items/Notice Board/Notice Board 1.png`. Before that the board was drawn in code. A picture saved as
 `shop items/Notice Board.png` replaces it on its own once the art is rebuilt (it stands about as tall
 as Kaitlyn, so a squarish picture a little taller than wide works best).
 
@@ -99,81 +100,329 @@ as Kaitlyn, so a squarish picture a little taller than wide works best).
 
 ## New food, drink, supplies, forest forage and gear: AutoSprite items
 
+Done (Dec 2, 2026): all made in AutoSprite with these settings, copied into `shop items/` and into the
+review folder `new art to review (Dec 2)/` (Sticky Paws has a second take there, `Sticky Paws (alt)`).
+
 Each is in the game already, drawn as a coloured dot until its picture arrives. AutoSprite assets, style
-"painted", quality "ultra". Silver Claws replaces the Silver Claw Tips picture; Sticky Paws is the black
+"pixel", quality "ultra" (items, gear and pests are straight pixel art; "painted" is for
+backgrounds and maps). Silver Claws replaces the Silver Claw Tips picture; Sticky Paws is the black
 bear's new rare drop.
 
 | Save as | Description |
 |---|---|
-| `shop items/Blueberry Muffin.png` | a big blueberry muffin with a crunchy sugar top in a paper liner, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Lavender Latte.png` | a lavender latte in a ceramic mug with purple-tinted foam and a sprig of lavender, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Garden Quiche.png` | a slice of vegetable quiche with spinach and tomato on a small plate, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Chicken Pot Pie.png` | a whole golden chicken pot pie in a round dish with a flaky crust and steam vents, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Pink Lemonade.png` | a glass pitcher of pink lemonade with lemon slices and ice, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Double Espresso.png` | a double espresso in a tiny white cup with rich crema, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Chamomile Tea.png` | a cup of chamomile tea with little daisy-like chamomile flowers floating on top, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Angel Food Cake.png` | a slice of fluffy white angel food cake with whipped cream and a strawberry, glowing faintly, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Mabel's Sampler.png` | a large platter of assorted café pastries, sandwiches and cookies, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Soft Pretzel.png` | a giant golden soft pretzel sprinkled with coarse salt, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Toad-in-the-Hole.png` | toad-in-the-hole: sausages baked in a puffy yorkshire pudding in a small skillet, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Honey Mead.png` | a rustic glass of golden honey mead, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Fisherman's Chowder.png` | a big pot of creamy fish chowder with a ladle, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Elderberry Wine.png` | a dusty old bottle of dark purple elderberry wine with a cork, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Liquid Courage.png` | a small shot glass of fiery orange liquor with a tiny flame-like glow, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Gus's Hearty Feast.png` | a hearty pub feast: roast, potatoes, gravy and a slice of pie on a wooden board, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Stinky Cheese.png` | a wedge of very smelly blue cheese with green stink lines, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Trash Can Lid.png` | a dented round metal trash can lid with a handle, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Patio Umbrella.png` | a big red-and-white striped patio umbrella, closed, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Pepper Shaker.png` | a black pepper shaker, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Rotten Egg.png` | a cracked, greenish rotten egg, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Sticky Net.png` | a small bundle of sticky rope netting, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Wet Blanket.png` | a soggy, dripping wet folded blanket, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Sleeping Powder.png` | a little pouch of shimmering purple sleeping powder tied with a string, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Funhouse Mirror.png` | a small hand mirror with a wavy, warped funhouse reflection, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Stink Bomb.png` | a round glass stink bomb filled with green gas and a fuse, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Antidote.png` | a small green glass bottle of antidote with a cork and a label, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Eye Drops.png` | a small bottle of eye drops with a dropper cap, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Smelling Salts.png` | a little vintage glass vial of smelling salts, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Chocolate Bar.png` | a chocolate bar in a half-open wrapper, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Cure-All Tonic.png` | an old-timey medicine bottle of pink cure-all tonic with a fancy label, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Throat Lozenge.png` | a few honey-lemon throat lozenges in wax paper, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Live Bait.png` | a small tub of fishing bait with wriggly worms, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Chum Bucket.png` | a small metal bucket full of fishing chum, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Fiddleheads.png` | a handful of curled fiddlehead ferns, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Wild Ramps.png` | a bunch of wild ramps with broad green leaves and red-purple stems, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Blackberries.png` | a small pile of ripe blackberries, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Wild Ginseng.png` | a gnarled wild ginseng root with a few leaves, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Hazelnuts.png` | a small pile of hazelnuts, some in their frilly husks, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Hen of the Woods.png` | a large frilly hen-of-the-woods maitake mushroom, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Turkey Tail.png` | a cluster of striped turkey tail shelf mushrooms on a bit of bark, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Wintergreen.png` | a sprig of wintergreen with glossy leaves and red berries, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Silver Claws.png` | a set of curved silver cat claws, like a cat's weapon in a fantasy game, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Sticky Paws.png` | a pair of siamese cat paws, cream with dark brown tips, dripping with golden honey, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Sunflower Sundress.png` | a light yellow sundress with a little sunflower print, folded neatly, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Rain Slicker.png` | a bright yellow hooded rain slicker raincoat, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Cozy Cardigan.png` | a soft cream knitted cardigan with wooden buttons, folded, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Metronome.png` | a small wooden pyramid metronome with a brass pendulum, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Coin Purse.png` | a little brown leather coin purse with a clasp, a few gold coins peeking out, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Genji Gloves.png` | a pair of legendary armored samurai-style gloves, deep red and gold, glowing faintly, a high-tier magical accessory, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Venom Fang Caps.png` | a pair of small hollow green-tinted fang caps for a snake's fangs, with a drop of venom, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Brass Whistle.png` | a small shiny brass whistle on a cord, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Cat Burglar Hoodie.png` | a tiny black hoodie made for a cat, with ear holes in the hood, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Blueberry Muffin.png` | a big blueberry muffin with a crunchy sugar top in a paper liner, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Lavender Latte.png` | a lavender latte in a ceramic mug with purple-tinted foam and a sprig of lavender, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Garden Quiche.png` | a slice of vegetable quiche with spinach and tomato on a small plate, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Chicken Pot Pie.png` | a whole golden chicken pot pie in a round dish with a flaky crust and steam vents, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Pink Lemonade.png` | a glass pitcher of pink lemonade with lemon slices and ice, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Double Espresso.png` | a double espresso in a tiny white cup with rich crema, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Chamomile Tea.png` | a cup of chamomile tea with little daisy-like chamomile flowers floating on top, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Angel Food Cake.png` | a slice of fluffy white angel food cake with whipped cream and a strawberry, glowing faintly, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Mabel's Sampler.png` | a large platter of assorted café pastries, sandwiches and cookies, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Soft Pretzel.png` | a giant golden soft pretzel sprinkled with coarse salt, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Toad-in-the-Hole.png` | toad-in-the-hole: sausages baked in a puffy yorkshire pudding in a small skillet, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Honey Mead.png` | a rustic glass of golden honey mead, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Fisherman's Chowder.png` | a big pot of creamy fish chowder with a ladle, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Elderberry Wine.png` | a dusty old bottle of dark purple elderberry wine with a cork, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Liquid Courage.png` | a small shot glass of fiery orange liquor with a tiny flame-like glow, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Gus's Hearty Feast.png` | a hearty pub feast: roast, potatoes, gravy and a slice of pie on a wooden board, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Stinky Cheese.png` | a wedge of very smelly blue cheese with green stink lines, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Trash Can Lid.png` | a dented round metal trash can lid with a handle, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Patio Umbrella.png` | a big red-and-white striped patio umbrella, closed, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Pepper Shaker.png` | a black pepper shaker, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Rotten Egg.png` | a cracked, greenish rotten egg, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Sticky Net.png` | a small bundle of sticky rope netting, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Wet Blanket.png` | a soggy, dripping wet folded blanket, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Sleeping Powder.png` | a little pouch of shimmering purple sleeping powder tied with a string, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Funhouse Mirror.png` | a small hand mirror with a wavy, warped funhouse reflection, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Stink Bomb.png` | a round glass stink bomb filled with green gas and a fuse, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Antidote.png` | a small green glass bottle of antidote with a cork and a label, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Eye Drops.png` | a small bottle of eye drops with a dropper cap, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Smelling Salts.png` | a little vintage glass vial of smelling salts, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Chocolate Bar.png` | a chocolate bar in a half-open wrapper, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Cure-All Tonic.png` | an old-timey medicine bottle of pink cure-all tonic with a fancy label, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Throat Lozenge.png` | a few honey-lemon throat lozenges in wax paper, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Live Bait.png` | a small tub of fishing bait with wriggly worms, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Chum Bucket.png` | a small metal bucket full of fishing chum, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Fiddleheads.png` | a handful of curled fiddlehead ferns, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Wild Ramps.png` | a bunch of wild ramps with broad green leaves and red-purple stems, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Blackberries.png` | a small pile of ripe blackberries, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Wild Ginseng.png` | a gnarled wild ginseng root with a few leaves, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Hazelnuts.png` | a small pile of hazelnuts, some in their frilly husks, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Hen of the Woods.png` | a large frilly hen-of-the-woods maitake mushroom, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Turkey Tail.png` | a cluster of striped turkey tail shelf mushrooms on a bit of bark, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Wintergreen.png` | a sprig of wintergreen with glossy leaves and red berries, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Silver Claws.png` | a set of curved silver cat claws, like a cat's weapon in a fantasy game, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Sticky Paws.png` | a pair of siamese cat paws, cream with dark brown tips, dripping with golden honey, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Sunflower Sundress.png` | a light yellow sundress with a little sunflower print, folded neatly, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Rain Slicker.png` | a bright yellow hooded rain slicker raincoat, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Cozy Cardigan.png` | a soft cream knitted cardigan with wooden buttons, folded, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Metronome.png` | a small wooden pyramid metronome with a brass pendulum, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Coin Purse.png` | a little brown leather coin purse with a clasp, a few gold coins peeking out, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Genji Gloves.png` | a pair of legendary armored samurai-style gloves, deep red and gold, glowing faintly with magic, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Venom Fang Caps.png` | a pair of small hollow green-tinted fang caps for a snake's fangs, with a drop of venom, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Brass Whistle.png` | a small shiny brass whistle on a cord, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Cat Burglar Hoodie.png` | a tiny black hoodie made for a cat, with ear holes in the hood, high quality pixel art, thin black outline, isolated on pure white background, centered |
 
 ## Home-cooked dishes: AutoSprite items
 
-Cooked in Kaitlyn's kitchen (in the game already, as coloured dots until their pictures arrive).
+Done (Dec 2, 2026): all made in AutoSprite with these settings, copied into `shop items/` and into the
+review folder `new art to review (Dec 2)/` (Sticky Paws has a second take there, `Sticky Paws (alt)`).
+
+Cooked in Kaitlyn's kitchen (in the game already, as coloured dots until their pictures arrive). AutoSprite
+assets, style "pixel", quality "ultra", like the items above.
 
 | Save as | Description |
 |---|---|
-| `shop items/Garden Salad.png` | a fresh garden salad with tomato, radish and carrot in a wooden bowl, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Berry Jam.png` | a small glass jar of homemade strawberry and blueberry jam with a gingham cloth lid, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Pumpkin Soup.png` | a bowl of creamy orange pumpkin soup with a swirl of cream, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Grilled Fish.png` | a grilled fish on a plate with lemongrass and a lemon wedge, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Mushroom Risotto.png` | a bowl of creamy mushroom risotto with chanterelles and porcini, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Melon Sorbet.png` | a scoop of pale green melon sorbet in a glass dish with a mint leaf, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Avocado Toast.png` | a slice of avocado toast topped with tomato, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Hearty Greens Stew.png` | a rustic bowl of stew with collard greens, beets and fish, realistic studio product photo, isolated on pure white background, centered |
-| `shop items/Honey Satsuma Tart.png` | a golden tart topped with glazed satsuma slices and drizzled honey, realistic studio product photo, isolated on pure white background, centered |
+| `shop items/Garden Salad.png` | a fresh garden salad with tomato, radish and carrot in a wooden bowl, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Berry Jam.png` | a small glass jar of homemade strawberry and blueberry jam with a gingham cloth lid, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Pumpkin Soup.png` | a bowl of creamy orange pumpkin soup with a swirl of cream, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Grilled Fish.png` | a grilled fish on a plate with lemongrass and a lemon wedge, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Mushroom Risotto.png` | a bowl of creamy mushroom risotto with chanterelles and porcini, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Melon Sorbet.png` | a scoop of pale green melon sorbet in a glass dish with a mint leaf, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Avocado Toast.png` | a slice of avocado toast topped with tomato, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Hearty Greens Stew.png` | a rustic bowl of stew with collard greens, beets and fish, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Honey Satsuma Tart.png` | a golden tart topped with glazed satsuma slices and drizzled honey, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+## Older items in the new style: AutoSprite items
+
+Every item picture made before the new style (Oct 31 to Nov 30, 2026): realistic studio photos and soft
+painted pictures that don't match the pixel art with a thin black outline. AutoSprite assets, category
+"item", style "pixel", quality "ultra", pixelArt off, like the items above.
+
+Replacing a picture: move the old one (same name, which may be a .jpeg, or a subfolder of the same name)
+into the art folder's `backup/` first, so only the new one is found (`named_pics` uses a subfolder only
+when it holds exactly one picture). Notes:
+- Silver Claws (above) replaces `Silver Claw Tips.png`.
+- `Red Flannel.png` is made from the Evergreen Flannel picture by `build_red.py`'s recolouring: redo it
+  that way once the new Evergreen Flannel is in.
+- The flutes are also built into what Kaitlyn holds (`FLUTES` in `build_art.py`, mouthpiece at the top).
+- The pests are already AutoSprite pixel art: nothing to redo there.
+
+Done (Dec 2, 2026, second night): Food and drink, Kaitlyn's garden gear and clothes, The friends' gear,
+Forage, What pests leave behind and Harvested crops (107 pictures) are made, in the review folder
+`new art to review (Dec 2)/` under these same names (not yet in `shop items/` or `crops/`; the old ones
+are still in place). AutoSprite assets are named "<Name> (pixel)". Still to do: Flutes, Seeds and
+saplings, Fish, Tiny One's quest. When the new ones are swapped in, these need cut-out settings in
+`build_art.py` (added only then, as they go by name and would change the old pictures too):
+- enclosed white gaps (`SHOP_HOLES`, or `SHOP_POINT_HOLES` where the picture has white of its own):
+  Herbal Tea, Mug of Cider, Hot Toddy and Watering Can handles; Trellis Kit; Reed Whistle, Claw Charm
+  cord loops; Moonstone Collar, Fancy Collar, lost ring; shiny button holes; bandit mask eye holes;
+  Wooden Dentures; Wild Strawberries; Chanterelle; Winterberries; Wild Daisy (petals white: points);
+  radish, carrot, beet leaves. (Coffee, Harvest Basket, Mossy Wrap and Moonstone Collar have one already.)
+- white on white, filled back in by their outline (`SHOP_PACKETS`): silk cocoon, gull feather, goat hair.
+- `snowdrop` can come out of `SHOP_CUTOUT`: the outlined one cuts out normally.
+
+### Food and drink
+
+| Save as | Description |
+|---|---|
+| `shop items/Coffee.png` | a cup of hot coffee in a cute green frog-shaped mug, a wisp of steam, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Herbal Tea.png` | a cup of green herbal tea with a tea bag string and a sprig of mint, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Honey Bun.png` | a glossy glazed honey bun swirl pastry, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Mug of Cider.png` | a glass mug of hot apple cider with a cinnamon stick and an apple slice, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Hot Toddy.png` | a glass mug of hot toddy with a lemon slice and a cinnamon stick, a little steam, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+### Kaitlyn's garden gear and clothes
+
+| Save as | Description |
+|---|---|
+| `shop items/Garden Boots.png` | a green rubber garden boot with a pointed steel toe, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Sturdy Boots.png` | a sturdy brown leather hiking boot with laces, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Harvest Basket.png` | an empty woven wicker harvest basket with a handle, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Seed Apron.png` | a green canvas gardening apron with pockets full of seed packets, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Watering Can.png` | a green metal watering can with a long spout, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Frog Charm.png` | a small cute green frog charm figurine, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Flute Polish.png` | a small round tin of flute polish with a dark blue lid, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Cleaning Cloth.png` | a folded light blue cleaning cloth with a small music note embroidered on it, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Evergreen Flannel.png` | a folded green plaid flannel shirt, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Garden Overalls.png` | a pair of blue denim gardening overalls, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Trellis Kit.png` | a tall black iron garden trellis panel with curled tops, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Second Bed Row.png` | an empty raised wooden garden bed box, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Till the Back Row.png` | a garden hoe with a wooden handle, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+### The friends' gear
+
+| Save as | Description |
+|---|---|
+| `shop items/Fang Polish.png` | a small glass bottle of purple fang polish with a brush cap, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Scale Charm.png` | a small charm made of a shiny green snake scale on a little gold clasp, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Silver Fang Caps.png` | a pair of curved silver fang caps for a snake's fangs, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Mossy Wrap.png` | a round wreath-like wrap of soft green moss and ivy leaves, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Silver Bell.png` | a small silver jingle bell with a red ribbon bow, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Downy Scarf.png` | a soft cream knitted scarf, loosely rolled, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Acorn Cap.png` | a little acorn cap worn as a tiny hat, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Reed Whistle.png` | a tiny carved wooden reed whistle on a string, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Velvet Ribbon.png` | a deep blue velvet ribbon tied in a bow, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Catnip Sachet.png` | a little burlap sachet of catnip tied with string, green leaves poking out, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Moonstone Collar.png` | a dark blue cat collar with a glowing pale moonstone pendant, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Claw Charm.png` | a curved black claw on a leather cord, a charm necklace, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Golden Wishbone.png` | a shiny golden wishbone, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Moonlit Feather.png` | a pale silvery blue feather glowing softly, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Mossy Shell Cover.png` | a dome-shaped turtle shell cover made of thick green moss and clover, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Shell Polish.png` | a round tin of turtle shell polish with a little turtle on the lid and a soft cloth, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Sun-Warmed Stone.png` | a smooth flat orange stone glowing warm like an ember, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Wooden Dentures.png` | a set of old carved wooden false teeth, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+### Flutes (Kaitlyn holds these: each standing up straight, mouthpiece at the top)
+
+| Save as | Description |
+|---|---|
+| `shop items/Bamboo Fife.png` | a simple bamboo fife flute with a red tassel, standing vertically, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Wooden Recorder.png` | a light wooden recorder flute, standing vertically, mouthpiece at the top, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Silver Flute.png` | a shiny silver concert flute, standing vertically, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Muramatsu.png` | an elegant gold and silver professional concert flute, standing vertically, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Mystic Dizi.png` | a magical bamboo dizi flute wrapped in flowers and leaves with a glowing charm, standing vertically, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+### Seeds and saplings
+
+| Save as | Description |
+|---|---|
+| `shop items/Strawberry seed.png` | a small paper seed packet with a picture of red strawberries on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Tomato seed.png` | a small paper seed packet with a picture of a red tomato on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Sunflower seed.png` | a small paper seed packet with a picture of a sunflower on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Heirloom melon seed.png` | a small paper seed packet with a picture of a cantaloupe melon on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Squash seed.png` | a small paper seed packet with a picture of a yellow squash on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Lemongrass seed.png` | a small paper seed packet with a picture of lemongrass stalks on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Radish seed.png` | a small paper seed packet with a picture of red radishes on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Carrot seed.png` | a small paper seed packet with a picture of orange carrots on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Beet seed.png` | a small paper seed packet with a picture of a purple beet on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Pumpkin seed.png` | a small paper seed packet with a picture of an orange pumpkin on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Collard Greens seed.png` | a small paper seed packet with a picture of collard greens on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Blueberry seed.png` | a small paper seed packet with a picture of blueberries on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Muscadine seed.png` | a small paper seed packet with a picture of purple muscadine grapes on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Avocado seed.png` | a small paper seed packet with a picture of an avocado on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Satsuma seed.png` | a small paper seed packet with a picture of satsuma oranges on it, no text, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Avocado sapling.png` | a young avocado tree sapling with a few big leaves and bare roots, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Muscadine sapling.png` | a young muscadine grape vine sapling with a few leaves and bare roots, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Satsuma sapling.png` | a young satsuma orange tree sapling with glossy leaves and bare roots, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+### Forage (also shown lying on the ground where it's picked up)
+
+| Save as | Description |
+|---|---|
+| `shop items/Wild Daisy.png` | a small bunch of white wild daisies, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Wood Violet.png` | a small clump of purple wood violets with heart-shaped leaves, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Wild Strawberries.png` | a little cluster of tiny red wild strawberries with leaves, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Wild Raspberries.png` | a small pile of red wild raspberries with a leaf, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Mountain Mint.png` | a sprig of fresh mountain mint leaves, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Chanterelle.png` | two golden orange chanterelle mushrooms, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Porcini.png` | a big brown porcini mushroom with a thick stem, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Chestnuts.png` | a small pile of shiny brown chestnuts and a spiky green husk, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Pinecone.png` | a brown pinecone, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Winterberries.png` | a sprig of bright red winterberries, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Snowdrop.png` | a little clump of white snowdrop flowers with green leaves, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Morel.png` | a honeycomb-capped morel mushroom, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Alpine Lily.png` | a pink alpine lily flower on its stem, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Edelweiss.png` | a white fuzzy edelweiss flower on its stem, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Sunset Gentian.png` | a deep blue gentian flower on its stem, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Frost Rose.png` | a pale icy blue rose covered in frost, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+### Fish (also shown on the fishing screen when caught)
+
+| Save as | Description |
+|---|---|
+| `shop items/minnow.png` | a small silver minnow fish, side view facing right, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/yellow perch.png` | a yellow perch fish with dark stripes and orange fins, side view facing right, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/rainbow trout.png` | a rainbow trout with a pink stripe and speckles, side view facing right, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/largemouth bass.png` | a green largemouth bass with a big mouth, side view facing right, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/catfish.png` | a grey-blue catfish with long whiskers, side view facing right, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/golden koi.png` | a shimmering golden koi fish with flowing fins, side view facing right, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/shad.png` | a silvery shad fish with a yellow tint, side view facing right, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/mullet.png` | a grey mullet fish with a blunt head, side view facing right, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/flounder.png` | a flat brown speckled flounder, top view, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/speckled trout.png` | a silver speckled sea trout with black spots, side view facing right, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/salmon.png` | a big pink and silver salmon, side view facing right, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Croaker.png` | a silvery brown croaker fish, side view facing right, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Crab.png` | a blue crab with big claws, top view, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Octopus.png` | a cute pink octopus with curled tentacles, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Tarpon.png` | a big silver tarpon fish with large scales, side view facing right, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Dolphin.png` | a small grey bottlenose dolphin, side view facing right, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+### What pests leave behind
+
+| Save as | Description |
+|---|---|
+| `shop items/dung ball.png` | a round brown ball of dung, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/iridescent shell.png` | a shiny iridescent beetle shell, rainbow green and purple, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/paper scrap.png` | a torn scrap of grey papery wasp nest, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/royal jelly.png` | a small glass jar of golden royal jelly, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/shiny button.png` | a shiny round gold sewing button with four thread holes, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/lost ring.png` | a thin gold ring, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/bristle tuft.png` | a spiky tuft of bright green caterpillar bristles, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/silk cocoon.png` | a soft white silk cocoon, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/gull feather.png` | a white and grey seagull feather, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/stolen fry.png` | two golden french fries, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/ectoplasm.png` | a wobbly blob of glowing green ectoplasm, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/ghostly locket.png` | a silver heart-shaped locket on a chain, glowing faintly blue, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/shell shard.png` | a broken orange spiral seashell shard, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/pearl.png` | a single round white pearl, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/black feather.png` | a glossy black crow feather, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/shiny spoon.png` | a shiny silver teaspoon, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/trash treasure.png` | a little pile of bottle caps, buttons and shiny trinkets, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/bandit mask.png` | a black bandit eye mask, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/chewed ball.png` | a soggy, slightly flat yellow tennis ball, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/wisp.png` | a little blue ghost flame, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/prize ribbon.png` | a blue first-prize rosette ribbon, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/goat hair.png` | a fluffy tuft of white goat hair, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/mountain bell.png` | a brass cow bell on a leather strap, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/tusk.png` | a curved, chipped ivory boar tusk, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/truffle.png` | a knobbly black truffle mushroom, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/bear fur.png` | a tuft of thick black bear fur, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/honeycomb.png` | a chunk of golden honeycomb dripping with honey, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/citation.png` | a stern HOA violation notice paper with a big red stamp and a red wax seal, scribbled lines instead of words, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/gavel.png` | a wooden judge's gavel, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/fancy collar.png` | a red leather dog collar with gold studs, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Badger Bristles.png` | a bundle of black and white badger bristles tied with string, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Blurry Photo.png` | a blurry old instant photo of a big hairy shape in a forest, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Owl Feather.png` | a speckled brown owl feather, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Plaster Footprint.png` | a white plaster cast of an enormous bare footprint, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Puffball Spores.png` | a round puffball mushroom puffing out a little cloud of spores, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Shed Antler.png` | a big shed moose antler, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Silver Fang.png` | a long curved silver wolf fang, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Turkey Feather.png` | a striped brown and black wild turkey feather, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Velvet Antler.png` | a brown velvet-covered young antler, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Wolf Fur.png` | a soft tuft of grey wolf fur, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+### Tiny One's quest
+
+| Save as | Description |
+|---|---|
+| `shop items/Tiny Egg.png` | a small speckled cream bird egg, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Tiny Nest.png` | a small round bird nest of woven twigs, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Pinestraw.png` | a small bundle of dry brown pine needles, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Twig.png` | a thin bendy brown twig, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Earthworm.png` | a wriggly pink earthworm, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+### Harvested crops (the bag icons)
+
+| Save as | Description |
+|---|---|
+| `crops/harvest Strawberry.png` | a ripe red strawberry, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Tomato.png` | a ripe red tomato, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Sunflower.png` | a big yellow sunflower head on a short stem, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Heirloom Melon.png` | a whole netted cantaloupe melon, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Squash.png` | a yellow summer squash, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Lemongrass.png` | a bundle of lemongrass stalks, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Radish.png` | a red radish with green leaves, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Carrot.png` | an orange carrot with a leafy green top, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Beet.png` | a purple beet with leafy stems, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Pumpkin.png` | a round orange pumpkin, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Collard Greens.png` | a bunch of dark green collard leaves, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Blueberries.png` | a small pile of blueberries, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Muscadines.png` | a bunch of pale green muscadine grapes, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Avocado.png` | a whole green avocado, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `crops/harvest Satsuma.png` | a small round satsuma orange with a leaf, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+### Your call: things drawn on the painted maps
+
+These are pictures too, but they stand on the painted garden and in the house, where "painted" is the
+style. Pixel art with an outline may stand out there, so they're left as they are until you decide:
+- Yard decorations: `shop items/Frog Fountain.png`, `Stone Lantern.png`, `Flower Arch.png`, `Bird Bath.png`
+  (each is both the shop picture and what stands in the garden).
+- The music stand in the house: `shop items/music stand.jpeg`.
+- The plants growing in the beds: `crops/Sprout`, `Baby <crop>`, `Mature <crop>` and `Damaged plant`
+  (31 pictures).
 
 ## Optional: more
 

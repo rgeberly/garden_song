@@ -90,7 +90,8 @@ SHOP_PHOTOS.update({'silk cocoon': (2.0, 6), 'pearl': (2.0, 6), 'goat hair': (2.
 SHOP_FLOOR = {'music stand': 0.65}
 # seed packets whose white body touches the white background: filled back in (fill_packet)
 SHOP_PACKETS = {'squash seed', 'lemongrass seed'}
-SHOP_HOLES = {'harvest basket': 2000, 'coffee': 2000, 'watering can': 2000, 'seed apron': 2000, 'moonstone collar': 2000}
+SHOP_HOLES = {'harvest basket': 2000, 'coffee': 2000, 'watering can': 2000, 'seed apron': 2000, 'moonstone collar': 2000,
+    'lavender latte': 2000, 'chamomile tea': 2000, 'soft pretzel': 2000, 'brass whistle': 2000}   # (handles, a pretzel's holes, a whistle's cord)
 # Party members in battle, sized on their first ready frame, in sheet px (the game draws
 # these at 2 device px each): Kaitlyn as tall as her pose.png battle stance (189 px),
 # Ivy and Tex by their length.
@@ -128,7 +129,9 @@ ENEMY_FLAT = {'woo'}
 # white to find by rule (between a goat's horns and head, an octopus's tentacles).
 ENEMY_HOLES = {'beetle': [(357, 638)], 'wasp': [(776, 608), (591, 1001)], 'crab': [(301, 486), (325, 485)],
                'goat': [(172, 433), (290, 451)], 'boar': [(796, 923)], 'hoa': [(857, 585)]}
-SHOP_POINT_HOLES = {'octopus': [(141, 270), (111, 423), (254, 542), (517, 528), (614, 551), (469, 641)]}
+SHOP_POINT_HOLES = {'octopus': [(141, 270), (111, 423), (254, 542), (517, 528), (614, 551), (469, 641)],
+    # (just the handle's gap: a hole size would also clear the lemon slices' and the cup's own white)
+    'pink lemonade': [(777, 409)], 'double espresso': [(760, 518)]}
 # Kaitlyn's expressions share one body: white slivers between her hair and her outline there
 PORTRAIT_HOLES = {'kaitlyn': [(100, 798), (881, 764)]}
 # Animated enemies (AutoSprite sheets, 256 px cells): enemies/<name>/<name>-<kind>-spritesheet.png
