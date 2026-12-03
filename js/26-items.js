@@ -25,7 +25,7 @@ Object.assign(GOODS,{
   espresso:  {name:"Double Espresso",    value:0, kind:'food', drink:true, col:'#3a2010', use:{clock:2}, flavor:"The day flies by. So do you."},
   chamomile: {name:"Chamomile Tea",      value:0, kind:'food', drink:true, col:'#f0e0a0', use:{clock:0.5}, flavor:"Slow down. Smell the flowers. The day can wait."},
   cake:      {name:"Angel Food Cake",    value:0, kind:'food', col:'#fff4e0', use:{revive:40}, flavor:"So light it could lift anyone back on their feet."},
-  sampler:   {name:"Mabel's Sampler",    value:0, kind:'food', col:'#e8a06a', use:{hpAll:65,mpAll:40}, flavor:"One of everything in the case, on one very big plate."},
+  sampler:   {name:"Big Bro's Sampler", value:0, kind:'food', col:'#e8a06a', use:{hpAll:65,mpAll:40}, flavor:"You gotta eat huge to get huge."},
   /* the Tipsy Toad */
   pretzel:   {name:"Soft Pretzel",       value:0, kind:'food', col:'#c8823a', use:{hp:35}, flavor:"Warm, salty and as big as your head."},
   toadhole:  {name:"Toad-in-the-Hole",   value:0, kind:'food', col:'#d8a04a', use:{hp:50,mp:15}, flavor:"Sausages in a puffy pudding. No toads were harmed."},

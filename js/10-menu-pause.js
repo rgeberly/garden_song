@@ -506,7 +506,7 @@ const KIND_RANK={food:0,supply:0.5,forage:1,fish:2,drop:3,quest:4};
 const byKind=L=>L.slice().sort((a,z)=>KIND_RANK[GOODS[a].kind]-KIND_RANK[GOODS[z].kind]);
 function keyItems(){
   const L=[];
-  if(G.rod>0) L.push({key:{name:RODS[G.rod].name,desc:RODS[G.rod].about,pic:'fishing rod'}});
+  if(G.rod>0) L.push({key:{name:RODS[G.rod].name,desc:RODS[G.rod].about}});
   if(G.sheets.length){ const names=G.sheets.map(id=>{ const s=PRACTICE_SONGS.find(x=>x.id===id); return s?s.name:null; }).filter(Boolean);
     L.push({key:{name:"Sheet Music",count:G.sheets.length,pic:'sheet music',desc:"Songs to practice at the music stand at home: "+names.join(", ")+"."}}); }
   return L.concat(goodsList().filter(k=>GOODS[k].kind==='quest').map(k=>({good:k})));

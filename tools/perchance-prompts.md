@@ -118,7 +118,7 @@ bear's new rare drop.
 | `shop items/Double Espresso.png` | a double espresso in a tiny white cup with rich crema, high quality pixel art, thin black outline, isolated on pure white background, centered |
 | `shop items/Chamomile Tea.png` | a cup of chamomile tea with little daisy-like chamomile flowers floating on top, high quality pixel art, thin black outline, isolated on pure white background, centered |
 | `shop items/Angel Food Cake.png` | a slice of fluffy white angel food cake with whipped cream and a strawberry, glowing faintly, high quality pixel art, thin black outline, isolated on pure white background, centered |
-| `shop items/Mabel's Sampler.png` | a large platter of assorted café pastries, sandwiches and cookies, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Big Bro's Sampler.png` | a large platter of assorted café pastries, sandwiches and cookies, high quality pixel art, thin black outline, isolated on pure white background, centered |
 | `shop items/Soft Pretzel.png` | a giant golden soft pretzel sprinkled with coarse salt, high quality pixel art, thin black outline, isolated on pure white background, centered |
 | `shop items/Toad-in-the-Hole.png` | toad-in-the-hole: sausages baked in a puffy yorkshire pudding in a small skillet, high quality pixel art, thin black outline, isolated on pure white background, centered |
 | `shop items/Honey Mead.png` | a rustic glass of golden honey mead, high quality pixel art, thin black outline, isolated on pure white background, centered |
@@ -428,3 +428,31 @@ style. Pixel art with an outline may stand out there, so they're left as they ar
 
 - More garden wildlife (`creatures/<Name>-spritesheet.png`, like the bluebird, monarch, bumblebee and
   hummingbird: frames in a grid of 256 px cells, facing right): a dragonfly or a ladybug would join in on their own.
+
+## Rods, sheet music and the Silk Cape: AutoSprite items
+
+Done (Dec 3, 2026): AutoSprite assets, category "item", style "pixel", quality "ultra", saved under these
+names in AutoSprite and copied into `shop items/`. The rods' pictures show in Hollis's shop and in Key Items
+(by the rod's name); the Silk Cape had borrowed the silk cocoon's picture until then.
+
+| Save as | Description |
+|---|---|
+| `shop items/Bamboo Rod & Reel.png` | a simple bamboo fishing rod with a small wooden reel and line, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Spinning Rod & Reel.png` | a fiberglass spinning fishing rod with a silver spinning reel and cork handle, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Pro Rod & Reel.png` | a professional carbon fishing rod with a gleaming gold and black baitcasting reel, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Sheet Music.png` | a few loose pages of sheet music with notes on the staves, slightly fanned out, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Silk Cape.png` | a small flowing cape of shimmering pale silk with a little gold clasp at the collar, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+## Sharper remakes: AutoSprite items
+
+Done (Dec 3, 2026): these had come out with much chunkier pixels than the rest. Remade as AutoSprite assets,
+style "pixel", quality "ultra", with "detailed" added; the earlier versions are in `backup/` as `(old 2)`.
+The Garden Boots picture was the Spiked Boots' (an accessory: kicks hit harder), so it became `Spiked Boots.png`.
+
+| Save as | Description |
+|---|---|
+| `shop items/pearl.png` | a single lustrous white pearl with a soft pink and blue sheen and a bright highlight, detailed, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Frog Charm.png` | a cute green enamel frog charm with gold trim and a small gold ring on its head, detailed, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/lost ring.png` | a little gold ring with a small sparkling gem, seen at an angle, detailed, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Spiked Boots.png` | a pair of sturdy leather combat boots with steel spikes on the toes and heels, built for kicking, detailed, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Coffee.png` | made from the old frog mug photo (`backup/Coffee (old).png`) as reference: uploaded as the character "Coffee (reference)" and redrawn with `generate_pose`: "Redraw this exact same frog-shaped coffee mug, same shape, colours, face and steam, as detailed high quality pixel art with a thin black outline, isolated on a pure white background, centered. Keep the soft pale green glaze, the round eyes on the rim, rosy cheeks, smile, pale belly and little feet." |

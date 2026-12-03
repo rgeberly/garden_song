@@ -288,14 +288,14 @@ const EQUIP={
   twincharm:{name:"Genji Gloves",  slot:'acc',cost:4800,desc:"Physical attacks land twice, even kicks, pecks, and bites. The name \"GREG\" seems to be written inside with a Sharpie.",own:()=>!!G.gear.twincharm,perks:{twin:1}},
   polish:  {name:"Flute Polish",   slot:'acc',who:['kaitlyn'],cost:420,desc:"Songs do 30% more damage.",own:()=>!!G.gear.polish},
   cloth:   {name:"Cleaning Cloth", slot:'acc',cost:480,desc:"+8 max MP.",own:()=>!!G.gear.cloth,stats:{mp:8}},
-  kickers: {name:"Spiked Boots",pic:'garden boots',slot:'acc',who:['kaitlyn'],cost:380,desc:"Kicks hit 25% harder.",own:()=>!!G.gear.kickers},
+  kickers: {name:"Spiked Boots",slot:'acc',who:['kaitlyn'],cost:380,desc:"Kicks hit 25% harder.",own:()=>!!G.gear.kickers},
   fangpolish:{name:"Fang Polish",  slot:'acc',who:['ivy'],cost:450,desc:"Ivy's Venom Bite hits 50% harder.",own:()=>!!G.gear.fangpolish},
   scalecharm:{name:"Scale Charm",  slot:'acc',cost:380,desc:"+3 Defense.",own:()=>!!G.gear.scalecharm,stats:{def:3}},
   bell:    {name:"Silver Bell",    slot:'acc',who:['tiny'],cost:520,desc:"Tiny One's Tweet and healing songs heal 20% more.",own:()=>!!G.gear.bell},
   scarf:   {name:"Downy Scarf",    slot:'acc',cost:400,desc:"+10 max HP.",own:()=>!!G.gear.scarf,stats:{hp:10}},
   clover:  {name:"Four-Leaf Clover",slot:'acc',cost:300,desc:"+4 Luck.",own:()=>!!G.gear.clover,stats:{luk:4}},
   /* Tituba's and Tex's (sold at Juniper's) */
-  clawtips:{name:"Silver Claws",pic:'silver claw tips',slot:'weapon',who:['tituba'],cost:520,desc:"A set of curved silver claws, sharp as can be. +4 Strength, more critical hits.",own:()=>!!G.gear.clawtips,stats:{str:4}},
+  clawtips:{name:"Silver Claws",slot:'weapon',who:['tituba'],cost:520,desc:"A set of curved silver claws, sharp as can be. +4 Strength, more critical hits.",own:()=>!!G.gear.clawtips,stats:{str:4}},
   ribbon:  {name:"Velvet Ribbon",  slot:'clothes',who:['tituba'],cost:420,desc:"A soft ribbon with a bow. +1 Defense, +4 Agility.",own:()=>!!G.gear.ribbon,stats:{def:1,agi:4}},
   hoodie:  {name:"Cat Burglar Hoodie",slot:'clothes',who:['tituba'],cost:560,desc:"A tiny black hoodie with ear holes. +2 Defense, +3 Agility, and her steals work more often.",own:()=>!!G.gear.hoodie,stats:{def:2,agi:3},perks:{steal:10}},
   catnip:  {name:"Catnip Sachet",  slot:'acc',who:['tituba'],cost:450,desc:"Focus charges her next hit to x2.5 instead of x2.",own:()=>!!G.gear.catnip},
@@ -321,7 +321,7 @@ const EQUIP={
   irishell:{name:"Iridescent Shell",slot:'clothes',who:['tex'],desc:"A beetle's shimmering shell, fitted over his own. +4 Defense, +4 Intelligence.",own:()=>!!G.gear.irishell,stats:{def:4,int:4}},
   velvetantler:{name:"Velvet Antler",slot:'weapon',who:['tex'],desc:"A moose's fuzzy antler to butt with. +9 Strength.",own:()=>!!G.gear.velvetantler,stats:{str:9}},
   gavel:{name:"Gavel",slot:'weapon',who:['tex'],desc:"Order in the garden! +8 Strength, and his plain hits sometimes Bind a pest.",own:()=>!!G.gear.gavel,stats:{str:8},perks:{bind:0.15}},
-  silkcape:{name:"Silk Cape",pic:'silk cocoon',slot:'clothes',who:['tiny'],desc:"Spun from a silk cocoon. +3 Defense, +6 max MP.",own:()=>!!G.gear.silkcape,stats:{def:3,mp:6}},
+  silkcape:{name:"Silk Cape",slot:'clothes',who:['tiny'],desc:"Spun from a silk cocoon. +3 Defense, +6 max MP.",own:()=>!!G.gear.silkcape,stats:{def:3,mp:6}},
   /* a raccoon's rare drop (kept to wear the first time, like the forest's): a hat for Tituba */
   /* the black bear's rare drop: claws for Tituba, not strong, but things stick to them (STEAL_STICKY) */
   stickypaws:{name:"Sticky Paws",slot:'weapon',who:['tituba'],desc:"Little siamese paws dripping with wild honey. +2 Strength, +3 Luck, and her steals work much more often.",own:()=>!!G.gear.stickypaws,stats:{str:2,luk:3}},

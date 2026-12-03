@@ -73,25 +73,40 @@ GROUND_CREATURES = {'earthworm'}
 CREATURE_CELL = 256
 # ...and these, where the background caught inside is off-white too (between legs, inside loops)
 SHOP_SOFT_HOLES = {'music stand': 40, 'mossy wrap': 400}
-# ...and these, white themselves on white: cut out by their outline instead
-SHOP_CUTOUT = {'snowdrop'}
-# ...and studio photos of what pests leave behind: cut out with photo_cutout. Pale ones,
-# on a pale backdrop, need gentler settings (see photo_cutout).
-SHOP_PHOTOS = {n: (7.0, 26) for n in ('dung ball', 'iridescent shell', 'royal jelly', 'shiny button', 'lost ring',
-    'bristle tuft', 'stolen fry', 'ectoplasm', 'ghostly locket', 'shell shard', 'black feather', 'shiny spoon',
-    'trash treasure', 'bandit mask', 'chewed ball', 'fancy collar', 'wisp', 'prize ribbon', 'mountain bell', 'tusk',
-    'truffle', 'bear fur', 'honeycomb', 'gavel')}
-SHOP_PHOTOS.update({'silk cocoon': (2.0, 6), 'pearl': (2.0, 6), 'goat hair': (2.0, 6), 'gull feather': (1.2, 8),
-                    'paper scrap': (1.2, 8), 'citation': (0.5, 12), 'edelweiss': (2.0, 6), 'frost rose': (2.0, 6),
-                    'collard greens seed': (2.0, 6),
-                    'silver fang': (2.0, 6), 'plaster footprint': (2.0, 6), 'moonlit feather': (2.0, 6)})
+# ...and these, white themselves on white: cut out by their outline instead (none since the
+# pixel-art cut-out, which keeps white things whole; kept for a picture that needs it)
+SHOP_CUTOUT = set()
+# Shop pictures and harvested crops are AutoSprite pixel art with a dark outline, cut out
+# with remove_white(pixel=True): the background flood can't slip through the outline's
+# corners (into a spoon's shine), and background caught inside the picture is cleared when
+# the outline rings it all round (find_pockets: a handle's gap, a hanger, a packet's hole,
+# between leaves), down to POCKET_MIN source px. White lettering on a dark label and the
+# shine in a black eye are ringed in dark too: these keep theirs (0) or only clear bigger
+# ones (eyes and letters are under 800 px, the gaps beside them far more). Seed packets are
+# photos covered in lettering: none unless listed here (their hanging holes).
+POCKET_MIN = 30
+SHOP_POCKET_MIN = {'flute polish': 0, 'shell polish': 0, 'eye drops': 0, 'fang polish': 0, 'honey mead': 0,
+                   'octopus': 0, 'mullet': 0, 'tarpon': 0,
+                   'frog charm': 1000, 'coffee': 1000,
+                   'squash seed': 1000, 'sunflower seed': 1000, 'muscadine seed': 1000}
+# A soft glow round the outline, cleared up to the outline (glow_bg)
+SHOP_GLOW = {'angel food cake'}
+# ...and studio photos: cut out with photo_cutout (pale ones on a pale backdrop need gentler
+# settings, see photo_cutout). The pests' drops that were photos were redrawn as pixel art on
+# Dec 2, 2026 and are cut out like the rest.
+SHOP_PHOTOS = {'collard greens seed': (2.0, 6)}
 # Shop pictures with a pale painted shadow under them (the game draws its own): below this
 # share of the picture's height, pale greyish beige is cleared.
 SHOP_FLOOR = {'music stand': 0.65}
 # seed packets whose white body touches the white background: filled back in (fill_packet)
 SHOP_PACKETS = {'squash seed', 'lemongrass seed'}
 SHOP_HOLES = {'harvest basket': 2000, 'coffee': 2000, 'watering can': 2000, 'seed apron': 2000, 'moonstone collar': 2000,
-    'lavender latte': 2000, 'chamomile tea': 2000, 'soft pretzel': 2000, 'brass whistle': 2000}   # (handles, a pretzel's holes, a whistle's cord)
+    'lavender latte': 2000, 'chamomile tea': 2000, 'soft pretzel': 2000, 'brass whistle': 2000,   # (handles, a pretzel's holes, a whistle's cord)
+    'claw charm': 5000, 'reed whistle': 5000, 'bandit mask': 5000, 'fancy collar': 5000, 'lost ring': 5000,   # (cords, eye holes, rings)
+    'trellis kit': 800, 'mountain bell': 2000, 'scale charm': 2000, 'wooden dentures': 5000,
+    'herbal tea': 5000, 'hot toddy': 10000, 'mug of cider': 10000,   # (handles, past the white in the drink)
+    'bamboo rod & reel': 5000,   # (between the rod and its line)
+    'strawberry seed': 3000, 'tomato seed': 3000}   # (hanging holes in a red packet)
 # Party members in battle, sized on their first ready frame, in sheet px (the game draws
 # these at 2 device px each): Kaitlyn as tall as her pose.png battle stance (189 px),
 # Ivy and Tex by their length.
@@ -129,7 +144,9 @@ ENEMY_FLAT = {'woo'}
 # white to find by rule (between a goat's horns and head, an octopus's tentacles).
 ENEMY_HOLES = {'beetle': [(357, 638)], 'wasp': [(776, 608), (591, 1001)], 'crab': [(301, 486), (325, 485)],
                'goat': [(172, 433), (290, 451)], 'boar': [(796, 923)], 'hoa': [(857, 585)]}
-SHOP_POINT_HOLES = {'octopus': [(141, 270), (111, 423), (254, 542), (517, 528), (614, 551), (469, 641)],
+SHOP_POINT_HOLES = {'shiny button': [(443, 443), (592, 443), (592, 595), (443, 595)],   # (its four holes)
+    'heirloom melon seed': [(510, 127)],   # (its hanging hole, beside a white logo)
+    'octopus': [(141, 270), (111, 423), (254, 542), (517, 528), (614, 551), (469, 641)],
     # (just the handle's gap: a hole size would also clear the lemon slices' and the cup's own white)
     'pink lemonade': [(777, 409)], 'double espresso': [(760, 518)]}
 # Kaitlyn's expressions share one body: white slivers between her hair and her outline there
@@ -210,9 +227,47 @@ def load(path):
     return a
 
 
-def remove_white(a, hole=0, soft_holes=False):
+_disk = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+
+
+def find_pockets(c, bg, minpx=30, dark=150, share=0.8):
+    """Background caught inside a pixel-art picture: light colourless patches ringed all
+    round by its dark outline (a handle's gap, a hanger, a packet's hole, between leaves),
+    unlike a white petal or a shine, which has the picture's own shading round it."""
+    mx = c.max(axis=2); lo = c.min(axis=2); darkm = mx < dark
+    light = ((lo > 225) & (mx - lo < 18) & ~bg).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(light, connectivity=4)
+    out = np.zeros(bg.shape, bool)
+    for i in range(1, n):
+        if st[i, 4] < minpx: continue
+        x, y, w, h = st[i, :4]; p = 9
+        y0, y1, x0, x1 = max(0, y - p), y + h + p, max(0, x - p), x + w + p
+        comp = (lab[y0:y1, x0:x1] == i).astype(np.uint8)
+        ring = cv2.dilate(comp, _disk(7)).astype(bool) & ~cv2.dilate(comp, _disk(2)).astype(bool)
+        if ring.any() and darkm[y0:y1, x0:x1][ring].mean() >= share:
+            out[y0:y1, x0:x1] |= comp.astype(bool)
+    return out
+
+
+def glow_bg(a, dark=160, close=5):
+    """Everything outside a picture's outline, a soft glow round it too: flooded from the
+    edges over anything not dark, with the outline thickened by `close` px first so small
+    breaks in it hold, then grown back up to it."""
+    c = a[..., :3].astype(np.int16); darkm = c.max(axis=2) < dark
+    wall = cv2.dilate(darkm.astype(np.uint8), _disk(close)).astype(bool)
+    n, lab = cv2.connectedComponents((~wall).astype(np.uint8), connectivity=4)
+    edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    bg = np.isin(lab, edge) & ~wall
+    for _ in range(close + 2):
+        bg = cv2.dilate(bg.astype(np.uint8), _disk(1)).astype(bool) & ~darkm
+    return bg
+
+
+def remove_white(a, hole=0, soft_holes=False, pixel=False, pockets=0):
     """Clear the white background that touches the picture's edge (and enclosed
-    pure-white holes of at least `hole` px, when asked)."""
+    pure-white holes of at least `hole` px, when asked). `pixel`: pixel art with an
+    outline, flooded side to side only so it can't slip through the outline's corners;
+    `pockets`: also clear background the outline rings all round, down to that many px."""
     if (a[..., 3] < 250).mean() > 0.02:          # already has real transparency
         return a
     c = a[..., :3].astype(np.float32)
@@ -224,9 +279,10 @@ def remove_white(a, hole=0, soft_holes=False):
     chroma = c.max(axis=2) - c.min(axis=2)
     # background-ish: near white, or a light colourless shadow
     soft = ((dist < 70) & (chroma < 16)).astype(np.uint8)
-    n, lab = cv2.connectedComponents(soft, connectivity=8)
+    n, lab = cv2.connectedComponents(soft, connectivity=4 if pixel else 8)
     edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
     bg = np.isin(lab, edge[edge > 0])
+    if pockets: bg |= find_pockets(c, bg, pockets)
     if hole:
         # enclosed pockets: pure white, or (soft_holes) any light colourless white
         pocket = ((dist < 40) & (chroma < 20)) if soft_holes else (dist < 8)
@@ -684,7 +740,8 @@ def main():
     crops, meta = [], {}
     def add(key, path, group, keep=1.0):
         a = load(path); s = CANVAS_PX[group] / max(a.shape[:2])
-        im = trim(remove_white(a, CROP_HOLE if group in CROP_GROUPS else 0))
+        im = trim(remove_white(a, CROP_HOLE if group in CROP_GROUPS else 0, pixel=group == 'harvest',
+                               pockets=POCKET_MIN if group == 'harvest' else 0))
         if keep < 1: im = trim(im[:round(im.shape[0] * keep)])
         im = shrink(im, s)
         ax, ay = foot(im)
@@ -728,7 +785,9 @@ def main():
         elif np.median(edge, axis=0).min() < 200: im = remove_edge_colour(src)          # a plain coloured background
         elif name in SHOP_CUTOUT: im = cutout(src)
         elif name in SHOP_SOFT_HOLES: im = remove_white(src, SHOP_SOFT_HOLES[name], soft_holes=True)
-        else: im = remove_white(src, SHOP_HOLES.get(name, 0))
+        else: im = remove_white(src, SHOP_HOLES.get(name, 0), pixel=True,
+                               pockets=SHOP_POCKET_MIN.get(name, 0 if name.endswith(' seed') else POCKET_MIN))
+        if name in SHOP_GLOW: im[glow_bg(src), 3] = 0
         if name in SHOP_POINT_HOLES: im = clear_holes(im, src, SHOP_POINT_HOLES[name], 70, 40)
         if name in SHOP_PACKETS: im = fill_packet(im, src)
         if name in SHOP_FLOOR:
