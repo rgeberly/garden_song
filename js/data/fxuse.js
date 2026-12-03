@@ -36,6 +36,7 @@ const FX_USE={
 "meditate":{"sheet":"","sfx":{"list":[{"key":"heal_three","vol":2},{"key":"level_up","delay":-750}],"mute":true}},
 "moonlight_slash":{"sheet":"sylph1_moon","at":"group","size":0.9,"dx":-0.18,"dy":-0.2,"gain":1,"blend":"paint","fade":0.75,"spin":75,"delay":-200,"dark":{"preMs":1000,"inMs":250,"outMs":350,"max":0.9,"moon":"spooky_moon","dy":-0.18,"grow":0.2},"sfx":{"list":[{"key":"sword","delay":-200,"vol":2}],"vols":{"critical_hit":3}}},
 "nine_lives":{"sheet":"blood_spikes","at":"self","dy":0.12,"fade":0.25,"delay":-1500,"layer":"behind","sfx":{"list":[{"key":"tituba_meow","delay":-1200,"vol":2.5},{"key":"heal_four"}]}},
+"nip":{"sheet":"","sfx":{"list":[{"key":"dog_growl","delay":-900,"vol":3},{"key":"eat","vol":1.5}],"mute":true}},
 "noise_complaint":{"sheet":"sonicboom","at":"group","size":0.8},
 "pack_howl":{"sheet":"powerup","at":"self","size":0.7,"dy":-0.12,"gain":0.5,"blend":"paint"},
 "peck_peck_peck":{"sheet":"peck","dx":-0.06,"gain":0.5,"hits":"each","layer":"behind","sfx":{"list":[{"key":"peck","vol":2,"each":true}],"vols":{"tiny_peckpeckpeck":1.5}}},
@@ -62,5 +63,6 @@ const FX_USE={
 "vitashell":{"sheet":"energy_shield_big_2","size":0.9,"dx":0.14,"dy":0.06,"gain":0.7,"fade":0.25,"delay":-500,"sfx":{"list":[{"key":"ice_spell","delay":-850,"vol":2},{"key":"shell_slam","delay":500,"vol":3}],"mute":true,"vols":{"vitashell":3}}},
 "wail":{"sheet":"magicarea","size":0.7},
 "wake_up_call":{"sheet":"boss_death","size":1.2,"fps":40,"gain":1,"blend":"paint","to":28,"fade":0.2,"delay":300,"sfx":{"list":[{"key":"heal_one"}],"vols":{"tiny_wakeupcall":3}}},
-"wasp_requiem":{"sheet":"","sfx":{"list":[{"key":"eat"}],"vols":{"heavy_hit":0.5,"cinematic_impact":0,"trouble_poison":0.5}}}
+"wasp_requiem":{"sheet":"","sfx":{"list":[{"key":"eat"}],"vols":{"heavy_hit":0.5,"cinematic_impact":0,"trouble_poison":0.5}}},
+"zoomies":{"sheet":"","fps":120,"gain":1.5,"sfx":{"list":[{"key":"dog_snarlbark","delay":-1500,"vol":3},{"key":"eat","vol":1.5,"each":true}]}}
 };
