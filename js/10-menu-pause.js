@@ -532,7 +532,7 @@ function itemInfo(r){
   if(r.crop){ const S=SPECIES[r.crop];
     return {name:S.name,n:G.crops[r.crop],desc:(S.flavor?S.flavor+" ":"")+"Eat (A): "+eatText(r.crop)+". Sells for "+sellPrice(r.crop)+"c at the stall.",pic:()=>(cx,cy,s)=>drawCropIcon(b,r.crop,cx,cy,s)}; }
   if(r.good){ const g=GOODS[r.good], e=goodEffect(r.good);
-    const use=e?(battleOnly(e)?"In a fight: ":boughtGood(r.good)?"Use (A): ":"Eat (A): ")+effText(e)+".":"", sell=boughtGood(r.good)||g.kind==='quest'?"":" Sells for "+goodsPrice(r.good)+"c at Juniper's.";
+    const use=e?(battleOnly(e)?"In a fight: ":boughtGood(r.good)?"Use (A): ":"Eat (A): ")+effText(e)+".":"", sell=boughtGood(r.good)||g.kind==='quest'?"":" Sells for "+goodsPrice(r.good)+"c at Raisin Brands.";
     return {name:g.name,n:G.goods[r.good],desc:(g.flavor?g.flavor+" ":"")+use+sell,pic:()=>(cx,cy,s)=>drawGoodIcon(b,r.good,cx,cy,s)}; }
   if(r.seed){ const S=SPECIES[r.seed];
     return {name:seedName(r.seed),n:G.seeds[r.seed],desc:(S.kind==='tree'?"Plant it in a stone ring.":S.kind==='raised'?"Plant it in a raised bed.":S.kind==='ground'?"Plant it in the ground plot.":"Plant it in an empty garden spot.")+" Does best in "+SEASON_NAME[S.best]+".",

@@ -245,7 +245,7 @@ const STATUS={poison:{name:"Poison",tag:"PSN",col:'#a05ad8',turns:3}, blind:{nam
   /* Ivy's venom: only pests get it (a fixed amount each turn, from her Intelligence) */
   venom:{name:"Venom",tag:"VNM",col:'#2f7a3a',turns:3}};
 /* Garden gear: always working once bought (each can be switched off in the Equip tab).
-   Sold at Juniper's, but the Trellis Kit at the stall's Yard tab. */
+   Sold at Lil's (Raisin Brands), but the Trellis Kit at the stall's Yard tab. */
 const GEAR=[
   {id:'boots',  name:"Sturdy Boots",   cost:240, desc:"run twice as fast with B (see Settings)"},
   {id:'can',    name:"Watering Can",   cost:300, desc:"+25% song growth"},
@@ -294,7 +294,7 @@ const EQUIP={
   bell:    {name:"Silver Bell",    slot:'acc',who:['tiny'],cost:520,desc:"Tiny One's Tweet and healing songs heal 20% more.",own:()=>!!G.gear.bell},
   scarf:   {name:"Downy Scarf",    slot:'acc',cost:400,desc:"+10 max HP.",own:()=>!!G.gear.scarf,stats:{hp:10}},
   clover:  {name:"Four-Leaf Clover",slot:'acc',cost:300,desc:"+4 Luck.",own:()=>!!G.gear.clover,stats:{luk:4}},
-  /* Tituba's and Tex's (sold at Juniper's) */
+  /* Tituba's and Tex's (sold at Lil's) */
   clawtips:{name:"Silver Claws",slot:'weapon',who:['tituba'],cost:520,desc:"A set of curved silver claws, sharp as can be. +4 Strength, more critical hits.",own:()=>!!G.gear.clawtips,stats:{str:4}},
   ribbon:  {name:"Velvet Ribbon",  slot:'clothes',who:['tituba'],cost:420,desc:"A soft ribbon with a bow. +1 Defense, +4 Agility.",own:()=>!!G.gear.ribbon,stats:{def:1,agi:4}},
   hoodie:  {name:"Cat Burglar Hoodie",slot:'clothes',who:['tituba'],cost:560,desc:"A tiny black hoodie with ear holes. +2 Defense, +3 Agility, and her steals work more often.",own:()=>!!G.gear.hoodie,stats:{def:2,agi:3},perks:{steal:10}},

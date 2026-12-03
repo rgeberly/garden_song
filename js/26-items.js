@@ -1,9 +1,9 @@
 /* ================================================================
    MORE THINGS TO BUY AND USE
-   Food and drink at Mabel's Café and the Tipsy Toad (cheap ones for one friend up to feasts
-   for everyone), supplies at Juniper's (things for a fight: braced, fired up, troubles to
+   Food and drink at Big Bro's Bistro and the Tipsy Toad (cheap ones for one friend up to feasts
+   for everyone), supplies at Lil's (things for a fight: braced, fired up, troubles to
    throw at pests and cures for the party's; a pest lure), a lozenge at Rosa's, bait and chum
-   at Hollis's, the Deep Forest's forage, and Tituba's Sticky Paws.
+   at Cap'n Dolph's, the Deep Forest's forage, and Tituba's Sticky Paws.
    A good's use (GOODS[k].use, or eat for forage) can have, besides hp/mp/hpAll/mpAll/coffee:
      revive: % of max HP a fallen friend gets back (out of a fight: a friend resting at home
              is back on their feet), clock: the clock's speed (2 or 0.5) for CLOCK_FX_MIN,
@@ -16,11 +16,11 @@
    aren't offered in one (battleItems). Supplies (kind 'supply') are kept until used, like food, and not sold.
    ================================================================ */
 Object.assign(GOODS,{
-  /* Mabel's Café */
+  /* Big Bro's Bistro */
   muffin:    {name:"Blueberry Muffin",   value:0, kind:'food', col:'#6a70c4', use:{hp:35}, flavor:"Bursting with berries, with a crunchy sugar top."},
   latte:     {name:"Lavender Latte",     value:0, kind:'food', drink:true, col:'#b8a0d8', use:{mp:35}, flavor:"Floral, foamy and very calming."},
   quiche:    {name:"Garden Quiche",      value:0, kind:'food', col:'#e8c86a', use:{hp:30,mp:30}, flavor:"Eggs, cheese and whatever looked good at the market."},
-  potpie:    {name:"Chicken Pot Pie",    value:0, kind:'food', col:'#d8a05a', use:{hpAll:40}, flavor:"Big enough to share. Mabel insists you share."},
+  potpie:    {name:"Chicken Pot Pie",    value:0, kind:'food', col:'#d8a05a', use:{hpAll:40}, flavor:"Big enough to share. Jason insists you don't."},
   lemonade:  {name:"Pink Lemonade",      value:0, kind:'food', drink:true, col:'#f4a0b8', use:{mpAll:40}, flavor:"A whole pitcher, with glasses for everyone."},
   espresso:  {name:"Double Espresso",    value:0, kind:'food', drink:true, col:'#3a2010', use:{clock:2}, flavor:"The day flies by. So do you."},
   chamomile: {name:"Chamomile Tea",      value:0, kind:'food', drink:true, col:'#f0e0a0', use:{clock:0.5}, flavor:"Slow down. Smell the flowers. The day can wait."},
@@ -30,11 +30,11 @@ Object.assign(GOODS,{
   pretzel:   {name:"Soft Pretzel",       value:0, kind:'food', col:'#c8823a', use:{hp:35}, flavor:"Warm, salty and as big as your head."},
   toadhole:  {name:"Toad-in-the-Hole",   value:0, kind:'food', col:'#d8a04a', use:{hp:50,mp:15}, flavor:"Sausages in a puffy pudding. No toads were harmed."},
   mead:      {name:"Honey Mead",         value:0, kind:'food', drink:true, col:'#e8b84a', use:{mp:45}, flavor:"Sweet, golden and older than Gus. Almost."},
-  chowder:   {name:"Fisherman's Chowder",value:0, kind:'food', col:'#f0e8d0', use:{hpAll:45,mpAll:15}, flavor:"A pot of creamy chowder, thick with whatever Hollis caught."},
+  chowder:   {name:"Fisherman's Chowder",value:0, kind:'food', col:'#f0e8d0', use:{hpAll:45,mpAll:15}, flavor:"A pot of creamy chowder, thick with whatever the Cap'n caught."},
   wine:      {name:"Elderberry Wine",    value:0, kind:'food', drink:true, col:'#5a2a5a', use:{mpAll:45}, flavor:"A dusty bottle from the back. Gus says it's a very good year."},
   courage:   {name:"Liquid Courage",     value:0, kind:'food', drink:true, col:'#e8702a', use:{fire:1}, flavor:"One sip and you'll fight anything. Two and you'll fight the bartender."},
   feast:     {name:"Gus's Hearty Feast", value:0, kind:'food', col:'#b8682a', use:{hpAll:70,mpAll:50}, flavor:"Roast, potatoes, pie and gravy. Nobody leaves hungry."},
-  /* Juniper's supplies */
+  /* Lil's supplies */
   cheese:    {name:"Stinky Cheese",      value:0, kind:'supply', col:'#e8d070', use:{lure:180000}, flavor:"Every pest for miles can smell it. So can you."},
   lid:       {name:"Trash Can Lid",      value:0, kind:'supply', col:'#9aa0a8', use:{guard:1}, flavor:"A dented metal lid. Makes a fine shield."},
   umbrella:  {name:"Patio Umbrella",     value:0, kind:'supply', col:'#d85a5a', use:{guardAll:1}, flavor:"Big enough for the whole party to duck under."},
@@ -52,7 +52,7 @@ Object.assign(GOODS,{
   tonic:     {name:"Cure-All Tonic",     value:0, kind:'supply', col:'#e85a8a', use:{cure:'all'}, flavor:"An old-timey bottle that claims to cure everything. It actually does."},
   /* Rosa's */
   lozenge:   {name:"Throat Lozenge",     value:0, kind:'supply', col:'#e8a0a0', use:{cure:['hush']}, flavor:"Honey and lemon. Gets your voice back."},
-  /* Hollis's */
+  /* Cap'n Dolph's */
   bait:      {name:"Live Bait",          value:0, kind:'supply', col:'#a8786a', use:{bait:120}, flavor:"A tub of wriggly worms. Fish can't resist."},
   chum:      {name:"Chum Bucket",        value:0, kind:'supply', col:'#a84a4a', use:{chum:120}, flavor:"Smelly, slimy and irresistible to the big ones."},
   /* the Deep Forest's forage (where: gathered there, not on the mountain) */

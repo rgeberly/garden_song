@@ -20,15 +20,15 @@ const FESTIVALS={
     none:"You'll need a flower to enter: wildflowers from the mountain, a summit bloom, or a sunflower from your garden.",
     entries:()=>bagGoods(FLOWERS).concat(bagCrops(['sunflower'])),
     score:e=>e.type==='crop'?SPECIES[e.key].value*1.1:GOODS[e.key].value*(GOODS[e.key].rare?1.2:1),
-    rivals:[["Milo","a dandelion chain",8,14],["Mabel","a teacup rose",13,22],["Old Pete","his prize tulips",18,30]]},
-  summer:{id:'derby',name:"Fishing Derby",contest:"Fishing Derby",host:"Mr. Hollis",icon:'#7ab8ff',
-    intro:["Welcome to the Fishing Derby!","Biggest, finest fish wins. Show me what you've caught!"],
+    rivals:[["Milo","a dandelion chain",8,14],["Lil","a pot of marigolds",13,22],["Old Pete","his prize tulips",18,30]]},
+  summer:{id:'derby',name:"Fishing Derby",contest:"Fishing Derby",host:"Cap'n",icon:'#7ab8ff',
+    intro:["Ahoy! Welcome to the Fishing Derby!","Biggest, finest fish wins. Show me what you've caught. I'll judge it up close. Very close."],
     none:"You'll need a fish to enter. Try the pond up the mountain trail.",
     entries:()=>bagGoods(Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish')),
     score:e=>GOODS[e.key].value,
     rivals:[["Milo","a very proud minnow",6,12],["Gus","a big mullet",22,38],["Old Pete","a speckled trout",34,52]]},
-  fall:{id:'harvest',name:"Harvest Fair",contest:"Harvest Fair",host:"Mabel",icon:'#e8702a',
-    intro:["Welcome to the Harvest Fair!","Bring your finest crop for the judging. The judges are partial to a big pumpkin."],
+  fall:{id:'harvest',name:"Harvest Fair",contest:"Harvest Fair",host:"Jason",icon:'#e8702a',
+    intro:["Welcome to the Harvest Fair!","Bring your finest crop for the judging. I'm partial to a big pumpkin. Great for pie. Great for curls."],
     none:"You'll need a crop from your garden to enter.",
     entries:()=>bagCrops(Object.keys(SPECIES)),
     score:e=>SPECIES[e.key].value*(e.key==='pumpkin'?1.5:1)*(SPECIES[e.key].best==='fall'?1.15:1),
@@ -38,7 +38,7 @@ const FESTIVALS={
     none:"You'll need to know a song to play.",
     entries:()=>practiceSongs().map(s=>({type:'song',key:s.key,name:s.name,kind:s.kind})),
     score:e=>Math.round((e.acc||0)*100)+(e.kind==='Song'?8:e.kind==='Pep Rally'?4:0),
-    rivals:[["Milo","a kazoo solo",42,64],["Gus","a sea shanty",58,80],["Mabel","a carol, sung sweetly",70,90]]}};
+    rivals:[["Milo","a kazoo solo",42,64],["Cap'n","a sea shanty, all nine verses",58,80],["Gus","a ballad on the old piano",70,90]]}};
 
 const festYear=day=>Math.floor((day-1)/(DAYS_PER_SEASON*SEASONS.length))+1;
 const festOn=(day=G.day)=>weekdayOf(day)==='Holiday';

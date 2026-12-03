@@ -1,4 +1,4 @@
-const CACHE='kgs-v148';
+const CACHE='kgs-v149';
 const FILES=[
  "./",
  "assets/audio/music_battle.m4a",
@@ -44,10 +44,11 @@ const FILES=[
  "assets/sprites/portrait_tiny-baby.png",
  "assets/sprites/portrait_tituba.png",
  "assets/sprites/portrait_tex.png",
- "assets/sprites/portrait_juniper.png",
- "assets/sprites/portrait_mabel.png",
+ "assets/sprites/portrait_lil-standing.png",
+ "assets/sprites/portrait_capn-standing.png",
+ "assets/sprites/portrait_doc-standing.png",
+ "assets/sprites/portrait_jason-standing.png",
  "assets/sprites/portrait_milo.png",
- "assets/sprites/portrait_mr-hollis.png",
  "assets/sprites/portrait_old-pete.png",
  "assets/sprites/portrait_rosa.png",
  "assets/scenes/join_ivy.jpg",
@@ -96,10 +97,12 @@ const FILES=[
  "js/30-home.js",
  "js/31-world.js",
  "js/32-social.js",
+ "js/33-folk.js",
  "js/assets.js",
  "js/data/phrases.js",
  "js/data/art.js",
  "js/data/kaitlyn.js",
+ "js/data/folk.js",
  "js/data/red.js",
  "js/data/outfits.js",
  "js/data/songs.js",

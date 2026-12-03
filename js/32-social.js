@@ -6,26 +6,28 @@
      by giving them one (G.lovesFound); anyone likes a home-cooked dish. Shopkeepers take
      gifts in their shop (a Gift tab: giftRows); the others offer it after talking (the ask
      window, kind 'gift'). Lore > Townsfolk shows them all.
-   - Crafting at Juniper's (a Craft tab: CRAFTS): common pest finds and a fee make a rarer
+   - Crafting at Lil's (Raisin Brands, a Craft tab: CRAFTS): common pest finds and a fee make a rarer
      one (gainDrop: worn gear the first time, as if found).
    ================================================================ */
-const FOLK=['Mabel','Gus','Rosa','Mr. Hollis','Juniper','Old Pete','Milo'];
+const FOLK=['Jason','Gus','Rosa',"Cap'n",'Lil','Old Pete','Milo','Doc'];
 const HEART_PTS=10, HEART_MAX=5;
-const LOVES={Mabel:['strawberry','blueberry','honeycomb','berryjam'],Gus:['muscadine','honeycomb','truffle','greensstew'],
-  Rosa:['violet','mtnlily','gentian','frostrose','edelweiss','sorbet'],'Mr. Hollis':['tarpon','koi','salmon','grilledfish'],
-  Juniper:['pearl','irishell','spoon','lostring','gavel','blurryphoto'],'Old Pete':['chanterelle','porcini','morel','pumpkinsoup','risotto'],
-  Milo:['strawberry','chewball','button','satsumatart']};
+const LOVES={Jason:['flounder','salmon','squash','avocado','satsuma'],Gus:['muscadine','honeycomb','truffle','greensstew'],
+  Rosa:['violet','mtnlily','gentian','frostrose','edelweiss','sorbet'],"Cap'n":['dolphin','tarpon','stolenfry','catfish'],
+  Lil:['coffee','cider','toddy','mead','wine','collar','chewball','muscadine'],'Old Pete':['chanterelle','porcini','morel','pumpkinsoup','risotto'],
+  Milo:['strawberry','chewball','button','satsumatart'],Doc:['koi','satsuma','avocado','blueberry','tonic','antidote']};
 /* what they can't stand (a gift of one gets them nothing, and is remembered: G.hatesFound, save key hf) */
-const DISLIKES={Mabel:['dungball','rottenegg','stinkbomb'],Gus:['radish','mint','paperscrap'],Rosa:['puffball','dungball','rottenegg'],
-  'Mr. Hollis':['minnow','gullfeather','stolenfry'],Juniper:['collards','beet','tomato'],'Old Pete':['avocado','satsuma','lemongrass'],
-  Milo:['collards','radish','beet']};
+const DISLIKES={Jason:['shad','minnow','stolenfry','wine','mead','courage'],Gus:['radish','mint','paperscrap'],Rosa:['puffball','dungball','rottenegg'],
+  "Cap'n":['daisy','violet','mtnlily','edelweiss','gentian','frostrose','latte','truffle'],Lil:['bun','cake','chocolate','royaljelly'],
+  'Old Pete':['avocado','satsuma','lemongrass'],Milo:['collards','radish','beet'],
+  Doc:['chanterelle','porcini','morel','henwoods','chewball','collar','mask','stickypaws']};
 /* their pages in Lore > Townsfolk (loreLines, 10-menu-pause.js): who they are, where to find
-   them, and a word round town about what they like (and don't) */
+   them, and a word round town about what they like (and don't). (Lil, Jason, Cap'n and Doc:
+   from the art folder's people/<Name>/<name> info.txt) */
 const FOLK_INFO={
-  Mabel:{role:"Mabel's Café",where:"At the café, 8 AM to 6 PM",
-    about:"Runs the café on the plaza. Calls everyone \"dear\" and has never once let anyone leave hungry.",
-    hint:"She puts berries in everything she bakes, and swears by honey from the hills.",
-    hate:"She keeps a spotless kitchen. Nothing smelly, please."},
+  Jason:{role:"Big Bro's Bistro",where:"Running laps round the plaza at 7 AM; the bistro 8 AM to 6 PM; the Tipsy Toad after work",
+    about:"Jason Huge, the chef. Built like an ox, reads like a librarian, and looks out for you like a big brother. Once he gets talking, good luck getting away.",
+    hint:"He cooks with fresh fish and fresh produce: flounder, salmon, squash, avocado, satsuma.",
+    hate:"Trash fish, anything boozy, and whatever a gull has been carrying around."},
   Gus:{role:"The Tipsy Toad",where:"Behind the bar, from 6 PM",
     about:"Keeps Willowbrook's only bar. Promises to play the old piano every night, and sometimes does.",
     hint:"He makes his own wine from muscadine grapes, and goes misty-eyed over truffles.",
@@ -34,14 +36,14 @@ const FOLK_INFO={
     about:"Knows every song worth knowing and sells the sheet music for the stand at home.",
     hint:"She keeps mountain flowers pressed between the pages of her music.",
     hate:"Anything that makes a singer sneeze or a room smell."},
-  'Mr. Hollis':{role:"Hollis Fishing Supply",where:"At the fishing shop 8 AM to 6 PM; the Tipsy Toad in the evening",
-    about:"Rods, reels and good advice. His fish stories are longer than his fish.",
-    hint:"He still talks about the big ones that got away: tarpon, salmon, a golden koi.",
-    hate:"Bait is bait, not a present. And he's had words with the gulls."},
-  Juniper:{role:"Juniper's Junk Shop",where:"By her shop on the plaza, 8 AM to 6 PM; the Tipsy Toad in the evening",
-    about:"Buys anything, sells it back, and can make a pile of finds into a treasure.",
-    hint:"She can't resist anything shiny or odd. The stranger the find, the better.",
-    hate:"Not much of a vegetable person."},
+  "Cap'n":{role:"Chumley and Chums",where:"At the tackle shop 8 AM to 6 PM; the Tipsy Toad in the evening",
+    about:"Cap'n Dolph Chumley captained boats for years before he settled in to sell bait. Charming, quick with a joke (and slow to stop), almost always barefoot, and not easily grossed out.",
+    hint:"The big ones make him weak at the knees, a tarpon or a dolphin most of all. He'll eat anything, the cheaper the better.",
+    hate:"Flowers, and anything fancy or fussy."},
+  Lil:{role:"Raisin Brands",where:"By her shop on the plaza, 8 AM to 6 PM; the Tipsy Toad in the evening",
+    about:"Lillian Raisin runs the junk shop like her own yard sale, and every bit of it is sorted to her system. Sunny to start with, quick to boil over. Loves gardening, and throws a party every fall.",
+    hint:"Coffee by day, a drink at the Toad by night, and anything for her dog. She's mad about muscadines.",
+    hate:"Anything too sweet. And bare feet on her floor."},
   'Old Pete':{role:"Old gardener",where:"On the plaza by day; the Tipsy Toad in the evening",
     about:"Willowbrook's oldest gardener. Full of advice, some of it true.",
     hint:"He knows every mushroom on the mountain, and how to cook it.",
@@ -50,6 +52,10 @@ const FOLK_INFO={
     about:"A boy with very big ideas, mostly about snakes.",
     hint:"He likes sweet things, strawberries most of all, and anything he can play with.",
     hate:"Vegetables. All of them. Especially the green ones."},
+  Doc:{role:"Town doctor (a radiologist)",where:"In the shade by the house in the southwest corner of town, from early morning until 2 AM",
+    about:"Doc McSleepy. Doc is his real name, so he became one. Tall, shy and a little awkward, sure most things need an X-ray, and usually half asleep by day.",
+    hint:"Good fruit and good medicine: satsumas, avocados, blueberries, a golden koi, a tonic.",
+    hate:"Mushrooms, and anything to do with cats or dogs. He's allergic to most things with fur."},
 };
 const hateKnown=(name,k)=>!!(G.hatesFound&&(G.hatesFound[name]||[]).includes(k));
 const heartPts=n=>(G.hearts||{})[n]||0;
@@ -69,7 +75,7 @@ function folkTalked(name){
 }
 /* ---------- gifts ---------- */
 const giftedToday=n=>(G.daily.gifts&&G.daily.gifts.day===G.day&&G.daily.gifts[n]);
-const giftable=()=>cropList().map(sp=>({crop:sp})).concat(goodsList().filter(k=>{ const g=GOODS[k]; return g.kind!=='quest'&&(g.kind!=='food'||g.cooked); }).map(k=>({good:k})));
+const giftable=()=>cropList().map(sp=>({crop:sp})).concat(goodsList().filter(k=>GOODS[k].kind!=='quest').map(k=>({good:k})));   /* (a coffee for Lil, a tonic for Doc) */
 const giftKey=x=>x.crop||x.good, giftName=x=>x.crop?SPECIES[x.crop].name:GOODS[x.good].name;
 function giftWorth(name,x){ const k=giftKey(x); if((LOVES[name]||[]).includes(k)) return 'love'; if((DISLIKES[name]||[]).includes(k)) return 'hate';
   if(x.good&&GOODS[x.good].cooked) return 'like'; return 'fine'; }
@@ -122,7 +128,7 @@ function drawGiftAsk(V){
   if(top+ASK_FIT<askChoices().length) TS("▼",LW/2,ASK.y+askH()+4,18,WIN_TXT.note,'center');
 }
 
-/* ---------- crafting at Juniper's ---------- */
+/* ---------- crafting at Lil's ---------- */
 const CRAFTS=[
   {make:'silverfang',  fee:120,needs:[['wolffur',6],['goathair',4]]},
   {make:'clawcharm',   fee:120,needs:[['badgerbristle',6],['tusk',2]]},
@@ -147,5 +153,5 @@ function craftRows(){
       btn:craftOk(C)?"Craft  ·  "+C.fee+"c":"Not enough yet",
       buy:()=>{ if(!craftOk(C)){ say("Not enough to make "+aOrAn(g.name)+" yet."); sfx('cant_do_that'); return false; }
         C.needs.forEach(([k,n])=>{ G.goods[k]-=n; if(G.goods[k]<=0) delete G.goods[k]; });
-        gainDrop(C.make); return true; },done:"Juniper made "+aOrAn(g.name)+" for you!"}; });
+        gainDrop(C.make); return true; },done:"Lil made "+aOrAn(g.name)+" for you!"}; });
 }

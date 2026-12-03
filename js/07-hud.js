@@ -151,13 +151,18 @@ function shopArtImg(){
 /* a party member's portrait, or a townsperson's by lower-case name (Kaitlyn's comes with
    the game; the others load when first needed); null until it has arrived */
 const PORTRAIT_IMG={};
+/* the new townsfolk's faces: 'standing' (head and shoulders from their standing picture, as they
+   look about town: the user's pick, Dec 3, 2026) or 'portrait' (their own portrait, where they
+   have one: ?faces=portrait) */
+const FOLK_FACE=/[?&]faces=portrait/.test(location.search)?'portrait':'standing';
 function portraitImg(id){
   if(id==='kaitlyn'){ const PT=kaitImg(IMG_PT,'pt'); return PT.complete&&PT.naturalWidth?PT:null; }
   /* (her faces in her Red Flannel: their own copies, RED_FACES) */
   if(kaitRed()&&typeof RED_FACES!=='undefined'&&RED_FACES.includes(id)){ const k=id+'_red';
     if(!PORTRAIT_IMG[k]){ PORTRAIT_IMG[k]=new Image(); PORTRAIT_IMG[k].src='assets/sprites/portrait_'+id+'_red.png'; }
     const im=PORTRAIT_IMG[k]; if(im.complete&&im.naturalWidth) return im; }
-  const src=ASSET_PORTRAITS[id]||(typeof PARTY_PORTRAITS!=='undefined'&&PARTY_PORTRAITS.includes(id)&&'assets/sprites/portrait_'+id+'.png')
+  const FF=typeof FOLK_FACES!=='undefined'&&FOLK_FACES[id];       /* (the townsfolk with their own art: 33-folk.js) */
+  const src=(FF&&(FF[FOLK_FACE]||FF.standing||FF.portrait))||ASSET_PORTRAITS[id]||(typeof PARTY_PORTRAITS!=='undefined'&&PARTY_PORTRAITS.includes(id)&&'assets/sprites/portrait_'+id+'.png')
     ||(typeof PEOPLE_PORTRAITS!=='undefined'&&PEOPLE_PORTRAITS[id]);
   if(!src) return null;
   if(!PORTRAIT_IMG[id]){ PORTRAIT_IMG[id]=new Image(); PORTRAIT_IMG[id].src=src; }

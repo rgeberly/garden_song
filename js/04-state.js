@@ -27,7 +27,7 @@ const G={
   runMode:'hold', runOn:false,           /* how B runs (with the Sturdy Boots): RUN_MODES */
   sheets:[],                             /* practice songs bought as sheet music (PRACTICE_SONGS ids) */
   names:{},                              /* names the player has given (id: name) */
-  pawn:{},                               /* goods sold to Juniper, which she'll sell back (key: how many) */
+  pawn:{},                               /* goods sold to Lil (Raisin Brands), which she'll sell back (key: how many) */
   equip:{},                              /* what each member wears: {id:{weapon,clothes,acc1,acc2}} (EQUIP keys) */
   play:0,                                /* play time (ms), shown in the menu */
   wxSeed:0,                              /* picks each day's weather (22-weather.js) */
@@ -205,6 +205,10 @@ function applySave(o){
   P.maxhp=statOf('kaitlyn','hp');
   G.wxSeed=o.wx||0;                                  /* (the weather's seed: a new one for older saves) */
   G.req=o.rq||null;                                  /* (the request board, 23-requests.js) */
+  /* Dec 3, 2026: Jason, Cap'n Dolph and Lil took over from Mabel, Mr. Hollis and Juniper; a
+     request one of them pinned up passes to who took over (friendship starts afresh) */
+  if(G.req){ const NEW={Mabel:'Jason','Mr. Hollis':"Cap'n",Juniper:'Lil'};
+    (G.req.list||[]).forEach(r=>{ if(NEW[r.who]) r.who=NEW[r.who]; }); }
   G.fest=o.fs||null; G.look=o.lk||null; G.hearts=o.hr||{}; G.lovesFound=o.lf||{}; G.hatesFound=o.hf||{};   /* (her look, from the wardrobe: 30-home.js; friendship: 32-social.js) */
   MIN_BUFFS.forEach(([k],i)=>{ G[k]=(o.tm&&o.tm[i])||0; });     /* (the clock, bait and chum timers, in game minutes: 26-items.js) */                                 /* (festival placings, 24-festivals.js) */
   G.story=o.st||{}; G.daily=o.dl||{}; G.gearOff=o.gf||{}; G.diff=DIFFICULTY[o.df]?o.df:'normal';
@@ -219,7 +223,7 @@ function applySave(o){
   /* saves from before the Lore tab: the fish in the bag were surely caught */
   for(const k in G.goods) if(GOODS[k]&&GOODS[k].kind==='fish'&&G.goods[k]>0&&!G.lore.fish[k]) G.lore.fish[k]={n:G.goods[k],best:0};
   /* the Bestiary's record of drops found (G.lore.found): older saves count what's in the bag,
-     worn, or sold to Juniper */
+     worn, or sold to Lil */
   if(!G.lore.found){ G.lore.found={};
     for(const sp in PEST_DROPS) PEST_DROPS[sp].forEach(k=>{ if(G.goods[k]>0||G.gear[k]&&EQUIP[k]&&!EQUIP[k].cost||G.pawn[k]>0) G.lore.found[k]=1; }); }
   /* the Bandit Mask became Tituba's to wear: one in the bag from before is hers now */

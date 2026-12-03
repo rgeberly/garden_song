@@ -21,7 +21,7 @@ const LIGHTS={
   town:[{x:150,y:196,r:70,col:'#ffc070',a:1,fl:1},{x:100,y:176,r:48,col:'#ffd090',a:0.7},     /* the café */
     {x:258,y:196,r:66,col:'#ffc070',a:1,fl:1},{x:300,y:150,r:46,col:'#ffd090',a:0.7},          /* the music shop */
     {x:420,y:110,r:76,col:'#ffa850',a:1.1,fl:1},                                                /* the Tipsy Toad, open at night */
-    {x:525,y:226,r:66,col:'#ffc070',a:0.9,fl:1},{x:575,y:160,r:44,col:'#ffd090',a:0.6},        /* Hollis's */
+    {x:525,y:226,r:66,col:'#ffc070',a:0.9,fl:1},{x:575,y:160,r:44,col:'#ffd090',a:0.6},        /* the tackle shop's */
     {x:40,y:430,r:50,col:'#ffd090',a:0.7},{x:610,y:600,r:56,col:'#ffd090',a:0.7},               /* the houses */
     {x:362,y:372,r:64,col:'#9ad8ff',a:0.6}],                                                    /* the fountain */
 };

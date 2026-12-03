@@ -94,7 +94,7 @@ const GOODS={
      like a forage's eat), coffee: ms of speed */
   coffee:     {name:"Coffee",           value:0,  kind:'food', drink:true, col:'#6a3a1a', use:{coffee:120000}, flavor:"Liquid motivation."},
   tea:        {name:"Herbal Tea",       value:0,  kind:'food', drink:true, col:'#8ac86a', use:{mpAll:20}, flavor:"Calming herbs, steeped with care."},
-  bun:        {name:"Honey Bun",        value:0,  kind:'food', col:'#e8b04a', use:{hpAll:20}, flavor:"Sticky, sweet and a little bit glazed. Just like Mabel."},
+  bun:        {name:"Honey Bun",        value:0,  kind:'food', col:'#e8b04a', use:{hpAll:20}, flavor:"Sticky, sweet and a little bit glazed. Jason's secret is more butter."},
   cider:      {name:"Mug of Cider",     value:0,  kind:'food', drink:true, col:'#d8902a', use:{hpAll:20,mpAll:10}, flavor:"Hot spiced apple cider from the Tipsy Toad. Warms you right down to your boots."},
   toddy:      {name:"Hot Toddy",        value:0,  kind:'food', drink:true, col:'#c86a2a', use:{mpAll:25}, flavor:"Honey, lemon and a little something. Gus swears it cures everything."},
 };
@@ -123,10 +123,9 @@ const PLACES={
     doors:[{x:156,y:226,to:'cafe'},{x:258,y:204,to:'music'},{x:525,y:230,to:'fishshop'},{x:420,y:108,to:'bar'}],
     arrive:{garden:{x:556,y:640,dir:0}, cafe:{x:156,y:232,dir:4}, music:{x:258,y:210,dir:4},
             fishshop:{x:525,y:236,dir:4}, bar:{x:420,y:116,dir:4}},
-    /* at: when they're out here (TOWN_HOURS); the shopkeepers are inside their shops */
+    /* at: when they're out here (TOWN_HOURS); the shopkeepers are inside their shops. Lil, Jason,
+       Cap'n and Doc come and go by their own day (FOLK_PEOPLE, 33-folk.js) */
     people:[
-      {name:"Juniper",x:596,y:338,col:'#e8a03a',hair:'#a85a2a',shop:'junk',at:'shop',
-       lines:["Juniper's Junk Shop! I'll buy anything you forage, catch, or pry off a pest. And if you miss it, you can buy it back!"]},
       {name:"Old Pete",x:286,y:450,col:'#7a6a5a',hair:'#d8d8d8',at:'day',
        lines:["The mountain path is north of your garden, you know.","Mushrooms come up in the fall. The good ones are orange."]},
       {name:"Milo",x:452,y:478,col:'#5aa85a',hair:'#e8c84a',at:'kid',
@@ -137,18 +136,16 @@ const PLACES={
      (maps/<room>_transitions). The shopkeepers stand at their counters (reach: across one).
      Until a painting loads, or without one, a plain room is drawn (room: floor and wall
      colours, wall: how deep the back wall is). */
-  cafe:{name:"Mabel's Café", room:true, w:512, h:768, floor:'#b88a5a', wallCol:'#e8d0a8', wall:420,
+  cafe:{name:"Big Bro's Bistro", room:true, w:512, h:768, floor:'#b88a5a', wallCol:'#e8d0a8', wall:420,
     exits:[{x:256,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:256,y:690,dir:0}},
-    people:[{name:"Mabel",x:358,y:430,col:'#c8584a',hair:'#e8e0d0',shop:'cafe',at:'shop',reach:36,      /* by her bread oven */
-      lines:["Welcome to the café, dear! Something warm for the road?"]}]},
+    people:[]},                                                 /* (Jason, by the bread oven: 33-folk.js) */
   music:{name:"Rosa's Music Shop", room:true, w:512, h:768, floor:'#8a5a4a', wallCol:'#d8c8e8', wall:270,
     exits:[{x:256,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:256,y:690,dir:0}},
     people:[{name:"Rosa",x:255,y:234,col:'#4a8ad8',hair:'#3a2418',shop:'music',at:'shop',reach:62,
       lines:["Welcome to the music shop! New sheet music comes in all the time."]}]},
-  fishshop:{name:"Hollis Fishing Supply", room:true, w:512, h:768, floor:'#7a8a8a', wallCol:'#c8d8d8', wall:260,
+  fishshop:{name:"Chumley and Chums", room:true, w:512, h:768, floor:'#7a8a8a', wallCol:'#c8d8d8', wall:260,
     exits:[{x:245,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:245,y:690,dir:0}},
-    people:[{name:"Mr. Hollis",x:300,y:206,col:'#6a6a6a',hair:'#8a8a8a',shop:'fishing',at:'shop',reach:66,
-      lines:["Rods, reels and good advice. The advice is free."]}]},
+    people:[]},                                                 /* (Cap'n Dolph, at the counter: 33-folk.js) */
   /* the bar opens at 6 PM, when the shops close: some of the townsfolk come here */
   bar:{name:"The Tipsy Toad", room:true, w:512, h:768, floor:'#5a3a2a', wallCol:'#7a4a3a', wall:400,
     exits:[{x:260,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:260,y:690,dir:0}},
@@ -157,12 +154,8 @@ const PLACES={
        lines:["Welcome to the Tipsy Toad! Pull up a stool. What'll it be?"]},
       {name:"Old Pete",x:190,y:532,col:'#7a6a5a',hair:'#d8d8d8',at:'night',
        lines:["Did I ever tell you about the summer my tomatoes grew as big as pumpkins?","...No? Well, neither did they. But it's a good story."]},
-      {name:"Mr. Hollis",x:345,y:500,col:'#6a6a6a',hair:'#8a8a8a',at:'night',
-       lines:["Nothing like a quiet drink after a day of tangled line.","Caught a catfish this big once. ...Well, maybe this big."]},
       {name:"Rosa",x:340,y:596,col:'#4a8ad8',hair:'#3a2418',at:'night',
        lines:["Gus says he'll play the old piano tonight. He says that every night."]},
-      {name:"Juniper",x:122,y:462,col:'#e8a03a',hair:'#a85a2a',at:'night',
-       lines:["You wouldn't believe what people try to sell me. Today: one left boot.","Bought it, of course. Somebody out there has the right one."]},
     ]},
   /* Bramble Peak (maps/mountain_<season>): a trail winds up from the garden at the
      bottom to the rocky top, a meadow beside it and a stream down the right side to fish
@@ -189,8 +182,9 @@ const TOWN_HOURS={open:8*60,close:18*60,kidHome:20*60};
 const shopsOpen=()=>G.clock>=TOWN_HOURS.open&&G.clock<TOWN_HOURS.close;
 const barOpen=()=>G.clock>=TOWN_HOURS.close;
 const atNow=at=>!at||(at==='shop'?shopsOpen():at==='day'?G.clock<TOWN_HOURS.close:at==='kid'?G.clock<TOWN_HOURS.kidHome:at==='night'?barOpen():true);
-/* who is in a place right now */
-const placePeople=P=>(P.people||[]).filter(p=>atNow(p.at));
+/* who is in a place right now (and the townsfolk who come and go: folkHere, 33-folk.js) */
+for(const k in PLACES) PLACES[k].key=k;
+const placePeople=P=>(P.people||[]).filter(p=>atNow(p.at)).concat(typeof folkHere==='function'?folkHere(P.key):[]);
 /* a building's door is open: the bar after 6 PM, the shops during the day */
 const doorOpen=d=>d.to==='bar'?barOpen():shopsOpen();
 function nearTownDoor(f=1){
@@ -458,7 +452,7 @@ function placeInteract(){
   const g=nearGather();
   if(g>=0){ const k=gatherAt(g); gatherPicked().push(g); G.goods[k]=(G.goods[k]||0)+1;
     say("Found "+GOODS[k].name+"!"+tinyFoundText(k)); sfx('pickup'); passTime(5); autoSave(); return; }
-  if(nearPond()){ if(!G.rod) say("You'll need a rod and reel. Mr. Hollis sells them in town."); else startFishing(); return; }
+  if(nearPond()){ if(!G.rod) say("You'll need a rod and reel. Cap'n Dolph sells them in town."); else startFishing(); return; }
   say("The mountain air is lovely.".replace("The mountain air is lovely.",G.area==='town'?"Willowbrook is bustling today.":"The mountain air is lovely."));
 }
 function placeLabel(){
@@ -477,6 +471,7 @@ function placeLabel(){
 function updatePlace(dt){
   if(updateCast(dt)) return;
   if(ROAM_MAX[G.area]&&updateMountainPests(dt)) return;
+  updateFolk(dt);                                   /* the townsfolk pottering about (33-folk.js) */
   walk(dt,WALK_SPEED*(curPlace().room?ROOM_KAIT:1),(x,y)=>placeSolid(x,y+9));
   const [W,H]=areaSize(), P=G.player; P.x=clamp(P.x,21,W-21); P.y=clamp(P.y,24,H-30);
   /* the way back to the garden is a path: walking onto it takes her home */
@@ -535,6 +530,7 @@ function drawPlace(){
   const ents=[];
   const ps=Math.max(1,peopleScale());
   placePeople(P).forEach(p=>ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
+    if(p.art&&drawFolk(b,p,x,y,placeKait()/WORLD_ZOOM)) return;          /* their own art (33-folk.js) */
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y}); b.restore(); }}));
   ents.push(...friendPlaceEnts(cam));          /* Tituba by the Tipsy Toad */
   if(G.area==='town') ents.push({y:BOARD.y,f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
@@ -563,7 +559,7 @@ function drawPlace(){
   const fr=frontImg(placeMapKey(G.area)||G.area+'_'+season());       /* (the painting's own: it may be another season's) */ if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,placeW(P),placeH(P)); }
   drawFestDecor(cam);                            /* a festival's bunting over the plaza */
   placePeople(P).forEach(p=>{ b.font='bold 7px '+FONT; b.textAlign='center'; b.fillStyle='rgba(20,12,4,.55)';
-    const w=b.measureText(p.name).width+6, ny=p.y-cam.y-36*ps-10; b.fillRect(p.x-cam.x-w/2,ny,w,10);
+    const w=b.measureText(p.name).width+6, ny=p.y-cam.y-(p.art?folkTall(p)*placeKait()/WORLD_ZOOM+4:36*ps)-10; b.fillRect(p.x-cam.x-w/2,ny,w,10);
     b.fillStyle='#fff6d8'; b.fillText(p.name,p.x-cam.x,ny+7.5); b.textAlign='left';
     if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();
@@ -589,8 +585,8 @@ function drawPlace(){
    picture (see drawShopArt). startTab: which tab it opens on. */
 /* (food, drink and supplies are sold by goodRow: 26-items.js) */
 const TOWN_SHOPS={
-  cafe:{title:"Mabel's Café", tabs:[{name:"Menu", items:()=>goodRows(CAFE_MENU)},      /* (26-items.js) */
-    {name:"Gift", empty:()=>giftEmpty('Mabel',"Mabel already got a gift today. Thank you, dear!"), items:()=>giftRows('Mabel')}]},   /* (32-social.js) */
+  cafe:{title:"Big Bro's Bistro", tabs:[{name:"Menu", items:()=>goodRows(CAFE_MENU)},      /* (26-items.js) */
+    {name:"Gift", empty:()=>giftEmpty('Jason',"Already got your gift today, kid. Appreciate you!"), items:()=>giftRows('Jason')}]},   /* (32-social.js) */
   /* Rosa's music shop: flutes and things for them, and sheet music for new songs to
      practice at the music stand */
   music:{title:"Rosa's Music Shop", tabs:[
@@ -599,14 +595,14 @@ const TOWN_SHOPS={
       PRACTICE_SONGS.filter(s=>!songKnown(s)).map(s=>({name:s.name,cost:s.cost,art:{shop:'sheet music'},
         desc:"A new song to practice at home: up to "+practiceXp(1,s)+" EXP a day.",buy:()=>{ G.sheets.push(s.id); }}))},
     {name:"Gift", empty:()=>giftEmpty('Rosa'), items:()=>giftRows('Rosa')}]},
-  /* Mr. Hollis: the next rod and reel up, one set at a time */
-  fishing:{title:"Hollis Fishing Supply", tabs:[{name:"Shop", empty:"You've got the best rod I sell!", items:()=>{
+  /* Cap'n Dolph: the next rod and reel up, one set at a time */
+  fishing:{title:"Chumley and Chums", tabs:[{name:"Shop", empty:"You've got the best rod I sell, matey!", items:()=>{
     const n=(G.rod||0)+1;
     return (n<RODS.length?[{name:RODS[n].name,cost:RODS[n].cost,desc:RODS[n].about+(n===1?" You need one to fish.":""),buy:()=>{ G.rod=n; }}]:[]).concat(gearRows(['slicker']),goodRows(FISH_SUPPLIES)); }},
-    {name:"Gift", empty:()=>giftEmpty('Mr. Hollis'), items:()=>giftRows('Mr. Hollis')}]},
-  /* Juniper sells gear, buys forage, fish and what pests leave behind, and sells back
+    {name:"Gift", empty:()=>giftEmpty("Cap'n"), items:()=>giftRows("Cap'n")}]},
+  /* Lil sells gear, buys forage, fish and what pests leave behind, and sells back
      anything she bought from you (G.pawn) for half again as much */
-  junk:{title:"Juniper's Junk Shop", startTab:()=>sellGoods().length?1:0, tabs:[
+  junk:{title:"Raisin Brands", startTab:()=>sellGoods().length?1:0, tabs:[
     {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['charm','boots','can','basket','apron','overalls','redflannel','sundress','coinpurse','venomcaps','hoodie','twincharm','mosswrap','acorncap','fangcaps',
       'kickers','scalecharm','scarf','clover','fangpolish','bell',
       'clawtips','ribbon','catnip','moonstone','dentures','mossshell','sunstone','shellpolish']).concat(goodRows(JUNK_SUPPLIES))},
@@ -623,11 +619,11 @@ const TOWN_SHOPS={
         L.unshift({sell:true,all:true,name:"Sell everything",cost:tot,art:{shop:'harvest basket'},desc:"Sell all "+n+" of your forage, fish and pest finds.",btn:"Sell all  ·  "+tot+"c",
           buy:()=>{ G.coins+=tot; sellGoods().forEach(k=>{ pawn(k,G.goods[k]); delete G.goods[k]; }); }}); }
       return L; }},
-    {name:"Buy back", empty:"Nothing of yours on my shelves.", items:()=>
+    {name:"Buy back", empty:"Nothing of yours on my shelves. I'd know. I know every shelf.", items:()=>
       Object.keys(G.pawn).filter(k=>G.pawn[k]>0&&GOODS[k]).map(k=>({name:GOODS[k].name,count:G.pawn[k],stock:G.pawn[k],have:G.goods[k]||0,cost:buyBackPrice(k),art:{good:k},
         desc:GOODS[k].flavor+" Buy one back.",buy:()=>{ G.pawn[k]--; if(G.pawn[k]<=0) delete G.pawn[k]; addGood(k); }}))},
     {name:"Craft", empty:"Bring me what the pests leave behind, and I'll see what I can make of it.", items:()=>craftRows()},
-    {name:"Gift", empty:()=>giftEmpty('Juniper'), items:()=>giftRows('Juniper')}]},
+    {name:"Gift", empty:()=>giftEmpty('Lil'), items:()=>giftRows('Lil')}]},
   /* the Tipsy Toad, from 6 PM */
   bar:{title:"The Tipsy Toad", tabs:[{name:"Food & Drink", items:()=>goodRows(BAR_MENU)},
     {name:"Gift", empty:()=>giftEmpty('Gus'), items:()=>giftRows('Gus')}]},

@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Townsfolk walking about town: python tools/build_people.py
+
+From the art folder's people/<Folder>/ (FOLK below), each person's AutoSprite sheets (256 px
+cells, 25 frames): <...>iso_idle_<dir>.png and <...>iso_walk_<dir>.png for all eight
+directions (down, up, left, right, northeast, northwest, southeast, southwest; none mirrored),
+into
+  assets/sprites/folk_<id>.webp   every other frame of each, packed trimmed
+  assets/sprites/portrait_<id>.png             their portrait (people/<Folder>/<x> portrait.png)
+  assets/sprites/portrait_<id>-standing.png    head and shoulders from their standing picture
+  js/data/folk.js                 FOLK_ART and FOLK_FACES
+They're drawn like Kaitlyn (sheet px are device px): each one's standing figure (idle facing
+down, first frame) is FIG_H x their height against hers (TALL) px tall. Each frame keeps its
+place against the others, around the middle of the direction's frames (the median of their
+centroids) and the ground, found like build_kaitlyn.py's: standing, under the feet; walking,
+from how tall they stand walking against standing in the side views, so they don't hop when
+they start or stop. A frame is [x,y,w,h,ox,oy]: its place in the sheet, and its top left from
+the point on the ground under the middle of them."""
+import os, re, glob, json
+import sys
+import cv2, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ARGV, sys.argv = sys.argv, sys.argv[:1]
+import build_art as B
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = r'C:\kaitlyns-garden-song-art\people'
+OUT_SPR = os.path.join(ROOT, 'assets', 'sprites')
+OUT_JS = os.path.join(ROOT, 'js', 'data', 'folk.js')
+
+# id: (folder, height against Kaitlyn's)
+FOLK = {
+    'lil': ('Lil Raisin', 0.98),
+    'jason': ('Jason Huge', 1.08),
+    "cap'n": ("Cap'n Dolph", 1.06),
+    'doc': ('Doc McSleepy', 1.12),
+}
+FIG_H = 165                  # Kaitlyn's standing figure in her sheet (build_kaitlyn.py)
+PORTRAIT_H = 312             # as tall as Kaitlyn's portrait
+CELL, ALPHA, PAD, STEP = 256, 20, 2, 2
+DIRS = ['up', 'northeast', 'east', 'southeast', 'down', 'southwest', 'west', 'northwest']   # G.player.dir 0-7
+FILE_DIR = ['up', 'northeast', 'right', 'southeast', 'down', 'southwest', 'left', 'northwest']
+SHEET_W = 1024
+WEBP_Q = 80
+
+
+def sheet_of(folder, kind, d):
+    pat = re.compile(r'.*iso_%s_%s(-v\d+)?\.png$' % (kind, d), re.I)
+    L = sorted(f for f in os.listdir(folder) if pat.match(f))
+    if not L:
+        raise SystemExit('missing %s %s in %s' % (kind, d, folder))
+    im = cv2.imread(os.path.join(folder, L[0]), cv2.IMREAD_UNCHANGED)
+    out = []
+    for r in range(im.shape[0] // CELL):
+        for k in range(im.shape[1] // CELL):
+            c = im[r * CELL:(r + 1) * CELL, k * CELL:(k + 1) * CELL]
+            if (c[:, :, 3] > ALPHA).sum() > 200:
+                out.append(c)
+    return out
+
+
+def rows_of(f):
+    return np.where((f[:, :, 3] > ALPHA).any(1))[0]
+
+
+def measure(fr):
+    tops = [rows_of(f)[0] for f in fr]
+    bots = [rows_of(f)[-1] for f in fr]
+    cs = [np.nonzero(f[:, :, 3] > ALPHA)[1].mean() for f in fr]
+    return dict(top=float(np.median(tops)), bot=float(np.median(bots)), botmax=float(max(bots)), mid=float(np.median(cs)))
+
+
+def white_cut(a, cut_low=True):
+    """a picture on white, cut out: GrabCut, started from the white flood's guess (white that
+    reaches the edge is probably background, the rest probably the picture; the very edge
+    is background), so soft white clothes against the white aren't flooded away. cut_low
+    False: a portrait cut off at the bottom, whose clothes run into the bottom edge (and the
+    sides low down) - there the edge is the picture's"""
+    if a.shape[2] == 4:
+        al = a[..., 3:4] / 255.
+        a = (a[..., :3] * al + 255 * (1 - al)).astype(np.uint8)
+    h, w = a.shape[:2]
+    flood = B.remove_white(cv2.cvtColor(a, cv2.COLOR_BGR2BGRA), 0, pixel=True)[..., 3] < 128
+    mask = np.where(flood, cv2.GC_PR_BGD, cv2.GC_PR_FGD).astype(np.uint8)
+    c = a.astype(np.int16); white = (c.min(2) > 240) & (c.max(2) - c.min(2) < 12)
+    edge = np.zeros((h, w), bool); edge[:3] = True; edge[:, :3] = True; edge[:, -3:] = True; edge[-3:] = True
+    if not cut_low:
+        edge[int(h * 0.55):] = False; edge[:3] = True; edge[:int(h * 0.55), :3] = True; edge[:int(h * 0.55), -3:] = True
+    mask[edge & white] = cv2.GC_BGD
+    bgd = np.zeros((1, 65)); fgd = np.zeros((1, 65))
+    cv2.grabCut(a, mask, None, bgd, fgd, 5, cv2.GC_INIT_WITH_MASK)
+    fg = np.isin(mask, [1, 3]).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(fg)
+    if n > 1: fg = (lab == 1 + np.argmax(st[1:, 4])).astype(np.uint8)
+    al = cv2.GaussianBlur(fg * 255, (3, 3), 0)
+    return np.dstack([a, al]).astype(np.uint8)
+
+
+def portrait_cut(a):
+    """a portrait cut off at the bottom: GrabCut in a box round the whole picture, padded
+    with white at the top and sides and with its bottom rows run on below it, so the clothes
+    running into the bottom edge stay"""
+    if a.shape[2] == 4:
+        al = a[..., 3:4] / 255.
+        a = (a[..., :3] * al + 255 * (1 - al)).astype(np.uint8)
+    h, w = a.shape[:2]; p = int(max(h, w) * 0.06)
+    big = cv2.copyMakeBorder(a, p, p, p, p, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+    big[p + h:, p:p + w] = a[-1:]
+    mask = np.zeros(big.shape[:2], np.uint8); bgd = np.zeros((1, 65)); fgd = np.zeros((1, 65))
+    cv2.grabCut(big, mask, (p // 2, p // 2, w + p, h + p + p // 2), bgd, fgd, 6, cv2.GC_INIT_WITH_RECT)
+    fg = np.isin(mask, [1, 3]).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(fg)
+    if n > 1: fg = (lab == 1 + np.argmax(st[1:, 4])).astype(np.uint8)
+    al = cv2.GaussianBlur(fg[p:p + h, p:p + w] * 255, (3, 3), 0)
+    return np.dstack([a, al]).astype(np.uint8)
+
+
+def trim(a):
+    ys, xs = np.where(a[..., 3] > ALPHA)
+    return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+def portrait(path, fn):
+    a = trim(portrait_cut(cv2.imread(path, cv2.IMREAD_UNCHANGED)))
+    a = cv2.resize(a, None, fx=PORTRAIT_H / a.shape[0], fy=PORTRAIT_H / a.shape[0], interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT_SPR, fn), a, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    return 'assets/sprites/' + fn
+
+
+def standing_face(path, fn):
+    """head and shoulders from a full standing picture: a square from the top of the head down,
+    centred on the head"""
+    a = trim(white_cut(cv2.imread(path, cv2.IMREAD_UNCHANGED)))
+    H = a.shape[0]; side = int(H * 0.34)
+    head = a[:int(H * 0.12)]
+    cx = int(np.nonzero(head[..., 3] > ALPHA)[1].mean())
+    x0 = max(0, min(a.shape[1] - side, cx - side // 2)) if a.shape[1] >= side else 0
+    sq = np.zeros((side, side, 4), np.uint8)
+    part = a[:side, x0:x0 + side]
+    ox = (side - part.shape[1]) // 2
+    sq[:part.shape[0], ox:ox + part.shape[1]] = part
+    sq = cv2.resize(sq, (PORTRAIT_H, PORTRAIT_H), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT_SPR, fn), sq, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    return 'assets/sprites/' + fn
+
+
+def build(pid, folder, tall_k):
+    D = os.path.join(SRC, folder)
+    kinds = ('idle', 'walk')
+    S = {(k, i): sheet_of(D, k, FILE_DIR[i]) for k in kinds for i in range(8)}
+    M = {key: measure(fr) for key, fr in S.items()}
+    ys = rows_of(S[('idle', 4)][0])
+    scale = FIG_H * tall_k / (ys[-1] - ys[0] + 1)
+    ground = {('idle', i): M[('idle', i)]['bot'] for i in range(8)}
+    tall = np.mean([(M[('walk', i)]['botmax'] - M[('walk', i)]['top']) / (M[('idle', i)]['bot'] - M[('idle', i)]['top']) for i in (2, 6)])
+    for i in range(8):
+        I = M[('idle', i)]
+        ground[('walk', i)] = M[('walk', i)]['top'] + (I['bot'] - I['top']) * tall
+    frames, rows = [], {}
+    for k in kinds:
+        for i in range(8):
+            key = k + '_' + DIRS[i]; rows[key] = []
+            mid, g = M[(k, i)]['mid'], ground[(k, i)]
+            for f in S[(k, i)][::STEP]:
+                ys_, xs_ = np.where(f[:, :, 3] > ALPHA)
+                y0, y1, x0, x1 = ys_.min(), ys_.max() + 1, xs_.min(), xs_.max() + 1
+                s = cv2.resize(f[y0:y1, x0:x1], None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+                ox = int(round((x0 - mid) * scale)); oy = int(round((y0 - g) * scale))
+                rows[key].append(len(frames)); frames.append((s, ox, oy))
+    # shelf packing, tallest first
+    order = sorted(range(len(frames)), key=lambda j: -frames[j][0].shape[0])
+    place, x, y, shelf = {}, 0, 0, 0
+    for j in order:
+        h, w = frames[j][0].shape[:2]
+        if x + w + PAD > SHEET_W:
+            x, y, shelf = 0, y + shelf + PAD, 0
+        place[j] = (x, y); x += w + PAD; shelf = max(shelf, h)
+    H = y + shelf
+    sheet = np.zeros((H, SHEET_W, 4), np.uint8)
+    for j, (s, ox, oy) in enumerate(frames):
+        px, py = place[j]; sheet[py:py + s.shape[0], px:px + s.shape[1]] = s
+    name = 'folk_' + re.sub(r'[^a-z]', '', pid) + '.webp'
+    cv2.imwrite(os.path.join(OUT_SPR, name), sheet, [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q])
+    meta = {'img': 'assets/sprites/' + name, 'h': round(FIG_H * tall_k),
+            'rows': {k: [[*place[j], frames[j][0].shape[1], frames[j][0].shape[0], frames[j][1], frames[j][2]] for j in v] for k, v in rows.items()}}
+    # faces for the talk box
+    pics = [f for f in os.listdir(D) if f.lower().endswith(('.png', '.jpg', '.jpeg')) and 'iso_' not in f.lower() and os.path.isfile(os.path.join(D, f))]
+    por = next((f for f in pics if 'portrait' in f.lower()), None)
+    stand = next((f for f in pics if os.path.splitext(f)[0].lower() in (folder.lower(), folder.split()[0].lower(), pid)), None) \
+        or next((f for f in pics if 'portrait' not in f.lower() and os.path.splitext(f)[0].lower().split()[0] == folder.lower().split()[0]), None)
+    tag = re.sub(r'[^a-z]', '', pid)
+    face = {}
+    if por: face['portrait'] = portrait(os.path.join(D, por), 'portrait_%s.png' % tag)
+    if stand: face['standing'] = standing_face(os.path.join(D, stand), 'portrait_%s-standing.png' % tag)
+    print('%-6s %d frames, sheet %dx%d (%d KB), scale %.3f, walk/stand %.3f, portrait %s, standing %s' % (
+        pid, len(frames), SHEET_W, H, os.path.getsize(os.path.join(OUT_SPR, name)) // 1024, scale, tall, por, stand))
+    return meta, face
+
+
+def main():
+    art, faces = {}, {}
+    for pid, (folder, k) in FOLK.items():
+        art[pid], faces[pid] = build(pid, folder, k)
+    with open(OUT_JS, 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('/* made by tools/build_people.py: townsfolk standing and walking, all eight directions, and their faces */\n')
+        fh.write('const FOLK_ART=%s;\n' % json.dumps(art, separators=(',', ':')))
+        fh.write('const FOLK_FACES=%s;\n' % json.dumps(faces, separators=(',', ':')))
+
+
+if __name__ == '__main__':
+    main()

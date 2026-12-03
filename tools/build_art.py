@@ -1174,9 +1174,12 @@ def main():
         logo_kind = lk; print('logo.png', im.shape[1], 'x', im.shape[0], '(' + lk + ')')
         break
 
-    # townsfolk portraits (people/<Name>, or people/<Name>/ holding one picture), as tall as Kaitlyn's
+    # townsfolk portraits (people/<Name>, or people/<Name>/ holding one picture), as tall as Kaitlyn's.
+    # A loose picture's version number goes ("Gus 3" is Gus). The folders of those with their own
+    # walking art (FOLK in build_people.py) hold several pictures, so they're left to that.
     people = {}
     for name, f in named_pics('people'):
+        name = re.sub(r'\s+\d+$', '', name)
         fn = 'portrait_' + '-'.join(''.join(ch if ch.isalnum() else ' ' for ch in name).split()) + '.png'
         im = trim(remove_white(load(f), 150), 0)                 # and the white caught between strands of hair
         cv2.imwrite(os.path.join(OUT, fn), shrink(im, PORTRAIT_H / im.shape[0]), [cv2.IMWRITE_PNG_COMPRESSION, 9])

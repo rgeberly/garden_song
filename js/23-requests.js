@@ -12,15 +12,18 @@ const BOARD={x:300,y:352}, REQ_MAX=3, REQ_DAYS=6;
 /* who asks for what: crops, goods (by key), or kinds of goods; their way of putting it
    (n and the item's name fill in); what they might add as a gift */
 const REQUESTERS={
-  "Mabel":     {crops:['strawberry','blueberry','pumpkin','melon','satsuma','carrot','beet'], goods:['wildberry','raspberry','chestnut','winterberry','royaljelly'],
-                asks:["Baking day! Could you bring me {what}?","My regulars keep asking for pie. I'd need {what}.","I'm short for the breakfast rush. Could you spare {what}?"],
-                thanks:["Oh, these are perfect! The café will smell wonderful.","You're a treasure, dear. Here, for your trouble."], gift:['bun','coffee','tea']},
-  "Mr. Hollis":{kinds:['fish'],
-                asks:["A customer wants a catch mounted on the wall. Could you bring me {what}?","Need {what} for a bait study. Don't ask.","Bet you can't land {what}. Prove me wrong."],
-                thanks:["Now that's a fine catch. You've got the knack.","Ha! Well done. Here's what I owe you."]},
-  "Juniper":   {kinds:['drop'], goods:['button','shellshard','blackfeather','trinket'],
-                asks:["A collector's asking for {what}. We'll split the money!","I'll take {what}, good price.","Shelf's looking bare. Could you find {what}?"],
-                thanks:["Ooh, these'll sell in a heartbeat. Pleasure doing business!","Perfect condition. Well, close enough!"]},
+  "Jason":     {crops:['squash','avocado','satsuma','tomato','collards','pumpkin','carrot','beet'], goods:['flounder','salmon','wildberry','raspberry','chestnut'],
+                asks:["Big dinner rush tonight, kid. Could you bring me {what}?","New recipe idea. I need {what}. Trust the process!","Bulking season! I need {what}, stat."],
+                thanks:["Now THAT'S what I'm talking about! Here, for your trouble.","Beautiful. You're officially my favorite supplier. Don't tell the others."], gift:['muffin','quiche','potpie']},
+  "Cap'n":     {kinds:['fish'],
+                asks:["A fella wants {what} for his supper. Can you land it?","Bet you a coin you can't catch {what}. Make it two coins.","Shop's fresh out of display fish. Need {what}. Don't ask what happens to it after."],
+                thanks:["Ha! Look at that beauty. You've got salt in your veins.","Now that's a catch. Here's your cut, matey."], gift:['bait','chum']},
+  "Lil":       {kinds:['drop'], goods:['button','shellshard','blackfeather','trinket'],
+                asks:["A collector's asking for {what}. I'll split it with you!","I need {what} for a very specific shelf. It's an organized shelf.","Restocking! Could you find me {what}?"],
+                thanks:["Perfect! These go right between the spoons and the other spoons.","You're the best. Seriously. Don't touch anything on your way out."], gift:['lid','pepper']},
+  "Doc":       {crops:['satsuma','avocado','blueberry'], goods:['ecto','wisp','ginseng','mint','wintergreen','koi'],
+                asks:["For, um, research. Could you bring me {what}?","I'm studying the density of {what}. On the X-ray. Please?","Do you have {what}? It's medical. Probably."],
+                thanks:["Fascinating. Thank you. I'll image it right away.","You're very kind. And punctual. And... thank you!"], gift:['tonic','antidote','salts']},
   "Old Pete":  {crops:['tomato','collards','radish','beet','carrot','squash'], goods:['chanterelle','porcini','mint','chestnut','pinecone'],
                 asks:["Got a hankering. {what} would do me.","My knees won't let me fetch things anymore. Could you bring {what}, if you're passing?","Making my famous stew. Need {what}."],
                 thanks:["Much obliged. Reminds me of my garden, years back.","Bless you. Here, take this. I insist."], gift:['tea']},
@@ -36,7 +39,8 @@ const REQUESTERS={
 
 const reqState=()=>G.req||(G.req={list:[],seen:0,done:{}});
 /* someone in town (or in a shop) by name, for their picture in the talk box */
-function personNamed(n){ for(const k in PLACES){ const p=(PLACES[k].people||[]).find(q=>q.name===n); if(p) return p; } return {name:n}; }
+function personNamed(n){ if(typeof FOLK_BY_NAME!=='undefined'&&FOLK_BY_NAME[n]) return FOLK_BY_NAME[n].obj;
+  for(const k in PLACES){ const p=(PLACES[k].people||[]).find(q=>q.name===n); if(p) return p; } return {name:n}; }
 const reqName=r=>r.type==='crop'?SPECIES[r.key].name:GOODS[r.key].name;
 /* "a Pumpkin", "3 Pumpkins", "2 Rainbow Trout", "a jar of Royal Jelly", "3 tufts of Wolf Fur" */
 const MEASURE={mint:'sprig',royaljelly:'jar',ecto:'glob',wolffur:'tuft',bearfur:'tuft',goathair:'tuft',puffball:'pouch',honeycomb:'piece'};
@@ -44,7 +48,7 @@ const SAME_PLURAL=['Trout','Perch','Bass','Catfish','Shad','Mullet','Flounder','
 function plural(name){
   if(/[^u]s$/.test(name)||SAME_PLURAL.some(w=>name.endsWith(w))) return name;
   if(/[^aeiou]y$/.test(name)) return name.slice(0,-1)+'ies';
-  if(/(ch|sh|x)$/.test(name)||name.endsWith('Octopus')) return name+'es';
+  if(/(ch|sh|x)$/.test(name)||/[^aeiou]o$/.test(name)||name.endsWith('Octopus')) return name+'es';      /* (Tomatoes) */
   return name+'s';
 }
 const aOrAn=w=>(/^([aeiou]|heir|hour|hon)/i.test(w)?'an ':'a ')+w;

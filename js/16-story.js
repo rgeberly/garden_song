@@ -43,7 +43,7 @@ const typed=s=>Math.min(s.text.length,Math.floor(story.t/TALK_MS));
    pitch of their own (TALK_VOICE; anyone else's from their name), and their portrait bobs as
    they talk (talkBob) */
 const TALK_VOICE={kaitlyn:[620,'triangle'],ivy:[430,'sine'],tiny:[1180,'sine'],tituba:[780,'triangle'],tex:[250,'triangle'],
-  gus:[230,'square'],mabel:[700,'triangle'],juniper:[860,'triangle'],rosa:[940,'sine'],'mr. hollis':[340,'square'],'old pete':[300,'square']};
+  gus:[230,'square'],jason:[200,'square'],lil:[820,'triangle'],rosa:[940,'sine'],"cap'n":[320,'triangle'],doc:[560,'sine'],'old pete':[300,'square']};
 function talkVoice(s){ const k=s.who?s.who.name.toLowerCase():s.say;
   if(TALK_VOICE[k]) return TALK_VOICE[k];
   let h=0; for(const ch of String(k)) h=(h*31+ch.charCodeAt(0))%997; return [380+h%520,h%2?'triangle':'sine']; }

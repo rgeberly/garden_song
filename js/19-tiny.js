@@ -225,6 +225,7 @@ const PETE_HINT=[
 function personLines(who){
   if(who.name==="Old Pete"&&tinyHungry()){ G.story.peteHint=true; return PETE_HINT; }
   if(who.name==="Gus"&&tituStage()==='aloof'){ G.story.tituHint=true; return GUS_HINT; }
+  if(typeof FOLK_TALK!=='undefined'&&FOLK_TALK[who.name]) return folkLines(who);      /* (33-folk.js) */
   return who.lines;
 }
 /* a "!" over someone with something new to say */

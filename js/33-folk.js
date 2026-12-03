@@ -1,0 +1,219 @@
+/* ================================================================
+   TOWNSFOLK WITH THEIR OWN ART, ABOUT TOWN
+   Lil (Raisin Brands, the junk shop), Jason (Big Bro's Bistro), Cap'n Dolph (the tackle shop)
+   and Doc McSleepy, drawn from their own sheets (FOLK_ART, js/data/folk.js, built by
+   tools/build_people.py: standing and walking, all eight directions; loaded while they're
+   about, like a pest's), with faces for the talk box (FOLK_FACES).
+   - Where they are is their day (FOLK_PEOPLE's sched, game minutes): standing in a spot
+     (at), pottering about it (wander: how far), or walking a route through town (route:
+     its points, walked so as to arrive by t1, so it's the same wherever she meets them).
+     placePeople (17-places.js) adds whoever's in a place now (folkHere).
+   - They stop and turn to her when she comes close.
+   - What they say: FOLK_TALK (folkLines): a hello the first time, then a line a talk, picked
+     for the day from those that fit (where they are, the time, season, weather, how well
+     they know her); now:true lines (a chat at the bar, Jason mid-run) come first.
+   ================================================================ */
+const FOLK_WALK=0.065;                  /* world px per ms, strolling (a little slower than her) */
+/* places in town (town px, their feet) */
+const TOWN_SPOTS={road:[566,660],stall:[596,346],cafe:[156,240],fish:[525,240],bar:[420,116],doc:[74,548]};      /* (Doc: in the house's shade, the darkest open ground in town) */
+/* Jason's morning run: round the fountain a few times (a ring of points) */
+const RUN_RING=(laps,r)=>{ const L=[]; for(let i=0;i<=laps*16;i++){ const a=i/16*Math.PI*2; L.push([362+Math.cos(a)*r,384+Math.sin(a)*r*0.82]); } return L; };
+const FOLK_PEOPLE=[
+  {name:"Lil", art:'lil', sched:[
+    {t0:7*60+40, t1:8*60, place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[548,466],TOWN_SPOTS.stall]},
+    {t0:8*60, t1:18*60, place:'town', at:TOWN_SPOTS.stall, dir:5, wander:24, shop:'junk'},
+    {t0:18*60, t1:18*60+16, place:'town', route:[TOWN_SPOTS.stall,[500,300],[452,232],[436,150],TOWN_SPOTS.bar]},
+    {t0:18*60+16, t1:DAY_END, place:'bar', at:[176,410], dir:3}]},
+  {name:"Jason", art:'jason', sched:[
+    {t0:7*60, t1:7*60+36, place:'town', run:true, route:[TOWN_SPOTS.road,[515,604],[500,540],[472,470]].concat(RUN_RING(3,110),[[400,300],[250,290],TOWN_SPOTS.cafe])},
+    {t0:7*60+36, t1:8*60, place:'town', at:TOWN_SPOTS.cafe, dir:4, stretch:true},
+    {t0:8*60, t1:18*60, place:'cafe', at:[358,430], dir:4, shop:'cafe', reach:36},
+    {t0:18*60, t1:18*60+15, place:'town', route:[TOWN_SPOTS.cafe,[300,268],[452,232],[436,150],TOWN_SPOTS.bar]},
+    {t0:18*60+15, t1:22*60, place:'bar', at:[232,604], dir:2}]},
+  {name:"Cap'n", art:"cap'n", sched:[
+    {t0:7*60+42, t1:8*60, place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[520,420],[522,300],TOWN_SPOTS.fish]},
+    {t0:8*60, t1:18*60, place:'fishshop', at:[300,206], dir:4, shop:'fishing', reach:66},
+    {t0:18*60, t1:18*60+12, place:'town', route:[TOWN_SPOTS.fish,[470,236],[436,150],TOWN_SPOTS.bar]},
+    {t0:18*60+12, t1:DAY_END, place:'bar', at:[345,500], dir:6}]},
+  {name:"Doc", art:'doc', sched:[
+    {t0:7*60+30, t1:DAY_END, place:'town', at:TOWN_SPOTS.doc, dir:3, wander:16, sleepy:true}]},
+];
+const FOLK_BY_NAME={}; FOLK_PEOPLE.forEach(F=>{ FOLK_BY_NAME[F.name]=F; F.obj={name:F.name,art:F.art,folk:F}; F.rt={}; });
+const isFolk=n=>!!FOLK_BY_NAME[n];
+const folkSeg=F=>F.sched.find(s=>G.clock>=s.t0&&G.clock<s.t1)||null;
+/* a route's length, and the point d along it with the way it heads there */
+function routeLen(R){ if(R.len==null){ R.len=0; for(let i=1;i<R.length;i++) R.len+=Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]); } return R.len; }
+function routeAt(R,d){
+  for(let i=1;i<R.length;i++){ const [x0,y0]=R[i-1],[x1,y1]=R[i], l=Math.hypot(x1-x0,y1-y0);
+    if(d<=l||i===R.length-1){ const k=l?clamp(d/l,0,1):1; return {x:x0+(x1-x0)*k,y:y0+(y1-y0)*k,dir:dirFromVec(x1-x0,y1-y0)}; }
+    d-=l; }
+  return {x:R[0][0],y:R[0][1],dir:4};
+}
+/* Kaitlyn close by: they stop and look at her */
+const FOLK_NOTICE=48;
+const kaitNear=(x,y)=>G.area&&Math.hypot(G.player.x-x,G.player.y+9-y)<FOLK_NOTICE;
+/* who of them is in place key now, where, facing which way, walking or not */
+function folkHere(key){
+  const L=[];
+  for(const F of FOLK_PEOPLE){
+    const s=folkSeg(F); if(!s||s.place!==key) continue;
+    const o=F.obj, rt=F.rt;
+    o.shop=s.shop; o.reach=s.reach; o.seg=s; o.run=!!s.run; o.sleepy=!!s.sleepy;
+    if(s.route){ const R=s.route, k=clamp((G.clock-s.t0)/(s.t1-s.t0),0,1), p=routeAt(R,routeLen(R)*k);
+      o.x=p.x; o.y=p.y; o.dir=p.dir; o.moving=k<1; o.walkMs=s.run?55:80; }
+    else { if(rt.seg!==s){ rt.seg=s; rt.x=s.at[0]; rt.y=s.at[1]; rt.tx=null; rt.wait=rnd(1500,5000); rt.dir=s.dir??4; rt.moving=false; }
+      o.x=rt.x; o.y=rt.y; o.dir=rt.dir; o.moving=rt.moving; o.walkMs=80; }
+    if(G.area===key&&kaitNear(o.x,o.y)&&!s.route){ o.moving=false; o.dir=dirFromVec(G.player.x-o.x,G.player.y+9-o.y); }
+    L.push(o); }
+  return L;
+}
+/* pottering about their spot: a few steps somewhere near it, a rest, again */
+function updateFolk(dt){
+  for(const F of FOLK_PEOPLE){
+    const s=folkSeg(F); if(!s||s.route||!s.wander||s.place!==G.area) continue;
+    folkHere(G.area); const rt=F.rt;
+    if(kaitNear(rt.x,rt.y)){ rt.moving=false; continue; }
+    if(rt.wait>0){ rt.wait-=dt; rt.moving=false; continue; }
+    if(!rt.tx){ for(let i=0;i<12;i++){ const a=Math.random()*TAU, r=Math.random()*s.wander, x=s.at[0]+Math.cos(a)*r, y=s.at[1]+Math.sin(a)*r*0.7;
+        if(!placeSolidIn(G.area,x,y)){ rt.tx=x; rt.ty=y; break; } }
+      if(!rt.tx){ rt.wait=2000; continue; } }
+    const dx=rt.tx-rt.x, dy=rt.ty-rt.y, d=Math.hypot(dx,dy), st=FOLK_WALK*dt;
+    if(d<=st){ rt.x=rt.tx; rt.y=rt.ty; rt.tx=null; rt.wait=rnd(2500,7000); rt.moving=false;
+      if(Math.random()<0.6) rt.dir=s.dir??4; }                              /* back to facing their usual way */
+    else { rt.x+=dx/d*st; rt.y+=dy/d*st; rt.dir=dirFromVec(dx,dy); rt.moving=true; }
+  }
+}
+/* ---------- drawing ---------- */
+const FOLK_SHEET={};
+function folkSheet(id){
+  const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[id]; if(!A) return null;
+  let S=FOLK_SHEET[id];
+  if(!S){ const im=new Image(); S=FOLK_SHEET[id]={im,ready:false};
+    im.onload=()=>{ (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{ S.ready=true; }); }; im.src=A.img; }
+  return S.ready?S.im:null;
+}
+const FOLK_DIRS=['up','northeast','east','southeast','down','southwest','west','northwest'];
+/* how tall one is drawn, in the place's px before K (for their name tag) */
+const folkTall=p=>FOLK_ART[p.art]?FOLK_ART[p.art].h/SC:36;
+/* one of them standing on x,y (feet), K their size here like hers; false until their sheet's in */
+function drawFolk(c,p,x,y,K){
+  const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[p.art], im=A&&folkSheet(p.art); if(!im) return false;
+  const row=A.rows[(p.moving?'walk_':'idle_')+FOLK_DIRS[(p.dir??4)&7]]||A.rows.idle_down;
+  const i=Math.floor((G.t+(p.x*7|0))/(p.moving?p.walkMs||80:95))%row.length, [sx,sy,w,h,ox,oy]=row[i];
+  c.save(); c.translate(x,y);
+  c.fillStyle='rgba(0,0,0,.24)'; c.beginPath(); c.ellipse(0,0,8.5*K,2.8*K,0,0,TAU); c.fill();
+  c.scale(K/SC,K/SC); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,ox,oy,w,h);
+  c.restore();
+  if(p.sleepy&&folkDozing(p)){ c.save(); c.textAlign='center';                 /* (beside his head, clear of his name) */
+    for(let j=0;j<3;j++){ const q=((G.t/1400)+j/3)%1; c.globalAlpha=Math.sin(q*Math.PI)*0.9;
+      c.font='bold '+((5+q*3)*K)+'px '+FONT; c.fillStyle='rgba(20,30,60,.6)';
+      const zx=x+(9+q*12)*K, zy=y-(folkTall(p)-8+q*12)*K;
+      c.fillText(j%2?'Z':'z',zx+0.5,zy+0.5); c.fillStyle='#eef4ff'; c.fillText(j%2?'Z':'z',zx,zy); }
+    c.restore(); }
+  return true;
+}
+/* Doc nods off by day, now and then, when no one's talking to him */
+const folkDozing=p=>G.clock>=9*60&&G.clock<17*60&&!p.moving&&!kaitNear(p.x,p.y)&&Math.floor(G.t/9000)%3!==0;
+
+/* ---------- what they say ----------
+   Each: hello (the first time they meet), and lines: a string, or {t: one or more lines,
+   if: when it fits, hearts: at least that many, now: said first when it fits} */
+const atBar=()=>G.area==='bar', evening=()=>G.clock>=20*60, morning=()=>G.clock<11*60;
+const rainy=()=>{ const w=typeof wxOf==='function'&&wxOf(G.day); return w==='rain'||w==='storm'; };
+const FOLK_TALK={
+  "Lil":{hello:["Welcome to Raisin Brands! I'm Lil. Lillian Raisin, if you're my mother.",
+      "I know it looks like a yard sale. It's not. Everything has a place, and I know where every place is. Buy, sell, browse. Just don't rearrange."],
+    lines:[
+      "Morning! Early bird gets first pick of the junk. That's you. You're the bird.",
+      "Every shelf here is sorted. By kind, then by color, then by how much I like it.",
+      "If you move that teapot, I will know. I will always know.",
+      "Water in the morning, not at night. Wet leaves overnight are a party for fungus.",
+      "Pine straw off the mountain makes great mulch. Keeps the soil damp and the weeds grumpy.",
+      "Muscadines love a sunny fence. And I love muscadines. Just putting that out there.",
+      "My dog chewed through three tennis balls this week. He's either teething or he thinks he's a raccoon.",
+      "If Cap'n tracks his bare feet through my shop one more time, I'm charging him a mopping fee.",
+      "Doc came by looking for an old X-ray light box. Of course I had one. Shelf four, between the lamps and the other lamps.",
+      "You know what? I was having a great day. Then someone asked if my stuff was free. It is NOT free.",
+      {t:"Coffee first. Then I'm a delight. Before coffee, I'm a raisin.",if:morning},
+      {t:"Rain's great for the garden and terrible for cardboard boxes. Guess which one I have more of.",if:rainy},
+      {t:"Jason tried to give me a honey bun. Way too sweet. My teeth hurt just looking at it.",hearts:1},
+      {t:["Raisin Hell's coming up this fall! My party at the Tipsy Toad. Five free drinks each.","You're coming. That wasn't a question."],if:()=>season()==='fall'||season()==='summer'},
+      {t:"Gus makes the best toddy in Willowbrook. And he has such... strong forearms. For pouring. Never mind.",hearts:2},
+      {t:["Don't tell Gus I'm here for the company.","I'm here for the cider. Mostly. ...Is my hair okay?"],if:atBar,now:true},
+      {t:"Cap'n just put his feet up on the table. His BARE feet. On the TABLE. Where PEOPLE EAT.",if:atBar}]},
+  "Jason":{hello:["Hey hey! Welcome to Big Bro's Bistro! I'm Jason. Most folks call me Chef. Or Big Bro. Or \"that huge guy.\"",
+      "You're the new gardener, right? Excellent. Bring me your best veggies and I'll make something that'll make you cry. Happy tears. Mostly."],
+    lines:[
+      "Protein, carbs and something green. That's the secret to everything. Well, that and squats.",
+      "You look tired. Eat something. No, a real something. Sit.",
+      "Fresh flounder with a squeeze of satsuma? Chef's kiss. I literally kiss my fingers. Mwah.",
+      "Avocado on everything. Toast, salads, smoothies. I'd put it on cereal if people let me.",
+      ["So I'm rereading Moby-Dick, right? And it hits me: Ahab's whole problem was he never ate a proper breakfast.","Obsession on an empty stomach! Also, the whale. But mostly breakfast. Anyway, where was I..."],
+      "\"Tis an ill cook that cannot lick his own fingers.\" Shakespeare. Smart guy. Probably lifted.",
+      "Oh look, it's the flute virtuoso. Play me something while I chop. Something with a good tempo for dicing.",
+      "Who keeps bringing Stolen Fries into my bistro? Gulls carry those around for DAYS.",
+      "Cap'n eats like a garbage disposal. I love feeding him. Zero complaints. Also zero standards.",
+      "Catch me a salmon this fall and I'll make you something worth the trouble.",
+      {t:"Squash season is the best season. Don't tell the other seasons.",if:()=>season()==='summer'||season()==='fall'},
+      {t:["Can't talk, morning run! Two more laps!","...Okay, I can talk a little. Stretch your calves. Hydrate. Okay, bye!"],if:()=>G.area==='town'&&G.clock<7*60+36,now:true},
+      {t:"Just stretching before the doors open. Hamstrings don't stretch themselves, kid.",if:()=>G.area==='town'&&G.clock>=7*60+36&&G.clock<8*60,now:true},
+      {t:"You know, you remind me of my little sister. She also never ate breakfast. Eat breakfast.",hearts:2},
+      {t:["Soda water for me, thanks. Gotta keep the temple clean.","Gus keeps trying to sneak me a mead. Nice try, Gus."],if:atBar,now:true},
+      {t:"Early night for me. Big day tomorrow. Every day's a big day.",if:atBar}]},
+  "Cap'n":{hello:["Ahoy there! Cap'n Dolph Chumley, at your service. Bait, tackle, and the finest fish stories this side of the bay.",
+      "Don't mind the feet. Shoes are just little prisons for your toes."],
+    lines:[
+      "Here's a secret: chum the water AND put live bait on the hook. The big ones can't help themselves.",
+      "Catfish bite after dark. Bring patience. Mostly patience.",
+      "Salmon run in the fall, tarpon in the summer. Fish keep a calendar, same as you.",
+      "A better reel keeps the line in check when a big one runs. Your arms will thank me.",
+      "Different season, different fish. Try the pond again when the leaves change.",
+      "Ever eaten a fish eyeball? Tastes like the ocean said hi.",
+      "I'll eat anything once. Twice if it's free.",
+      "Found a fry in my pocket from... last week? Still good.",
+      "Lil says my feet are \"a public health issue.\" I say they're a lifestyle.",
+      "Big Bro's chowder is the best thing in this town. After me.",
+      "Flip-flops? Those are for weddings and funerals. I own one nice pair.",
+      "Lavender latte? Coffee should taste like coffee and regret.",
+      ["Why don't fish play basketball? They're scared of the net.","Why don't fish play poker? Same reason. Why don't fish play golf? ...Okay, I'll stop. No I won't."],
+      {t:"Caught a dolphin once. ...Okay, a mahi-mahi. Same name. Don't tell anyone.",hearts:1},
+      {t:"Well, aren't you a sight for sore eyes. Mine are always sore. Salt water.",hearts:2},
+      {t:"Pond's frozen solid. I'm landlocked. Tell me a fish story, I'm dying here.",if:()=>season()==='winter'},
+      {t:"Barefoot season! ...Every season's barefoot season.",if:()=>G.area==='town'},
+      {t:["Gus! Another round, and whatever's in that pot. I don't need to know.","Want a fry? Found it on the way over. Still warm. Ish."],if:atBar,now:true}]},
+  "Doc":{hello:["Oh! Hello. Hi. I'm Doc. Doc McSleepy. That's, um, actually my real name. My parents had... plans.",
+      "I'm the town doctor. Well. Radiologist. It's the same thing. Mostly. If anything hurts, I can image it."],
+    lines:[
+      "Your gait looks great. No antalgic component at all. That's, uh, a compliment.",
+      "Most problems are one CT scan away from being solved. Or at least well documented.",
+      "Have you ever had a full-body MRI? You should. Everyone should. For fun.",
+      "I'd love to show you my X-ray collection sometime. There's a cat who swallowed a key. Very rare.",
+      "Cap'n came in with a fishhook through his thumb again. He wanted the hook back afterward.",
+      "Lil sold me an X-ray light box for five coins. I'd have paid fifty. Please don't tell her.",
+      "Chef Jason keeps telling me to eat more protein. I eat whatever's in the vending machine.",
+      "Mushrooms are just... fungus. On purpose. Why would anyone eat that?",
+      "I'm allergic to cats. And dogs. And, honestly, most things with fur.",
+      "Satsumas are nature's vitamin capsules. Lovely peel, too. Very radiolucent.",
+      "Someday I'll open a proper clinic in town. With a real X-ray machine. And a nap room. For patients. Mostly.",
+      {t:["*yawn* Sorry. Night shift.","Every shift is night shift."],if:()=>G.clock>=9*60&&G.clock<17*60,now:true},
+      {t:"I wasn't asleep. I was resting my eyes. Diagnostically.",if:()=>G.clock>=9*60&&G.clock<17*60},
+      {t:"Still up? Me too. I'm always up. Sleep is for people without an imaging backlog.",if:evening,now:true},
+      {t:"You have, um, very nice posture. Good spinal alignment. I mean... nice day, isn't it?",hearts:1},
+      {t:"If you ever need anything looked at, my door's always open. Even at 2 AM. Especially at 2 AM.",hearts:2}]},
+};
+/* their lines today: the hello the first time; else one that fits (now: ones first), a
+   different one each time she talks to them, the same order all day */
+function folkLines(who){
+  const T=FOLK_TALK[who.name]; if(!T) return who.lines||["..."];
+  const met=G.story.met||(G.story.met={});
+  if(!met[who.name]){ met[who.name]=G.day; return T.hello; }
+  const D=G.daily.folkN&&G.daily.folkN.day===G.day?G.daily.folkN:(G.daily.folkN={day:G.day}), n=D[who.name]||0; D[who.name]=n+1;
+  const fits=T.lines.filter(e=>typeof e==='string'||Array.isArray(e)||((!e.if||e.if())&&heartsOf(who.name)>=(e.hearts||0)));
+  const now=fits.filter(e=>e.now);
+  let pick;
+  if(n===0&&now.length) pick=now[0];
+  else { let s=G.day*48271+n*7919; for(const ch of who.name) s=(s*31+ch.charCodeAt(0))%2147483647;
+    const pool=fits.filter(e=>!e.now); pick=pool[s%pool.length]; }
+  const t=typeof pick==='string'?pick:Array.isArray(pick)?pick:pick.t;
+  return Array.isArray(t)?t:[t];
+}

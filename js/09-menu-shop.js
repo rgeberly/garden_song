@@ -21,7 +21,7 @@ function tabScroll(){
   if(Math.abs(shop.tabOff-w)<0.3) shop.tabOff=w;
   return {off:shop.tabOff,max};
 }
-const TAB_YARD=1, TAB_SELL=2;     /* (gear is sold in town now: Rosa's and Juniper's) */
+const TAB_YARD=1, TAB_SELL=2;     /* (gear is sold in town now: Rosa's and Lil's) */
 const PER_PAGE=8;
 /* buying several at once: anything with a stock (seeds, food and drink, buy-backs) can be
    bought up to that many (and what she can pay for) in the confirm window, shop.qty. It shows
@@ -64,7 +64,7 @@ function shopItems(){
     return {type:'crop',id:sp,sell:true,name:S.name,cost:sellPrice(sp),art:{crop:sp},
       desc:"Sells for "+sellPrice(sp)+"c each. Or eat it: "+eatText(sp)+".",
       note:"you have x"+n,btn:"Sell 1  ·  "+sellPrice(sp)+"c"}; });
-  /* (forage, fish and what pests leave behind go to Juniper's Junk Shop in town) */
+  /* (forage, fish and what pests leave behind go to Lil's, Raisin Brands, in town) */
   if(l.length){ const n=cropList().reduce((a,sp)=>a+G.crops[sp],0), total=sellAllTotal();
     l.unshift({type:'sellall',sell:true,name:"Sell all",cost:total,art:{shop:'harvest basket'},
       desc:"Sell all "+n+" things you are carrying.",btn:"Sell all  ·  "+total+"c"}); }
