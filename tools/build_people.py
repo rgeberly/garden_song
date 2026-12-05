@@ -48,16 +48,42 @@ def sheet_of(folder, kind, d):
     # (AutoSprite's names: iso_walk_down.png, iso_walk_down-v1.png, or a custom move such as
     # iso_custom_walk1_down-trimmed.png; a browser's copy, "... (1).png", only if it's all there is)
     pat = re.compile(r'.*iso_(custom_)?%s\d*_%s(-v\d+)?(-trimmed)?( \(\d+\))?\.png$' % (kind, d), re.I)
-    L = sorted((f for f in os.listdir(folder) if pat.match(f)), key=lambda f: (' (' in f, f))
+    # (the newest, when an older version sits beside it: Chason's sheets next to Jason's)
+    L = sorted((f for f in os.listdir(folder) if pat.match(f)), key=lambda f: (' (' in f, -os.path.getmtime(os.path.join(folder, f))))
     if not L:
         raise SystemExit('missing %s %s in %s' % (kind, d, folder))
     im = cv2.imread(os.path.join(folder, L[0]), cv2.IMREAD_UNCHANGED)
+    if im.shape[2] == 3: im = cv2.cvtColor(im, cv2.COLOR_BGR2BGRA)
+    # five frames across: 256 px cells, or bigger ones (Chason's idle facing down: 512) made 256
+    cell = im.shape[1] // 5
     out = []
-    for r in range(im.shape[0] // CELL):
-        for k in range(im.shape[1] // CELL):
-            c = im[r * CELL:(r + 1) * CELL, k * CELL:(k + 1) * CELL]
+    for r in range(im.shape[0] // cell):
+        for k in range(im.shape[1] // cell):
+            c = im[r * cell:(r + 1) * cell, k * cell:(k + 1) * cell]
+            if cell != CELL: c = cv2.resize(c, (CELL, CELL), interpolation=cv2.INTER_AREA)
+            c = grey_cut(c)
             if (c[:, :, 3] > ALPHA).sum() > 200:
                 out.append(c)
+    return out
+
+
+def grey_cut(c):
+    """a frame left on AutoSprite's plain grey (when its background removal didn't take: Chason
+    walking down) cut out: the grey from the edge in, grey caught between legs and arms, and a
+    fringe of it; a frame that's already see-through round its edge is left as it is"""
+    e = np.concatenate([c[0], c[-1], c[:, 0], c[:, -1]])
+    if (e[:, 3] > 200).mean() < 0.9: return c
+    col = e[:, :3].astype(np.float32); bgc = np.median(col, axis=0)
+    if np.abs(col - bgc).max(axis=1).mean() > 12 or bgc.min() < 90: return c       # (not a plain background)
+    out = B.remove_edge_colour(c.copy(), tol=18, flat=True)
+    px = c[..., :3].astype(np.float32)
+    near = ((np.abs(px - bgc).max(axis=2) < 12) & (out[..., 3] > 0)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(near, connectivity=4)
+    for i in range(1, n):
+        if st[i, 4] >= 150: out[lab == i, 3] = 0           # (big: grey lettering on an apron stays)
+    clear = (out[..., 3] == 0).astype(np.uint8)
+    ring = cv2.dilate(clear, np.ones((3, 3), np.uint8)).astype(bool) & (out[..., 3] > 0)
+    out[ring & (np.abs(px - bgc).max(axis=2) < 26), 3] = 0
     return out
 
 
