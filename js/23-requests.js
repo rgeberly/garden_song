@@ -156,7 +156,7 @@ function drawBoardAsk(V,top){
   TS("Notice Board",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
   if(cur&&cur.r){ wrapLines('"'+cur.r.text+'"',15,ASK.w-30).slice(0,2).forEach((ln,i)=>TS(ln,LW/2,ASK.y+54+i*17,15,WIN_TXT.body,'center')); }
   else TS(L.length>1?"Pick a request to hand it in.":"Nothing pinned up today. Check back tomorrow!",LW/2,ASK.y+62,16,WIN_TXT.note,'center');
-  V.forEach((c,j)=>{ const y=ASK.y+ASK.top+j*askRow()+20;
+  askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+20;
     if(c.id!=='req'){ TS(c.name,LW/2+12,y+9,22,WIN_TXT.title,'center',true); return; }
     const r=c.r, have=reqHave(r), ok=have>=r.n, left=r.until-G.day;
     const what=r.who+":  "+(MEASURE[r.key]?howMany(r):r.n===1?"1 "+reqName(r):r.n+" "+plural(reqName(r)));

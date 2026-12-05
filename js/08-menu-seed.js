@@ -68,24 +68,28 @@ function menuUp(id){
 }
 function drawMenu(){
   drawWorldStatic(); dim();
-  const F=seedFit(), top=menu.top||0, shown=menu.items.slice(top,top+F);
+  const F=seedFit(), top=menu.top||0, st=glide(menu,'top',top,menu.plot), t0=Math.floor(st), shown=menu.items.slice(t0,t0+F+1);   /* (gliding: glide) */
   const h=48+F*SEED_ROW+42;
   panel(24,87,312,h);
-  shown.forEach((s,j)=>{ const i=top+j, S=SPECIES[s], y=SEED_TOP+j*SEED_ROW;
+  clipTo(b,24,SEED_TOP-2,312,F*SEED_ROW+1);
+  shown.forEach((s,j)=>{ const i=t0+j, S=SPECIES[s], y=SEED_TOP+(i-st)*SEED_ROW;
     menuRow(39,y,282,33,i===menu.idx);
     /* its seed packet or sapling (shop items/<Crop> seed or <Tree> sapling) */
     if(!drawShopPic(seedName(s).toLowerCase(),39+ROW_PAD+6,y+16.5,20,30)){
       px(b,39+ROW_PAD,y+11,12,12,S.fruit); px(b,39+ROW_PAD,y+11,6,6,S.dk); } });
+  unclip(b);
   blit();
   TS(menu.plot.tree?"Plant a sapling":(menu.plot.raised?"Raised bed  ·  +30% growth":"Plant a seed"),
     180,117,26,WIN_TXT.title,'center',true);
   TS(gearOn('apron')?"Seed Apron fills this part of the garden":"value shown per harvest",180,133,16,WIN_TXT.note,'center');
-  shown.forEach((s,j)=>{ const i=top+j, S=SPECIES[s], y=SEED_TOP+j*SEED_ROW, x=39+ROW_PAD+18;
-    TS(S.name,x,y+16,22,WIN_TXT.title,null,i===menu.idx);
+  clipTo(m,24,SEED_TOP-2,312,F*SEED_ROW+1);
+  shown.forEach((s,j)=>{ const i=t0+j, S=SPECIES[s], y=SEED_TOP+(i-st)*SEED_ROW, x=39+ROW_PAD+18;
+    TSfit(S.name,x,y+16,279-x-TW(S.value+"c",20,true)-6,22,WIN_TXT.title,null,i===menu.idx);
     TS(S.notes+"-note song",x,y+29,16,WIN_TXT.note);
     TS(S.value+"c",279,y+16,20,WIN_TXT.gold,'right',true);
     TS(S.xp+" xp",279,y+29,16,WIN_TXT.good,'right');
     TS("x"+G.seeds[s],316,y+23,19,WIN_TXT.body,'right'); });
+  unclip(m);
   /* more above or below */
   if(top>0) TS("▲",330,SEED_TOP+4,13,WIN_TXT.body,'right');
   if(top+F<menu.items.length) TS("▼",330,SEED_TOP+F*SEED_ROW-4,13,WIN_TXT.body,'right');

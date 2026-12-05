@@ -214,7 +214,7 @@ function updateWorld(dt){
   else pestsLeave(dt);
   const meanLv=G.party.reduce((a,id)=>a+member(id).lv,0)/G.party.length;
   for(const p of (shy?[]:G.pests)){
-    if(Math.hypot(p.x-P.x,p.y-(P.y+6))<20){ enterBattle(p); return; }
+    if(Math.hypot(p.x-P.x,p.y-(P.y+6))<20&&!pestCalm(p)){ enterBattle(p); return; }     /* (not one she just ran from: pestCalm) */
     /* a pest well below the party (more than TIMID_GAP levels) turns tail when she comes near */
     const near=Math.hypot(p.x-P.x,p.y-P.y);
     p.flee=!PESTS[p.species].boss&&(p.lv||PESTS[p.species].lv)<meanLv-TIMID_GAP&&near<TIMID_NEAR;

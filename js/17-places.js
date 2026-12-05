@@ -362,12 +362,13 @@ function updateMountainPests(dt){
   if(G.mtnT<=0){ G.mtnT=rnd(9000,15000)/(diff().spawn*wxSpawn()); if(roamList().length<ROAM_MAX[G.area]) spawnMtnPest(); }
   for(const p of roamList()){
     const near=Math.hypot(p.x-P.x,p.y-(P.y+6));
-    if(near<20){ enterBattle(p); return true; }
-    if(near<110) p.roam={x:P.x,y:P.y+6};                    /* it's seen her */
+    const calm=pestCalm(p);                                   /* (one she just ran from leaves her be) */
+    if(near<20&&!calm){ enterBattle(p); return true; }
+    if(near<110&&!calm) p.roam={x:P.x,y:P.y+6};               /* it's seen her */
     else if(!p.roam||Math.hypot(p.roam.x-p.x,p.roam.y-p.y)<6||p.stuck>600){ p.stuck=0; p.roam=null;
       for(let i=0;i<10;i++){ const x=p.x+rnd(-120,120), y=p.y+rnd(-120,120); if(!placeSolid(x,y+9)){ p.roam={x,y}; break; } } }
     p.moving=false; if(!p.roam) continue;
-    const dx=p.roam.x-p.x, dy=p.roam.y-p.y, d=Math.hypot(dx,dy)||1, sp=(near<110?0.03:0.02)*dt;
+    const dx=p.roam.x-p.x, dy=p.roam.y-p.y, d=Math.hypot(dx,dy)||1, sp=(near<110&&!calm?0.03:0.02)*dt;
     const nx=p.x+dx/d*sp, ny=p.y+dy/d*sp;
     if(placeSolid(nx,ny+9)) p.stuck=(p.stuck||0)+dt; else { p.x=nx; p.y=ny; p.face=dx>0; p.moving=true; }
   }
@@ -376,7 +377,7 @@ function updateMountainPests(dt){
 /* ---------- gathering on the mountain: today's spots and what grows there ---------- */
 /* Each day the things to gather turn up in new places: GATHER_N spots picked at random
    on open ground (once the mountain's walls have loaded; its fixed spots until then). */
-const GATHER_N=18;
+const GATHER_N=11;                  /* (was 18 until Dec 5, 2026: fewer, so each find counts) */
 function gatherToday(){
   if(G.daily.gatherDay===G.day&&G.daily.spots) return;
   if(G.daily.gatherDay!==G.day) G.daily.picked=[];
@@ -562,9 +563,9 @@ function drawPlace(){
   /* what she walks behind (maps/<place>_<season>_front: tree tops and the like) goes over everyone */
   const fr=frontImg(placeMapKey(G.area)||G.area+'_'+season());       /* (the painting's own: it may be another season's) */ if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,placeW(P),placeH(P)); }
   drawFestDecor(cam);                            /* a festival's bunting over the plaza */
-  placePeople(P).forEach(p=>{ b.font='bold 7px '+FONT; b.textAlign='center'; b.fillStyle='rgba(20,12,4,.55)';
-    const w=b.measureText(p.name).width+6, ny=p.y-cam.y-(p.art?folkTall(p)*placeKait()/WORLD_ZOOM+4:p.pet?18*placeKait():36*ps)-10; b.fillRect(p.x-cam.x-w/2,ny,w,10);
-    b.fillStyle='#fff6d8'; b.fillText(p.name,p.x-cam.x,ny+7.5); b.textAlign='left';
+  /* no name tags over people (they're told apart by their looks, and named in the talk box);
+     just a "!" over someone with something new to say */
+  placePeople(P).forEach(p=>{ const ny=p.y-cam.y-(p.art?folkTall(p)*placeKait()/WORLD_ZOOM+4:p.pet?18*placeKait():36*ps)-4;
     if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();
   if(!P.room){ drawDrift(cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);nightView(b,cam,G.area); drawWeather(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM); }   /* lamps are lit indoors */

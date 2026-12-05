@@ -85,14 +85,15 @@ function drawHomeAsk(V,top){
   TS(cookW?"Each takes "+COOK_MIN+" minutes. Dishes go in your bag.":"Find new clothes to unlock new looks.",LW/2,ASK.y+73,15,WIN_TXT.note,'center');
   if(top>0) TS("▲",LW/2,ASK.y+ASK.top-6,18,WIN_TXT.note,'center');
   if(top+ASK_FIT<askChoices().length) TS("▼",LW/2,ASK.y+askH()+4,18,WIN_TXT.note,'center');
-  V.forEach((c,j)=>{ const y=ASK.y+ASK.top+j*askRow()+17;
+  askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+17;
     if(c.id==='no'){ TS(c.name,LW/2+12,y+9,22,WIN_TXT.title,'center',true); return; }
     if(c.id==='cook'){ const R=c.R, ok=canCook(R), g=GOODS[R.id];
-      TS(g.name,ASK.x+30,y,19,ok?WIN_TXT.title:WIN_TXT.dim,'left',true);
-      TS(cap(effText(g.use)),ASK.x+ASK.w-16,y,13,ok?WIN_TXT.good:WIN_TXT.off,'right');
+      const nw=Math.min(TW(g.name,19,true),ASK.w-130);               /* (the name first; what it does in the room left, smaller or cut short) */
+      TSfit(g.name,ASK.x+30,y,nw,19,ok?WIN_TXT.title:WIN_TXT.dim,'left',true);
+      TSfit(cap(effText(g.use)),ASK.x+ASK.w-16,y,ASK.w-46-nw-8,13,ok?WIN_TXT.good:WIN_TXT.off,'right',false,0.75);
       const need=R.needs.map(([k,n])=>ingName(k)+" "+Math.min(ingHave(k),n)+"/"+n).join(" · ");
       TS(need,ASK.x+30,y+16,fitSize(need,14,ASK.w-50,false,10),ok?WIN_TXT.mp:WIN_TXT.bad,'left'); return; }
     const on=(c.look||null)===(G.look||null);
     TS((on?"✓ ":"")+c.name,ASK.x+30,y,20,on?WIN_TXT.good:WIN_TXT.title,'left',true);
-    TS(c.about,ASK.x+30,y+16,14,WIN_TXT.mp,'left'); });
+    TSfit(c.about,ASK.x+30,y+16,ASK.w-46,14,WIN_TXT.mp,'left'); });
 }

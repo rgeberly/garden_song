@@ -308,6 +308,9 @@ const askRow=()=>ask&&['stand','board','fest'].includes(ask.kind)?52:ask&&['cook
 /* at most ASK_FIT rows show at once; a longer list scrolls */
 const ASK_FIT=6, askVis=()=>Math.min(ASK_FIT,askChoices().length);
 const askH=()=>ASK.top+askVis()*askRow()+10;
+/* the rows' words, clipped to the list as it glides (drawAsk sets ASKF) */
+let ASKF=0;
+function askEach(V,fn){ clipTo(m,ASK.x,ASK.y+ASK.top-3,ASK.w,askVis()*askRow()+1); V.forEach(fn); unclip(m); }
 function askKey(k){
   const n=askChoices().length;
   if(isUp(k)||isLeft(k)) ask.idx=(ask.idx+n-1)%n;
@@ -358,10 +361,13 @@ function drawAsk(){
   b.globalAlpha=.45; px(b,0,0,LW,VIEW_H,'#0d1410'); b.globalAlpha=1;
   b.save(); b.translate(0,askY()); m.save(); m.translate(0,askY()*SC);
   const L=askChoices(), stand=ask.kind==='stand', tired=stand&&!SONG_TEST&&G.daily.practice===G.day;
-  const top=ask.top||0, V=L.slice(top,top+ASK_FIT);
+  /* a long list glides (glide): rows from the one at the top, ASKF of a row up, clipped to the list (askEach) */
+  const st=glide(ask,'top',ask.top||0,ask.kind+(ask.mode||'')), top=Math.floor(st), V=L.slice(top,top+ASK_FIT+1); ASKF=st-top;
   panel(ASK.x,ASK.y,ASK.w,askH());
-  V.forEach((c,j)=>{ const i=top+j, on=ask.idx===i, x=ASK.x+16, y=ASK.y+ASK.top+j*askRow(), w=ASK.w-32, h=askRow()-6;
+  clipTo(b,ASK.x,ASK.y+ASK.top-3,ASK.w,askVis()*askRow()+1);
+  V.forEach((c,j)=>{ const i=top+j, on=ask.idx===i, x=ASK.x+16, y=ASK.y+ASK.top+(j-ASKF)*askRow(), w=ASK.w-32, h=askRow()-6;
     menuRow(x,y,w,h,on); });
+  unclip(b);
   blit();
   if(ask.kind==='board'){ drawBoardAsk(V,top); b.restore(); m.restore(); return; }
   if(ask.kind==='fest'){ drawFestAsk(V); b.restore(); m.restore(); return; }
@@ -374,7 +380,7 @@ function drawAsk(){
       TS("Song test",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
       TS("Any song, any number of times. No EXP.",LW/2,ASK.y+54,18,WIN_TXT.body,'center');
       TS("Autoplay hits every note, so you can listen.",LW/2,ASK.y+73,16,WIN_TXT.note,'center');
-      V.forEach((c,j)=>{ const y=ASK.y+ASK.top+j*askRow()+20;
+      askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+20;
         if(c.id!=='test'){ TS(c.name,LW/2+12,y+9,22,c.id==='auto'&&songAuto?WIN_TXT.good:WIN_TXT.title,'center',true); return; }
         const D=SONG_DATA[c.key];
         TS(c.name,ASK.x+50,y,20,WIN_TXT.title,'left',true);
@@ -385,7 +391,7 @@ function drawAsk(){
       TS("The music stand",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
       TS("Play once a day for EXP, or practice any time.",LW/2,ASK.y+54,17,WIN_TXT.body,'center');
       TS("Your best scores are kept in Lore.",LW/2,ASK.y+73,16,WIN_TXT.note,'center');
-      V.forEach((c,j)=>{ const y=ASK.y+ASK.top+j*askRow()+20;
+      askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+20;
         if(c.id!=='mode'){ TS(c.name,LW/2+12,y+9,22,WIN_TXT.title,'center',true); return; }
         const off=c.mode==='exp'&&tired;
         TS(c.name,ASK.x+50,y,21,off?WIN_TXT.dim:WIN_TXT.title,'left',true);
@@ -397,7 +403,7 @@ function drawAsk(){
     TS(free?"Practice which song?":"Play which song for EXP?",LW/2,ASK.y+32,free?30:27,WIN_TXT.title,'center',true);
     TS(free?"Any song you know. No time passes, no rewards.":"Once a day: the better you play, the more EXP.",LW/2,ASK.y+54,17,WIN_TXT.body,'center');
     TS(free?"Crops' songs, Pep Rallies and sheet music.":PRACTICE_SONGS.some(s=>!songKnown(s))?"Rosa's store in town sells sheet music.":"More songs to come as sheet music in town.",LW/2,ASK.y+73,16,WIN_TXT.note,'center');
-    V.forEach((c,j)=>{ const y=ASK.y+ASK.top+j*askRow()+20;
+    askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+20;
       if(c.id==='free'){ const B=songBest(c.s.key);
         TS(c.name,ASK.x+50,y,21,WIN_TXT.title,'left',true);
         TS(c.s.kind+" · "+(B?"best "+Math.round(B.acc*100)+"% ("+accRank(B.acc)+")":"no score yet"),ASK.x+50,y+18,16,B?WIN_TXT.mp:WIN_TXT.off,'left'); return; }
@@ -410,7 +416,7 @@ function drawAsk(){
     TS("Wait a while?",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
     TS("It's "+t.h+":"+t.mm+" "+t.ap+".",LW/2,ASK.y+54,20,WIN_TXT.body,'center');
     TS("Let the time go by, to be somewhere when it opens.",LW/2,ASK.y+73,16,WIN_TXT.note,'center');
-    V.forEach((c,j)=>{ const y=ASK.y+ASK.top+j*askRow()+23;
+    askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+23;
       if(c.id!=='wait'){ TS(c.name,LW/2+12,y,22,WIN_TXT.title,'center',true); return; }
       const at=(G.clock+c.h*60)%MIDNIGHT, hh=Math.floor(at/60), mm=String(Math.floor(at)%60).padStart(2,'0');
       TS(c.name,ASK.x+50,y,21,WIN_TXT.title,'left',true);

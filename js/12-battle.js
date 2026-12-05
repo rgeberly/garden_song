@@ -2281,6 +2281,9 @@ function xpShown(id){
   while(xp>=next){ xp-=next; lv++; next=xpNeed(lv); }
   return {lv,xp:Math.floor(xp),next,k};
 }
+/* a pest she ran from won't start another fight, or come after her, for CALM_MIN game minutes */
+const CALM_MIN=10;
+const pestCalm=p=>!!p&&p.calmDay===G.day&&G.clock<(p.calmTill||0);
 function endBattle(){
   if(B.over==='win'){ const w=B.win;      /* rewards were given when the fight was won */
     say((B.boss?PESTS[B.pest.species].outro:"Won!  ")+"+"+w.coins+"c"+(w.bonus?" (lucky!)":"")+"  +"+w.xp+"xp"+(w.seed?"  + a seed":"")); }
@@ -2289,8 +2292,9 @@ function endBattle(){
     G.pests=G.pests.filter(p=>p!==B.pest); G.mtnPests=G.mtnPests.filter(p=>p!==B.pest); if(G.fstPests) G.fstPests=G.fstPests.filter(p=>p!==B.pest); G.player.x=338; G.player.y=396; G.indoors=false; G.area='garden';
     const lost=Math.floor(G.coins*0.5); G.coins-=lost;
     say("A frog nudged you awake by the pool. You dropped "+lost+"c."); }
-  else { B.pest.x+=rnd(-60,60); B.pest.y+=rnd(-60,60); say("You slipped away.");
-    B.pest.enc=B.foes.map(f=>({sp:f.sp,lv:f.lv,champ:f.champ})); }      /* (the same lot, if she meets it again) */
+  else { B.pest.x+=rnd(-60,60); B.pest.y+=rnd(-60,60); say("You slipped away. It'll leave you be for a little while.");
+    B.pest.enc=B.foes.map(f=>({sp:f.sp,lv:f.lv,champ:f.champ}));       /* (the same lot, if she meets it again) */
+    B.pest.calmDay=G.day; B.pest.calmTill=G.clock+CALM_MIN; B.pest.roam=null; }   /* (and it leaves her alone for a while: pestCalm) */
   /* friends who fell go home to recover */
   const hurt=B.party.filter(id=>id!=='kaitlyn'&&!standing(id));
   hurt.forEach(id=>{ const A=G.allies[id]; A.hurtUntil=G.day+HURT_DAYS; A.hp=0; G.party=G.party.filter(x=>x!==id); });
@@ -3040,7 +3044,9 @@ function drawBattleScene(dt){
     if(FW){ rpgWin(FW); gauge(FW.x+10,FW.y+22,FW.w-20,5,tg.hp,tg.maxhp,'#e8604a','#ffb09a'); }
     if(list){
       rpgWin(W.list); rpgWin(W.linfo);
-      if(L.length) winCursor(W.list.x+6,W.list.y+SUB_Y0+(B.sub-B.top)*SUB_ROW,W.list.w-12,SUB_ROW-1);
+      const st=glide(B,'sub',B.top,B.menu+':'+B.act);              /* (scrolling smoothly: glide) */
+      if(L.length){ clipTo(b,W.list.x,W.list.y+SUB_Y0-1,W.list.w,SUB_ROWS*SUB_ROW+1);
+        winCursor(W.list.x+6,W.list.y+SUB_Y0+(B.sub-st)*SUB_ROW,W.list.w-12,SUB_ROW-1); unclip(b); }
     } else {
       rpgWin(W.cmd); rpgWin(W.party); rpgWin(W.info);
       topDown(B.party).forEach((m,i)=>{ const y=W.party.y+3+i*PR, M=member(m);     /* top to bottom, as they stand */
@@ -3048,7 +3054,8 @@ function drawBattleScene(dt){
         if(lit){ b.fillStyle='rgba(150,180,255,.22)'; b.beginPath(); b.roundRect(W.party.x+5,y,W.party.w-10,PR-(compact?1:2),4); b.fill(); }
         gauge(W.party.x+82,y+(compact?11:17),58,compact?3:5,M.hp,M.maxhp,'#e8504a','#ffa8a0');
         gauge(W.party.x+150,y+(compact?11:17),50,compact?3:5,M.mp,memberMaxMp(m),'#4aa8f0','#b0e0ff'); });
-      if(pick&&!picking) winCursor(W.cmd.x+6,cmdTop(W)+(B.idx-(B.ctop||0))*CMD_ROW,W.cmd.w-12,CMD_ROW-2);
+      const cst=glide(B,'cmd',B.ctop||0,B.act);
+      if(pick&&!picking){ clipTo(b,W.cmd.x,cmdTop(W)-1,W.cmd.w,CMD_VIS*CMD_ROW+1); winCursor(W.cmd.x+6,cmdTop(W)+(B.idx-cst)*CMD_ROW,W.cmd.w-12,CMD_ROW-2); unclip(b); }
     }
     /* the Pep meter, just above the windows: gold and glowing when full */
     if(pepKnown()){ const P=pepBar(W), full=(G.pep||0)>=PEP_MAX, glow=full?0.5+Math.sin(G.t/160)*0.5:0;
@@ -3080,18 +3087,22 @@ function drawBattleScene(dt){
     if(list){
       const R=W.list, pep=B.menu==='pep', title=B.menu==='items'?"Items":pep?"Pep Rally":PARTY_INFO[id].skills;
       TS(title,R.x+12,R.y+15,23,'#ffe08a',null,true);
-      TS(B.menu==='items'?"from your basket":pep?"":"HP "+member(id).hp+"   MP "+member(id).mp+"/"+memberMaxMp(id),R.x+R.w-12,R.y+15,19,'#c8d4ff','right');
+      if(B.menu!=='items'&&!pep) TS("HP "+member(id).hp+"   MP "+member(id).mp+"/"+memberMaxMp(id),R.x+R.w-12,R.y+15,19,'#c8d4ff','right');
       if(!L.length) TS(B.menu==='items'?"Nothing to eat yet — harvest some crops!":"No skills learned yet.",
         R.x+R.w/2,R.y+SUB_Y0+30,20,'#aab6e8','center');
-      L.slice(B.top,B.top+SUB_ROWS).forEach((x,j)=>{ const i=B.top+j, y=R.y+SUB_Y0+j*SUB_ROW+15, sel=i===B.sub;
-        if(pep) TS((x.save?"":"♪ ")+x.name,R.x+40,y,24,x.save?'#c8d4ff':'#f4f6ff',null,sel);
-        else if(B.menu==='items'){
-          TS(itemName(x),R.x+40,y,24,'#f4f6ff',null,sel);
-          TS(itemText(x),R.x+200,y,19,'#b8f0a0');
-          TS("x"+itemCount(x),R.x+R.w-12,y,21,'#f4f6ff','right');
-        } else { const ok=canPay(x,id);
-          TS((x.song?"♪ ":"")+x.name,R.x+40,y,24,ok?'#f4f6ff':'#7c84b0',null,sel);
-          TS(costText(x,id),R.x+R.w-12,y,21,!ok?'#7c84b0':x.hpCost?'#ffb0a8':'#a8d8ff','right'); } });
+      const st=glide(B,'sub',B.top,B.menu+':'+B.act), s0=Math.floor(st);
+      clipTo(m,R.x,R.y+SUB_Y0-1,R.w,SUB_ROWS*SUB_ROW+1);
+      L.slice(s0,s0+SUB_ROWS+1).forEach((x,j)=>{ const i=s0+j, y=R.y+SUB_Y0+(i-st)*SUB_ROW+15, sel=i===B.sub;
+        if(pep) TSfit((x.save?"":"♪ ")+x.name,R.x+40,y,R.w-52,24,x.save?'#c8d4ff':'#f4f6ff',null,sel);
+        else if(B.menu==='items'){                  /* (name, what it does, how many: each kept to its own room) */
+          const n="x"+itemCount(x), nw=TW(n,21);
+          TSfit(itemName(x),R.x+40,y,152,24,'#f4f6ff',null,sel);
+          TSfit(itemText(x),R.x+200,y,Math.min(R.w-212-nw-8,R.w-260),19,'#b8f0a0');      /* (clear of the scroll arrows at R.w-50) */
+          TS(n,R.x+R.w-12,y,21,'#f4f6ff','right');
+        } else { const ok=canPay(x,id), c=costText(x,id), cw=TW(c,21);
+          TSfit((x.song?"♪ ":"")+x.name,R.x+40,y,R.w-52-cw-10,24,ok?'#f4f6ff':'#7c84b0',null,sel);
+          TS(c,R.x+R.w-12,y,21,!ok?'#7c84b0':x.hpCost?'#ffb0a8':'#a8d8ff','right'); } });
+      unclip(m);
       if(B.top>0) TS("▲",R.x+R.w-50,R.y+SUB_Y0+8,14,'#c8d4ff','center');
       if(B.top+SUB_ROWS<L.length) TS("▼",R.x+R.w-50,R.y+R.h-4,14,'#c8d4ff','center');
       /* the row shows the name, so the window is all description (two lines) */
@@ -3099,9 +3110,11 @@ function drawBattleScene(dt){
       if(dl.length>2){ dl.length=2; dl[1]=dl[1].replace(/\s*\S*$/,"…"); }
       dl.forEach((ln,i)=>TS(ln,W.linfo.x+10,W.linfo.y+15+i*14,19,L.length?'#c8d4ff':'#f4f6ff',null,!L.length));
     } else {
-      const ct=B.ctop||0;
-      CMDS.slice(ct,ct+CMD_VIS).forEach((c,j)=>{ const i=ct+j, y=cmdTop(W)+j*CMD_ROW+16, ok=cmdUsable(c,id);
-        TS(cmdName(c,id),W.cmd.x+40,y,27,!pick||picking?'#9aa4d0':ok?'#f4f6ff':'#7c84b0',null,pick&&!picking&&i===B.idx); });
+      const ct=B.ctop||0, cst=glide(B,'cmd',ct,B.act), c0=Math.floor(cst);
+      clipTo(m,W.cmd.x,cmdTop(W)-1,W.cmd.w,CMD_VIS*CMD_ROW+1);
+      CMDS.slice(c0,c0+CMD_VIS+1).forEach((c,j)=>{ const i=c0+j, y=cmdTop(W)+(i-cst)*CMD_ROW+16, ok=cmdUsable(c,id);
+        TSfit(cmdName(c,id),W.cmd.x+40,y,W.cmd.w-56,27,!pick||picking?'#9aa4d0':ok?'#f4f6ff':'#7c84b0',null,pick&&!picking&&i===B.idx); });
+      unclip(m);
       if(ct>0) TS("▲",W.cmd.x+W.cmd.w-14,W.cmd.y+12,13,'#c8d4ff','center');
       if(ct+CMD_VIS<CMDS.length) TS("▼",W.cmd.x+W.cmd.w-14,W.cmd.y+W.cmd.h-5,13,'#c8d4ff','center');
       topDown(B.party).forEach((m,i)=>{ const y=W.party.y+3+i*PR, M=member(m), mx=memberMaxMp(m);

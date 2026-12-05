@@ -902,8 +902,10 @@ function drawEquipBack(P){
     if(k) drawShopPic(equipPic(k),P.x+26,y+EQP.slotH/2-1,26,26); });
   b.fillStyle='rgba(10,15,42,.3)'; b.beginPath(); b.roundRect(P.x+EQP.statX-4,P.y+EQP.slotY,P.w-EQP.statX-6,EQP.slotH*4-3,5); b.fill();
   b.fillStyle='rgba(200,212,255,.3)'; b.fillRect(P.x+12,P.y+EQP.listY-20,P.w-24,1);
-  const L=eqShown();
-  if(sys.eq&&L.idx>=0) winCursor(P.x+6,P.y+EQP.listY+(L.idx-L.top)*EQP.row,P.w-12,EQP.row-1);
+  const L=eqShown(), et=glide(sys,'eq',L.top,whoId()+':'+eqSlotNow()+':'+!!sys.eq);           /* (gliding, like the other lists) */
+  clipTo(b,P.x,P.y+EQP.listY-1,P.w,eqFit()*EQP.row+1);
+  if(sys.eq&&L.idx>=0) winCursor(P.x+6,P.y+EQP.listY+(L.idx-et)*EQP.row,P.w-12,EQP.row-1);
+  unclip(b);
   /* the footer: the picture of what's highlighted */
   const F={x:P.x+6,y:P.y+P.h-EQP.foot-4,w:P.w-12,h:EQP.foot}; rpgWin(F);
   const k=sys.eq?sys.eq.list[sys.eq.idx]:equipOf(id)[eqSlotNow()];
@@ -928,9 +930,13 @@ function drawEquipText(P){
   /* the choices for the highlighted slot */
   const L=eqShown(), cur=equipOf(id)[E?E.slot:eqSlotNow()]||null, n=eqFit();
   TS(E?"Choose for "+EQUIP_SLOTS.find(s=>s[0]===E.slot)[1]:"For "+EQUIP_SLOTS.find(s=>s[0]===eqSlotNow())[1]+":",P.x+14,P.y+EQP.listY-6,13,E?'#ffe08a':'#8a94c4');
-  L.list.slice(L.top,L.top+n).forEach((k,j)=>{ const i=L.top+j, y=P.y+EQP.listY+j*EQP.row+14;
-    TS(k?EQUIP[k].name:"Nothing",P.x+48,y,15,!E?'#aab6e8':k?'#f4f6ff':'#aab6e8',null,E&&i===L.idx);
-    TS(k===cur?"worn":equipStats(k),P.x+P.w-14,y,12,k===cur?'#b8f0a0':'#ffe08a','right'); });
+  const et=glide(sys,'eq',L.top,whoId()+':'+eqSlotNow()+':'+!!E), e0=Math.floor(et);
+  clipTo(m,P.x,P.y+EQP.listY-1,P.w,n*EQP.row+1);
+  L.list.slice(e0,e0+n+1).forEach((k,j)=>{ const i=e0+j, y=P.y+EQP.listY+(i-et)*EQP.row+14;
+    const r=k===cur?"worn":equipStats(k), rw=TW(r,12)+8;
+    TSfit(k?EQUIP[k].name:"Nothing",P.x+48,y,P.w-62-rw,15,!E?'#aab6e8':k?'#f4f6ff':'#aab6e8',null,E&&i===L.idx);
+    TS(r,P.x+P.w-14,y,12,k===cur?'#b8f0a0':'#ffe08a','right'); });
+  unclip(m);
   if(L.top>0) TS("▲",P.x+P.w-20,P.y+EQP.listY-2,12,'#c8d4ff','center');
   if(L.top+n<L.list.length) TS("▼",P.x+P.w-20,P.y+EQP.listY+n*EQP.row+4,12,'#c8d4ff','center');
   const F={x:P.x+6,y:P.y+P.h-EQP.foot-4,w:P.w-12,h:EQP.foot};
@@ -959,7 +965,7 @@ function sysRows(){
 /* an Items list is two columns: row i at line i>>1, left or right */
 const twoCol=()=>sysTab()==='Items'&&!!sys.cat;
 const ITEM_COL={gap:4};
-function itemCell(i){ const P=SYSW.page, w=(P.w-12-ITEM_COL.gap)/2, line=Math.floor(i/2)-sys.top;
+function itemCell(i){ const P=SYSW.page, w=(P.w-12-ITEM_COL.gap)/2, line=Math.floor(i/2)-(sys.vtop??sys.top);   /* (vtop: where the list is drawn as it glides) */
   return {x:P.x+6+(i%2)*(w+ITEM_COL.gap),y:P.y+pageRowsY()+line*22,w,h:21}; }
 /* the Status page: tighter rows (STATUS_ROW), and under them a panel of what their gear does
    (memberEffects, 26-items.js), two to a line; * marks what's for the whole party */
@@ -1217,21 +1223,27 @@ function drawSys(){
   b.fillStyle=g; b.fillRect(0,BAND_TOP(),LW,BAND_BOT()-BAND_TOP());
   rpgWin(P); if(!wide){ rpgWin(I); drawSysTabs(T); drawSysInfo(I); }      /* (a pest's page covers the tabs) */
   const R=home?{h:1,rows:[]}:sysRows(), fit=home?0:rowsFit();
-  const rowY=i=>P.y+pageRowsY()+(i-sys.top)*R.h, two=!home&&twoCol();
-  const vis=home||t==='Party'||t==='Equip'||two?[]:R.rows.slice(sys.top,sys.top+fit);
-  const cells=two?R.rows.slice(sys.top*2,(sys.top+fit)*2).map((r,j)=>({r,i:sys.top*2+j})):[];
+  /* a long list glides to where it scrolls (glide), its rows clipped to the list (listClip) */
+  const two=!home&&twoCol(), st=sys.vtop=glide(sys,'top',sys.top,[t,sys.cat,sys.lore,sys.gfx,sys.who,sys.focus==='list'].join(':')), s0=Math.floor(st);
+  const rowY=i=>P.y+pageRowsY()+(i-st)*R.h;
+  const vis=home||t==='Party'||t==='Equip'||two?[]:R.rows.slice(s0,s0+fit+1).map((r,j)=>({r,i:s0+j}));
+  const cells=two?R.rows.slice(s0*2,(s0+fit+1)*2).map((r,j)=>({r,i:s0*2+j})):[];
+  const listClip=c=>clipTo(c,P.x,P.y+pageRowsY()-2,P.w,(two?fit*22:fit*R.h)+2);
   if(home){ drawHomeBack(P); const now=Date.now(); drawSceneGlow(Math.min(50,now-(sys.glowT||now))); sys.glowT=now; }
   else {
     /* Status, Skills and Equip: whose page it is, with their portrait */
     if(pagesWho()) portraitBox(whoId(),P.x+12,P.y+10,64,76);
     if(t==='Party') drawPartyBack(P);
     else if(t==='Equip') drawEquipBack(P);
+    listClip(b);
+    if(t==='Party'||t==='Equip'){}
     else if(two) cells.forEach(({i})=>{ const C=itemCell(i); litBox(C.x,C.y,C.w,C.h,sys.focus==='list'&&i===sys.idx,false); });
     else if(sys.focus==='list'&&R.rows.length) winCursor(P.x+6,rowY(sys.idx),P.w-12,R.h-2);
-    vis.forEach((r,j)=>{ const i=sys.top+j, y=rowY(i);
+    vis.forEach(({r,i})=>{ const y=rowY(i);
       if(t==='Status'&&r.stat){ const v=statOf(whoId(),r.stat), mx={hp:300,mp:120}[r.stat]||80; gauge(P.x+150,y+8,90,4,v,mx,'#f0c84a','#fff0b0'); }
       if(t==='Status'&&r.crit) gauge(P.x+150,y+8,90,4,critBase(whoId()),0.4,'#ff9a3a','#ffd0a0');
       if(t==='Lore') loreRowPic(r,P,y,R.h); });
+    unclip(b);
     if(t==='Status'){ const id=whoId(), M=member(id), E=statusFx(P,R);
       gauge(P.x+88,P.y+57,P.w-102,5,M.xp,M.next,'#f0c84a','#fff0b0');            /* (EXP, under her level) */
       b.fillStyle='rgba(10,15,42,.35)'; b.beginPath(); b.roundRect(P.x+10,E.y,P.w-20,E.h,6); b.fill(); }
@@ -1276,7 +1288,8 @@ function drawSys(){
   else TS(t,P.x+14,P.y+26,24,'#f4f6ff',null,true);
   if(t==='Party') drawPartyText(P);
   if(t==='Equip') drawEquipText(P);
-  vis.forEach((r,j)=>{ const i=sys.top+j, y=rowY(i), sel=sys.focus==='list'&&i===sys.idx;
+  listClip(m);
+  vis.forEach(({r,i})=>{ const y=rowY(i), sel=sys.focus==='list'&&i===sys.idx;
     if(t==='Status'&&r.rename) TS("✎  Rename "+PARTY_INFO[whoId()].name,P.x+38,y+15,16,'#ffe08a',null,sel);
     else if(t==='Status'&&r.crit){ TS("Crit rate",P.x+38,y+15,17,'#e4e8ff',null,sel); TS(critText(critBase(whoId())),P.x+142,y+15,17,'#ffffff','right',true); }
     else if(t==='Status'){ const id=whoId(), v=statOf(id,r.stat), eb=equipBonus(id,r.stat);
@@ -1301,6 +1314,7 @@ function drawSys(){
     const right=r.gear?(I2.on?"on":"off"):I2.n!==undefined?"x"+I2.n:"", rw=right?TW(right,13,true)+4:0;
     TS(I2.name,C.x+7,C.y+15,fitSize(I2.name,14,C.w-12-rw,sel,10),r.gear&&!I2.on?'#8a94c4':'#f4f6ff',null,sel);
     if(right) TS(right,C.x+C.w-5,C.y+15,13,r.gear?(I2.on?'#b8f0a0':'#ff9a8a'):'#ffe08a','right',true); });
+  unclip(m);
   if(t==='Lore'&&sys.loreSel) loreDetailText(P);
   if(t==='Items'&&sys.cat&&!R.rows.length) TS({use:"Nothing to eat or drink yet.",harvest:"Nothing harvested yet.",seeds:"No seeds. The stall sells them.",
     trinkets:"No trinkets. Pests drop them.",gear:"No garden gear yet.",key:"Nothing here yet."}[sys.cat],P.x+P.w/2,P.y+90,16,'#aab6e8','center');
@@ -1311,7 +1325,7 @@ function drawSys(){
     E.L.forEach((e,i)=>{ const col=i%2, row=Math.floor(i/2), x=P.x+18+col*E.cw, y=E.y+34+row*E.lh;
       const tx=e.t+(e.party?" *":""); TS(tx,x,y,fitSize(tx,13,E.cw-8,false,10),e.party?'#ffe08a':'#c8f0b0'); });
     if(E.L.some(e=>e.party)) TS("* for the whole party",P.x+P.w-18,E.y+16,12,'#ffe08a','right'); }
-  if(t!=='Party'&&t!=='Equip'&&sys.top>0) TS("▲",P.x+P.w-20,P.y+pageRowsY()-4,14,'#c8d4ff','center');
+  if(t!=='Party'&&t!=='Equip'&&sys.top>0) TS("▲",P.x+P.w-20,P.y+pageRowsY()-(two?9:4),14,'#c8d4ff','center');   /* (two columns: up clear of the top right cell's count) */
   if(t!=='Party'&&t!=='Equip'&&sys.top+fit<(two?Math.ceil(R.rows.length/2):R.rows.length)) TS("▼",P.x+P.w-20,P.y+P.h-footH()-10,14,'#c8d4ff','center');
   if(footH()){ const fy=P.y+P.h-footH()-4;
     if(t==='Items'){ const r=sys.focus==='list'&&R.rows[sys.idx];

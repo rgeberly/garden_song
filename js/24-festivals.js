@@ -147,7 +147,7 @@ function drawFestAsk(V){
   TS(F.contest,LW/2,ASK.y+32,28,WIN_TXT.title,'center',true);
   TS(F.rhythm?"Pick a song to play for the town.":"Pick your entry. It goes to the judges!",LW/2,ASK.y+56,16,WIN_TXT.body,'center');
   TS("1st: "+FEST_PRIZES[0]+"c  ·  2nd: "+FEST_PRIZES[1]+"c  ·  3rd: "+FEST_PRIZES[2]+"c",LW/2,ASK.y+75,14,WIN_TXT.note,'center');
-  V.forEach((c,j)=>{ const y=ASK.y+ASK.top+j*askRow()+20;
+  askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+20;
     if(c.id!=='enter'){ TS(c.name,LW/2+12,y+9,22,WIN_TXT.title,'center',true); return; }
     const e=c.e, n=e.type==='crop'?G.crops[e.key]:e.type==='good'?G.goods[e.key]:null;
     TS(e.name,ASK.x+46,y+2,fitSize(e.name,20,ASK.w-90,true),WIN_TXT.title,'left',true);

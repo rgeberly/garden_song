@@ -82,6 +82,30 @@ function T(t,x,y,size,col,align,bold){
 }
 function TW(t,size,bold){ m.font=(bold?'bold ':'')+fontPx(size)+'px '+FONT;
   return m.measureText(t).width/SC; }
+/* text that must fit in w: drawn a little smaller if it has to (down to min of its size), then
+   cut short with "…" (fitText gives the size and words to draw) */
+function fitText(t,w,size,bold,min){
+  let s=size; const lo=size*(min||0.8);
+  while(s>lo&&TW(t,s,bold)>w) s-=0.5;
+  if(TW(t,s,bold)<=w) return [t,s];
+  let u=t; while(u.length>1&&TW(u+"…",s,bold)>w) u=u.slice(0,-1);
+  return [u.replace(/\s+$/,"")+"…",s];
+}
+function TSfit(t,x,y,w,size,col,align,bold,min){ const [u,s]=fitText(String(t),w,size,bold,min); TS(u,x,y,s,col,align,bold); }
+/* Smooth scrolling (like the shop's tabs, tabScroll): a list keeps its whole-row place for keys
+   and taps (its top), and is drawn at one that eases to it, glide(o,key,want,id): a new list
+   (id) starts in place. clipTo/unclip keep the rows sliding in and out inside the list, on the
+   windows (b, logical px) or on the words (m, device px). */
+const GLIDE_MS=110;
+function glide(o,key,want,id){
+  const k='_g'+key, now=performance.now();
+  if(o[k]==null||o[k+'id']!==id||!isFinite(o[k])){ o[k+'id']=id; o[k]=want; o[k+'t']=now; return want; }
+  const dt=Math.min(60,now-(o[k+'t']||now)); o[k+'t']=now;
+  o[k]+=(want-o[k])*(1-Math.exp(-dt/GLIDE_MS*2.2)); if(Math.abs(o[k]-want)<0.003) o[k]=want;
+  return o[k];
+}
+function clipTo(c,x,y,w,h){ const s=c===m?SC:1; c.save(); c.beginPath(); c.rect(x*s,y*s,w*s,h*s); c.clip(); }
+const unclip=c=>c.restore();
 
 /* ---------------- atlases ---------------- */
 const IMG_PT=new Image(), IMG_EN=new Image(), IMG_BATL=new Image(),

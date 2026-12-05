@@ -116,10 +116,10 @@ function drawGiftAsk(V){
   TS("A gift for "+giftFor+"?",LW/2,ASK.y+32,27,WIN_TXT.title,'center',true);
   TS(heartText(giftFor),LW/2,ASK.y+56,20,'#ff9ab8','center',true);
   TS("One a day. Everyone has favorites.",LW/2,ASK.y+76,15,WIN_TXT.note,'center');
-  V.forEach((c,j)=>{ const y=ASK.y+ASK.top+j*askRow()+22;
+  askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+22;
     if(c.id==='no'){ TS(c.name,LW/2+12,y,22,WIN_TXT.title,'center',true); return; }
     const n=c.x.crop?G.crops[c.x.crop]:G.goods[c.x.good], love=giftWorth(giftFor,c.x)==='love'&&loveKnown(giftFor,c.x);
-    TS(c.name,ASK.x+30,y,20,WIN_TXT.title,'left',true);
+    TSfit(c.name,ASK.x+30,y,ASK.w-30-80,20,WIN_TXT.title,'left',true);       /* (clear of the ♥ and the count) */
     if(love) TS("♥",ASK.x+ASK.w-58,y,18,'#ff9ab8','right',true);            /* (one they're known to love) */
     else if(giftWorth(giftFor,c.x)==='hate'&&hateKnown(giftFor,giftKey(c.x))) TS("✕",ASK.x+ASK.w-58,y,16,'#9aa0c0','right',true);
     TS("x"+n,ASK.x+ASK.w-20,y,16,WIN_TXT.gold,'right',true); });

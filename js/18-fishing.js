@@ -80,8 +80,8 @@ const lineNear=()=>clamp(1-FS.dist,0,1)*0.95+0.05;
 const reelY=()=>Math.max(392,BAND_BOT()-98);
 function pickFish(){
   const L=Object.keys(GOODS).filter(k=>{ const g=GOODS[k]; return g.kind==='fish'&&(!g.seasons||g.seasons.includes(season()))&&(!g.night||isNight()); });
-  /* (with chum in the water the big ones, worth 70c or more, come three times as often: 26-items.js) */
-  const w=k=>GOODS[k].w*(G.chumMin>0&&GOODS[k].value>=70?3:1);
+  /* (with chum in the water the big ones, worth 70c or more, come three times as often, six with Potent Chum: 26-items.js) */
+  const w=k=>GOODS[k].w*(GOODS[k].value>=70?(G.potentMin>0?6:G.chumMin>0?3:1):1);
   let t=L.reduce((a,k)=>a+w(k),0)*Math.random();
   for(const k of L){ t-=w(k); if(t<=0) return k; } return L[0];
 }

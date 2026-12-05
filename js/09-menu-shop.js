@@ -216,7 +216,11 @@ function drawShop(){
     b.fillStyle='#ffd870'; b.beginPath(); b.moveTo(ax+d*4,175.5); b.lineTo(ax-d*2,170); b.lineTo(ax-d*2,181); b.fill(); });
   const items=pageItems(), L=SHOP_LIST, C=SHOP_CARD, sel=items[shop.idx];
   const can=it=>it.sell||G.coins>=it.cost;
-  items.forEach((it,i)=>menuRow(L.x,L.y+i*L.step,L.w,L.h,i===shop.idx,!can(it)));
+  /* a new page slides in from the side it comes from (glide on the page number) */
+  const pdx=clamp(shop.page-glide(shop,'page',shop.page,shop.town+':'+shop.tab),-1,1)*L.w;
+  clipTo(b,L.x-4,L.y-3,L.w+8,PER_PAGE*L.step+3);
+  items.forEach((it,i)=>menuRow(L.x+pdx,L.y+i*L.step,L.w,L.h,i===shop.idx,!can(it)));
+  unclip(b);
   if(sel){
     /* the pop-up card, pointing at the highlighted row */
     const py=clamp(L.y+shop.idx*L.step+L.h/2,C.y+12,C.y+C.h-12);
@@ -265,14 +269,17 @@ function drawShop(){
   m.save(); m.beginPath(); m.rect((TABS_X0-3)*SC,158*SC,(TABS_X1-TABS_X0+6)*SC,34*SC); m.clip();
   shopTabs().forEach((t,i)=>TS(t,TABS_X0+i*TAB_STEP-(shop.tabOff||0)+TAB_W/2,181,TW(t,20)>TAB_W-10?17:20,i===shop.tab?WIN_TXT.gold:WIN_TXT.body,'center',i===shop.tab));
   m.restore();
-  items.forEach((it,i)=>{ const y=L.y+i*L.step, afford=can(it);
+  clipTo(m,L.x-4,L.y-3,L.w+8,PER_PAGE*L.step+3);                     /* (pdx: the page sliding in, above) */
+  items.forEach((it,i)=>{ const y=L.y+i*L.step, afford=can(it), x=L.x+pdx;
     const label=it.name+(it.type==='crop'?" x"+G.crops[it.id]:it.type==='good'?" x"+G.goods[it.id]:it.count!==undefined?" x"+it.count:"");
-    /* what she already has of something for sale, after its name, quieter */
+    /* what she already has of something for sale, after its name, quieter; the name kept clear of the price */
     const own=!it.sell&&it.count===undefined&&it.have>0?" x"+it.have:"", bold=i===shop.idx||it.type==='sellall'||!!it.all;
-    const fs=TW(label+own,19,bold)>L.w-ROW_PAD-48?16:19;
-    TS(label,L.x+ROW_PAD+1,y+17,fs,afford?WIN_TXT.title:WIN_TXT.off,null,bold);
-    if(own) TS(own,L.x+ROW_PAD+1+TW(label,fs,bold),y+17,fs-1,WIN_TXT.body,null,false);
-    TS((it.sell?"+":"")+it.cost+"c",L.x+L.w-6,y+17,18,it.sell?WIN_TXT.good:afford?WIN_TXT.gold:WIN_TXT.off,'right',true); });
+    const price=(it.sell?"+":"")+it.cost+"c", room=L.w-ROW_PAD-1-6-TW(price,18,true)-8;
+    const fs=TW(label+own,19,bold)>room?16:19, [lab,ls]=fitText(label,room-(own?TW(own,fs-1):0),fs,bold,0.85);
+    TS(lab,x+ROW_PAD+1,y+17,ls,afford?WIN_TXT.title:WIN_TXT.off,null,bold);
+    if(own&&TW(lab+own,ls,bold)<=room) TS(own,x+ROW_PAD+1+TW(lab,ls,bold),y+17,fs-1,WIN_TXT.body,null,false);
+    TS(price,x+L.w-6,y+17,18,it.sell?WIN_TXT.good:afford?WIN_TXT.gold:WIN_TXT.off,'right',true); });
+  unclip(m);
   if(!items.length&&shop.town) wrapLines((e=>typeof e==='function'?e():e)(shopTab().empty)||"Sold out!",18,300).forEach((ln,i)=>TS(ln,180,230+i*18,18,WIN_TXT.note,'center'));
   else if(!items.length) TS(shop.tab===TAB_SELL?"Nothing to sell yet.":"Sold out — you have it all!",104,230,20,WIN_TXT.note,'center');
   if(!items.length&&!shop.town&&shop.tab===TAB_SELL) TS("Harvest crops to sell them here.",104,248,17,WIN_TXT.dim,'center');

@@ -55,6 +55,8 @@ Object.assign(GOODS,{
   /* Cap'n Dolph's */
   bait:      {name:"Live Bait",          value:0, kind:'supply', col:'#a8786a', use:{bait:120}, flavor:"A tub of wriggly worms. Fish can't resist."},
   chum:      {name:"Chum Bucket",        value:0, kind:'supply', col:'#a84a4a', use:{chum:120}, flavor:"Smelly, slimy and irresistible to the big ones."},
+  /* stronger: the big ones come six times as often (potentMin, pickFish) */
+  potentchum:{name:"Potent Chum",        value:0, kind:'supply', col:'#6a5a2a', use:{potent:120}, flavor:"A normal bucket of chum that Cap'n accidentally stepped in."},
   /* the Deep Forest's forage (where: gathered there, not on the mountain) */
   fiddlehead:{name:"Fiddleheads",        value:18, kind:'forage', where:'forest', season:'spring', col:'#7ab84a', eat:{hp:15}, flavor:"Curled-up baby ferns. Pick them before they unroll."},
   ramps:     {name:"Wild Ramps",         value:24, kind:'forage', where:'forest', season:'spring', col:'#8ac86a', flavor:"Like garlic and onion had a very strong baby."},
@@ -74,7 +76,7 @@ const battleOnly=e=>!!e&&['guard','guardAll','fire','fireAll','foe','foeAll','cu
 const CLOCK_FX_MIN=360;                     /* the clock items last 6 hours of the game's day */
 /* the timed effects that run in the game's minutes (passTime), and their pills */
 const MIN_BUFFS=[['clockFast',"Fast clock",'#e8a03a'],['clockSlow',"Slow clock",'#7ac8e8'],
-  ['baitMin',"Live bait",'#a8786a'],['chumMin',"Chum",'#c85a5a']];
+  ['baitMin',"Live bait",'#a8786a'],['chumMin',"Chum",'#c85a5a'],['potentMin',"Potent chum",'#8a7a2a']];   /* (new ones at the end: saved by place, tm) */
 function tickMinBuffs(min){ MIN_BUFFS.forEach(([k])=>{ if(G[k]>0) G[k]=Math.max(0,G[k]-min); }); }
 const clockMul=()=>G.clockFast>0?2:G.clockSlow>0?0.5:1;
 const minText=m=>{ m=Math.ceil(m); return m>=60?Math.floor(m/60)+"h "+String(m%60).padStart(2,'0')+"m":m+"m"; };
@@ -87,7 +89,7 @@ function effText(e){
     e.revive&&"a fallen friend is back up with "+e.revive+"% HP",
     e.clock&&(e.clock>1?"the clock runs twice as fast":"the clock runs at half speed")+" for "+CLOCK_FX_MIN/60+" hours",
     e.lure&&"more pests for "+Math.round(e.lure/60000)+" min",
-    e.bait&&"fish bite twice as fast for "+e.bait/60+" hours", e.chum&&"rare fish bite far more for "+e.chum/60+" hours",
+    e.bait&&"fish bite twice as fast for "+e.bait/60+" hours", e.chum&&"rare fish bite far more for "+e.chum/60+" hours", e.potent&&"rare fish bite twice as much as with chum for "+e.potent/60+" hours",
     e.guard&&"one friend braces (half damage until their next turn)", e.guardAll&&"everyone braces (half damage until their next turn)",
     e.fire&&"one friend gets fired up (next hit x2)", e.fireAll&&"everyone gets fired up (next hit x2)",
     e.foe&&STATUS[e.foe].name+" on one pest", e.foeAll&&STATUS[e.foeAll].name+" on every pest",
@@ -117,6 +119,7 @@ function useGood(k,id){
   if(e.clock){ if(e.clock>1){ G.clockFast=CLOCK_FX_MIN; G.clockSlow=0; } else { G.clockSlow=CLOCK_FX_MIN; G.clockFast=0; } }
   if(e.bait) G.baitMin=Math.max(G.baitMin||0,e.bait);
   if(e.chum) G.chumMin=Math.max(G.chumMin||0,e.chum);
+  if(e.potent) G.potentMin=Math.max(G.potentMin||0,e.potent);
   if(fight){ const up=B.party.filter(standing), spark=m=>{ const p=slotOf(m); burst(p.x,headOf(m)+14*p.s,'#fff6c8',8,0.08); };
     if(e.guard){ B.guard[id]=true; spark(id); }
     if(e.guardAll) up.forEach(m=>{ B.guard[m]=true; spark(m); });
@@ -202,11 +205,11 @@ const BAR_MENU=[['cider',200],['toddy',200],['pretzel',18],['toadhole',35],['mea
   ['chowder',600],['wine',400],['feast',2500]];
 const JUNK_SUPPLIES=[['cheese',60],['lid',40],['umbrella',160],['pepper',50],['rottenegg',45],['net',70],['blanket',55],
   ['powder',85],['mirror',90],['stinkbomb',130],['antidote',25],['eyedrops',25],['salts',35],['chocolate',30],['tonic',120]];
-const MUSIC_SUPPLIES=[['lozenge',30]], FISH_SUPPLIES=[['bait',40],['chum',90]];
+const MUSIC_SUPPLIES=[['lozenge',30]], FISH_SUPPLIES=[['bait',40],['chum',90],['potentchum',220]];
 const goodRows=L=>L.map(([k,c])=>goodRow(k,c));
 
 /* ---------- the Deep Forest's pickups: like the mountain's, in spots of their own each day ---------- */
-const FOREST_GATHER_N=10;
+const FOREST_GATHER_N=6;            /* (was 10) */
 function forestGatherToday(){
   if(G.daily.fday===G.day&&G.daily.fspots) return;
   if(G.daily.fday!==G.day) G.daily.fpicked=[];
