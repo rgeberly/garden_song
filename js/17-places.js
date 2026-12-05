@@ -424,7 +424,10 @@ function nearPond(f=1){
   const d=Math.hypot((G.player.x-P.pond.x)/(P.pond.rx+30),(G.player.y+9-P.pond.y)/(P.pond.ry+30));
   return d<1+0.15*(f-0.5);
 }
-const nearPerson=(f=1)=>placePeople(curPlace()).find(p=>Math.hypot(G.player.x-p.x,G.player.y-p.y)<(p.reach||30*f));   /* reach: across a counter */
+/* the nearest one in reach (reach: across a counter); nearest, so Lil's dog at her feet can be told apart from her */
+function nearPerson(f=1){ let best=null, bd=1e9;
+  for(const p of placePeople(curPlace())){ const d=Math.hypot(G.player.x-p.x,G.player.y-p.y); if(d<(p.reach||30*f)&&d<bd){ best=p; bd=d; } }
+  return best; }
 function nearPlaceExit(f=1){
   if(AREA_ZONE[G.area]){ const P=G.player;
     /* under her feet, or a little ahead while she walks (a path's patch can be right at the edge) */
@@ -531,6 +534,7 @@ function drawPlace(){
   const ps=Math.max(1,peopleScale());
   placePeople(P).forEach(p=>ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
     if(p.art&&drawFolk(b,p,x,y,placeKait()/WORLD_ZOOM)) return;          /* their own art (33-folk.js) */
+    if(p.pet){ drawBella(b,p,x,y,placeKait()); return; }                  /* Lil's dog */
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y}); b.restore(); }}));
   ents.push(...friendPlaceEnts(cam));          /* Tituba by the Tipsy Toad */
   if(G.area==='town') ents.push({y:BOARD.y,f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
@@ -559,7 +563,7 @@ function drawPlace(){
   const fr=frontImg(placeMapKey(G.area)||G.area+'_'+season());       /* (the painting's own: it may be another season's) */ if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,placeW(P),placeH(P)); }
   drawFestDecor(cam);                            /* a festival's bunting over the plaza */
   placePeople(P).forEach(p=>{ b.font='bold 7px '+FONT; b.textAlign='center'; b.fillStyle='rgba(20,12,4,.55)';
-    const w=b.measureText(p.name).width+6, ny=p.y-cam.y-(p.art?folkTall(p)*placeKait()/WORLD_ZOOM+4:36*ps)-10; b.fillRect(p.x-cam.x-w/2,ny,w,10);
+    const w=b.measureText(p.name).width+6, ny=p.y-cam.y-(p.art?folkTall(p)*placeKait()/WORLD_ZOOM+4:p.pet?18*placeKait():36*ps)-10; b.fillRect(p.x-cam.x-w/2,ny,w,10);
     b.fillStyle='#fff6d8'; b.fillText(p.name,p.x-cam.x,ny+7.5); b.textAlign='left';
     if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();

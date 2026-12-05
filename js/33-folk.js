@@ -74,8 +74,83 @@ function folkHere(key){
       o.x=rt.x; o.y=rt.y; o.dir=rt.dir; o.moving=rt.moving; o.walkMs=80; }
     if(G.area===key&&kaitNear(o.x,o.y)&&!s.route){ o.moving=false; o.dir=dirFromVec(G.player.x-o.x,G.player.y+9-o.y); }
     L.push(o); }
+  const lil=L.find(o=>o.name==="Lil"); if(lil) L.push(bellaHere(key,lil));      /* (her dog goes where she goes) */
   return L;
 }
+/* ---------- Bella, Lil's dog ----------
+   A small Tricky Woo (the pest's own art, BELLA_S its size against a pest on the map) who goes
+   where Lil goes: trotting along behind her while she walks, pottering about near her while
+   she stands, stopping to look up at Kaitlyn when she comes close. She doesn't talk: her
+   lines are barks, yaps, head tilts and whines (FOLK_TALK.Bella), with their sounds
+   (bellaVoice). */
+const BELLA_S=0.62, BELLA_NEAR=26;
+const BELLA={name:"Bella", pet:true, species:'woo', reach:26};
+const BELLA_RT={x:0,y:0,tx:null,wait:0,face:false,moving:false,place:null};
+function bellaHere(key,lil){
+  const R=BELLA_RT;
+  if(R.place!==key||Math.hypot(R.x-lil.x,R.y-lil.y)>110){ R.place=key; R.x=lil.x+14; R.y=lil.y+6; R.tx=null; R.wait=rnd(800,2500); R.moving=false; }
+  BELLA.x=R.x; BELLA.y=R.y; BELLA.moving=R.moving; BELLA.face=R.face;
+  if(G.area===key&&kaitNear(R.x,R.y)){ BELLA.moving=false; BELLA.face=G.player.x>R.x; }
+  return BELLA;
+}
+function updateBella(dt){
+  const F=FOLK_BY_NAME.Lil, s=folkSeg(F); if(!s||s.place!==G.area) return;
+  const lil=F.obj, R=BELLA_RT; if(R.place!==G.area) return;
+  if(kaitNear(R.x,R.y)){ R.moving=false; return; }
+  let tx, ty, sp;
+  if(lil.moving){ const a=((lil.dir??4)&7)*Math.PI/4;                     /* at her heels */
+    tx=lil.x-Math.sin(a)*15+Math.cos(a)*6; ty=lil.y+Math.cos(a)*10+4; R.tx=null; R.wait=rnd(600,1800);
+    sp=Math.min(0.16,0.02+Math.hypot(tx-R.x,ty-R.y)*0.004); }
+  else { if(R.wait>0){ R.wait-=dt; R.moving=false; return; }
+    if(R.tx==null){ for(let i=0;i<12;i++){ const a=Math.random()*TAU, r=8+Math.random()*(BELLA_NEAR-8), x=lil.x+Math.cos(a)*r, y=lil.y+4+Math.sin(a)*r*0.6;
+        if(!placeSolidIn(G.area,x,y)){ R.tx=x; R.ty=y; break; } }
+      if(R.tx==null){ R.wait=1500; return; } }
+    tx=R.tx; ty=R.ty; sp=0.055; }
+  const dx=tx-R.x, dy=ty-R.y, d=Math.hypot(dx,dy), st=sp*dt;
+  if(d<=Math.max(st,1.5)){ R.moving=false; if(!lil.moving){ R.tx=null; R.wait=rnd(1500,6000); } return; }
+  R.x+=dx/d*st; R.y+=dy/d*st; R.moving=true; if(Math.abs(dx)>0.3) R.face=dx>0;
+}
+/* drawn like a pest on the map, smaller; s: the place's size for her */
+function drawBella(c,p,x,y,s){
+  const walk=enemyAnim('woo','walk'), pose=walk?(p.moving?{kind:'walk',t:G.t}:{kind:'stance',t:G.t}):null, k=0.36*BELLA_S*s;
+  c.save(); c.translate(x,y);
+  c.fillStyle='rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0,0,6*BELLA_S*s,2*BELLA_S*s,0,0,TAU); c.fill();
+  if(p.face) c.scale(-1,1);                                   /* (her art faces left) */
+  drawEnemyArt(c,'woo',0,0,k,pose); c.restore();
+}
+/* her sounds: a recording if there is one (sfx/bella bark.wav, bella whine.wav, bella tilt.wav),
+   made-up ones until then */
+function bellaVoice(text){
+  const has=k=>typeof SOUNDS!=='undefined'&&SOUNDS[k];
+  if(/yap|bark|arf|woof/i.test(text)){ if(has('bella_bark')) return sfx('bella_bark');
+    const n=Math.min(3,(text.match(/yap|bark|arf|woof/gi)||[1]).length); for(let i=0;i<n;i++) yapSound(i*0.16); return; }
+  if(/whine|whimper/i.test(text)){ if(has('bella_whine')) return sfx('bella_whine'); return whineSound(); }
+  if(/growl/i.test(text)) return sfx('dog_growl',0.3);
+  if(/tilt/i.test(text)){ if(has('bella_tilt')) return sfx('bella_tilt'); return chirpSound(); }
+  if(/sneez/i.test(text)) return sneezeSound();
+  if(/yawn/i.test(text)) return whineSound(true);
+}
+function yapSound(at){ sndN++; if(!AC) return; const t=AC.currentTime+(at||0);
+  const o=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain(); o.type='sawtooth';
+  o.frequency.setValueAtTime(1150,t); o.frequency.exponentialRampToValueAtTime(600,t+0.085);
+  f.type='bandpass'; f.frequency.value=1500; f.Q.value=1.3;
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.32,t+0.008); g.gain.exponentialRampToValueAtTime(0.0001,t+0.11);
+  o.connect(f); f.connect(g); g.connect(fxOut()); o.start(t); o.stop(t+0.13); }
+function whineSound(yawn){ sndN++; if(!AC) return; const t=AC.currentTime, L=yawn?0.7:0.6;
+  const o=AC.createOscillator(), v=AC.createOscillator(), vg=AC.createGain(), g=AC.createGain(); o.type='sine';
+  o.frequency.setValueCurveAtTime(yawn?[900,1150,700,420]:[760,1250,1100,900],t,L);
+  v.frequency.value=7; vg.gain.value=yawn?10:35; v.connect(vg); vg.connect(o.frequency);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.13,t+0.06); g.gain.setValueAtTime(0.13,t+L-0.15); g.gain.exponentialRampToValueAtTime(0.0001,t+L);
+  o.connect(g); g.connect(fxOut()); o.start(t); v.start(t); o.stop(t+L+0.02); v.stop(t+L+0.02); }
+function chirpSound(){ sndN++; if(!AC) return; const t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain(); o.type='sine';
+  o.frequency.setValueAtTime(520,t); o.frequency.exponentialRampToValueAtTime(860,t+0.17);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.12,t+0.03); g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);
+  o.connect(g); g.connect(fxOut()); o.start(t); o.stop(t+0.22); }
+function sneezeSound(){ sndN++; if(!AC||typeof noiseBuf==='undefined'||!noiseBuf) return; const t=AC.currentTime+0.12;
+  chirpSound(); const nz=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain(); nz.buffer=noiseBuf;
+  f.type='bandpass'; f.frequency.value=2600; f.Q.value=0.9;
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.3,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.14);
+  nz.connect(f); f.connect(g); g.connect(fxOut()); nz.start(t); nz.stop(t+0.16); }
 /* pottering about their spot: a few steps somewhere near it, a rest, again */
 function updateFolk(dt){
   for(const F of FOLK_PEOPLE){
@@ -91,6 +166,7 @@ function updateFolk(dt){
       if(Math.random()<0.6) rt.dir=s.dir??4; }                              /* back to facing their usual way */
     else { rt.x+=dx/d*st; rt.y+=dy/d*st; rt.dir=dirFromVec(dx,dy); rt.moving=true; }
   }
+  folkHere(G.area); updateBella(dt);
 }
 /* ---------- drawing ---------- */
 const FOLK_SHEET={};
@@ -140,14 +216,15 @@ const FOLK_TALK={
       "Pine straw off the mountain makes great mulch. Keeps the soil damp and the weeds grumpy.",
       "Muscadines love a sunny fence. And I love muscadines. Just putting that out there.",
       "Bella chewed through three tennis balls this week. She's either teething or she thinks she's a raccoon.",
-      ["People keep saying my Bella looks just like that Tricky Woo menace.","Bella is a lady. She has never dug up a single garden. ...Okay, one garden. It was mine."],
+      ["People keep saying my Bella looks just like that Tricky Woo menace. Look at this face. Is that a menace?","Bella is a lady. She has never dug up a single garden. ...Okay, one garden. It was mine."],
+      "Bella, leave the nice gardener's boots alone. She's not a chew toy. ...Mostly she's not.",
       "If Cap'n tracks his bare feet through my shop one more time, I'm charging him a mopping fee.",
       "Doc came by looking for an old X-ray light box. Of course I had one. Shelf four, between the lamps and the other lamps.",
       "You know what? I was having a great day. Then someone asked if my stuff was free. It is NOT free.",
       {t:"Coffee first. Then I'm a delight. Before coffee, I'm a raisin.",if:morning},
       {t:"Rain's great for the garden and terrible for cardboard boxes. Guess which one I have more of.",if:rainy},
       {t:"Chason tried to give me a honey bun. Way too sweet. My teeth hurt just looking at it.",hearts:1},
-      {t:["Wait. You fought a little white dog? Curly fur, fancy collar, very naughty?","...Bella was home all day. Asleep. Definitely asleep. Her collar's extra shiny today for no reason at all."],if:()=>knowBeast('woo')},
+      {t:["Wait. You fought a little white dog? Curly fur, fancy collar, very naughty?","Bella's been right here with me all day. Haven't you, Bella? ...Why is your collar extra shiny today?"],if:()=>knowBeast('woo')},
       {t:"Doc's out tonight! Took me three weeks to get him away from his X-rays. Be nice to him.",if:()=>atBar()&&docOut()&&G.clock<21*60},
       {t:["Raisin Hell's coming up this fall! My party at the Tipsy Toad. Five free drinks each.","You're coming. That wasn't a question."],if:()=>season()==='fall'||season()==='summer'},
       {t:"Gus makes the best toddy in Willowbrook. And he has such... strong forearms. For pouring. Never mind.",hearts:2},
@@ -216,6 +293,25 @@ const FOLK_TALK={
       {t:"Lil says I need \"a life.\" I have one. It's mostly in grayscale.",if:atBar},
       {t:"You have, um, very nice posture. Good spinal alignment. I mean... nice day, isn't it?",hearts:1},
       {t:"If you ever need anything looked at, my door's always open. Even at 2 AM. Especially at 2 AM.",hearts:2}]},
+  /* Lil's dog: no words, just what she does (bellaVoice plays the sounds) */
+  "Bella":{hello:["*sniffs your boots very, very thoroughly*","*sneezes, wags, and decides you're alright*"],
+    lines:[
+      "*Yap! Yap!*",
+      "*tilts her head to one side*",
+      "*tilts her head to the other side*",
+      "*whines and stares hard at your pockets*",
+      "*wags so hard her whole back half wiggles*",
+      "*sits. Looks at Lil. Looks at you. Looks at your pockets.*",
+      "*flops over for a belly rub*",
+      "*sniffs your flute very suspiciously, then sneezes*",
+      "*growls at a leaf. The leaf blows away. She looks very pleased with herself.*",
+      "*Yap!*",
+      {t:"*Yap! Yap! Yap!*",if:()=>G.area==='town'&&G.clock<10*60},
+      {t:"*shakes the rain off all over your boots*",if:rainy},
+      {t:"*curls up under Lil's stool, one eye open*",if:atBar},
+      {t:"*yawns an enormous yawn and squeaks at the end*",if:evening},
+      {t:"*stares at you. You stare back. She looks away first... and licks her chops.*",if:()=>knowBeast('woo')},
+      {t:"*whines at Cap'n's bare feet*",if:atBar}]},
 };
 /* their lines today: the hello the first time; else one that fits (now: ones first), a
    different one each time she talks to them, the same order all day */

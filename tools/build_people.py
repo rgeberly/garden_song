@@ -107,10 +107,15 @@ def plain_cut(a):
     bgc = np.median(np.concatenate([c[0], c[-1], c[:, 0], c[:, -1]]), axis=0)
     if bgc.min() > 225: return white_cut(a)
     out = B.remove_edge_colour(a, tol=16)
-    near = ((np.abs(c - bgc).max(axis=2) < 10) & (out[..., 3] > 0)).astype(np.uint8)
+    # patches of it caught inside (between curls of hair: small ones too), then a fringe of it
+    # left against what's been cleared; tight enough to keep a grey camo cap whole
+    near = ((np.abs(c - bgc).max(axis=2) < 14) & (out[..., 3] > 0)).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(near, connectivity=4)
     for i in range(1, n):
-        if st[i, 4] >= 300: out[lab == i, 3] = 0
+        if st[i, 4] >= 12: out[lab == i, 3] = 0
+    clear = (out[..., 3] == 0).astype(np.uint8)
+    ring = cv2.dilate(clear, np.ones((3, 3), np.uint8)).astype(bool) & (out[..., 3] > 0)
+    out[ring & (np.abs(c - bgc).max(axis=2) < 24), 3] = 0
     return out
 
 
@@ -217,10 +222,29 @@ def build(pid, folder, tall_k):
     return meta, face
 
 
+# Pets' faces, from a picture elsewhere in the art folder: id: (picture, the square to crop as
+# shares of it: x, y, side). Bella, Lil's dog, is a small Tricky Woo (the pest's own art).
+PET_FACES = {'bella': (os.path.join(os.path.dirname(SRC), 'enemies', 'tricky woo.png'), 0.21, 0.22, 0.36)}
+
+
+def pet_face(pid, path, fx, fy, side):
+    a = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+    if a.shape[2] == 3: a = cv2.cvtColor(a, cv2.COLOR_BGR2BGRA)
+    a = B.remove_white(a, 0, pixel=True)
+    H, W = a.shape[:2]; x0, y0, n = int(fx * W), int(fy * H), int(side * min(W, H))
+    sq = cv2.resize(a[y0:y0 + n, x0:x0 + n], (PORTRAIT_H, PORTRAIT_H), interpolation=cv2.INTER_AREA)
+    fn = 'portrait_%s.png' % pid
+    cv2.imwrite(os.path.join(OUT_SPR, fn), sq, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    print('%-6s face from %s' % (pid, os.path.basename(path)))
+    return {'portrait': 'assets/sprites/' + fn}
+
+
 def main():
     art, faces = {}, {}
     for pid, (folder, k) in FOLK.items():
         art[pid], faces[pid] = build(pid, folder, k)
+    for pid, (path, fx, fy, side) in PET_FACES.items():
+        faces[pid] = pet_face(pid, path, fx, fy, side)
     with open(OUT_JS, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('/* made by tools/build_people.py: townsfolk standing and walking, all eight directions, and their faces */\n')
         fh.write('const FOLK_ART=%s;\n' % json.dumps(art, separators=(',', ':')))
