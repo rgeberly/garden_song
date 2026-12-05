@@ -436,21 +436,27 @@ function nearPlaceExit(f=1){
     return d&&ZONE_PATHS.includes(d)?{to:d}:null; }
   return curPlace().exits.find(e=>Math.hypot(G.player.x-e.x,G.player.y-e.y)<e.r*f); }
 
+/* talking to someone: their lines, then their shop or the gift window */
+function talkPerson(who){
+  const lines=personLines(who).map(t=>typeof t==='string'?{say:'npc',who,text:t}:t.say||t.run?t:{say:'npc',who,...t});   /* (a line can be {text,face}, anyone's: {say:'kaitlyn',...}, or a step: {run}) */
+  metFolk(who.name);                                         /* (the Lore lists only those she's met) */
+  folkTalked(who.name);                                      /* (friendship: 32-social.js) */
+  if(who.shop) lines.push({run:()=>openTownShop(who.shop,who)});
+  else if(hasHearts(who.name)&&!giftedToday(who.name)&&giftable().length) lines.push({run:()=>askGift(who.name)});
+  playStory(lines);
+}
 function placeInteract(){
   const ex=nearPlaceExit(); if(ex){ goTo(ex.to); return; }
   const who=nearPerson();
   const fr=nearFriend(); if(fr){ talkFriend(fr); return; }       /* Tituba by the Tipsy Toad (before its door) */
+  if(who&&who.waiting) return talkPerson(who);                 /* (Bella waiting by its door: before the door too) */
   const dr=nearTownDoor();
   if(dr){ if(doorOpen(dr)){ goTo(dr.to); return; }
     say(dr.to==='bar'?PLACES.bar.name+" opens at 6 PM.":PLACES[dr.to].name+" is closed. Open 8 AM to 6 PM."); sfx('knock_on_door'); return; }
   if(nearTinyEgg()){ playStory(tinyEggFound()); return; }
   if(nearBoard()){ openBoard(); return; }
   if(nearBooth()){ boothTalk(); return; }
-  if(who){ const lines=personLines(who).map(t=>({say:'npc',who,text:t}));
-    folkTalked(who.name);                                      /* (friendship: 32-social.js) */
-    if(who.shop) lines.push({run:()=>openTownShop(who.shop,who)});
-    else if(FOLK.includes(who.name)&&!giftedToday(who.name)&&giftable().length) lines.push({run:()=>askGift(who.name)});
-    playStory(lines); return; }
+  if(who) return talkPerson(who);
   if(nearSummit()){ const k=summitBloom(); (G.daily.picked||(G.daily.picked=[])).push('summit'); G.goods[k]=(G.goods[k]||0)+1;
     const nm=GOODS[k].name; say("Found "+(/^[aeiou]/i.test(nm)?"an ":"a ")+nm+"! A rare flower from the top of the mountain."); sfx('get_key_item'); passTime(5); autoSave(); return; }
   const g=nearGather();
@@ -469,7 +475,7 @@ function placeLabel(){
   if(nearBooth(R)) return festNow().contest;
   if(nearSummit(R)) return "Pick";
   if(nearGather(R)>=0) return "Gather";
-  if(nearPond(R)) return season()==='winter'?"Frozen":G.rod?"Fish ("+FISH_MIN+" min)":"Fish (needs a rod)";
+  if(nearPond(R)) return season()==='winter'?"Frozen":G.rod?"Fish ("+fishMinutes()+" min)":"Fish (needs a rod)";
   return null;
 }
 function updatePlace(dt){
@@ -500,9 +506,9 @@ function placeImg(area){
   return PLACE_IMG[key].complete&&PLACE_IMG[key].naturalWidth?PLACE_IMG[key]:null;
 }
 /* a townsperson: a simple stand-in figure until they have art */
-function drawPerson(c,p){
+function drawPerson(c,p,noShadow){
   const x=p.x, y=p.y, bob=Math.sin(G.t/600+p.x)*0.6;
-  c.fillStyle='rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x,y,7,2.5,0,0,7); c.fill();
+  if(!noShadow){ c.fillStyle='rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x,y,7,2.5,0,0,7); c.fill(); }
   c.fillStyle='#3a2a1a'; c.fillRect(x-4,y-8,3,8); c.fillRect(x+1,y-8,3,8);
   c.fillStyle=p.col; c.beginPath(); c.roundRect(x-6,y-22+bob,12,15,4); c.fill();
   c.fillStyle='#f0c8a0'; c.beginPath(); c.arc(x,y-27+bob,5.5,0,7); c.fill();
@@ -536,7 +542,8 @@ function drawPlace(){
   placePeople(P).forEach(p=>ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
     if(p.art&&drawFolk(b,p,x,y,placeKait()/WORLD_ZOOM)) return;          /* their own art (33-folk.js) */
     if(p.pet){ drawBella(b,p,x,y,placeKait()); return; }                  /* Lil's dog */
-    b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y}); b.restore(); }}));
+    if(!P.room) groundShadow(b,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps);     /* (out of doors: cast by the sun) */
+    b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y},!P.room); b.restore(); }}));
   ents.push(...friendPlaceEnts(cam));          /* Tituba by the Tipsy Toad */
   if(G.area==='town') ents.push({y:BOARD.y,f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
   if(G.area==='town'&&festNow()) ents.push({y:FEST_BOOTH.y,f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */
@@ -603,7 +610,7 @@ const TOWN_SHOPS={
   /* Cap'n Dolph: the next rod and reel up, one set at a time */
   fishing:{title:"The Chumgrinder", tabs:[{name:"Shop", empty:"You've got the best rod I sell, matey!", items:()=>{
     const n=(G.rod||0)+1;
-    return (n<RODS.length?[{name:RODS[n].name,cost:RODS[n].cost,desc:RODS[n].about+(n===1?" You need one to fish.":""),buy:()=>{ G.rod=n; }}]:[]).concat(gearRows(['slicker']),goodRows(FISH_SUPPLIES)); }},
+    return (n<RODS.length?[{name:RODS[n].name,cost:RODS[n].cost,desc:RODS[n].about+(n===1?" You need one to fish.":""),buy:()=>{ G.rod=n; }}]:[]).concat(gearRows(['slicker','saltyshirt']),goodRows(FISH_SUPPLIES)); }},
     {name:"Gift", empty:()=>giftEmpty("Cap'n"), items:()=>giftRows("Cap'n")}]},
   /* Lil sells gear, buys forage, fish and what pests leave behind, and sells back
      anything she bought from you (G.pawn) for half again as much */

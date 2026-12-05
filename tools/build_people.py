@@ -35,6 +35,9 @@ FOLK = {
     "cap'n": ("Cap'n Dolph", 1.06),
     'doc': ('Doc McSleepy', 1.12),             # (Doctor Mick Sleepy; his folder keeps its old name)
 }
+# moves some have besides idle and walk: id: {kind in the game: the AutoSprite move's name}
+# (Chason's high-stepping run, for his morning run: iso_custom_high_steps_<dir>)
+EXTRA = {'chason': {'run': 'high_steps'}}
 FIG_H = 165                  # Kaitlyn's standing figure in her sheet (build_kaitlyn.py)
 PORTRAIT_H = 312             # as tall as Kaitlyn's portrait
 CELL, ALPHA, PAD, STEP = 256, 20, 2, 2
@@ -195,16 +198,19 @@ def standing_face(path, fn):
 
 def build(pid, folder, tall_k):
     D = os.path.join(SRC, folder)
-    kinds = ('idle', 'walk')
-    S = {(k, i): sheet_of(D, k, FILE_DIR[i]) for k in kinds for i in range(8)}
+    extra = EXTRA.get(pid, {})
+    kinds = ('idle', 'walk') + tuple(extra)
+    S = {(k, i): sheet_of(D, extra.get(k, k), FILE_DIR[i]) for k in kinds for i in range(8)}
     M = {key: measure(fr) for key, fr in S.items()}
     ys = rows_of(S[('idle', 4)][0])
     scale = FIG_H * tall_k / (ys[-1] - ys[0] + 1)
     ground = {('idle', i): M[('idle', i)]['bot'] for i in range(8)}
     tall = np.mean([(M[('walk', i)]['botmax'] - M[('walk', i)]['top']) / (M[('idle', i)]['bot'] - M[('idle', i)]['top']) for i in (2, 6)])
-    for i in range(8):
-        I = M[('idle', i)]
-        ground[('walk', i)] = M[('walk', i)]['top'] + (I['bot'] - I['top']) * tall
+    for k in kinds[1:]:              # (walking or running: from how tall they stand doing it, side on)
+        tk = tall if k == 'walk' else np.mean([(M[(k, i)]['botmax'] - M[(k, i)]['top']) / (M[('idle', i)]['bot'] - M[('idle', i)]['top']) for i in (2, 6)])
+        for i in range(8):
+            I = M[('idle', i)]
+            ground[(k, i)] = M[(k, i)]['top'] + (I['bot'] - I['top']) * tk
     frames, rows = [], {}
     for k in kinds:
         for i in range(8):

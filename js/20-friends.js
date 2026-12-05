@@ -1,28 +1,38 @@
 /* ================================================================
    TITUBA AND TEX, the friends who join after Ivy and Tiny One
    Tituba, a Siamese stray, hangs around outside the Tipsy Toad in the evenings (from 6 PM,
-   while the bar is open) from the first summer on. The first time Kaitlyn says hello she
-   turns her nose up ('aloof'); Gus has a hint (a "!" over him until she's heard it): she only
-   warms to the fishermen. Bring her a fish and she walks Kaitlyn home ('joined').
+   while the bar is open) from the first summer on, once Kaitlyn has met the folk who know
+   about her (TITU_NEEDS: Doc, Lil, Gus (to be Phil), Cap'n and Bella, as the Lore has them).
+   She sits in Bella's spot, so Bella hides behind Lil's stall (33-folk.js). The first time
+   Kaitlyn says hello she turns her nose up ('aloof'), and Kaitlyn means to ask Doc. Then a
+   "!" goes round them one at a time (TITU_TALK): Doc, Lil, the bartender, Cap'n. Kaitlyn
+   can offer her any fish from her bag (the ask window, kind 'tituFish'): a catfish wins her
+   over and she walks Kaitlyn home ('joined'); any other she snatches and then turns her nose up.
    Tex, an old tortoise, woke too early one winter and slid out onto the garden pool's ice,
    where he's stuck on his back (every winter from the first one, until he's helped).
    Kaitlyn rights him and warms him by the fire ('warm', within the scene), and he joins.
    At home: Tituba naps on the quilt, Tex sits in front of the hearth; at night she sleeps
-   there and he pulls into his shell. G.story.titu: 'aloof' | 'joined', G.story.tituHint:
-   Gus's hint heard; G.story.tex: 'warm' | 'joined'. Their battle moves are ALLY_SKILLS.
+   there and he pulls into his shell. G.story.titu: 'aloof' | 'joined'; tituDoc, tituLil,
+   tituHint (the bartender's), tituCapn: who's had their say; G.story.tex: 'warm' | 'joined'.
+   Their battle moves are ALLY_SKILLS.
    ================================================================ */
 SPEAKER.tituba={get name(){ return PARTY_INFO.tituba.name; },col:'#d8c8ff'};
 SPEAKER.tex={get name(){ return PARTY_INFO.tex.name; },col:'#b8d890'};
 const TITU_DAY=DAYS_PER_SEASON+1;                /* the first day of the first summer */
 const TEX_DAY=3*DAYS_PER_SEASON+1;               /* the first day of the first winter */
 const TITU_TOWN={x:398,y:142};                   /* town px: on the cobbles in front of the Tipsy Toad */
+/* at 6 PM she strolls out of the little alley on the Tipsy Toad's left to her spot, over
+   TITU_WALK_MIN game minutes (by the clock, so she's wherever she'd be when Kaitlyn arrives) */
+const TITU_ALLEY=[[306,61],[340,96],[372,128],[TITU_TOWN.x,TITU_TOWN.y]], TITU_WALK_MIN=5;
 const TITU_BED={x:200,y:262}, TEX_HEARTH={x:296,y:280};       /* house painting px */
 const texIce=()=>({x:POOL.x+POOL.w*0.6,y:POOL.y+POOL.h*0.55});    /* garden px: out on the frozen pool */
 const FRIEND_SLEEPS=21*60;                        /* from 9 PM they sleep */
 /* their size away from battle, as a share of their battle size (Ivy's is about the same) */
 const FRIEND_MAP=0.44;
 
-function tituStage(){ return G.story.titu||(G.day>=TITU_DAY?'stray':null); }
+/* she turns up once Kaitlyn knows everyone in her story (knownFolk: the Lore's Townsfolk) */
+const TITU_NEEDS=['Doc','Lil','Gus',"Cap'n",'Bella'];
+function tituStage(){ return G.story.titu||(G.day>=TITU_DAY&&TITU_NEEDS.every(knownFolk)?'stray':null); }
 function texStage(){ return G.story.tex||(G.day>=TEX_DAY&&season()==='winter'?'stuck':null); }
 /* where a friend is now: {id,x,y,where:'garden'|'house'|'town',anim,mood}, or null.
    anim: a loop of theirs to play ('fumble', 'tuck': Tex's shell), else their still stance */
@@ -36,7 +46,11 @@ function friendHere(id){
     return null;
   };
   if(id==='tituba'){ const s=tituStage();
-    if(s==='stray'||s==='aloof') return barOpen()?{id,...TITU_TOWN,where:'town',flip:true}:null;
+    if(s==='stray'||s==='aloof'){ if(!barOpen()) return null;
+      const k=(G.clock-TOWN_HOURS.close)/TITU_WALK_MIN;
+      if(k>=1) return {id,...TITU_TOWN,where:'town',flip:true};
+      const p=routeAt(TITU_ALLEY,routeLen(TITU_ALLEY)*k);
+      return {id,x:p.x,y:p.y,where:'town',anim:'walk'}; }            /* (walking down and to the right: facing right, as her art does) */
     if(s==='joined'){ const h=home({id,...TITU_BED}); if(h){ h.anim='curl'; if(h.mood==='happy') h.mood='sleep'; } return h; }   /* (on the bed: curled up asleep, sleepingImg, with Zs over her rather than a smile) */
   }
   if(id==='tex'){ const s=texStage();
@@ -52,7 +66,7 @@ const hereNow=()=>G.area==='garden'?(G.indoors?'house':'garden'):G.area;
 /* the friend she's next to, awake (f: reach factor, as for prompts) */
 function nearFriend(f=1){
   const P=G.player, where=hereNow();
-  return friendsHere(where).find(fr=>fr.mood!=='sleep'&&
+  return friendsHere(where).find(fr=>fr.mood!=='sleep'&&fr.anim!=='walk'&&
     (where==='house'?Math.hypot(P.x-fr.x,P.y-fr.y)<64*f:Math.hypot(P.x-fr.x,P.y+10-fr.y)<(fr.id==='tex'?40:30)*f));
 }
 function friendLabel(fr){
@@ -63,7 +77,10 @@ function talkFriend(fr){
   const id=fr.id;
   if(id==='tituba'){ const s=tituStage();
     if(s==='stray') playStory(tituMeets());
-    else if(s==='aloof') playStory(bestFish()?tituFed(bestFish()):[{say:'tituba',label:"Siamese cat",text:"Mrrow. (She flicks her tail and stares at your empty hands.)"}]);
+    else if(s==='aloof') playStory(!G.story.tituCapn?[{say:'tituba',label:"Siamese cat",text:"Hmph. (She turns her nose up at you again.)"},
+                                                     KL('questioning',"(Somebody in town must know something about this cat.)")]   /* (not till they've all had their say: TITU_TALK) */
+                                 :fishInBag().length?[{say:'tituba',label:"Siamese cat",text:"... (She sniffs the air. Then she sniffs your bag.)"},{run:askTituFish}]
+                                 :[{say:'tituba',label:"Siamese cat",text:"Mrrow. (She flicks her tail and stares at your empty hands.)"}]);
     else playStory([{say:'tituba',text:isHurt(id)?"Mrrrow... (She's licking her wounds. Back in "+daysLeft(id)+".)"
                                                   :"Mrrp. (She stretches, then goes right back to her nap. Add "+PARTY_INFO.tituba.name+" to your party from the menu.)"}]);
     return; }
@@ -74,31 +91,98 @@ function talkFriend(fr){
   }
 }
 const daysLeft=id=>{ const n=G.allies[id].hurtUntil-G.day; return n+" day"+(n===1?"":"s"); };
-/* the fish she'd give Tituba: the least valuable one in her bag */
-function bestFish(){
-  const L=Object.keys(G.goods).filter(k=>G.goods[k]>0&&GOODS[k]&&GOODS[k].kind==='fish');
-  return L.sort((a,z)=>GOODS[a].value-GOODS[z].value)[0]||null;
+/* the fish in her bag, cheapest first */
+const fishInBag=()=>Object.keys(G.goods).filter(k=>G.goods[k]>0&&GOODS[k]&&GOODS[k].kind==='fish').sort((a,z)=>GOODS[a].value-GOODS[z].value);
+/* picking one for Tituba: the ask window (14-daytime.js), every fish she has and how many */
+const TITU_FISH='catfish';                         /* the one she's after */
+function askTituFish(){ ask={idx:0,top:0,kind:'tituFish'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask'; }
+const tituFishChoices=()=>fishInBag().map(k=>({id:'fish',k,name:GOODS[k].name})).concat([{id:'no',name:"Not now"}]);
+function tituFishGive(k){ playStory(k===TITU_FISH?tituFed(k):tituSnubs(k)); }
+function drawTituFishAsk(V){
+  TS("A fish for the cat?",LW/2,ASK.y+32,27,WIN_TXT.title,'center',true);
+  TS("She's watching your bag very closely.",LW/2,ASK.y+56,17,WIN_TXT.body,'center');
+  TS("Which one will she want?",LW/2,ASK.y+76,15,WIN_TXT.note,'center');
+  askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+22;
+    if(c.id!=='fish'){ TS(c.name,LW/2+12,y,22,WIN_TXT.title,'center',true); return; }
+    TSfit(c.name,ASK.x+60,y,ASK.w-60-62,20,WIN_TXT.title,'left',true);
+    TS("x"+G.goods[c.k],ASK.x+ASK.w-20,y,16,WIN_TXT.gold,'right',true); });
+  const top=ask.top||0;
+  if(top>0) TS("▲",LW/2,ASK.y+ASK.top-6,18,WIN_TXT.note,'center');
+  if(top+ASK_FIT<askChoices().length) TS("▼",LW/2,ASK.y+askH()+4,18,WIN_TXT.note,'center');
+}
+const takeFish=k=>{ G.goods[k]--; if(G.goods[k]<=0) delete G.goods[k]; };
+/* the wrong fish: she snatches it, sniffs it and leaves it */
+const tituSnubs=k=>[
+  {say:'kaitlyn',face:'kaitlyn-warm-smile',text:"Here, kitty. How about a nice "+GOODS[k].name+"?"},
+  {run:()=>takeFish(k)},
+  {say:'tituba',label:"Siamese cat",text:"(She snatches it right out of your hand! She sniffs it... and turns her nose up.)"},
+  {say:'kaitlyn',face:'kaitlyn-side-eye',text:"Hey! If you didn't want it, you could've just said so. (Not that one, then...)"},
+];
+
+/* what the folk say about her while she's aloof, one at a time, with a "!" over whoever's next
+   (personLines, personMarked in 19-tiny.js). Their faces are placeholders until their
+   expressions are drawn ('doc-contemplating'...: portraitImg finds none and shows their usual
+   one). The bartender is Gus until he's renamed Phillip Stein ("Phil"). */
+const KL=(face,text)=>face?{say:'kaitlyn',face:'kaitlyn-'+face,text}:{say:'kaitlyn',text};
+const TITU_TALK={
+  Doc:{flag:'tituDoc', lines:()=>[
+    {face:'doc-contemplating',text:"Cats? Vectors of toxoplasma gondii, bartonella henselae...bearers of...allergens...ahhh...ACHOO!"},
+    KL(null,"...bless you."),
+    {face:'doc-anxious',text:"You too."},
+    KL('warm-smile',"...you were saying?"),
+    {face:'doc-contemplating',text:"You could probably defeat her with a focused karate kick...unless you're trying to, uhh, domesticate her. ::mumbles:: *Please say no, please say no...*"},
+    KL(null,"What was that? Yes, I'd love to get to know her."),
+    {face:'doc-neutral',text:"Oh...! That's very interesting, per se. Consider following up with Lil. The creature that follows Lil appears most consistent with a small dog, but a cat is not entirely excluded."},
+    KL('big-smile',"Bella's a dog."),
+    {face:'doc-neutral',text:"Yes, most likely."}]},
+  Lil:{flag:'tituLil', after:'tituDoc', lines:()=>[
+    {face:'lil-neutral',text:"That awful cat has been terrorizing my poor sweet Bella...oooh, how could anyone hiss at my precious baby?"},
+    KL('sad',"Poor Bella...maybe you can convince Phil to let Bella inside?"),
+    {face:'lil-flustered',text:"And why do you think I have some kind of sway over Phil, huh? What are you implying?"},
+    KL('grin',"Ohhh, I see how it is. I guess Phil is pretty handsome."),
+    {face:'lil-furious',text:"HE IS NOT!"},
+    {face:'lil-flustered',text:"...maybe you should talk to Phil. But I've got my eye on you, hussy."},
+    KL('big-smile',"Sisters before misters!")]},
+  Gus:{flag:'tituHint', after:'tituLil', lines:()=>[
+    {face:'phil-shaking-drink',text:"That Siamese out front? She's been hanging around the Toad lately."},
+    {face:'phil-hands-on-chin',text:"Folks call her Tituba... after a wicked witch. You can see the devil in her eyes. The only one she's ever seemed interested in was Cap'n Dolph...maybe charmed by his chummy grin?"},
+    KL('side-eye',"He does have a certain charm, I guess. And a certain...aroma.")]},
+  "Cap'n":{flag:'tituCapn', after:'tituHint', lines:()=>[
+    {face:"cap'n-grin",text:"That cat? She seems to like the smell of fish, but I think she's picky. She likes to sniff my right foot. My left foot made her puke a little. But she cleaned it up."},
+    KL('concerned',"...cool story! Any idea what kind of fish she might like?"),
+    {face:"cap'n-concentrating",text:"Hmmm...a cat...fish...no idea, honestly. I doubt this puzzle could be solved by anyone without experience in wildlife rehabilitation."},
+    KL('questioning',"You don't say! Well, thank you, Cap'n Dolph. Do you like cats? Seems like you have some common interests."),
+    {face:"cap'n-chuckle",text:"...hate 'em. A squirrel is much more tender."}]},
+};
+/* whose turn it is to talk about her (null: not this one, or not now) */
+function tituTalkFor(name){
+  const T=TITU_TALK[name];
+  return T&&tituStage()==='aloof'&&!G.story[T.flag]&&(!T.after||G.story[T.after])?T:null;
+}
+/* their say about her, then (once it's over, so the "!" moves on only then) their flag, and the
+   cue if someone else has a "!" now (personLines, 19-tiny.js) */
+const tituTalkLines=T=>T.lines().concat([{run:()=>{ G.story[T.flag]=true; tituCue(); }}]);
+/* a "!" over the next one in her story: battle_start and enter_shop together */
+function tituCue(){
+  if(!Object.keys(TITU_TALK).some(tituTalkFor)) return;
+  sfx('battle_start',0.55); sfx('enter_shop',0.9);
 }
 
 /* ---------- Tituba ---------- */
 const tituMeets=()=>[
   {say:'kaitlyn',face:'kaitlyn-warm-smile',text:"Oh! Hello there, kitty. Aren't you a pretty thing?"},
-  {say:'tituba',label:"Siamese cat",text:"..."},
+  {say:'tituba',label:"Siamese cat",text:"...",meow:true},
   {say:'kaitlyn',face:'kaitlyn-questioning',text:"Look at those big blue eyes. Are you lost? Do you have a home?"},
   {say:'tituba',label:"Siamese cat",text:"Hmph."},
   {say:'kaitlyn',face:'kaitlyn-side-eye',text:"(She turned her nose up at me! Maybe someone at the Tipsy Toad knows about her.)"},
-  {run:()=>{ G.story.titu='aloof'; }},
-];
-/* Gus, while she's still aloof */
-const GUS_HINT=[
-  "That Siamese out front? She's been hanging around the Toad for weeks. Won't let a soul near her.",
-  "Folks call her Tituba...after a wicked witch. You can see the devil in her eyes. The only ones she's ever warmed up to are the fishermen, after a good day on the water, if you catch my meaning.",
+  {say:'kaitlyn',text:"Maybe I'll ask Dr. Mick Sleepy. He seems knowledgeable."},
+  {run:()=>{ G.story.titu='aloof'; tituCue(); }},              /* (Doc's "!") */
 ];
 const tituFed=k=>[
   {say:'kaitlyn',face:'kaitlyn-big-smile',text:"I brought you something. A fresh "+GOODS[k].name+"!"},
   {say:'tituba',label:"Siamese cat",text:"...!"},
-  {run:()=>{ G.goods[k]--; if(G.goods[k]<=0) delete G.goods[k]; }},
-  /* her name: from Gus, or Kaitlyn's own idea if she never asked him */
+  {run:()=>takeFish(k)},
+  /* her name: from the bartender, or Kaitlyn's own idea if she never asked him */
   G.story.tituHint?{say:'kaitlyn',face:'kaitlyn-grin',text:"Ha! I knew it. You're not so tough after all, are you, Tituba?"}
                   :{say:'kaitlyn',face:'kaitlyn-grin',text:"Ha! I knew it. You're not so tough after all. You look like a Tituba to me."},
   {fade:'out',ms:900},
@@ -112,7 +196,7 @@ const tituFed=k=>[
   {say:'tituba',text:"Mrrow?"},
   {fade:'out',ms:900},
   {pic:null},
-  {run:()=>{ G.story.titu='joined'; joinParty('tituba'); }},
+  {run:()=>{ G.story.titu='joined'; G.story.tituDay=G.day; joinParty('tituba'); }},   /* (Bella walks back to the door: 33-folk.js) */
   {fade:'in',ms:700},
   {popup:"Tituba the Siamese cat joins the party!",who:'tituba'},
 ];
@@ -171,7 +255,8 @@ function drawFriendMap(c,id,x,y,s,anim,mood,flip){
   c.globalAlpha=.28; c.fillStyle='#1a2810';
   c.beginPath(); c.ellipse(x,y,w*0.42,Math.max(2,w*0.09),0,0,7); c.fill(); c.globalAlpha=1;
   let top=y-24*s;
-  if(r&&img){ c.save(); c.translate(x,y); c.scale((flip?-1:1)*k,k); c.imageSmoothingEnabled=true;
+  const hop=anim==='walk'?Math.abs(Math.sin(G.t/75))*7*s:0;      /* (walking: a little trotting bob, until she has a walk of her own) */
+  if(r&&img){ c.save(); c.translate(x,y-hop); c.scale((flip?-1:1)*k,k); c.imageSmoothingEnabled=true;
     c.drawImage(img,r[0],r[1],r[2],r[3],-ax,-ay,r[2],r[3]); c.restore(); top=y-ay*k; }
   if(mood) drawMood(c,x,top-6,mood);
 }
@@ -209,16 +294,17 @@ function friendFight(id,lv){
 }
 function tituTest(step,lv){
   if(!friendTestStart()) return "Open the game with ?partytest first.";
-  const S=G.story; delete S.titu; delete S.tituHint; G.party=G.party.filter(id=>id!=='tituba');
+  const S=G.story; ['titu','tituDoc','tituLil','tituHint','tituCapn'].forEach(k=>delete S[k]); G.party=G.party.filter(id=>id!=='tituba');
   G.day=Math.max(G.day,TITU_DAY); G.clock=19*60;
-  const town=()=>{ G.area='town'; G.indoors=false; placeImg('town'); place(TITU_TOWN.x-30,TITU_TOWN.y+14,2); };
+  const town=()=>{ G.area='town'; G.indoors=false; placeImg('town'); place(362,480,0); };   /* (just below the fountain) */
   if(step==='stray') town();
   else if(step==='aloof'){ S.titu='aloof'; town(); }
-  else if(step==='fish'){ S.titu='aloof'; addGood('perch'); town(); }
+  else if(step==='fish'){ S.titu='aloof'; S.tituDoc=S.tituLil=S.tituHint=S.tituCapn=true; addGood('perch'); addGood('catfish'); town(); }
+  else if(step==='talk'){ S.titu='aloof'; town(); }                   /* (the "!" starts with Doc) */
   else if(step==='home'){ S.titu='joined'; joinParty('tituba'); G.party=G.party.filter(id=>id!=='tituba'); G.clock=10*60;
     G.area='garden'; G.indoors=true; houseImg(); place(TITU_BED.x+10,TITU_BED.y+60,0); }
   else if(step==='fight'){ S.titu='joined'; return friendFight('tituba',lv); }
-  else return "Steps: stray, aloof, fish, home, fight";
+  else return "Steps: stray, aloof, talk, fish, home, fight";
   return "Tituba: "+step+" (day "+G.day+", "+season()+")";
 }
 function texTest(step,lv){

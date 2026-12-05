@@ -221,16 +221,18 @@ const PETE_HINT=[
   "Oh, Kaitlyn! Don't do what I did. I forgot to look after my garden for a few days, and the pests got in and chewed every last plant down to the stems.",
   "Then I left the ruined plants sitting out to rot a day, and now the whole plot's crawling with worms, eating up the dead crops. The birds think it's a buffet!",
 ];
-/* what a townsperson says (Old Pete has the hint while Tiny One is hungry) */
+/* what a townsperson says (Old Pete has the hint while Tiny One is hungry; Tituba's story: TITU_TALK);
+   a line is words, or {text,face}, or someone else's ({say:'kaitlyn',...}) */
 function personLines(who){
   if(who.name==="Old Pete"&&tinyHungry()){ G.story.peteHint=true; return PETE_HINT; }
-  if(who.name==="Gus"&&tituStage()==='aloof'){ G.story.tituHint=true; return GUS_HINT; }
+  if(who.pet&&who.waiting) return bellaWaitLines(who.waiting);                       /* (Bella outside the Tipsy Toad: 33-folk.js) */
+  const TT=tituTalkFor(who.name); if(TT) return tituTalkLines(TT);                       /* (Tituba's story: 20-friends.js) */
   if(typeof FOLK_TALK!=='undefined'&&FOLK_TALK[who.name]) return folkLines(who);      /* (33-folk.js) */
   return who.lines;
 }
 /* a "!" over someone with something new to say */
 const personMarked=who=>who.name==="Old Pete"&&tinyHungry()&&!G.story.peteHint
-                        ||who.name==="Gus"&&tituStage()==='aloof'&&!G.story.tituHint;
+                        ||!!tituTalkFor(who.name);
 function drawMarker(c,x,y){
   y+=Math.sin(G.t/260)*1.6;
   c.fillStyle='rgba(20,12,4,.35)'; c.beginPath(); c.arc(x+0.6,y+0.8,5.4,0,7); c.fill();

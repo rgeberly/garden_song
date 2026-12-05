@@ -172,6 +172,34 @@ function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors,alpha){
   }
   c.restore();
 }
+/* Her kind of shadow for anyone else drawn from a sheet of frames (the townsfolk: drawFolk):
+   the frame (img's sx,sy,w,h, its top left at ox,oy from the feet, in sheet px) drawn at k
+   canvas px per sheet px around their feet x,y, softened the same way, with the same patch
+   under them where there's no sun. FSIL/FSOFT: scratch canvases of their own, grown to fit. */
+const FSIL=document.createElement('canvas'), FSILG=FSIL.getContext('2d'), FSOFT=document.createElement('canvas'), FSOFTG=FSOFT.getContext('2d');
+function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors){
+  const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, s=sunAt(G.clock/60);
+  c.save(); c.translate(x,y); c.scale(k,k);
+  const patch=indoors?1:1-s.strength;
+  if(patch>0.01){ const rx=22, ry=8;
+    c.save(); c.globalAlpha=patch; c.scale(1,ry/rx);
+    const grad=c.createRadialGradient(0,0,0,0,0,rx);
+    grad.addColorStop(0,'rgba('+rgb+',.34)'); grad.addColorStop(.6,'rgba('+rgb+',.2)'); grad.addColorStop(1,'rgba('+rgb+',0)');
+    c.fillStyle=grad; c.beginPath(); c.arc(0,0,rx,0,7); c.fill(); c.restore(); }
+  if(s.strength>0&&!indoors){
+    if(FSIL.width<w||FSIL.height<h){ FSIL.width=Math.max(FSIL.width,w); FSIL.height=Math.max(FSIL.height,h);
+      FSOFT.width=Math.ceil(FSIL.width/3); FSOFT.height=Math.ceil(FSIL.height/3); }
+    FSILG.setTransform(1,0,0,1,0,0); FSILG.globalCompositeOperation='source-over'; FSILG.clearRect(0,0,FSIL.width,FSIL.height);
+    FSILG.drawImage(img,sx,sy,w,h,0,0,w,h);
+    FSILG.globalCompositeOperation='source-in'; FSILG.fillStyle='rgb('+rgb+')'; FSILG.fillRect(0,0,w,h);
+    const sw=Math.ceil(w/3), sh=Math.ceil(h/3);
+    FSOFTG.clearRect(0,0,FSOFT.width,FSOFT.height); FSOFTG.imageSmoothingEnabled=true; FSOFTG.drawImage(FSIL,0,0,w,h,0,0,sw,sh);
+    const {gx,gy,len}=s;
+    c.globalAlpha=0.30*s.strength*wxShade(); c.imageSmoothingEnabled=true;
+    c.transform(gy,-gx,-len*gx,-len*gy*GROUND_TILT,0,0);
+    c.drawImage(FSOFT,0,0,sw,sh,ox,oy,w,h); }
+  c.restore();
+}
 /* The same kind of shadow for everything else in the garden (plants, yard decorations,
    the stand, pests, wildlife): draw(c) paints it with its feet at 0,0 in garden px, w is
    how wide its soft patch is (or [[dx,w],...] for one patch under each leg or post). Its
@@ -295,7 +323,7 @@ function standChoices(){
   return knownSongs().map(s=>({id:'song',name:s.name,song:s})).concat([{id:'back',name:"Back"}]);
 }
 const askChoices=()=>ask&&ask.kind==='stand'?standChoices():ask&&ask.kind==='board'?boardChoices():ask&&ask.kind==='fest'?festChoices()
-  :ask&&ask.kind==='cook'?cookChoices():ask&&ask.kind==='wardrobe'?wardrobeChoices():ask&&ask.kind==='gift'?giftChoices():ask&&ask.kind==='wait'?waitChoices():sleepChoices();   /* (the kitchen and wardrobe: 30-home.js) */
+  :ask&&ask.kind==='cook'?cookChoices():ask&&ask.kind==='wardrobe'?wardrobeChoices():ask&&ask.kind==='gift'?giftChoices():ask&&ask.kind==='tituFish'?tituFishChoices():ask&&ask.kind==='wait'?waitChoices():sleepChoices();   /* (the kitchen and wardrobe: 30-home.js) */
 function sleepChoices(){
   const L=[{id:'night',name:"Sleep till morning"}];
   if(G.clock<12*60-30) L.push({id:'nap',name:"Nap till noon",to:12*60});
@@ -342,6 +370,7 @@ function askAnswer(c){
   if(ask&&ask.kind==='cook'&&c&&c.id==='cook'){ cook(c.R); return; }                    /* (it stays open, to cook more) */
   if(ask&&ask.kind==='wardrobe'&&c&&c.id==='look'){ pickLook(c.look); return; }
   if(ask&&ask.kind==='gift'&&c&&c.id==='gift'){ ask=null; G.scene='world'; giveGift(giftFor,c.x); return; }
+  if(ask&&ask.kind==='tituFish'&&c&&c.id==='fish'){ ask=null; G.scene='world'; tituFishGive(c.k); return; }   /* (Tituba: 20-friends.js) */
   /* the music stand: how she'll play, then which song; B or Back from the songs goes back */
   if(ask&&ask.kind==='stand'&&c&&c.id==='mode'){
     if(c.mode==='exp'&&G.daily.practice===G.day){ sfx('cant_do_that'); return; }
@@ -366,13 +395,15 @@ function drawAsk(){
   panel(ASK.x,ASK.y,ASK.w,askH());
   clipTo(b,ASK.x,ASK.y+ASK.top-3,ASK.w,askVis()*askRow()+1);
   V.forEach((c,j)=>{ const i=top+j, on=ask.idx===i, x=ASK.x+16, y=ASK.y+ASK.top+(j-ASKF)*askRow(), w=ASK.w-32, h=askRow()-6;
-    menuRow(x,y,w,h,on); });
+    menuRow(x,y,w,h,on);
+    if(ask.kind==='tituFish'&&c.k) drawGoodIcon(b,c.k,x+20,y+h/2,h-6); });      /* (each fish's picture, as in Items) */
   unclip(b);
   blit();
   if(ask.kind==='board'){ drawBoardAsk(V,top); b.restore(); m.restore(); return; }
   if(ask.kind==='fest'){ drawFestAsk(V); b.restore(); m.restore(); return; }
   if(ask.kind==='cook'||ask.kind==='wardrobe'){ drawHomeAsk(V,top); b.restore(); m.restore(); return; }
   if(ask.kind==='gift'){ drawGiftAsk(V); b.restore(); m.restore(); return; }
+  if(ask.kind==='tituFish'){ drawTituFishAsk(V); b.restore(); m.restore(); return; }
   if(stand){
     if(top>0) TS("▲",LW/2,ASK.y+ASK.top-6,18,WIN_TXT.note,'center');
     if(top+ASK_FIT<L.length) TS("▼",LW/2,ASK.y+askH()+4,18,WIN_TXT.note,'center');

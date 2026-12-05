@@ -225,7 +225,7 @@ function loreRows(){
   if(sys.lore==='beasts') return {h:40,rows:beastKeys().map(k=>({beast:k}))};
   if(sys.lore==='fish') return {h:40,rows:fishKeys().map(k=>({fish:k}))};
   if(sys.lore==='memories') return {h:40,rows:MEMORIES.map(M=>({mem:M}))};
-  if(sys.lore==='folk') return {h:40,rows:FOLK.map(n=>({folk:n}))};
+  if(sys.lore==='folk') return {h:40,rows:loreFolk().map(n=>({folk:n}))};   /* (only those she's met: knownFolk, 32-social.js) */
   if(sys.lore==='songs') return {h:40,rows:[{share:true}].concat(allSongs().map(s=>({song:s})))};
   return {h:56,rows:LORE_KINDS.map(L=>({lore:L}))};
 }
@@ -242,7 +242,7 @@ function loreActivate(R){
 /* left/right on a page: the next pest or fish she knows, round the list (the list's
    pointer follows, so B lands on it) */
 function loreFlip(d){
-  const S=sys.loreSel, beast=S.kind==='beast', folk=S.kind==='folk', L=folk?FOLK:beast?beastKeys():fishKeys(), know=folk?()=>true:beast?knowBeast:knowFish;
+  const S=sys.loreSel, beast=S.kind==='beast', folk=S.kind==='folk', L=folk?loreFolk():beast?beastKeys():fishKeys(), know=folk?()=>true:beast?knowBeast:knowFish;
   let i=L.indexOf(S.k);
   for(let n=0;n<L.length;n++){ i=(i+d+L.length)%L.length; if(know(L[i])) break; }
   if(L[i]===S.k) return;
@@ -268,6 +268,9 @@ function loreTitle(){
 const thingName=k=>SPECIES[k]?SPECIES[k].name:GOODS[k]?GOODS[k].name:k;
 function loreLines(){
   const S=sys.loreSel, L=[], add=(t,col,size,bold)=>L.push({t,col:col||'#c8d4ff',size:size||17,bold});
+  if(S.kind==='folk'&&!hasHearts(S.k)){ const I=FOLK_INFO[S.k];                    /* (a pet with no hearts or gifts) */
+    add(I.role,'#ff9ab8',19,true); add(I.where,'#aab6e8',16); add(I.about,'#e4e8ff',17); add("Likes: "+I.hint,'#b8f0a0',17,true);
+    return L; }
   if(S.kind==='folk'){ const n=S.k, I=FOLK_INFO[n]||{}, love=(G.lovesFound&&G.lovesFound[n])||[], hate=(G.hatesFound&&G.hatesFound[n])||[];
     const nl=(LOVES[n]||[]).length, nh=(DISLIKES[n]||[]).length;
     add(heartText(n)+"   "+(I.role||""),'#ff9ab8',19,true);
@@ -430,12 +433,32 @@ function loreDetailBack(P){
   else if(S.kind==='folk'){ const h=Bx.h-8, w=h; portraitBox(S.k.toLowerCase(),cx-w/2,P.y+Bx.y+4,w,h); }
   else drawGoodIcon(b,S.k,cx,P.y+Bx.y+Bx.h/2,90);
 }
+/* A fish's or townsperson's words under the picture scroll when they run past the page's foot
+   (a townsperson's grows as their loves and dislikes are found): up/down, or tap the ▲/▼ at
+   the right, gliding there like the lists (glide). sys.loreScroll: how far down, in px, for
+   the page sys.loreScrollK. */
+const LORE_STEP=40;
+function loreTextBox(P){ const Bx=lorePicBox(), y0=P.y+Bx.y+Bx.h+6; return {y0,y1:P.y+P.h-8}; }
+function loreTextLines(P){ const out=[]; let y=20;
+  loreLines().forEach(l=>{ wrapLines(l.t,l.size,P.w-46,l.bold).forEach(ln=>{ out.push({t:ln,y,l}); y+=l.size>16?19:17; }); y+=6; });   /* (room on the right for ▲/▼) */
+  return {out,h:y-6}; }
+function loreScrollMax(P){ const B=loreTextBox(P); return Math.max(0,loreTextLines(P).h-(B.y1-B.y0)+4); }
+function loreScrollBy(d){ const P=sysPage(), S=sys.loreSel; if(!S||S.kind==='beast') return false;
+  const mx=loreScrollMax(P), was=sys.loreScroll||0; sys.loreScroll=clamp(was+d*LORE_STEP,0,mx);
+  if(sys.loreScroll!==was) sfx('menu_move'); return true; }
 function loreDetailText(P){
   const S=sys.loreSel, Bx=lorePicBox();
   if(S.kind==='beast'){ const L=sys.loreLay||beastLayoutFit(P);
     L.ops.forEach(o=>TS(o.t,o.x,o.y,o.size||L.fs,o.col,o.align||null,o.bold)); }
-  else { let y=P.y+Bx.y+Bx.h+26;
-    loreLines().forEach(l=>{ wrapLines(l.t,l.size,P.w-36).forEach(ln=>{ TS(ln,P.x+18,y,l.size,l.col,null,l.bold); y+=l.size>16?19:17; }); y+=6; }); }
+  else { const B=loreTextBox(P), T=loreTextLines(P), id=S.kind+':'+S.k, mx=Math.max(0,T.h-(B.y1-B.y0)+4);
+    if(sys.loreScrollK!==id){ sys.loreScrollK=id; sys.loreScroll=0; }
+    sys.loreScroll=clamp(sys.loreScroll||0,0,mx);
+    const sc=glide(sys,'lore',sys.loreScroll,id);
+    clipTo(m,P.x,B.y0,P.w,B.y1-B.y0);
+    T.out.forEach(o=>{ const y=B.y0+o.y-sc; if(y>B.y0-20&&y<B.y1+20) TS(o.t,P.x+18,y,o.l.size,o.l.col,null,o.l.bold); });
+    unclip(m);
+    if(sc>0.5) TS("▲",P.x+P.w-14,B.y0+14,16,'#c8d4ff','center',true);            /* (more above, more below) */
+    if(sc<mx-0.5) TS("▼",P.x+P.w-14,B.y1-4,16,'#c8d4ff','center',true); }
   /* arrows on the picture's sides (a tap there turns to the next one) */
   const ay=P.y+Bx.y+Bx.h/2+7, ax0=Bx.x!==undefined?P.x+Bx.x+12:P.x+30, ax1=Bx.x!==undefined?P.x+Bx.x+Bx.w-12:P.x+P.w-30;
   TS("◀",ax0,ay,22,'#c8d4ff','center',true); TS("▶",ax1,ay,22,'#c8d4ff','center',true);
@@ -457,7 +480,8 @@ function loreRowText(r,P,y,h,sel){
       TS(Math.round(B.acc*100)+"%",P.x+P.w-40,y+h/2+6,17,'#ffe08a','right',true); }
     else if(known) TS("not played",P.x+P.w-12,y+h/2+5,14,'#8a94c4','right');
     return; }
-  if(r.folk){ TS(r.folk,P.x+20,y+h/2+6,18,'#f4f6ff',null,sel); TS(heartText(r.folk),P.x+P.w-12,y+h/2+6,17,'#ff9ab8','right',true); return; }
+  if(r.folk){ TS(r.folk,P.x+20,y+h/2+6,18,'#f4f6ff',null,sel); if(!hasHearts(r.folk)){ TS(FOLK_INFO[r.folk].role,P.x+P.w-12,y+h/2+6,16,'#aab6e8','right'); return; }
+    TS(heartText(r.folk),P.x+P.w-12,y+h/2+6,17,'#ff9ab8','right',true); return; }
   if(r.mem){ const seen=r.mem.seen();
     TS(seen?r.mem.name:"???",P.x+44,y+h/2+6,18,seen?'#f4f6ff':'#7c84b0',null,sel);
     if(seen) TS("▶",P.x+P.w-14,y+h/2+6,15,'#ffe08a','right'); return; }
@@ -476,6 +500,7 @@ function loreFoot(R){
     if(!s.known&&!B) return ["???",s.how];
     return [s.name+"  ("+s.kind+")",B?"Best "+Math.round(B.acc*100)+"% (rank "+accRank(B.acc)+")  ·  best combo "+B.combo+"  ·  played "+B.n+" time"+(B.n===1?"":"s")+".  Flute Mastery "+songMastery(s)+" of "+s.pts+"."
                     :"Not played yet. Play it at the music stand at home. Worth up to "+s.pts+" Flute Mastery."]; }
+  if(R.folk&&!hasHearts(R.folk)) return [R.folk,FOLK_INFO[R.folk].about+"  (A for more)"];
   if(R.folk){ const F=(G.lovesFound&&G.lovesFound[R.folk])||[];
     return [R.folk+"  "+heartText(R.folk),"Talk once a day, help with their requests and bring gifts. "+(F.length?"Loves: "+F.map(thingName).join(", ")+".":"Find out what they love by giving gifts.")+"  (A for more)"]; }
   if(R.mem) return R.mem.seen()?[R.mem.name,R.mem.about+".  (A to watch)"]:["???","A moment still to come."];
@@ -532,7 +557,7 @@ function itemInfo(r){
   if(r.crop){ const S=SPECIES[r.crop];
     return {name:S.name,n:G.crops[r.crop],desc:(S.flavor?S.flavor+" ":"")+"Eat (A): "+eatText(r.crop)+". Sells for "+sellPrice(r.crop)+"c at the stall.",pic:()=>(cx,cy,s)=>drawCropIcon(b,r.crop,cx,cy,s)}; }
   if(r.good){ const g=GOODS[r.good], e=goodEffect(r.good);
-    const use=e?(battleOnly(e)?"In a fight: ":boughtGood(r.good)?"Use (A): ":"Eat (A): ")+effText(e)+".":"", sell=boughtGood(r.good)||g.kind==='quest'?"":" Sells for "+goodsPrice(r.good)+"c at Raisin Brands.";
+    const use=e&&!g.full?(battleOnly(e)?"In a fight: ":boughtGood(r.good)?"Use (A): ":"Eat (A): ")+effText(e)+".":"", sell=boughtGood(r.good)||g.kind==='quest'?"":" Sells for "+goodsPrice(r.good)+"c at Raisin Brands.";
     return {name:g.name,n:G.goods[r.good],desc:(g.flavor?g.flavor+" ":"")+use+sell,pic:()=>(cx,cy,s)=>drawGoodIcon(b,r.good,cx,cy,s)}; }
   if(r.seed){ const S=SPECIES[r.seed];
     return {name:seedName(r.seed),n:G.seeds[r.seed],desc:(S.kind==='tree'?"Plant it in a stone ring.":S.kind==='raised'?"Plant it in a raised bed.":S.kind==='ground'?"Plant it in the ground plot.":"Plant it in an empty garden spot.")+" Does best in "+SEASON_NAME[S.best]+".",
@@ -1076,6 +1101,7 @@ function sysKey(k){
     else if(isBack(k)) sys.eq=null;
     return; }
   if(sys.loreSel&&(isLeft(k)||isRight(k))){ loreFlip(isLeft(k)?-1:1); return; }   /* the next pest or fish */
+  if(sys.loreSel&&!loreWide()&&(isUp(k)||isDown(k))){ loreScrollBy(isUp(k)?-1:1); return; }   /* (a long page's words) */
   if(loreWide()&&(isUp(k)||isDown(k))){ const n=PESTS[sys.loreSel.k].skills.length, m=sys.loreMove;   /* a pest's moves */
     sys.loreMove=m==null?(isUp(k)?n-1:0):(m+(isUp(k)?n-1:1))%n; sys.lorePlayed=false; return; }
   /* A plays its moves in turn, from the first (or the one picked with up/down) */
@@ -1154,7 +1180,9 @@ function sysTouch(x,y){
     const bx=P.x+(Bx.x!==undefined?Bx.x:0), bw=Bx.w||P.w;           /* (the picture's outer quarters) */
     if(y>P.y+Bx.y&&y<P.y+Bx.y+Bx.h&&x>=bx&&x<=bx+bw&&Math.abs(x-bx-bw/2)>bw*0.25){ loreFlip(x<bx+bw/2?-1:1); return; }
     const h=loreWide()&&sys.loreLay&&sys.loreLay.hits.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);   /* a pest's move */
-    if(h){ loreMovePlay(h.i); return; } }
+    if(h){ loreMovePlay(h.i); return; }
+    if(!loreWide()&&x>P.x+P.w-40){ const B=loreTextBox(P), mx=loreScrollMax(P);          /* (the ▲/▼ on a long page) */
+      if(mx>0&&y>B.y0&&y<B.y1){ loreScrollBy(y<(B.y0+B.y1)/2?-1:1); return; } } }
   if(t==='Lore'&&(sys.loreSel||(sys.lore&&y<P.y+pageRowsY()-6))){ loreBack(); return; }
   if(t==='Settings'&&sys.gfx&&y<P.y+pageRowsY()-6){ gfxBack(); return; }
   if(t==='Items'&&sys.cat&&y<P.y+pageRowsY()-6){ if(x>P.x+P.w-70) stepCat(x>P.x+P.w-35?1:-1); else itemBack(); return; }

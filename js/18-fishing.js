@@ -1,6 +1,6 @@
 /* ================================================================
    FISHING at the mountain pond
-   Each trip takes FISH_MIN minutes and needs a rod and reel (RODS, sold at The Chumgrinder).
+   Each trip takes FISH_MIN minutes (less with chum: fishMinutes) and needs a rod and reel (RODS, sold at The Chumgrinder).
    Cast by swiping up (or holding J and letting go: the longer, the further), wait for a
    bite, set the hook by pulling the rod (swipe up, or W / up), then reel it in: on a touch screen wind the reel at the bottom right by circling
    your finger round it, and pull the rod back by dragging up over the bottom left (the
@@ -17,7 +17,7 @@
    clear). The rod bends with the tension. The usual pad and buttons are hidden here; Stop
    is top right.
    ================================================================ */
-const FISH_MIN=30, HOOK_MS=1100, SNAP_MS=1600, THROW_MS=750, LINE_OUT=1.3;
+const FISH_MIN=30, FISH_MIN_CHUM=15, FISH_MIN_POTENT=10, HOOK_MS=1100, SNAP_MS=1600, THROW_MS=750, LINE_OUT=1.3;
 /* Rods and reels, bought one after another: reel, how fast it winds line in; zone, how big
    the tension meter's green zone is (half its height, for an average fish); max, the
    strongest fish (power) it can land. */
@@ -69,8 +69,13 @@ function waterPt(near,side){
 }
 /* how close the line's end is (dist 1 is where the cast lands) */
 /* the fish whose pictures (shop items/<name>) face right; the rest face left (the crab and
-   octopus face out at you). Update this when a fish's picture changes. */
-const FISH_FACES_RIGHT=['bass','catfish','flounder','salmon','dolphin'];
+   octopus face out at you). Update this when a fish's picture changes. (The Dec 5, 2026
+   pixel-art fish all face left.) */
+const FISH_FACES_RIGHT=[];
+/* how long a fish looks in the water, in the lure's px (the lure is about 15 long): by its
+   usual length (FISH_SIZE's middle), squeezed so a minnow is barely bigger than the lure
+   and a dolphin is big but still fits */
+const fishPx=k=>{ const [lo,hi]=FISH_SIZE[k]||[6,12]; return 10+3.2*Math.pow((lo+hi)/2,0.75); };
 /* How often a hooked fish leaps clear of the water: never (0), a lot ('many', 4-7 times),
    or (anything not listed) once or twice. */
 const FISH_LEAPS={minnow:0,crab:0,octopus:0,tarpon:'many',dolphin:'many',bass:'many',mullet:'many'};
@@ -78,17 +83,20 @@ const leapsFor=k=>{ const L=FISH_LEAPS[k]; return L===0?0:L==='many'?ri(4,7):ri(
 const lineNear=()=>clamp(1-FS.dist,0,1)*0.95+0.05;
 /* the reel sits near the bottom right of the screen, where a thumb can reach it */
 const reelY=()=>Math.max(392,BAND_BOT()-98);
+/* how long a trip takes: less with chum in the water (Chum Bucket 15, Potent Chum 10) */
+const fishMinutes=()=>G.potentMin>0?FISH_MIN_POTENT:G.chumMin>0?FISH_MIN_CHUM:FISH_MIN;
 function pickFish(){
   const L=Object.keys(GOODS).filter(k=>{ const g=GOODS[k]; return g.kind==='fish'&&(!g.seasons||g.seasons.includes(season()))&&(!g.night||isNight()); });
-  /* (with chum in the water the big ones, worth 70c or more, come three times as often, six with Potent Chum: 26-items.js) */
-  const w=k=>GOODS[k].w*(GOODS[k].value>=70?(G.potentMin>0?6:G.chumMin>0?3:1):1);
+  /* (the rare ones, worth 70c or more, come twice as often with live bait on the hook (26-items.js), and twice
+     again in her REEL SALTY Shirt: the rarefish perk) */
+  const rare=(G.baitMin>0?2:1)*(1+perkOf('kaitlyn','rarefish')), w=k=>GOODS[k].w*(GOODS[k].value>=70?rare:1);
   let t=L.reduce((a,k)=>a+w(k),0)*Math.random();
   for(const k of L){ t-=w(k); if(t<=0) return k; } return L[0];
 }
 function startFishing(){
   if(season()==='winter'){ say("The pond is frozen solid. Come back in spring!"); return; }
-  passTime(FISH_MIN); if(G.scene!=='world') return;          /* it might have got late */
-  FS={phase:'ready',t:0,wait:rnd(1800,5200)/wxBite()/(G.baitMin>0?2:1),fish:null,dist:1,tension:0.15,pull:0,burst:0,charge:0,sw:null,lunker:false,inT:0,
+  passTime(fishMinutes()); if(G.scene!=='world') return;          /* it might have got late */
+  FS={phase:'ready',t:0,wait:rnd(1800,5200)/wxBite()/(G.potentMin>0?3:G.chumMin>0?2:1),fish:null,dist:1,tension:0.15,pull:0,burst:0,charge:0,sw:null,lunker:false,inT:0,
      snapT:0,slackT:0,reel:0,ang:0,reelId:null,lastA:null,spin:0,size:0,splash:[],
      lift:0,liftWant:0,rodId:null,rodY0:0,
      side:rnd(-0.3,0.3),sideTo:0,drops:[],rings:[],leap:null};
@@ -393,7 +401,7 @@ function fishSilhouette(k){
   return FISH_SIL[k]={c,w,h};
 }
 function drawFishShadow(k,x,y,ws,dir){
-  const g=GOODS[k], S=fishSilhouette(k), L=(20+g.power*7)*ws*1.3;
+  const S=fishSilhouette(k), L=fishPx(k)*ws*1.15;
   b.save(); b.translate(x,y); b.rotate(Math.sin(G.t/300)*0.12); b.globalAlpha=0.42;
   if(S){ const s=L/Math.max(S.w,S.h);
     b.scale(dir*(FISH_FACES_RIGHT.includes(k)?1:-1),0.55); b.imageSmoothingEnabled=true;
@@ -456,7 +464,7 @@ function drawFishing(dt){
       b.save(); b.translate(LP.x,LP.y); b.rotate(LP.a);
       /* its own picture (shop items/<name>), nose first */
       const pk=g.name.toLowerCase(), r=typeof SHOP_ART!=='undefined'&&SHOP_ART[pk], img=r&&shopArtImg();
-      if(img){ const [sx,sy,w,h]=r, L=(20+g.power*7)*ws*1.5, s=L/Math.max(w,h);
+      if(img){ const [sx,sy,w,h]=r, L=fishPx(FS.fish)*ws*1.15, s=L/Math.max(w,h);      /* (as big as it is, beside the lure: fishPx) */
         b.scale(FS.leap.dir*(FISH_FACES_RIGHT.includes(FS.fish)?1:-1),1); b.imageSmoothingEnabled=true;
         b.globalAlpha=clamp(Math.min(q,1-q)*8,0,1);             /* coming out of and back into the water */
         b.drawImage(img,sx,sy,w,h,-w*s/2,-h*s/2,w*s,h*s); }

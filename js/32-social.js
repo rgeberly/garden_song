@@ -11,18 +11,31 @@
    ================================================================ */
 const FOLK=['Chason','Gus','Rosa',"Cap'n",'Lil','Old Pete','Milo','Doc'];
 const HEART_PTS=10, HEART_MAX=5;
+/* who has hearts and takes gifts: the townsfolk, and Lil's dog Bella (PETS: no requests or festivals) */
+const PETS=['Bella'], hasHearts=n=>FOLK.includes(n)||PETS.includes(n);
 const LOVES={Chason:['flounder','salmon','squash','avocado','satsuma'],Gus:['muscadine','honeycomb','truffle','greensstew'],
   Rosa:['violet','mtnlily','gentian','frostrose','edelweiss','sorbet'],"Cap'n":['dolphin','tarpon','stolenfry','catfish'],
   Lil:['coffee','cider','toddy','mead','wine','collar','chewball','muscadine'],'Old Pete':['chanterelle','porcini','morel','pumpkinsoup','risotto'],
-  Milo:['strawberry','chewball','button','satsumatart'],Doc:['koi','satsuma','avocado','blueberry','tonic','antidote']};
+  Milo:['strawberry','chewball','button','satsumatart'],Doc:['koi','satsuma','avocado','blueberry','tonic','antidote'],
+  Bella:['chewball','collar']};                     /* (Bella: Tricky Woo's finds, her own kind of toys) */
+/* what a pet likes instead of any home-cooked dish: what a dog would beg for (giftWorth) */
+const PET_LIKES={Bella:['potpie','toadhole','sampler','feast','grilledfish','chowder','cheese','stolenfry','pretzel','salmon','catfish','trout',
+  'pumpkinsoup','carrot','pumpkin','blueberry','strawberry','melon','wildberry','honeycomb']};
 /* what they can't stand (a gift of one gets them nothing, and is remembered: G.hatesFound, save key hf) */
 const DISLIKES={Chason:['shad','minnow','stolenfry','wine','mead','courage'],Gus:['radish','mint','paperscrap'],Rosa:['puffball','dungball','rottenegg'],
   "Cap'n":['daisy','violet','mtnlily','edelweiss','gentian','frostrose','latte','truffle'],Lil:['bun','cake','chocolate','royaljelly'],
   'Old Pete':['avocado','satsuma','lemongrass'],Milo:['collards','radish','beet'],
-  Doc:['chanterelle','porcini','morel','henwoods','chewball','collar','mask','stickypaws']};
+  Doc:['chanterelle','porcini','morel','henwoods','chewball','collar','mask','stickypaws'],
+  Bella:['chocolate','muscadine','coffee','espresso','satsuma','mint']};
 /* their pages in Lore > Townsfolk (loreLines, 10-menu-pause.js): who they are, where to find
    them, and a word round town about what they like (and don't). (Lil, Chason, Cap'n and Doc:
    from the art folder's people/<Name>/<name> info.txt) */
+/* the Lore's Townsfolk: only those she's met (G.story.met, set the first time she talks to
+   them; before that was kept, hearts mean she had), so no one's spoiled before she meets them
+   and new folk can arrive later. Bella has a page too. */
+const knownFolk=n=>!!(G.story.met&&G.story.met[n])||heartPts(n)>0;
+const loreFolk=()=>FOLK.concat('Bella').filter(knownFolk);
+function metFolk(n){ const M=G.story.met||(G.story.met={}); if(!M[n]) M[n]=G.day; }
 const FOLK_INFO={
   Chason:{role:"Big Bro's Bistro",where:"Running laps round the plaza at 7 AM; the bistro 8 AM to 6 PM; the Tipsy Toad after work",
     about:"Chason Huge, the chef. Built like an ox, reads like a librarian, and looks out for you like a big brother. Once he gets talking, good luck getting away.",
@@ -56,13 +69,18 @@ const FOLK_INFO={
     about:"Doctor Mick Sleepy, the village doctor (a radiologist, really), Doc to everyone. Tall, shy and a little awkward, sure most things need an X-ray, and usually half asleep by day.",
     hint:"Good fruit and good medicine: satsumas, avocados, blueberries, a golden koi, a tonic.",
     hate:"Mushrooms, and anything to do with cats or dogs. He's allergic to most things with fur."},
+  /* (not one of FOLK, but she has hearts and takes gifts: PETS) */
+  Bella:{pet:true,role:"Lil's dog",where:"Wherever Lil is. Not allowed in the Tipsy Toad, so on nights out she waits by its door",
+    about:"A two-year-old Schnoodle and a doggy diva, owned (and spoiled rotten) by Lil. She looks a lot like a Tricky Woo, but she's very well behaved, Lil says.",
+    hint:"Treats, belly rubs and being told she's a good girl. Lil says she goes wild for fancy toys, and begs for chicken, sausages, cheese and fish.",
+    hate:"Chocolate, grapes and coffee are bad for dogs, and she wrinkles her nose at anything sour or minty."},
 };
 const hateKnown=(name,k)=>!!(G.hatesFound&&(G.hatesFound[name]||[]).includes(k));
 const heartPts=n=>(G.hearts||{})[n]||0;
 const heartsOf=n=>Math.min(HEART_MAX,Math.floor(heartPts(n)/HEART_PTS));
 const heartText=n=>"♥".repeat(heartsOf(n))+"♡".repeat(HEART_MAX-heartsOf(n));
 function befriend(name,pts,why){
-  if(!FOLK.includes(name)) return;
+  if(!hasHearts(name)) return;
   const H=G.hearts||(G.hearts={}), was=heartsOf(name);
   H[name]=Math.min(HEART_PTS*HEART_MAX,(H[name]||0)+pts);
   if(heartsOf(name)>was) setTimeout(()=>{ say(name+" likes you more!  "+heartText(name)); sfx('level_up'); },why==='talk'?0:1400);
@@ -78,6 +96,7 @@ const giftedToday=n=>(G.daily.gifts&&G.daily.gifts.day===G.day&&G.daily.gifts[n]
 const giftable=()=>cropList().map(sp=>({crop:sp})).concat(goodsList().filter(k=>GOODS[k].kind!=='quest').map(k=>({good:k})));   /* (a coffee for Lil, a tonic for Doc) */
 const giftKey=x=>x.crop||x.good, giftName=x=>x.crop?SPECIES[x.crop].name:GOODS[x.good].name;
 function giftWorth(name,x){ const k=giftKey(x); if((LOVES[name]||[]).includes(k)) return 'love'; if((DISLIKES[name]||[]).includes(k)) return 'hate';
+  if(PET_LIKES[name]) return PET_LIKES[name].includes(k)?'like':'fine';
   if(x.good&&GOODS[x.good].cooked) return 'like'; return 'fine'; }
 function giveGift(name,x){
   if(giftedToday(name)){ say(name+" already got a gift today."); sfx('cant_do_that'); return false; }
@@ -88,14 +107,17 @@ function giveGift(name,x){
   if(w==='love'){ const F=G.lovesFound||(G.lovesFound={}); (F[name]||(F[name]=[])).includes(k)||F[name].push(k); }
   if(w==='hate'){ const F=G.hatesFound||(G.hatesFound={}); (F[name]||(F[name]=[])).includes(k)||F[name].push(k); }
   if(w!=='hate') befriend(name,w==='love'?8:w==='like'?5:2,'gift');
-  say(w==='love'?name+" loves the "+giftName(x)+"! ♥":w==='like'?name+" is delighted with the "+giftName(x)+"."
-     :w==='hate'?name+" takes the "+giftName(x)+"... with a polite smile. Not a favorite.":name+" thanks you for the "+giftName(x)+".");
+  const n=giftName(x);
+  say(PETS.includes(name)?(w==='love'?name+" goes wild for the "+n+"! ♥":w==='like'?name+" wolfs down the "+n+" and wags all over.":
+                           w==='hate'?name+" sniffs the "+n+" and backs away. Not for dogs!":name+" sniffs the "+n+" and wags politely.")
+     :w==='love'?name+" loves the "+n+"! ♥":w==='like'?name+" is delighted with the "+n+"."
+     :w==='hate'?name+" takes the "+n+"... with a polite smile. Not a favorite.":name+" thanks you for the "+n+".");
   sfx(w==='love'?'get_key_item':w==='hate'?'cant_do_that':'buy'); autoSave(); return true;
 }
 /* what she could give, best first: what they're known to love, then home-cooked dishes, then the rest */
 const loveKnown=(name,x)=>!!(G.lovesFound&&(G.lovesFound[name]||[]).includes(giftKey(x)));
 function giftOrder(name){
-  const rank=x=>giftWorth(name,x)==='love'&&loveKnown(name,x)?0:hateKnown(name,giftKey(x))?3:x.good&&GOODS[x.good].cooked?1:2;   /* (an unknown love or dislike doesn't give itself away) */
+  const rank=x=>giftWorth(name,x)==='love'&&loveKnown(name,x)?0:hateKnown(name,giftKey(x))?3:(PET_LIKES[name]?giftWorth(name,x)==='like':x.good&&GOODS[x.good].cooked)?1:2;   /* (an unknown love or dislike doesn't give itself away) */
   return giftable().map((x,i)=>({x,i,r:rank(x)})).sort((a,z)=>a.r-z.r||a.i-z.i).map(o=>o.x);
 }
 /* a shop's Gift tab (its keeper's name) */
@@ -103,7 +125,7 @@ function giftRows(name){
   if(giftedToday(name)) return [];
   return giftOrder(name).map(x=>{ const w=giftWorth(name,x), known=w!=='love'||loveKnown(name,x);
     return {name:giftName(x),cost:0,art:x.crop?{crop:x.crop}:{good:x.good},count:x.crop?G.crops[x.crop]:G.goods[x.good],
-      desc:"Give one to "+name+"."+(w==='love'&&known?" "+name+" loves this!":w==='hate'&&hateKnown(name,giftKey(x))?" Not one of "+name+"'s favorites.":w==='like'?" A home-cooked dish: anyone likes that.":"")+"  "+heartText(name),
+      desc:"Give one to "+name+"."+(w==='love'&&known?" "+name+" loves this!":w==='hate'&&hateKnown(name,giftKey(x))?" Not one of "+name+"'s favorites.":w==='like'?(PET_LIKES[name]?" A treat a dog would beg for.":" A home-cooked dish: anyone likes that."):"")+"  "+heartText(name),
       btn:"Give",now:true,buy:()=>{ giveGift(name,x); return false; }}; });
 }
 /* a Gift tab with nothing in it: given one today already, or nothing to give */

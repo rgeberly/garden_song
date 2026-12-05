@@ -87,7 +87,7 @@ SHOP_CUTOUT = set()
 POCKET_MIN = 30
 SHOP_POCKET_MIN = {'flute polish': 0, 'shell polish': 0, 'eye drops': 0, 'fang polish': 0, 'honey mead': 0,
                    'octopus': 0, 'mullet': 0, 'tarpon': 0,
-                   'frog charm': 1000, 'coffee': 1000,
+                   'frog charm': 1000, 'coffee': 1000, 'live bait': 1000,
                    'squash seed': 1000, 'sunflower seed': 1000, 'muscadine seed': 1000}
 # A soft glow round the outline, cleared up to the outline (glow_bg)
 SHOP_GLOW = {'angel food cake'}

@@ -185,10 +185,10 @@ function shopTouch(x,y){
       if(shop.idx===i) askBuy(i); else shop.idx=i; return; }
 }
 /* split text into lines no wider than w (logical px) at this font size */
-function wrapLines(text,size,w){
+function wrapLines(text,size,w,bold){
   const out=[]; let line='';
   for(const wd of text.split(' ')){ const t=line?line+' '+wd:wd;
-    if(line&&TW(t,size)>w){ out.push(line); line=wd; } else line=t; }
+    if(line&&TW(t,size,bold)>w){ out.push(line); line=wd; } else line=t; }
   if(line) out.push(line); return out;
 }
 /* the item's picture, fitted into a box centred on cx with its top at y: a crop's
@@ -287,7 +287,10 @@ function drawShop(){
     const cx=C.x+C.w/2;
     wrapLines(sel.name,20,C.w-14).slice(0,2).forEach((ln,i)=>TS(ln,cx,C.y+114+i*15,20,WIN_TXT.title,'center',true));
     const top=C.y+114+(TW(sel.name,20,true)>C.w-14?30:16);
-    wrapLines(sel.desc,16,C.w-16).slice(0,4).forEach((ln,i)=>TS(ln,cx,top+i*13,16,WIN_TXT.body,'center'));
+    /* a long one (five lines) a little smaller and closer, so it all shows above the button */
+    let fs=16, lh=13, y0=top, DL=wrapLines(sel.desc,16,C.w-16);
+    if(DL.length>4){ fs=15; lh=10.5; y0=top-2; DL=wrapLines(sel.desc,fs,C.w-16); if(DL.length>5){ fs=14; DL=wrapLines(sel.desc,fs,C.w-16); } }
+    DL.slice(0,5).forEach((ln,i)=>TS(ln,cx,y0+i*lh,fs,WIN_TXT.body,'center'));
     const note=sel.note||(sel.have!==undefined?"you have x"+sel.have:"");
     if(note) TS(note,C.x+8,C.y+16,15,WIN_TXT.note,'left');      /* (up in the corner: long descriptions fill the bottom) */
     const ok=can(sel), BUY=SHOP_BUY;

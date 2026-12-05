@@ -26,11 +26,12 @@ function nextStep(){
   if(s.popup&&!sfx('get_key_item')&&AC){ flute(9,AC.currentTime,.3,.6); flute(13,AC.currentTime+.12,.3,.6); flute(16,AC.currentTime+.24,.6,.6); }
   if(s.say){ storyVoice(s); story.blipN=0; }
 }
-/* the friends' recorded voices, on their lines that are just sounds: Tituba's "Mrrp",
-   Tiny One's "Tweet!" */
-const voicedLine=s=>s.say==='tituba'&&/^m+r+/i.test(s.text)||s.say==='tiny'&&/^tweet/i.test(s.text)||!!(s.who&&s.who.pet);   /* (Bella: no letter blips, her own sounds) */
+/* the friends' recorded voices, on their lines that are just sounds: Tituba's "Mrrp" (or any
+   line of hers with meow set: the first time she's seen), Tiny One's "Tweet!" */
+const tituMeow=s=>s.say==='tituba'&&(s.meow||/^m+r+/i.test(s.text));
+const voicedLine=s=>tituMeow(s)||s.say==='tiny'&&/^tweet/i.test(s.text)||!!(s.who&&s.who.pet);   /* (Bella: no letter blips, her own sounds) */
 function storyVoice(s){
-  if(s.say==='tituba'&&/^m+r+/i.test(s.text)) sfx('tituba_meow');
+  if(tituMeow(s)) sfx('tituba_meow');
   else if(s.say==='tiny'&&/^tweet/i.test(s.text)) sfx('tiny_tweet',0.8);
   else if(s.who&&s.who.pet&&typeof bellaVoice==='function') bellaVoice(s.text);
 }
@@ -41,8 +42,8 @@ function updateStory(dt){
 }
 const typed=s=>Math.min(s.text.length,Math.floor(story.t/TALK_MS));
 /* each speaker's voice: a soft little blip every other letter as their line types out, at a
-   pitch of their own (TALK_VOICE; anyone else's from their name), and their portrait bobs as
-   they talk (talkBob) */
+   pitch of their own (TALK_VOICE; anyone else's from their name). Their portrait stays still
+   (the user found a bobbing one distracting). */
 const TALK_VOICE={kaitlyn:[620,'triangle'],ivy:[430,'sine'],tiny:[1180,'sine'],tituba:[780,'triangle'],tex:[250,'triangle'],
   gus:[230,'square'],chason:[200,'square'],lil:[820,'triangle'],rosa:[940,'sine'],"cap'n":[320,'triangle'],doc:[560,'sine'],'old pete':[300,'square']};
 function talkVoice(s){ const k=s.who?s.who.name.toLowerCase():s.say;
@@ -55,7 +56,6 @@ function talkBlips(s,n){
   for(let i=was;i<n;i++){ const ch=s.text[i]; if(i%2||!/[a-z0-9]/i.test(ch)) continue;
     const [f,type]=talkVoice(s); blip(f*(0.94+((i*7)%5)*0.03)*(/[aeiou]/i.test(ch)?1.06:1),0.055,0.045*volK('other'),type); break; }
 }
-const talkBob=(s,n)=>n<s.text.length?Math.abs(Math.sin(story.t/70))*2.2:Math.sin(G.t/900)*0.6;
 /* a tap first finishes the line being typed, then moves on */
 function storyTap(){
   const s=story&&story.steps[story.i]; if(!s) return;
@@ -104,10 +104,10 @@ function drawTalk(s,bottom){
   /* townsfolk by name; face: another portrait (a baby's, or Kaitlyn's expressions: kaitlyn-<expression>),
      their usual one if it hasn't loaded */
   const im=(s.face&&portraitImg(s.face))||portraitImg(s.who?s.who.name.toLowerCase():s.say);
-  const nT=typed(s), bob=talkBob(s,nT); talkBlips(s,nT);
+  talkBlips(s,typed(s));
   if(im){ const ph=h-22, pw=ph*im.naturalWidth/im.naturalHeight;
     b.save(); b.beginPath(); b.rect(x+9,y+9,86,h-18); b.clip(); b.imageSmoothingEnabled=true;
-    b.drawImage(im,x+9+(86-pw)/2-bob*0.3,y+11-bob,pw+bob*0.6,ph+bob); b.restore(); }      /* (bobbing as they talk) */
+    b.drawImage(im,x+9+(86-pw)/2,y+11,pw,ph); b.restore(); }
   else if(s.who){ b.save(); b.translate(x+52,y+h-8); b.scale(2.6,2.6); drawPerson(b,{...s.who,x:0,y:0}); b.restore(); }
   blit();
   TS(s.label||who.name,x+108,y+26,20,who.col,'left',true);       /* label: a one-off name for this line */
@@ -311,7 +311,7 @@ const MEMORIES=[
   {id:'tiny2',name:"Hatching Day", about:"Tiny One comes out of his shell", bg:'hatch_tiny_one', seen:()=>['baby','grown','joined'].includes(G.story.tiny), steps:()=>tinyHatches()},
   {id:'tiny3',name:"All Grown Up", about:"Tiny One joins the party", bg:'hatch_tiny_one', seen:()=>G.story.tiny==='joined', steps:()=>tinyJoins()},
   {id:'titu1',name:"Outside the Tipsy Toad", about:"A Siamese cat with no time for anyone", bg:'meet_tituba', seen:()=>!!G.story.titu, steps:()=>tituMeets()},
-  {id:'titu2',name:"A Fish for Tituba", about:"The way to a cat's heart", bg:'meet_tituba', seen:()=>G.story.titu==='joined', steps:()=>tituFed('trout')},
+  {id:'titu2',name:"A Fish for Tituba", about:"The way to a cat's heart", bg:'meet_tituba', seen:()=>G.story.titu==='joined', steps:()=>tituFed('catfish')},
   {id:'tex1', name:"A Tortoise on the Ice", about:"Tex, stuck on his back on the frozen pool", bg:'meet_tex', seen:()=>!!G.story.tex, steps:()=>texMeets()},
 ];
 function playMemory(M){

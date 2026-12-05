@@ -58,6 +58,13 @@ function routeAt(R,d){
     d-=l; }
   return {x:R[0][0],y:R[0][1],dir:4};
 }
+/* how far along a route they are (by the clock): setting off at its start at an easy stroll
+   (FOLK_WALK) and waiting at its end if that gets them there early, or quicker if it must to
+   arrive by its end (a run goes at the pace that takes its whole time) */
+function folkRouteD(s,L){
+  const ms=Math.max(0,G.clock-s.t0)*MS_PER_MINUTE, dur=(s.t1-s.t0)*MS_PER_MINUTE;
+  return Math.min(L,ms*(s.run?L/dur:Math.max(FOLK_WALK,L/dur)));
+}
 /* Kaitlyn close by: they stop and look at her */
 const FOLK_NOTICE=48;
 const kaitNear=(x,y)=>G.area&&Math.hypot(G.player.x-x,G.player.y+9-y)<FOLK_NOTICE;
@@ -68,13 +75,15 @@ function folkHere(key){
     const s=folkSeg(F); if(!s||s.place!==key) continue;
     const o=F.obj, rt=F.rt;
     o.shop=s.shop; o.reach=s.reach; o.seg=s; o.run=!!s.run; o.sleepy=!!s.sleepy;
-    if(s.route){ const R=s.route, k=clamp((G.clock-s.t0)/(s.t1-s.t0),0,1), p=routeAt(R,routeLen(R)*k);
-      o.x=p.x; o.y=p.y; o.dir=p.dir; o.moving=k<1; o.walkMs=s.run?55:80; }
-    else { if(rt.seg!==s){ rt.seg=s; rt.x=s.at[0]; rt.y=s.at[1]; rt.tx=null; rt.wait=rnd(1500,5000); rt.dir=s.dir??4; rt.moving=false; }
-      o.x=rt.x; o.y=rt.y; o.dir=rt.dir; o.moving=rt.moving; o.walkMs=80; }
+    if(s.route){ const R=s.route, L=routeLen(R), d=folkRouteD(s,L), p=routeAt(R,d);
+      o.x=p.x; o.y=p.y; o.dir=p.dir; o.moving=d<L; o.walkD=d; }                    /* (walkD: how far they've come, for their steps: drawFolk) */
+    else { if(rt.seg!==s){ rt.seg=s; rt.x=s.at[0]; rt.y=s.at[1]; rt.tx=null; rt.wait=rnd(1500,5000); rt.dir=s.dir??4; rt.moving=false; rt.dist=rt.dist||0; }
+      o.x=rt.x; o.y=rt.y; o.dir=rt.dir; o.moving=rt.moving; o.walkD=rt.dist; }
     if(G.area===key&&kaitNear(o.x,o.y)&&!s.route){ o.moving=false; o.dir=dirFromVec(G.player.x-o.x,G.player.y+9-o.y); }
     L.push(o); }
-  const lil=L.find(o=>o.name==="Lil"); if(lil) L.push(bellaHere(key,lil));      /* (her dog goes where she goes) */
+  const lil=L.find(o=>o.name==="Lil"), apart=key==='town'&&bellaOut();
+  if(apart) L.push(bellaWaiting(apart));                                          /* (not into the Tipsy Toad, nor near Tituba) */
+  else if(lil&&(key!=='bar'||bellaInBar())) L.push(bellaHere(key,lil));          /* (her dog goes where she goes) */
   return L;
 }
 /* ---------- Bella, Lil's dog ----------
@@ -86,17 +95,85 @@ function folkHere(key){
 const BELLA_S=0.62, BELLA_NEAR=26;
 const BELLA={name:"Bella", pet:true, species:'woo', reach:26};
 const BELLA_RT={x:0,y:0,tx:null,wait:0,face:false,moving:false,place:null};
+/* At night she isn't let into the Tipsy Toad (bellaInBar: only for Lil's Raisin Hell party,
+   to come). While Lil's in there she waits outside its door, whining now and then (Tricky
+   Woo's attack, 2nd frame), in the spot Tituba takes once she turns up (TITU_TOWN). While
+   Tituba's there she hides from her instead, behind Lil's stall at the end of the path behind
+   the buildings, shivering without a sound (7th frame): trotting along at Lil's heels to the
+   Toad at 6 PM, she gets near Tituba (BELLA_SPOOK), turns tail and hurries there (BELLA_FLEE,
+   BELLA_RT.fled). Once Tituba's joined the party she walks slowly back to the door (BELLA_BACK)
+   and waits as usual. Kaitlyn arriving in town finds her already where she's headed. */
+const BELLA_HIDE={x:666,y:252};                 /* town px: behind Raisin Brands */
+const BELLA_SPOOK=64, BELLA_FLEE_SP=0.14, BELLA_BACK_SP=0.028;          /* px; world px per ms */
+/* the way round the buildings between the Toad's door and her hiding place */
+const BELLA_PATH=[[TITU_TOWN.x,TITU_TOWN.y],[440,190],[470,240],[590,282],[606,262],[640,248],[BELLA_HIDE.x,BELLA_HIDE.y]];
+const bellaInBar=()=>false;                     /* (the Raisin Hell party will let her in) */
+const tituThere=()=>{ const t=tituStage(); return (t==='stray'||t==='aloof')&&!!friendHere('tituba'); };
+/* away from Lil in town: 'hide' (from Tituba) or 'door' (waiting for Lil), else null */
+function bellaOut(){
+  const s=folkSeg(FOLK_BY_NAME.Lil); if(!s) return null;
+  const inBar=s.place==='bar'&&!bellaInBar(), titu=tituThere();
+  if(titu&&(inBar||BELLA_RT.fled===G.day)) return 'hide';
+  return inBar?'door':null;
+}
+/* where she is, away from Lil: on her way along BELLA_PATH (R.path: the points still to go),
+   or there, waiting. Snapped there if Kaitlyn's only just come (R.seen: the game time she was
+   last updated in town; the clock stands still in talks and menus, so those don't count). */
+const bellaNow=()=>G.day*1e4+G.clock;
+function bellaWaiting(o){
+  const R=BELLA_RT, P=o==='hide'?BELLA_HIDE:TITU_TOWN;
+  if(R.place!=='town'||bellaNow()-(R.seen||0)>2){ R.place='town'; R.x=P.x; R.y=P.y; R.path=null; R.apart=o; R.seen=bellaNow(); }
+  if(R.apart!==o){ R.apart=o; R.path=bellaRoute(R,o); }
+  const there=!R.path||!R.path.length;
+  return Object.assign(BELLA,{x:R.x,y:R.y,moving:!there,face:there?o==='door':R.face,waiting:there?o:null,pose:there?{kind:'attack',f:o==='door'?1:6}:null});
+}
+/* the rest of BELLA_PATH from the point nearest her, toward 'hide' or 'door' */
+function bellaRoute(R,o){
+  const W=o==='hide'?BELLA_PATH:BELLA_PATH.slice().reverse();
+  let n=0, d=1e9; W.forEach(([x,y],i)=>{ const e=Math.hypot(x-R.x,y-R.y); if(e<d){ d=e; n=i; } });
+  return W.slice(n);
+}
+function bellaGoes(R,dt){
+  const o=R.apart, sp=o==='hide'?BELLA_FLEE_SP:BELLA_BACK_SP;
+  let st=sp*dt;
+  while(R.path&&R.path.length&&st>0){ const [tx,ty]=R.path[0], dx=tx-R.x, dy=ty-R.y, d=Math.hypot(dx,dy);
+    if(d<=st){ R.x=tx; R.y=ty; st-=d; R.path.shift(); }
+    else { R.x+=dx/d*st; R.y+=dy/d*st; if(Math.abs(dx)>0.3) R.face=dx>0; st=0; } }
+}
+/* her lines while she waits (personLines, 19-tiny.js); hiding, not a sound (bellaVoice hears none) */
+const BELLA_WAIT={
+  door:["*whines at the Tipsy Toad's door*","*paws at the door, then looks up at you with big, sad eyes and whines*",
+        "*lies down on the step with her nose to the gap under the door. A tiny whine.*"],
+  hide:["*shivers silently behind the stall. She won't take her eyes off the Tipsy Toad.*",
+        "*She's trembling all over, but she doesn't make a sound. Something out there has her spooked.*"]};
+const bellaWaitLines=o=>{ const L=BELLA_WAIT[o], n=(G.daily.bellaN=(G.daily.bellaN||0)+1); return [L[(G.day+n)%L.length]]; };
+/* whining at the door now and then while Kaitlyn's near enough to hear */
+let bellaWhineT=3000;
+function bellaWhines(dt){
+  if(G.area!=='town'||G.scene!=='world'||bellaOut()!=='door'||BELLA.waiting!=='door') return;
+  if(Math.hypot(G.player.x-TITU_TOWN.x,G.player.y-TITU_TOWN.y)>150) return;
+  if((bellaWhineT-=dt)>0) return;
+  bellaWhineT=rnd(5000,10000);
+  if(typeof SOUNDS!=='undefined'&&SOUNDS.bella_whine) sfx('bella_whine',0.6); else whineSound();
+}
 function bellaHere(key,lil){
-  const R=BELLA_RT;
-  if(R.place!==key||Math.hypot(R.x-lil.x,R.y-lil.y)>110){ R.place=key; R.x=lil.x+14; R.y=lil.y+6; R.tx=null; R.wait=rnd(800,2500); R.moving=false; }
+  const R=BELLA_RT; BELLA.waiting=null; BELLA.pose=null; R.apart=null; R.path=null;
+  /* at Lil's side when Kaitlyn's only just come (or she's somehow far off); else she runs to catch up */
+  if(R.place!==key||bellaNow()-(R.seen||0)>2||Math.hypot(R.x-lil.x,R.y-lil.y)>260){ R.place=key; R.x=lil.x+14; R.y=lil.y+6; R.tx=null; R.wait=rnd(800,2500); R.moving=false; R.seen=bellaNow(); }
   BELLA.x=R.x; BELLA.y=R.y; BELLA.moving=R.moving; BELLA.face=R.face;
-  if(G.area===key&&kaitNear(R.x,R.y)){ BELLA.moving=false; BELLA.face=G.player.x>R.x; }
+  if(G.area===key&&!lil.moving&&kaitNear(R.x,R.y)){ BELLA.moving=false; BELLA.face=G.player.x>R.x; }
   return BELLA;
 }
 function updateBella(dt){
+  bellaWhines(dt);
+  const R=BELLA_RT;
+  if(G.area==='town'&&bellaOut()){ if(R.place==='town') R.seen=bellaNow(); bellaGoes(R,dt); return; }   /* (away from Lil) */
   const F=FOLK_BY_NAME.Lil, s=folkSeg(F); if(!s||s.place!==G.area) return;
-  const lil=F.obj, R=BELLA_RT; if(R.place!==G.area) return;
-  if(kaitNear(R.x,R.y)){ R.moving=false; return; }
+  const lil=F.obj; if(R.place!==G.area) return;
+  R.seen=bellaNow();
+  if(G.area==='town'){ const T=tituThere()&&friendHere('tituba');                     /* (too near Tituba: off she runs) */
+    if(T&&Math.hypot(R.x-T.x,R.y-T.y)<BELLA_SPOOK){ R.fled=G.day; return; } }
+  if(!lil.moving&&kaitNear(R.x,R.y)){ R.moving=false; return; }                      /* (stopping to look at Kaitlyn, unless Lil's walking on) */
   let tx, ty, sp;
   if(lil.moving){ const a=((lil.dir??4)&7)*Math.PI/4;                     /* at her heels */
     tx=lil.x-Math.sin(a)*15+Math.cos(a)*6; ty=lil.y+Math.cos(a)*10+4; R.tx=null; R.wait=rnd(600,1800);
@@ -112,9 +189,11 @@ function updateBella(dt){
 }
 /* drawn like a pest on the map, smaller; s: the place's size for her */
 function drawBella(c,p,x,y,s){
-  const walk=enemyAnim('woo','walk'), pose=walk?(p.moving?{kind:'walk',t:G.t}:{kind:'stance',t:G.t}):null, k=0.36*BELLA_S*s;
+  const walk=enemyAnim('woo','walk'), pose=p.pose&&enemyAnim('woo',p.pose.kind)?p.pose:walk?(p.moving?{kind:'walk',t:G.t}:{kind:'stance',t:G.t}):null, k=0.36*BELLA_S*s;
+  if(p.waiting==='hide') x+=Math.sin(G.t/24)*0.45*s;                   /* (shivering) */
+  if(curPlace().room){ c.fillStyle='rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x,y,6*BELLA_S*s,2*BELLA_S*s,0,0,TAU); c.fill(); }
+  else groundShadow(c,g=>{ if(p.face) g.scale(-1,1); drawEnemyArt(g,'woo',0,0,k,pose); },x,y,6*BELLA_S*s);   /* (out of doors: cast by the sun, like the pests') */
   c.save(); c.translate(x,y);
-  c.fillStyle='rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0,0,6*BELLA_S*s,2*BELLA_S*s,0,0,TAU); c.fill();
   if(p.face) c.scale(-1,1);                                   /* (her art faces left) */
   drawEnemyArt(c,'woo',0,0,k,pose); c.restore();
 }
@@ -164,7 +243,7 @@ function updateFolk(dt){
     const dx=rt.tx-rt.x, dy=rt.ty-rt.y, d=Math.hypot(dx,dy), st=FOLK_WALK*dt;
     if(d<=st){ rt.x=rt.tx; rt.y=rt.ty; rt.tx=null; rt.wait=rnd(2500,7000); rt.moving=false;
       if(Math.random()<0.6) rt.dir=s.dir??4; }                              /* back to facing their usual way */
-    else { rt.x+=dx/d*st; rt.y+=dy/d*st; rt.dir=dirFromVec(dx,dy); rt.moving=true; }
+    else { rt.x+=dx/d*st; rt.y+=dy/d*st; rt.dist=(rt.dist||0)+st; rt.dir=dirFromVec(dx,dy); rt.moving=true; }
   }
   folkHere(G.area); updateBella(dt);
 }
@@ -181,12 +260,19 @@ const FOLK_DIRS=['up','northeast','east','southeast','down','southwest','west','
 /* how tall one is drawn, in the place's px before K (for their name tag) */
 const folkTall=p=>FOLK_ART[p.art]?FOLK_ART[p.art].h/SC:36;
 /* one of them standing on x,y (feet), K their size here like hers; false until their sheet's in */
+/* Their steps keep pace with how far they go (walkD): one row of their walk (a stride, two
+   steps) carries them as far as Kaitlyn's stride does her (WALK_SPEED x WALK_CYCLE), as much
+   farther as they're taller (FOLK_ART's h against her 165), FOLK_STRIDE times that for a
+   kind of move (Chason's high-stepping run: run_<dir>, while his route says run). */
+const FOLK_STRIDE={walk:1,run:1.3};
+const folkStride=(p,kind)=>WALK_SPEED*WALK_CYCLE*(FOLK_ART[p.art].h/165)*(FOLK_STRIDE[kind]||1)*(curPlace().room?ROOM_KAIT:1);
 function drawFolk(c,p,x,y,K){
   const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[p.art], im=A&&folkSheet(p.art); if(!im) return false;
-  const row=A.rows[(p.moving?'walk_':'idle_')+FOLK_DIRS[(p.dir??4)&7]]||A.rows.idle_down;
-  const i=Math.floor((G.t+(p.x*7|0))/(p.moving?p.walkMs||80:95))%row.length, [sx,sy,w,h,ox,oy]=row[i];
+  const dir=FOLK_DIRS[(p.dir??4)&7], kind=p.moving?(p.run&&A.rows['run_'+dir]?'run':'walk'):'idle';
+  const row=A.rows[kind+'_'+dir]||A.rows.idle_down;
+  const i=(p.moving?Math.floor((p.walkD||0)/folkStride(p,kind)*row.length):Math.floor((G.t+(p.x*7|0))/95))%row.length, [sx,sy,w,h,ox,oy]=row[i];
+  spriteShadow(c,im,sx,sy,w,h,ox,oy,x,y,K/SC,!!curPlace().room);        /* (cast like hers: 14-daytime.js) */
   c.save(); c.translate(x,y);
-  c.fillStyle='rgba(0,0,0,.24)'; c.beginPath(); c.ellipse(0,0,8.5*K,2.8*K,0,0,TAU); c.fill();
   c.scale(K/SC,K/SC); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,ox,oy,w,h);
   c.restore();
   if(p.sleepy&&folkDozing(p)){ c.save(); c.textAlign='center';                 /* (beside his head, clear of his name) */
@@ -229,7 +315,8 @@ const FOLK_TALK={
       {t:["Raisin Hell's coming up this fall! My party at the Tipsy Toad. Five free drinks each.","You're coming. That wasn't a question."],if:()=>season()==='fall'||season()==='summer'},
       {t:"Gus makes the best toddy in Willowbrook. And he has such... strong forearms. For pouring. Never mind.",hearts:2},
       {t:["Don't tell Gus I'm here for the company.","I'm here for the cider. Mostly. ...Is my hair okay?"],if:atBar,now:true},
-      {t:"Cap'n just put his feet up on the table. His BARE feet. On the TABLE. Where PEOPLE EAT.",if:atBar}]},
+      {t:"Cap'n just put his feet up on the table. His BARE feet. On the TABLE. Where PEOPLE EAT.",if:atBar},
+      {t:"My poor Bella's stuck out there on the step. No dogs in the Toad, he says. Rules are rules, he says. Hmph!",if:()=>atBar()&&!bellaInBar()}]},
   "Chason":{hello:["Hey hey! Welcome to Big Bro's Bistro! I'm Chason. Most folks call me Chef. Or Big Bro. Or \"that huge guy.\"",
       "You're the new gardener, right? Excellent. Bring me your best veggies and I'll make something that'll make you cry. Happy tears. Mostly."],
     lines:[
@@ -252,7 +339,7 @@ const FOLK_TALK={
   "Cap'n":{hello:["Ahoy there! Cap'n Dolph Chumgrin, at your service. Bait, tackle, and the finest fish stories this side of the bay.",
       "Don't mind the feet. Shoes are just little prisons for your toes."],
     lines:[
-      "Here's a secret: chum the water AND put live bait on the hook. The big ones can't help themselves.",
+      "Here's a secret: chum the water so they bite quick, AND put live bait on the hook for the big ones.",
       "Catfish bite after dark. Bring patience. Mostly patience.",
       "Salmon run in the fall, tarpon in the summer. Fish keep a calendar, same as you.",
       "A better reel keeps the line in check when a big one runs. Your arms will thank me.",

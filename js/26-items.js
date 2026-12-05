@@ -7,7 +7,7 @@
    A good's use (GOODS[k].use, or eat for forage) can have, besides hp/mp/hpAll/mpAll/coffee:
      revive: % of max HP a fallen friend gets back (out of a fight: a friend resting at home
              is back on their feet), clock: the clock's speed (2 or 0.5) for CLOCK_FX_MIN,
-     lure: ms of more pests, bait / chum: game minutes of quicker bites / rarer fish,
+     lure: ms of more pests, bait / chum / potent: game minutes of rarer fish / quicker trips,
      guard / guardAll: braced (half damage) until their next turn, fire / fireAll: fired up
              (their next hit doubled, like Focus),
      foe / foeAll: a trouble thrown at one pest / every pest, cure: the troubles it cures
@@ -53,10 +53,10 @@ Object.assign(GOODS,{
   /* Rosa's */
   lozenge:   {name:"Throat Lozenge",     value:0, kind:'supply', col:'#e8a0a0', use:{cure:['hush']}, flavor:"Honey and lemon. Gets your voice back."},
   /* Cap'n Dolph's */
-  bait:      {name:"Live Bait",          value:0, kind:'supply', col:'#a8786a', use:{bait:120}, flavor:"A tub of wriggly worms. Fish can't resist."},
-  chum:      {name:"Chum Bucket",        value:0, kind:'supply', col:'#a84a4a', use:{chum:120}, flavor:"Smelly, slimy and irresistible to the big ones."},
-  /* stronger: the big ones come six times as often (potentMin, pickFish) */
-  potentchum:{name:"Potent Chum",        value:0, kind:'supply', col:'#6a5a2a', use:{potent:120}, flavor:"A normal bucket of chum that Cap'n accidentally stepped in."},
+  bait:      {name:"Live Bait",          value:0, kind:'supply', col:'#a8786a', use:{bait:120}, full:true, flavor:"Assorted live baits curated by the Cap'n. Doubles the rate of rare fish. Lasts 2 hours."},
+  chum:      {name:"Chum Bucket",        value:0, kind:'supply', col:'#a84a4a', use:{chum:120}, full:true, flavor:"A bucket of frozen ground shad. Shortens the time needed to fish to 15 minutes. Lasts 2 hours."},
+  /* stronger: a trip takes 10 minutes (potentMin, fishMinutes in 18-fishing.js) */
+  potentchum:{name:"Potent Chum",        value:0, kind:'supply', col:'#6a5a2a', use:{potent:120}, full:true, flavor:"A bucket of chum that Cap'n accidentally stepped in, increasing potency. Shortens the time needed to fish to 10 minutes. Lasts 2 hours."},
   /* the Deep Forest's forage (where: gathered there, not on the mountain) */
   fiddlehead:{name:"Fiddleheads",        value:18, kind:'forage', where:'forest', season:'spring', col:'#7ab84a', eat:{hp:15}, flavor:"Curled-up baby ferns. Pick them before they unroll."},
   ramps:     {name:"Wild Ramps",         value:24, kind:'forage', where:'forest', season:'spring', col:'#8ac86a', flavor:"Like garlic and onion had a very strong baby."},
@@ -89,7 +89,7 @@ function effText(e){
     e.revive&&"a fallen friend is back up with "+e.revive+"% HP",
     e.clock&&(e.clock>1?"the clock runs twice as fast":"the clock runs at half speed")+" for "+CLOCK_FX_MIN/60+" hours",
     e.lure&&"more pests for "+Math.round(e.lure/60000)+" min",
-    e.bait&&"fish bite twice as fast for "+e.bait/60+" hours", e.chum&&"rare fish bite far more for "+e.chum/60+" hours", e.potent&&"rare fish bite twice as much as with chum for "+e.potent/60+" hours",
+    e.bait&&"twice the rare fish for "+e.bait/60+" hours", e.chum&&"fishing takes "+FISH_MIN_CHUM+" minutes for "+e.chum/60+" hours", e.potent&&"fishing takes "+FISH_MIN_POTENT+" minutes for "+e.potent/60+" hours",
     e.guard&&"one friend braces (half damage until their next turn)", e.guardAll&&"everyone braces (half damage until their next turn)",
     e.fire&&"one friend gets fired up (next hit x2)", e.fireAll&&"everyone gets fired up (next hit x2)",
     e.foe&&STATUS[e.foe].name+" on one pest", e.foeAll&&STATUS[e.foeAll].name+" on every pest",
@@ -158,7 +158,7 @@ function throwInBattle(x,f){
 }
 /* ---------- gear perks ----------
    Effects that add up over everything a member wears (EQUIP's perks), so the same kind
-   stacks: coin, xp, rare (shares more: 0.15 is +15%; the party's, added up over everyone
+   stacks: coin, xp, rarefish (rare fish bite that share more often: pickFish), rare (shares more: 0.15 is +15%; the party's, added up over everyone
    standing: partyPerk), steal (points), song, venom (shares more), bind (a plain hit's chance
    to Bind), twin (the Genji Gloves), immune (troubles they can't get: immuneTo). */
 function perkOf(id,k){ const E=G.equip[id]; if(!E) return 0; let n=0;
@@ -190,6 +190,7 @@ function memberEffects(id){
   if(perkOf(id,'venom')) add("Venom +"+pct(perkOf(id,'venom')));
   const steal=perkOf(id,'steal')+(wears(id,'mask')?STEAL_MASK:0)+(wears(id,'stickypaws')?STEAL_STICKY:0);
   if(steal) add("Steal chance +"+steal);
+  if(perkOf(id,'rarefish')) add("Rare fish x"+(1+perkOf(id,'rarefish')));
   if(perkOf(id,'bind')) add("Plain hits may Bind ("+pct(perkOf(id,'bind'))+")");
   EQUIP_SLOTS.forEach(([s])=>{ const k=(G.equip[id]||{})[s]; if(k&&WEAR_EFFECTS[k]) add(WEAR_EFFECTS[k]); });
   EQUIP_SLOTS.forEach(([s])=>{ const it=EQUIP[(G.equip[id]||{})[s]]; (it&&it.perks&&it.perks.immune||[]).forEach(t=>add("Can't be "+STATUS[t].name)); });
@@ -197,7 +198,8 @@ function memberEffects(id){
   return L.filter((e,i)=>L.findIndex(x=>x.t===e.t)===i);
 }
 /* ---------- the shops' rows ---------- */
-const goodRow=(k,cost)=>({name:GOODS[k].name,cost,art:{good:k},desc:cap(effText(goodEffect(k)))+". Goes in your bag.",
+/* (full: its flavor says just what it does, the user's own words, so that's shown instead) */
+const goodRow=(k,cost)=>({name:GOODS[k].name,cost,art:{good:k},desc:GOODS[k].full?GOODS[k].flavor:cap(effText(goodEffect(k)))+". Goes in your bag.",
   stock:SHOP_MAX_QTY,have:G.goods[k]||0,buy:()=>addGood(k)});
 const CAFE_MENU=[['coffee',30],['tea',24],['bun',28],['muffin',18],['latte',22],['quiche',45],['potpie',300],
   ['lemonade',300],['espresso',60],['chamomile',120],['cake',500],['sampler',1000]];
@@ -205,7 +207,7 @@ const BAR_MENU=[['cider',200],['toddy',200],['pretzel',18],['toadhole',35],['mea
   ['chowder',600],['wine',400],['feast',2500]];
 const JUNK_SUPPLIES=[['cheese',60],['lid',40],['umbrella',160],['pepper',50],['rottenegg',45],['net',70],['blanket',55],
   ['powder',85],['mirror',90],['stinkbomb',130],['antidote',25],['eyedrops',25],['salts',35],['chocolate',30],['tonic',120]];
-const MUSIC_SUPPLIES=[['lozenge',30]], FISH_SUPPLIES=[['bait',40],['chum',90],['potentchum',220]];
+const MUSIC_SUPPLIES=[['lozenge',30]], FISH_SUPPLIES=[['bait',500],['chum',200],['potentchum',400]];
 const goodRows=L=>L.map(([k,c])=>goodRow(k,c));
 
 /* ---------- the Deep Forest's pickups: like the mountain's, in spots of their own each day ---------- */
