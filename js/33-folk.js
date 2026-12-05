@@ -1,22 +1,23 @@
 /* ================================================================
    TOWNSFOLK WITH THEIR OWN ART, ABOUT TOWN
-   Lil (Raisin Brands, the junk shop), Jason (Big Bro's Bistro), Cap'n Dolph (the tackle shop)
-   and Doc McSleepy, drawn from their own sheets (FOLK_ART, js/data/folk.js, built by
+   Lil (Raisin Brands, the junk shop), Chason (Big Bro's Bistro), Cap'n Dolph (the tackle shop)
+   and Doc (Mick Sleepy), drawn from their own sheets (FOLK_ART, js/data/folk.js, built by
    tools/build_people.py: standing and walking, all eight directions; loaded while they're
    about, like a pest's), with faces for the talk box (FOLK_FACES).
    - Where they are is their day (FOLK_PEOPLE's sched, game minutes): standing in a spot
      (at), pottering about it (wander: how far), or walking a route through town (route:
      its points, walked so as to arrive by t1, so it's the same wherever she meets them).
      placePeople (17-places.js) adds whoever's in a place now (folkHere).
-   - They stop and turn to her when she comes close.
+   - They stop and turn to her when she comes close. A day's part can be for some days only (on: Doc's
+     nights at the Tipsy Toad).
    - What they say: FOLK_TALK (folkLines): a hello the first time, then a line a talk, picked
      for the day from those that fit (where they are, the time, season, weather, how well
-     they know her); now:true lines (a chat at the bar, Jason mid-run) come first.
+     they know her); now:true lines (a chat at the bar, Chason mid-run) come first.
    ================================================================ */
 const FOLK_WALK=0.065;                  /* world px per ms, strolling (a little slower than her) */
 /* places in town (town px, their feet) */
 const TOWN_SPOTS={road:[566,660],stall:[596,346],cafe:[156,240],fish:[525,240],bar:[420,116],doc:[74,548]};      /* (Doc: in the house's shade, the darkest open ground in town) */
-/* Jason's morning run: round the fountain a few times (a ring of points) */
+/* Chason's morning run: round the fountain a few times (a ring of points) */
 const RUN_RING=(laps,r)=>{ const L=[]; for(let i=0;i<=laps*16;i++){ const a=i/16*Math.PI*2; L.push([362+Math.cos(a)*r,384+Math.sin(a)*r*0.82]); } return L; };
 const FOLK_PEOPLE=[
   {name:"Lil", art:'lil', sched:[
@@ -24,7 +25,7 @@ const FOLK_PEOPLE=[
     {t0:8*60, t1:18*60, place:'town', at:TOWN_SPOTS.stall, dir:5, wander:24, shop:'junk'},
     {t0:18*60, t1:18*60+16, place:'town', route:[TOWN_SPOTS.stall,[500,300],[452,232],[436,150],TOWN_SPOTS.bar]},
     {t0:18*60+16, t1:DAY_END, place:'bar', at:[176,410], dir:3}]},
-  {name:"Jason", art:'jason', sched:[
+  {name:"Chason", art:'chason', sched:[
     {t0:7*60, t1:7*60+36, place:'town', run:true, route:[TOWN_SPOTS.road,[515,604],[500,540],[472,470]].concat(RUN_RING(3,110),[[400,300],[250,290],TOWN_SPOTS.cafe])},
     {t0:7*60+36, t1:8*60, place:'town', at:TOWN_SPOTS.cafe, dir:4, stretch:true},
     {t0:8*60, t1:18*60, place:'cafe', at:[358,430], dir:4, shop:'cafe', reach:36},
@@ -36,11 +37,19 @@ const FOLK_PEOPLE=[
     {t0:18*60, t1:18*60+12, place:'town', route:[TOWN_SPOTS.fish,[470,236],[436,150],TOWN_SPOTS.bar]},
     {t0:18*60+12, t1:DAY_END, place:'bar', at:[345,500], dir:6}]},
   {name:"Doc", art:'doc', sched:[
-    {t0:7*60+30, t1:DAY_END, place:'town', at:TOWN_SPOTS.doc, dir:3, wander:16, sleepy:true}]},
+    {t0:7*60+30, t1:18*60, place:'town', at:TOWN_SPOTS.doc, dir:3, wander:16, sleepy:true},
+    /* a night or two a week at the Tipsy Toad (docOut), 6 to 9 PM, then back to work */
+    {t0:18*60, t1:18*60+15, on:()=>docOut(), place:'town', route:[TOWN_SPOTS.doc,[150,525],[260,420],[300,268],[452,232],[436,150],TOWN_SPOTS.bar]},
+    {t0:18*60+15, t1:21*60, on:()=>docOut(), place:'bar', at:[250,444], dir:7},
+    {t0:21*60, t1:21*60+15, on:()=>docOut(), place:'town', route:[TOWN_SPOTS.bar,[436,150],[452,232],[300,268],[260,420],[150,525],TOWN_SPOTS.doc]},
+    {t0:18*60, t1:DAY_END, place:'town', at:TOWN_SPOTS.doc, dir:3, wander:16, sleepy:true}]},
 ];
 const FOLK_BY_NAME={}; FOLK_PEOPLE.forEach(F=>{ FOLK_BY_NAME[F.name]=F; F.obj={name:F.name,art:F.art,folk:F}; F.rt={}; });
 const isFolk=n=>!!FOLK_BY_NAME[n];
-const folkSeg=F=>F.sched.find(s=>G.clock>=s.t0&&G.clock<s.t1)||null;
+const folkSeg=F=>F.sched.find(s=>G.clock>=s.t0&&G.clock<s.t1&&(!s.on||s.on()))||null;   /* (on: only some days) */
+/* Doc's nights out: Thursdays and Saturdays */
+const DOC_NIGHTS=['Thursday','Saturday'];
+const docOut=()=>DOC_NIGHTS.includes(weekdayOf(G.day));
 /* a route's length, and the point d along it with the way it heads there */
 function routeLen(R){ if(R.len==null){ R.len=0; for(let i=1;i<R.length;i++) R.len+=Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]); } return R.len; }
 function routeAt(R,d){
@@ -130,18 +139,21 @@ const FOLK_TALK={
       "Water in the morning, not at night. Wet leaves overnight are a party for fungus.",
       "Pine straw off the mountain makes great mulch. Keeps the soil damp and the weeds grumpy.",
       "Muscadines love a sunny fence. And I love muscadines. Just putting that out there.",
-      "My dog chewed through three tennis balls this week. He's either teething or he thinks he's a raccoon.",
+      "Bella chewed through three tennis balls this week. She's either teething or she thinks she's a raccoon.",
+      ["People keep saying my Bella looks just like that Tricky Woo menace.","Bella is a lady. She has never dug up a single garden. ...Okay, one garden. It was mine."],
       "If Cap'n tracks his bare feet through my shop one more time, I'm charging him a mopping fee.",
       "Doc came by looking for an old X-ray light box. Of course I had one. Shelf four, between the lamps and the other lamps.",
       "You know what? I was having a great day. Then someone asked if my stuff was free. It is NOT free.",
       {t:"Coffee first. Then I'm a delight. Before coffee, I'm a raisin.",if:morning},
       {t:"Rain's great for the garden and terrible for cardboard boxes. Guess which one I have more of.",if:rainy},
-      {t:"Jason tried to give me a honey bun. Way too sweet. My teeth hurt just looking at it.",hearts:1},
+      {t:"Chason tried to give me a honey bun. Way too sweet. My teeth hurt just looking at it.",hearts:1},
+      {t:["Wait. You fought a little white dog? Curly fur, fancy collar, very naughty?","...Bella was home all day. Asleep. Definitely asleep. Her collar's extra shiny today for no reason at all."],if:()=>knowBeast('woo')},
+      {t:"Doc's out tonight! Took me three weeks to get him away from his X-rays. Be nice to him.",if:()=>atBar()&&docOut()&&G.clock<21*60},
       {t:["Raisin Hell's coming up this fall! My party at the Tipsy Toad. Five free drinks each.","You're coming. That wasn't a question."],if:()=>season()==='fall'||season()==='summer'},
       {t:"Gus makes the best toddy in Willowbrook. And he has such... strong forearms. For pouring. Never mind.",hearts:2},
       {t:["Don't tell Gus I'm here for the company.","I'm here for the cider. Mostly. ...Is my hair okay?"],if:atBar,now:true},
       {t:"Cap'n just put his feet up on the table. His BARE feet. On the TABLE. Where PEOPLE EAT.",if:atBar}]},
-  "Jason":{hello:["Hey hey! Welcome to Big Bro's Bistro! I'm Jason. Most folks call me Chef. Or Big Bro. Or \"that huge guy.\"",
+  "Chason":{hello:["Hey hey! Welcome to Big Bro's Bistro! I'm Chason. Most folks call me Chef. Or Big Bro. Or \"that huge guy.\"",
       "You're the new gardener, right? Excellent. Bring me your best veggies and I'll make something that'll make you cry. Happy tears. Mostly."],
     lines:[
       "Protein, carbs and something green. That's the secret to everything. Well, that and squats.",
@@ -160,7 +172,7 @@ const FOLK_TALK={
       {t:"You know, you remind me of my little sister. She also never ate breakfast. Eat breakfast.",hearts:2},
       {t:["Soda water for me, thanks. Gotta keep the temple clean.","Gus keeps trying to sneak me a mead. Nice try, Gus."],if:atBar,now:true},
       {t:"Early night for me. Big day tomorrow. Every day's a big day.",if:atBar}]},
-  "Cap'n":{hello:["Ahoy there! Cap'n Dolph Chumley, at your service. Bait, tackle, and the finest fish stories this side of the bay.",
+  "Cap'n":{hello:["Ahoy there! Cap'n Dolph Chumgrin, at your service. Bait, tackle, and the finest fish stories this side of the bay.",
       "Don't mind the feet. Shoes are just little prisons for your toes."],
     lines:[
       "Here's a secret: chum the water AND put live bait on the hook. The big ones can't help themselves.",
@@ -175,14 +187,16 @@ const FOLK_TALK={
       "Big Bro's chowder is the best thing in this town. After me.",
       "Flip-flops? Those are for weddings and funerals. I own one nice pair.",
       "Lavender latte? Coffee should taste like coffee and regret.",
-      ["Why don't fish play basketball? They're scared of the net.","Why don't fish play poker? Same reason. Why don't fish play golf? ...Okay, I'll stop. No I won't."],
+      ["What do you call a fish with no eyes? A fsh.","What do you call a fish with no guts? Lunch. I gutted forty this morning. Want to guess what was in number thirty-nine? ...You'll never eat a hot dog again."],
+      ["Doc says I've got the bones of a man half my age.","I told him I've got the bones of a man in my freezer, too. ...Fish bones! It's bait! Why's everyone looking at me like that?"],
+      {t:["You've got the calves of a deckhand, you know that? Great for hauling nets.","And for... other things. Which I won't list. Somewhere, Lil is glaring at me. I can feel it."],hearts:1},
       {t:"Caught a dolphin once. ...Okay, a mahi-mahi. Same name. Don't tell anyone.",hearts:1},
       {t:"Well, aren't you a sight for sore eyes. Mine are always sore. Salt water.",hearts:2},
       {t:"Pond's frozen solid. I'm landlocked. Tell me a fish story, I'm dying here.",if:()=>season()==='winter'},
       {t:"Barefoot season! ...Every season's barefoot season.",if:()=>G.area==='town'},
       {t:["Gus! Another round, and whatever's in that pot. I don't need to know.","Want a fry? Found it on the way over. Still warm. Ish."],if:atBar,now:true}]},
-  "Doc":{hello:["Oh! Hello. Hi. I'm Doc. Doc McSleepy. That's, um, actually my real name. My parents had... plans.",
-      "I'm the town doctor. Well. Radiologist. It's the same thing. Mostly. If anything hurts, I can image it."],
+  "Doc":{hello:["Oh! Hello. Hi. I'm Doctor Sleepy. Mick Sleepy. Everyone calls me Doc, which is... fine. It's shorter than my Latin.",
+      "I'm the village doctor. Well. Radiologist. It's the same thing. Mostly. If anything hurts, I can image it."],
     lines:[
       "Your gait looks great. No antalgic component at all. That's, uh, a compliment.",
       "Most problems are one CT scan away from being solved. Or at least well documented.",
@@ -190,14 +204,16 @@ const FOLK_TALK={
       "I'd love to show you my X-ray collection sometime. There's a cat who swallowed a key. Very rare.",
       "Cap'n came in with a fishhook through his thumb again. He wanted the hook back afterward.",
       "Lil sold me an X-ray light box for five coins. I'd have paid fifty. Please don't tell her.",
-      "Chef Jason keeps telling me to eat more protein. I eat whatever's in the vending machine.",
+      "Chef Chason keeps telling me to eat more protein. I eat whatever's in the vending machine.",
       "Mushrooms are just... fungus. On purpose. Why would anyone eat that?",
       "I'm allergic to cats. And dogs. And, honestly, most things with fur.",
       "Satsumas are nature's vitamin capsules. Lovely peel, too. Very radiolucent.",
       "Someday I'll open a proper clinic in town. With a real X-ray machine. And a nap room. For patients. Mostly.",
       {t:["*yawn* Sorry. Night shift.","Every shift is night shift."],if:()=>G.clock>=9*60&&G.clock<17*60,now:true},
       {t:"I wasn't asleep. I was resting my eyes. Diagnostically.",if:()=>G.clock>=9*60&&G.clock<17*60},
-      {t:"Still up? Me too. I'm always up. Sleep is for people without an imaging backlog.",if:evening,now:true},
+      {t:"Still up? Me too. I'm always up. Sleep is for people without an imaging backlog.",if:()=>evening()&&!atBar(),now:true},
+      {t:["Oh! Kaitlyn. Hi. I only come out a night or two a week. Lil insists.","One drink, then back to work. The X-rays won't read themselves. ...Well. Some of them do now. Don't tell them I said that."],if:atBar,now:true},
+      {t:"Lil says I need \"a life.\" I have one. It's mostly in grayscale.",if:atBar},
       {t:"You have, um, very nice posture. Good spinal alignment. I mean... nice day, isn't it?",hearts:1},
       {t:"If you ever need anything looked at, my door's always open. Even at 2 AM. Especially at 2 AM.",hearts:2}]},
 };

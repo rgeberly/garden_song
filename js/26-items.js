@@ -20,7 +20,7 @@ Object.assign(GOODS,{
   muffin:    {name:"Blueberry Muffin",   value:0, kind:'food', col:'#6a70c4', use:{hp:35}, flavor:"Bursting with berries, with a crunchy sugar top."},
   latte:     {name:"Lavender Latte",     value:0, kind:'food', drink:true, col:'#b8a0d8', use:{mp:35}, flavor:"Floral, foamy and very calming."},
   quiche:    {name:"Garden Quiche",      value:0, kind:'food', col:'#e8c86a', use:{hp:30,mp:30}, flavor:"Eggs, cheese and whatever looked good at the market."},
-  potpie:    {name:"Chicken Pot Pie",    value:0, kind:'food', col:'#d8a05a', use:{hpAll:40}, flavor:"Big enough to share. Jason insists you don't."},
+  potpie:    {name:"Chicken Pot Pie",    value:0, kind:'food', col:'#d8a05a', use:{hpAll:40}, flavor:"Big enough to share. Chason insists you don't."},
   lemonade:  {name:"Pink Lemonade",      value:0, kind:'food', drink:true, col:'#f4a0b8', use:{mpAll:40}, flavor:"A whole pitcher, with glasses for everyone."},
   espresso:  {name:"Double Espresso",    value:0, kind:'food', drink:true, col:'#3a2010', use:{clock:2}, flavor:"The day flies by. So do you."},
   chamomile: {name:"Chamomile Tea",      value:0, kind:'food', drink:true, col:'#f0e0a0', use:{clock:0.5}, flavor:"Slow down. Smell the flowers. The day can wait."},

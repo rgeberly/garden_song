@@ -1,6 +1,6 @@
 /* ================================================================
    FISHING at the mountain pond
-   Each trip takes FISH_MIN minutes and needs a rod and reel (RODS, sold at Chumley and Chums).
+   Each trip takes FISH_MIN minutes and needs a rod and reel (RODS, sold at The Chumgrinder).
    Cast by swiping up (or holding J and letting go: the longer, the further), wait for a
    bite, set the hook by pulling the rod (swipe up, or W / up), then reel it in: on a touch screen wind the reel at the bottom right by circling
    your finger round it, and pull the rod back by dragging up over the bottom left (the

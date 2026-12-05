@@ -27,7 +27,7 @@ const FESTIVALS={
     entries:()=>bagGoods(Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish')),
     score:e=>GOODS[e.key].value,
     rivals:[["Milo","a very proud minnow",6,12],["Gus","a big mullet",22,38],["Old Pete","a speckled trout",34,52]]},
-  fall:{id:'harvest',name:"Harvest Fair",contest:"Harvest Fair",host:"Jason",icon:'#e8702a',
+  fall:{id:'harvest',name:"Harvest Fair",contest:"Harvest Fair",host:"Chason",icon:'#e8702a',
     intro:["Welcome to the Harvest Fair!","Bring your finest crop for the judging. I'm partial to a big pumpkin. Great for pie. Great for curls."],
     none:"You'll need a crop from your garden to enter.",
     entries:()=>bagCrops(Object.keys(SPECIES)),

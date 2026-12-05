@@ -94,7 +94,7 @@ const GOODS={
      like a forage's eat), coffee: ms of speed */
   coffee:     {name:"Coffee",           value:0,  kind:'food', drink:true, col:'#6a3a1a', use:{coffee:120000}, flavor:"Liquid motivation."},
   tea:        {name:"Herbal Tea",       value:0,  kind:'food', drink:true, col:'#8ac86a', use:{mpAll:20}, flavor:"Calming herbs, steeped with care."},
-  bun:        {name:"Honey Bun",        value:0,  kind:'food', col:'#e8b04a', use:{hpAll:20}, flavor:"Sticky, sweet and a little bit glazed. Jason's secret is more butter."},
+  bun:        {name:"Honey Bun",        value:0,  kind:'food', col:'#e8b04a', use:{hpAll:20}, flavor:"Sticky, sweet and a little bit glazed. Chason's secret is more butter."},
   cider:      {name:"Mug of Cider",     value:0,  kind:'food', drink:true, col:'#d8902a', use:{hpAll:20,mpAll:10}, flavor:"Hot spiced apple cider from the Tipsy Toad. Warms you right down to your boots."},
   toddy:      {name:"Hot Toddy",        value:0,  kind:'food', drink:true, col:'#c86a2a', use:{mpAll:25}, flavor:"Honey, lemon and a little something. Gus swears it cures everything."},
 };
@@ -123,7 +123,7 @@ const PLACES={
     doors:[{x:156,y:226,to:'cafe'},{x:258,y:204,to:'music'},{x:525,y:230,to:'fishshop'},{x:420,y:108,to:'bar'}],
     arrive:{garden:{x:556,y:640,dir:0}, cafe:{x:156,y:232,dir:4}, music:{x:258,y:210,dir:4},
             fishshop:{x:525,y:236,dir:4}, bar:{x:420,y:116,dir:4}},
-    /* at: when they're out here (TOWN_HOURS); the shopkeepers are inside their shops. Lil, Jason,
+    /* at: when they're out here (TOWN_HOURS); the shopkeepers are inside their shops. Lil, Chason,
        Cap'n and Doc come and go by their own day (FOLK_PEOPLE, 33-folk.js) */
     people:[
       {name:"Old Pete",x:286,y:450,col:'#7a6a5a',hair:'#d8d8d8',at:'day',
@@ -138,12 +138,12 @@ const PLACES={
      colours, wall: how deep the back wall is). */
   cafe:{name:"Big Bro's Bistro", room:true, w:512, h:768, floor:'#b88a5a', wallCol:'#e8d0a8', wall:420,
     exits:[{x:256,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:256,y:690,dir:0}},
-    people:[]},                                                 /* (Jason, by the bread oven: 33-folk.js) */
+    people:[]},                                                 /* (Chason, by the bread oven: 33-folk.js) */
   music:{name:"Rosa's Music Shop", room:true, w:512, h:768, floor:'#8a5a4a', wallCol:'#d8c8e8', wall:270,
     exits:[{x:256,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:256,y:690,dir:0}},
     people:[{name:"Rosa",x:255,y:234,col:'#4a8ad8',hair:'#3a2418',shop:'music',at:'shop',reach:62,
       lines:["Welcome to the music shop! New sheet music comes in all the time."]}]},
-  fishshop:{name:"Chumley and Chums", room:true, w:512, h:768, floor:'#7a8a8a', wallCol:'#c8d8d8', wall:260,
+  fishshop:{name:"The Chumgrinder", room:true, w:512, h:768, floor:'#7a8a8a', wallCol:'#c8d8d8', wall:260,
     exits:[{x:245,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:245,y:690,dir:0}},
     people:[]},                                                 /* (Cap'n Dolph, at the counter: 33-folk.js) */
   /* the bar opens at 6 PM, when the shops close: some of the townsfolk come here */
@@ -586,7 +586,7 @@ function drawPlace(){
 /* (food, drink and supplies are sold by goodRow: 26-items.js) */
 const TOWN_SHOPS={
   cafe:{title:"Big Bro's Bistro", tabs:[{name:"Menu", items:()=>goodRows(CAFE_MENU)},      /* (26-items.js) */
-    {name:"Gift", empty:()=>giftEmpty('Jason',"Already got your gift today, kid. Appreciate you!"), items:()=>giftRows('Jason')}]},   /* (32-social.js) */
+    {name:"Gift", empty:()=>giftEmpty('Chason',"Already got your gift today, kid. Appreciate you!"), items:()=>giftRows('Chason')}]},   /* (32-social.js) */
   /* Rosa's music shop: flutes and things for them, and sheet music for new songs to
      practice at the music stand */
   music:{title:"Rosa's Music Shop", tabs:[
@@ -596,7 +596,7 @@ const TOWN_SHOPS={
         desc:"A new song to practice at home: up to "+practiceXp(1,s)+" EXP a day.",buy:()=>{ G.sheets.push(s.id); }}))},
     {name:"Gift", empty:()=>giftEmpty('Rosa'), items:()=>giftRows('Rosa')}]},
   /* Cap'n Dolph: the next rod and reel up, one set at a time */
-  fishing:{title:"Chumley and Chums", tabs:[{name:"Shop", empty:"You've got the best rod I sell, matey!", items:()=>{
+  fishing:{title:"The Chumgrinder", tabs:[{name:"Shop", empty:"You've got the best rod I sell, matey!", items:()=>{
     const n=(G.rod||0)+1;
     return (n<RODS.length?[{name:RODS[n].name,cost:RODS[n].cost,desc:RODS[n].about+(n===1?" You need one to fish.":""),buy:()=>{ G.rod=n; }}]:[]).concat(gearRows(['slicker']),goodRows(FISH_SUPPLIES)); }},
     {name:"Gift", empty:()=>giftEmpty("Cap'n"), items:()=>giftRows("Cap'n")}]},

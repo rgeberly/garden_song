@@ -31,9 +31,9 @@ OUT_JS = os.path.join(ROOT, 'js', 'data', 'folk.js')
 # id: (folder, height against Kaitlyn's)
 FOLK = {
     'lil': ('Lil Raisin', 0.98),
-    'jason': ('Jason Huge', 1.08),
+    'chason': ('Chason Huge', 1.08),
     "cap'n": ("Cap'n Dolph", 1.06),
-    'doc': ('Doc McSleepy', 1.12),
+    'doc': ('Doc McSleepy', 1.12),             # (Doctor Mick Sleepy; his folder keeps its old name)
 }
 FIG_H = 165                  # Kaitlyn's standing figure in her sheet (build_kaitlyn.py)
 PORTRAIT_H = 312             # as tall as Kaitlyn's portrait
@@ -45,8 +45,10 @@ WEBP_Q = 80
 
 
 def sheet_of(folder, kind, d):
-    pat = re.compile(r'.*iso_%s_%s(-v\d+)?\.png$' % (kind, d), re.I)
-    L = sorted(f for f in os.listdir(folder) if pat.match(f))
+    # (AutoSprite's names: iso_walk_down.png, iso_walk_down-v1.png, or a custom move such as
+    # iso_custom_walk1_down-trimmed.png; a browser's copy, "... (1).png", only if it's all there is)
+    pat = re.compile(r'.*iso_(custom_)?%s\d*_%s(-v\d+)?(-trimmed)?( \(\d+\))?\.png$' % (kind, d), re.I)
+    L = sorted((f for f in os.listdir(folder) if pat.match(f)), key=lambda f: (' (' in f, f))
     if not L:
         raise SystemExit('missing %s %s in %s' % (kind, d, folder))
     im = cv2.imread(os.path.join(folder, L[0]), cv2.IMREAD_UNCHANGED)
@@ -96,6 +98,22 @@ def white_cut(a, cut_low=True):
     return np.dstack([a, al]).astype(np.uint8)
 
 
+def plain_cut(a):
+    """a standing picture cut out: on white, white_cut; on a plain colour (grey, as Kaitlyn's
+    was made), that colour from the edge in (build_art's remove_edge_colour), and patches of
+    it caught between an arm and the body"""
+    if a.shape[2] == 3: a = cv2.cvtColor(a, cv2.COLOR_BGR2BGRA)
+    c = a[..., :3].astype(np.float32)
+    bgc = np.median(np.concatenate([c[0], c[-1], c[:, 0], c[:, -1]]), axis=0)
+    if bgc.min() > 225: return white_cut(a)
+    out = B.remove_edge_colour(a, tol=16)
+    near = ((np.abs(c - bgc).max(axis=2) < 10) & (out[..., 3] > 0)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(near, connectivity=4)
+    for i in range(1, n):
+        if st[i, 4] >= 300: out[lab == i, 3] = 0
+    return out
+
+
 def portrait_cut(a):
     """a portrait cut off at the bottom: GrabCut in a box round the whole picture, padded
     with white at the top and sides and with its bottom rows run on below it, so the clothes
@@ -130,7 +148,7 @@ def portrait(path, fn):
 def standing_face(path, fn):
     """head and shoulders from a full standing picture: a square from the top of the head down,
     centred on the head"""
-    a = trim(white_cut(cv2.imread(path, cv2.IMREAD_UNCHANGED)))
+    a = trim(plain_cut(cv2.imread(path, cv2.IMREAD_UNCHANGED)))
     H = a.shape[0]; side = int(H * 0.34)
     head = a[:int(H * 0.12)]
     cx = int(np.nonzero(head[..., 3] > ALPHA)[1].mean())
@@ -188,6 +206,8 @@ def build(pid, folder, tall_k):
     por = next((f for f in pics if 'portrait' in f.lower()), None)
     stand = next((f for f in pics if os.path.splitext(f)[0].lower() in (folder.lower(), folder.split()[0].lower(), pid)), None) \
         or next((f for f in pics if 'portrait' not in f.lower() and os.path.splitext(f)[0].lower().split()[0] == folder.lower().split()[0]), None)
+    rest = [f for f in pics if 'portrait' not in f.lower() and f.lower() != 'proxy.png']
+    if not stand and len(rest) == 1: stand = rest[0]          # (Chason's is still jason.png)
     tag = re.sub(r'[^a-z]', '', pid)
     face = {}
     if por: face['portrait'] = portrait(os.path.join(D, por), 'portrait_%s.png' % tag)

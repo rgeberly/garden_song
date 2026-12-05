@@ -12,7 +12,7 @@ const BOARD={x:300,y:352}, REQ_MAX=3, REQ_DAYS=6;
 /* who asks for what: crops, goods (by key), or kinds of goods; their way of putting it
    (n and the item's name fill in); what they might add as a gift */
 const REQUESTERS={
-  "Jason":     {crops:['squash','avocado','satsuma','tomato','collards','pumpkin','carrot','beet'], goods:['flounder','salmon','wildberry','raspberry','chestnut'],
+  "Chason":    {crops:['squash','avocado','satsuma','tomato','collards','pumpkin','carrot','beet'], goods:['flounder','salmon','wildberry','raspberry','chestnut'],
                 asks:["Big dinner rush tonight, kid. Could you bring me {what}?","New recipe idea. I need {what}. Trust the process!","Bulking season! I need {what}, stat."],
                 thanks:["Now THAT'S what I'm talking about! Here, for your trouble.","Beautiful. You're officially my favorite supplier. Don't tell the others."], gift:['muffin','quiche','potpie']},
   "Cap'n":     {kinds:['fish'],

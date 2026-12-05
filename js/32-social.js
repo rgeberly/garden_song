@@ -9,23 +9,23 @@
    - Crafting at Lil's (Raisin Brands, a Craft tab: CRAFTS): common pest finds and a fee make a rarer
      one (gainDrop: worn gear the first time, as if found).
    ================================================================ */
-const FOLK=['Jason','Gus','Rosa',"Cap'n",'Lil','Old Pete','Milo','Doc'];
+const FOLK=['Chason','Gus','Rosa',"Cap'n",'Lil','Old Pete','Milo','Doc'];
 const HEART_PTS=10, HEART_MAX=5;
-const LOVES={Jason:['flounder','salmon','squash','avocado','satsuma'],Gus:['muscadine','honeycomb','truffle','greensstew'],
+const LOVES={Chason:['flounder','salmon','squash','avocado','satsuma'],Gus:['muscadine','honeycomb','truffle','greensstew'],
   Rosa:['violet','mtnlily','gentian','frostrose','edelweiss','sorbet'],"Cap'n":['dolphin','tarpon','stolenfry','catfish'],
   Lil:['coffee','cider','toddy','mead','wine','collar','chewball','muscadine'],'Old Pete':['chanterelle','porcini','morel','pumpkinsoup','risotto'],
   Milo:['strawberry','chewball','button','satsumatart'],Doc:['koi','satsuma','avocado','blueberry','tonic','antidote']};
 /* what they can't stand (a gift of one gets them nothing, and is remembered: G.hatesFound, save key hf) */
-const DISLIKES={Jason:['shad','minnow','stolenfry','wine','mead','courage'],Gus:['radish','mint','paperscrap'],Rosa:['puffball','dungball','rottenegg'],
+const DISLIKES={Chason:['shad','minnow','stolenfry','wine','mead','courage'],Gus:['radish','mint','paperscrap'],Rosa:['puffball','dungball','rottenegg'],
   "Cap'n":['daisy','violet','mtnlily','edelweiss','gentian','frostrose','latte','truffle'],Lil:['bun','cake','chocolate','royaljelly'],
   'Old Pete':['avocado','satsuma','lemongrass'],Milo:['collards','radish','beet'],
   Doc:['chanterelle','porcini','morel','henwoods','chewball','collar','mask','stickypaws']};
 /* their pages in Lore > Townsfolk (loreLines, 10-menu-pause.js): who they are, where to find
-   them, and a word round town about what they like (and don't). (Lil, Jason, Cap'n and Doc:
+   them, and a word round town about what they like (and don't). (Lil, Chason, Cap'n and Doc:
    from the art folder's people/<Name>/<name> info.txt) */
 const FOLK_INFO={
-  Jason:{role:"Big Bro's Bistro",where:"Running laps round the plaza at 7 AM; the bistro 8 AM to 6 PM; the Tipsy Toad after work",
-    about:"Jason Huge, the chef. Built like an ox, reads like a librarian, and looks out for you like a big brother. Once he gets talking, good luck getting away.",
+  Chason:{role:"Big Bro's Bistro",where:"Running laps round the plaza at 7 AM; the bistro 8 AM to 6 PM; the Tipsy Toad after work",
+    about:"Chason Huge, the chef. Built like an ox, reads like a librarian, and looks out for you like a big brother. Once he gets talking, good luck getting away.",
     hint:"He cooks with fresh fish and fresh produce: flounder, salmon, squash, avocado, satsuma.",
     hate:"Trash fish, anything boozy, and whatever a gull has been carrying around."},
   Gus:{role:"The Tipsy Toad",where:"Behind the bar, from 6 PM",
@@ -36,13 +36,13 @@ const FOLK_INFO={
     about:"Knows every song worth knowing and sells the sheet music for the stand at home.",
     hint:"She keeps mountain flowers pressed between the pages of her music.",
     hate:"Anything that makes a singer sneeze or a room smell."},
-  "Cap'n":{role:"Chumley and Chums",where:"At the tackle shop 8 AM to 6 PM; the Tipsy Toad in the evening",
-    about:"Cap'n Dolph Chumley captained boats for years before he settled in to sell bait. Charming, quick with a joke (and slow to stop), almost always barefoot, and not easily grossed out.",
+  "Cap'n":{role:"The Chumgrinder",where:"At the tackle shop 8 AM to 6 PM; the Tipsy Toad in the evening",
+    about:"Cap'n Dolph Chumgrin captained boats for years before he settled in to sell bait. Charming, quick with a joke (and slow to stop, usually somewhere gross), almost always barefoot, and not easily grossed out.",
     hint:"The big ones make him weak at the knees, a tarpon or a dolphin most of all. He'll eat anything, the cheaper the better.",
     hate:"Flowers, and anything fancy or fussy."},
   Lil:{role:"Raisin Brands",where:"By her shop on the plaza, 8 AM to 6 PM; the Tipsy Toad in the evening",
     about:"Lillian Raisin runs the junk shop like her own yard sale, and every bit of it is sorted to her system. Sunny to start with, quick to boil over. Loves gardening, and throws a party every fall.",
-    hint:"Coffee by day, a drink at the Toad by night, and anything for her dog. She's mad about muscadines.",
+    hint:"Coffee by day, a drink at the Toad by night, and anything for her dog Bella (who looks a lot like Tricky Woo, but is very well behaved, she says). She's mad about muscadines.",
     hate:"Anything too sweet. And bare feet on her floor."},
   'Old Pete':{role:"Old gardener",where:"On the plaza by day; the Tipsy Toad in the evening",
     about:"Willowbrook's oldest gardener. Full of advice, some of it true.",
@@ -52,8 +52,8 @@ const FOLK_INFO={
     about:"A boy with very big ideas, mostly about snakes.",
     hint:"He likes sweet things, strawberries most of all, and anything he can play with.",
     hate:"Vegetables. All of them. Especially the green ones."},
-  Doc:{role:"Town doctor (a radiologist)",where:"In the shade by the house in the southwest corner of town, from early morning until 2 AM",
-    about:"Doc McSleepy. Doc is his real name, so he became one. Tall, shy and a little awkward, sure most things need an X-ray, and usually half asleep by day.",
+  Doc:{role:"Town doctor (a radiologist)",where:"In the shade by the house in the southwest corner of town, from early morning until 2 AM; the Tipsy Toad from 6 to 9 PM on Thursdays and Saturdays",
+    about:"Doctor Mick Sleepy, the village doctor (a radiologist, really), Doc to everyone. Tall, shy and a little awkward, sure most things need an X-ray, and usually half asleep by day.",
     hint:"Good fruit and good medicine: satsumas, avocados, blueberries, a golden koi, a tonic.",
     hate:"Mushrooms, and anything to do with cats or dogs. He's allergic to most things with fur."},
 };

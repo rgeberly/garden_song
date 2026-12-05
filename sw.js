@@ -1,4 +1,4 @@
-const CACHE='kgs-v150';
+const CACHE='kgs-v151';
 const FILES=[
  "./",
  "assets/audio/music_battle.m4a",
@@ -47,7 +47,7 @@ const FILES=[
  "assets/sprites/portrait_lil-standing.png",
  "assets/sprites/portrait_capn-standing.png",
  "assets/sprites/portrait_doc-standing.png",
- "assets/sprites/portrait_jason-standing.png",
+ "assets/sprites/portrait_chason-standing.png",
  "assets/sprites/portrait_milo.png",
  "assets/sprites/portrait_old-pete.png",
  "assets/sprites/portrait_rosa.png",

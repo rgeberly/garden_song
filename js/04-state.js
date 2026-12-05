@@ -205,13 +205,16 @@ function applySave(o){
   P.maxhp=statOf('kaitlyn','hp');
   G.wxSeed=o.wx||0;                                  /* (the weather's seed: a new one for older saves) */
   G.req=o.rq||null;                                  /* (the request board, 23-requests.js) */
-  /* Dec 3, 2026: Jason, Cap'n Dolph and Lil took over from Mabel, Mr. Hollis and Juniper; a
-     request one of them pinned up passes to who took over (friendship starts afresh) */
-  if(G.req){ const NEW={Mabel:'Jason','Mr. Hollis':"Cap'n",Juniper:'Lil'};
-    (G.req.list||[]).forEach(r=>{ if(NEW[r.who]) r.who=NEW[r.who]; }); }
+  /* Dec 3, 2026: Chason, Cap'n Dolph and Lil took over from Mabel, Mr. Hollis and Juniper; a
+     request one of them pinned up passes to who took over (friendship starts afresh). Dec 4:
+     Jason became Chason, and keeps his friendship */
+  if(G.req){ const NEW={Mabel:'Chason','Mr. Hollis':"Cap'n",Juniper:'Lil',Jason:'Chason'};
+    (G.req.list||[]).forEach(r=>{ if(NEW[r.who]) r.who=NEW[r.who]; });
+    if(G.req.done&&G.req.done.Jason){ G.req.done.Chason=(G.req.done.Chason||0)+G.req.done.Jason; delete G.req.done.Jason; } }
   G.fest=o.fs||null; G.look=o.lk||null; G.hearts=o.hr||{}; G.lovesFound=o.lf||{}; G.hatesFound=o.hf||{};   /* (her look, from the wardrobe: 30-home.js; friendship: 32-social.js) */
   MIN_BUFFS.forEach(([k],i)=>{ G[k]=(o.tm&&o.tm[i])||0; });     /* (the clock, bait and chum timers, in game minutes: 26-items.js) */                                 /* (festival placings, 24-festivals.js) */
-  G.story=o.st||{}; G.daily=o.dl||{}; G.gearOff=o.gf||{}; G.diff=DIFFICULTY[o.df]?o.df:'normal';
+  G.story=o.st||{}; G.daily=o.dl||{};
+  for(const M of [G.hearts,G.lovesFound,G.hatesFound,G.story.met]) if(M&&M.Jason!==undefined){ M.Chason=M.Jason; delete M.Jason; }   /* (Jason is Chason now) */ G.gearOff=o.gf||{}; G.diff=DIFFICULTY[o.df]?o.df:'normal';
   if(o.t){ [G.day,G.clock]=o.t; G.indoors=!!o.t[2]; G.area=PLACES[o.t[3]]?o.t[3]:'garden'; preloadSeasonMaps(); }
   G.goods=o.gd||{}; dropsToGear(); rottenEggFix();          /* (finds that can be worn now: 26-items.js) */
   G.lore=o.lr||{beat:{},fish:{},inch:1};
