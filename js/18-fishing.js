@@ -88,7 +88,7 @@ const fishMinutes=()=>G.potentMin>0?FISH_MIN_POTENT:G.chumMin>0?FISH_MIN_CHUM:FI
 function pickFish(){
   const L=Object.keys(GOODS).filter(k=>{ const g=GOODS[k]; return g.kind==='fish'&&(!g.seasons||g.seasons.includes(season()))&&(!g.night||isNight()); });
   /* (the rare ones, worth 70c or more, come twice as often with live bait on the hook (26-items.js), and twice
-     again in her REEL SALTY Shirt: the rarefish perk) */
+     again in her Fishing Shirt: the rarefish perk) */
   const rare=(G.baitMin>0?2:1)*(1+perkOf('kaitlyn','rarefish')), w=k=>GOODS[k].w*(GOODS[k].value>=70?rare:1);
   let t=L.reduce((a,k)=>a+w(k),0)*Math.random();
   for(const k of L){ t-=w(k); if(t<=0) return k; } return L[0];
