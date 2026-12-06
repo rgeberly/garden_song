@@ -86,7 +86,6 @@ SHOP_CUTOUT = set()
 # photos covered in lettering: none unless listed here (their hanging holes).
 POCKET_MIN = 30
 SHOP_POCKET_MIN = {'flute polish': 0, 'shell polish': 0, 'eye drops': 0, 'fang polish': 0, 'honey mead': 0,
-                   'octopus': 0, 'mullet': 0, 'tarpon': 0,
                    'frog charm': 1000, 'coffee': 1000, 'live bait': 1000,
                    'squash seed': 1000, 'sunflower seed': 1000, 'muscadine seed': 1000}
 # A soft glow round the outline, cleared up to the outline (glow_bg)
@@ -146,7 +145,7 @@ ENEMY_HOLES = {'beetle': [(357, 638)], 'wasp': [(776, 608), (591, 1001)], 'crab'
                'goat': [(172, 433), (290, 451)], 'boar': [(796, 923)], 'hoa': [(857, 585)]}
 SHOP_POINT_HOLES = {'shiny button': [(443, 443), (592, 443), (592, 595), (443, 595)],   # (its four holes)
     'heirloom melon seed': [(510, 127)],   # (its hanging hole, beside a white logo)
-    'octopus': [(141, 270), (111, 423), (254, 542), (517, 528), (614, 551), (469, 641)],
+    'octopus': [(626, 664), (608, 765), (655, 622), (581, 708), (629, 753)],   # (the two slivers between its body and the tentacle under it)
     # (just the handle's gap: a hole size would also clear the lemon slices' and the cup's own white)
     'pink lemonade': [(777, 409)], 'double espresso': [(760, 518)]}
 # Kaitlyn's expressions share one body: white slivers between her hair and her outline there

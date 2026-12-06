@@ -253,7 +253,7 @@ function frame(now){
   if(G.scene==='world'&&G.daily.rained!==G.day&&wx().water) wxMorning();      /* (a rainy day loaded or begun) */
   updateWeatherSound(); updateAmbience();
   if(G.scene==='world'&&LV_UPS.length){ G.scene='levelup'; lvT=0; padVec={x:0,y:0}; padId=null; sfx('level_up'); }
-  padRepeat(dt);
+  padRepeat(dt); keyRepeat(dt);
   /* out and about (and in the menus over it), the music follows the place and season */
   if(musicOn&&AREA_SCENES.includes(G.scene)){ setMusic(areaMusic()); updateNightMusic(); }   /* (fading out late at night outdoors) */
   /* the garden scenes use the whole screen; the others sit centred in it */
@@ -278,6 +278,7 @@ function frame(now){
   /* the garden's HUD draws the deck itself; everywhere else it goes on top */
   if(deckShown()&&G.scene!=='world'&&G.scene!=='ask'&&G.scene!=='battleIn'&&G.scene!=='fade') drawDeck();
   drawFade(dt);
+  drawGiftCard(dt);                       /* how much a gift meant (32-social.js) */
   /* going into a battle: over everything */
   if(G.scene==='battleIn') drawBattleIn(dt);
   else if(G.scene==='battle') drawBattleFadeIn(dt);

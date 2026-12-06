@@ -12,8 +12,8 @@ const isUp=k=>k==='arrowup'||k==='w', isDown=k=>k==='arrowdown'||k==='s';
 const isLeft=k=>k==='arrowleft'||k==='a', isRight=k=>k==='arrowright'||k==='d';
 addEventListener('keydown',e=>{ const k=e.key.toLowerCase();
   if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) e.preventDefault();
-  initAudio(); if(!keys[k]) onPress(k); keys[k]=true; });
-addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); keys[k]=false;
+  initAudio(); if(!keys[k]){ onPress(k); if(isUp(k)||isDown(k)||isLeft(k)||isRight(k)){ heldKey=k; heldRep=PAD_DELAY; } } keys[k]=true; });
+addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); keys[k]=false; if(k===heldKey) heldKey=null;
   if(G.scene==='rhythm'&&k in KEYLANE) laneUp(KEYLANE[k]); });
 const touches={};
 /* pointer position in the scene's own coordinates (see sceneOff), plus hy: where it is
@@ -50,6 +50,12 @@ function deckTouch(x,hy,id){
 /* outside the garden, a held pad direction presses that arrow, then repeats */
 const PAD_DELAY=380, PAD_EVERY=140;
 let padDir=null, padRep=0;
+/* ...and so does a held arrow key (or WASD) in a menu (keyRepeat, from the main loop) */
+let heldKey=null, heldRep=0;
+function keyRepeat(dt){
+  if(!heldKey||!keys[heldKey]||!MENU_SCENES.includes(G.scene)) return;
+  if((heldRep-=dt)<=0){ heldRep=PAD_EVERY; onPress(heldKey); }
+}
 function padRepeat(dt){
   let d=null;
   if(padId!==null&&G.scene!=='world'&&deckShown()&&(padVec.x||padVec.y))
@@ -67,7 +73,7 @@ function menuState(){
   if(s==='sys'){ const picking=sys.focus==='who';
     tab=J([sys.tab,picking?0:sys.who,sys.cat||'']); cur=J([sys.idx,sys.top,picking?sys.who:-1,sys.eq&&sys.eq.idx,sys.pick&&sys.pick.idx,sys.ask&&sys.ask.idx,sys.loreSel&&sys.loreSel.k,sys.loreMove]);
     depth=(sys.focus==='tabs'?0:picking?1:2)+!!sys.lore+!!sys.loreSel+!!sys.cat+(sys.held!=null)+!!sys.eq+!!sys.pick+!!sys.ask; }
-  else if(s==='shop'){ tab=J(shop.tab); cur=J([shop.idx,shop.page,shop.cIdx,shop.qty]); depth=shop.confirm?1:0; }
+  else if(s==='shop'){ tab=J(shop.tab); cur=J([shop.idx,shop.top,shop.cIdx,shop.qty]); depth=shop.confirm?1:0; }
   else if(s==='menu') cur=J(menu.idx);
   else if(s==='title'){ cur=J(TM.idx); depth=(TM.mode==='main'?0:1)+!!TM.ask; }
   else if(s==='ask'&&ask){ cur=J(ask.idx); depth=ask.mode?1:0; }

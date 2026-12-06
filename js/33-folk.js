@@ -33,7 +33,7 @@ const FOLK_PEOPLE=[
     {t0:18*60+15, t1:22*60, place:'bar', at:[232,604], dir:2}]},
   {name:"Cap'n", art:"cap'n", sched:[
     {t0:7*60+42, t1:8*60, place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[520,420],[522,300],TOWN_SPOTS.fish]},
-    {t0:8*60, t1:18*60, place:'fishshop', at:[300,206], dir:4, shop:'fishing', reach:66},
+    {t0:8*60, t1:18*60, place:'fishshop', at:[340,300], dir:5, shop:'fishing'},          /* (on the floor, southeast of the counter) */
     {t0:18*60, t1:18*60+12, place:'town', route:[TOWN_SPOTS.fish,[470,236],[436,150],TOWN_SPOTS.bar]},
     {t0:18*60+12, t1:DAY_END, place:'bar', at:[345,500], dir:6}]},
   {name:"Doc", art:'doc', sched:[
@@ -290,43 +290,51 @@ const folkDozing=p=>G.clock>=9*60&&G.clock<17*60&&!p.moving&&!kaitNear(p.x,p.y)&
    Each: hello (the first time they meet), and lines: a string, or {t: one or more lines,
    if: when it fits, hearts: at least that many, now: said first when it fits} */
 const atBar=()=>G.area==='bar', evening=()=>G.clock>=20*60, morning=()=>G.clock<11*60;
+/* at their own counter or stall right now (their day's part with a shop, where she is) */
+const atWork=n=>{ const s=folkSeg(FOLK_BY_NAME[n]); return !!(s&&s.shop&&s.place===G.area); };
+/* Bella beside Lil (not shut out of the Tipsy Toad) */
+const bellaBy=()=>!atBar()||bellaInBar();
 const rainy=()=>{ const w=typeof wxOf==='function'&&wxOf(G.day); return w==='rain'||w==='storm'; };
 const FOLK_TALK={
-  "Lil":{hello:["Welcome to Raisin Brands! I'm Lil. Lillian Raisin, if you're my mother.",
-      "I know it looks like a yard sale. It's not. Everything has a place, and I know where every place is. Buy, sell, browse. Just don't rearrange."],
+  /* (hello: words, or a function giving them by where they meet: folkLines) */
+  "Lil":{hello:()=>atWork('Lil')?["Welcome to Raisin Brands! I'm Lil. Lillian Raisin, if you're my mother.",
+      "I know it looks like a yard sale. It's not. Everything has a place, and I know where every place is. Buy, sell, browse. Just don't rearrange."]
+      :["Hi! I'm Lil. Lillian Raisin, if you're my mother. I run Raisin Brands, the stall on the plaza.",
+        "It looks like a yard sale. It's not. Come by in the day and see for yourself. Buy, sell, browse. Just don't rearrange."],
     lines:[
-      "Morning! Early bird gets first pick of the junk. That's you. You're the bird.",
-      "Every shelf here is sorted. By kind, then by color, then by how much I like it.",
-      "If you move that teapot, I will know. I will always know.",
+      {t:"Morning! Early bird gets first pick of the junk. That's you. You're the bird.",if:()=>atWork('Lil')&&morning()},
+      {t:"Every shelf here is sorted. By kind, then by color, then by how much I like it.",if:()=>atWork('Lil')},
+      {t:"If you move that teapot, I will know. I will always know.",if:()=>atWork('Lil')},
       "Water in the morning, not at night. Wet leaves overnight are a party for fungus.",
       "Pine straw off the mountain makes great mulch. Keeps the soil damp and the weeds grumpy.",
       "Muscadines love a sunny fence. And I love muscadines. Just putting that out there.",
       "Bella chewed through three tennis balls this week. She's either teething or she thinks she's a raccoon.",
-      ["People keep saying my Bella looks just like that Tricky Woo menace. Look at this face. Is that a menace?","Bella is a lady. She has never dug up a single garden. ...Okay, one garden. It was mine."],
-      "Bella, leave the nice gardener's boots alone. She's not a chew toy. ...Mostly she's not.",
+      {t:["People keep saying my Bella looks just like that Tricky Woo menace. Look at this face. Is that a menace?","Bella is a lady. She has never dug up a single garden. ...Okay, one garden. It was mine."],if:bellaBy},
+      {t:"Bella, leave the nice gardener's boots alone. She's not a chew toy. ...Mostly she's not.",if:bellaBy},
       "If Cap'n tracks his bare feet through my shop one more time, I'm charging him a mopping fee.",
       "Doc came by looking for an old X-ray light box. Of course I had one. Shelf four, between the lamps and the other lamps.",
       "You know what? I was having a great day. Then someone asked if my stuff was free. It is NOT free.",
       {t:"Coffee first. Then I'm a delight. Before coffee, I'm a raisin.",if:morning},
       {t:"Rain's great for the garden and terrible for cardboard boxes. Guess which one I have more of.",if:rainy},
       {t:"Chason tried to give me a honey bun. Way too sweet. My teeth hurt just looking at it.",hearts:1},
-      {t:["Wait. You fought a little white dog? Curly fur, fancy collar, very naughty?","Bella's been right here with me all day. Haven't you, Bella? ...Why is your collar extra shiny today?"],if:()=>knowBeast('woo')},
+      {t:["Wait. You fought a little white dog? Curly fur, fancy collar, very naughty?","Bella's been right here with me all day. Haven't you, Bella? ...Why is your collar extra shiny today?"],if:()=>knowBeast('woo')&&bellaBy()},
       {t:"Doc's out tonight! Took me three weeks to get him away from his X-rays. Be nice to him.",if:()=>atBar()&&docOut()&&G.clock<21*60},
       {t:["Raisin Hell's coming up this fall! My party at the Tipsy Toad. Five free drinks each.","You're coming. That wasn't a question."],if:()=>season()==='fall'||season()==='summer'},
       {t:"Gus makes the best toddy in Willowbrook. And he has such... strong forearms. For pouring. Never mind.",hearts:2},
       {t:["Don't tell Gus I'm here for the company.","I'm here for the cider. Mostly. ...Is my hair okay?"],if:atBar,now:true},
       {t:"Cap'n just put his feet up on the table. His BARE feet. On the TABLE. Where PEOPLE EAT.",if:atBar},
       {t:"My poor Bella's stuck out there on the step. No dogs in the Toad, he says. Rules are rules, he says. Hmph!",if:()=>atBar()&&!bellaInBar()}]},
-  "Chason":{hello:["Hey hey! Welcome to Big Bro's Bistro! I'm Chason. Most folks call me Chef. Or Big Bro. Or \"that huge guy.\"",
+  "Chason":{hello:()=>[atWork('Chason')?"Hey hey! Welcome to Big Bro's Bistro! I'm Chason. Most folks call me Chef. Or Big Bro. Or \"that huge guy.\""
+                                       :"Hey hey! I'm Chason. I run Big Bro's Bistro, the café on the plaza. Most folks call me Chef. Or Big Bro. Or \"that huge guy.\"",
       "You're the new gardener, right? Excellent. Bring me your best veggies and I'll make something that'll make you cry. Happy tears. Mostly."],
     lines:[
       "Protein, carbs and something green. That's the secret to everything. Well, that and squats.",
-      "You look tired. Eat something. No, a real something. Sit.",
+      {t:"You look tired. Eat something. No, a real something. Sit.",if:()=>atWork('Chason')},
       "Fresh flounder with a squeeze of satsuma? Chef's kiss. I literally kiss my fingers. Mwah.",
       "Avocado on everything. Toast, salads, smoothies. I'd put it on cereal if people let me.",
       ["So I'm rereading Moby-Dick, right? And it hits me: Ahab's whole problem was he never ate a proper breakfast.","Obsession on an empty stomach! Also, the whale. But mostly breakfast. Anyway, where was I..."],
       "\"Tis an ill cook that cannot lick his own fingers.\" Shakespeare. Smart guy. Probably lifted.",
-      "Oh look, it's the flute virtuoso. Play me something while I chop. Something with a good tempo for dicing.",
+      {t:"Oh look, it's the flute virtuoso. Play me something while I chop. Something with a good tempo for dicing.",if:()=>atWork('Chason')},
       "Who keeps bringing Stolen Fries into my bistro? Gulls carry those around for DAYS.",
       "Cap'n eats like a garbage disposal. I love feeding him. Zero complaints. Also zero standards.",
       "Catch me a salmon this fall and I'll make you something worth the trouble.",
@@ -388,7 +396,7 @@ const FOLK_TALK={
       "*tilts her head to the other side*",
       "*whines and stares hard at your pockets*",
       "*wags so hard her whole back half wiggles*",
-      "*sits. Looks at Lil. Looks at you. Looks at your pockets.*",
+      {t:"*sits. Looks at Lil. Looks at you. Looks at your pockets.*",if:()=>!BELLA.waiting},
       "*flops over for a belly rub*",
       "*sniffs your flute very suspiciously, then sneezes*",
       "*growls at a leaf. The leaf blows away. She looks very pleased with herself.*",
@@ -405,7 +413,7 @@ const FOLK_TALK={
 function folkLines(who){
   const T=FOLK_TALK[who.name]; if(!T) return who.lines||["..."];
   const met=G.story.met||(G.story.met={});
-  if(!met[who.name]){ met[who.name]=G.day; return T.hello; }
+  if(!met[who.name]){ met[who.name]=G.day; return typeof T.hello==='function'?T.hello():T.hello; }
   const D=G.daily.folkN&&G.daily.folkN.day===G.day?G.daily.folkN:(G.daily.folkN={day:G.day}), n=D[who.name]||0; D[who.name]=n+1;
   const fits=T.lines.filter(e=>typeof e==='string'||Array.isArray(e)||((!e.if||e.if())&&heartsOf(who.name)>=(e.hearts||0)));
   const now=fits.filter(e=>e.now);

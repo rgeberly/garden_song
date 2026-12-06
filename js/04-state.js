@@ -180,7 +180,7 @@ function saveObj(){
     Math.round(G.player.x),Math.round(G.player.y)],
     c:G.coins,g:[G.gardenLv,G.gardenXp,G.gardenNext,G.harvests],
     s:G.seeds,u:G.unlocked,ge:G.gear,y:G.yard,fl:G.flute,cr:G.crops,t:[G.day,Math.floor(G.clock),G.indoors?1:0,G.area],gd:G.goods,
-    pa:G.party,ps:partySlots(),pp:G.pep,al:G.allies,st:G.story,dl:G.daily,gf:G.gearOff,df:G.diff,lr:G.lore,rd:G.rod,jm:G.runMode,nm:G.names,sh:G.sheets,pw:G.pawn,eq:G.equip,pt:Math.round((G.play||0)/1000),wx:G.wxSeed,rq:G.req,fs:G.fest,lk:G.look||null,hr:G.hearts||{},lf:G.lovesFound||{},hf:G.hatesFound||{},tm:MIN_BUFFS.map(([k])=>Math.round(G[k]||0)),
+    pa:G.party,ps:partySlots(),pp:G.pep,al:G.allies,st:G.story,dl:G.daily,gf:G.gearOff,df:G.diff,lr:G.lore,rd:G.rod,jm:G.runMode,nm:G.names,sh:G.sheets,pw:G.pawn,eq:G.equip,pt:Math.round((G.play||0)/1000),wx:G.wxSeed,rq:G.req,fs:G.fest,lk:G.look||null,hr:G.hearts||{},hv:2,lf:G.lovesFound||{},hf:G.hatesFound||{},tm:MIN_BUFFS.map(([k])=>Math.round(G[k]||0)),
     /* a plot: species index, -1 empty; ruined: -10-index of what it was (-2 if unknown) */
     pl:plots.map(p=>[p.dead?(p.deadSp?-10-SPECIES_ORDER.indexOf(p.deadSp):-2):p.sp?SPECIES_ORDER.indexOf(p.sp):-1,p.stage,Math.round(p.growth),Math.round(p.health),p.sungDay||0,p.fullDay||0,p.deadDay||0])};
 }
@@ -214,7 +214,7 @@ function applySave(o){
   G.fest=o.fs||null; G.look=o.lk||null; G.hearts=o.hr||{}; G.lovesFound=o.lf||{}; G.hatesFound=o.hf||{};   /* (her look, from the wardrobe: 30-home.js; friendship: 32-social.js) */
   MIN_BUFFS.forEach(([k],i)=>{ G[k]=(o.tm&&o.tm[i])||0; });     /* (the clock, bait and chum timers, in game minutes: 26-items.js) */                                 /* (festival placings, 24-festivals.js) */
   G.story=o.st||{}; G.daily=o.dl||{};
-  for(const M of [G.hearts,G.lovesFound,G.hatesFound,G.story.met]) if(M&&M.Jason!==undefined){ M.Chason=M.Jason; delete M.Jason; }   /* (Jason is Chason now) */ G.gearOff=o.gf||{}; G.diff=DIFFICULTY[o.df]?o.df:'normal';
+  for(const M of [G.hearts,G.lovesFound,G.hatesFound,G.story.met]) if(M&&M.Jason!==undefined){ M.Chason=M.Jason; delete M.Jason; }   /* (Jason is Chason now) */ if(o.hv!==2) heartsUpgrade(G.hearts);   /* (friendship's points from before hearts grew: 32-social.js) */ G.gearOff=o.gf||{}; G.diff=DIFFICULTY[o.df]?o.df:'normal';
   if(o.t){ [G.day,G.clock]=o.t; G.indoors=!!o.t[2]; G.area=PLACES[o.t[3]]?o.t[3]:'garden'; preloadSeasonMaps(); }
   G.goods=o.gd||{}; dropsToGear(); rottenEggFix();          /* (finds that can be worn now: 26-items.js) */
   G.lore=o.lr||{beat:{},fish:{},inch:1};

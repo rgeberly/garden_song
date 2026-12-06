@@ -2867,6 +2867,9 @@ function inspectInfo(x){
     out.title=f.name+(f.boss?"  ★":""); out.lv=f.lv; out.col=f.boss?'#ffd870':'#f4f6ff';
     add("HP "+f.hp+" / "+f.maxhp+"    Attack "+Math.round(f.atk)+"    Defense "+Math.round(f.def)+"    Agility "+Math.round(f.agi),'#f4f6ff',17);
     if(P.about) add(P.about,'#c8d4ff',17);
+    /* what it may drop or have stolen from it (the same two: PEST_DROPS), ???? until found, as in the Bestiary */
+    const D=PEST_DROPS[f.sp], fd=k=>G.lore.found&&G.lore.found[k]?GOODS[k].name:"????";
+    if(D) add("Drops & steals: "+fd(D[0])+"   ·   Rare: "+fd(D[1])+(f.stolen?"   (already stolen from)":""),'#ffd0a0',16);
     const S=[];
     if(F.venom) S.push(["Venom",'#8fe0a0',"takes "+F.venom.dmg+" HP every turn",F.venom.n]);
     if(F.poison>0) S.push(["Poison",'#e0b0ff',ST_DESC.poison,F.poison]);

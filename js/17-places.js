@@ -145,7 +145,7 @@ const PLACES={
       lines:["Welcome to the music shop! New sheet music comes in all the time."]}]},
   fishshop:{name:"The Chumgrinder", room:true, w:512, h:768, floor:'#7a8a8a', wallCol:'#c8d8d8', wall:260,
     exits:[{x:245,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:245,y:690,dir:0}},
-    people:[]},                                                 /* (Cap'n Dolph, at the counter: 33-folk.js) */
+    people:[]},                                                 /* (Cap'n Dolph, on the floor by the counter: 33-folk.js) */
   /* the bar opens at 6 PM, when the shops close: some of the townsfolk come here */
   bar:{name:"The Tipsy Toad", room:true, w:512, h:768, floor:'#5a3a2a', wallCol:'#7a4a3a', wall:400,
     exits:[{x:260,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:260,y:690,dir:0}},

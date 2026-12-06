@@ -2,7 +2,7 @@
    FRIENDS IN TOWN, AND CRAFTING
    - Friendship (G.hearts, save key hr: points by name). Talking to someone the first time
      each day, handing in their request and giving them a gift (once a day each) all raise it;
-     every HEART_PTS is a heart, up to HEART_MAX. Each has things they love (LOVES), found out
+     each heart takes more than the last (HEART_STEP: 10, 20, 30, 40, 50 points), up to HEART_MAX. Each has things they love (LOVES), found out
      by giving them one (G.lovesFound); anyone likes a home-cooked dish. Shopkeepers take
      gifts in their shop (a Gift tab: giftRows); the others offer it after talking (the ask
      window, kind 'gift'). Lore > Townsfolk shows them all.
@@ -10,7 +10,11 @@
      one (gainDrop: worn gear the first time, as if found).
    ================================================================ */
 const FOLK=['Chason','Gus','Rosa',"Cap'n",'Lil','Old Pete','Milo','Doc'];
-const HEART_PTS=10, HEART_MAX=5;
+/* points for each heart in turn, and the points at which each is reached (HEART_AT[h]: h hearts);
+   talking once a day TALK_PTS, a request handed in REQ_PTS, a gift GIFT_PTS. Loved gift and a
+   talk every day: 7 a day, 22 days to the fifth heart. */
+const HEART_MAX=5, HEART_STEP=[10,20,30,40,50], HEART_AT=HEART_STEP.reduce((a,n)=>a.concat(a[a.length-1]+n),[0]), HEART_TOP=HEART_AT[HEART_MAX];
+const TALK_PTS=1, REQ_PTS=4;
 /* who has hearts and takes gifts: the townsfolk, and Lil's dog Bella (PETS: no requests or festivals) */
 const PETS=['Bella'], hasHearts=n=>FOLK.includes(n)||PETS.includes(n);
 const LOVES={Chason:['flounder','salmon','squash','avocado','satsuma'],Gus:['muscadine','honeycomb','truffle','greensstew'],
@@ -77,19 +81,25 @@ const FOLK_INFO={
 };
 const hateKnown=(name,k)=>!!(G.hatesFound&&(G.hatesFound[name]||[]).includes(k));
 const heartPts=n=>(G.hearts||{})[n]||0;
-const heartsOf=n=>Math.min(HEART_MAX,Math.floor(heartPts(n)/HEART_PTS));
+const heartsAt=p=>{ let h=0; while(h<HEART_MAX&&p>=HEART_AT[h+1]) h++; return h; };
+const heartsOf=n=>heartsAt(heartPts(n));
+/* how far toward the next heart (0-1; 1 at the last) */
+const heartFill=p=>{ const h=heartsAt(p); return h>=HEART_MAX?1:(p-HEART_AT[h])/HEART_STEP[h]; };
+/* a save from when every heart was 10 points (up to 50): the same hearts, and as far toward the next */
+function heartsUpgrade(H){ for(const n in H){ const p=Math.max(0,Math.min(50,H[n]||0)), h=Math.floor(p/10);
+  H[n]=h>=HEART_MAX?HEART_TOP:Math.round(HEART_AT[h]+(p-h*10)/10*HEART_STEP[h]); } }
 const heartText=n=>"♥".repeat(heartsOf(n))+"♡".repeat(HEART_MAX-heartsOf(n));
 function befriend(name,pts,why){
   if(!hasHearts(name)) return;
   const H=G.hearts||(G.hearts={}), was=heartsOf(name);
-  H[name]=Math.min(HEART_PTS*HEART_MAX,(H[name]||0)+pts);
-  if(heartsOf(name)>was) setTimeout(()=>{ say(name+" likes you more!  "+heartText(name)); sfx('level_up'); },why==='talk'?0:1400);
+  H[name]=clamp((H[name]||0)+pts,HEART_AT[was],HEART_TOP);   /* (a dislike takes points, but never a heart) */
+  if(heartsOf(name)>was&&why!=='gift') setTimeout(()=>{ say(name+" likes you more!  "+heartText(name)); sfx('level_up'); },why==='talk'?0:1400);   /* (a gift's card shows it: drawGiftCard) */
 }
 /* talking: once a day each */
 function folkTalked(name){
   const D=G.daily.talked||(G.daily.talked={});
   if(D.day!==G.day){ for(const k in D) delete D[k]; D.day=G.day; }
-  if(D[name]) return; D[name]=1; befriend(name,2,'talk');
+  if(D[name]) return; D[name]=1; befriend(name,TALK_PTS,'talk');
 }
 /* ---------- gifts ---------- */
 const giftedToday=n=>(G.daily.gifts&&G.daily.gifts.day===G.day&&G.daily.gifts[n]);
@@ -106,13 +116,44 @@ function giveGift(name,x){
   const w=giftWorth(name,x);
   if(w==='love'){ const F=G.lovesFound||(G.lovesFound={}); (F[name]||(F[name]=[])).includes(k)||F[name].push(k); }
   if(w==='hate'){ const F=G.hatesFound||(G.hatesFound={}); (F[name]||(F[name]=[])).includes(k)||F[name].push(k); }
-  if(w!=='hate') befriend(name,w==='love'?8:w==='like'?5:2,'gift');
-  const n=giftName(x);
-  say(PETS.includes(name)?(w==='love'?name+" goes wild for the "+n+"! ♥":w==='like'?name+" wolfs down the "+n+" and wags all over.":
-                           w==='hate'?name+" sniffs the "+n+" and backs away. Not for dogs!":name+" sniffs the "+n+" and wags politely.")
-     :w==='love'?name+" loves the "+n+"! ♥":w==='like'?name+" is delighted with the "+n+"."
-     :w==='hate'?name+" takes the "+n+"... with a polite smile. Not a favorite.":name+" thanks you for the "+n+".");
+  const from=heartPts(name);
+  befriend(name,GIFT_PTS[w],'gift');
+  const n=giftName(x), pet=PETS.includes(name);
+  giftCard={name,w,n,from,to:heartPts(name),t:0,pop:heartsOf(name)>heartsAt(from),
+    head:pet?{love:name+" goes wild for it!",like:name+" wolfs it down!",fine:name+" wags politely.",hate:name+" backs away. Not for dogs!"}[w]
+            :{love:name+" loves it!",like:name+" is delighted!",fine:name+" thanks you.",hate:"Not a favorite..."}[w]};
   sfx(w==='love'?'get_key_item':w==='hate'?'cant_do_that':'buy'); autoSave(); return true;
+}
+/* How much a gift meant, shown over whatever's on screen for GIFT_CARD_MS: what they made of
+   it, then their hearts and a bar of the points toward the next one filling up by what it
+   gave (GIFT_PTS; HEART_STEP a heart), like EXP after a fight; a new heart pops in with a
+   chime. Not in the way: the menus and the garden carry on under it. */
+const GIFT_PTS={love:6,like:4,fine:2,hate:-2}, GIFT_CARD_MS=3400, GIFT_FILL={at:450,ms:1000};
+const GIFT_COL={love:'#ff8ab4',like:'#ffd870',fine:'#c8d4ff',hate:'#b8a0d0'};
+let giftCard=null;
+function drawGiftCard(dt){
+  const C=giftCard; if(!C) return;
+  C.t+=dt; if(C.t>GIFT_CARD_MS){ giftCard=null; return; }
+  const a=Math.min(1,C.t/180,(GIFT_CARD_MS-C.t)/300), k=clamp((C.t-GIFT_FILL.at)/GIFT_FILL.ms,0,1), e=1-Math.pow(1-k,3);
+  const pts=C.from+(C.to-C.from)*e, hearts=heartsAt(pts), full=hearts>=HEART_MAX;
+  if(C.pop&&!C.popped&&hearts>heartsAt(C.from)){ C.popped=C.t; sfx('level_up'); }
+  const W=272, H=118, X=(LW-W)/2, Y=118, bx=X+22, bw=W-44, by=Y+86;
+  m.save(); m.setTransform(SC,0,0,SC,0,0); m.globalAlpha=a;
+  m.fillStyle='rgba(14,20,52,.92)'; m.strokeStyle='#e6eaf6'; m.lineWidth=2;
+  m.beginPath(); m.roundRect(X,Y,W,H,10); m.fill(); m.stroke();
+  m.fillStyle='rgba(0,0,0,.45)'; m.beginPath(); m.roundRect(bx,by,bw,12,6); m.fill();       /* the bar */
+  const f=heartFill(pts);
+  if(f>0){ const g=m.createLinearGradient(bx,0,bx+bw,0); g.addColorStop(0,'#ff6fa6'); g.addColorStop(1,'#ffb3d0');
+    m.fillStyle=g; m.beginPath(); m.roundRect(bx,by,Math.max(12,bw*f),12,6); m.fill(); }
+  m.restore();
+  const pop=C.popped?Math.max(0,1-(C.t-C.popped)/500):0;
+  m.globalAlpha=a;
+  T(C.head,LW/2,Y+30,22,GIFT_COL[C.w],'center',true);
+  T("the "+C.n,LW/2,Y+50,16,'#aab6e8','center');
+  T("♥".repeat(hearts)+"♡".repeat(HEART_MAX-hearts),LW/2,Y+78+(pop?-pop*4:0),30+pop*8,'#ff9ab8','center',true);
+  const d=C.to-C.from;
+  T(full&&d>=0?"best friends":d>0?"+"+d:d<0?String(d):"±0",bx+bw,Y+76,16,C.w==='hate'?'#8a94c4':'#ffe08a','right',true);
+  m.globalAlpha=1;
 }
 /* what she could give, best first: what they're known to love, then home-cooked dishes, then the rest */
 const loveKnown=(name,x)=>!!(G.lovesFound&&(G.lovesFound[name]||[]).includes(giftKey(x)));
