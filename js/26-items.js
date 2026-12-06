@@ -26,6 +26,16 @@ Object.assign(GOODS,{
   chamomile: {name:"Chamomile Tea",      value:0, kind:'food', drink:true, col:'#f0e0a0', use:{clock:0.5}, flavor:"Slow down. Smell the flowers. The day can wait."},
   cake:      {name:"Angel Food Cake",    value:0, kind:'food', col:'#fff4e0', use:{revive:40}, flavor:"So light it could lift anyone back on their feet."},
   sampler:   {name:"Big Bro's Sampler", value:0, kind:'food', col:'#e8a06a', use:{hpAll:65,mpAll:40}, flavor:"You gotta eat huge to get huge."},
+  /* (Chason's protein and seafood) */
+  shake:     {name:"Protein Shake",      value:0, kind:'food', drink:true, col:'#8a5a3a', use:{fire:1,hp:20}, flavor:"Chocolate, peanut butter and three scoops. Shaken by the biggest arms in Willowbrook."},
+  omelette:  {name:"Six-Egg Omelette",   value:0, kind:'food', col:'#f0d040', use:{hp:50}, flavor:"Six eggs. Yolks too. Doc disapproves."},
+  steakeggs: {name:"Steak & Eggs",       value:0, kind:'food', col:'#8a4a2a', use:{hp:60,mp:15}, flavor:"Breakfast of champions. Chason asked them."},
+  fishtacos: {name:"Blackened Flounder Tacos", value:0, kind:'food', col:'#e8a040', use:{hp:40,mp:20}, flavor:"Spicy, smoky, with a squeeze of satsuma."},
+  crabcakes: {name:"Crab Cakes",         value:0, kind:'food', col:'#d8a050', use:{mp:45}, flavor:"More crab than cake. That's the rule."},
+  glazedsalmon:{name:"Satsuma-Glazed Salmon", value:0, kind:'food', col:'#f08050', use:{hp:50,mp:35}, flavor:"Seared hard, glazed sweet. Chef's kiss. Mwah."},
+  shrimpgrits:{name:"Shrimp & Grits",    value:0, kind:'food', col:'#f0d8a0', use:{hpAll:35}, flavor:"Creamy, buttery, and loaded with shrimp. Comfort food with gains."},
+  gumbo:     {name:"Seafood Gumbo",      value:0, kind:'food', col:'#6a3a1a', use:{hpAll:50,mpAll:20}, flavor:"Shrimp, crab and sausage, simmered all day. Cap'n's had four bowls."},
+  whitewhale:{name:"The White Whale",    value:0, kind:'food', col:'#e8c070', use:{hpAll:80,mpAll:50}, flavor:"Fried catfish, shrimp, hush puppies and fries, piled as high as a mast. Chason's old nickname. He's at peace with it."},
   /* the Tipsy Toad */
   pretzel:   {name:"Soft Pretzel",       value:0, kind:'food', col:'#c8823a', use:{hp:35}, flavor:"Warm, salty and as big as your head."},
   toadhole:  {name:"Toad-in-the-Hole",   value:0, kind:'food', col:'#d8a04a', use:{hp:50,mp:15}, flavor:"Sausages in a puffy pudding. No toads were harmed."},
@@ -202,7 +212,9 @@ function memberEffects(id){
 const goodRow=(k,cost)=>({name:GOODS[k].name,cost,art:{good:k},desc:GOODS[k].full?GOODS[k].flavor:cap(effText(goodEffect(k)))+". Goes in your bag.",
   stock:SHOP_MAX_QTY,have:G.goods[k]||0,buy:()=>addGood(k)});
 const CAFE_MENU=[['coffee',30],['tea',24],['bun',28],['muffin',18],['latte',22],['quiche',45],['potpie',300],
-  ['lemonade',300],['espresso',60],['chamomile',120],['cake',500],['sampler',1000]];
+  ['lemonade',300],['espresso',60],['chamomile',120],['cake',500],['sampler',1000],
+  ['shake',80],['omelette',40],['steakeggs',70],['fishtacos',55],['crabcakes',60],['glazedsalmon',150],['shrimpgrits',250],
+  ['gumbo',700],['whitewhale',3000]];
 const BAR_MENU=[['cider',200],['toddy',200],['pretzel',18],['toadhole',35],['mead',38],['courage',200],
   ['chowder',600],['wine',400],['feast',2500]];
 const JUNK_SUPPLIES=[['cheese',60],['lid',40],['umbrella',160],['pepper',50],['rottenegg',45],['net',70],['blanket',55],

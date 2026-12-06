@@ -478,8 +478,24 @@ function placeLabel(){
   if(nearPond(R)) return season()==='winter'?"Frozen":G.rod?"Fish ("+fishMinutes()+" min)":"Fish (needs a rod)";
   return null;
 }
+/* a shop that closes (TOWN_HOURS) with her inside: its keeper says so, then she's shown out to town */
+const CLOSING={cafe:"Sorry, we're closed now! Kitchen opens again at 8. Go eat a real dinner, sis.",
+  fishshop:"Sorry, googan, we're closed now! Shop's shut till 8 tomorrow. Time for a drink at the Toad.",
+  music:"Sorry, we're closed now! Come back tomorrow at 8 and we'll make some music."};
+let closingSaid=null;
+function shopKeeper(room){
+  const F=typeof FOLK_PEOPLE!=='undefined'&&FOLK_PEOPLE.find(F=>F.sched.some(s=>s.place===room&&s.shop));
+  return F?F.obj:(PLACES[room].people||[]).find(p=>p.shop)||null;
+}
+function closingTime(){
+  const who=shopKeeper(G.area), text=CLOSING[G.area]||"Sorry, we're closed now! Open again at 8 AM.";
+  if(closingSaid!==G.area&&who){ closingSaid=G.area; playStory([{say:'npc',who,text}]); return; }   /* (then, back in the room, out she goes) */
+  if(!who) say(text);
+  closingSaid=null; goTo('town');
+}
 function updatePlace(dt){
   if(updateCast(dt)) return;
+  if(curPlace().room&&!doorOpen({to:G.area})){ closingTime(); return; }
   if(ROAM_MAX[G.area]&&updateMountainPests(dt)) return;
   updateFolk(dt);                                   /* the townsfolk pottering about (33-folk.js) */
   walk(dt,WALK_SPEED*(curPlace().room?ROOM_KAIT:1),(x,y)=>placeSolid(x,y+9));
