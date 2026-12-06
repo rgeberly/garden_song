@@ -76,10 +76,10 @@ const FISH_FACES_RIGHT=[];
    usual length (FISH_SIZE's middle), squeezed so a minnow is barely bigger than the lure
    and a dolphin is big but still fits */
 const fishPx=k=>{ const [lo,hi]=FISH_SIZE[k]||[6,12]; return 10+3.2*Math.pow((lo+hi)/2,0.75); };
-/* How often a hooked fish leaps clear of the water: never (0), a lot ('many', 4-7 times),
-   or (anything not listed) once or twice. */
-const FISH_LEAPS={minnow:0,crab:0,octopus:0,tarpon:'many',dolphin:'many',bass:'many',mullet:'many'};
-const leapsFor=k=>{ const L=FISH_LEAPS[k]; return L===0?0:L==='many'?ri(4,7):ri(1,2); };
+/* How often a hooked fish leaps clear of the water, [fewest, most] times a catch (0: never);
+   anything not listed, once or twice. */
+const FISH_LEAPS={crab:0,minnow:[1,1],octopus:[1,1],trout:[3,4],speckled:[3,4],tarpon:[4,7],dolphin:[4,7],bass:[4,7],mullet:[4,7]};
+const leapsFor=k=>{ const L=FISH_LEAPS[k]??[1,2]; return L===0?0:ri(L[0],L[1]); };
 const lineNear=()=>clamp(1-FS.dist,0,1)*0.95+0.05;
 /* the reel sits near the bottom right of the screen, where a thumb can reach it */
 const reelY=()=>Math.max(392,BAND_BOT()-98);
@@ -123,7 +123,7 @@ function fishCast(power){
 }
 /* pulling the rod: sets the hook on a bite, scares the fish off before one */
 function fishPull(){
-  if(FS.phase==='bite'){ FS.phase='reel'; FS.t=0; FS.lift=0.55; FS.zc=0.55; FS.zTo=0.55; FS.tension=0.55; FS.leaps=leapsFor(FS.fish); FS.leapAt=rnd(500,1300); sfx('fishing_set_the_hook'); fishSplash(0.6,'fish_churnin'); return; }
+  if(FS.phase==='bite'){ FS.phase='reel'; FS.t=0; FS.lift=0.55; FS.zc=0.55; FS.zTo=0.55; FS.tension=0.55; FS.leaps=leapsFor(FS.fish); FS.leapAt=rnd(500,1300); sfx('fishing_set_the_hook'); fishSplash(0.6,'fish_churnin',undefined,splashZ(FS.fish)); return; }
   if(FS.phase==='wait'){ FS.phase='lost'; FS.t=0; FS.msg="Too soon — you scared it off."; }
 }
 function fishHook(){
@@ -166,13 +166,17 @@ function fishUp(id){
 /* landing a fish: the splash is kept down, and the catch sound (one of the catch_fish takes)
    waits until it's over (it's loudest for its first 0.6 s, gone by about 1 s) */
 const CATCH_SPLASH=0.5, CATCH_SOUND_MS=1000;
-/* a splash where the line meets the water (k: how big, 0..1+): rings, droplets, a sound
-   (snd: a recorded one, null for none; vol: its volume, if not from k) */
-function fishSplash(k,snd,vol){
-  const p=waterPt(lineNear(),FS.side);
-  for(let i=0;i<2+Math.round(k*2);i++) FS.rings.push({x:p.x,y:p.y,t:0,dur:600+i*180,r:(8+k*14)*p.s,delay:i*90});
-  for(let i=0;i<Math.round(6+k*14);i++){ const a=-Math.PI*rnd(0.1,0.9);
-    FS.drops.push({x:p.x+rnd(-4,4)*p.s,y:p.y,vx:Math.cos(a)*rnd(0.02,0.07)*p.s,vy:Math.sin(a)*rnd(0.06,0.14)*(0.6+k*0.5)*p.s,t:0,g:0.0004*p.s}); }
+/* a splash where the line meets the water (k: how hard, 0..1+): rings, droplets, a sound
+   (snd: a recorded one, null for none; vol: its volume, if not from k). z: how big the fish
+   is (splashZ; 1 a trout): a big one throws many more droplets, higher and wider and a
+   little bigger, and wider rings, a small one fewer. */
+const SPLASH_Z_OF=33;                     /* (the fishPx that splashes as z 1: a trout's) */
+const splashZ=k=>clamp(fishPx(k)/SPLASH_Z_OF,0.45,3.4);
+function fishSplash(k,snd,vol,z=1){
+  const p=waterPt(lineNear(),FS.side), zr=Math.sqrt(z);
+  for(let i=0;i<2+Math.round(k*2)+(z>1.5)+(z>2.5);i++) FS.rings.push({x:p.x,y:p.y,t:0,dur:(600+i*180)*Math.min(1.4,zr),r:(8+k*14)*p.s*zr,delay:i*90});
+  for(let i=0;i<Math.round((6+k*14)*z);i++){ const a=-Math.PI*rnd(0.1,0.9);
+    FS.drops.push({x:p.x+rnd(-4,4)*p.s*Math.pow(z,0.7),y:p.y,vx:Math.cos(a)*rnd(0.02,0.07)*p.s*zr,vy:Math.sin(a)*rnd(0.06,0.14)*(0.6+k*0.5)*p.s*zr,t:0,g:0.0004*p.s,r:Math.pow(z,0.25)*rnd(0.8,1.15)}); }
   if(snd===undefined) splashSound(0.25+k*0.35); else if(snd) sfx(snd,vol!==undefined?vol:Math.min(1,0.6+k*0.4));
 }
 function updateFishing(dt){
@@ -180,7 +184,7 @@ function updateFishing(dt){
   FS.splash.forEach(s=>s.t-=dt); FS.splash=FS.splash.filter(s=>s.t>0);
   FS.rings.forEach(r=>r.t+=dt); FS.rings=FS.rings.filter(r=>r.t<r.dur+r.delay);
   FS.drops.forEach(d=>{ d.t+=dt; d.x+=d.vx*dt; d.y+=d.vy*dt; d.vy+=d.g*dt; }); FS.drops=FS.drops.filter(d=>d.t<900);
-  if(FS.leap){ FS.leap.t+=dt; if(FS.leap.t>=FS.leap.dur){ FS.leap=null; fishSplash(1,null); } }
+  if(FS.leap){ FS.leap.t+=dt; if(FS.leap.t>=FS.leap.dur){ FS.leap=null; fishSplash(1,null,undefined,splashZ(FS.fish)); } }
   /* the line's end drifts across the water: a hooked fish roams, darting in its bursts */
   const roam=FS.phase==='reel'?(FS.burst>0?1.4:0.35):0.08;
   if(Math.abs(FS.sideTo-FS.side)<0.05) FS.sideTo=FS.phase==='reel'?rnd(-0.85,0.85):rnd(-0.3,0.3);
@@ -191,7 +195,7 @@ function updateFishing(dt){
     if(key){ FS.held=(FS.held||0)+dt; FS.charge=0.5-0.5*Math.cos(FS.held/700*Math.PI); }
     else if(FS.held){ FS.held=0; fishCast(0.3+FS.charge*0.7); } }
   if(FS.phase==='cast'&&FS.t>THROW_MS){ FS.phase='wait'; FS.t=0; fishSplash(0.3,'droplet'); }
-  else if(FS.phase==='wait'&&FS.t>FS.wait){ FS.phase='bite'; FS.t=0; FS.fish=pickFish();
+  else if(FS.phase==='wait'&&FS.t>FS.wait){ FS.phase='bite'; FS.t=0; FS.fish=pickFish(); fishJumps(FS.fish);      /* (its leaps load while it nibbles) */
     for(let i=0;i<8;i++) FS.splash.push({a:i*0.8,t:500}); sfx('fishing_bite'); fishBuzz(); }
   else if(FS.phase==='bite'&&FS.t>HOOK_MS){ FS.phase='lost'; FS.t=0; FS.msg="It nibbled the bait and swam off."; }
   else if(FS.phase==='reel'){
@@ -215,8 +219,8 @@ function updateFishing(dt){
       FS.zTo=clamp(FS.zc+rnd(0.18,0.38)*(Math.random()<0.5?-1:1),0.22,0.82);
       fishSplash(0.35+g.power*0.25,'fish_churnin'); }
     /* a leap clear of the water: the first soon after the hook, the rest spread out */
-    if(!FS.leap&&FS.leaps>0&&FS.t>=FS.leapAt){ FS.leaps--; FS.leap={t:0,dur:700,dir:Math.random()<0.5?-1:1}; fishSplash(0.8,'fish_jump');
-      FS.leapAt=FS.t+(FISH_LEAPS[FS.fish]==='many'?rnd(1200,2600):rnd(2000,4000)); }
+    if(!FS.leap&&FS.leaps>0&&FS.t>=FS.leapAt){ FS.leaps--; FS.leap={t:0,dur:700,dir:Math.random()<0.5?-1:1,jump:pickJump(FS.fish)}; fishSplash(0.8,'fish_jump',undefined,splashZ(FS.fish));
+      FS.leapAt=FS.t+((FISH_LEAPS[FS.fish]||[1,2])[1]>=3?rnd(1200,2600):rnd(2000,4000));     /* (sooner for a fish that leaps a lot) */ }
     FS.pull=g.power*(FS.burst>0?0.9:0.3+0.15*Math.sin(FS.t/300));
     /* the green zone drifts about, and moves fast in a run */
     if(Math.abs(FS.zTo-FS.zc)<0.02) FS.zTo=clamp(FS.zc+rnd(-0.12,0.12),0.22,0.82);
@@ -235,7 +239,7 @@ function updateFishing(dt){
     FS.snapT=over?FS.snapT+dt:Math.max(0,FS.snapT-dt*1.5);
     if(FS.snapT>SNAP_MS){ FS.phase='lost'; FS.t=0; FS.msg="Snap! The line broke."; sfx('fishing_line_break'); }
     else if(FS.dist>=LINE_OUT){ FS.phase='lost'; FS.t=0; FS.msg="It ran off with the line and got away."; sfx('fishing_casting'); }
-    else if(FS.dist<=0){ FS.phase='caught'; FS.t=0; const L0=fishLength(FS.fish); FS.size=L0.len; FS.lunker=L0.big; fishSplash(1.2,'fish_jump',CATCH_SPLASH); setTimeout(()=>sfx('catch_fish'),CATCH_SOUND_MS);
+    else if(FS.dist<=0){ FS.phase='caught'; FS.t=0; const L0=fishLength(FS.fish); FS.size=L0.len; FS.lunker=L0.big; fishSplash(1.2,'fish_jump',CATCH_SPLASH,splashZ(FS.fish)); setTimeout(()=>sfx('catch_fish'),CATCH_SOUND_MS);
       G.goods[FS.fish]=(G.goods[FS.fish]||0)+1;
       const L=G.lore.fish[FS.fish]||(G.lore.fish[FS.fish]={n:0,best:0}); L.n++; L.best=Math.max(L.best,FS.size);
     }
@@ -380,12 +384,24 @@ function drawBentRod(x0,y0,x1,y1,bend){
   b.restore(); return true;
 }
 /* (the pond picture for the season, scenes/fishing_<season>: see fishImg) */
-/* a leaping fish: where it is, its tilt, and where its mouth is (the line stays on it) */
+/* Its leaping animations (FISH_JUMPS, js/data/jumps.js, built by tools/build_jumps.py from the
+   art folder's fishing/jumps/): loaded when it bites, one picked at random each leap (if it
+   has loaded; else its still picture leaps, tilting along the arc). Each frame knows where
+   the fish's mouth is (m), so the line stays tied to it. */
+const JUMP_IMG={};
+const jumpsOf=k=>typeof FISH_JUMPS!=='undefined'&&GOODS[k]&&FISH_JUMPS[GOODS[k].name.toLowerCase()]||[];
+function fishJumps(k){ jumpsOf(k).forEach(e=>{ if(!JUMP_IMG[e.file]){ const im=new Image(); im.src=e.file; JUMP_IMG[e.file]=im; } }); }
+function pickJump(k){ const L=jumpsOf(k).filter(e=>{ const im=JUMP_IMG[e.file]; return im&&im.complete&&im.naturalWidth; });
+  return L.length?L[Math.floor(Math.random()*L.length)]:null; }
+/* a leaping fish: where it is, its tilt, which frame of its animation (fi), its scale on the
+   sheet (js), and where its mouth is (the line stays on it) */
 function leapPose(fx,fy,ws){
   const q=FS.leap.t/FS.leap.dur, g=GOODS[FS.fish], dir=FS.leap.dir, hgt=Math.sin(q*Math.PI)*(30+g.power*10)*ws;
-  const x=fx+dir*(q-0.5)*28*ws, y=fy-hgt, a=dir*(q-0.5)*2.2;
-  const r=typeof SHOP_ART!=='undefined'&&SHOP_ART[g.name.toLowerCase()];
-  const hw=r?(20+g.power*7)*ws*1.5*r[2]/Math.max(r[2],r[3])/2:(9+g.power*2)*ws*1.5;      /* half its length as drawn */
+  const x=fx+dir*(q-0.5)*28*ws, y=fy-hgt, L=fishPx(FS.fish)*ws*1.15, J=FS.leap.jump;
+  if(J){ const fi=Math.min(J.n-1,Math.floor(q*J.n)), js=L/J.ref[2], fl=dir>0?-1:1, [px,py]=J.m[fi];      /* (drawn facing left: mirrored leaping right) */
+    return {q,x,y,a:0,dir,J,fi,js,mx:x+fl*(px-J.ref[0])*js,my:y+(py-J.ref[1])*js}; }
+  const a=dir*(q-0.5)*2.2, r=typeof SHOP_ART!=='undefined'&&SHOP_ART[g.name.toLowerCase()];
+  const hw=r?L*r[2]/Math.max(r[2],r[3])/2:L/2;                    /* half its length as drawn (its nose: FISH_FACES_RIGHT) */
   return {q,x,y,a,dir,mx:x+Math.cos(a)*dir*hw*0.9,my:y+Math.sin(a)*dir*hw*0.9};
 }
 /* The hooked fish's shadow under the water: its own picture (shop items/<name>) as a dark
@@ -397,15 +413,32 @@ function fishSilhouette(k){
   if(!img||!img.complete||!img.naturalWidth) return null;
   const [sx,sy,w,h]=r, c=document.createElement('canvas'); c.width=w; c.height=h;
   const x=c.getContext('2d'); x.drawImage(img,sx,sy,w,h,0,0,w,h);
-  x.globalCompositeOperation='source-in'; x.fillStyle='#0a1a2a'; x.fillRect(0,0,w,h);
-  return FISH_SIL[k]={c,w,h};
+  /* its mouth on the picture: the middle of the front end of it (the last few columns on
+     the side it faces), or its middle for one that faces out at you (FISH_FACES_OUT) */
+  const d=x.getImageData(0,0,w,h).data, on=(px,py)=>d[(py*w+px)*4+3]>40, right=FISH_FACES_RIGHT.includes(k);
+  let mouth=[w/2,h/2];
+  if(!FISH_FACES_OUT.includes(k)){ let edge=-1;
+    for(let i=0;i<w&&edge<0;i++){ const px=right?w-1-i:i; for(let py=0;py<h;py++) if(on(px,py)){ edge=i; break; } }
+    let ys=0,n=0; const band=Math.max(2,Math.round(w*0.04));
+    for(let i=edge;i<edge+band&&i<w;i++){ const px=right?w-1-i:i; for(let py=0;py<h;py++) if(on(px,py)){ ys+=py; n++; } }
+    if(n){ const mx=edge+w*0.03; mouth=[right?w-1-mx:mx,ys/n]; } }
+  return FISH_SIL[k]={c,w,h,mouth};
 }
-function drawFishShadow(k,x,y,ws,dir){
-  const S=fishSilhouette(k), L=fishPx(k)*ws*1.15;
-  b.save(); b.translate(x,y); b.rotate(Math.sin(G.t/300)*0.12); b.globalAlpha=0.42;
-  if(S){ const s=L/Math.max(S.w,S.h);
-    b.scale(dir*(FISH_FACES_RIGHT.includes(k)?1:-1),0.55); b.imageSmoothingEnabled=true;
-    b.drawImage(S.c,-S.w*s/2,-S.h*s/2,S.w*s,S.h*s); }
+/* the catches whose pictures face out at you: the line goes to their middle */
+const FISH_FACES_OUT=['crab','octopus'];
+/* where the shadow is, its wobble and the way it faces, and where its mouth is (the line goes
+   there while the fish is under the water) */
+function shadowPose(k,x,y,ws,dir){
+  const S=fishSilhouette(k), rot=Math.sin(G.t/300)*0.12, fl=dir*(FISH_FACES_RIGHT.includes(k)?1:-1);
+  if(!S) return {k,x,y,rot,fl,S:null,mx:x,my:y};
+  const s=fishPx(k)*ws*1.15/Math.max(S.w,S.h), lx=(S.mouth[0]-S.w/2)*s*fl, ly=(S.mouth[1]-S.h/2)*s*0.55;
+  return {k,x,y,rot,fl,S,s,mx:x+lx*Math.cos(rot)-ly*Math.sin(rot),my:y+lx*Math.sin(rot)+ly*Math.cos(rot)};
+}
+function drawFishShadow(P){
+  const S=P.S; if(!S) return;
+  b.save(); b.translate(P.x,P.y); b.rotate(P.rot); b.globalAlpha=0.42;
+  b.scale(P.fl,0.55); b.imageSmoothingEnabled=true;
+  b.drawImage(S.c,-S.w*P.s/2,-S.h*P.s/2,S.w*P.s,S.h*P.s);
   b.restore();
 }
 const FISH_IMG={};
@@ -441,7 +474,13 @@ function drawFishing(dt){
   const inWater=FS.phase!=='cast'&&FS.phase!=='ready';
   const bob=!inWater?0:(FS.phase==='bite'?Math.sin(G.t/40)*4:Math.sin(G.t/400)*1.5)*ws;
   b.strokeStyle='rgba(255,255,255,.5)'; b.lineWidth=1;
-  const ex=LP?LP.mx:fx, ey=LP?LP.my:fy+bob;
+  /* the hooked fish's shadow under the water (not while it's leaping): the line goes to its mouth */
+  let SP=null;
+  if((FS.phase==='reel'||FS.phase==='caught')&&!FS.leap&&FS.fish){
+    const dart=FS.burst>0?Math.sin(G.t/60)*3:Math.sin(G.t/160)*2;
+    if(Math.abs(FS.sideTo-FS.side)>0.02) FS.swimDir=FS.sideTo>FS.side?1:-1;
+    SP=shadowPose(FS.fish,fx+dart*ws,fy+7*ws,ws,FS.swimDir||1); }
+  const ex=LP?LP.mx:SP?SP.mx:fx, ey=LP?LP.my:SP?SP.my:fy+bob;
   b.beginPath(); b.moveTo(eye.x,eye.y); b.quadraticCurveTo((eye.x+ex)/2,(eye.y+ey)/2+(1-FS.tension)*40,ex,ey); b.stroke();
   /* the lure: seen only while it flies out, then it sinks out of sight */
   if(FS.phase==='cast') drawLure(fx,fy,lureA,ws,1,0);
@@ -449,10 +488,7 @@ function drawFishing(dt){
   /* winding up a cast (keys): how far it'll go */
   if(FS.phase==='ready'&&FS.charge>0){ gauge(110,T1-150,140,8,FS.charge,1,'#f0c84a','#fff0b0'); }
   if(FS.phase!=='cast'&&FS.phase!=='ready'){
-    if((FS.phase==='reel'||FS.phase==='caught')&&!FS.leap){       /* the fish's shadow under the line */
-      const dart=FS.burst>0?Math.sin(G.t/60)*3:Math.sin(G.t/160)*2;
-      if(Math.abs(FS.sideTo-FS.side)>0.02) FS.swimDir=FS.sideTo>FS.side?1:-1;
-      drawFishShadow(FS.fish,fx+dart*ws,fy+7*ws,ws,FS.swimDir||1); }
+    if(SP) drawFishShadow(SP);                                     /* the fish's shadow under the line */
     FS.rings.forEach(r=>{ const q=clamp((r.t-r.delay)/r.dur,0,1); if(q<=0) return;
       b.globalAlpha=(1-q)*0.8; b.strokeStyle='#ffffff'; b.lineWidth=1.4;
       b.beginPath(); b.ellipse(r.x,r.y+2,r.r*(0.4+q*1.6),r.r*(0.4+q*1.6)*0.32,0,0,7); b.stroke(); });
@@ -460,7 +496,11 @@ function drawFishing(dt){
     FS.splash.forEach(s=>{ const r=(500-s.t)/500*22*ws; b.globalAlpha=s.t/500; b.strokeStyle='#ffffff'; b.lineWidth=1.5;
       b.beginPath(); b.ellipse(fx,fy+3,r,r*0.35,0,0,7); b.stroke(); b.globalAlpha=1; });
     /* a leap: the fish arcs out of the water and back in */
-    if(LP){ const q=LP.q, g=GOODS[FS.fish];
+    if(LP&&LP.J){ const J=LP.J, im=JUMP_IMG[J.file], c=J.cell, sx=(LP.fi%J.cols)*c, sy=Math.floor(LP.fi/J.cols)*c;   /* its animation */
+      b.save(); b.translate(LP.x,LP.y); b.scale(LP.dir>0?-1:1,1); b.imageSmoothingEnabled=true;
+      b.globalAlpha=clamp(Math.min(LP.q,1-LP.q)*8,0,1);
+      b.drawImage(im,sx,sy,c,c,-J.ref[0]*LP.js,-J.ref[1]*LP.js,c*LP.js,c*LP.js); b.restore(); b.globalAlpha=1; }
+    else if(LP){ const q=LP.q, g=GOODS[FS.fish];
       b.save(); b.translate(LP.x,LP.y); b.rotate(LP.a);
       /* its own picture (shop items/<name>), nose first */
       const pk=g.name.toLowerCase(), r=typeof SHOP_ART!=='undefined'&&SHOP_ART[pk], img=r&&shopArtImg();
@@ -470,7 +510,7 @@ function drawFishing(dt){
         b.drawImage(img,sx,sy,w,h,-w*s/2,-h*s/2,w*s,h*s); }
       b.restore(); }
     FS.drops.forEach(d=>{ b.globalAlpha=Math.max(0,1-d.t/900); b.fillStyle='#ffffff';
-      b.beginPath(); b.arc(d.x,d.y,1.3*ws+0.4,0,7); b.fill(); });
+      b.beginPath(); b.arc(d.x,d.y,(1.3*ws+0.4)*(d.r||1),0,7); b.fill(); });
     b.globalAlpha=1;
   }
   drawRainGround(b,T0+(T1-T0)*0.3,T1);      /* (rings on the pond) */

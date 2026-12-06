@@ -2,10 +2,13 @@
 """Run the game locally:  python3 serve.py   then open http://localhost:8000
 Pass --no-browser to skip opening a browser window.
 The song editor is at http://localhost:8000/tools/song-editor.html"""
-import http.server, os, sys, json, re, subprocess, webbrowser
+import http.server, os, sys, json, re, subprocess, webbrowser, urllib.parse
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0,'tools'); import songs_data
 PORT=8000
+LOCAL=('127.0.0.1','::1','::ffff:127.0.0.1')
+# the fish jump sheets being tried out, in the art folder (tools/fish-jump-test.html)
+JUMPS=os.path.abspath(os.path.join('..','kaitlyns-garden-song-art','fishing','jumps'))
 class H(http.server.SimpleHTTPRequestHandler):
     timeout=15   # a connection that goes quiet can't hold a thread forever
     def end_headers(self):
@@ -35,9 +38,23 @@ class H(http.server.SimpleHTTPRequestHandler):
             if not buf: break
             dst.write(buf); left-=len(buf)
         self._left=None
+    # the fish jump tester's list of sheets and the sheets themselves (only from this computer)
+    def do_GET(self):
+        p=urllib.parse.unquote(self.path.split('?')[0])
+        if p=='/api/jumps' or p.startswith('/art/jumps/'):
+            if self.client_address[0] not in LOCAL: self.send_error(403); return
+            if p=='/api/jumps':
+                fs=sorted(f for f in os.listdir(JUMPS) if f.lower().endswith(('.png','.webp'))) if os.path.isdir(JUMPS) else []
+                self.reply(200,{'dir':JUMPS,'files':fs}); return
+            f=os.path.join(JUMPS,os.path.basename(p[len('/art/jumps/'):]))
+            if not os.path.isfile(f): self.send_error(404); return
+            b=open(f,'rb').read()
+            self.send_response(200); self.send_header('Content-Type',self.guess_type(f))
+            self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b); return
+        super().do_GET()
     # The song editor (tools/song-editor.html) saves through here: only from this computer
     def do_POST(self):
-        if self.client_address[0] not in ('127.0.0.1','::1','::ffff:127.0.0.1'): self.send_error(403); return
+        if self.client_address[0] not in LOCAL: self.send_error(403); return
         # and only from this server's own pages (a page from elsewhere open in a browser here can't write)
         origin=self.headers.get('Origin')
         if origin and not re.match(r'^https?://(localhost|127\.0\.0\.1|\[::1\])(:%d)?$'%PORT,origin): self.send_error(403); return

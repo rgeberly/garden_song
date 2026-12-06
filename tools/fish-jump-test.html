@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fish Jump Test</title>
+<!-- Every fish jump sheet in the art folder's fishing/jumps/ (through serve.py: /api/jumps),
+     each leaping out of the pond over and over the way a hooked fish does in the game
+     (leapPose in js/18-fishing.js: an arc up and back down, fading in and out at the water,
+     mirrored when it leaps to the right, a splash going in and out). -->
+<style>
+  :root { --bg:#10161f; --panel:#1b2533; --ink:#e4ecf4; --dim:#93a4b8; --accent:#f2c84b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.4 Verdana, sans-serif; padding:14px; }
+  h1 { font-size:18px; margin:0 0 4px; color:var(--accent); }
+  p.note { margin:0 0 10px; color:var(--dim); max-width:900px; }
+  code { color:#cfe3ff; }
+  .controls { background:var(--panel); border-radius:8px; padding:10px 12px; display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; margin-bottom:12px; }
+  .controls label { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+  .controls input[type=range] { width:120px; }
+  .controls .val { color:var(--accent); min-width:44px; display:inline-block; }
+  .filters { margin-bottom:12px; }
+  button { background:#26364a; color:var(--ink); border:1px solid #3d5470; border-radius:6px; padding:5px 10px; margin:2px; cursor:pointer; font:inherit; }
+  button.on { background:var(--accent); color:#1a1a10; border-color:var(--accent); }
+  .grid { display:flex; flex-wrap:wrap; gap:12px; }
+  .card { background:var(--panel); border-radius:8px; padding:8px; width:384px; }
+  .card.big { width:784px; }
+  .card h2 { font-size:14px; margin:0 0 6px; display:flex; justify-content:space-between; }
+  .card h2 span { color:var(--dim); font-weight:normal; font-size:12px; }
+  .card canvas.stage { display:block; width:100%; border-radius:6px; cursor:zoom-in; }
+  .card.big canvas.stage { cursor:zoom-out; }
+  .strip { display:flex; flex-wrap:wrap; gap:2px; margin-top:6px; }
+  .strip canvas { width:44px; height:44px; background:#0c121a; border-radius:3px; border:1px solid transparent; }
+  .strip canvas.now { border-color:var(--accent); }
+  .empty { color:var(--dim); }
+</style>
+</head>
+<body>
+<h1>Fish jump test</h1>
+<p class="note">Every sheet in the art folder's <code id="dir">fishing/jumps/</code>, leaping the way a hooked fish does, the size and place it is in the game: each pond is the bottom of the fishing screen (on a phone 360 wide by 666 tall), with the fish as long as the game draws it (its real length, squeezed, and smaller the further out the line is) and its first frame where its still picture would be. Drop new versions in that folder and press Reload sheets. Click a pond to see it bigger; the frames under it are the sheet in order.</p>
+
+<div class="controls">
+  <label>Line out (far 0, near 1) <input type="range" id="near" min="0" max="1" step="0.05" value="0.5"><span class="val" id="nearV"></span></label>
+  <label>Leap length <input type="range" id="dur" min="300" max="3000" step="50" value="700"><span class="val" id="durV"></span></label>
+  <label>Height <input type="range" id="hgt" min="0" max="3" step="0.05" value="1"><span class="val" id="hgtV"></span></label>
+  <label>Forward travel <input type="range" id="trav" min="0" max="4" step="0.05" value="1"><span class="val" id="travV"></span></label>
+  <label>Size <input type="range" id="size" min="0.25" max="3" step="0.05" value="1"><span class="val" id="sizeV"></span></label>
+  <label>Wait between <input type="range" id="gap" min="0" max="2000" step="50" value="500"><span class="val" id="gapV"></span></label>
+  <label>Speed <input type="range" id="speed" min="0.1" max="1.5" step="0.05" value="1"><span class="val" id="speedV"></span></label>
+  <label><input type="checkbox" id="tilt"> Tilt along the arc (the game does this to its still picture)</label>
+  <label><input type="checkbox" id="alt" checked> Leap left and right in turn</label>
+  <label><input type="checkbox" id="fade" checked> Fade at the water</label>
+  <label><input type="checkbox" id="inplace"> Play in place (no arc)</label>
+  <label><input type="checkbox" id="snd"> Sound (the enlarged pond only)</label>
+  <label>Pond <select id="pond"><option>summer</option><option>spring</option><option>fall</option><option value="plain">plain water</option></select></label>
+  <button id="reload">Reload sheets</button>
+</div>
+<div class="filters" id="filters"></div>
+<div class="grid" id="grid"><p class="empty">Loading…</p></div>
+
+<script src="../js/data/art.js"></script>      <!-- (SHOP_ART: each fish's still picture, for its shadow; FISH_ART: the rod) -->
+<script src="../js/data/sounds.js"></script>   <!-- (SOUNDS: the fish_jump takes) -->
+<script src="../js/data/jumps.js"></script>    <!-- (FISH_JUMPS: each built sheet's mouth in every frame; python tools/build_jumps.py) -->
+<script>
+const $=id=>document.getElementById(id);
+const CTL=['near','dur','hgt','trav','size','gap','speed'], UNIT={near:'',dur:' ms',gap:' ms',size:'×',hgt:'×',trav:'×',speed:'×'};   /* (1×: as the game has it) */
+const opt={};
+function readCtl(){ for(const k of CTL){ opt[k]=+$(k).value; $(k+'V').textContent=$(k).value+UNIT[k]; }
+  for(const k of ['tilt','alt','fade','inplace']) opt[k]=$(k).checked; }
+CTL.concat(['tilt','alt','fade','inplace']).forEach(k=>$(k).addEventListener('input',readCtl)); readCtl();
+
+/* the still pictures, for the fish's shadow under the water (fishSilhouette in 18-fishing.js) */
+const SHOP_IMG=new Image(); SHOP_IMG.src='../assets/sprites/shop_items.webp';
+const SIL={};
+function silhouette(name){
+  if(SIL[name]!==undefined) return SIL[name];
+  const r=SHOP_ART[name]; if(!r) return SIL[name]=null; if(!SHOP_IMG.complete||!SHOP_IMG.naturalWidth) return null;
+  const [sx,sy,w,h]=r, c=document.createElement('canvas'); c.width=w; c.height=h;
+  const x=c.getContext('2d'); x.drawImage(SHOP_IMG,sx,sy,w,h,0,0,w,h);
+  x.globalCompositeOperation='source-in'; x.fillStyle='#0a1a2a'; x.fillRect(0,0,w,h);
+  /* its mouth: the middle of its front (left) end, or its middle if it faces out (as fishSilhouette finds it) */
+  const d=x.getImageData(0,0,w,h).data, on=(px,py)=>d[(py*w+px)*4+3]>40, info=GAME.fish[name];
+  let mouth=[w/2,h/2];
+  if(!(info&&GAME.facesOut.includes(info.key))){ let edge=-1;
+    for(let i=0;i<w&&edge<0;i++) for(let py=0;py<h;py++) if(on(i,py)){ edge=i; break; }
+    let ys=0,n=0; const band=Math.max(2,Math.round(w*0.04));
+    for(let i=edge;i<edge+band&&i<w;i++) for(let py=0;py<h;py++) if(on(i,py)){ ys+=py; n++; }
+    if(n) mouth=[edge+w*0.03,ys/n]; }
+  return SIL[name]={c,w,h,mouth};
+}
+/* The rod and line, as drawFishing draws them while a fish is on: the rod from the bottom left
+   (base 26,T1-36; tip 74+lift*8, T1-290-lift*50) bent toward the water by the tension
+   (rodBend: 0.05+0.2 x tension), cut in ROD_SLICES slices along the curve (drawBentRod); the
+   line from its tip ring (ROD_EYE, rodEye) curving down to the fish, sagging the slacker it is.
+   Lift and tension held about where a hooked fish keeps them (0.55, with the game's small wobble). */
+const ROD_IMG=new Image(); ROD_IMG.src='../assets/sprites/fishing.png';
+const ROD_EYE=[0.985,0.026], ROD_SLICES=14, ROD_LIFT=0.55;
+function rodToScreen(a,x0,y0,x1,y1,px,py){
+  const [,,w,h]=a, [bx,by,tx,ty]=a.length>=8?a.slice(4):[w/2,h,w/2,0];
+  const s=Math.hypot(x1-x0,y1-y0)/Math.hypot(tx-bx,ty-by), r=Math.atan2(y1-y0,x1-x0)-Math.atan2(ty-by,tx-bx);
+  const dx=(px-bx)*s, dy=(py-by)*s;
+  return {x:x0+dx*Math.cos(r)-dy*Math.sin(r), y:y0+dx*Math.sin(r)+dy*Math.cos(r)};
+}
+function rodEye(x0,y0,x1,y1,bend){
+  const dx=x1-x0, dy=y1-y0, L=Math.hypot(dx,dy)||1, bd=bend*L, a=FISH_ART.rod;
+  const e=rodToScreen(a,x0,y0,x1,y1,a[2]*ROD_EYE[0],a[3]*ROD_EYE[1]); return {x:e.x-dy/L*bd,y:e.y+dx/L*bd};
+}
+function drawBentRod(x,x0,y0,x1,y1,bend){            /* (x: the canvas, already scaled to the game's px) */
+  if(!ROD_IMG.complete||!ROD_IMG.naturalWidth) return;
+  const a=FISH_ART.rod, [sx,sy,w,h]=a, [bx,by,tx,ty]=a.length>=8?a.slice(4):[w/2,h,w/2,0];
+  const dx=x1-x0, dy=y1-y0, L=Math.hypot(dx,dy), nx=-dy/L, ny=dx/L;
+  const s=L/Math.hypot(tx-bx,ty-by), picA=Math.atan2(ty-by,tx-bx);
+  const P=t=>[x0+dx*t+nx*bend*L*t*t, y0+dy*t+ny*bend*L*t*t], ang=t=>Math.atan2(dy+ny*bend*L*2*t,dx+nx*bend*L*2*t);
+  const ux=(tx-bx), uy=(ty-by), ul=Math.hypot(ux,uy), u=[ux/ul,uy/ul], n=[-u[1],u[0]], BIG=400;
+  x.save(); x.imageSmoothingEnabled=true;
+  for(let i=0;i<ROD_SLICES;i++){
+    const t0=i/ROD_SLICES, t1=(i+1)/ROD_SLICES, tm=(t0+t1)/2, [px,py]=P(tm);
+    const q0=[bx+ux*(t0-0.004),by+uy*(t0-0.004)], q1=[bx+ux*(t1+0.004),by+uy*(t1+0.004)], qm=[bx+ux*tm,by+uy*tm];
+    x.save(); x.translate(px,py); x.rotate(ang(tm)-picA); x.scale(s,s); x.translate(-qm[0],-qm[1]);
+    x.beginPath(); x.moveTo(q0[0]+n[0]*BIG,q0[1]+n[1]*BIG); x.lineTo(q1[0]+n[0]*BIG,q1[1]+n[1]*BIG);
+    x.lineTo(q1[0]-n[0]*BIG,q1[1]-n[1]*BIG); x.lineTo(q0[0]-n[0]*BIG,q0[1]-n[1]*BIG); x.closePath(); x.clip();
+    x.drawImage(ROD_IMG,sx,sy,w,h,0,0,w,h); x.restore(); }
+  x.restore();
+}
+/* the jump's sound: one of fish_jump's takes, as loud as the game plays it (fishSplash(0.8,'fish_jump'): 0.92 of its 0.75) */
+function jumpSound(){ if(!$('snd').checked) return; const S=SOUNDS.fish_jump; if(!S) return;
+  const a=new Audio('../assets/audio/sfx/'+S.files[Math.floor(Math.random()*S.files.length)]+'.m4a'); a.volume=0.75*0.92; a.play().catch(()=>{}); }
+
+
+/* the pond */
+const pond={}; function pondImg(){ const k=$('pond').value==='plain'?'summer':$('pond').value; if(!pond[k]){ pond[k]=new Image(); pond[k].src='../assets/scenes/fishing_'+k+'.jpg'; } return pond[k]; }
+$('pond').addEventListener('change',pondImg); pondImg();
+
+/* The game's own numbers, read from its code so they can't drift: each fish's length
+   (FISH_SIZE, fishPx) and how high it leaps (power, in GOODS), where the line meets the water
+   in the pond pictures (RIVER_WATER). The rest as js/18-fishing.js has it: the picture covers
+   the screen with its bottom on the screen's (fishPic), the fish is fishPx x ws x 1.15 long
+   where ws=0.55+0.75 x how near the line is (waterPt), and leapPose's arc. */
+const SCREEN={w:360,h:666}, VIEW_TOP=150;          /* (a phone's screen in the game's px; the stage is the part below VIEW_TOP) */
+const GAME={size:{},fish:{},water:null,fishPx:null};
+async function readGame(){
+  const f=await (await fetch('../js/18-fishing.js',{cache:'no-store'})).text(), p=await (await fetch('../js/17-places.js',{cache:'no-store'})).text();
+  const grab=re=>{ const m=f.match(re); return m?m[1]:null; };
+  GAME.size=Function('return '+grab(/const FISH_SIZE=(\{[\s\S]*?\});/))();
+  GAME.water=Function('return '+grab(/const RIVER_WATER=(\{[\s\S]*?\});/))();
+  const FISH_SIZE=GAME.size; GAME.fishPx=eval(grab(/const fishPx=(k=>[^\r\n]*?);\r?\n/));   /* (either line ending) */
+  { const SPLASH_Z_OF=+grab(/const SPLASH_Z_OF=([\d.]+)/), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), fishPx=GAME.fishPx;     /* (how big a splash it makes: splashZ) */
+    GAME.splashZ=eval(grab(/const splashZ=(k=>[^\r\n]*?);\r?\n/)); }
+  GAME.facesOut=Function('return '+grab(/const FISH_FACES_OUT=(\[[^\]]*\]);/))();
+  for(const m of p.matchAll(/(\w+):\s*\{name:"([^"]+)"[^\n]*?kind:'fish'[^\n]*?power:([\d.]+)/g)) GAME.fish[m[2].toLowerCase()]={key:m[1],power:+m[3]};
+}
+/* where the pond picture sits, and the line's end in screen px with how big things look there (fishPic, waterPt) */
+function gameView(im,near){
+  const r=im.naturalWidth/im.naturalHeight, h=Math.max(SCREEN.h,SCREEN.w/r), w=h*r, P={x:(SCREEN.w-w)/2,y:SCREEN.h-h,w,h,s:h/im.naturalHeight};
+  const Wt=GAME.water, k=near, wx=Wt.far.x+(Wt.near.x-Wt.far.x)*k, wy=Wt.far.y+(Wt.near.y-Wt.far.y)*k;
+  return {P,x:P.x+wx*P.s,y:P.y+wy*P.s,ws:0.55+0.75*k,farY:P.y+Wt.far.y*P.s};
+}
+
+/* a sheet's frames: square cells (256 px if it divides, else 4 across), empty ones dropped */
+function framesOf(img){
+  const W=img.naturalWidth, H=img.naturalHeight;
+  let cell=W%256===0&&H%256===0?256:Math.round(W/4); const cols=Math.round(W/cell), rows=Math.round(H/cell);
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); x.drawImage(img,0,0);
+  const F=[];
+  for(let r=0;r<rows;r++) for(let q=0;q<cols;q++){
+    const d=x.getImageData(q*cell,r*cell,cell,cell).data; let n=0; for(let i=3;i<d.length;i+=16) if(d[i]>20) n++;
+    if(n>8) F.push([q*cell,r*cell,cell,cell]); }
+  /* the fish in the first frame: its middle and its length, to place and size it like its still picture */
+  if(F.length){ const [fx,fy]=F[0], d=x.getImageData(fx,fy,cell,cell).data; let x0=cell,y0=cell,x1=0,y1=0;
+    for(let i=0;i<cell*cell;i++) if(d[i*4+3]>20){ const px=i%cell, py=(i/cell)|0; if(px<x0)x0=px; if(px>x1)x1=px; if(py<y0)y0=py; if(py>y1)y1=py; }
+    F.ref={cx:(x0+x1+1)/2,cy:(y0+y1+1)/2,len:Math.max(x1-x0,y1-y0)+1}; }
+  return F;
+}
+
+let cards=[], fishFilter='all';
+async function load(){
+  const g=$('grid'); g.innerHTML='<p class="empty">Loading…</p>'; cards=[];
+  try{ await readGame(); } catch(e){ g.innerHTML='<p class="empty">Couldn\'t read the fishing code: '+e+'</p>'; return; }
+  let L; try{ L=await (await fetch('/api/jumps',{cache:'no-store'})).json(); }
+  catch(e){ g.innerHTML='<p class="empty">Couldn\'t ask serve.py for the sheets. Is it running (and restarted since the jump tester was added)?</p>'; return; }
+  $('dir').textContent=L.dir;
+  if(!L.files.length){ g.innerHTML='<p class="empty">No sheets yet. Put them in '+L.dir+'</p>'; return; }
+  g.innerHTML='';
+  const fishes=[...new Set(L.files.map(fishName))];
+  $('filters').innerHTML=''; ['all'].concat(fishes).forEach(f=>{ const b=document.createElement('button'); b.textContent=f==='all'?'All':f;
+    b.className=f===fishFilter?'on':''; b.onclick=()=>{ fishFilter=f; [...$('filters').children].forEach(x=>x.className=x===b?'on':''); showCards(); }; $('filters').appendChild(b); });
+  L.files.forEach((f,i)=>{
+    const card=document.createElement('div'); card.className='card';
+    card.innerHTML='<h2>'+f.replace(/\.(png|webp)$/i,'')+' <span></span></h2><canvas class="stage" width="368" height="529"></canvas><div class="strip"></div>';
+    g.appendChild(card);
+    const img=new Image(), C={file:f,fish:fishName(f),info:GAME.fish[fishName(f).toLowerCase()],card,img,cv:card.querySelector('canvas.stage'),strip:card.querySelector('.strip'),frames:null,t:-i*137-400,dir:-1,thumbs:[],cur:-1,rings:[],drops:[],clock:0};
+    img.onload=()=>{ C.frames=framesOf(img);
+      /* built into the game already (tools/build_jumps.py)? then where it found the mouth in each frame */
+      const E=typeof FISH_JUMPS!=='undefined'&&Object.values(FISH_JUMPS).flat().find(e=>e.from===f);
+      if(E&&E.n===C.frames.length){ C.frames.ref={cx:E.ref[0],cy:E.ref[1],len:E.ref[2]}; C.mouths=E.m; } card.querySelector('h2 span').textContent=C.frames.length+' frames'+(C.info?'':' · not a fish in the game?');
+      C.frames.forEach(([sx,sy,w,h])=>{ const t=document.createElement('canvas'); t.width=88; t.height=88; t.getContext('2d').drawImage(img,sx,sy,w,h,0,0,88,88); C.strip.appendChild(t); C.thumbs.push(t); }); };
+    img.src='/art/jumps/'+encodeURIComponent(f)+'?v='+Date.now();
+    C.cv.onclick=()=>{ const big=!card.classList.contains('big'); card.classList.toggle('big',big); C.cv.width=big?584:368; C.cv.height=big?839:529; };
+    cards.push(C);
+  });
+  showCards();
+}
+const fishName=f=>f.replace(/\.(png|webp)$/i,'').replace(/\s*jump.*$/i,'').trim()||f;
+function showCards(){ cards.forEach(C=>C.card.style.display=fishFilter==='all'||C.fish===fishFilter?'':'none'); }
+$('reload').onclick=load;
+
+/* drawing: one leap is opt.dur ms of the sheet's frames, start to end, then a wait; the stage
+   is the fishing screen below VIEW_TOP, in the game's px times k */
+function drawCard(C,dt){
+  const cv=C.cv, x=cv.getContext('2d'), W=cv.width, H=cv.height, k=W/SCREEN.w, im=pondImg();
+  if(!im.complete||!im.naturalWidth||!GAME.water){ x.fillStyle='#000'; x.fillRect(0,0,W,H); return; }
+  const V=gameView(im,opt.near), X=v=>v*k, Y=v=>(v-VIEW_TOP)*k;
+  if($('pond').value==='plain'){ let g=x.createLinearGradient(0,0,0,Y(V.farY)); g.addColorStop(0,'#8fc4e8'); g.addColorStop(1,'#d6ecf5'); x.fillStyle=g; x.fillRect(0,0,W,Y(V.farY));
+    g=x.createLinearGradient(0,Y(V.farY),0,H); g.addColorStop(0,'#3d87a6'); g.addColorStop(1,'#163e57'); x.fillStyle=g; x.fillRect(0,Y(V.farY),W,H-Y(V.farY)); }
+  else x.drawImage(im,X(V.P.x),Y(V.P.y),V.P.w*k,V.P.h*k);
+  if(!C.frames||!C.frames.length||!C.frames.ref) return;
+  const T1=SCREEN.h, tension=Math.min(1.05,Math.max(0,ROD_LIFT+0.03*Math.sin(C.clock/140))), bend=0.05+0.2*tension;
+  const baseX=26, baseY=T1-36, tipX=74+ROD_LIFT*8, tipY=T1-290-ROD_LIFT*50, eye=rodEye(baseX,baseY,tipX,tipY,bend);
+  const cyc=opt.dur+opt.gap;
+  const was=C.t; C.t+=dt*opt.speed; C.clock+=dt*opt.speed; const t=C.t;
+  const q=C.t/opt.dur, leaping=C.t>=0&&q<=1, ws=V.ws, info=C.info||{key:'',power:1.5};
+  const L=(GAME.fishPx(info.key)||40)*ws*1.15*opt.size, ref=C.frames.ref, s=L/ref.len;     /* (its length as drawn, and the sheet's scale for it) */
+  /* splashes where the line meets the water, as fishSplash makes them: k 0.8 as it leaps out
+     (with its sound), 1 as it lands */
+  const z=info.key?GAME.splashZ(info.key):1, zr=Math.sqrt(z), rnd=(a,b)=>a+Math.random()*(b-a);     /* (a big fish splashes more: splashZ) */
+  const splash=k=>{ for(let i=0;i<2+Math.round(k*2)+(z>1.5)+(z>2.5);i++) C.rings.push({t:0,dur:(600+i*180)*Math.min(1.4,zr),r:(8+k*14)*ws*zr,delay:i*90});
+    for(let i=0;i<Math.round((6+k*14)*z);i++){ const a=-Math.PI*rnd(0.1,0.9);
+      C.drops.push({x:V.x+rnd(-4,4)*ws*Math.pow(z,0.7),y:V.y,vx:Math.cos(a)*rnd(0.02,0.07)*ws*zr,vy:Math.sin(a)*rnd(0.06,0.14)*(0.6+k*0.5)*ws*zr,t:0,g:0.0004*ws,r:Math.pow(z,0.25)*rnd(0.8,1.15)}); } };
+  if(was<0&&t>=0){ splash(0.8); if(C.card.classList.contains('big')) jumpSound(); }
+  if(was<opt.dur&&t>=opt.dur) splash(1);
+  const ddt=dt*opt.speed;
+  C.rings.forEach(r=>r.t+=ddt); C.rings=C.rings.filter(r=>r.t<r.dur+r.delay);
+  C.drops.forEach(d=>{ d.t+=ddt; d.x+=d.vx*ddt; d.y+=d.vy*ddt; d.vy+=d.g*ddt; }); C.drops=C.drops.filter(d=>d.t<900);
+  if(C.t>=opt.dur){ C.t-=cyc; if(opt.alt) C.dir=-C.dir; }          /* (the wait is the time below 0, under water) */
+  /* where it is (leapPose), and so where the line ends */
+  const half=opt.inplace?0:14*ws*opt.trav, hgt=opt.inplace?0:(30+info.power*10)*ws*opt.hgt;
+  let fi=C.frames.length-1, px=0, py=0, endX=V.x, endY=V.y+Math.sin(C.clock/400)*1.5*ws;     /* (the line's end: bobbing where it goes in) */
+  /* under the water between leaps: its shadow (shadowPose), the line on its mouth */
+  let SP=null;
+  if(!leaping){ const S=silhouette(C.fish.toLowerCase());
+    if(S){ const sc=(GAME.fishPx(info.key)||40)*ws*1.15/Math.max(S.w,S.h), dart=Math.sin(C.clock/160)*2, rot=Math.sin(C.clock/300)*0.12, fl=-C.dir;
+      SP={S,sc,rot,fl,x:V.x+dart*ws,y:V.y+7*ws}; const lx=(S.mouth[0]-S.w/2)*sc*fl, ly=(S.mouth[1]-S.h/2)*sc*0.55;
+      endX=SP.x+lx*Math.cos(rot)-ly*Math.sin(rot); endY=SP.y+lx*Math.sin(rot)+ly*Math.cos(rot); } }
+  if(leaping){
+    fi=Math.min(C.frames.length-1,Math.floor(q*C.frames.length));
+    px=V.x+C.dir*(q-0.5)*2*half; py=opt.inplace?V.y-L*0.4:V.y-Math.sin(q*Math.PI)*hgt;
+    /* the line on its mouth, as leapPose ties it: where the build found it in this frame (not
+       built yet: near the front of the fish, along the tilt, as for a still picture) */
+    if(C.mouths&&!(opt.tilt&&!opt.inplace)){ const [mx,my]=C.mouths[fi]; endX=px+(C.dir>0?-1:1)*(mx-ref.cx)*s; endY=py+(my-ref.cy)*s; }
+    else { const la=opt.tilt&&!opt.inplace?C.dir*(q-0.5)*2.2:0, hw=L/2;
+      endX=px+Math.cos(la)*C.dir*hw*0.9; endY=py+Math.sin(la)*C.dir*hw*0.9; }
+  }
+  /* the rod, then the line, under everything on the water (drawFishing's order) */
+  x.save(); x.setTransform(k,0,0,k,0,-VIEW_TOP*k); drawBentRod(x,baseX,baseY,tipX,tipY,bend); x.restore();
+  x.strokeStyle='rgba(255,255,255,.5)'; x.lineWidth=1*k;            /* (half see-through) */
+  x.beginPath(); x.moveTo(X(eye.x),Y(eye.y)); x.quadraticCurveTo(X((eye.x+endX)/2),Y((eye.y+endY)/2+(1-tension)*40),X(endX),Y(endY)); x.stroke();
+  /* under the water between leaps: its shadow (drawFishShadow), wobbling */
+  if(SP){ const S=SP.S, sc=SP.sc;
+    x.save(); x.translate(X(SP.x),Y(SP.y)); x.rotate(SP.rot); x.globalAlpha=0.42;
+    x.scale(SP.fl*k,0.55*k); x.imageSmoothingEnabled=true; x.drawImage(S.c,-S.w*sc/2,-S.h*sc/2,S.w*sc,S.h*sc); x.restore(); x.globalAlpha=1; }
+  C.rings.forEach(r=>{ const rq=Math.min(1,Math.max(0,(r.t-r.delay)/r.dur)); if(rq<=0) return;
+    x.globalAlpha=(1-rq)*0.8; x.strokeStyle='#fff'; x.lineWidth=1.4*k;
+    x.beginPath(); x.ellipse(X(V.x),Y(V.y+2),r.r*(0.4+rq*1.6)*k,r.r*(0.4+rq*1.6)*0.32*k,0,0,7); x.stroke(); });
+  x.globalAlpha=1;
+  if(leaping){
+    const [sx,sy,w,h]=C.frames[fi];
+    x.save(); x.translate(X(px),Y(py));
+    if(opt.tilt&&!opt.inplace) x.rotate(C.dir*(q-0.5)*2.2);          /* (as leapPose tilts it) */
+    x.scale(C.dir>0?-k:k,k);                         /* (drawn facing left; leaping right, mirrored) */
+    x.globalAlpha=opt.fade&&!opt.inplace?Math.max(0,Math.min(1,Math.min(q,1-q)*8)):1;
+    x.imageSmoothingEnabled=true; x.drawImage(C.img,sx,sy,w,h,-ref.cx*s,-ref.cy*s,w*s,h*s);
+    x.restore(); x.globalAlpha=1;
+  }
+  C.drops.forEach(d=>{ x.globalAlpha=Math.max(0,1-d.t/900); x.fillStyle='#fff'; x.beginPath(); x.arc(X(d.x),Y(d.y),(1.3*ws+0.4)*(d.r||1)*k,0,7); x.fill(); });
+  x.globalAlpha=1;
+  /* the strip under it: the frame showing now */
+  if(C.cur!==fi){ if(C.thumbs[C.cur]) C.thumbs[C.cur].className=''; if(C.thumbs[fi]) C.thumbs[fi].className='now'; C.cur=fi; }
+  x.fillStyle='rgba(255,255,255,.9)'; x.font=(11*k)+'px Verdana'; x.fillText((leaping?'frame '+(fi+1)+' / '+C.frames.length:'(under water)')+'  ·  '+Math.round(L/opt.size)+' px long in the game here',6*k,H-7*k);
+}
+let last=performance.now();
+function loop(now){ const dt=Math.min(50,now-last); last=now; cards.forEach(C=>{ if(C.card.style.display!=='none') drawCard(C,dt); }); requestAnimationFrame(loop); }
+load(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
