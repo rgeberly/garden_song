@@ -75,7 +75,7 @@ function drawClockText(){
   if(Math.floor(G.clock*2)%2===0||G.scene!=='world') TS(':',R-mw,y+14*CK,sz,WIN_TXT.title,'right',true);
   TS(String(t.h),R-mw-cw,y+14*CK,sz,WIN_TXT.title,'right',true);
   TS(t.ap,x+54*CK,y+14*CK,17*CK,WIN_TXT.gold,'left',true);
-  TS(SEASON_NAME[season()]+' · Day '+G.day,x+48*CK,y+24*CK,15*CK,WIN_TXT.body,'center');
+  TS(SEASON_NAME[season()]+' '+dayOfSeason(),x+48*CK,y+24*CK,15*CK,WIN_TXT.body,'center');
 }
 
 /* ---------- sun, shadow and colour of the hour ---------- */
@@ -566,7 +566,7 @@ function drawSleep(){
     m.setTransform(1,0,0,1,0,0); m.fillStyle='#0d1410'; m.fillRect(0,0,LW*SC,SCREEN_H*SC);
     const z='Zzz'.slice(0,1+Math.floor(sleep.t/350)%3);
     T(z,LW/2,SCREEN_H*0.44,48,'#c9d4f0','center',true);
-    T(SEASON_NAME[season()]+' · Day '+G.day,LW/2,SCREEN_H*0.44+40,26,'#8a96b8','center');
+    T(SEASON_NAME[season()]+' '+dayOfSeason(),LW/2,SCREEN_H*0.44+40,26,'#8a96b8','center');
     return;
   }
   drawWorld();

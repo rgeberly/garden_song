@@ -17,6 +17,8 @@
 const FOLK_WALK=0.065;                  /* world px per ms, strolling (a little slower than her) */
 /* places in town (town px, their feet) */
 const TOWN_SPOTS={road:[566,660],stall:[596,346],cafe:[156,240],fish:[525,240],bar:[420,116],doc:[74,548]};      /* (Doc: in the house's shade, the darkest open ground in town) */
+/* the Tipsy Toad's way out (its px): down the open floor between the tables to the door */
+const BAR_OUT=[[260,700],[260,760]];
 /* Chason's morning run: round the fountain a few times (a ring of points) */
 const RUN_RING=(laps,r)=>{ const L=[]; for(let i=0;i<=laps*16;i++){ const a=i/16*Math.PI*2; L.push([362+Math.cos(a)*r,384+Math.sin(a)*r*0.82]); } return L; };
 const FOLK_PEOPLE=[
@@ -30,7 +32,9 @@ const FOLK_PEOPLE=[
     {t0:7*60+36, t1:8*60, place:'town', at:TOWN_SPOTS.cafe, dir:4, stretch:true},
     {t0:8*60, t1:18*60, place:'cafe', at:[358,430], dir:4, shop:'cafe', reach:36},
     {t0:18*60, t1:18*60+15, place:'town', route:[TOWN_SPOTS.cafe,[300,268],[452,232],[436,150],TOWN_SPOTS.bar]},
-    {t0:18*60+15, t1:22*60, place:'bar', at:[232,604], dir:2}]},
+    {t0:18*60+15, t1:21*60+55, place:'bar', at:[232,604], dir:2},
+    {t0:21*60+55, t1:22*60, place:'bar', route:[[232,604]].concat(BAR_OUT)},                    /* (out of the door, and home down the road) */
+    {t0:22*60, t1:22*60+21, place:'town', route:[TOWN_SPOTS.bar,[436,150],[452,232],[500,300],[548,466],[500,540],[515,604],TOWN_SPOTS.road]}]},
   {name:"Cap'n", art:"cap'n", sched:[
     {t0:7*60+42, t1:8*60, place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[520,420],[522,300],TOWN_SPOTS.fish]},
     {t0:8*60, t1:18*60, place:'fishshop', at:[340,300], dir:5, shop:'fishing'},          /* (on the floor, southeast of the counter) */
@@ -40,7 +44,8 @@ const FOLK_PEOPLE=[
     {t0:7*60+30, t1:18*60, place:'town', at:TOWN_SPOTS.doc, dir:3, wander:16, sleepy:true},
     /* a night or two a week at the Tipsy Toad (docOut), 6 to 9 PM, then back to work */
     {t0:18*60, t1:18*60+15, on:()=>docOut(), place:'town', route:[TOWN_SPOTS.doc,[150,525],[260,420],[300,268],[452,232],[436,150],TOWN_SPOTS.bar]},
-    {t0:18*60+15, t1:21*60, on:()=>docOut(), place:'bar', at:[250,444], dir:7},
+    {t0:18*60+15, t1:20*60+50, on:()=>docOut(), place:'bar', at:[250,444], dir:7},
+    {t0:20*60+50, t1:21*60, on:()=>docOut(), place:'bar', route:[[250,444]].concat(BAR_OUT)},   /* (out of the door) */
     {t0:21*60, t1:21*60+15, on:()=>docOut(), place:'town', route:[TOWN_SPOTS.bar,[436,150],[452,232],[300,268],[260,420],[150,525],TOWN_SPOTS.doc]},
     {t0:18*60, t1:DAY_END, place:'town', at:TOWN_SPOTS.doc, dir:3, wander:16, sleepy:true}]},
 ];
