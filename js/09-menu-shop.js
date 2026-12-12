@@ -294,7 +294,7 @@ function drawShop(){
     if(own&&TW(lab+own,ls,bold)<=room) TS(own,x+ROW_PAD+1+TW(lab,ls,bold),y+17,fs-1,WIN_TXT.body,null,false);
     TS(price,x+L.w-6,y+17,18,it.sell?WIN_TXT.good:afford?WIN_TXT.gold:WIN_TXT.off,'right',true); });
   unclip(m);
-  if(!items.length&&shop.town) wrapLines((e=>typeof e==='function'?e():e)(shopTab().empty)||"Sold out!",18,300).forEach((ln,i)=>TS(ln,180,230+i*18,18,WIN_TXT.note,'center'));
+  if(!items.length&&shop.town&&!giftCard) wrapLines((e=>typeof e==='function'?e():e)(shopTab().empty)||"Sold out!",18,300).forEach((ln,i)=>TS(ln,180,230+i*18,18,WIN_TXT.note,'center'));
   else if(!items.length) TS(shop.tab===TAB_SELL?"Nothing to sell yet.":"Sold out — you have it all!",104,230,20,WIN_TXT.note,'center');
   if(!items.length&&!shop.town&&shop.tab===TAB_SELL) TS("Harvest crops to sell them here.",104,248,17,WIN_TXT.dim,'center');
   if(sel){

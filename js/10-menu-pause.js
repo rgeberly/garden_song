@@ -787,7 +787,13 @@ function memberRowText(P,id,y){
    week as a calendar (days gone crossed out, today circled); where she is, and the
    season. While picking whose page to open (sys.focus 'who') a row is lit. */
 const HOME={top:10,row:56,cal:308,calH:32,loc:378};
-const CAL={h:44};          /* a calendar day's card */
+/* the calendar: two rows of wider cards, each with its weekday at the top (CAL_ROWS; ?cal=1 in the
+   address shows the old single row, the weekdays above it) */
+const CAL_ROWS=/[?&]cal=1\b/.test(location.search)?1:2;
+const CAL=CAL_ROWS>1?{h:48,gap:4,top:-14}:{h:44,gap:0,top:6};          /* a calendar day's card */
+if(CAL_ROWS>1) HOME.loc=418;                   /* (where she is, below the second row) */
+function calCell(P,d){ const per=Math.ceil(DAYS_PER_SEASON/CAL_ROWS), r=Math.floor(d/per), c=d%per, cw=(P.w-24)/per;
+  return {x:P.x+12+c*cw+1, y:P.y+HOME.cal+CAL.top+r*(CAL.h+CAL.gap), w:cw-2, cw}; }
 /* the main screen shows the five spots as they stand (G.slots), an empty one left blank;
    friends at home aren't shown (their pages are still a left/right away) */
 const homeRowAt=(P,y)=>{ const j=Math.floor((y-P.y-HOME.top)/HOME.row); return j>=0&&j<PARTY_MAX&&partySlots()[j]?j:-1; };
@@ -798,8 +804,8 @@ function drawHomeBack(P){
     litBox(P.x+6,y,P.w-12,HOME.row-4,lit,false); memberRowBack(P,id,y); });
   /* the calendar: a card a day (CAL), the day's weather (or festival flag) at its foot; days
      gone faded with a tick, today lifted and lit in gold */
-  const cx0=P.x+12, cw=(P.w-24)/DAYS_PER_SEASON, cy=P.y+HOME.cal+6, today=dayOfSeason(), first=G.day-today+1;
-  for(let d=0;d<DAYS_PER_SEASON;d++){ const x=cx0+d*cw+1, w=cw-2, now=d+1===today, gone=d+1<today, y=cy-(now?2:0), h=CAL.h+(now?4:0);
+  const today=dayOfSeason(), first=G.day-today+1;
+  for(let d=0;d<DAYS_PER_SEASON;d++){ const C=calCell(P,d), x=C.x, w=C.w, now=d+1===today, gone=d+1<today, y=C.y-(now?2:0), h=CAL.h+(now?4:0);
     b.save();
     if(now){ b.shadowColor='rgba(255,214,110,.75)'; b.shadowBlur=8; }
     const g=b.createLinearGradient(0,y,0,y+h);
@@ -817,7 +823,8 @@ function drawHomeBack(P){
     if(F) festFlag(b,x+w/2,iy,6,F.icon); else weatherIcon(b,wxOf(first+d),x+w/2,iy,6,false);
     b.globalAlpha=1;
     if(gone){ b.strokeStyle='rgba(126,224,138,.85)'; b.lineWidth=2; b.lineCap='round';   /* (a tick for each day gone) */
-      b.beginPath(); b.moveTo(x+w*0.28,y+15); b.lineTo(x+w*0.45,y+20); b.lineTo(x+w*0.74,y+10); b.stroke(); }
+      const ty=CAL_ROWS>1?y+28:y+15, k=CAL_ROWS>1?0.6:1;
+      b.beginPath(); b.moveTo(x+w/2-w*0.22*k,ty); b.lineTo(x+w/2-w*0.05*k,ty+5); b.lineTo(x+w/2+w*0.24*k,ty-5); b.stroke(); }
     b.restore(); }
   /* where she is, and the season: a medallion */
   const sy=P.y+HOME.loc, mx=P.x+P.w-26;
@@ -879,11 +886,12 @@ function seasonIcon(c,s,x,y,r){
 const fitSize=(t,size,w,bold,lo)=>{ let s=size; while(s>(lo||9)&&TW(t,s,bold)>w) s--; return s; };
 function drawHomeText(P){
   partySlots().forEach((id,i)=>{ if(id) memberRowText(P,id,P.y+HOME.top+i*HOME.row); });
-  const cx0=P.x+12, cw=(P.w-24)/DAYS_PER_SEASON, cy=P.y+HOME.cal+6, today=dayOfSeason();
-  WEEKDAYS.forEach((d,i)=>TS(d,cx0+i*cw+cw/2,cy-4,fitSize(d,11,cw-1,false,7),i+1===today?'#ffe08a':'#aab6e8','center',i+1===today));
-  for(let d=0;d<DAYS_PER_SEASON;d++){ const now=d+1===today, gone=d+1<today;
+  const today=dayOfSeason();
+  for(let d=0;d<DAYS_PER_SEASON;d++){ const C=calCell(P,d), now=d+1===today, gone=d+1<today, mx=C.x+C.w/2, y=C.y-(now?2:0), nm=WEEKDAYS[d];
+    if(CAL_ROWS>1) T(nm,mx,y+15,fitSize(nm,10,C.w-4,now,7),now?'#6a3a08':gone?'rgba(190,198,235,.55)':'#3a4478','center',now);   /* (its weekday, on the card) */
+    else TS(nm,mx,P.y+HOME.cal+2,fitSize(nm,11,C.cw-1,false,7),now?'#ffe08a':'#aab6e8','center',now);
     if(gone) continue;                             /* (a day gone shows its tick instead) */
-    T(String(d+1),cx0+d*cw+cw/2,cy+22-(now?2:0),now?20:18,now?'#6a3a08':'#2a3466','center',true); }
+    T(String(d+1),mx,y+(CAL_ROWS>1?30:22),now?20:18,now?'#6a3a08':'#2a3466','center',true); }
   const sy=P.y+HOME.loc, pl=placeName();
   TS(pl,P.x+14,sy+2,fitSize(pl,24,P.w-100,true),'#f4f6ff',null,true);
   TS(weekday()+", "+SEASON_NAME[season()]+" "+dayOfSeason()+"  ·  "+(festNow()?festNow().name:wx().name)+(songday()?"  ·  songs +"+Math.round((SONGDAY_MUL-1)*100)+"%":""),P.x+14,sy+22,15,'#c8d4ff');

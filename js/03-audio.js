@@ -272,11 +272,57 @@ const TRACK_START={title:16};
 function trackFor(k){
   if(!TRACKS[k]&&ASSET_MUS[k]){ try{ const a=new Audio(ASSET_MUS[k]); a.volume=0; a._v=0; a._cat=musicCat(k); a.preload='auto'; TRACKS[k]=a;
     const st=TRACK_START[k];
-    a.loop=k!=='victory'&&!st;
+    a.loop=k!=='victory'&&!st&&!loopOf(k);
     if(st) a.addEventListener('ended',()=>{ if(curTrack===k){ a.currentTime=st; const p=a.play(); if(p&&p.catch) p.catch(()=>{}); } });
+    if(loopOf(k)) a.addEventListener('ended',()=>loopEnded(k,a));
   }catch(e){} }
   return TRACKS[k];
 }
+/* ---- Loops past the intro (js/data/loops.js, tools/find_loops.py, tools/loop-test.html) ----
+   A track with a loop plays its intro once, then from its loop end goes back to its loop start
+   instead of the very top. An audio element can't jump without a gap, so each such track has a
+   twin: cued at the start a few seconds ahead, set going as the first reaches the end, crossfaded
+   over the loop's xf (equal power; where a track's volume can't be set, as on iPhones, a straight
+   cut), and then the two swap places (TRACKS[k] is always the one playing). */
+const loopOf=k=>{ const L=typeof MUSIC_LOOPS!=='undefined'&&MUSIC_LOOPS[k]; return L&&!L.none&&L.end>L.start+5?L:null; };
+const VOL_SETS=(()=>{ try{ const x=new Audio(); x.volume=0.5; return Math.abs(x.volume-0.5)<0.01; }catch(e){ return false; } })();
+let HAND=null;                       /* a handover under way: {k,a,b,iv} */
+function twinOf(k,a){
+  if(!a._twin){ const b=new Audio(a.src); b.preload='auto'; b.loop=false; b._cat=a._cat; b._v=0; b.volume=0; b._twin=a; a._twin=b;
+    b.addEventListener('ended',()=>loopEnded(k,b)); }
+  return a._twin;
+}
+/* (a fallback: one that ran out without its handover, as in a tab in the background, goes back to the loop start) */
+function loopEnded(k,el){ const L=loopOf(k); if(!L||curTrack!==k||TRACKS[k]!==el) return;
+  try{ el.currentTime=L.start; const p=el.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
+function endHandover(){                 /* finish one at once (the music's changing) */
+  const H=HAND; if(!H) return; HAND=null; clearInterval(H.iv);
+  try{ H.a.pause(); }catch(e){} H.a._cued=false; if(H.a._f){ clearInterval(H.a._f); H.a._f=null; }
+}
+function musicLoopTick(){
+  const k=curTrack, a=TRACKS[k], L=loopOf(k); if(!a||!L||a.paused||HAND) return;
+  const t=a.currentTime, xf=Math.max(0.02,L.xf||0.06), at=L.end-xf/2;
+  if(t>L.end+0.25){ try{ a.currentTime=L.start+Math.min(t-L.end,1); }catch(e){} return; }   /* (past it already: a resumed track) */
+  const b=twinOf(k,a);
+  if(!a._cued&&t>at-5&&t<at-0.4){ try{ b.pause(); b.currentTime=Math.max(0,L.start-xf/2); }catch(e){} a._cued=true; }   /* (cued and buffered ahead) */
+  if(a._cued&&t>=at-0.35&&!a._sched){ a._sched=true; setTimeout(()=>{ a._sched=false; if(TRACKS[k]===a&&curTrack===k&&!a.paused) handover(k,a,b,L); },Math.max(0,(at-a.currentTime)*1000)); }
+}
+function handover(k,a,b,L){
+  const xf=Math.max(0.02,L.xf||0.06), v=a._v||0, t0=performance.now();
+  if(a._f){ clearInterval(a._f); a._f=null; }
+  b._v=VOL_SETS?0:v; try{ b.volume=b._v; }catch(e){} b.muted=a.muted;
+  const p=b.play(); if(p&&p.catch) p.catch(()=>{});
+  TRACKS[k]=b; a._cued=false;           /* (the new one's in charge from here: fades and levels go to it) */
+  const H=HAND={k,a,b,iv:0};
+  if(!VOL_SETS){ H.iv=setTimeout(()=>{ if(HAND===H) endHandover(); },30); return; }
+  H.iv=setInterval(()=>{
+    if(HAND!==H) return;
+    const x=Math.min(1,(performance.now()-t0)/(xf*1000)), want=b._f?null:Math.min(1,trackVol(k)*(performance.now()<duckUntil?MUSIC_DUCK:1));   /* (still turned down, if a song is playing) */
+    try{ a.volume=v*Math.cos(x*Math.PI/2); if(want!=null){ b._v=want*Math.sin(x*Math.PI/2); b.volume=b._v; } }catch(e){}
+    if(x>=1){ if(want!=null){ b._v=want; try{ b.volume=want; }catch(e){} } endHandover(); }
+  },15);
+}
+setInterval(musicLoopTick,40);
 /* The battle and boss themes start from the top with every fight. */
 function restartTrack(k){ const a=TRACKS[k]; if(a&&curTrack!==k){ try{ a.currentTime=0; }catch(e){} } }
 /* jump a track to its starting point (once it knows its length) */
@@ -317,6 +363,7 @@ function fadeTo(a,target,done){
    in it), not from the top */
 function setMusic(mode,resume){
   if(mode===curTrack) return;
+  endHandover();
   const old=TRACKS[curTrack];
   if(old) fadeTo(old,0,()=>{ try{old.pause();}catch(e){} });
   curTrack=mode;

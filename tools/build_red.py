@@ -31,7 +31,7 @@ ART = os.path.join(os.path.dirname(ROOT), 'kaitlyns-garden-song-art')
 RED_HUE, WEBP_Q = 178, 92
 
 
-def recolor(im, touch_px=3, tight=False):
+def recolor(im, touch_px=3, tight=False, parts=False):
     bgr = im[..., :3].copy()
     a = im[..., 3] if im.shape[2] == 4 else np.full(im.shape[:2], 255, np.uint8)
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV).astype(np.int32)
@@ -104,7 +104,9 @@ def recolor(im, touch_px=3, tight=False):
           & (V > 130) & (S < 120) & ~((H <= 25) & (S >= 40))
     out[..., 2] = np.where(rim, V * 0.45, out[..., 2])
     res = cv2.cvtColor(out.astype(np.uint8), cv2.COLOR_HSV2BGR)
-    return np.dstack([res, a]) if im.shape[2] == 4 else res
+    res = np.dstack([res, a]) if im.shape[2] == 4 else res
+    if parts: return res, {'plaid': green, 'cuff': cuff, 'shirt': shirt, 'rim': rim}   # (for recolor_preview.py)
+    return res
 
 
 # portraits holding something green of its own (her frog mug in "coffee"): the thing stays as

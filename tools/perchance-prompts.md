@@ -9,6 +9,134 @@ summit flowers, the blueberry packet, the rhythm game's rail and stamp, all fift
 Forest's seven, their drops, Tituba's and Tex's gear, the bumblebee and hummingbird, and the Deep
 Forest's spring map) is in the art folder and the game.
 
+## The Beach (drafted Dec 12): map and backdrops, "painted anime style"
+
+The beach southeast of the garden. The same top-down three-quarter view as the garden, town, mountain and
+forest. One painting is used all year to start.
+
+| Save as | Description |
+|---|---|
+| `maps/beach_summer.png` | painted anime style video game map, top-down three-quarter view of a cozy Gulf coast beach, a sandy path coming in from the left edge between grassy dunes with sea oats, a weathered wooden boardwalk along the dunes, wide pale sand sloping gently down into clear turquoise shallows that deepen to blue at the bottom and right, a long wooden fishing dock on posts reaching out into the water, a little striped changing cabana on the sand, an open sandy spot by the boardwalk for a merchant's cart, driftwood, scattered shells and a few tide pools on rocks, soft afternoon light, no people, no animals, no text |
+| `backdrops/beach_spring.png` | painted anime style game battle background, Shape **Portrait**, a sunny beach, flat open pale sand filling the lower half, behind it gentle turquoise waves, grassy dunes with sea oats and a wooden dock on posts, a soft blue spring sky, no people, no animals, no text |
+| `backdrops/beach_summer.png` | the same beach in summer, bright hot sand on the lower half, sparkling turquoise sea, a deep blue sky with big white clouds, no people, no animals, no text |
+| `backdrops/beach_fall.png` | the same beach in autumn, golden evening light over the sand on the lower half, a calmer grey-green sea, dunes with tan sea oats, no people, no animals, no text |
+| `backdrops/beach_winter.png` | the same beach in winter, cold pale sand with a little frost on the lower half, a grey choppy sea, an overcast sky, no people, no animals, no text |
+
+Then: `maps/beach_transitions.png` (the path back to the garden in the garden's green), walls, front layer,
+and a depth mask: black on the dry sand through grey to white in the deep water, for how high the water
+comes up her legs.
+
+## The Beach's pests: AutoSprite
+
+The same way as the forest's: a base image, then walk, stance and attack. Prompt: "high quality pixel
+art, a <description>, facing toward the left side of the screen. RPG enemy sprite, thin black outline,
+plain empty background, no shadow". Folder names are the pest's name.
+
+| Save as | Description |
+|---|---|
+| `enemies/ghost crab/` | a pale sandy ghost crab with tall stalk eyes and one claw raised, scuttling sideways |
+| `enemies/laughing gull/` | a scruffy laughing gull with a black head and a red beak, wings half open, a mean cackle |
+| `enemies/moon jellyfish/` | a translucent moon jellyfish, a pale blue bell with four pink rings, trailing stinging tentacles, floating |
+| `enemies/brown pelican/` | a big brown pelican with a huge saggy throat pouch, a grumpy look |
+| `enemies/horseshoe crab/` | a big brown horseshoe crab with a domed armoured shell and a long spiked tail |
+| `enemies/sand fleas/` | a swarm of tiny jumping sand fleas, a little cloud of them hopping together over a sandy patch |
+| `enemies/cancer/` | the boss: a giant blue crab, armoured and battle-scarred, huge pincers raised, barnacles on its shell |
+| `enemies/bull shark/` | a very dangerous bull shark (about Lv.30), a thick grey body, small cold eyes and jagged teeth, lunging |
+| `enemies/great white/` | the superboss on Summer 4 only: an enormous great white shark bursting up out of the water, its jaws wide open |
+
+The sharks' names are placeholders; choose your own. The superboss can nod to the famous shark film, but
+keep its name and look your own.
+
+## Panama, the traveling merchant
+
+Like the other villagers, in Kaitlyn's style (clean cel shading, dark outline, on grey), then walk and idle
+sheets in AutoSprite. Saved as `people/Panama/`.
+
+| Save as | Description |
+|---|---|
+| `people/Panama/panama.png` | a cheerful traveling merchant, standing, full body, a straw panama hat, a colourful striped poncho, big dark sunglasses, a big smile under a dark mustache, sandals, clean cel shading, thin dark outline, on a plain grey background |
+| `shop items/Panama Icon.png` | his calendar icon: a little pineapple wearing a tiny straw panama hat, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+## The Beach's items: AutoSprite items
+
+Style "pixel", quality "ultra", like the others: "<description>, high quality pixel art, thin black
+outline, isolated on pure white background, centered".
+
+| Save as | Description |
+|---|---|
+| `shop items/Scallop Shell.png` | a fan-shaped scallop shell, peach and cream ridges |
+| `shop items/Conch Shell.png` | a spiralled pink conch shell with a glossy pink opening |
+| `shop items/Sand Dollar.png` | a round flat white sand dollar with its five-petal flower pattern |
+| `shop items/Driftwood.png` | a twisted piece of bleached grey driftwood |
+| `shop items/Sea Glass.png` | a few smooth frosted pieces of green and blue sea glass |
+| `shop items/Amber Sea Glass.png` | a single smooth frosted piece of glowing amber sea glass |
+| `shop items/Seaweed.png` | a wet clump of green and brown seaweed |
+| `shop items/Beach Plum.png` | a small cluster of dark purple beach plums with a leaf |
+| `shop items/Shark Tooth.png` | a single sharp black fossil shark tooth |
+| `shop items/Message in a Bottle.png` | a corked green glass bottle with a rolled paper note inside |
+| `shop items/Gull Feather.png` | a grey and white gull feather with a black tip |
+| `shop items/Ghostly Claw.png` | a pale, almost see-through crab claw worn as a cat's claw weapon, a faint ghostly glow |
+| `shop items/Jelly Blob.png` | a wobbly blob of translucent pale blue jelly |
+| `shop items/Moon Jelly Charm.png` | a little charm of a moon jellyfish in glass on a silver chain |
+| `shop items/Pelican Pouch.png` | a small leathery pouch made from a pelican's throat, tied with string |
+| `shop items/Lost Sunglasses.png` | a pair of stylish dark sunglasses with white frames |
+| `shop items/Molted Shell.png` | a hollow molted horseshoe crab shell, brown and papery |
+| `shop items/Ancient Carapace.png` | a heavy fossilised horseshoe crab carapace, dark bronze, worn as armour |
+| `shop items/Captain's Toenail.png` | one huge, gross, yellowed toenail clipping |
+| `shop items/Sunscreen.png` | a bottle of sunscreen lotion with a sun on the label |
+| `shop items/Giant Claw.png` | a giant blue crab claw |
+| `shop items/Crab King's Crown.png` | a little gold crown shaped like a crab's shell, with pincer points |
+| `shop items/Pina Colada.png` | a pina colada in a tall glass with a pineapple wedge, a cherry and a little umbrella |
+| `shop items/Exotic Bait.png` | a small tin of wriggling bright saltwater bait worms |
+| `shop items/Sun Hat.png` | a wide-brimmed straw sun hat with a ribbon |
+| `shop items/Mystery Crate.png` | a small wooden crate with a big question mark stencilled on it, tied with rope |
+| `shop items/Can.png` | a rusty dented tin can, a fishing trash catch |
+| `shop items/Boot.png` | a soggy old leather boot with seaweed hanging off it, a fishing trash catch |
+| `shop items/Rare Can.png` | a dented tin can that shines gold and sparkles, a joke rare fishing catch |
+
+A curious sea turtle to swim near her in the water (the frogs' role at the pool) is a creature sheet like
+the bluebird's (`creatures/Sea Turtle-spritesheet.png`); the cabana and Panama's cart can be painted on the map.
+
+## New sea fish: AutoSprite, from real photos
+
+Like the other fish: find a real photo of each, use it as the reference in AutoSprite, high quality pixel
+art, thin black outline, side view **facing left** (all the fish face left now), on pure white. Save as
+`shop items/<fish>.png`; leaping sheets later as `fishing/jumps/<fish> jump <n>.png`.
+
+| Fish | What to look for in the photo |
+|---|---|
+| Red Drum | copper-red body with a black spot by the tail |
+| Sheepshead | black and white stripes, human-looking front teeth |
+| Pompano | a deep, flat silver body with yellow fins |
+| Spanish Mackerel | sleek and silver with gold spots |
+| Tiger Shark | a big grey shark with faint dark stripes |
+| Pufferfish | puffed up round and spiky (a second picture, not puffed, if wanted) |
+| Stingray | a flat brown ray with a long tail, seen from above |
+
+## The Deeper Woods (drafted Dec 12): map, backdrops and pests
+
+| Save as | Description |
+|---|---|
+| `maps/deepwoods_spring.png` | painted anime style video game map, top-down three-quarter view of an ancient dark forest, giant mossy trees with huge roots, a winding creek with stepping stones, ferns and fallen logs, a narrow trail coming in from the bottom, a rocky den hidden among boulders at the far top, low fog, dim green light, no people, no animals, no text |
+| `backdrops/deepwoods_spring.png` | painted anime style game battle background, Shape **Portrait**, a dim clearing among giant mossy trees, flat mossy ground filling the lower half, behind it huge dark trunks, a creek and low fog, fireflies, no people, no animals, no text |
+
+Pests (AutoSprite, the same prompt as above):
+
+| Save as | Description |
+|---|---|
+| `enemies/panther/` | a sleek black panther crouched to pounce, glowing yellow eyes |
+| `enemies/copperhead/` | a copperhead snake, coppery tan with dark hourglass bands, coiled and hissing |
+| `enemies/snapping turtle/` | a huge old snapping turtle with a ridged mossy shell and a hooked beak, jaws open |
+| `enemies/chuck will's widow/` | a spooky night bird, a mottled brown chuck-will's-widow with huge dark eyes and a wide gaping mouth, singing |
+| `enemies/wisp/` | (also on the Graveyard's list) a will-o'-the-wisp, a floating flame of pale blue-green light with a sly face |
+
+Their drops (AutoSprite items, as above): `Panther Whisker` (a long white whisker), `Shadow Claw` (a black
+claw weapon wrapped in shadow), `Shed Skin` (a papery shed snakeskin), `Copperhead Fang` (a curved coppery
+fang weapon), `Turtle Scute` (a single ridged shell plate), `Old Snapper's Shell` (a mossy turtle shell worn
+as armour), `Night Jar` (a glass jar stuffed with mottled brown feathers), `Chuck's Will` (a rolled
+parchment will tied with a ribbon and wax seal), `Wisp Light` (a little floating ball of blue-green light),
+`Lantern Charm` (a tiny brass lantern charm glowing blue-green).
+
 ## The Deep Forest's battle backdrops: "Painted Anime", Shape **Portrait**
 
 Like the garden's and the mountain's: the flat ground the fight stands on fills the lower half, the
@@ -74,8 +202,10 @@ plain empty background, no shadow". They should look troublesome, not friendly.
 
 ## The villagers walking: AutoSprite
 
-They're simple drawn stand-ins in town now; only their portraits are art. Use each portrait in
-`people/` as the reference so they match. Each needs a walk and a standing (idle) loop, like the party.
+Done for Lil, Chason, Cap'n and Doc (Dec 4-5, redrawn in Kaitlyn's style). The rest of this list is
+from before them: those who are still to come in the new style (and Panama, above) need the same.
+Use each portrait in `people/` as the reference so they match. Each needs a walk and a standing (idle)
+loop, like the party.
 
 | Who | Reference |
 |---|---|

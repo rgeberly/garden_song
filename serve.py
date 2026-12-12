@@ -67,6 +67,17 @@ class H(http.server.SimpleHTTPRequestHandler):
                     raise ValueError('that is not the effect list')
                 with open(os.path.join('js','data','fxuse.js'),'w',encoding='utf-8',newline='\n') as f: f.write(text)
                 self.reply(200,{'ok':True}); return
+            # the loop tester (tools/loop-test.html) saves where each track loops
+            if self.path=='/api/loops-save':
+                loops=body.get('loops')
+                if not isinstance(loops,dict) or len(loops)>60: raise ValueError('that is not the loop list')
+                for k,v in loops.items():
+                    if not re.match(r'^[a-z0-9_]+$',k) or not isinstance(v,dict): raise ValueError('bad loop for "%s"'%k)
+                text=('/* made by tools/find_loops.py (and the loop tester, tools/loop-test.html): where each track loops\n'
+                      '   back to (start) from (end), in seconds, so its intro plays only once (03-audio.js) */\n'
+                      'const MUSIC_LOOPS='+json.dumps(loops,separators=(',',':'))+';\n')
+                with open(os.path.join('js','data','loops.js'),'w',encoding='utf-8',newline='\n') as f: f.write(text)
+                self.reply(200,{'ok':True}); return
             name=str(body.get('song',''))
             data=songs_data.load_data()
             if name not in data: raise ValueError('no song called "%s"'%name)

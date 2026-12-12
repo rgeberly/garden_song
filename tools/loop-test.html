@@ -1,0 +1,126 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Music loop tester</title>
+<!-- Hear where each track loops (js/data/loops.js, found by tools/find_loops.py): the few seconds
+     before its loop end running into its loop start, crossfaded as the game does (03-audio.js).
+     Nudge the points, pick another candidate or none, and Save (serve.py's /api/loops-save; a
+     track saved here is marked as set by hand, and find_loops.py keeps it). -->
+<style>
+  body{background:#141a2e;color:#e8ecfa;font:14px Verdana,sans-serif;margin:0;padding:16px 20px 60px}
+  h1{font-size:20px;margin:0 0 4px} .note{color:#9aa6d0;font-size:12px;margin:0 0 14px;max-width:900px;line-height:1.5}
+  #bar{position:sticky;top:0;background:#141a2ef0;padding:8px 0 10px;z-index:2;display:flex;gap:10px;align-items:center;border-bottom:1px solid #2c3660;margin-bottom:12px}
+  button{background:#33407a;color:#fff;border:1px solid #5a6ab0;border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
+  button:hover{background:#43529a} button.big{background:#4a7a3a;border-color:#7ab060} button.stop{background:#7a3a3a;border-color:#b06060}
+  .card{background:#1e2644;border:1px solid #2f3a6a;border-radius:10px;padding:12px 14px;margin:0 0 12px;max-width:980px}
+  .card.changed{border-color:#e0b050} .card.none{opacity:.75}
+  .top{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap} .name{font-weight:bold;font-size:16px;min-width:190px}
+  .meta{color:#9aa6d0;font-size:12px} .good{color:#9be09b} .ok{color:#e8d070} .weak{color:#f0a080}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .row label{color:#c8d0f0;min-width:44px} input[type=number]{width:84px;background:#0e1430;color:#fff;border:1px solid #4a5690;border-radius:4px;padding:3px 5px;font:inherit}
+  select{background:#0e1430;color:#fff;border:1px solid #4a5690;border-radius:4px;padding:3px;font:inherit;max-width:520px}
+  .n button{padding:2px 6px;font-size:12px}
+  canvas{background:#0b1028;border-radius:6px;display:block;margin-top:8px;width:100%;height:auto}
+  #status{color:#e8d070}
+</style></head><body>
+<h1>Music loop tester</h1>
+<p class="note">Each track plays its intro once, then loops from <b>end</b> back to <b>start</b> with a crossfade (<b>xf</b>, seconds).
+"Hear the jump" plays the seconds before the end running into the start, just as the game will. The waveforms show the
+music round the end (top) and the start (bottom), lined up on the jump. <span class="good">Green</span> scores are close matches, <span class="weak">orange</span> ones weak:
+try the other candidates in the list, nudge the points, or pick "No loop" to keep it starting over from the top.
+Save writes <code>js/data/loops.js</code> (needs <code>serve.py</code> running).</p>
+<div id="bar"><button class="big" id="save">Save</button><button class="stop" id="stopAll">■ Stop</button>
+  <label>Lead-in <input type="number" id="lead" value="6" step="1" min="1" max="30"> s</label>
+  <label>After <input type="number" id="tail" value="6" step="1" min="1" max="30"> s</label>
+  <span id="status"></span></div>
+<div id="list"></div>
+<script src="../js/assets.js"></script>
+<script src="../js/data/loops.js"></script>
+<script>
+const NO_LOOP=['victory','title'];
+const L=JSON.parse(JSON.stringify(typeof MUSIC_LOOPS==='object'?MUSIC_LOOPS:{}));
+let AC=null, playing=[];
+const BUF={}, changed=new Set();
+const ac=()=>AC||(AC=new (window.AudioContext||window.webkitAudioContext)());
+async function buf(k){ if(BUF[k]) return BUF[k]; const r=await fetch('../'+ASSET_MUS[k]); return BUF[k]=await ac().decodeAudioData(await r.arrayBuffer()); }
+function stopAll(){ playing.forEach(n=>{ try{ n.stop(); }catch(e){} }); playing=[]; }
+const cls=s=>s>=0.85?'good':s>=0.72?'ok':'weak';
+const fmt=t=>{ const m=Math.floor(t/60), s=(t-m*60); return m+':'+(s<10?'0':'')+s.toFixed(2); };
+/* the jump, as the game makes it: the end fades out as the start fades in, over xf, centred on the jump */
+async function hearJump(k,lead,tail){
+  const E=L[k]; if(!E||E.none) return; stopAll();
+  const B=await buf(k), c=ac(); await c.resume();
+  const t0=c.currentTime+0.08, xf=Math.max(0.01,E.xf||0.06), jump=t0+lead;
+  const a=c.createBufferSource(), ga=c.createGain(); a.buffer=B; a.connect(ga).connect(c.destination);
+  const b=c.createBufferSource(), gb=c.createGain(); b.buffer=B; b.connect(gb).connect(c.destination);
+  const from=Math.max(0,E.end-lead); a.start(t0,from); a.stop(jump+xf/2+0.05);
+  b.start(jump-xf/2,Math.max(0,E.start-xf/2)); b.stop(jump+tail);
+  curve(ga,jump-xf/2,xf,false); curve(gb,jump-xf/2,xf,true);
+  playing.push(a,b); mark(k,'jump at '+fmt(E.end)+' → '+fmt(E.start));
+}
+function curve(g,at,len,up){ const n=32, v=new Float32Array(n); for(let i=0;i<n;i++){ const x=i/(n-1); v[i]=up?Math.sin(x*Math.PI/2):Math.cos(x*Math.PI/2); }
+  g.gain.setValueAtTime(up?0:1,0); g.gain.setValueCurveAtTime(v,Math.max(at,ac().currentTime),len); }
+/* from the very top, into the loop (and round it once if you let it run) */
+async function fromTop(k){
+  const E=L[k]; stopAll(); const B=await buf(k), c=ac(); await c.resume();
+  const t0=c.currentTime+0.08;
+  if(!E||E.none){ const s=c.createBufferSource(); s.buffer=B; s.connect(c.destination); s.start(t0); playing.push(s); mark(k,'from the top (no loop)'); return; }
+  const xf=Math.max(0.01,E.xf||0.06);
+  const a=c.createBufferSource(), ga=c.createGain(); a.buffer=B; a.connect(ga).connect(c.destination);
+  const jump=t0+E.end; a.start(t0,0); a.stop(jump+xf/2+0.05); curve(ga,jump-xf/2,xf,false);
+  const b=c.createBufferSource(), gb=c.createGain(); b.buffer=B; b.connect(gb).connect(c.destination);
+  b.start(jump-xf/2,Math.max(0,E.start-xf/2)); curve(gb,jump-xf/2,xf,true);
+  playing.push(a,b); mark(k,'from the top: the jump comes at '+fmt(E.end));
+}
+function mark(k,t){ document.getElementById('status').textContent=k+': '+t; }
+/* the music round the end (top strip) and round the start (bottom strip), lined up on the jump */
+async function draw(k){
+  const cv=document.getElementById('cv_'+k), E=L[k]; if(!cv) return;
+  const x=cv.getContext('2d'), W=cv.width, H=cv.height; x.clearRect(0,0,W,H);
+  if(!E||E.none){ x.fillStyle='#6a76a8'; x.font='13px Verdana'; x.fillText('No loop: starts over from the top',12,H/2+4); return; }
+  const B=await buf(k), d=B.getChannelData(0), sr=B.sampleRate, span=8, pre=5;
+  const strip=(t,y0,h,col)=>{ x.fillStyle=col; for(let i=0;i<W;i++){ const s=Math.floor((t-pre+i/W*span)*sr), e=Math.floor((t-pre+(i+1)/W*span)*sr);
+      let mx=0; for(let j=Math.max(0,s);j<Math.min(d.length,e);j+=4){ const v=Math.abs(d[j]); if(v>mx) mx=v; }
+      x.fillRect(i,y0+h/2-mx*h/2,1,Math.max(1,mx*h)); } };
+  strip(E.end,2,H/2-4,'#6aa0ff'); strip(E.start,H/2+2,H/2-4,'#f0a060');
+  const jx=pre/span*W, xw=(E.xf||0.06)/span*W;
+  x.fillStyle='rgba(255,255,255,.12)'; x.fillRect(jx-xw/2,0,Math.max(2,xw),H);
+  x.fillStyle='#fff'; x.fillRect(jx,0,1,H);
+  x.font='11px Verdana'; x.fillStyle='#9ab8ff'; x.fillText('end '+fmt(E.end),6,13); x.fillStyle='#f0b880'; x.fillText('start '+fmt(E.start),6,H/2+14);
+}
+function setField(k,f,v){ const E=L[k]; E[f]=Math.round(v*1000)/1000; delete E.none; changed.add(k); render(k); }
+function pick(k,i){ const E=L[k], opts=options(k);
+  if(i==='none'){ L[k]={none:true,dur:E.dur,alts:opts}; }
+  else { const o=opts[+i]; L[k]=Object.assign({},o,{dur:E.dur,alts:opts.filter((_,j)=>j!=+i)}); }
+  changed.add(k); render(k); }
+function options(k){ const E=L[k]; const base=E.none?[]:[{start:E.start,end:E.end,score:E.score,beat:E.beat,xf:E.xf,kind:E.kind}];
+  return base.concat(E.alts||[]).map(o=>({start:o.start,end:o.end,score:o.score,beat:o.beat,xf:o.xf,kind:o.kind})); }
+function card(k){
+  const E=L[k], div=document.createElement('div'); div.className='card'+(changed.has(k)?' changed':'')+(E.none?' none':''); div.id='card_'+k;
+  const opts=options(k);
+  const sc=E.none?'':'<span class="'+cls(E.score)+'">match '+(E.score||0).toFixed(2)+'</span> · beat '+(E.beat||0).toFixed(2)+' · '+(E.kind==='repeat'?'a stretch that repeats':'whole song but the intro')+(E.hand?' · set by hand':'');
+  div.innerHTML='<div class="top"><span class="name">'+k+'</span><span class="meta">'+fmt(E.dur||0)+' long · '+(E.none?'no loop':'loops '+fmt(E.end)+' → '+fmt(E.start)+' ('+fmt(E.end-E.start)+' loop)')+'</span> <span class="meta">'+sc+'</span></div>'+
+    '<div class="row"><select id="sel_'+k+'">'+opts.map((o,i)=>'<option value="'+i+'"'+(!E.none&&i===0?' selected':'')+'>'+fmt(o.end)+' → '+fmt(o.start)+'  ·  match '+(o.score||0).toFixed(2)+'  ·  '+(o.kind==='repeat'?'repeat':'whole')+'</option>').join('')+
+      '<option value="none"'+(E.none?' selected':'')+'>No loop (from the top)</option></select>'+
+      '<button class="big" data-a="jump">▶ Hear the jump</button><button data-a="top">▶ From the top</button><button class="stop" data-a="stop">■</button></div>'+
+    (E.none?'':['end','start'].map(f=>'<div class="row n"><label>'+f+'</label><input type="number" step="0.01" id="'+f+'_'+k+'" value="'+E[f]+'">'+
+      [-1,-0.1,-0.01,0.01,0.1,1].map(d=>'<button data-f="'+f+'" data-d="'+d+'">'+(d>0?'+':'')+d+'</button>').join('')+'</div>').join('')+
+      '<div class="row n"><label>xf</label><input type="number" step="0.05" min="0.01" max="6" id="xf_'+k+'" value="'+E.xf+'"> s <button data-xf="0.06">blink 0.06</button><button data-xf="0.5">0.5</button><button data-xf="1.5">1.5</button><button data-xf="3">3</button></div>')+
+    '<canvas id="cv_'+k+'" width="940" height="110"></canvas>';
+  div.querySelector('#sel_'+k).onchange=e=>pick(k,e.target.value);
+  div.querySelectorAll('button[data-a]').forEach(bt=>bt.onclick=()=>{ const a=bt.dataset.a, lead=+document.getElementById('lead').value||6, tail=+document.getElementById('tail').value||6;
+    if(a==='jump') hearJump(k,lead,tail); else if(a==='top') fromTop(k); else stopAll(); });
+  div.querySelectorAll('button[data-f]').forEach(bt=>bt.onclick=()=>{ const f=bt.dataset.f; setField(k,f,Math.max(0,L[k][f]+ +bt.dataset.d)); });
+  div.querySelectorAll('button[data-xf]').forEach(bt=>bt.onclick=()=>setField(k,'xf',+bt.dataset.xf));
+  ['start','end','xf'].forEach(f=>{ const el=div.querySelector('#'+f+'_'+k); if(el) el.onchange=()=>setField(k,f,+el.value); });
+  return div;
+}
+function render(k){ const old=document.getElementById('card_'+k), n=card(k); old?old.replaceWith(n):document.getElementById('list').appendChild(n); draw(k); }
+Object.keys(ASSET_MUS).filter(k=>!NO_LOOP.includes(k)).forEach(k=>{ if(!L[k]) L[k]={none:true,dur:0,alts:[]}; render(k); });
+document.getElementById('stopAll').onclick=stopAll;
+document.getElementById('save').onclick=async()=>{
+  const out={}; for(const k in L){ const E=Object.assign({},L[k]); if(changed.has(k)) E.hand=true; out[k]=E; }
+  try{ const r=await fetch('/api/loops-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({loops:out})});
+    const j=await r.json(); if(!j.ok) throw new Error(j.error); changed.forEach(k=>{ L[k].hand=true; }); changed.clear();
+    Object.keys(L).forEach(render); document.getElementById('status').textContent='Saved to js/data/loops.js. Reload the game to hear it.';
+  }catch(e){ document.getElementById('status').textContent='Not saved: '+e.message+' (is serve.py running?)'; }
+};
+</script></body></html>

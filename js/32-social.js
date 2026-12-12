@@ -138,7 +138,7 @@ function drawGiftCard(dt){
   const pts=C.from+(C.to-C.from)*e, hearts=heartsAt(pts), full=hearts>=HEART_MAX;
   if(C.pop&&!C.popped&&hearts>heartsAt(C.from)){ C.popped=C.t; sfx('level_up'); }
   const W=272, H=118, X=(LW-W)/2, Y=118, bx=X+22, bw=W-44, by=Y+86;
-  m.save(); m.setTransform(SC,0,0,SC,0,0); m.globalAlpha=a;
+  m.save(); m.setTransform(SC,0,0,SC,0,m.getTransform().f); m.globalAlpha=a;      /* (moved down with the scene, like its words: a shop sits lower) */
   m.fillStyle='rgba(14,20,52,.92)'; m.strokeStyle='#e6eaf6'; m.lineWidth=2;
   m.beginPath(); m.roundRect(X,Y,W,H,10); m.fill(); m.stroke();
   m.fillStyle='rgba(0,0,0,.45)'; m.beginPath(); m.roundRect(bx,by,bw,12,6); m.fill();       /* the bar */

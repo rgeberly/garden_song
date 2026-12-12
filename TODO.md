@@ -1,5 +1,44 @@
 # Garden Song to-do list
-What's still to make or do, as of Nov 28, 2026. Tick a box by changing `[ ]` to `[x]`.
+What's still to make or do, as of Nov 28, 2026 (new sections added Dec 12). Tick a box by changing `[ ]` to `[x]`.
+
+## From the overnight work (Dec 12)
+Done and pushed: the shop gift card fix, the two-row calendar, music that loops without replaying its intro
+(tune any track at http://localhost:8000/tools/loop-test.html), and the outfit colour previews' tool
+(`tools/recolor_preview.py`; its sheets are in `overnight/`).
+- [ ] Read the opening story draft, `overnight/opening-story-draft.md`, and answer its six questions
+      (Sunshine's name, the pastor, the run to town, Doc's line, failing the song, Doc's clinic)
+- [ ] Outfit colours in the game: hi-res AutoSprite frames for the masks, one mask per sheet, coloured at load
+      time; hair, eyes, flannel (patterned or solid), undershirt, skirt, boots, skin and freckles each on its own;
+      the Red Flannel moves over to the same system
+- [ ] A fashion shop at the beach for them: coloured contacts, hair dye, flannels, skirts, boots
+- [ ] Gus's new name (Phillip?), if he's renamed
+
+## The Beach (drafted Dec 12: `overnight/beach-and-deep-woods-draft.md`, with your notes)
+Southeast of the garden, about Lv.4-9.
+- [ ] The way in: the patch on the garden's `maps/transitions.png` needs its own colour (it's the garden's
+      green now, which means "to the garden")
+- [ ] Map painting (one used all year to start), walls, front layer, ways in and out, and a depth mask for
+      wading and swimming
+- [ ] Battle backdrops `backdrops/beach_<season>`, and its own music
+- [ ] Pests: Ghost Crab, Laughing Gull, Moon Jellyfish (also in the water), Brown Pelican, Horseshoe Crab,
+      Sand Flea Swarm, the boss Cancer (once on the dock at Lv.10, then now and then on summer nights,
+      levelling up); the Hermit Crab and Seagull in both the garden and the beach
+- [ ] The sharks: a rare, very dangerous one (about Lv.30) in the water, and the giant superboss on Summer 4
+      only (later, an item that calls it on other days)
+- [ ] Pickups: shells, sand dollars, driftwood, sea glass, seaweed, beach plums, shark teeth, a message in a bottle
+- [ ] Panama, the traveling merchant: two random days a week, shown on the calendar with a pineapple in a
+      panama hat; his cart and umbrella by the boardwalk; hearts and gifts but no requests or festivals
+- [ ] Dock fishing and the fish split (stream only, sea only, both), seven new sea fish (art from real photos
+      as references in AutoSprite), and trash catches in both waters: a can, a boot and a "rare can"
+- [ ] Swimming: wading in from the sand, a changing cabana, a sea turtle in the frogs' place, not in winter;
+      a jellyfish fight in the water uses the beach screen with her in her usual clothes
+
+## The Deeper Woods (drafted Dec 12, past the Deep Forest, about Lv.15-18)
+- [ ] Map painting, walls, front layer, ways in and out (a patch at the Deep Forest's far edge), backdrops, music
+- [ ] Pests: Panther, Copperhead, Snapping Turtle, Chuck Will's Widow, Will-o'-the-Wisp (also drafted for the
+      Graveyard: it could live in both)
+- [ ] Bigfoot moves here from the Deep Forest: his footprints lead to his den, the fight there, then he's
+      friendly and leaves a gift once a week if you play with him
 
 ## Recently done (Nov 26-27)
 The Deep Forest (map, walls, front layer, its seven pests with AutoSprite art and their drops), stronger
