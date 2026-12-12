@@ -12,19 +12,22 @@ Done and pushed: the shop gift card fix, the two-row calendar, music that loops 
       the Red Flannel moves over to the same system
 - [ ] A fashion shop at the beach for them: coloured contacts, hair dye, flannels, skirts, boots
 - [ ] Gus's new name (Phillip?), if he's renamed
+- [ ] The church and clinic area off the town's west edge: its patch is painted on `maps/town_transitions.png`
+      in pink (255,174,201), for a new `ZONE_COLS` entry when the area exists (from the opening draft)
 
 ## The Beach (drafted Dec 12: `overnight/beach-and-deep-woods-draft.md`, with your notes)
 Southeast of the garden, about Lv.4-9.
-- [ ] The way in: the patch on the garden's `maps/transitions.png` needs its own colour (it's the garden's
-      green now, which means "to the garden")
+- [x] The way in: the patch on the garden's `maps/transitions.png` is the beach's light turquoise
+      (153,217,234), repainted Dec 12 (the green one is in `backup/`). It goes in `ZONE_COLS` with the beach
 - [ ] Map painting (one used all year to start), walls, front layer, ways in and out, and a depth mask for
       wading and swimming
 - [ ] Battle backdrops `backdrops/beach_<season>`, and its own music
 - [ ] Pests: Ghost Crab, Laughing Gull, Moon Jellyfish (also in the water), Brown Pelican, Horseshoe Crab,
-      Sand Flea Swarm, the boss Cancer (once on the dock at Lv.10, then now and then on summer nights,
-      levelling up); the Hermit Crab and Seagull in both the garden and the beach
-- [ ] The sharks: a rare, very dangerous one (about Lv.30) in the water, and the giant superboss on Summer 4
-      only (later, an item that calls it on other days)
+      Sand Flea Swarm (drops Captain's Toenail: Cap'n loves it, he'd been looking for those), the boss
+      Cancer (once on the dock at Lv.10, then now and then on summer nights, levelling up); the Hermit Crab
+      and Seagull in both the garden and the beach
+- [ ] The shark: one giant superboss (tuned for about Lv.30), in the water on Summer 4 only, its fin showing
+      above the water so she can swim away; running is allowed (later, an item that calls it on other days)
 - [ ] Pickups: shells, sand dollars, driftwood, sea glass, seaweed, beach plums, shark teeth, a message in a bottle
 - [ ] Panama, the traveling merchant: two random days a week, shown on the calendar with a pineapple in a
       panama hat; his cart and umbrella by the boardwalk; hearts and gifts but no requests or festivals
@@ -38,7 +41,8 @@ Southeast of the garden, about Lv.4-9.
 - [ ] Pests: Panther, Copperhead, Snapping Turtle, Chuck Will's Widow, Will-o'-the-Wisp (also drafted for the
       Graveyard: it could live in both)
 - [ ] Bigfoot moves here from the Deep Forest: his footprints lead to his den, the fight there, then he's
-      friendly and leaves a gift once a week if you play with him
+      friendly. Once a week he plays hide-and-seek: follow his footprints through the trees to find him, and
+      he leaves a gift
 
 ## Recently done (Nov 26-27)
 The Deep Forest (map, walls, front layer, its seven pests with AutoSprite art and their drops), stronger

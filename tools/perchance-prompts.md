@@ -41,11 +41,11 @@ plain empty background, no shadow". Folder names are the pest's name.
 | `enemies/horseshoe crab/` | a big brown horseshoe crab with a domed armoured shell and a long spiked tail |
 | `enemies/sand fleas/` | a swarm of tiny jumping sand fleas, a little cloud of them hopping together over a sandy patch |
 | `enemies/cancer/` | the boss: a giant blue crab, armoured and battle-scarred, huge pincers raised, barnacles on its shell |
-| `enemies/bull shark/` | a very dangerous bull shark (about Lv.30), a thick grey body, small cold eyes and jagged teeth, lunging |
-| `enemies/great white/` | the superboss on Summer 4 only: an enormous great white shark bursting up out of the water, its jaws wide open |
+| `enemies/great white/` | the superboss on Summer 4 only (about Lv.30): an enormous great white shark bursting up out of the water, its jaws wide open |
+| `shop items/Shark Fin.png` | its fin cutting through the water, a grey shark fin with a little white wake, high quality pixel art, thin black outline, isolated on pure white background, centered (shown on the map in the water) |
 
-The sharks' names are placeholders; choose your own. The superboss can nod to the famous shark film, but
-keep its name and look your own.
+The shark's name is a placeholder; choose your own. It can nod to the famous shark film, but keep its name
+and look your own.
 
 ## Panama, the traveling merchant
 
@@ -82,7 +82,7 @@ outline, isolated on pure white background, centered".
 | `shop items/Lost Sunglasses.png` | a pair of stylish dark sunglasses with white frames |
 | `shop items/Molted Shell.png` | a hollow molted horseshoe crab shell, brown and papery |
 | `shop items/Ancient Carapace.png` | a heavy fossilised horseshoe crab carapace, dark bronze, worn as armour |
-| `shop items/Captain's Toenail.png` | one huge, gross, yellowed toenail clipping |
+| `shop items/Captain's Toenail.png` | one huge, gross, yellowed toenail clipping (Cap'n's: he loves getting them back) |
 | `shop items/Sunscreen.png` | a bottle of sunscreen lotion with a sun on the label |
 | `shop items/Giant Claw.png` | a giant blue crab claw |
 | `shop items/Crab King's Crown.png` | a little gold crown shaped like a crab's shell, with pincer points |
