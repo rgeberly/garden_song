@@ -38,8 +38,9 @@ Done: the four shops, the church and clinic on the new square paintings (traced 
 square off the town's west edge, the beach from the garden, Kaitlyn's house on its new painting with living
 fires, Doc in his clinic, Sister Colette in the church, and sea fishing off the dock with the seven new fish
 and their leaps.
-- [ ] Look over the traced walls, doorways and the two front layers (square, beach) and touch them up as you
-      like: `maps/<place>_collision.png`, `_transitions.png`, `square_front.png`, `beach_front.png`
+- [ ] Look over the walls, doorways and the two front layers (square, beach), remade Dec 13 with smooth edges
+      and your band rule, and touch them up as you like: `maps/<place>_collision.png`, `_transitions.png`,
+      `square_front.png`, `beach_front.png` (the first tries are in `backup/`)
 - [ ] A sea fishing picture, `scenes/fishing_sea` (the river's is used off the dock until then)
 - [ ] Where the church square's other paths go: the top one into the woods (the graveyard), and the left one
 - [ ] The beach house (the boutique?): its door isn't a way in yet; the cabana for changing to swim

@@ -167,10 +167,22 @@ function drawFade(dt){
   else if(FT.phase==='hold'){ if(FT.t>=FT_HOLD&&FT.ready()){ G.scene=FT.target; FT.phase='in'; FT.t=0; } }
   else { a=1-FT.t/FT_IN; if(a<=0){ FT=null; return; } }
   m.save(); m.setTransform(1,0,0,1,0,0); m.fillStyle='rgba(0,0,0,'+a+')'; m.fillRect(0,0,m.canvas.width,m.canvas.height); m.restore();
+  /* still waiting for something to arrive: say so, rather than a plain black screen */
+  if(FT&&FT.phase==='hold'&&FT.t>700){ const dots='.'.repeat(1+Math.floor(FT.t/400)%3);
+    T("Loading"+dots,LW/2,SCREEN_H*0.5,22,'#cfe0c4','center');
+    if(FT.t>12000) T("Still loading: check your connection",LW/2,SCREEN_H*0.5+26,15,'#9fb2c6','center'); }
 }
 /* is the garden (or wherever she is) ready to show: its painting and the sprites */
 const imgReady=im=>!im||(im.complete&&im.naturalWidth>0);
-function worldReady(){ return assetsReady>=IMG_TOTAL&&imgReady(seasonMap(season())); }
+/* wherever she is: the house, the garden's painting, or a place's painting with its walls and
+   ways in and out (a saved game can open on the mountain or in the forest) */
+function areaReady(){
+  if(G.area==='garden'||!PLACES[G.area]) return G.indoors?imgReady(houseImg()):imgReady(seasonMap(season()));
+  const walls=typeof PLACE_COLS==='undefined'||!PLACE_COLS.includes(G.area)||!!placeCol(G.area);
+  const zones=typeof AREA_ZONES==='undefined'||!AREA_ZONES[G.area]||!!AREA_ZONE[G.area];
+  return !!placeImg(G.area)&&walls&&zones;
+}
+function worldReady(){ return assetsReady>=IMG_TOTAL&&areaReady(); }
 /* a slot for a new game, or for a pasted code */
 function slotChosen(n){
   if(TM.for==='new'){ beginSlot(n,'fresh'); return; }

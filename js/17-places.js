@@ -241,7 +241,7 @@ const placeCol=area=>PLACE_COL[area+'_'+season()]||PLACE_COL[area];
       PLACE_COL[key]={w,h,M};
       /* a save from before the walls: don't leave her stuck in a tree */
       if(G.area===area&&placeSolid(G.player.x,G.player.y+9)){ const a=PLACES[area].arrive.garden; G.player.x=a.x; G.player.y=a.y; } };
-    im.src=src; };
+    fetchImg(src,im); };
   PLACE_COLS.forEach(area=>{ load(area,'assets/sprites/'+area+'_collision.png',area);
     ((typeof SEASON_WALLS!=='undefined'&&SEASON_WALLS[area])||[]).forEach(s=>load(area+'_'+s,'assets/sprites/'+area+'_collision_'+s+'.png',area)); });
 })();
@@ -261,7 +261,7 @@ const AREA_ZONE={}, ZONE_PATHS=['garden','town','mountain','forest','beach','squ
       const d=g.getImageData(0,0,w,h).data, Z=new Uint8Array(w*h);
       for(let i=0;i<Z.length;i++) Z[i]=d[i*4];
       AREA_ZONE[area]={w,h,Z,cell:4}; };
-    im.src='assets/sprites/'+area+'_zones.png'; }
+    fetchImg('assets/sprites/'+area+'_zones.png',im); }
 })();
 /* where a patch leads at x,y (her feet), looking up to reach px around; null if nowhere */
 function areaZoneAt(area,x,y,reach){
@@ -322,7 +322,7 @@ function goTo(area){
   travel(()=>{
     const from=G.area; G.area=area; G.swim=false;
     const z=zoneArrival(area,from);         /* from the entry/exit maps, feet; else the old spots */
-    const a=z?{x:z.x,y:z.y-9,dir:z.dir}:area==='garden'?GARDEN_ARRIVE[from]:PLACES[area].arrive[from]||PLACES[area].arrive.garden||Object.values(PLACES[area].arrive)[0];
+    const a=z?{x:z.x,y:z.y-9,dir:z.dir}:area==='garden'?GARDEN_ARRIVE[from]||GARDEN_ARRIVE.town:PLACES[area].arrive[from]||PLACES[area].arrive.garden||Object.values(PLACES[area].arrive)[0];
     G.player.x=a.x; G.player.y=a.y; G.player.dir=a.dir; G.player.moving=false; exitArmed=false;
     if(area==='mountain') gatherToday(); if(area==='forest') forestGatherToday();
   },PLACES[area]&&PLACES[area].room&&area!=='bar'&&!PLACES[area].quiet?'enter_shop'   /* into a shop: its bell (not the church or clinic) */
@@ -462,6 +462,7 @@ function nearPlaceExit(f=1){
 function talkPerson(who){
   const lines=personLines(who).map(t=>typeof t==='string'?{say:'npc',who,text:t}:t.say||t.run?t:{say:'npc',who,...t});   /* (a line can be {text,face}, anyone's: {say:'kaitlyn',...}, or a step: {run}) */
   metFolk(who.name);                                         /* (the Lore lists only those she's met) */
+  if(typeof talkingWith!=='undefined') talkingWith=who.name;   /* (they stop and face her while she talks to them: 33-folk.js) */
   folkTalked(who.name);                                      /* (friendship: 32-social.js) */
   if(who.shop) lines.push({run:()=>openTownShop(who.shop,who)});
   else if(hasHearts(who.name)&&!giftedToday(who.name)&&giftable().length) lines.push({run:()=>askGift(who.name)});
@@ -540,7 +541,7 @@ function placeMapKey(area){
 }
 function placeImg(area){
   const key=placeMapKey(area); if(!key) return null;
-  if(!PLACE_IMG[key]){ PLACE_IMG[key]=new Image(); PLACE_IMG[key].src='assets/places/'+key+'.jpg'; }
+  if(!PLACE_IMG[key]) PLACE_IMG[key]=fetchImg('assets/places/'+key+'.jpg');
   return PLACE_IMG[key].complete&&PLACE_IMG[key].naturalWidth?PLACE_IMG[key]:null;
 }
 /* a townsperson: a simple stand-in figure until they have art */
@@ -566,14 +567,16 @@ function drawGatherSpot(c,x,y,k){
   c.fillStyle=g.col; c.beginPath(); c.arc(x,y-8,3.4,0,7); c.fill();
   c.globalAlpha=tw*0.8; c.fillStyle='#ffffff'; c.fillRect(x+3,y-14,2,2); c.globalAlpha=1;
 }
+let placeLoading=false;
 function drawPlace(){
-  const cam=camera(), P=curPlace();
+  const cam=camera(), P=curPlace(); placeLoading=false;
   b.save(); b.beginPath(); b.rect(0,0,LW,VIEW_H); b.clip();
   b.save(); b.scale(WORLD_ZOOM,WORLD_ZOOM);
   /* the painting (black while it loads) */
   const pim=placeImg(G.area);
   b.imageSmoothingEnabled=true;
   if(pim) b.drawImage(pim,-cam.x,-cam.y,placeW(P),placeH(P));
+  else placeLoading=true;                                  /* (still on its way: drawPlace says so, over the black) */
   if(!P.room){ b.save(); b.scale(1/WORLD_ZOOM,1/WORLD_ZOOM); drawRainGround(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM); b.restore(); }   /* (under everyone) */
   const ents=[];
   const ps=Math.max(1,peopleScale());
@@ -620,6 +623,7 @@ function drawPlace(){
   blit();
   drawClockText(); drawBuffsText();
   T(P.name,8,16,20,'#fff6d8','left',true);
+  if(placeLoading) T("Loading"+'.'.repeat(1+Math.floor(G.t/400)%3),LW/2,VIEW_H/2,22,'#cfe0c4','center');
   const label=placeLabel();
   if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74*placeKait()); }
   drawHUD();

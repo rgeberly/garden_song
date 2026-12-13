@@ -111,6 +111,15 @@ const unclip=c=>c.restore();
 const IMG_PT=new Image(), IMG_EN=new Image(), IMG_BATL=new Image(),
       IMG_POSE=new Image(), IMG_FL=new Image();
 let assetsReady=0; const loadErr=[];
+/* a picture that fails to load (a phone's network dropping just after an update) tries again, a
+   little later each time, instead of leaving a black screen: fetchImg(src) for the places' paintings,
+   walls and ways out, the house and the front layers (fetchImg) */
+function fetchImg(src,im){
+  im=im||new Image(); im._n=0;
+  im.onerror=()=>{ if(im._n>=8) return; const n=++im._n;
+    setTimeout(()=>{ im.src=src+(src.includes('?')?'&':'?')+'retry='+n; },Math.min(8000,800*n)); };
+  im.src=src; return im;
+}
 const IMG_FROG=new Image(), IMG_FLBIG=new Image(),
       IMG_MAP=new Image(), IMG_MAPCOL=new Image();
 /* collision comes straight out of a 1-bit mask painted from the map (map_collision.png,

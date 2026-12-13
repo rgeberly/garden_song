@@ -9,7 +9,7 @@
    ================================================================ */
 const HOUSE={w:512,h:683, door:{x:267,y:533}, wake:{x:234,y:320}, out:560};
 const IMG_HOUSE=new Image(); let houseAsked=false;
-function houseImg(){ if(!houseAsked){ houseAsked=true; IMG_HOUSE.src=ASSET_HOUSE; } return IMG_HOUSE; }
+function houseImg(){ if(!houseAsked){ houseAsked=true; fetchImg(ASSET_HOUSE,IMG_HOUSE); } return IMG_HOUSE; }
 const houseK=()=>LW/HOUSE.w;                  /* logical px per painting px */
 const HOUSE_KAIT=1.15;                        /* she's drawn this much larger inside, to suit the furniture (1.35 in the old painting, which showed less of the room) */
 

@@ -9,7 +9,7 @@
      (at), pottering about it (wander: how far), or walking a route through town (route:
      its points, walked so as to arrive by t1, so it's the same wherever she meets them).
      placePeople (17-places.js) adds whoever's in a place now (folkHere).
-   - They stop and turn to her when she comes close. A day's part can be for some days only (on: Doc's
+   - They go about their business as she passes, and stop and face her only while she talks to them (talkingTo). A day's part can be for some days only (on: Doc's
      nights at the Tipsy Toad).
    - What they say: FOLK_TALK (folkLines): a hello the first time, then a line a talk, picked
      for the day from those that fit (where they are, the time, season, weather, how well
@@ -31,6 +31,22 @@ const ROOM_DOOR=[300,477];
 const TO_SQUARE=[TOWN_SPOTS.cafe,[110,262],[40,236],TOWN_SPOTS.west], FROM_SQUARE=TO_SQUARE.slice().reverse();
 const SQ_TO_CHURCH=[SQ.town,SQ.in,SQ.mid,SQ.churchFoot,SQ.church], SQ_TO_CLINIC=[SQ.town,SQ.in,SQ.clinicFoot,SQ.clinic];
 const back=R=>R.slice().reverse();
+/* A trip through several places, leg by leg ([place, route] each), from t0: each leg takes as
+   long as an easy stroll along it does (FOLK_WALK, rounded up, a little to spare), so no one
+   hurries; the next part of their day starts when it ends (.end). A day's parts are found in
+   order (folkSeg), so a trip goes before the part it interrupts. */
+function trip(t0,legs,extra){
+  const out=[]; let t=t0;
+  legs.forEach(([place,route])=>{ const d=Math.max(1,Math.ceil(routeLen(route)/FOLK_WALK/MS_PER_MINUTE*1.1)); out.push({t0:t,t1:t+d,place,route,...extra}); t+=d; });
+  out.end=t; return out;
+}
+const DOC_BAR=[[381,381]], DOC_DESK=[358,352], DOC_TOWN=[TOWN_SPOTS.west,[40,236],[62,272],[150,268],[300,268],[452,232],[436,150],TOWN_SPOTS.bar];
+const DOC_TO_BAR=trip(18*60,[['clinic',[DOC_DESK,ROOM_DOOR]],['square',back(SQ_TO_CLINIC)],['town',DOC_TOWN],['bar',BAR_OUT.slice().reverse().concat(DOC_BAR)]],{on:()=>docOut()});
+const DOC_HOME=trip(21*60,[['bar',DOC_BAR.concat(BAR_OUT)],['town',back(DOC_TOWN)],['square',SQ_TO_CLINIC],['clinic',[ROOM_DOOR,DOC_DESK]]],{on:()=>docOut()});
+const COL_TABLE=[428,404];
+const COL_TO_LUNCH=trip(12*60,[['church',[COL_TABLE,ROOM_DOOR]],['square',back(SQ_TO_CHURCH)],['town',FROM_SQUARE],['cafe',[ROOM_DOOR,[363,340]]]]);
+const COL_FROM_LUNCH=trip(13*60+15,[['cafe',[[363,340],ROOM_DOOR]],['town',TO_SQUARE],['square',SQ_TO_CHURCH],['church',[ROOM_DOOR,COL_TABLE]]]);
+const COL_OUT=trip(19*60,[['church',[COL_TABLE,ROOM_DOOR]],['square',[SQ.church,SQ.churchFoot]]]);
 const FOLK_PEOPLE=[
   {name:"Lil", art:'lil', sched:[
     {t0:7*60+40, t1:8*60, place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[548,466],TOWN_SPOTS.stall]},
@@ -51,17 +67,11 @@ const FOLK_PEOPLE=[
     {t0:18*60, t1:18*60+12, place:'town', route:[TOWN_SPOTS.fish,[470,236],[436,150],TOWN_SPOTS.bar]},
     {t0:18*60+12, t1:DAY_END, place:'bar', at:[352,284], dir:5}]},
   /* Doc works in his clinic off the church square (Sunshine Radiology), from early morning till
-     2 AM, nodding off by day; a night or two a week (docOut) he walks over to the Tipsy Toad,
-     6 to 9 PM, through the square and town, then back to work */
+     2 AM, nodding off by day; a night or two a week (docOut) he strolls over to the Tipsy Toad
+     at 6 PM, through the square and town, and back to work at 9 */
   {name:"Doc", art:'doc', sched:[
-    {t0:18*60, t1:18*60+1, on:()=>docOut(), place:'clinic', route:[[358,352],ROOM_DOOR]},
-    {t0:18*60+1, t1:18*60+5, on:()=>docOut(), place:'square', route:back(SQ_TO_CLINIC)},
-    {t0:18*60+5, t1:18*60+16, on:()=>docOut(), place:'town', route:[TOWN_SPOTS.west,[40,236],[62,272],[150,268],[300,268],[452,232],[436,150],TOWN_SPOTS.bar]},
-    {t0:18*60+16, t1:20*60+50, on:()=>docOut(), place:'bar', at:[381,381], dir:1},
-    {t0:20*60+50, t1:21*60, on:()=>docOut(), place:'bar', route:[[381,381]].concat(BAR_OUT)},   /* (out of the door) */
-    {t0:21*60, t1:21*60+11, on:()=>docOut(), place:'town', route:[TOWN_SPOTS.bar,[436,150],[452,232],[300,268],[150,268],[62,272],TOWN_SPOTS.west]},
-    {t0:21*60+11, t1:21*60+15, on:()=>docOut(), place:'square', route:SQ_TO_CLINIC},
-    {t0:21*60+15, t1:21*60+16, on:()=>docOut(), place:'clinic', route:[ROOM_DOOR,[358,352]]},
+    ...DOC_TO_BAR, {t0:DOC_TO_BAR.end, t1:21*60, on:()=>docOut(), place:'bar', at:[381,381], dir:1},
+    ...DOC_HOME,
     {t0:7*60, t1:DAY_END, place:'clinic', at:[358,352], dir:7, wander:12, sleepy:true}]},     /* (by the X-ray table) */
   /* Phil (Phillip Stein), the bartender: by day he does the rounds of the shops, looking about
      in each (the bistro, Rosa's, where he eyes the piano, the Chumgrinder, then Lil's stall),
@@ -95,17 +105,11 @@ const FOLK_PEOPLE=[
      (TOWN_SHOPS.craft), lunch at Big Bro's (Chason's cooking...), and the evening out on the
      church square by its steps */
   {name:"Sister Colette", art:'colette', sched:[
-    {t0:7*60, t1:12*60, place:'church', at:[428,404], dir:2, wander:6, shop:'craft'},
-    {t0:12*60, t1:12*60+1, place:'church', route:[[428,404],ROOM_DOOR]},
-    {t0:12*60+1, t1:12*60+5, place:'square', route:back(SQ_TO_CHURCH)},
-    {t0:12*60+5, t1:12*60+12, place:'town', route:FROM_SQUARE},
-    {t0:12*60+12, t1:13*60+15, place:'cafe', at:[363,340], dir:2},
-    {t0:13*60+15, t1:13*60+22, place:'town', route:TO_SQUARE},
-    {t0:13*60+22, t1:13*60+26, place:'square', route:SQ_TO_CHURCH},
-    {t0:13*60+26, t1:13*60+27, place:'church', route:[ROOM_DOOR,[428,404]]},
-    {t0:13*60+27, t1:19*60, place:'church', at:[428,404], dir:2, wander:6, shop:'craft'},
-    {t0:19*60, t1:19*60+1, place:'church', route:[[428,404],ROOM_DOOR]},
-    {t0:19*60+1, t1:22*60, place:'square', at:SQ.churchFoot, dir:3, wander:14, shop:'craft'}]},
+    ...COL_TO_LUNCH, {t0:COL_TO_LUNCH.end, t1:13*60+15, place:'cafe', at:[363,340], dir:2},
+    ...COL_FROM_LUNCH,
+    ...COL_OUT,
+    {t0:COL_OUT.end, t1:22*60, place:'square', at:SQ.churchFoot, dir:3, wander:14, shop:'craft'},
+    {t0:7*60, t1:19*60, place:'church', at:[428,404], dir:2, wander:6, shop:'craft'}]},
 ];
 /* Phil runs with Chason on Tuesdays and Saturdays */
 const PHIL_RUNS=['Tuesday','Saturday'];
@@ -135,9 +139,13 @@ function folkRouteD(s,L){
   const ms=Math.max(0,G.clock-s.t0)*MS_PER_MINUTE, dur=(s.t1-s.t0)*MS_PER_MINUTE;
   return Math.min(L,ms*(s.run?L/dur:Math.max(FOLK_WALK,L/dur)));
 }
-/* Kaitlyn close by: they stop and look at her */
+/* Kaitlyn close by (Bella stops to look up at her; the townsfolk go about their business) */
 const FOLK_NOTICE=48;
 const kaitNear=(x,y)=>G.area&&Math.hypot(G.player.x-x,G.player.y+9-y)<FOLK_NOTICE;
+/* whoever she's talking to (or whose shop she's in) stops and faces her, until she's done
+   (talkPerson sets it; back out in the world it's let go) */
+let talkingWith=null;
+const talkingTo=n=>{ if(G.scene==='world') talkingWith=null; return talkingWith===n; };
 /* who of them is in place key now, where, facing which way, walking or not */
 function folkHere(key){
   const L=[];
@@ -149,7 +157,7 @@ function folkHere(key){
       o.x=p.x; o.y=p.y; o.dir=p.dir; o.moving=d<L; o.walkD=d; }                    /* (walkD: how far they've come, for their steps: drawFolk) */
     else { if(rt.seg!==s){ rt.seg=s; rt.x=s.at[0]; rt.y=s.at[1]; rt.tx=null; rt.wait=rnd(1500,5000); rt.dir=s.dir??4; rt.moving=false; rt.dist=rt.dist||0; }
       o.x=rt.x; o.y=rt.y; o.dir=rt.dir; o.moving=rt.moving; o.walkD=rt.dist; }
-    if(G.area===key&&kaitNear(o.x,o.y)&&!s.route){ o.moving=false; o.dir=dirFromVec(G.player.x-o.x,G.player.y+9-o.y); }
+    if(G.area===key&&talkingTo(o.name)&&!s.route){ o.moving=false; o.dir=dirFromVec(G.player.x-o.x,G.player.y+9-o.y); }
     L.push(o); }
   const lil=L.find(o=>o.name==="Lil"), apart=key==='town'&&bellaOut();
   if(apart) L.push(bellaWaiting(apart));                                          /* (not into the Tipsy Toad, nor near Tituba) */
@@ -305,7 +313,7 @@ function updateFolk(dt){
   for(const F of FOLK_PEOPLE){
     const s=folkSeg(F); if(!s||s.route||!s.wander||s.place!==G.area) continue;
     folkHere(G.area); const rt=F.rt;
-    if(kaitNear(rt.x,rt.y)){ rt.moving=false; continue; }
+    if(talkingTo(F.name)){ rt.moving=false; continue; }
     if(rt.wait>0){ rt.wait-=dt; rt.moving=false; continue; }
     if(!rt.tx){ for(let i=0;i<12;i++){ const a=Math.random()*TAU, r=Math.random()*s.wander, x=s.at[0]+Math.cos(a)*r, y=s.at[1]+Math.sin(a)*r*0.7;
         if(!placeSolidIn(G.area,x,y)){ rt.tx=x; rt.ty=y; break; } }
@@ -364,7 +372,7 @@ function drawBuskNotes(c,p,x,y,K){
   c.restore();
 }
 /* Doc nods off by day, now and then, when no one's talking to him */
-const folkDozing=p=>G.clock>=9*60&&G.clock<17*60&&!p.moving&&!kaitNear(p.x,p.y)&&Math.floor(G.t/9000)%3!==0;
+const folkDozing=p=>G.clock>=9*60&&G.clock<17*60&&!p.moving&&!talkingTo(p.name)&&Math.floor(G.t/9000)%3!==0;
 
 /* ---------- what they say ----------
    Each: hello (the first time they meet), and lines: a string, or {t: one or more lines,

@@ -16,6 +16,7 @@ A front layer (<place>_front.png: the painting cut to FRONT, what she walks behi
 only if there isn't one: never replaced."""
 import os, sys, shutil
 import cv2, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ART = r'C:\kaitlyns-garden-song-art'
 MAPS = os.path.join(ART, 'maps')
@@ -125,20 +126,44 @@ def poly(m, p, v):
     cv2.fillPoly(m, [np.array(p, np.int32)], v)
 
 
+def rounded(m, p, v):
+    """a piece of furniture: its box with its corners rounded off (a round table and its chairs
+    nearly an oval), or its outline as drawn"""
+    if len(p) == 4 and isinstance(p[0], (int, float)):
+        x0, y0, x1, y1 = map(int, p); r = int(min(x1 - x0, y1 - y0) * 0.38)
+        cv2.rectangle(m, (x0 + r, y0), (x1 - r, y1), v, -1); cv2.rectangle(m, (x0, y0 + r), (x1, y1 - r), v, -1)
+        for cx, cy in ((x0 + r, y0 + r), (x1 - r, y0 + r), (x0 + r, y1 - r), (x1 - r, y1 - r)): cv2.circle(m, (cx, cy), r, v, -1)
+    else: poly(m, p, v)
+
+
+# places whose walls and front layer come from sorting the painting (segment_places.py)
+SORTED = {'square': 78, 'beach': 78}       # (her height there, painting px)
+
+
 def make(key):
     D = P[key]
     a = cv2.imread(os.path.join(MAPS, PAINT[key]))
     H, W = a.shape[:2]
+    if key in SORTED:
+        import segment_places as SG
+        cls, blk, fr = SG.place_masks(key, a, SORTED[key])
+        m = np.where(blk, 0, 255).astype(np.uint8)
+        for z in D['ZONES'].values(): poly(m, z, 255)
+        t = a.copy()
+        for dest, z in D['ZONES'].items():
+            r, g, b_ = COL[dest]; poly(t, z, (b_, g, r))
+        return a, m, t, np.dstack([a, fr])
     m = np.zeros((H, W), np.uint8)
     for p in D['WALK']: poly(m, p, 255)
-    for p in D.get('BLOCK', []): poly(m, p, 0)
+    for p in D.get('BLOCK', []): rounded(m, p, 0)
     for p in D.get('STEPS', []): poly(m, p, 255)          # (steps up to a door, over what's blocked)
+    m = np.where(cv2.GaussianBlur(m.astype(np.float32), (0, 0), 5) > 127, 255, 0).astype(np.uint8)   # (smooth edges, not steps)
     for z in D['ZONES'].values(): poly(m, z, 255)          # (a way out is always open)
     t = a.copy()
     for dest, z in D['ZONES'].items():
         r, g, b_ = COL[dest]; poly(t, z, (b_, g, r))
     f = None
-    if D.get('FRONT'):
+    if D.get('FRONT') and False:      # (the hand-cut front layers of Dec 13: replaced by the sorted ones, SORTED)
         # each outline cut to the object itself by its colour, so the ground round it isn't
         # drawn over her: 'dark' (a lamp post), 'green' (leaves, with their dark shading), or
         # 'notsand' (anything but the pale sand)
@@ -183,7 +208,11 @@ def main():
         save(os.path.join(MAPS, key + '_collision.png'), m, force)
         save(os.path.join(MAPS, key + '_transitions.png'), t, force)
         fp = os.path.join(MAPS, key + '_front.png')
-        if f is not None and not os.path.exists(fp): cv2.imwrite(fp, f)       # (a front layer is never replaced)
+        if f is not None:
+            if os.path.exists(fp) and '--force-front' in sys.argv:            # (only when asked, and the old one kept)
+                dst = os.path.join(ART, 'backup', key + '_front (first try, Dec 13).png')
+                if not os.path.exists(dst): shutil.move(fp, dst)
+            if not os.path.exists(fp): cv2.imwrite(fp, f)                     # (a front layer is never replaced otherwise)
         print(key, m.shape[1], 'x', m.shape[0], '-', ', '.join(P[key]['ZONES']))
 
 

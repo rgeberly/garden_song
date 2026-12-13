@@ -11,7 +11,7 @@ const SPEAKER={kaitlyn:{name:"Kaitlyn",col:'#ffd08a'}, ivy:{get name(){ return P
 const TALK_MS=28;                 /* typing speed: ms per letter */
 let story=null;
 function playStory(steps){
-  story={steps,i:-1,t:0,fade:0,from:0,to:0,pic:null};
+  story={steps:talkPages(steps),i:-1,t:0,fade:0,from:0,to:0,pic:null};
   padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='story';
   nextStep();
 }
@@ -96,8 +96,25 @@ function drawStory(){
     m.fillStyle='#0d1410'; m.fillRect(0,0,LW*SC,SCREEN_H*SC); m.restore(); }
 }
 /* the talk box along the bottom of the view: portrait, name, the line typing out */
+/* The talk box is always the same size (TALK_LINES rows of words), so the portrait in it stays
+   the same size too: a longer line is split into pages before the story plays (talkPages), each
+   a step of its own, turned with A like the next line (a recorded meow or tweet goes with the
+   first page only) */
+const TALK_LINES=3, TALK_FONT=23, TALK_W=()=>LW-20-120;
+function talkPages(steps){
+  const out=[];
+  steps.forEach(s=>{
+    if(!s||!s.say||typeof s.text!=='string'){ out.push(s); return; }
+    const L=wrapLines(s.text,TALK_FONT,TALK_W());
+    if(L.length<=TALK_LINES){ out.push(s); return; }
+    for(let i=0;i<L.length;i+=TALK_LINES){
+      const page={...s,text:L.slice(i,i+TALK_LINES).join(' ')};
+      if(i>0){ delete page.meow; delete page.sound; }
+      out.push(page); } });
+  return out;
+}
 function drawTalk(s,bottom){
-  const x=10, w=LW-20, L=wrapLines(s.text,23,w-120), h=Math.max(112,52+L.length*19), y=bottom-h-12, who=s.who?{name:s.who.name,col:'#c8b8ff'}:SPEAKER[s.say];   /* (taller, upward, for a long line) */
+  const x=10, w=LW-20, L=wrapLines(s.text,TALK_FONT,TALK_W()).slice(0,TALK_LINES), h=112, y=bottom-h-12, who=s.who?{name:s.who.name,col:'#c8b8ff'}:SPEAKER[s.say];   /* (always this size: talkPages) */
   wipeBuf();
   panel(x,y,w,h);
   b.fillStyle='rgba(10,15,42,.55)'; b.beginPath(); b.roundRect(x+9,y+9,86,h-18,4); b.fill();

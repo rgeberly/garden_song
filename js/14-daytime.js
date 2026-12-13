@@ -17,7 +17,7 @@ const season=()=>seasonOf(G.day);
 /* ---------- season maps: spring is the boot-time map, the rest load on demand ---------- */
 const SEASON_IMG={spring:IMG_MAP};
 function seasonMap(s){
-  if(!SEASON_IMG[s]){ const im=new Image(); im.src=ASSET_MAPS[s]; SEASON_IMG[s]=im; }
+  if(!SEASON_IMG[s]) SEASON_IMG[s]=fetchImg(ASSET_MAPS[s]);
   return SEASON_IMG[s];
 }
 /* fetch today's and the next season's paintings ahead of time */

@@ -24,8 +24,7 @@ const LIGHTS={
     {x:525,y:226,r:66,col:'#ffc070',a:0.9,fl:1},{x:575,y:160,r:44,col:'#ffd090',a:0.6},        /* the tackle shop's */
     {x:40,y:430,r:50,col:'#ffd090',a:0.7},{x:610,y:600,r:56,col:'#ffd090',a:0.7},               /* the houses */
     {x:362,y:372,r:64,col:'#9ad8ff',a:0.6}],                                                    /* the fountain */
-  square:[{x:257,y:664,r:60,col:'#ffcf7a',a:0.9,fl:1,gy:-30},{x:255,y:579,r:10,col:'#ffd890',a:1.1,core:2.6},   /* the lamp posts: round their feet, and the lamps */
-    {x:503,y:563,r:60,col:'#ffcf7a',a:0.9,fl:1,gy:-30},{x:507,y:465,r:10,col:'#ffd890',a:1.1,core:2.6},
+  square:[{x:256,y:588,r:30,col:'#ffd890',a:1,core:2.2,fl:1},{x:508,y:480,r:30,col:'#ffd890',a:1,core:2.2,fl:1},   /* the lamps: their glass panels (painting px x 0.703) */
     {x:144,y:312,r:34,col:'#ffb860',a:1,fl:1},{x:216,y:279,r:34,col:'#ffb860',a:1,fl:1},             /* the church's wall lanterns */
     {x:137*0.703,y:495*0.703,r:20,col:'#ffd8a0',a:0.7,core:2},{x:335*0.703,y:410*0.703,r:20,col:'#ffd8a0',a:0.7,core:2},   /* its windows */
     {x:508,y:324,r:22,col:'#ffd890',a:0.9,core:2.2},{x:590,y:378,r:22,col:'#ffd890',a:0.9,core:2.2},   /* the clinic's windows (Doc works late) */

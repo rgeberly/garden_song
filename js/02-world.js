@@ -107,7 +107,7 @@ function plantHeight(p){
 const FRONT_IMG={};
 function frontImg(key){
   if(typeof FRONT_LAYERS==='undefined'||!FRONT_LAYERS.includes(key)) return null;
-  if(!FRONT_IMG[key]){ FRONT_IMG[key]=new Image(); FRONT_IMG[key].src='assets/sprites/front_'+key+'.webp'; }
+  if(!FRONT_IMG[key]) FRONT_IMG[key]=fetchImg('assets/sprites/front_'+key+'.webp');
   return FRONT_IMG[key].complete&&FRONT_IMG[key].naturalWidth?FRONT_IMG[key]:null;
 }
 /* a soft golden glow that breathes behind a plant that has had its song today */
