@@ -126,7 +126,7 @@ Pests (AutoSprite, the same prompt as above):
 | `enemies/copperhead/` | a copperhead snake, coppery tan with dark hourglass bands, coiled and hissing |
 | `enemies/snapping turtle/` | a huge old snapping turtle with a ridged mossy shell and a hooked beak, jaws open |
 | `enemies/chuck will's widow/` | a spooky night bird, a mottled brown chuck-will's-widow with huge dark eyes and a wide gaping mouth, singing |
-| `enemies/wisp/` | (also on the Graveyard's list) a will-o'-the-wisp, a floating flame of pale blue-green light with a sly face |
+| `enemies/wisp/` | (also on the spooky graveyard's list) a will-o'-the-wisp, a floating flame of pale blue-green light with a sly face |
 
 Their drops (AutoSprite items, as above): `Panther Whisker` (a long white whisker), `Shadow Claw` (a black
 claw weapon wrapped in shadow), `Shed Skin` (a papery shed snakeskin), `Copperhead Fang` (a curved coppery
@@ -159,35 +159,67 @@ own walls and front layer too (I can trace them like spring's).
 | `maps/forest_fall.png` | the same forest clearing in autumn, the oaks turned orange, red and gold among the dark pines, fallen leaves on the trails, red-capped mushrooms |
 | `maps/forest_winter.png` | the same forest clearing in winter, deep snow on the ground and branches, the trails trodden through the snow, a pale cold light |
 
-## The Graveyard's map: "painted anime style"
+## The church and clinic: map, "painted anime style", Shape **Square**
 
-An old churchyard for the later, higher-level area. The same top-down three-quarter view as the
-garden, town, mountain and forest. Spooky but cozy, like the rest of the game.
-
-| Save as | Description |
-|---|---|
-| `maps/graveyard_spring.png` | painted anime style video game map, top-down three-quarter view of an old country graveyard, a winding gravel path through rows of mossy tilted headstones, a small stone chapel with a crooked bell tower, an iron fence and gate where the path comes in from the bottom, old yew trees and a gnarled oak, a little caretaker's shed, a patch of overgrown pumpkin vines in one corner, soft evening light, no people, no animals, no text |
-| `maps/graveyard_fall.png` | the same graveyard in autumn at dusk, orange leaves over the graves, jack-o'-lanterns by the chapel door, mist low on the ground, no people, no animals, no text |
-| `maps/graveyard_winter.png` | the same graveyard in winter, snow on the headstones and the chapel roof, bare black trees, a pale moon, no people, no animals, no text |
-| `maps/graveyard_summer.png` | the same graveyard on a warm summer night, fireflies, tall grass and wildflowers between the graves, a big moon, no people, no animals, no text |
-
-Then: `maps/graveyard_transitions.png` (where the path leaves, in the colour of where it goes), walls and
-front layer (I can trace them, like the forest's).
-
-## The Graveyard's battle backdrops: "Painted Anime", Shape **Portrait**
+The village's west end, off the town's left edge (the pink patch on `maps/town_transitions.png`). Its own map,
+like the town's: the same top-down three-quarter view, a square painting. Sister Colette's church and Doc's
+clinic face a small square where the town gathers in the opening's funeral scene. A path leads on from here
+into the trees to the graveyard. One painting is used all year to start; the opening's rain and fog are
+added in the game.
 
 | Save as | Description |
 |---|---|
-| `backdrops/graveyard_spring.png` | painted anime style game battle background, a clearing in an old graveyard at dusk, flat open grass and gravel filling the lower half, behind it mossy tilted headstones, an iron fence and a small stone chapel, a purple evening sky, no people, no animals, no text |
-| `backdrops/graveyard_summer.png` | the same graveyard clearing on a summer night, tall grass and wildflowers on the lower half, fireflies, a big moon behind the chapel, no people, no animals, no text |
-| `backdrops/graveyard_fall.png` | the same graveyard clearing in autumn, orange leaves and low mist over the ground on the lower half, jack-o'-lanterns by the headstones, no people, no animals, no text |
-| `backdrops/graveyard_winter.png` | the same graveyard clearing in winter, smooth snow on the lower half, snowy headstones and bare black trees, a pale moon, no people, no animals, no text |
+| `maps/church_spring.png` | painted anime style video game map, top-down three-quarter view of the quiet west end of a cozy country village, a cobblestone path coming in from the right edge and opening into a small square, an old stone country church with a pointed bell tower, a big arched wooden double door and stained glass windows on the upper left, its front steps facing the square, a small tidy white clinic building with a blue door, big windows and a little sun-shaped sign on the right, a bench and two iron lamp posts on the square, flower beds and low hedges along the walls, a narrow dirt path leaving the square at the top left between tall dark trees toward the woods, soft spring afternoon light, no people, no animals, no text |
+| `maps/church_summer.png` | (optional) the same place in summer, lush green hedges and roses on the church walls, bright light, no people, no animals, no text |
+| `maps/church_fall.png` | (optional) the same place in autumn, orange and red leaves on the trees and the cobbles, pumpkins on the church steps, golden light, no people, no animals, no text |
+| `maps/church_winter.png` | (optional) the same place in winter, snow on the roofs and the square, a wreath on the church door, warm light in the windows, no people, no animals, no text |
 
-## The Graveyard's pests: AutoSprite
+Then: `maps/church_transitions.png`, with the path back to town in the town's red (237,28,36) and three new
+colours from Paint's palette: the church's door in lavender (200,191,231), the clinic's door in lime
+(181,230,29), and the path to the graveyard in blue-gray (112,146,190). Walls and front layer as usual (or I
+can trace them, like the forest's).
 
-The same way as the forest's: a base image, then walk, stance and attack. Prompt: "high quality pixel
-art, a <description>, facing toward the left side of the screen. RPG enemy sprite, thin black outline,
-plain empty background, no shadow". They should look troublesome, not friendly.
+For later, the two rooms inside, painted like the café at 512 x 768 (`maps/church`, `maps/clinic`):
+
+| Save as | Description |
+|---|---|
+| `maps/church.png` | painted anime style video game room, top-down three-quarter view of the inside of a small old stone country church, rows of wooden pews down both sides of a center aisle, an altar with candles at the top, stained glass windows casting colored light, a pipe organ in one corner, a craft table with beads, leather and feathers by the side wall, the door at the bottom center, no people, no animals, no text |
+| `maps/clinic.png` | painted anime style video game room, top-down three-quarter view of the inside of a small cozy village clinic, a front desk and waiting chairs near the door at the bottom, an exam table, a big old X-ray machine and an X-ray light box on the wall with films clipped to it, shelves of medicine bottles, a messy desk with a coffee mug and stacks of papers, a cot in the corner, the door at the bottom center, no people, no animals, no text |
+
+## The graveyard: map, "painted anime style", Shape **Square**
+
+Redone Dec 12 to match the opening: a quiet woodland graveyard past the church, where Sunshine is buried and
+Kaitlyn plays Sunshine's Song. Peaceful, with no pests (it plays the town's music). One painting is used all
+year to start; the rain, fog and sunbeams in the opening are added in the game.
+
+| Save as | Description |
+|---|---|
+| `maps/graveyard_spring.png` | painted anime style video game map, top-down three-quarter view of a quiet old graveyard in a clearing in the woods, a narrow dirt path coming in from the bottom right edge through the trees, soft green grass with rows of old weathered and mossy headstones, a few leaning stone crosses, a low crumbling stone wall around part of it, a huge weeping willow near the middle with a newer grave beneath it (a simple rounded headstone and a little mound with fresh flowers), open grass in front of the willow, wildflowers between the graves, tall trees all around the edges, soft peaceful afternoon light, no people, no animals, no text |
+| `maps/graveyard_summer.png` | (optional) the same graveyard in summer, lush green, the willow full, tall grass and wildflowers, no people, no animals, no text |
+| `maps/graveyard_fall.png` | (optional) the same graveyard in autumn, yellow willow leaves, orange and red trees, leaves drifting over the graves, no people, no animals, no text |
+| `maps/graveyard_winter.png` | (optional) the same graveyard in winter, snow on the headstones and the willow's bare branches, quiet and still, no people, no animals, no text |
+
+Then: `maps/graveyard_transitions.png` (the path back to the church in a colour for the church area: the town's
+rose pink, 255,174,201), walls and front layer.
+
+## The spooky graveyard (after an event, to be decided): map, backdrops and pests
+
+The same graveyard turned dark: the same layout, so the walls, ways out and front layer still fit. This is
+where the higher-level graveyard pests live. Use the normal graveyard painting as the reference so it lines up.
+
+| Save as | Description |
+|---|---|
+| `maps/graveyard_spooky.png` | painted anime style video game map, the same top-down three-quarter view of the same woodland graveyard turned dark and spooky, the willow bare, black and twisted, cracked and toppled headstones, a few graves dug up, thick low purple mist, dead grass, eerie green and purple light glowing between the stones, dark dead trees all around, night, a sickly moon glow, no people, no animals, no text |
+
+Battle backdrops, "Painted Anime", Shape **Portrait**:
+
+| Save as | Description |
+|---|---|
+| `backdrops/graveyard_spooky.png` | painted anime style game battle background, a clearing in a dark spooky woodland graveyard at night, flat open dead grass and low purple mist filling the lower half, behind it cracked tilted headstones, a bare twisted willow and dead trees, eerie green light, a sickly moon, no people, no animals, no text |
+
+Pests, AutoSprite, the same way as the forest's: a base image, then walk, stance and attack. Prompt: "high
+quality pixel art, a <description>, facing toward the left side of the screen. RPG enemy sprite, thin black
+outline, plain empty background, no shadow". They should look troublesome, not friendly.
 
 | Save as | Description |
 |---|---|
@@ -200,16 +232,14 @@ plain empty background, no shadow". They should look troublesome, not friendly.
 
 ## The villagers walking: AutoSprite
 
-Lil, Chason, Cap'n and Doc are done (Dec 4-5, redrawn in Kaitlyn's style). These four still need the
-same, with each portrait in `people/` as the reference so they match: a standing picture, a walk and an
-idle loop (and Panama, above).
+Lil, Chason, Cap'n, Doc, Phil, Scooter and Sister Colette are done (redrawn or made in Kaitlyn's style). Rosa
+and Old Pete are still the old flat figures, with replacements planned: a standing picture, a walk and an
+idle loop each (and Panama, above).
 
 | Who | Reference |
 |---|---|
-| Rosa (the music shop) | `people/rosa.jpeg` |
-| Old Pete | `people/old pete.jpeg` |
-| Milo (the kid) | `people/milo.jpeg` |
-| Gus (the Tipsy Toad) | `people/Gus 3.jpeg` (the `people/Gus/` folder is empty) |
+| Rosa's replacement (the music shop) | `people/rosa.jpeg`, or your own design |
+| Old Pete's replacement | `people/old pete.jpeg`, or your own design |
 
 ## Older pictures still in the old style: AutoSprite items
 

@@ -20,7 +20,10 @@ Done and pushed: the shop gift card fix, the two-row calendar, music that loops 
 - [x] Gus is replaced by Phil (Phillip Stein), Milo by Scooter (Scooter Jangles Pluckett), and Sister Colette is
       new, with crafting moved to her from Lil's (Dec 12). Doc rebuilt from his new art
 - [ ] Scooter's performing animations and a couple of songs for his busking by the fountain (4-6 PM on even days)
-- [ ] Sister Colette's church (inside and out) and the graveyard; she walks out of town to the west at 7 PM until then
+- [ ] Sister Colette's church (inside and out) and the graveyard; she walks out of town to the west at 7 PM until then.
+      Prompts are on the Perchance list: the church and clinic as their own map off the town's west edge, the
+      quiet woodland graveyard past it (no pests), and a spooky version of the graveyard for later
+- [ ] What turns the graveyard spooky (an event, to be decided); its pests and backdrop live in that version
 - [ ] Miss Ruby at the fashion boutique (Scooter can't keep his eyes off her), maybe the beach fashion shop
 - [ ] A mango (Phil loves them): a crop, a forage find or something sold at the beach
 - [ ] Old Pete's and Rosa's replacements
