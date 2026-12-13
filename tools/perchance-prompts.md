@@ -95,22 +95,6 @@ outline, isolated on pure white background, centered".
 A curious sea turtle to swim near her in the water (the frogs' role at the pool) is a creature sheet like
 the bluebird's (`creatures/Sea Turtle-spritesheet.png`); the cabana and Panama's cart can be painted on the map.
 
-## New sea fish: AutoSprite, from real photos
-
-Like the other fish: find a real photo of each, use it as the reference in AutoSprite, high quality pixel
-art, thin black outline, side view **facing left** (all the fish face left now), on pure white. Save as
-`shop items/<fish>.png`; leaping sheets later as `fishing/jumps/<fish> jump <n>.png`.
-
-| Fish | What to look for in the photo |
-|---|---|
-| Red Drum | copper-red body with a black spot by the tail |
-| Sheepshead | black and white stripes, human-looking front teeth |
-| Pompano | a deep, flat silver body with yellow fins |
-| Spanish Mackerel | sleek and silver with gold spots |
-| Tiger Shark | a big grey shark with faint dark stripes |
-| Pufferfish | puffed up round and spiky (a second picture, not puffed, if wanted) |
-| Stingray | a flat brown ray with a long tail, seen from above |
-
 ## The Deeper Woods (drafted Dec 12): map, backdrops and pests
 
 | Save as | Description |

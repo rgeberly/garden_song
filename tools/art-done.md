@@ -296,3 +296,15 @@ The Garden Boots picture was the Spiked Boots' (an accessory: kicks hit harder),
 | `shop items/lost ring.png` | a little gold ring with a small sparkling gem, seen at an angle, detailed, high quality pixel art, thin black outline, isolated on pure white background, centered |
 | `shop items/Spiked Boots.png` | a pair of sturdy leather combat boots with steel spikes on the toes and heels, built for kicking, detailed, high quality pixel art, thin black outline, isolated on pure white background, centered |
 | `shop items/Coffee.png` | made from the old frog mug photo (`backup/Coffee (old).png`) as reference: uploaded as the character "Coffee (reference)" and redrawn with `generate_pose`: "Redraw this exact same frog-shaped coffee mug, same shape, colours, face and steam, as detailed high quality pixel art with a thin black outline, isolated on a pure white background, centered. Keep the soft pale green glaze, the round eyes on the rim, rosy cheeks, smile, pale belly and little feet." |
+
+## New sea fish (done Dec 12, 2026)
+
+Made in AutoSprite from real photos (Wikipedia and Wikimedia Commons; the references are in the art folder's
+`review/sea fish/references/`): each photo uploaded as a character, then redrawn with generate_pose,
+"Redraw this exact <fish> as a game item sprite: high quality pixel art with a thin black outline,
+true-to-life <colours and markings>. Whole fish in side view, facing left, centered, isolated on pure white
+background, no shadow, no water." The redraw is each character's base image, for leaping sheets later.
+The Sheepshead was redone to show its teeth, and the Stingray to straighten its tail (first tries kept in
+`review/sea fish/`). Saved as `shop items/<fish>.png`: Red Drum, Sheepshead, Pompano, Spanish Mackerel,
+Tiger Shark, Pufferfish (a porcupine pufferfish, puffed up) and Stingray (seen from above, nose left).
+Still to come: their leaping sheets, `fishing/jumps/<fish> jump <n>.png`, once they're in the game.
