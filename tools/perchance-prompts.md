@@ -7,6 +7,24 @@ Most art is made in AutoSprite (see the notes under each list); Perchance's gene
 art folder (`kaitlyns-garden-song-art`), and I'll run the builds and wire them in. JPEG is fine too:
 `Badger.jpeg` works just like `Badger.png`.
 
+## The rooms inside, redone (Dec 13): "painted anime style", Shape **Square**
+
+Redoing Kaitlyn's house and the four rooms in town in the newer way the church and clinic were made: one room seen from above
+and in front, its walls cut away, on a dark background, with the door at the bottom center. Each new
+picture goes in the room's folder as its only picture (`maps/cafe/`, `maps/music/`, `maps/fishshop/`,
+`maps/bar/`); move the old one to `backup/` first. The house's is `maps/house interior.png` (the old
+`house interior.jpg` to `backup/`); its walls, doorway and front layer (`maps/house_collision`,
+`maps/house_transitions`, `maps/house_front`) will need redoing to match too. Then I'll redo each room's walls and doorway (I can trace
+them) and put the townsfolk back in their places.
+
+| Save as | Description |
+|---|---|
+| `maps/house interior.png` (Kaitlyn's house, Grandma Sunshine's old cottage) | painted anime style video game room, top-down three-quarter view of the inside of a cozy old farmhouse cottage, a wooden bed with a colorful patchwork quilt in the top left corner under a window, a big stone fireplace with a hearth at the top, a stone cookstove with a counter and hanging pots along the right wall, a wooden wardrobe and a dresser beside the bed on the left wall, a wooden music stand with sheet music in the middle of the room, shelves of jars and books, lots of potted plants, a round braided rug on the warm wooden floor, open floor down the middle, the front door at the bottom center, no people, no animals, no text |
+| `maps/cafe/` (Big Bro's Bistro) | painted anime style video game room, top-down three-quarter view of the inside of a cozy village bistro, a long wooden counter with stools across the top, a big stone bread oven glowing at the top right, a glass case of fresh bread and pastries on the counter, potted herbs on the windowsills, a chalkboard menu, a protein shake blender and a rack of dumbbells tucked in a corner, four small round tables with chairs on a warm wooden floor, open floor down the middle, the door at the bottom center, no people, no animals, no text |
+| `maps/music/` (Rosa's Music Shop) | painted anime style video game room, top-down three-quarter view of the inside of a cozy village music shop, a wooden counter across the top with shelves of sheet music and books behind it, acoustic guitars and violins hanging on the left wall, an upright piano against the right wall, a glass case of flutes and whistles, a drum kit and a cello in the corners, a record player on a side table, a patterned rug on the wooden floor, open floor down the middle, the door at the bottom center, no people, no animals, no text |
+| `maps/fishshop/` (The Chumgrinder) | painted anime style video game room, top-down three-quarter view of the inside of a cluttered seaside bait and tackle shop, a weathered wooden counter with an old cash register across the top, a big rusty hand-cranked chum grinder on the counter, fishing rods standing in racks along the left wall, nets and buoys hanging from the beams, a bubbling live bait tank, coolers and chum buckets stacked by the right wall, a big mounted fish trophy above the counter, a porthole window, scuffed plank floor with open space down the middle, the door at the bottom center, no people, no animals, no text |
+| `maps/bar/` (The Tipsy Toad) | painted anime style video game room, top-down three-quarter view of the inside of a cozy country tavern at night, a long polished wooden bar with stools across the top, shelves of bottles and a carved wooden toad sign behind it, beer taps with little toad-shaped handles, an upright piano against the right wall, a stone fireplace on the left wall, a dartboard, hanging lanterns giving warm light, four round wooden tables with chairs on a plank floor, open floor down the middle, the door at the bottom center, no people, no animals, no text |
+
 ## The Beach (drafted Dec 12): map and backdrops, "painted anime style"
 
 The beach southeast of the garden. The same top-down three-quarter view as the garden, town, mountain and
@@ -23,6 +41,15 @@ forest. One painting is used all year to start.
 Then: `maps/beach_transitions.png` (the path back to the garden in the garden's green), walls, front layer,
 and a depth mask: black on the dry sand through grey to white in the deep water, for how high the water
 comes up her legs.
+
+## Sea fishing picture: "painted anime style", Shape **Portrait**
+
+What the screen shows while she fishes off the end of the beach's dock (the river's is used until then).
+The line meets the water in the middle, so leave open water there.
+
+| Save as | Description |
+|---|---|
+| `scenes/fishing_sea.png` | painted anime style game background, looking out to sea from the end of a wooden fishing dock, a few weathered dock planks and a post at the bottom corner, wide open calm turquoise water filling the middle and lower half, gentle waves and sparkles, a soft horizon with a distant sailboat, a bright summer sky with puffy clouds, no people, no animals, no text |
 
 ## The Beach's pests: AutoSprite
 

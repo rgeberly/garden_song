@@ -1,4 +1,4 @@
-const CACHE='kgs-v168';
+const CACHE='kgs-v169';
 const FILES=[
  "./",
  "assets/audio/music_battle.m4a",
@@ -38,6 +38,7 @@ const FILES=[
  "assets/sprites/frogs.png",
  "assets/sprites/map_collision.png",
  "assets/sprites/map_house.jpg",
+ "assets/sprites/house_fire.webp",
  "assets/sprites/party.webp",
  "assets/sprites/portrait_ivy.png",
  "assets/sprites/portrait_tiny.png",
@@ -99,6 +100,8 @@ const FILES=[
  "js/31-world.js",
  "js/32-social.js",
  "js/33-folk.js",
+ "js/34-hearth.js",
+ "js/35-boutique.js",
  "js/assets.js",
  "js/data/phrases.js",
  "js/data/art.js",

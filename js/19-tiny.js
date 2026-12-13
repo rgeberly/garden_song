@@ -12,7 +12,7 @@
    out with her. His battle moves are in 12-battle.js (doTweet, the song skills).
    ================================================================ */
 const TINY_EGG={x:452,y:1258};             /* mountain px, at the foot of the big pine */
-const TINY_NEST={x:352,y:236};             /* house painting px: on the hearth */
+const TINY_NEST={x:350,y:236};             /* house px: on the hearth, by the logs */
 const TINY_NEED=3, TINY_WORMS=5;
 const TINY_BABY_UP=5.5;                        /* how far above the nest's foot the baby's feet are (logical px): in the bowl */
 const TINY_EGG_H=8;                        /* the egg's height in the nest (logical px) */

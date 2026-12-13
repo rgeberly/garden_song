@@ -40,7 +40,9 @@ with their positions written to js/data/art.js.
 import cv2, numpy as np, os, re, sys, glob, json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(ROOT), 'kaitlyns-garden-song-art')
+MAPS_ONLY = '--maps' in sys.argv          # (python tools/build_art.py --maps: just the places: build_maps)
+_args = [x for x in sys.argv[1:] if not x.startswith('--')]
+SRC = _args[0] if _args else os.path.join(os.path.dirname(ROOT), 'kaitlyns-garden-song-art')
 OUT = os.path.join(ROOT, 'assets', 'sprites')
 
 # On-screen size, in device px (3 per game px), of a full 1024px source picture.
@@ -156,22 +158,38 @@ PORTRAIT_HOLES = {'kaitlyn': [(100, 798), (881, 764)]}
 # face left like the still pictures; ENEMY_ANIM_FLIP lists sheets drawn facing right.
 ENEMY_ANIM_KINDS = ('stance', 'walk', 'attack', 'attack2')
 ENEMY_ANIM_FLIP = {('hoa', 'walk')}       # (the HOA President's walk was made facing right)
-# the town's shops and the bar, inside: maps/<room> (or a maps/<room>/ folder holding one
-# picture), painted like the house at 512 x 768, with maps/<room>_collision and
-# maps/<room>_transitions (the red patch: the doorway back to town)
-ROOMS = ('cafe', 'music', 'fishshop', 'bar')
+# the rooms: the town's shops and the bar, the church and the clinic, inside: maps/<room> (or a
+# maps/<room>/ folder holding one picture), painted square since Dec 13, 2026 (a room seen from
+# above with its walls cut away), with maps/<room>_collision and maps/<room>_transitions (the
+# doorway out: the town's red, or the church square's pink); 600 world px square in the game
+ROOMS = ('cafe', 'music', 'fishshop', 'bar', 'church', 'clinic')
+ROOM_SIZE = (600, 600)
+# outdoor places painted once for all year, in a folder of their own (maps/<folder>/): the church
+# square off the town's west edge, and the beach southeast of the garden (painted 1344 x 756,
+# made 700 world px tall so it fills the tallest view)
+PLACE_FOLDERS = {'square': 'church square', 'beach': 'beach'}
+# Kaitlyn's house: maps/house interior (painted 864 x 1152 since Dec 13), in the game 512 wide;
+# maps/house interior (fires) is the same room with its fires and candles lit (FIRE_LAYER)
+HOUSE_SIZE = (512, 683)
 # the Deep Forest (maps/forest_<season>, painted 768 square): one painting for now, used all year
-PLACE_SIZE = {'mountain': (1080, 1446), 'town': (720, 720), 'forest': (1152, 1152), **{r: (512, 768) for r in ROOMS}}
+PLACE_SIZE = {'mountain': (1080, 1446), 'town': (720, 720), 'forest': (1152, 1152), 'square': (720, 720), 'beach': (1244, 700),
+              **{r: ROOM_SIZE for r in ROOMS}}
 PLACE_GRID = 4
 SEASON_NAMES = ('spring', 'summer', 'fall', 'winter')
 # entry/exit maps (maps/<area>_transitions): the colour for each place a patch leads to
 # (Paint's palette; the garden's maps/transitions uses the same red, gold and blue)
-ZONE_DESTS = ('garden', 'town', 'mountain', 'house', 'cafe', 'music', 'fishshop', 'bar', 'forest')   # (new ones go at the end)
+ZONE_DESTS = ('garden', 'town', 'mountain', 'house', 'cafe', 'music', 'fishshop', 'bar', 'forest',
+              'beach', 'square', 'church', 'clinic')   # (new ones go at the end)
 ZONE_COLS = {'garden': (34, 177, 76), 'town': (237, 28, 36), 'mountain': (255, 201, 14), 'house': (0, 162, 232),
              'cafe': (255, 127, 39), 'music': (163, 73, 164), 'fishshop': (63, 72, 204), 'bar': (185, 122, 87),
-             'forest': (0, 100, 40)}
+             'forest': (0, 100, 40), 'beach': (153, 217, 234), 'square': (255, 174, 201), 'church': (200, 191, 231),
+             'clinic': (181, 230, 29)}
+# how near a patch's colour must be (summed over red, green and blue): the newer, paler colours
+# exactly, as they're also found in the faded copies the older maps were painted over
+ZONE_TOL = {'beach': 12, 'square': 12, 'church': 12, 'clinic': 12}
 # the areas with entry/exit maps, and their size in the game (world px; the house in painting px)
-AREA_ZONE_SIZE = {'town': (720, 720), 'mountain': (1080, 1446), 'forest': (1152, 1152), 'house': (512, 768), **{r: (512, 768) for r in ROOMS}}
+AREA_ZONE_SIZE = {'town': (720, 720), 'mountain': (1080, 1446), 'forest': (1152, 1152), 'house': HOUSE_SIZE,
+                  'square': (720, 720), 'beach': (1244, 700), **{r: ROOM_SIZE for r in ROOMS}}
 MOUNTAIN_OPEN = [(0.34, 0.90, 0.21, 0.10)]
 # Enemies (enemies/<Name>.png|jpg): their key in the game and height in battle (device px).
 # Pixel art smaller than that is enlarged with hard edges.
@@ -735,6 +753,179 @@ def build_tackle():
     return fmeta
 
 
+def save_jpg(src, out, maxw=SCENE_W):
+    a = load(src); s = min(1.0, maxw / a.shape[1])
+    im = shrink(a, s) if s < 1 else a
+    al = im[..., 3:4] / 255.0
+    cv2.imwrite(out, (im[..., :3] * al).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88])
+
+
+def folder_pic(area):
+    """a room's or place's painting kept in a folder of its own (maps/<folder>/, one picture)"""
+    name = PLACE_FOLDERS.get(area, area)
+    return dict(named_pics('maps')).get(name) if (area in ROOMS or area in PLACE_FOLDERS) else None
+
+
+def build_maps():
+    """the places' paintings, walls, ways in and out, and front layers (python tools/build_art.py
+    --maps runs just this, and writes just their lines of js/data/art.js)"""
+    os.makedirs(os.path.join(ROOT, 'assets', 'places'), exist_ok=True)
+    # walls: maps/garden_<season>_collision (one per season; an older single
+    # maps/garden_collision works too) and maps/house_collision (black = blocked, white =
+    # open; any size, scaled to the game's masks). The spring one (or the single one) is also
+    # map_collision.png, which the game loads first; each season's is map_collision_<season>.png.
+    season_walls = {}
+    def garden_wall(f, out):
+        m = cv2.imread(f, cv2.IMREAD_GRAYSCALE)
+        cv2.imwrite(os.path.join(OUT, out), np.where(cv2.resize(m, (360, 360), interpolation=cv2.INTER_AREA) > 128, 255, 0).astype(np.uint8))
+    gcol = find_pic(os.path.join(SRC, 'maps', 'garden_collision')) or find_pic(os.path.join(SRC, 'maps', 'garden_spring_collision'))
+    if gcol: garden_wall(gcol, 'map_collision.png')
+    for when in SEASON_NAMES:
+        f = find_pic(os.path.join(SRC, 'maps', 'garden_' + when + '_collision'))
+        if f: garden_wall(f, 'map_collision_' + when + '.png'); season_walls.setdefault('garden', []).append(when)
+    # walk-through zones: maps/transitions, painted over the walls (red: the path to town,
+    # yellow: the trail to the mountain, blue: the house door), saved on the walls' grid in
+    # pure colours for the game to read
+    tr = find_pic(os.path.join(SRC, 'maps', 'transitions'))
+    if tr:
+        t = cv2.imread(tr)[..., ::-1].astype(int)
+        z = np.zeros(t.shape[:2] + (3,), np.uint8)
+        for col, out in (((237, 28, 36), (0, 0, 255)), ((255, 201, 14), (0, 255, 255)), ((0, 162, 232), (255, 0, 0))):
+            z[np.abs(t - np.array(col)).sum(2) < 90] = out          # BGR
+        z[np.abs(t - np.array(ZONE_COLS['beach'])).sum(2) < 40] = (255, 0, 255)   # (the beach's turquoise: magenta, read as 4)
+        cv2.imwrite(os.path.join(OUT, 'garden_zones.png'), cv2.resize(z, (360, 360), interpolation=cv2.INTER_NEAREST))
+    # doors and ways in and out of the town, mountain and house: maps/<area>_transitions,
+    # painted over a faded copy of the area (ZONE_COLS: one colour per place it leads to).
+    # Saved on a 4-px grid as assets/sprites/<area>_zones.png, each cell the number of the place
+    # in ZONE_DESTS (0: nothing). She also arrives in the middle of the patch for where she came
+    # from. (The garden's own is maps/transitions, above.)
+    azones = {}
+    for area, (W, H) in AREA_ZONE_SIZE.items():
+        f = find_pic(os.path.join(SRC, 'maps', area + '_transitions'))
+        if not f: continue
+        t = cv2.imread(f)[..., ::-1].astype(int)
+        idx = np.zeros(t.shape[:2], np.uint8)
+        # patches painted over the painting itself (not a faded copy, like the forest's): only
+        # what differs from the painting counts, so its own colours aren't taken for patches
+        changed = np.ones(t.shape[:2], bool)
+        orig = find_pic(os.path.join(SRC, 'maps', area + '_spring')) or find_pic(os.path.join(SRC, 'maps', area)) or folder_pic(area) \
+            or (find_pic(os.path.join(SRC, 'maps', 'house interior')) if area == 'house' else None)
+        if orig:
+            o = cv2.imread(orig)
+            if o is not None and o.shape[:2] == t.shape[:2]:
+                d = np.abs(t - o[..., ::-1].astype(int)).sum(2) > 60
+                if d.mean() < 0.5: changed = d          # (a faded copy differs nearly everywhere: left as it was)
+        for i, dest in enumerate(ZONE_DESTS):
+            idx[(np.abs(t - np.array(ZONE_COLS[dest])).sum(2) < ZONE_TOL.get(dest, 90)) & changed] = i + 1
+        gw, gh = W // 4, H // 4
+        cv2.imwrite(os.path.join(OUT, area + '_zones.png'), cv2.resize(idx, (gw, gh), interpolation=cv2.INTER_NEAREST))
+        azones[area] = [gw, gh]
+        print(area + '_zones.png', gw, 'x', gh, '-', ', '.join(d for i, d in enumerate(ZONE_DESTS) if (idx == i + 1).any()))
+    # walls for the places with painted maps: maps/<place>_collision if there is one
+    # (black = blocked, white = open), or for the mountain worked out from its spring
+    # painting: the light grass and the tan trail are open (all of it that joins the
+    # trail), dark trees, rock, water and sky are not. Saved at a quarter of the place's
+    # size (PLACE_GRID world px per cell) as assets/sprites/<place>_collision.png.
+    pcols = []
+    for place, size in PLACE_SIZE.items():
+        gw, gh = size[0] // PLACE_GRID, size[1] // PLACE_GRID
+        def place_wall(m, out):
+            cv2.imwrite(os.path.join(OUT, out), np.where(cv2.resize(m.astype(np.uint8) * 255, (gw, gh), interpolation=cv2.INTER_AREA) > 128, 255, 0).astype(np.uint8))
+        # each season's own (maps/<place>_<season>_collision), as <place>_collision_<season>.png
+        for when in SEASON_NAMES:
+            f = find_pic(os.path.join(SRC, 'maps', place + '_' + when + '_collision'))
+            if f: place_wall(cv2.imread(f, cv2.IMREAD_GRAYSCALE) > 128, place + '_collision_' + when + '.png'); season_walls.setdefault(place, []).append(when)
+        cf = find_pic(os.path.join(SRC, 'maps', place + '_collision')) or find_pic(os.path.join(SRC, 'maps', place + '_spring_collision'))
+        if cf:
+            m = cv2.imread(cf, cv2.IMREAD_GRAYSCALE) > 128
+        elif place == 'mountain' and find_pic(os.path.join(SRC, 'maps', 'mountain_spring')):
+            a = cv2.imread(find_pic(os.path.join(SRC, 'maps', 'mountain_spring')))
+            hsv = cv2.cvtColor(cv2.GaussianBlur(a, (5, 5), 0), cv2.COLOR_BGR2HSV).astype(int)
+            H, S, V = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+            trail = (H >= 6) & (H <= 26) & (S >= 40) & (V >= 100)
+            grass = (H >= 26) & (H <= 52) & (S >= 80) & (V >= 100)
+            walk = (trail | grass).astype(np.uint8)
+            h0, w0 = walk.shape
+            for fx, fy, fw, fh in MOUNTAIN_OPEN:            # the shaded foot of the trail
+                walk[int(fy * h0):int((fy + fh) * h0), int(fx * w0):int((fx + fw) * w0)] = 1
+            walk = cv2.morphologyEx(walk, cv2.MORPH_CLOSE, np.ones((11, 11), np.uint8))
+            walk = cv2.morphologyEx(walk, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+            n, lab = cv2.connectedComponents(walk)
+            m = lab == lab[int(0.5 * h0), int(0.46 * w0)]   # what joins the trail mid-way up
+        else:
+            continue
+        place_wall(m, place + '_collision.png')
+        pcols.append(place); print(place + '_collision.png', gw, 'x', gh, '(' + ('painted' if cf else 'from the map') + ')')
+    hcol = find_pic(os.path.join(SRC, 'maps', 'house_collision'))
+    if hcol:
+        m = cv2.imread(hcol, cv2.IMREAD_GRAYSCALE)
+        cv2.imwrite(os.path.join(OUT, 'house_collision.png'), np.where(cv2.resize(m, HOUSE_SIZE, interpolation=cv2.INTER_NEAREST) > 128, 255, 0).astype(np.uint8))
+    # the house's painting, and its fires: where the lit painting differs from the plain one,
+    # that much of the lit one (the rest see-through), for the game to flicker (15-house.js)
+    hp = find_pic(os.path.join(SRC, 'maps', 'house interior'))
+    if hp:
+        a = load(hp)[..., :3]
+        cv2.imwrite(os.path.join(OUT, 'map_house.jpg'), a, [cv2.IMWRITE_JPEG_QUALITY, 90])
+        lit = find_pic(os.path.join(SRC, 'maps', 'house interior (fires)'))
+        if lit:
+            b_ = load(lit)[..., :3]
+            if b_.shape == a.shape:
+                d = np.abs(b_.astype(int) - a.astype(int)).sum(2).astype(np.float32)
+                al = np.clip((d - 18) / 70, 0, 1)
+                al = cv2.GaussianBlur(al, (0, 0), 1.6) * (cv2.dilate((d > 40).astype(np.uint8), np.ones((15, 15), np.uint8)) > 0)
+                cv2.imwrite(os.path.join(OUT, 'house_fire.webp'), np.dstack([b_, (al * 255).astype(np.uint8)]), [cv2.IMWRITE_WEBP_QUALITY, 90])
+                print('house_fire.webp', a.shape[1], 'x', a.shape[0])
+    # front layers: maps/<season>_front and maps/house_front, transparent pictures of what
+    # Kaitlyn walks behind (tree tops, the roof...), drawn over her
+    fronts = []
+    # (and the withered garden's, for the opening: maps/withered_front, first made from
+    # spring's with the withered painting's colours)
+    for key in ('spring', 'summer', 'fall', 'winter', 'house', 'withered'):
+        f = find_pic(os.path.join(SRC, 'maps', key + '_front'))
+        if not f: continue
+        a = load(f)
+        cv2.imwrite(os.path.join(OUT, 'front_' + key + '.webp'), a, [cv2.IMWRITE_WEBP_QUALITY, 90])
+        fronts.append(key)
+    # and the places' the same way: maps/<place>_<season>_front (the town's and mountain's).
+    # One saved with no see-through at all (a white background) has its white taken as empty.
+    for place in PLACE_SIZE:
+        f = find_pic(os.path.join(SRC, 'maps', place + '_front'))          # (one for all year: a room, the square, the beach)
+        if f and (place in ROOMS or place in PLACE_FOLDERS):
+            a = load(f)
+            if a[..., 3].any():
+                cv2.imwrite(os.path.join(OUT, 'front_' + place + '.webp'), a, [cv2.IMWRITE_WEBP_QUALITY, 90]); fronts.append(place)
+        for when in ('spring', 'summer', 'fall', 'winter'):
+            f = find_pic(os.path.join(SRC, 'maps', place + '_' + when + '_front'))
+            if not f: continue
+            a = load(f)
+            if a[..., 3].min() == 255: a[a[..., :3].min(2) > 240, 3] = 0
+            if not a[..., 3].any(): continue
+            cv2.imwrite(os.path.join(OUT, 'front_' + place + '_' + when + '.webp'), a, [cv2.IMWRITE_WEBP_QUALITY, 90])
+            fronts.append(place + '_' + when)
+    # the withered garden (maps/withered garden), the garden as Kaitlyn finds it in the opening:
+    # painted like spring's, at the size the seasons' are kept
+    f = find_pic(os.path.join(SRC, 'maps', 'withered garden'))
+    if f:
+        a = load(f)[..., :3]
+        cv2.imwrite(os.path.join(OUT, 'map_withered.jpg'), cv2.resize(a, (2160, 2160), interpolation=cv2.INTER_CUBIC), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    pmaps = {}
+    for f in pics('maps'):
+        base = os.path.splitext(os.path.basename(f))[0].lower()
+        # only <place>_<season>: not walls, front layers, drafts or working copies
+        if '_' not in base or any(w in base for w in ('collision', 'front', 'draft', 'copy', 'transitions')): continue
+        where, when = base.split('_', 1)
+        save_jpg(f, os.path.join(ROOT, 'assets', 'places', base + '.jpg'), 2160)
+        pmaps.setdefault(where, []).append(when)
+    # the rooms, and the places painted once in a folder of their own: the same all year ('all')
+    for room, f in named_pics('maps'):
+        key = next((k for k, v in PLACE_FOLDERS.items() if v == room), room)
+        if key not in ROOMS and key not in PLACE_FOLDERS: continue
+        save_jpg(f, os.path.join(ROOT, 'assets', 'places', key + '.jpg'), 2160)
+        pmaps[key] = ['all']; print('painting', key)
+
+    return dict(season_walls=season_walls, tr=tr, azones=azones, pcols=pcols, hcol=hcol, fronts=fronts, pmaps=pmaps)
+
+
 def main():
     crops, meta = [], {}
     def add(key, path, group, keep=1.0):
@@ -1013,135 +1204,8 @@ def main():
         gsheet, gpos = pack([('gem %d' % i, c) for i, c in enumerate(cells)], width=512)
         cv2.imwrite(os.path.join(OUT, 'notes.png'), gsheet, [cv2.IMWRITE_PNG_COMPRESSION, 9])
         nmeta = [gpos['gem %d' % i] for i in range(len(cells))]
-    # walls: maps/garden_<season>_collision (one per season; an older single
-    # maps/garden_collision works too) and maps/house_collision (black = blocked, white =
-    # open; any size, scaled to the game's masks). The spring one (or the single one) is also
-    # map_collision.png, which the game loads first; each season's is map_collision_<season>.png.
-    season_walls = {}
-    def garden_wall(f, out):
-        m = cv2.imread(f, cv2.IMREAD_GRAYSCALE)
-        cv2.imwrite(os.path.join(OUT, out), np.where(cv2.resize(m, (360, 360), interpolation=cv2.INTER_AREA) > 128, 255, 0).astype(np.uint8))
-    gcol = find_pic(os.path.join(SRC, 'maps', 'garden_collision')) or find_pic(os.path.join(SRC, 'maps', 'garden_spring_collision'))
-    if gcol: garden_wall(gcol, 'map_collision.png')
-    for when in SEASON_NAMES:
-        f = find_pic(os.path.join(SRC, 'maps', 'garden_' + when + '_collision'))
-        if f: garden_wall(f, 'map_collision_' + when + '.png'); season_walls.setdefault('garden', []).append(when)
-    # walk-through zones: maps/transitions, painted over the walls (red: the path to town,
-    # yellow: the trail to the mountain, blue: the house door), saved on the walls' grid in
-    # pure colours for the game to read
-    tr = find_pic(os.path.join(SRC, 'maps', 'transitions'))
-    if tr:
-        t = cv2.imread(tr)[..., ::-1].astype(int)
-        z = np.zeros(t.shape[:2] + (3,), np.uint8)
-        for col, out in (((237, 28, 36), (0, 0, 255)), ((255, 201, 14), (0, 255, 255)), ((0, 162, 232), (255, 0, 0))):
-            z[np.abs(t - np.array(col)).sum(2) < 90] = out          # BGR
-        cv2.imwrite(os.path.join(OUT, 'garden_zones.png'), cv2.resize(z, (360, 360), interpolation=cv2.INTER_NEAREST))
-    # doors and ways in and out of the town, mountain and house: maps/<area>_transitions,
-    # painted over a faded copy of the area (ZONE_COLS: one colour per place it leads to).
-    # Saved on a 4-px grid as assets/sprites/<area>_zones.png, each cell the number of the place
-    # in ZONE_DESTS (0: nothing). She also arrives in the middle of the patch for where she came
-    # from. (The garden's own is maps/transitions, above.)
-    azones = {}
-    for area, (W, H) in AREA_ZONE_SIZE.items():
-        f = find_pic(os.path.join(SRC, 'maps', area + '_transitions'))
-        if not f: continue
-        t = cv2.imread(f)[..., ::-1].astype(int)
-        idx = np.zeros(t.shape[:2], np.uint8)
-        # patches painted over the painting itself (not a faded copy, like the forest's): only
-        # what differs from the painting counts, so its own colours aren't taken for patches
-        changed = np.ones(t.shape[:2], bool)
-        orig = find_pic(os.path.join(SRC, 'maps', area + '_spring')) or find_pic(os.path.join(SRC, 'maps', area))
-        if orig:
-            o = cv2.imread(orig)
-            if o is not None and o.shape[:2] == t.shape[:2]:
-                d = np.abs(t - o[..., ::-1].astype(int)).sum(2) > 60
-                if d.mean() < 0.5: changed = d          # (a faded copy differs nearly everywhere: left as it was)
-        for i, dest in enumerate(ZONE_DESTS):
-            idx[(np.abs(t - np.array(ZONE_COLS[dest])).sum(2) < 90) & changed] = i + 1
-        gw, gh = W // 4, H // 4
-        cv2.imwrite(os.path.join(OUT, area + '_zones.png'), cv2.resize(idx, (gw, gh), interpolation=cv2.INTER_NEAREST))
-        azones[area] = [gw, gh]
-        print(area + '_zones.png', gw, 'x', gh, '-', ', '.join(d for i, d in enumerate(ZONE_DESTS) if (idx == i + 1).any()))
-    # walls for the places with painted maps: maps/<place>_collision if there is one
-    # (black = blocked, white = open), or for the mountain worked out from its spring
-    # painting: the light grass and the tan trail are open (all of it that joins the
-    # trail), dark trees, rock, water and sky are not. Saved at a quarter of the place's
-    # size (PLACE_GRID world px per cell) as assets/sprites/<place>_collision.png.
-    pcols = []
-    for place, size in PLACE_SIZE.items():
-        gw, gh = size[0] // PLACE_GRID, size[1] // PLACE_GRID
-        def place_wall(m, out):
-            cv2.imwrite(os.path.join(OUT, out), np.where(cv2.resize(m.astype(np.uint8) * 255, (gw, gh), interpolation=cv2.INTER_AREA) > 128, 255, 0).astype(np.uint8))
-        # each season's own (maps/<place>_<season>_collision), as <place>_collision_<season>.png
-        for when in SEASON_NAMES:
-            f = find_pic(os.path.join(SRC, 'maps', place + '_' + when + '_collision'))
-            if f: place_wall(cv2.imread(f, cv2.IMREAD_GRAYSCALE) > 128, place + '_collision_' + when + '.png'); season_walls.setdefault(place, []).append(when)
-        cf = find_pic(os.path.join(SRC, 'maps', place + '_collision')) or find_pic(os.path.join(SRC, 'maps', place + '_spring_collision'))
-        if cf:
-            m = cv2.imread(cf, cv2.IMREAD_GRAYSCALE) > 128
-        elif place == 'mountain' and find_pic(os.path.join(SRC, 'maps', 'mountain_spring')):
-            a = cv2.imread(find_pic(os.path.join(SRC, 'maps', 'mountain_spring')))
-            hsv = cv2.cvtColor(cv2.GaussianBlur(a, (5, 5), 0), cv2.COLOR_BGR2HSV).astype(int)
-            H, S, V = hsv[..., 0], hsv[..., 1], hsv[..., 2]
-            trail = (H >= 6) & (H <= 26) & (S >= 40) & (V >= 100)
-            grass = (H >= 26) & (H <= 52) & (S >= 80) & (V >= 100)
-            walk = (trail | grass).astype(np.uint8)
-            h0, w0 = walk.shape
-            for fx, fy, fw, fh in MOUNTAIN_OPEN:            # the shaded foot of the trail
-                walk[int(fy * h0):int((fy + fh) * h0), int(fx * w0):int((fx + fw) * w0)] = 1
-            walk = cv2.morphologyEx(walk, cv2.MORPH_CLOSE, np.ones((11, 11), np.uint8))
-            walk = cv2.morphologyEx(walk, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
-            n, lab = cv2.connectedComponents(walk)
-            m = lab == lab[int(0.5 * h0), int(0.46 * w0)]   # what joins the trail mid-way up
-        else:
-            continue
-        place_wall(m, place + '_collision.png')
-        pcols.append(place); print(place + '_collision.png', gw, 'x', gh, '(' + ('painted' if cf else 'from the map') + ')')
-    hcol = find_pic(os.path.join(SRC, 'maps', 'house_collision'))
-    if hcol:
-        m = cv2.imread(hcol, cv2.IMREAD_GRAYSCALE)
-        cv2.imwrite(os.path.join(OUT, 'house_collision.png'), np.where(cv2.resize(m, (512, 768), interpolation=cv2.INTER_NEAREST) > 128, 255, 0).astype(np.uint8))
-    # front layers: maps/<season>_front and maps/house_front, transparent pictures of what
-    # Kaitlyn walks behind (tree tops, the roof...), drawn over her
-    fronts = []
-    # (and the withered garden's, for the opening: maps/withered_front, first made from
-    # spring's with the withered painting's colours)
-    for key in ('spring', 'summer', 'fall', 'winter', 'house', 'withered'):
-        f = find_pic(os.path.join(SRC, 'maps', key + '_front'))
-        if not f: continue
-        a = load(f)
-        cv2.imwrite(os.path.join(OUT, 'front_' + key + '.webp'), a, [cv2.IMWRITE_WEBP_QUALITY, 90])
-        fronts.append(key)
-    # and the places' the same way: maps/<place>_<season>_front (the town's and mountain's).
-    # One saved with no see-through at all (a white background) has its white taken as empty.
-    for place in PLACE_SIZE:
-        for when in ('spring', 'summer', 'fall', 'winter'):
-            f = find_pic(os.path.join(SRC, 'maps', place + '_' + when + '_front'))
-            if not f: continue
-            a = load(f)
-            if a[..., 3].min() == 255: a[a[..., :3].min(2) > 240, 3] = 0
-            if not a[..., 3].any(): continue
-            cv2.imwrite(os.path.join(OUT, 'front_' + place + '_' + when + '.webp'), a, [cv2.IMWRITE_WEBP_QUALITY, 90])
-            fronts.append(place + '_' + when)
-    # the withered garden (maps/withered garden), the garden as Kaitlyn finds it in the opening:
-    # painted like spring's, at the size the seasons' are kept
-    f = find_pic(os.path.join(SRC, 'maps', 'withered garden'))
-    if f:
-        a = load(f)[..., :3]
-        cv2.imwrite(os.path.join(OUT, 'map_withered.jpg'), cv2.resize(a, (2160, 2160), interpolation=cv2.INTER_CUBIC), [cv2.IMWRITE_JPEG_QUALITY, 88])
-    pmaps = {}
-    for f in pics('maps'):
-        base = os.path.splitext(os.path.basename(f))[0].lower()
-        # only <place>_<season>: not walls, front layers, drafts or working copies
-        if '_' not in base or any(w in base for w in ('collision', 'front', 'draft', 'copy', 'transitions')): continue
-        where, when = base.split('_', 1)
-        save_jpg(f, os.path.join(ROOT, 'assets', 'places', base + '.jpg'), 2160)
-        pmaps.setdefault(where, []).append(when)
-    # the rooms inside town: the same all year ('all')
-    for room, f in named_pics('maps'):
-        if room not in ROOMS: continue
-        save_jpg(f, os.path.join(ROOT, 'assets', 'places', room + '.jpg'), 2160)
-        pmaps[room] = ['all']; print('room', room)
+    M = build_maps()
+    season_walls, tr, azones, pcols, hcol, fronts, pmaps = (M[k] for k in ('season_walls', 'tr', 'azones', 'pcols', 'hcol', 'fronts', 'pmaps'))
 
     # the rhythm game's flute (rhythm/flute: the hit line, end to end across the screen) and
     # vine (rhythm/vine: climbing both sides as the combo grows), loose or in a one-picture folder;
@@ -1232,5 +1296,20 @@ def main():
               ', '.join('%s %d frames%s' % (n, len(d['ready']), ' + stance' if 'stance' in d else '') for n, d in pmeta.items()))
 
 
+def maps_only():
+    """just the places (build_maps), and just their lines of js/data/art.js"""
+    M = build_maps()
+    lines = {'PLACE_MAPS': json.dumps(M['pmaps'], separators=(',', ':')), 'GARDEN_ZONES': 'true' if M['tr'] else 'false',
+             'PLACE_COLS': json.dumps(M['pcols']), 'SEASON_WALLS': json.dumps(M['season_walls']), 'ZONE_DESTS': json.dumps(list(ZONE_DESTS)),
+             'AREA_ZONES': json.dumps(M['azones']), 'FRONT_LAYERS': json.dumps(M['fronts']), 'HOUSE_MASK': 'true' if M['hcol'] else 'false'}
+    path = os.path.join(ROOT, 'js', 'data', 'art.js')
+    with open(path, encoding='utf-8', newline='') as fh: txt = fh.read()
+    for k, v in lines.items():
+        txt, n = re.subn(r'^const ' + k + r'=[^\r\n]*;(?=\r?$)', lambda m: 'const ' + k + '=' + v + ';', txt, flags=re.M)
+        if n != 1: raise SystemExit('art.js has no line for ' + k)
+    with open(path, 'w', encoding='utf-8', newline='') as fh: fh.write(txt)
+    print('art.js: ' + ', '.join(lines))
+
+
 if __name__ == '__main__':
-    main()
+    maps_only() if MAPS_ONLY else main()

@@ -42,6 +42,15 @@ const GOODS={
   octopus:    {name:"Octopus",          value:75, kind:'fish', col:'#c86a8a', power:1.5, w:1.5, seasons:['spring','summer'], flavor:"Eight arms, three hearts, and zero intention of letting go."},
   tarpon:     {name:"Tarpon",           value:240,kind:'fish', col:'#d8e0e8', power:2.4, w:1.15, seasons:['summer'], flavor:"The silver king. Leaps like it's showing off, because it is."},
   dolphin:    {name:"Dolphin",          value:320,kind:'fish', col:'#8aa8c8', power:2.8, w:0.36, flavor:"...you're actually keeping this?"},
+  /* the sea's own, caught off the end of the beach's dock (where:'sea'; SEA_TOO are the pond's
+     that swim there too: 18-fishing.js). Pictures from real photos, Dec 12, 2026 */
+  reddrum:    {name:"Red Drum",         value:65, kind:'fish', where:'sea', col:'#c8783a', power:1.6, w:2.4, seasons:['spring','summer','fall'], flavor:"A copper bruiser with a false eye on its tail to fool whatever's chasing it. It didn't fool you."},
+  sheepshead: {name:"Sheepshead",       value:45, kind:'fish', where:'sea', col:'#9aa0a8', power:1.2, w:2.6, seasons:['spring','fall','winter'], flavor:"Black stripes and a mouthful of human teeth. It's smiling at you. Don't smile back."},
+  pompano:    {name:"Pompano",          value:60, kind:'fish', where:'sea', col:'#d8d8a0', power:1.1, w:2, seasons:['spring','summer'], flavor:"Flat, silver and buttery. Chefs pay good money for these."},
+  spanish:    {name:"Spanish Mackerel", value:35, kind:'fish', where:'sea', col:'#8ab0b8', power:1.3, w:3, seasons:['spring','summer','fall'], flavor:"Fast as a whip and spotted in gold. Gone before you see it, unless it's on your hook."},
+  pufferfish: {name:"Pufferfish",       value:30, kind:'fish', where:'sea', col:'#c8b07a', power:0.7, w:2.2, flavor:"Puffed up and furious about it. Not for eating, unless you know exactly what you're doing."},
+  stingray:   {name:"Stingray",         value:55, kind:'fish', where:'sea', col:'#8a7a5a', power:1.5, w:1.6, seasons:['summer','fall'], flavor:"Flat, soft and gentle, except for the business end. Shuffle your feet in the shallows."},
+  tigershark: {name:"Tiger Shark",      value:400,kind:'fish', where:'sea', col:'#8a8a80', power:3, w:0.25, seasons:['summer'], flavor:"Not THE shark. A shark, though. Cap'n says you should let it go. Cap'n wants it for himself."},
   /* drops: what beaten pests leave behind (PEST_DROPS), sold at the market like forage */
   dungball:    {name:"Dung Ball",        value:3,   kind:'drop', col:'#7a5a2a', flavor:"Lovingly hand-rolled. Please wash your hands."},
   irishell:    {name:"Iridescent Shell", value:40,  kind:'drop', col:'#5ad8b0', flavor:"Shimmers green, gold and purple in the light."},
@@ -129,29 +138,35 @@ const PLACES={
       {name:"Old Pete",x:286,y:450,col:'#7a6a5a',hair:'#d8d8d8',at:'day',
        lines:["The mountain path is north of your garden, you know.","Mushrooms come up in the fall. The good ones are orange."]},
     ]},
-  /* Inside the town's buildings: painted rooms (maps/<room> in the art folder, 512 x 768 like
-     the house), with walls (maps/<room>_collision) and a doorway back to town at the bottom
-     (maps/<room>_transitions). The shopkeepers stand at their counters (reach: across one).
+  /* Inside the town's buildings: painted rooms (maps/<room> in the art folder; since Dec 13,
+     2026 a square painting of the room seen from above with its walls cut away, 600 world
+     px square), with walls (maps/<room>_collision) and a doorway back out at the bottom
+     (maps/<room>_transitions). The shopkeepers stand by their counters (reach: across one).
      Until a painting loads, or without one, a plain room is drawn (room: floor and wall
      colours, wall: how deep the back wall is). */
-  cafe:{name:"Big Bro's Bistro", room:true, w:512, h:768, floor:'#b88a5a', wallCol:'#e8d0a8', wall:420,
-    exits:[{x:256,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:256,y:690,dir:0}},
+  cafe:{name:"Big Bro's Bistro", room:true, w:600, h:600, floor:'#b88a5a', wallCol:'#e8d0a8', wall:283,
+    exits:[{x:300,y:479,r:44,to:'town',label:"Back outside"}], arrive:{town:{x:300,y:454,dir:0}},
     people:[]},                                                 /* (Chason, by the bread oven: 33-folk.js) */
-  music:{name:"Rosa's Music Shop", room:true, w:512, h:768, floor:'#8a5a4a', wallCol:'#d8c8e8', wall:270,
-    exits:[{x:256,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:256,y:690,dir:0}},
-    people:[{name:"Rosa",x:255,y:234,col:'#4a8ad8',hair:'#3a2418',shop:'music',at:'shop',reach:62,
+  music:{name:"Rosa's Music Shop", room:true, w:600, h:600, floor:'#8a5a4a', wallCol:'#d8c8e8', wall:283,
+    exits:[{x:300,y:479,r:44,to:'town',label:"Back outside"}], arrive:{town:{x:300,y:454,dir:0}},
+    people:[{name:"Rosa",x:235,y:310,col:'#4a8ad8',hair:'#3a2418',shop:'music',at:'shop',reach:48,
       lines:["Welcome to the music shop! New sheet music comes in all the time."]}]},
-  fishshop:{name:"The Chumgrinder", room:true, w:512, h:768, floor:'#7a8a8a', wallCol:'#c8d8d8', wall:260,
-    exits:[{x:245,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:245,y:690,dir:0}},
+  fishshop:{name:"The Chumgrinder", room:true, w:600, h:600, floor:'#7a8a8a', wallCol:'#c8d8d8', wall:283,
+    exits:[{x:300,y:479,r:44,to:'town',label:"Back outside"}], arrive:{town:{x:300,y:454,dir:0}},
     people:[]},                                                 /* (Cap'n Dolph, on the floor by the counter: 33-folk.js) */
+  /* the church and Doc's clinic, off the church square: open all hours (doorOpen) */
+  church:{name:"Willowbrook Church", room:true, w:600, h:600, floor:'#8a8478', wallCol:'#b8b0a0', wall:250, quiet:true,
+    exits:[{x:300,y:479,r:44,to:'square',label:"Back outside"}], arrive:{square:{x:300,y:454,dir:0}}, people:[]},
+  clinic:{name:"Sunshine Radiology", room:true, w:600, h:600, floor:'#a8784a', wallCol:'#e8dcc0', wall:250, quiet:true,
+    exits:[{x:300,y:479,r:44,to:'square',label:"Back outside"}], arrive:{square:{x:300,y:454,dir:0}}, people:[]},
   /* the bar opens at 6 PM, when the shops close: some of the townsfolk come here */
-  bar:{name:"The Tipsy Toad", room:true, w:512, h:768, floor:'#5a3a2a', wallCol:'#7a4a3a', wall:400,
-    exits:[{x:260,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:260,y:690,dir:0}},
+  bar:{name:"The Tipsy Toad", room:true, w:600, h:600, floor:'#5a3a2a', wallCol:'#7a4a3a', wall:283,
+    exits:[{x:300,y:479,r:44,to:'town',label:"Back outside"}], arrive:{town:{x:300,y:454,dir:0}},
     people:[                                                    /* the regulars at the tables */
       /* (Phil, behind the bar, and the others with their own art: 33-folk.js) */
-      {name:"Old Pete",x:190,y:532,col:'#7a6a5a',hair:'#d8d8d8',at:'night',
+      {name:"Old Pete",x:142,y:367,col:'#7a6a5a',hair:'#d8d8d8',at:'night',
        lines:["Did I ever tell you about the summer my tomatoes grew as big as pumpkins?","...No? Well, neither did they. But it's a good story."]},
-      {name:"Rosa",x:340,y:596,col:'#4a8ad8',hair:'#3a2418',at:'night',
+      {name:"Rosa",x:398,y:412,col:'#4a8ad8',hair:'#3a2418',at:'night',
        lines:["Phil played the old piano last night. Nobody knew he could. Now everybody wants a song, and he just grins."]},
     ]},
   /* Bramble Peak (maps/mountain_<season>): a trail winds up from the garden at the
@@ -171,6 +186,16 @@ const PLACES={
      maps/forest_spring_front). */
   forest:{name:"Deep Forest", ground:'#3a5a2a', path:'#c8a878', w:1152, h:1152,
     paths:[], trees:[], exits:[], arrive:{mountain:{x:560,y:1060,dir:0},garden:{x:560,y:1060,dir:0}}, people:[]},
+  /* the church square (maps/church square/), off the town's west edge: the church and Doc's
+     clinic face it; the path at the top goes on into the woods (to the graveyard, to come) */
+  square:{name:"Church Square", ground:'#7aa85a', path:'#c8b48a', w:720, h:720, paths:[], trees:[], exits:[],
+    arrive:{town:{x:540,y:660,dir:7},garden:{x:540,y:660,dir:7}}, people:[]},
+  /* the beach (maps/beach/), southeast of the garden: the sand, the dock out over the water,
+     the boardwalk over the dunes, the changing cabana and the house on its deck (the boutique,
+     to come); the path back to the garden at the top left */
+  beach:{name:"The Beach", ground:'#e8dcb8', path:'#d8c8a0', w:1244, h:700, paths:[], trees:[], exits:[],
+    pond:{x:944,y:470,rx:40,ry:30}, sea:true,                     /* (the end of the dock: sea fishing, 18-fishing.js) */
+    arrive:{garden:{x:80,y:150,dir:3}}, people:[]},
 };
 /* Town hours (minutes of the day): shops are open from 8 AM to 6 PM, the bar from 6 PM.
    A person's at: 'shop' (while the shops are open), 'day' (until 6 PM), 'kid' (until 8 PM),
@@ -183,16 +208,16 @@ const atNow=at=>!at||(at==='shop'?shopsOpen():at==='day'?G.clock<TOWN_HOURS.clos
 for(const k in PLACES) PLACES[k].key=k;
 const placePeople=P=>(P.people||[]).filter(p=>atNow(p.at)).concat(typeof folkHere==='function'?folkHere(P.key):[]);
 /* a building's door is open: the bar after 6 PM, the shops during the day */
-const doorOpen=d=>d.to==='bar'?barOpen():shopsOpen();
+const doorOpen=d=>d.to==='bar'?barOpen():d.to==='church'||d.to==='clinic'?true:shopsOpen();      /* (the church and clinic: all hours) */
 function nearTownDoor(f=1){
   if(AREA_ZONE[G.area]){ const d=areaZoneAt(G.area,G.player.x,G.player.y+9,Math.round(8*f));
     return d&&!ZONE_PATHS.includes(d)?{to:d}:null; }
   return (curPlace().doors||[]).find(d=>Math.hypot(G.player.x-d.x,G.player.y-d.y)<24*f); }
 /* how big Kaitlyn is drawn in each place, next to its painting (1 = as in the garden) */
-const PLACE_KAIT={town:0.8, mountain:0.7, forest:0.75};
+const PLACE_KAIT={town:0.8, mountain:0.7, forest:0.75, square:0.8, beach:1.05};     /* (the beach is painted bigger: 1344 px for 1244 world px) */
 /* in the rooms in town she's as big next to the painting as she is in the house's (painted at
    the same size), and walks as fast across it */
-const ROOM_KAIT=1.5;
+const ROOM_KAIT=1;                   /* (1.5 in the old rooms, painted 512 x 768; the square ones, 600 world px, show more of the room) */
 const placeKait=()=>PLACE_KAIT[G.area]||(curPlace()&&curPlace().room?ROOM_KAIT:1);
 /* the townsfolk drawn to match her (they're drawn in world px) */
 const peopleScale=()=>placeKait()/WORLD_ZOOM;
@@ -227,7 +252,7 @@ const placeCol=area=>PLACE_COL[area+'_'+season()]||PLACE_COL[area];
    in ZONE_DESTS (0: nothing). Paths (to the garden, town or mountain) take her there when she
    walks onto them; doors (the house, the shops) wait for A. She arrives in the middle of the
    patch for the place she came from, or the nearest open spot to it, facing into the area. */
-const AREA_ZONE={}, ZONE_PATHS=['garden','town','mountain','forest'];
+const AREA_ZONE={}, ZONE_PATHS=['garden','town','mountain','forest','beach','square'];
 (function loadAreaZones(){
   if(typeof AREA_ZONES==='undefined') return;
   for(const area in AREA_ZONES){ const im=new Image();
@@ -271,7 +296,7 @@ function zoneArrival(area,from){
   const inset=ZONE_PATHS.includes(from)?PATH_INSET:0;
   if(area==='garden'){
     if(!ZONES_RAW) return null;
-    const code={town:1,mountain:2,house:3}[from]; if(!code) return null;
+    const code={town:1,mountain:2,house:3,beach:4}[from]; if(!code) return null;
     const C=MAP_META.cells;
     /* inside where she can stand (updateWorld keeps her feet 33..H-21 down, 21..W-21 across) */
     return arriveAt({w:C,h:C,Z:ZONES_RAW,cell:WORLD_W/C},code,(x,y)=>x<23||x>WORLD_W-23||y<35||y>WORLD_H-23||solidAt(x,y),WORLD_W/2,WORLD_H/2,inset);
@@ -282,7 +307,7 @@ function zoneArrival(area,from){
   return arriveAt(Z,k,(x,y)=>x<23||x>W-23||y<35||y>H-23||placeSolid(x,y),W/2,H/2,inset);
 }
 /* where each place's door back to the garden leaves you in the garden */
-const GARDEN_ARRIVE={town:{x:100,y:104,dir:2}, mountain:{x:306,y:44,dir:4}};
+const GARDEN_ARRIVE={town:{x:100,y:104,dir:2}, mountain:{x:306,y:44,dir:4}, beach:{x:650,y:396,dir:6}};
 /* A path out (a garden zone, a place's exit) takes her through once she has stepped off
    it: she arrives standing on one, and shouldn't bounce straight back. */
 let exitArmed=false;
@@ -297,10 +322,10 @@ function goTo(area){
   travel(()=>{
     const from=G.area; G.area=area; G.swim=false;
     const z=zoneArrival(area,from);         /* from the entry/exit maps, feet; else the old spots */
-    const a=z?{x:z.x,y:z.y-9,dir:z.dir}:area==='garden'?GARDEN_ARRIVE[from]:PLACES[area].arrive[from]||PLACES[area].arrive.garden;
+    const a=z?{x:z.x,y:z.y-9,dir:z.dir}:area==='garden'?GARDEN_ARRIVE[from]:PLACES[area].arrive[from]||PLACES[area].arrive.garden||Object.values(PLACES[area].arrive)[0];
     G.player.x=a.x; G.player.y=a.y; G.player.dir=a.dir; G.player.moving=false; exitArmed=false;
     if(area==='mountain') gatherToday(); if(area==='forest') forestGatherToday();
-  },PLACES[area]&&PLACES[area].room&&area!=='bar'?'enter_shop'                     /* into a shop: its bell */
+  },PLACES[area]&&PLACES[area].room&&area!=='bar'&&!PLACES[area].quiet?'enter_shop'   /* into a shop: its bell (not the church or clinic) */
     :!!(PLACES[area]&&PLACES[area].room||PLACES[G.area]&&PLACES[G.area].room));     /* a shop's door */
 }
 const nearGardenExit=(f=1)=>GARDEN_EXITS.find(e=>Math.hypot(G.player.x-e.x,G.player.y-e.y)<e.r*f);
@@ -472,7 +497,7 @@ function placeLabel(){
   if(nearBooth(R)) return festNow().contest;
   if(nearSummit(R)) return "Pick";
   if(nearGather(R)>=0) return "Gather";
-  if(nearPond(R)) return season()==='winter'?"Frozen":G.rod?"Fish ("+fishMinutes()+" min)":"Fish (needs a rod)";
+  if(nearPond(R)) return season()==='winter'&&!atSea()?"Frozen":G.rod?"Fish ("+fishMinutes()+" min)":"Fish (needs a rod)";
   return null;
 }
 /* a shop that closes (TOWN_HOURS) with her inside: its keeper says so, then she's shown out to town */

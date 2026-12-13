@@ -142,7 +142,8 @@ function drawMap(cam){
 const inPool=(x,y)=> x>POOL.x+F(.02)&&x<POOL.x+POOL.w-F(.02)&&
                      y>POOL.y+F(.02)&&y<POOL.y+POOL.h-F(.01);
 /* Walk-through zones (maps/transitions, as assets/sprites/garden_zones.png on the walls'
-   grid): 1 the path to town, 2 the trail to the mountain, 3 the house door. Walking into
+   grid): 1 the path to town, 2 the trail to the mountain, 3 the house door, 4 the path to the
+   beach (magenta, from the art folder's light turquoise). Walking into
    a path takes her there; the door still waits for A. */
 let ZONES=null, ZONES_RAW=null; const DOOR_REACH=7;   /* ZONES_RAW: as painted (where she arrives) */     /* cells, 2 garden px each */
 (function loadZones(){
@@ -152,7 +153,7 @@ let ZONES=null, ZONES_RAW=null; const DOOR_REACH=7;   /* ZONES_RAW: as painted (
     const g=cv.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(im,0,0,C,C);
     const d=g.getImageData(0,0,C,C).data, Z=new Uint8Array(C*C);
     for(let i=0,j=0;i<Z.length;i++,j+=4){ const r=d[j], gr=d[j+1], bl=d[j+2];
-      Z[i]=r>200&&gr<80?1:r>200&&gr>150?2:bl>200&&r<80?3:0; }
+      Z[i]=r>200&&gr<80&&bl>200?4:r>200&&gr<80?1:r>200&&gr>150?2:bl>200&&r<80?3:0; }
     /* the door reaches a little further up and to the right (DOOR_REACH cells), so the
        prompt stays while she walks right up to it */
     const Z0=Z.slice();

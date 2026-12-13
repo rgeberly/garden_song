@@ -35,7 +35,9 @@ const rodNow=()=>RODS[G.rod||1];
    middle; now and then (LUNKER_P) a big one, up to the near-record: a "REEL" lunker. */
 const FISH_SIZE={minnow:[1.5,3,4], perch:[6,10,15], trout:[10,18,26], bass:[12,18,26], catfish:[14,24,40],
   shad:[3,6,9], mullet:[10,18,24], flounder:[12,18,28], speckled:[14,22,30], salmon:[24,34,45],
-  croaker:[8,14,20], crab:[4,6,9], octopus:[12,36,50], tarpon:[48,72,96], dolphin:[84,108,150], koi:[18,28,36]};
+  croaker:[8,14,20], crab:[4,6,9], octopus:[12,36,50], tarpon:[48,72,96], dolphin:[84,108,150], koi:[18,28,36],
+  reddrum:[18,28,40], sheepshead:[12,16,24], pompano:[10,14,20], spanish:[14,20,30], pufferfish:[6,10,16],
+  stingray:[18,30,48], tigershark:[84,132,168]};                 /* (the stingray tail and all) */
 const LUNKER_P=0.1;
 function fishLength(k){
   const [lo,hi,rec]=FISH_SIZE[k]||[6,12,20], big=Math.random()<LUNKER_P;
@@ -78,15 +80,21 @@ const FISH_FACES_RIGHT=[];
 const fishPx=k=>{ const [lo,hi]=FISH_SIZE[k]||[6,12]; return 10+3.2*Math.pow((lo+hi)/2,0.75); };
 /* How often a hooked fish leaps clear of the water, [fewest, most] times a catch (0: never);
    anything not listed, once or twice. */
-const FISH_LEAPS={crab:0,minnow:[1,1],octopus:[1,1],trout:[3,4],speckled:[3,4],tarpon:[4,7],dolphin:[4,7],bass:[4,7],mullet:[4,7]};
+const FISH_LEAPS={crab:0,minnow:[1,1],octopus:[1,1],trout:[3,4],speckled:[3,4],tarpon:[4,7],dolphin:[4,7],bass:[4,7],mullet:[4,7],
+  spanish:[3,5],pufferfish:[1,1],stingray:[1,1],tigershark:[1,2]};
 const leapsFor=k=>{ const L=FISH_LEAPS[k]??[1,2]; return L===0?0:ri(L[0],L[1]); };
 const lineNear=()=>clamp(1-FS.dist,0,1)*0.95+0.05;
 /* the reel sits near the bottom right of the screen, where a thumb can reach it */
 const reelY=()=>Math.max(392,BAND_BOT()-98);
 /* how long a trip takes: less with chum in the water (Chum Bucket 15, Potent Chum 10) */
 const fishMinutes=()=>G.potentMin>0?FISH_MIN_POTENT:G.chumMin>0?FISH_MIN_CHUM:FISH_MIN;
+/* the sea (off the beach's dock: atSea) has its own fish (GOODS' where:'sea') and these of the
+   pond's too; the pond, all but the sea's own */
+const SEA_TOO=['shad','mullet','flounder','speckled','croaker','crab','octopus','tarpon','dolphin'];
+const atSea=()=>!!(PLACES[G.area]&&PLACES[G.area].sea);
+const fishHere=k=>atSea()?GOODS[k].where==='sea'||SEA_TOO.includes(k):GOODS[k].where!=='sea';
 function pickFish(){
-  const L=Object.keys(GOODS).filter(k=>{ const g=GOODS[k]; return g.kind==='fish'&&(!g.seasons||g.seasons.includes(season()))&&(!g.night||isNight()); });
+  const L=Object.keys(GOODS).filter(k=>{ const g=GOODS[k]; return g.kind==='fish'&&fishHere(k)&&(!g.seasons||g.seasons.includes(season()))&&(!g.night||isNight()); });
   /* (the rare ones, worth 70c or more, come twice as often with live bait on the hook (26-items.js), and twice
      again in her Fishing Shirt: the rarefish perk) */
   const rare=(G.baitMin>0?2:1)*(1+perkOf('kaitlyn','rarefish')), w=k=>GOODS[k].w*(GOODS[k].value>=70?rare:1);
@@ -94,7 +102,7 @@ function pickFish(){
   for(const k of L){ t-=w(k); if(t<=0) return k; } return L[0];
 }
 function startFishing(){
-  if(season()==='winter'){ say("The pond is frozen solid. Come back in spring!"); return; }
+  if(season()==='winter'&&!atSea()){ say("The pond is frozen solid. Come back in spring!"); return; }     /* (the sea doesn't freeze) */
   passTime(fishMinutes()); if(G.scene!=='world') return;          /* it might have got late */
   FS={phase:'ready',t:0,wait:rnd(1800,5200)/wxBite()/(G.potentMin>0?3:G.chumMin>0?2:1),fish:null,dist:1,tension:0.15,pull:0,burst:0,charge:0,sw:null,lunker:false,inT:0,
      snapT:0,slackT:0,reel:0,ang:0,reelId:null,lastA:null,spin:0,size:0,splash:[],
@@ -442,7 +450,9 @@ function drawFishShadow(P){
   b.restore();
 }
 const FISH_IMG={};
-const pondKey=()=>{ const k='fishing_'+season(); return typeof SCENES!=='undefined'&&SCENES.includes(k)?k:'fishing'; };
+const pondKey=()=>{ const has=k=>typeof SCENES!=='undefined'&&SCENES.includes(k);
+  if(atSea()&&has('fishing_sea')) return 'fishing_sea';           /* (off the dock: the art folder's scenes/fishing_sea, once painted; the pond's until then) */
+  const k='fishing_'+season(); return has(k)?k:'fishing'; };
 function fishImg(){
   const k=pondKey();
   if(!FISH_IMG[k]){ FISH_IMG[k]=new Image(); FISH_IMG[k].src='assets/scenes/'+k+'.jpg'; }

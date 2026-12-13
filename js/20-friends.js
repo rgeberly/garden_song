@@ -24,7 +24,7 @@ const TITU_TOWN={x:398,y:142};                   /* town px: on the cobbles in f
 /* at 6 PM she strolls out of the little alley on the Tipsy Toad's left to her spot, over
    TITU_WALK_MIN game minutes (by the clock, so she's wherever she'd be when Kaitlyn arrives) */
 const TITU_ALLEY=[[306,61],[340,96],[372,128],[TITU_TOWN.x,TITU_TOWN.y]], TITU_WALK_MIN=5;
-const TITU_BED={x:200,y:262}, TEX_HEARTH={x:296,y:280};       /* house painting px */
+const TITU_BED={x:178,y:237}, TEX_HEARTH={x:290,y:255};       /* house px: on the quilt; in front of the fire */
 const texIce=()=>({x:POOL.x+POOL.w*0.6,y:POOL.y+POOL.h*0.55});    /* garden px: out on the frozen pool */
 const FRIEND_SLEEPS=21*60;                        /* from 9 PM they sleep */
 /* their size away from battle, as a share of their battle size (Ivy's is about the same) */
@@ -302,7 +302,7 @@ function tituTest(step,lv){
   else if(step==='fish'){ S.titu='aloof'; S.tituDoc=S.tituLil=S.tituHint=S.tituCapn=true; addGood('perch'); addGood('catfish'); town(); }
   else if(step==='talk'){ S.titu='aloof'; town(); }                   /* (the "!" starts with Doc) */
   else if(step==='home'){ S.titu='joined'; joinParty('tituba'); G.party=G.party.filter(id=>id!=='tituba'); G.clock=10*60;
-    G.area='garden'; G.indoors=true; houseImg(); place(TITU_BED.x+10,TITU_BED.y+60,0); }
+    G.area='garden'; G.indoors=true; houseImg(); place(TITU_BED.x+40,TITU_BED.y+80,0); }
   else if(step==='fight'){ S.titu='joined'; return friendFight('tituba',lv); }
   else return "Steps: stray, aloof, talk, fish, home, fight";
   return "Tituba: "+step+" (day "+G.day+", "+season()+")";

@@ -121,7 +121,8 @@ function wanderSpot(){
    forest's painting is green all year), and in the pool a churn of water every other step */
 const STEP_MS=WALK_CYCLE/2;
 const STEP_SOUND={garden:'grass_step',town:'gravel_step',mountain:'gravel_step',forest:'grass_step',
-  house:'hardwood_step',cafe:'tile_step',music:'carpet_step',fishshop:'wood_step',bar:'wood_step'};
+  house:'hardwood_step',cafe:'hardwood_step',music:'carpet_step',fishshop:'wood_step',bar:'wood_step',
+  church:'tile_step',clinic:'hardwood_step',square:'gravel_step',beach:'sand_step'};
 /* (STEP_VOL: her footsteps are quieter than the step sounds' own level, which a move may use too;
    Settings > Sound > Footsteps turns them up or down from there) */
 const STEP_VOL=0.45;
@@ -134,7 +135,7 @@ function footstep(vol=1){
   if(G.swim&&G.player.running){ sfx('fish_churnin',vol*SWIM_STROKE_VOL,'steps'); swimSplash(); return; }
   if(G.swim){ if(swimStepN++%2===0) sfx('fish_churnin',vol*SWIM_STEP_VOL,'steps'); return; }
   const g=G.area==='garden'&&G.indoors?'house':G.area, room=g==='house'||!!(PLACES[g]&&PLACES[g].room);
-  sfx(!room&&g!=='forest'&&season()==='winter'?'light_snow_step':STEP_SOUND[g]||'grass_step',vol*STEP_VOL,'steps');
+  sfx(!room&&g!=='forest'&&g!=='beach'&&season()==='winter'?'light_snow_step':STEP_SOUND[g]||'grass_step',vol*STEP_VOL,'steps');
   footPrint();                                         /* (in snow or mud: 31-world.js) */
 }
 function walk(dt,speed,blocked){
@@ -182,8 +183,8 @@ function updateWorld(dt){
   P.x=clamp(P.x,21,WORLD_W-21); P.y=clamp(P.y,24,WORLD_H-30);
   /* walking down the path to town or up the trail takes her there */
   const z=herZone();
-  if((z===1||z===2)&&exitArmed){ goTo(z===1?'town':'mountain'); return; }
-  if(z!==1&&z!==2) exitArmed=true;
+  if((z===1||z===2||z===4)&&exitArmed){ goTo(z===1?'town':z===2?'mountain':'beach'); return; }
+  if(z!==1&&z!==2&&z!==4) exitArmed=true;
   const wasSwim=G.swim;
   G.swim=season()!=='winter'&&inPool(P.x,P.y+9);   /* frozen in winter: she walks on the ice */
   if(G.swim&&!wasSwim){ say("Ahh. HP and MP restoring..."); poolSplash(P.x,P.y+POOL_LINE,1); }

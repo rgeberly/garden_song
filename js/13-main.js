@@ -268,6 +268,7 @@ function frame(now){
   else if(G.scene==='shop') drawShop();
   else if(G.scene==='sys') drawSys();
   else if(G.scene==='calib'){ updateCalib(dt); drawCalib(); }
+  else if(G.scene==='boutique') drawBoutique(dt);              /* (the beach boutique's dress-up doll: 35-boutique.js) */
   else if(G.scene==='rhythm') drawRhythm();
   else if(G.scene==='battle') drawBattle(dt);
   else if(G.scene==='sleep') drawSleep();

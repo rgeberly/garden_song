@@ -16,7 +16,10 @@ Done and pushed: the shop gift card fix, the two-row calendar, music that loops 
 - [ ] Outfit colours in the game: hi-res AutoSprite frames for the masks, one mask per sheet, coloured at load
       time; hair, eyes, flannel (patterned or solid), undershirt, skirt, boots, skin and freckles each on its own;
       the Red Flannel moves over to the same system
-- [ ] A fashion shop at the beach for them: coloured contacts, hair dye, flannels, skirts, boots
+- [x] The boutique's dress-up doll: try on hair, eyes, flannel (plaid or solid), undershirt, skirt, boots, skin and
+      freckles, see the price, buy (Dec 13; open it with `openBoutique()` in the console with ?alltest)
+- [ ] The boutique itself: Ruby Sephora (art, lines), the beach house's door into it, her portrait in the window
+- [ ] What she buys shown in the game: her map, battle and portrait pictures recoloured to `G.style`
 - [x] Gus is replaced by Phil (Phillip Stein), Milo by Scooter (Scooter Jangles Pluckett), and Sister Colette is
       new, with crafting moved to her from Lil's (Dec 12). Doc rebuilt from his new art
 - [ ] Scooter's performing animations and a couple of songs for his busking by the fountain (4-6 PM on even days)
@@ -30,12 +33,23 @@ Done and pushed: the shop gift card fix, the two-row calendar, music that loops 
 - [ ] The church and clinic area off the town's west edge: its patch is painted on `maps/town_transitions.png`
       in pink (255,174,201), for a new `ZONE_COLS` entry when the area exists (from the opening draft)
 
+## Built Dec 13 (try them with ?alltest)
+Done: the four shops, the church and clinic on the new square paintings (traced walls and doorways), the church
+square off the town's west edge, the beach from the garden, Kaitlyn's house on its new painting with living
+fires, Doc in his clinic, Sister Colette in the church, and sea fishing off the dock with the seven new fish
+and their leaps.
+- [ ] Look over the traced walls, doorways and the two front layers (square, beach) and touch them up as you
+      like: `maps/<place>_collision.png`, `_transitions.png`, `square_front.png`, `beach_front.png`
+- [ ] A sea fishing picture, `scenes/fishing_sea` (the river's is used off the dock until then)
+- [ ] Where the church square's other paths go: the top one into the woods (the graveyard), and the left one
+- [ ] The beach house (the boutique?): its door isn't a way in yet; the cabana for changing to swim
+
 ## The Beach (drafted Dec 12: `drafts/beach-and-deep-woods-draft.md`, with your notes)
 Southeast of the garden, about Lv.4-9.
 - [x] The way in: the patch on the garden's `maps/transitions.png` is the beach's light turquoise
       (153,217,234), repainted Dec 12 (the green one is in `backup/`). It goes in `ZONE_COLS` with the beach
-- [ ] Map painting (one used all year to start), walls, front layer, ways in and out, and a depth mask for
-      wading and swimming
+- [x] Map painting (one used all year to start), walls, front layer, ways in and out (Dec 13)
+- [ ] A depth mask for wading and swimming
 - [ ] Battle backdrops `backdrops/beach_<season>`, and its own music
 - [ ] Pests: Ghost Crab, Laughing Gull, Moon Jellyfish (also in the water), Brown Pelican, Horseshoe Crab,
       Sand Flea Swarm (drops Captain's Toenail: Cap'n loves it, he'd been looking for those), the boss
@@ -46,8 +60,8 @@ Southeast of the garden, about Lv.4-9.
 - [ ] Pickups: shells, sand dollars, driftwood, sea glass, seaweed, beach plums, shark teeth, a message in a bottle
 - [ ] Panama, the traveling merchant: two random days a week, shown on the calendar with a pineapple in a
       panama hat; his cart and umbrella by the boardwalk; hearts and gifts but no requests or festivals
-- [ ] Dock fishing and the fish split (stream only, sea only, both), seven new sea fish (art from real photos
-      as references in AutoSprite), and trash catches in both waters: a can, a boot and a "rare can"
+- [x] Dock fishing and the fish split (the sea's own seven, the pond's saltwater ones in both), with leaps (Dec 13)
+- [ ] Trash catches in both waters: a can, a boot and a "rare can"
 - [ ] Swimming: wading in from the sand, a changing cabana, a sea turtle in the frogs' place, not in winter;
       a jellyfish fight in the water uses the beach screen with her in her usual clothes
 

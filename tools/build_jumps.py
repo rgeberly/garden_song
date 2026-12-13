@@ -87,7 +87,7 @@ def main():
     for name in files:
         m = re.match(r'(.+?)\s+jump(?:\s*(\d+))?\.(png|webp)$', name, re.I)
         if not m: print('  skipped (not "<fish> jump N"):', name); continue
-        fish = m.group(1).strip().lower()
+        fish = re.sub(r'-fish$', '', m.group(1).strip().lower())        # (AutoSprite's own names: "Pompano-fish jump.png")
         a = cv2.imread(os.path.join(SRC, name), cv2.IMREAD_UNCHANGED)
         if a is None or a.ndim < 3 or a.shape[2] != 4: print('  skipped (no see-through background):', name); continue
         cell, F = frames_of(a)

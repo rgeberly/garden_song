@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""The beach boutique's dress-up doll: python tools/build_doll.py
+
+Kaitlyn standing facing you (the first frame of the art folder's party/Kaitlyn/new animations/
+Kaitlyn - idle 5 south.png) and her face (assets/sprites/portrait.png), with each of her parts
+found by tools/recolor_preview.py's masks, for the game to recolour as the player picks
+(js/35-boutique.js). Writes, in assets/sprites/:
+  doll_body.png, doll_face.png              as they are
+  doll_body_flat.png, doll_face_flat.png    with the flannel's squares evened out (Solid)
+  doll_face_nofreck.png                     her face with no freckles (the game blends toward it)
+  doll_body_parts.png, doll_face_parts.png  each pixel's part, in red: DOLL_PARTS' number (0 none)"""
+import os, sys
+import cv2, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import recolor_preview as R
+
+ART = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\new animations\Kaitlyn - idle 5 south.png'
+OUT = R.SPR
+# (later ones win where they overlap: freckles over skin, everything over skin's edges)
+DOLL_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles']
+
+
+def trim(a, pad=4):
+    ys, xs = np.nonzero(a[..., 3] > 0)
+    return a[max(0, ys.min() - pad):ys.max() + 1 + pad, max(0, xs.min() - pad):xs.max() + 1 + pad].copy()
+
+
+def build(name, im, portrait):
+    M = R.masks(im, portrait)
+    parts = np.zeros(im.shape[:2], np.uint8)
+    for i, k in enumerate(DOLL_PARTS):
+        if k in M and M[k] is not None: parts[M[k] & (im[..., 3] > 0)] = i + 1
+    flat = R.flatten(im, M['plaid'], portrait)
+    cv2.imwrite(os.path.join(OUT, 'doll_%s.png' % name), im)
+    cv2.imwrite(os.path.join(OUT, 'doll_%s_flat.png' % name), flat)
+    cv2.imwrite(os.path.join(OUT, 'doll_%s_parts.png' % name), np.dstack([np.zeros_like(parts), np.zeros_like(parts), parts]))
+    if portrait: cv2.imwrite(os.path.join(OUT, 'doll_%s_nofreck.png' % name), R.freckle(im, M, 0.0))
+    print(name, im.shape[1], 'x', im.shape[0], '-', ', '.join('%s %d' % (k, int((parts == i + 1).sum())) for i, k in enumerate(DOLL_PARTS)))
+
+
+def main():
+    s = cv2.imread(ART, cv2.IMREAD_UNCHANGED)
+    build('body', trim(s[:256, :256]), False)
+    build('face', R.load('portrait.png'), True)
+
+
+if __name__ == '__main__':
+    main()

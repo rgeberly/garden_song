@@ -8,7 +8,7 @@
      look is unlocked by owning its clothes (OUTFITS' from); "Match my clothes" follows what
      she has on. G.look (save key lk). The ask window, kind 'wardrobe'.
    ================================================================ */
-const KITCHEN={x:372,y:392}, WARDROBE={x:132,y:330};    /* (house painting px: by the stone stove on the right wall; the dresser by the bed) */
+const KITCHEN={x:356,y:356}, WARDROBE={x:151,y:450};    /* (house px: by the stove on the right wall; the drawers under the shelves on the left) */
 const nearKitchen=(f=1)=>G.indoors&&Math.hypot(G.player.x-KITCHEN.x,G.player.y-KITCHEN.y)<40*f;
 const nearWardrobe=(f=1)=>G.indoors&&Math.hypot(G.player.x-WARDROBE.x,G.player.y-WARDROBE.y)<38*f;
 

@@ -338,7 +338,7 @@ function areaMusic(){
   const s=season();
   if(G.indoors&&G.area==='garden') return 'home';
   if(G.area==='bar') return 'bar';                       /* (the Tipsy Toad's own tune) */
-  if(G.area==='town'||(typeof PLACES!=='undefined'&&PLACES[G.area]&&PLACES[G.area].room)) return s+'_village';
+  if(G.area==='town'||G.area==='square'||(typeof PLACES!=='undefined'&&PLACES[G.area]&&PLACES[G.area].room)) return s+'_village';   /* (the beach: the garden's, for now) */
   if(G.area==='mountain'||G.area==='forest') return s==='spring'||s==='summer'?'springsummer_mountain':'fallwinter_mountain';   /* (the forest: the mountain's, for now) */
   return s+'_garden';
 }

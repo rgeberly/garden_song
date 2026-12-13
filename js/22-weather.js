@@ -202,7 +202,7 @@ function wxSoundTo(v,cut){
    each turned down. Muffled indoors, quieter in the menus and while fishing, gone in battles
    and the rhythm game. Each fades in and out (AMB_FADE s) and stops a while after it's gone
    quiet. */
-const AMB={}, AMB_FADE=1.2, DAY_FADE=0.5, NIGHT_FADE=1, NIGHT_PLACES=['garden','mountain','forest'], NIGHT_TOWN=0.35;
+const AMB={}, AMB_FADE=1.2, DAY_FADE=0.5, NIGHT_FADE=1, NIGHT_PLACES=['garden','mountain','forest','beach'], NIGHT_TOWN=0.35;
 /* how much of the day's sounds and the night's there are at this hour (0 to 1 each) */
 function dayNightMix(hr){
   const set=sunsetHour();
@@ -217,7 +217,7 @@ function ambienceWanted(){
   if(!k) return want;
   const inside=G.indoors||!!(PLACES[G.area]&&PLACES[G.area].room), v=k*(inside?0.3:1);
   const hr=G.clock/60, w=wxKey(), mix=dayNightMix(hr), winter=season()==='winter';
-  const nightHere=NIGHT_PLACES.includes(G.area)?1:G.area==='town'?NIGHT_TOWN:0;    /* (town: faintly, from the garden and the hills) */
+  const nightHere=NIGHT_PLACES.includes(G.area)?1:G.area==='town'||G.area==='square'?NIGHT_TOWN:0;    /* (town: faintly, from the garden and the hills) */
   if(mix.night>0&&nightHere&&!winter&&w!=='snow')
     want.background_night=v*nightHere*mix.night*(w==='rain'||w==='storm'||w==='cloudy'||w==='fog'?0.6:1);
   if(G.area==='forest'){ if(mix.day>0) want.background_forest_ambience=v*mix.day; return want; }

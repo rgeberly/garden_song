@@ -11,7 +11,7 @@ const PRINT_MS=24000, PRINT_MAX=70;
 let PRINTS=[], printSide=1;
 function printGround(){
   if(G.indoors) return null; const pl=PLACES[G.area]; if(pl&&pl.room) return null;
-  if(season()==='winter'&&G.area!=='forest') return 'snow';
+  if(season()==='winter'&&G.area!=='forest'&&G.area!=='beach') return 'snow';
   const w=typeof wxKey==='function'?wxKey():''; return w==='rain'||w==='storm'?'mud':null;
 }
 function footPrint(){
