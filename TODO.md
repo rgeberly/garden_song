@@ -5,7 +5,7 @@ What's still to make or do, as of Nov 28, 2026 (new sections added Dec 12). Tick
 Done and pushed: the shop gift card fix, the two-row calendar, music that loops without replaying its intro
 (tune any track at http://localhost:8000/tools/loop-test.html), and the outfit colour previews' tool
 (`tools/recolor_preview.py`; its sheets are in `overnight/`).
-- [x] Read the opening story draft, `overnight/opening-story-draft.md` (your edits are in it: Sister Colette
+- [x] Read the opening story draft, `drafts/opening-story-draft.md` (your edits are in it: Sister Colette
       leads the funeral, the run to town is played, the song can't be failed, 95% finds the Sunshine Necklace)
 - [ ] Still open in the draft: Grandma Sunshine's real name (or is "Sunshine" what the town called her?), and
       whether Doc moves into the new clinic
@@ -30,7 +30,7 @@ Done and pushed: the shop gift card fix, the two-row calendar, music that loops 
 - [ ] The church and clinic area off the town's west edge: its patch is painted on `maps/town_transitions.png`
       in pink (255,174,201), for a new `ZONE_COLS` entry when the area exists (from the opening draft)
 
-## The Beach (drafted Dec 12: `overnight/beach-and-deep-woods-draft.md`, with your notes)
+## The Beach (drafted Dec 12: `drafts/beach-and-deep-woods-draft.md`, with your notes)
 Southeast of the garden, about Lv.4-9.
 - [x] The way in: the patch on the garden's `maps/transitions.png` is the beach's light turquoise
       (153,217,234), repainted Dec 12 (the green one is in `backup/`). It goes in `ZONE_COLS` with the beach
