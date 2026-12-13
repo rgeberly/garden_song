@@ -33,7 +33,10 @@ FOLK = {
     'lil': ('Lil Raisin', 0.98),
     'chason': ('Chason Huge', 1.08),
     "cap'n": ("Cap'n Dolph", 1.06),
-    'doc': ('Doc McSleepy', 1.12),             # (Doctor Mick Sleepy; his folder keeps its old name)
+    'doc': ('Doc McSleepy', 1.12),             # (Doctor Mick Sleepy; his folder keeps its old name; redrawn Dec 12)
+    'phil': ('Phillip Stein', 1.10),           # (the bartender, after Gus)
+    'scooter': ('Scooter Pluckett', 1.08),     # (Scooter Jangles Pluckett, the busker, after Milo)
+    'colette': ('Sister Colette', 1.00),       # (the nun; crafting moved to her from Lil's)
 }
 # moves some have besides idle and walk: id: {kind in the game: the AutoSprite move's name}
 # (Chason's high-stepping run, for his morning run: iso_custom_high_steps_<dir>)

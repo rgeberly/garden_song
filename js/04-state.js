@@ -207,8 +207,9 @@ function applySave(o){
   G.req=o.rq||null;                                  /* (the request board, 23-requests.js) */
   /* Dec 3, 2026: Chason, Cap'n Dolph and Lil took over from Mabel, Mr. Hollis and Juniper; a
      request one of them pinned up passes to who took over (friendship starts afresh). Dec 4:
-     Jason became Chason, and keeps his friendship */
-  if(G.req){ const NEW={Mabel:'Chason','Mr. Hollis':"Cap'n",Juniper:'Lil',Jason:'Chason'};
+     Jason became Chason, and keeps his friendship. Dec 12: Phil and Scooter took over from Gus
+     and Milo the same way */
+  if(G.req){ const NEW={Mabel:'Chason','Mr. Hollis':"Cap'n",Juniper:'Lil',Jason:'Chason',Gus:'Phil',Milo:'Scooter'};
     (G.req.list||[]).forEach(r=>{ if(NEW[r.who]) r.who=NEW[r.who]; });
     if(G.req.done&&G.req.done.Jason){ G.req.done.Chason=(G.req.done.Chason||0)+G.req.done.Jason; delete G.req.done.Jason; } }
   G.fest=o.fs||null; G.look=o.lk||null; G.hearts=o.hr||{}; G.lovesFound=o.lf||{}; G.hatesFound=o.hf||{};   /* (her look, from the wardrobe: 30-home.js; friendship: 32-social.js) */

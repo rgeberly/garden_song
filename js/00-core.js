@@ -329,8 +329,18 @@ function drawSwimChange(c,way,k,cx,footY){
   drawDev(c,kaitImg(S.img,S===SWIM_IMG.in?'swimin':'swimout'),(i%M.per)*M.cw,Math.floor(i/M.per)*M.ch,M.cw,M.ch,cx,footY,1,M.ch-M.foot,false);
   return true;
 }
+/* with her duffel bag, arriving in the opening (tools/build_duffel.py: DUFFEL_META, laid out like
+   ANIM_META; walking only, no running). ?duffel in the address shows it now, until the opening is
+   made; loaded only then */
+const DUFFEL_TEST=/[?&]duffel\b/.test(location.search);
+const IMG_DUFFEL=new Image(), DUFFEL_ROW={};
+if(typeof DUFFEL_META!=='undefined'){ DUFFEL_META.rows.forEach((r,i)=>{ DUFFEL_ROW[r.anim+'_'+r.dir]=i; }); if(DUFFEL_TEST) IMG_DUFFEL.src=DUFFEL_META.img; }
+const duffelOn=()=>DUFFEL_TEST&&imgOk(IMG_DUFFEL);
 function kaitlynFrame(dir,frameT,moving){
   const [dname,flip]=DIRMAP[dir&7];
+  if(duffelOn()){ const M=DUFFEL_META, row=DUFFEL_ROW[(moving?'walk':'idle')+'_'+M.dirs[dir&7]], n=M.rows[row].n;
+    const i=Math.floor(frameT/(moving?WALK_CYCLE/n:IDLE_FRAME_MS))%n;
+    return {img:IMG_DUFFEL, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:false}; }
   if(suited()){ const M=BIKINI_META, eight=M.dirs.length>=8;   /* (all eight directions: her bikini isn't the same both sides) */
     const row=BIKINI_ROW[(moving?'walk':'idle')+'_'+(eight?M.dirs[dir&7]:dname)], n=M.rows[row].n;
     const i=Math.floor(frameT/(moving?BIKINI_WALK_FRAME_MS:BIKINI_IDLE_FRAME_MS))%n;

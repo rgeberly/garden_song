@@ -6,10 +6,13 @@
      by giving them one (G.lovesFound); anyone likes a home-cooked dish. Shopkeepers take
      gifts in their shop (a Gift tab: giftRows); the others offer it after talking (the ask
      window, kind 'gift'). Lore > Townsfolk shows them all.
-   - Crafting at Lil's (Raisin Brands, a Craft tab: CRAFTS): common pest finds and a fee make a rarer
-     one (gainDrop: worn gear the first time, as if found).
+   - Crafting with Sister Colette (by the way to the church, her craft window: CRAFTS; it was Lil's
+     until Dec 12, 2026): common pest finds and a fee make a rarer one (gainDrop: worn gear the
+     first time, as if found).
+   - Rumors from Scooter (his window's Rumors tab: rumorRows): for a few coins, something one of
+     the folk she's met loves (or can't stand), found as if she'd given it.
    ================================================================ */
-const FOLK=['Chason','Gus','Rosa',"Cap'n",'Lil','Old Pete','Milo','Doc'];
+const FOLK=['Chason','Phil','Rosa',"Cap'n",'Lil','Old Pete','Scooter','Doc','Sister Colette'];
 /* points for each heart in turn, and the points at which each is reached (HEART_AT[h]: h hearts);
    talking once a day TALK_PTS, a request handed in REQ_PTS, a gift GIFT_PTS. Loved gift and a
    talk every day: 7 a day, 22 days to the fifth heart. */
@@ -17,20 +20,26 @@ const HEART_MAX=5, HEART_STEP=[10,20,30,40,50], HEART_AT=HEART_STEP.reduce((a,n)
 const TALK_PTS=1, REQ_PTS=4;
 /* who has hearts and takes gifts: the townsfolk, and Lil's dog Bella (PETS: no requests or festivals) */
 const PETS=['Bella'], hasHearts=n=>FOLK.includes(n)||PETS.includes(n);
-const LOVES={Chason:['flounder','salmon','squash','avocado','satsuma'],Gus:['muscadine','honeycomb','truffle','greensstew'],
+const LOVES={Chason:['flounder','salmon','squash','avocado','satsuma'],Phil:['truffle','porcini','chanterelle','morel','risotto','wine','mead'],
   Rosa:['violet','mtnlily','gentian','frostrose','edelweiss','sorbet'],"Cap'n":['dolphin','tarpon','stolenfry','catfish'],
   Lil:['coffee','cider','toddy','mead','wine','collar','chewball','muscadine'],'Old Pete':['chanterelle','porcini','morel','pumpkinsoup','risotto'],
-  Milo:['strawberry','chewball','button','satsumatart'],Doc:['koi','satsuma','avocado','blueberry','tonic','antidote'],
+  Scooter:['courage','mead','cider','steakeggs','toadhole','potpie'],Doc:['koi','satsuma','avocado','blueberry','tonic','antidote'],
+  'Sister Colette':['locket','moonfeather','velvetantler','silverfang','wisp','ecto','sampler','whitewhale'],
   Bella:['chewball','collar']};                     /* (Bella: Tricky Woo's finds, her own kind of toys) */
 /* what a pet likes instead of any home-cooked dish: what a dog would beg for (giftWorth) */
 const PET_LIKES={Bella:['potpie','toadhole','sampler','feast','grilledfish','chowder','cheese','stolenfry','pretzel','salmon','catfish','trout',
   'pumpkinsoup','carrot','pumpkin','blueberry','strawberry','melon','wildberry','honeycomb']};
 /* what they can't stand (a gift of one gets them nothing, and is remembered: G.hatesFound, save key hf) */
-const DISLIKES={Chason:['shad','minnow','stolenfry','wine','mead','courage'],Gus:['radish','mint','paperscrap'],Rosa:['puffball','dungball','rottenegg'],
+const DISLIKES={Chason:['shad','minnow','stolenfry','wine','mead','courage'],Rosa:['puffball','dungball','rottenegg'],
   "Cap'n":['daisy','violet','mtnlily','edelweiss','gentian','frostrose','latte','truffle'],Lil:['bun','cake','chocolate','royaljelly'],
-  'Old Pete':['avocado','satsuma','lemongrass'],Milo:['collards','radish','beet'],
+  'Old Pete':['avocado','satsuma','lemongrass'],Scooter:['gavel','citation'],
+  'Sister Colette':['cake','lemonade','sorbet','ribbon','collar','daisy','irishell','latte'],
   Doc:['chanterelle','porcini','morel','henwoods','chewball','collar','mask','stickypaws'],
   Bella:['chocolate','muscadine','coffee','espresso','satsuma','mint']};
+/* Phil can't stand fish, any fish (and any dish of it), crab most of all (HATE_MOST: his own words) */
+const FISH_DISHES=['chowder','grilledfish','fishtacos','glazedsalmon','gumbo','shrimpgrits','crabcakes','whitewhale','stolenfry'];
+DISLIKES.Phil=['crab','crabcakes'].concat(Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish'&&k!=='crab'),FISH_DISHES.filter(k=>k!=='crabcakes'));
+const HATE_MOST={Phil:{keys:['crab','crabcakes'],head:"Phil backs away. A crab?!"}};
 /* their pages in Lore > Townsfolk (loreLines, 10-menu-pause.js): who they are, where to find
    them, and a word round town about what they like (and don't). (Lil, Chason, Cap'n and Doc:
    from the art folder's people/<Name>/<name> info.txt) */
@@ -45,10 +54,10 @@ const FOLK_INFO={
     about:"Chason Huge, the chef. Built like an ox, reads like a librarian, and looks out for you like a big brother. Once he gets talking, good luck getting away.",
     hint:"He cooks with fresh fish and fresh produce: flounder, salmon, squash, avocado, satsuma.",
     hate:"Trash fish, anything boozy, and whatever a gull has been carrying around."},
-  Gus:{role:"The Tipsy Toad",where:"Behind the bar, from 6 PM",
-    about:"Keeps Willowbrook's only bar. Promises to play the old piano every night, and sometimes does.",
-    hint:"He makes his own wine from muscadine grapes, and goes misty-eyed over truffles.",
-    hate:"Anything that tastes like toothpaste or a salad. And paperwork."},
+  Phil:{role:"The Tipsy Toad",where:"Looking round the shops by day (the bistro, Rosa's, the Chumgrinder, then Lil's stall); behind the bar from 6 PM. Some mornings he runs with Chason",
+    about:"Phillip Stein, Phil to everyone, keeps the Tipsy Toad and will fill up your stein. Good at his job and at anything else he tries: athletic, sharp, and a deft hand at the piano. Quiet, with a sly grin, and a sarcastic word now and then, meant kindly.",
+    hint:"Mushrooms, the earthier the better, and a good bottle. He's been heard pining for a ripe mango.",
+    hate:"Fish. Any fish, cooked or not. Crabs most of all."},
   Rosa:{role:"Rosa's Music Shop",where:"At the music shop 8 AM to 6 PM; the Tipsy Toad in the evening",
     about:"Knows every song worth knowing and sells the sheet music for the stand at home.",
     hint:"She keeps mountain flowers pressed between the pages of her music.",
@@ -65,14 +74,18 @@ const FOLK_INFO={
     about:"Willowbrook's oldest gardener. Full of advice, some of it true.",
     hint:"He knows every mushroom on the mountain, and how to cook it.",
     hate:"Nothing newfangled. He likes his crops the way they grew in his day."},
-  Milo:{role:"Kid about town",where:"Playing on the plaza until 8 PM",
-    about:"A boy with very big ideas, mostly about snakes.",
-    hint:"He likes sweet things, strawberries most of all, and anything he can play with.",
-    hate:"Vegetables. All of them. Especially the green ones."},
+  Scooter:{role:"Street musician",where:"About the plaza from 10 AM (Big Bro's when it rains); playing by the fountain 4 to 6 PM on even days; the Tipsy Toad in the evening",
+    about:"Scooter Jangles Pluckett sings, plays the dobro, and breaks any rule he thinks is silly (the HOA's especially), but never one that'd hurt anybody. Friendly with everyone, a bit of a goof, and always happy to sell you a rumor.",
+    hint:"A stiff drink and a plate of meat. Liquid Courage, a steak, a pot pie.",
+    hate:"Anything to do with the HOA. Gavels. Citations."},
   Doc:{role:"Town doctor (a radiologist)",where:"In the shade by the house in the southwest corner of town, from early morning until 2 AM; the Tipsy Toad from 6 to 9 PM on Thursdays and Saturdays",
     about:"Doctor Mick Sleepy, the village doctor (a radiologist, really), Doc to everyone. Tall, shy and a little awkward, sure most things need an X-ray, and usually half asleep by day.",
     hint:"Good fruit and good medicine: satsumas, avocados, blueberries, a golden koi, a tonic.",
     hate:"Mushrooms, and anything to do with cats or dogs. He's allergic to most things with fur."},
+  'Sister Colette':{role:"The church",where:"By the way west to the church, 7 AM to 7 PM; lunch at Big Bro's Bistro around noon",
+    about:"Sister Colette Imperator, Willowbrook's nun. All black lace, crosses and heavy boots: you'd take her for a goth, or worse. She's really kind, into metal and alternative fashion, and loves to craft. Bring her what the pests leave behind and she'll make something of it.",
+    hint:"Rare finds from the pests, the stranger the better: a ghostly locket, a moonlit feather. And anything from Big Bro's.",
+    hate:"Anything too colorful or too prissy. Pink lemonade. Angel food cake. Prize ribbons."},
   /* (not one of FOLK, but she has hearts and takes gifts: PETS) */
   Bella:{pet:true,role:"Lil's dog",where:"Wherever Lil is. Not allowed in the Tipsy Toad, so on nights out she waits by its door",
     about:"A two-year-old Schnoodle and a doggy diva, owned (and spoiled rotten) by Lil. She looks a lot like a Tricky Woo, but she's very well behaved, Lil says.",
@@ -121,6 +134,7 @@ function giveGift(name,x){
   const n=giftName(x), pet=PETS.includes(name);
   giftCard={name,w,n,from,to:heartPts(name),t:0,pop:heartsOf(name)>heartsAt(from),
     head:pet?{love:name+" goes wild for it!",like:name+" wolfs it down!",fine:name+" wags politely.",hate:name+" backs away. Not for dogs!"}[w]
+            :w==='hate'&&HATE_MOST[name]&&HATE_MOST[name].keys.includes(k)?HATE_MOST[name].head
             :{love:name+" loves it!",like:name+" is delighted!",fine:name+" thanks you.",hate:"Not a favorite..."}[w]};
   sfx(w==='love'?'get_key_item':w==='hate'?'cant_do_that':'buy'); autoSave(); return true;
 }
@@ -191,7 +205,7 @@ function drawGiftAsk(V){
   if(top+ASK_FIT<askChoices().length) TS("▼",LW/2,ASK.y+askH()+4,18,WIN_TXT.note,'center');
 }
 
-/* ---------- crafting at Lil's ---------- */
+/* ---------- crafting with Sister Colette ---------- */
 const CRAFTS=[
   {make:'silverfang',  fee:120,needs:[['wolffur',6],['goathair',4]]},
   {make:'clawcharm',   fee:120,needs:[['badgerbristle',6],['tusk',2]]},
@@ -216,5 +230,28 @@ function craftRows(){
       btn:craftOk(C)?"Craft  ·  "+C.fee+"c":"Not enough yet",
       buy:()=>{ if(!craftOk(C)){ say("Not enough to make "+aOrAn(g.name)+" yet."); sfx('cant_do_that'); return false; }
         C.needs.forEach(([k,n])=>{ G.goods[k]-=n; if(G.goods[k]<=0) delete G.goods[k]; });
-        gainDrop(C.make); return true; },done:"Lil made "+aOrAn(g.name)+" for you!"}; });
+        gainDrop(C.make); return true; },done:"Sister Colette made "+aOrAn(g.name)+" for you."}; });
+}
+
+/* ---------- Scooter's rumors ----------
+   For a few coins, something one of the folk she's met loves (RUMOR_LOVE) or can't stand
+   (RUMOR_HATE) that she hasn't found out yet: the first of their list, found as if she'd given
+   it (G.lovesFound, G.hatesFound), so it's marked in the gift lists and the Lore. One a day. */
+const RUMOR_LOVE=40, RUMOR_HATE=25;
+const rumorToday=()=>G.daily.rumor===G.day;
+function rumorRows(){
+  if(rumorToday()) return [];
+  const L=[];
+  for(const n of FOLK.concat('Bella')){
+    if(n==='Scooter'||!knownFolk(n)) continue;
+    const love=(LOVES[n]||[]).find(k=>!((G.lovesFound||{})[n]||[]).includes(k)&&(GOODS[k]||SPECIES[k]));
+    const hate=(DISLIKES[n]||[]).find(k=>!hateKnown(n,k)&&(GOODS[k]||SPECIES[k]));
+    const nm=k=>GOODS[k]?GOODS[k].name:SPECIES[k].name, art=k=>GOODS[k]?{good:k}:{crop:k};
+    const found=(F,k)=>{ const M=G[F]||(G[F]={}); (M[n]||(M[n]=[])).includes(k)||M[n].push(k); G.daily.rumor=G.day; };
+    if(love) L.push({name:"What "+n+" loves",cost:RUMOR_LOVE,art:{shop:'sheet music'},desc:"Scooter leans in. \"I know somethin' "+n+" is crazy about. Cost ya "+RUMOR_LOVE+" coins.\" One rumor a day.",
+      btn:"Pay  ·  "+RUMOR_LOVE+"c",buy:()=>found('lovesFound',love),done:"\"Word is, "+n+" goes wild for "+howMany({type:GOODS[love]?'good':'crop',key:love},1)+". You didn't hear it from me.\""});
+    if(hate) L.push({name:"What "+n+" can't stand",cost:RUMOR_HATE,art:{shop:'sheet music'},desc:"\"Wanna know what NOT to give "+n+"? "+RUMOR_HATE+" coins.\" One rumor a day.",
+      btn:"Pay  ·  "+RUMOR_HATE+"c",buy:()=>found('hatesFound',hate),done:"\"Whatever you do, don't hand "+n+" "+howMany({type:GOODS[hate]?'good':'crop',key:hate},1)+". Trust me.\""});
+  }
+  return L;
 }

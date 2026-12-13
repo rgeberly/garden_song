@@ -39,11 +39,11 @@ Object.assign(GOODS,{
   /* the Tipsy Toad */
   pretzel:   {name:"Soft Pretzel",       value:0, kind:'food', col:'#c8823a', use:{hp:35}, flavor:"Warm, salty and as big as your head."},
   toadhole:  {name:"Toad-in-the-Hole",   value:0, kind:'food', col:'#d8a04a', use:{hp:50,mp:15}, flavor:"Sausages in a puffy pudding. No toads were harmed."},
-  mead:      {name:"Honey Mead",         value:0, kind:'food', drink:true, col:'#e8b84a', use:{mp:45}, flavor:"Sweet, golden and older than Gus. Almost."},
+  mead:      {name:"Honey Mead",         value:0, kind:'food', drink:true, col:'#e8b84a', use:{mp:45}, flavor:"Sweet, golden and older than Phil. A lot older."},
   chowder:   {name:"Fisherman's Chowder",value:0, kind:'food', col:'#f0e8d0', use:{hpAll:45,mpAll:15}, flavor:"A pot of creamy chowder, thick with whatever the Cap'n caught."},
-  wine:      {name:"Elderberry Wine",    value:0, kind:'food', drink:true, col:'#5a2a5a', use:{mpAll:45}, flavor:"A dusty bottle from the back. Gus says it's a very good year."},
+  wine:      {name:"Elderberry Wine",    value:0, kind:'food', drink:true, col:'#5a2a5a', use:{mpAll:45}, flavor:"A dusty bottle from the back. Phil says it's a very good year, and he'd know."},
   courage:   {name:"Liquid Courage",     value:0, kind:'food', drink:true, col:'#e8702a', use:{fire:1}, flavor:"One sip and you'll fight anything. Two and you'll fight the bartender."},
-  feast:     {name:"Gus's Hearty Feast", value:0, kind:'food', col:'#b8682a', use:{hpAll:70,mpAll:50}, flavor:"Roast, potatoes, pie and gravy. Nobody leaves hungry."},
+  feast:     {name:"Phil's Hearty Feast", pic:"gus's hearty feast", value:0, kind:'food', col:'#b8682a', use:{hpAll:70,mpAll:50}, flavor:"Roast, potatoes, pie and gravy. Nobody leaves hungry."},
   /* Lil's supplies */
   cheese:    {name:"Stinky Cheese",      value:0, kind:'supply', col:'#e8d070', use:{lure:180000}, flavor:"Every pest for miles can smell it. So can you."},
   lid:       {name:"Trash Can Lid",      value:0, kind:'supply', col:'#9aa0a8', use:{guard:1}, flavor:"A dented metal lid. Makes a fine shield."},

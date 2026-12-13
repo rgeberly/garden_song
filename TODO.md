@@ -5,13 +5,25 @@ What's still to make or do, as of Nov 28, 2026 (new sections added Dec 12). Tick
 Done and pushed: the shop gift card fix, the two-row calendar, music that loops without replaying its intro
 (tune any track at http://localhost:8000/tools/loop-test.html), and the outfit colour previews' tool
 (`tools/recolor_preview.py`; its sheets are in `overnight/`).
-- [ ] Read the opening story draft, `overnight/opening-story-draft.md`, and answer its six questions
-      (Sunshine's name, the pastor, the run to town, Doc's line, failing the song, Doc's clinic)
+- [x] Read the opening story draft, `overnight/opening-story-draft.md` (your edits are in it: Sister Colette
+      leads the funeral, the run to town is played, the song can't be failed, 95% finds the Sunshine Necklace)
+- [ ] Still open in the draft: Grandma Sunshine's real name (or is "Sunshine" what the town called her?), and
+      whether Doc moves into the new clinic
+- [ ] Build the opening once its places exist (the church area, the graveyard, the church and clinic rooms,
+      Sunshine's grave, Sunshine's Song). Ready: the withered garden (`?withered`; touch up its front layer,
+      `maps/withered_front.png`, made from spring's) and Kaitlyn with her duffel bag (`?duffel`)
+- [ ] Grandma Sunshine's portrait, for the letter or Memories; the Sunshine Necklace's picture
 - [ ] Outfit colours in the game: hi-res AutoSprite frames for the masks, one mask per sheet, coloured at load
       time; hair, eyes, flannel (patterned or solid), undershirt, skirt, boots, skin and freckles each on its own;
       the Red Flannel moves over to the same system
 - [ ] A fashion shop at the beach for them: coloured contacts, hair dye, flannels, skirts, boots
-- [ ] Gus's new name (Phillip?), if he's renamed
+- [x] Gus is replaced by Phil (Phillip Stein), Milo by Scooter (Scooter Jangles Pluckett), and Sister Colette is
+      new, with crafting moved to her from Lil's (Dec 12). Doc rebuilt from his new art
+- [ ] Scooter's performing animations and a couple of songs for his busking by the fountain (4-6 PM on even days)
+- [ ] Sister Colette's church (inside and out) and the graveyard; she walks out of town to the west at 7 PM until then
+- [ ] Miss Ruby at the fashion boutique (Scooter can't keep his eyes off her), maybe the beach fashion shop
+- [ ] A mango (Phil loves them): a crop, a forage find or something sold at the beach
+- [ ] Old Pete's and Rosa's replacements
 - [ ] The church and clinic area off the town's west edge: its patch is painted on `maps/town_transitions.png`
       in pink (255,174,201), for a new `ZONE_COLS` entry when the area exists (from the opening draft)
 

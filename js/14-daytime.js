@@ -24,8 +24,12 @@ function seasonMap(s){
 function preloadSeasonMaps(){ seasonMap(season()); seasonMap(seasonOf(G.day+DAYS_PER_SEASON)); }
 /* the painting to draw: today's season, or spring until it has arrived */
 /* the season's painting, or nothing while it loads (black, rather than a flash of spring) */
+/* the garden's painting: the season's, or the withered garden (maps/withered garden) as she finds
+   it in the opening; ?withered in the address shows it now, until the opening is made */
+const WITHERED_TEST=/[?&]withered\b/.test(location.search);
+const gardenLook=()=>WITHERED_TEST?'withered':season();
 function currentMap(){
-  const im=seasonMap(season());
+  const im=seasonMap(gardenLook());
   return im.complete&&im.naturalWidth?im:null;
 }
 

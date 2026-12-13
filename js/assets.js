@@ -47,7 +47,8 @@ const POSE_META={"cw": 130, "ch": 196};
 const FROG_META={"cw": 57, "ch": 68, "n": 4};
 const ASSET_META={"ow": {"cw": 150, "ch": 208}, "bt": {"cw": 150, "ch": 196}, "pw": 244, "ph": 312, "en": {"cw": 165, "ch": 135, "order": ["beetle", "wasp", "rat", "crab", "raccoon", "saddleback"]}};
 const ASSET_MAPS={"spring":"assets/sprites/map_spring.jpg","summer":"assets/sprites/map_summer.jpg",
-                  "fall":"assets/sprites/map_fall.jpg","winter":"assets/sprites/map_winter.jpg"};
+                  "fall":"assets/sprites/map_fall.jpg","winter":"assets/sprites/map_winter.jpg",
+                  "withered":"assets/sprites/map_withered.jpg"};       /* (the garden as she finds it in the opening: gardenLook) */
 const ASSET_MAP=ASSET_MAPS.spring;
 const ASSET_PARTY="assets/sprites/party.webp";
 const ASSET_PORTRAITS={ivy:"assets/sprites/portrait_ivy.png"};

@@ -1104,7 +1104,9 @@ def main():
     # front layers: maps/<season>_front and maps/house_front, transparent pictures of what
     # Kaitlyn walks behind (tree tops, the roof...), drawn over her
     fronts = []
-    for key in ('spring', 'summer', 'fall', 'winter', 'house'):
+    # (and the withered garden's, for the opening: maps/withered_front, first made from
+    # spring's with the withered painting's colours)
+    for key in ('spring', 'summer', 'fall', 'winter', 'house', 'withered'):
         f = find_pic(os.path.join(SRC, 'maps', key + '_front'))
         if not f: continue
         a = load(f)
@@ -1121,6 +1123,12 @@ def main():
             if not a[..., 3].any(): continue
             cv2.imwrite(os.path.join(OUT, 'front_' + place + '_' + when + '.webp'), a, [cv2.IMWRITE_WEBP_QUALITY, 90])
             fronts.append(place + '_' + when)
+    # the withered garden (maps/withered garden), the garden as Kaitlyn finds it in the opening:
+    # painted like spring's, at the size the seasons' are kept
+    f = find_pic(os.path.join(SRC, 'maps', 'withered garden'))
+    if f:
+        a = load(f)[..., :3]
+        cv2.imwrite(os.path.join(OUT, 'map_withered.jpg'), cv2.resize(a, (2160, 2160), interpolation=cv2.INTER_CUBIC), [cv2.IMWRITE_JPEG_QUALITY, 88])
     pmaps = {}
     for f in pics('maps'):
         base = os.path.splitext(os.path.basename(f))[0].lower()

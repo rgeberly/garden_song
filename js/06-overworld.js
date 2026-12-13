@@ -150,7 +150,7 @@ function walk(dt,speed,blocked){
     dx/=mm; dy/=mm; P.aimX=dx; P.aimY=dy;
     /* boosts (running in the boots: twice as fast; coffee, a snack); on the touch pad they
        grow with how far it's pushed */
-    P.running=running();
+    P.running=running()&&!duffelOn();          /* (no running with her duffel bag) */
     const boost=(P.running?2:1)*(G.coffeeT>0?1.5:1)*(G.snackT>0?1.25:1);
     const onPad=padId!==null&&!(keys['w']||keys['a']||keys['s']||keys['d']||keys['arrowup']||keys['arrowdown']||keys['arrowleft']||keys['arrowright']);
     const mul=(onPad?1+(boost-1)*padAmp:boost)*(G.swim?0.62:1);
@@ -346,7 +346,7 @@ function drawWorld(){
   drawPrints(cam);                                     /* (footprints in snow or mud: 31-world.js) */
   ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
   /* the front layer (tree tops and the like) goes over everyone */
-  const fr=frontImg(season()); if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,WORLD_W,WORLD_H); }
+  const fr=frontImg(gardenLook()); if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,WORLD_W,WORLD_H); }
   if(G.cast) drawCastFx(cam);
   if(G.croak) drawCroakFx(cam);
   b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(gdt); drawDrips(gdt); b.restore();   /* splashes, drips (garden px) */

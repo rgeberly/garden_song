@@ -27,15 +27,18 @@ const REQUESTERS={
   "Old Pete":  {crops:['tomato','collards','radish','beet','carrot','squash'], goods:['chanterelle','porcini','mint','chestnut','pinecone'],
                 asks:["Got a hankering. {what} would do me.","My knees won't let me fetch things anymore. Could you bring {what}, if you're passing?","Making my famous stew. Need {what}."],
                 thanks:["Much obliged. Reminds me of my garden, years back.","Bless you. Here, take this. I insist."], gift:['tea']},
-  "Milo":      {goods:['dungball','shellshard','blackfeather','gullfeather','bristle','pinecone','daisy','minnow','turkeyfeather'],
-                asks:["I'm starting a collection! Can you find {what}?","Mom says it's gross. I need {what}. For science.","Bet you can't find {what}!"],
-                thanks:["WHOA. These are SO cool. Thanks!!","Best. Day. Ever! Here, you can have my allowance."], gift:['bun']},
+  "Scooter":   {goods:['dungball','shellshard','blackfeather','gullfeather','bristle','pinecone','minnow','turkeyfeather','trinket'],
+                asks:["Need {what} for a new string for the dobro. Don't ask how. It works.","Got a fella who'll pay good for {what}. We split it, fair and square.","Bet you can't find {what}. Bet you a whole song."],
+                thanks:["Darlin', you're a legend. Here, take a cut.","Ha! Knew you'd come through. I'll write a verse about you. A short one."], gift:['courage']},
   "Rosa":      {goods:['gullfeather','blackfeather','owlfeather','turkeyfeather','cocoon','violet','snowdrop','daisy'],
                 asks:["I'm making something pretty for the shop. {what}, please?","An instrument maker wants {what}. Could you help?","For a window display, I'd love {what}!"],
                 thanks:["Lovely! These will look beautiful in the shop.","Thank you! Come by and hear the new pieces sometime."]},
-  "Gus":       {crops:['muscadine','lemongrass','satsuma','strawberry'], goods:['mint','winterberry','royaljelly','honeycomb'],
-                asks:["New drink on the menu. Needs {what}.","The Toad's running dry. {what} would save my night.","Brewing something special. {what}, friend?"],
-                thanks:["Ha! You're a lifesaver. First round's on me.","Perfect. Come by after six and try it."], gift:['cider','toddy']}};
+  "Phil":      {crops:['muscadine','lemongrass','satsuma','strawberry'], goods:['mint','winterberry','honeycomb','chanterelle','porcini'],
+                asks:["New drink on the menu. Needs {what}. Don't tell Chason it has sugar in it.","I'm told {what} would make a decent cocktail. I'm told a lot of things.","Mind finding me {what}? I'd go myself, but somebody has to stand here looking handsome."],
+                thanks:["Look at that. Competent and punctual. Don't let it get around.","Perfect. First round's on me. Second round's on you."], gift:['cider','toddy','wine']},
+  "Sister Colette":{kinds:['drop'], goods:['blackfeather','owlfeather','bristle','wolffur','cocoon','shedantler'],
+                asks:["I need {what}. For a rosary. Don't look at me like that.","Bring me {what}. I'm making something. You'll see.","Find me {what}. That's all. ...Please."],
+                thanks:["...It's good. Thank you. Don't make it weird.","Perfect. I'll make you something with what's left over. Maybe."], gift:['tea','chamomile']}};
 
 const reqState=()=>G.req||(G.req={list:[],seen:0,done:{}});
 /* someone in town (or in a shop) by name, for their picture in the talk box */

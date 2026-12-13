@@ -1,7 +1,8 @@
 /* ================================================================
    TOWNSFOLK WITH THEIR OWN ART, ABOUT TOWN
-   Lil (Raisin Brands, the junk shop), Chason (Big Bro's Bistro), Cap'n Dolph (the tackle shop)
-   and Doc (Mick Sleepy), drawn from their own sheets (FOLK_ART, js/data/folk.js, built by
+   Lil (Raisin Brands, the junk shop), Chason (Big Bro's Bistro), Cap'n Dolph (the tackle shop),
+   Doc (Mick Sleepy), Phil (the Tipsy Toad's bartender), Scooter (the busker) and Sister Colette
+   (the nun, who crafts), drawn from their own sheets (FOLK_ART, js/data/folk.js, built by
    tools/build_people.py: standing and walking, all eight directions; loaded while they're
    about, like a pest's), with faces for the talk box (FOLK_FACES).
    - Where they are is their day (FOLK_PEOPLE's sched, game minutes): standing in a spot
@@ -16,7 +17,8 @@
    ================================================================ */
 const FOLK_WALK=0.065;                  /* world px per ms, strolling (a little slower than her) */
 /* places in town (town px, their feet) */
-const TOWN_SPOTS={road:[566,660],stall:[596,346],cafe:[156,240],fish:[525,240],bar:[420,116],doc:[74,548]};      /* (Doc: in the house's shade, the darkest open ground in town) */
+const TOWN_SPOTS={road:[566,660],stall:[596,346],cafe:[156,240],fish:[525,240],bar:[420,116],doc:[74,548],      /* (Doc: in the house's shade, the darkest open ground in town) */
+  music:[258,210], church:[62,272], plaza:[318,452], busk:[362,452]};     /* (church: by the way west to the church, the pink patch on maps/town_transitions; busk: Scooter's pitch, south of the fountain) */
 /* the Tipsy Toad's way out (its px): down the open floor between the tables to the door */
 const BAR_OUT=[[260,700],[260,760]];
 /* Chason's morning run: round the fountain a few times (a ring of points) */
@@ -48,8 +50,54 @@ const FOLK_PEOPLE=[
     {t0:20*60+50, t1:21*60, on:()=>docOut(), place:'bar', route:[[250,444]].concat(BAR_OUT)},   /* (out of the door) */
     {t0:21*60, t1:21*60+15, on:()=>docOut(), place:'town', route:[TOWN_SPOTS.bar,[436,150],[452,232],[300,268],[260,420],[150,525],TOWN_SPOTS.doc]},
     {t0:18*60, t1:DAY_END, place:'town', at:TOWN_SPOTS.doc, dir:3, wander:16, sleepy:true}]},
+  /* Phil (Phillip Stein), the bartender: by day he does the rounds of the shops, looking about
+     in each (the bistro, Rosa's, where he eyes the piano, the Chumgrinder, then Lil's stall),
+     and runs with Chason some mornings (PHIL_RUNS); from late afternoon he's behind the bar */
+  {name:"Phil", art:'phil', sched:[
+    {t0:7*60, t1:7*60+36, on:()=>philRuns(), place:'town', run:true, route:[TOWN_SPOTS.road,[515,604],[500,540],[460,474]].concat(RUN_RING(3,94),[[400,300],[250,290],[178,252]])},
+    {t0:7*60+36, t1:8*60, on:()=>philRuns(), place:'town', at:[182,256], dir:5, stretch:true},
+    {t0:8*60, t1:9*60, on:()=>philRuns(), place:'cafe', at:[250,520], dir:1},
+    {t0:8*60+40, t1:9*60, place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[472,470],[400,300],[250,290],TOWN_SPOTS.cafe]},
+    {t0:9*60, t1:11*60, place:'cafe', at:[250,520], dir:1, wander:20},
+    {t0:11*60, t1:11*60+6, place:'town', route:[TOWN_SPOTS.cafe,[210,262],TOWN_SPOTS.music]},
+    {t0:11*60+6, t1:13*60, place:'music', at:[336,404], dir:2, wander:12},
+    {t0:13*60, t1:13*60+10, place:'town', route:[TOWN_SPOTS.music,[300,268],[452,244],TOWN_SPOTS.fish]},
+    {t0:13*60+10, t1:15*60, place:'fishshop', at:[250,430], dir:1, wander:20},
+    {t0:15*60, t1:15*60+6, place:'town', route:[TOWN_SPOTS.fish,[548,292],[566,330]]},
+    {t0:15*60+6, t1:17*60+30, place:'town', at:[566,330], dir:3, wander:12},
+    {t0:17*60+30, t1:17*60+42, place:'town', route:[[566,330],[500,300],[452,232],[436,150],TOWN_SPOTS.bar]},
+    {t0:17*60+42, t1:DAY_END, place:'bar', at:[255,318], dir:4, shop:'bar', reach:90}]},
+  /* Scooter (Scooter Jangles Pluckett), the busker: about the plaza from mid-morning (in the
+     bistro when it rains), playing his dobro by the fountain from 4 to 6 PM every other day
+     (scooterBusks), then off to the Tipsy Toad */
+  {name:"Scooter", art:'scooter', sched:[
+    {t0:10*60, t1:10*60+20, on:()=>rainy(), place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[472,470],[400,300],[250,290],TOWN_SPOTS.cafe]},
+    {t0:10*60+20, t1:18*60, on:()=>rainy(), place:'cafe', at:[132,560], dir:1, wander:14},
+    {t0:10*60, t1:10*60+20, place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[420,500],TOWN_SPOTS.plaza]},
+    {t0:16*60, t1:18*60, on:()=>scooterBusks(), place:'town', at:TOWN_SPOTS.busk, dir:4, busk:true},
+    {t0:10*60+20, t1:18*60, place:'town', at:TOWN_SPOTS.plaza, dir:4, wander:44, shop:'rumors'},
+    {t0:18*60, t1:18*60+14, place:'town', route:[TOWN_SPOTS.busk,[452,300],[452,232],[436,150],TOWN_SPOTS.bar]},
+    {t0:18*60+14, t1:DAY_END, place:'bar', at:[300,660], dir:1, shop:'rumors'}]},
+  /* Sister Colette (Colette Imperator), the nun: by the way west to the church, where she does
+     her crafting (TOWN_SHOPS.craft), lunch at Big Bro's (Chason's cooking...), and home to the
+     church at dusk, out of the west edge of town (the church and graveyard are to come) */
+  {name:"Sister Colette", art:'colette', sched:[
+    {t0:7*60, t1:7*60+3, place:'town', route:[[6,226],TOWN_SPOTS.church]},
+    {t0:7*60+3, t1:12*60, place:'town', at:TOWN_SPOTS.church, dir:4, wander:14, shop:'craft'},
+    {t0:12*60, t1:12*60+6, place:'town', route:[TOWN_SPOTS.church,[110,262],TOWN_SPOTS.cafe]},
+    {t0:12*60+6, t1:13*60+15, place:'cafe', at:[300,610], dir:1},
+    {t0:13*60+15, t1:13*60+21, place:'town', route:[TOWN_SPOTS.cafe,[110,262],TOWN_SPOTS.church]},
+    {t0:13*60+21, t1:19*60, place:'town', at:TOWN_SPOTS.church, dir:4, wander:14, shop:'craft'},
+    {t0:19*60, t1:19*60+3, place:'town', route:[TOWN_SPOTS.church,[6,226]]}]},
 ];
+/* Phil runs with Chason on Tuesdays and Saturdays */
+const PHIL_RUNS=['Tuesday','Saturday'];
+const philRuns=()=>PHIL_RUNS.includes(weekdayOf(G.day));
+/* Scooter plays on the even days of the season, but not on a festival day or in rain or snow */
+const scooterBusks=()=>dayOfSeason()%2===0&&!(typeof festOf==='function'&&festOf(G.day))&&!['rain','storm','snow'].includes(typeof wxOf==='function'&&wxOf(G.day));
 const FOLK_BY_NAME={}; FOLK_PEOPLE.forEach(F=>{ FOLK_BY_NAME[F.name]=F; F.obj={name:F.name,art:F.art,folk:F}; F.rt={}; });
+/* faces are looked up by lower-case name: Sister Colette's are colette's */
+if(typeof FOLK_FACES!=='undefined') FOLK_PEOPLE.forEach(F=>{ const n=F.name.toLowerCase(); if(!FOLK_FACES[n]&&FOLK_FACES[F.art]) FOLK_FACES[n]=FOLK_FACES[F.art]; });
 const isFolk=n=>!!FOLK_BY_NAME[n];
 const folkSeg=F=>F.sched.find(s=>G.clock>=s.t0&&G.clock<s.t1&&(!s.on||s.on()))||null;   /* (on: only some days) */
 /* Doc's nights out: Thursdays and Saturdays */
@@ -79,7 +127,7 @@ function folkHere(key){
   for(const F of FOLK_PEOPLE){
     const s=folkSeg(F); if(!s||s.place!==key) continue;
     const o=F.obj, rt=F.rt;
-    o.shop=s.shop; o.reach=s.reach; o.seg=s; o.run=!!s.run; o.sleepy=!!s.sleepy;
+    o.shop=s.shop; o.reach=s.reach; o.seg=s; o.run=!!s.run; o.sleepy=!!s.sleepy; o.busk=!!s.busk;
     if(s.route){ const R=s.route, L=routeLen(R), d=folkRouteD(s,L), p=routeAt(R,d);
       o.x=p.x; o.y=p.y; o.dir=p.dir; o.moving=d<L; o.walkD=d; }                    /* (walkD: how far they've come, for their steps: drawFolk) */
     else { if(rt.seg!==s){ rt.seg=s; rt.x=s.at[0]; rt.y=s.at[1]; rt.tx=null; rt.wait=rnd(1500,5000); rt.dir=s.dir??4; rt.moving=false; rt.dist=rt.dist||0; }
@@ -280,6 +328,7 @@ function drawFolk(c,p,x,y,K){
   c.save(); c.translate(x,y);
   c.scale(K/SC,K/SC); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,ox,oy,w,h);
   c.restore();
+  if(p.busk) drawBuskNotes(c,p,x,y,K);
   if(p.sleepy&&folkDozing(p)){ c.save(); c.textAlign='center';                 /* (beside his head, clear of his name) */
     for(let j=0;j<3;j++){ const q=((G.t/1400)+j/3)%1; c.globalAlpha=Math.sin(q*Math.PI)*0.9;
       c.font='bold '+((5+q*3)*K)+'px '+FONT; c.fillStyle='rgba(20,30,60,.6)';
@@ -287,6 +336,15 @@ function drawFolk(c,p,x,y,K){
       c.fillText(j%2?'Z':'z',zx+0.5,zy+0.5); c.fillStyle='#eef4ff'; c.fillText(j%2?'Z':'z',zx,zy); }
     c.restore(); }
   return true;
+}
+/* Scooter busking: notes rising from his dobro and drifting off (his playing and songs are to come) */
+function drawBuskNotes(c,p,x,y,K){
+  c.save(); c.textAlign='center';
+  for(let j=0;j<4;j++){ const q=((G.t/2200)+j/4)%1, sway=Math.sin((q*3+j)*2.1)*5;
+    c.globalAlpha=Math.sin(q*Math.PI)*0.95; c.font='bold '+((12+q*4)*K)+'px '+FONT;
+    const nx=x+(6+sway+(j%2?6:-4))*K, ny=y-(folkTall(p)*0.45+q*26)*K, ch=j%2?'♪':'♫';
+    c.fillStyle='rgba(30,20,10,.55)'; c.fillText(ch,nx+0.6,ny+0.6); c.fillStyle=j%2?'#ffe9a0':'#bfe3ff'; c.fillText(ch,nx,ny); }
+  c.restore();
 }
 /* Doc nods off by day, now and then, when no one's talking to him */
 const folkDozing=p=>G.clock>=9*60&&G.clock<17*60&&!p.moving&&!kaitNear(p.x,p.y)&&Math.floor(G.t/9000)%3!==0;
@@ -449,6 +507,76 @@ const FOLK_TALK={
       {t:["You're the only one in town who doesn't fall asleep when I talk about contrast agents.","Or you do, but very politely. I appreciate that."],hearts:3},
       {t:["Would you, um, like to have dinner sometime? Somewhere nice. Chason's.","We could talk about... bone density. Or whatever normal people talk about. Is it weather? Trains?"],hearts:4},
       {t:["I slept through a whole night last week! I dreamt about reading your full-body CT. It was perfect.","\"IMPRESSION: Normal exam.\" Yes, I said NORMAL, not just \"No acute findings.\""],hearts:5}]},
+  /* Phil (Phillip Stein): quiet, a sly grin, dry and sarcastic but kindly meant */
+  "Phil":{hello:()=>atBar()?["Evening. Phillip Stein. Phil. I run the Toad, which mostly means I fill up steins and listen.",
+      "You're Sunshine's granddaughter. You've got her look. The one that says you've already decided whether you like me. ...Have you?"]
+      :["Hey. Phil. I tend bar at the Tipsy Toad, after six.","By day I just wander around and look at things in shops I don't need. Keeps me humble. Mostly it keeps me out of trouble."],
+    lines:[
+      "*sly grin* ...What? I'm just standing here.",
+      "I don't talk much. People tell me more that way.",
+      {t:"What'll it be? And don't say \"surprise me.\" I will.",if:atBar,now:true},
+      {t:"Cap'n tried to pay his tab in bait again. I took it. I'm not proud of that.",if:atBar},
+      {t:"Doc gets one drink. I make it a weak one. He still has to sit down after.",if:atBar},
+      {t:"Scooter's tab is longer than his songs. And some of his songs are eleven minutes.",if:atBar},
+      {t:["Lil's been in three times tonight to ask if we're out of lemons.","We're not out of lemons."],if:atBar,hearts:1},
+      {t:"I come in here every morning and order nothing. Chason pretends to be annoyed. It's our thing.",if:()=>G.area==='cafe'},
+      {t:"Rosa lets me play the piano if I don't touch the sheet music. I don't need it. Don't tell her.",if:()=>G.area==='music'},
+      {t:"I'd rather be anywhere else. It smells like fish in here. ...Cap'n's my friend, though. So.",if:()=>G.area==='fishshop'},
+      {t:"Just browsing. Lil follows me around the stall and tells me what everything is. I don't mind.",if:()=>G.area==='town'&&G.clock>=15*60&&G.clock<17*60+30},
+      {t:["Running with Chason. He calls it a warm-up.","I call it the whole workout. Then he does a workout."],if:()=>G.area==='town'&&G.clock<8*60,now:true},
+      "Mushrooms. That's the secret. Most things are better with mushrooms. Most people, too.",
+      "Fish? No. Never. Don't hand me a fish. I'll pretend to be polite about it, and I won't be convincing.",
+      "Crabs walk sideways because they know what they did.",
+      "Sure, I could do anything. But I like pouring drinks. People are honest at a bar. Well, honest-ish.",
+      {t:"Rain. Good. Nobody comes out, and the ones who do really need a drink.",if:rainy},
+      {t:"Winter's the best season for a bartender. Everybody wants something warm and a reason to stay.",if:()=>season()==='winter'},
+      {t:"That cat of yours walked past the Toad's window and looked at me like she knew my secrets. She doesn't. ...Does she?",if:()=>G.story.titu==='joined'},
+      {t:"You're alright, flute girl. Don't let it go to your head.",hearts:1},
+      {t:"If anybody in town gives you trouble, tell me. I won't do anything. I'll just stand near them. It works.",hearts:2},
+      {t:["Everybody thinks I'm smooth. I'm not. I just don't say the first thing I think.","The first thing I think is usually terrible."],hearts:3},
+      {t:"I wrote a song for the piano. It doesn't have a name yet. Maybe I'll play it for you sometime. Late. When nobody's here.",hearts:4},
+      {t:["Sunshine used to sit right there, end of the bar. Never drank. Just watched everybody be happy.","You sit there now. Seems right."],hearts:5}]},
+  /* Scooter (Scooter Jangles Pluckett): the busker, a friendly rogue, a big kid */
+  "Scooter":{hello:["Well, hey there, darlin'! Scooter Jangles Pluckett, at your service. Singer, picker, and all-around good-for-nothin'.",
+      "Any rule in this town that don't make sense, I've broken it. Twice. But I ain't never hurt nobody. Need a song? A rumor? Both cost a little."],
+    lines:[
+      {t:["*plays a long, sliding blue note on his dobro*","...That one's called \"The HOA Can Kiss My Mailbox.\" Tips welcome."],if:()=>FOLK_BY_NAME.Scooter.obj.busk,now:true},
+      {t:"Shh, I'm workin'. ...Okay, I'm listenin' to the fountain. It's in E-flat. Did you know that? Fountain's in E-flat.",if:()=>G.area==='town'&&!atBar()},
+      "That HOA President fined me for \"loitering with intent to strum.\" I framed the ticket.",
+      "I got rumors, darlin'. Good ones. A few coins and they're yours. A few more and I'll make some up. Kiddin'. Mostly.",
+      "Ever been to the boutique? Miss Ruby works there. ...No reason. I just like the boutique. For the fashion.",
+      "A dobro's like a guitar with a hubcap in it. Makes it louder. And shinier. Like me.",
+      "Chason keeps sayin' I should work out. I do. I carry this dobro everywhere. That's like ten pounds.",
+      "Cap'n taught me a sea shanty with forty verses. I only know the first one. I just sing it forty times.",
+      {t:"Rain day. Chason lets me sit in here if I don't play. Hardest gig I ever had.",if:()=>G.area==='cafe',now:true},
+      {t:["Phil! Pour me one of them Liquid Courages. ...Put it on my tab.","Phil says I ain't got a tab, I got a novel."],if:atBar,now:true},
+      {t:"Snow's no good for pickin'. Fingers freeze. I'd play in mittens but it sounds like a sad duck.",if:()=>season()==='winter'},
+      {t:"You play that flute? Darlin', we oughta do a duet. Flute and dobro. Nobody's ever heard that. For good reason, maybe.",hearts:1},
+      {t:"I wrote a song about your garden. It's mostly about the frogs. Frogs are underrated.",hearts:2},
+      {t:["Your grandma used to bring me leftovers. Said a man can't sing on an empty stomach.","She was right. I sing better full. I sing louder, anyhow."],hearts:3},
+      {t:"I ain't got much, but if you ever need a hand, or a song, or somebody to distract the HOA, you holler.",hearts:4},
+      {t:["You know what, darlin'? You're the best thing to happen to this town in a long while.","And I'm countin' me showin' up. Which was pretty great."],hearts:5}]},
+  /* Sister Colette (Colette Imperator): looks frightening, sullen and short with words, really kind and artsy */
+  "Sister Colette":{hello:["...","Sister Colette. The church is that way. The graveyard's past it. ...You looked scared. Don't be. I don't bite. Usually.",
+      "I make things. Jewelry, clothes, whatever. Bring me what the pests leave behind, and I'll make it into something worth wearing."],
+    lines:[
+      "...Hey.",
+      "Mm.",
+      "Bones, fur, feathers. Bring them to me. I'll make them beautiful. In a dark way.",
+      "People see the black and think I worship the devil. I worship God. I just do it with eyeliner.",
+      "*stares at you for a long moment* ...Your aura's fine. Relax.",
+      "I listen to metal while I pray. God likes a good breakdown.",
+      "The graveyard's peaceful. Nobody talks. You should come sometime. To visit. Not to stay.",
+      {t:"...Don't tell anyone I come here for lunch every day. It's for the food. Just the food.",if:()=>G.area==='cafe',now:true},
+      {t:"Chason made me a sandwich shaped like a cross once. I kept the crust. ...It's in a locket now.",hearts:2},
+      {t:"Rain is the best weather. Everything looks the way I feel. That was a joke. I'm fine.",if:rainy},
+      {t:"Snow makes everything quiet. And white. Too white. I prefer the dark.",if:()=>season()==='winter'},
+      {t:"Your cat has the right idea. Dark ears, dark paws, judges everybody, mostly sleeps. Respect.",if:()=>G.story.titu==='joined'},
+      {t:"Don't bring me anything pink. I'll make it into something black, and you'll be sad.",hearts:1},
+      {t:"I made a ring out of a wolf's tooth this morning. It's beautiful. Want to see? ...No? Fine.",hearts:1},
+      {t:["Sunshine used to come to the church and sit at the back. She never said much.","She brought me flowers once. Bright yellow ones. I hated them. I kept them anyway."],hearts:3},
+      {t:"I'm making you something. You can't see it until it's done. Stop looking at me like that. It's nice. Mostly.",hearts:4},
+      {t:["Here. It's a pin. Black rose. I made it for you.","...If you tell anyone I was nice to you, I'll deny it. Bless you."],hearts:5}]},
   /* Lil's dog: no words, just what she does (bellaVoice plays the sounds) */
   "Bella":{hello:["*sniffs your boots very, very thoroughly*","*sneezes, wags, and decides you're alright*"],
     lines:[

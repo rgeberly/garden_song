@@ -20,25 +20,25 @@ const FESTIVALS={
     none:"You'll need a flower to enter: wildflowers from the mountain, a summit bloom, or a sunflower from your garden.",
     entries:()=>bagGoods(FLOWERS).concat(bagCrops(['sunflower'])),
     score:e=>e.type==='crop'?SPECIES[e.key].value*1.1:GOODS[e.key].value*(GOODS[e.key].rare?1.2:1),
-    rivals:[["Milo","a dandelion chain",8,14],["Lil","a pot of marigolds",13,22],["Old Pete","his prize tulips",18,30]]},
+    rivals:[["Scooter","a fistful of dandelions he swears are a rare breed",8,14],["Lil","a pot of marigolds",13,22],["Old Pete","his prize tulips",18,30]]},
   summer:{id:'derby',name:"Fishing Derby",contest:"Fishing Derby",host:"Cap'n",icon:'#7ab8ff',
     intro:["Ahoy! Welcome to the Fishing Derby!","Biggest, finest fish wins. Show me what you've caught. I'll judge it up close. Very close."],
     none:"You'll need a fish to enter. Try the pond up the mountain trail.",
     entries:()=>bagGoods(Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish')),
     score:e=>GOODS[e.key].value,
-    rivals:[["Milo","a very proud minnow",6,12],["Gus","a big mullet",22,38],["Old Pete","a speckled trout",34,52]]},
+    rivals:[["Scooter","a very proud minnow",6,12],["Sister Colette","a black-finned catfish",22,38],["Old Pete","a speckled trout",34,52]]},
   fall:{id:'harvest',name:"Harvest Fair",contest:"Harvest Fair",host:"Chason",icon:'#e8702a',
     intro:["Welcome to the Harvest Fair!","Bring your finest crop for the judging. I'm partial to a big pumpkin. Great for pie. Great for curls."],
     none:"You'll need a crop from your garden to enter.",
     entries:()=>bagCrops(Object.keys(SPECIES)),
     score:e=>SPECIES[e.key].value*(e.key==='pumpkin'?1.5:1)*(SPECIES[e.key].best==='fall'?1.15:1),
-    rivals:[["Milo","a lumpy potato",18,36],["Gus","a bunch of muscadines",42,70],["Old Pete","a giant turnip",55,88]]},
+    rivals:[["Scooter","a lumpy potato",18,36],["Phil","a basket of chanterelles",42,70],["Old Pete","a giant turnip",55,88]]},
   winter:{id:'recital',name:"Winter Recital",contest:"Winter Recital",host:"Rosa",icon:'#bfe0ff',rhythm:true,
     intro:["Welcome to the Winter Recital!","Play us a song on your flute. Any song you know!"],
     none:"You'll need to know a song to play.",
     entries:()=>practiceSongs().map(s=>({type:'song',key:s.key,name:s.name,kind:s.kind})),
     score:e=>Math.round((e.acc||0)*100)+(e.kind==='Song'?8:e.kind==='Pep Rally'?4:0),
-    rivals:[["Milo","a kazoo solo",42,64],["Cap'n","a sea shanty, all nine verses",58,80],["Gus","a ballad on the old piano",70,90]]}};
+    rivals:[["Cap'n","a sea shanty, all nine verses",42,64],["Scooter","a dobro blues, sung like he means it",58,82],["Phil","a nocturne on the old piano",70,90]]}};
 
 const festYear=day=>Math.floor((day-1)/(DAYS_PER_SEASON*SEASONS.length))+1;
 const festOn=(day=G.day)=>weekdayOf(day)==='Holiday';

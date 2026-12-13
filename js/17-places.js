@@ -96,7 +96,7 @@ const GOODS={
   tea:        {name:"Herbal Tea",       value:0,  kind:'food', drink:true, col:'#8ac86a', use:{mpAll:20}, flavor:"Calming herbs, steeped with care."},
   bun:        {name:"Honey Bun",        value:0,  kind:'food', col:'#e8b04a', use:{hpAll:20}, flavor:"Sticky, sweet and a little bit glazed. Chason's secret is more butter."},
   cider:      {name:"Mug of Cider",     value:0,  kind:'food', drink:true, col:'#d8902a', use:{hpAll:20,mpAll:10}, flavor:"Hot spiced apple cider from the Tipsy Toad. Warms you right down to your boots."},
-  toddy:      {name:"Hot Toddy",        value:0,  kind:'food', drink:true, col:'#c86a2a', use:{mpAll:25}, flavor:"Honey, lemon and a little something. Gus swears it cures everything."},
+  toddy:      {name:"Hot Toddy",        value:0,  kind:'food', drink:true, col:'#c86a2a', use:{mpAll:25}, flavor:"Honey, lemon and a little something. Phil swears it cures everything."},
 };
 const goodsList=()=>Object.keys(GOODS).filter(k=>G.goods[k]>0);
 const sellGoods=()=>goodsList().filter(k=>!boughtGood(k)&&GOODS[k].kind!=='quest');   /* quest things are kept, and bought ones (26-items.js) */
@@ -124,12 +124,10 @@ const PLACES={
     arrive:{garden:{x:556,y:640,dir:0}, cafe:{x:156,y:232,dir:4}, music:{x:258,y:210,dir:4},
             fishshop:{x:525,y:236,dir:4}, bar:{x:420,y:116,dir:4}},
     /* at: when they're out here (TOWN_HOURS); the shopkeepers are inside their shops. Lil, Chason,
-       Cap'n and Doc come and go by their own day (FOLK_PEOPLE, 33-folk.js) */
+       Cap'n, Doc, Phil, Scooter and Sister Colette come and go by their own day (FOLK_PEOPLE, 33-folk.js) */
     people:[
       {name:"Old Pete",x:286,y:450,col:'#7a6a5a',hair:'#d8d8d8',at:'day',
        lines:["The mountain path is north of your garden, you know.","Mushrooms come up in the fall. The good ones are orange."]},
-      {name:"Milo",x:452,y:478,col:'#5aa85a',hair:'#e8c84a',at:'kid',
-       lines:["Have you seen a snake with a gold ring around its neck? That'd be so cool!"]},
     ]},
   /* Inside the town's buildings: painted rooms (maps/<room> in the art folder, 512 x 768 like
      the house), with walls (maps/<room>_collision) and a doorway back to town at the bottom
@@ -150,12 +148,11 @@ const PLACES={
   bar:{name:"The Tipsy Toad", room:true, w:512, h:768, floor:'#5a3a2a', wallCol:'#7a4a3a', wall:400,
     exits:[{x:260,y:768,r:50,to:'town',label:"Back outside"}], arrive:{town:{x:260,y:690,dir:0}},
     people:[                                                    /* the regulars at the tables */
-      {name:"Gus",x:255,y:318,col:'#3a5a3a',hair:'#5a3a2a',shop:'bar',at:'night',reach:90,
-       lines:["Welcome to the Tipsy Toad! Pull up a stool. What'll it be?"]},
+      /* (Phil, behind the bar, and the others with their own art: 33-folk.js) */
       {name:"Old Pete",x:190,y:532,col:'#7a6a5a',hair:'#d8d8d8',at:'night',
        lines:["Did I ever tell you about the summer my tomatoes grew as big as pumpkins?","...No? Well, neither did they. But it's a good story."]},
       {name:"Rosa",x:340,y:596,col:'#4a8ad8',hair:'#3a2418',at:'night',
-       lines:["Gus says he'll play the old piano tonight. He says that every night."]},
+       lines:["Phil played the old piano last night. Nobody knew he could. Now everybody wants a song, and he just grins."]},
     ]},
   /* Bramble Peak (maps/mountain_<season>): a trail winds up from the garden at the
      bottom to the rocky top, a meadow beside it and a stream down the right side to fish
@@ -467,7 +464,7 @@ function placeInteract(){
 }
 function placeLabel(){
   const R=PROMPT_REACH;
-  const who=nearPerson(R); if(who) return who.shop?who.name+" (shop)":who.name;
+  const who=nearPerson(R); if(who) return who.shop?who.name+" ("+(TOWN_SHOPS[who.shop].tag||"shop")+")":who.name;
   const fr=nearFriend(R); if(fr) return friendLabel(fr);
   const dr=nearTownDoor(R*1.6); if(dr) return doorOpen(dr)?PLACES[dr.to].name:"Closed";
   if(nearTinyEgg(R)) return "Check";
@@ -650,11 +647,18 @@ const TOWN_SHOPS={
     {name:"Buy back", empty:"Nothing of yours on my shelves. I'd know. I know every shelf.", items:()=>
       Object.keys(G.pawn).filter(k=>G.pawn[k]>0&&GOODS[k]).map(k=>({name:GOODS[k].name,count:G.pawn[k],stock:G.pawn[k],have:G.goods[k]||0,cost:buyBackPrice(k),art:{good:k},
         desc:GOODS[k].flavor+" Buy one back.",buy:()=>{ G.pawn[k]--; if(G.pawn[k]<=0) delete G.pawn[k]; addGood(k); }}))},
-    {name:"Craft", empty:"Bring me what the pests leave behind, and I'll see what I can make of it.", items:()=>craftRows()},
     {name:"Gift", empty:()=>giftEmpty('Lil'), items:()=>giftRows('Lil')}]},
+  /* Sister Colette, by the way to the church: crafting (CRAFTS, 32-social.js) */
+  craft:{title:"Sister Colette", tag:"crafts", tabs:[
+    {name:"Craft", empty:"Bring me what the pests leave behind. Bones, fur, feathers. I'll make something of it.", items:()=>craftRows()},
+    {name:"Gift", empty:()=>giftEmpty('Sister Colette'), items:()=>giftRows('Sister Colette')}]},
+  /* Scooter, about the plaza and at the Tipsy Toad: rumors for a few coins (rumorRows, 32-social.js) */
+  rumors:{title:"Scooter", tag:"rumors", tabs:[
+    {name:"Rumors", empty:"I'm all tapped out, darlin'. Ask me again when folks have done somethin' interestin'.", items:()=>rumorRows()},
+    {name:"Gift", empty:()=>giftEmpty('Scooter'), items:()=>giftRows('Scooter')}]},
   /* the Tipsy Toad, from 6 PM */
   bar:{title:"The Tipsy Toad", tabs:[{name:"Food & Drink", items:()=>goodRows(BAR_MENU)},
-    {name:"Gift", empty:()=>giftEmpty('Gus'), items:()=>giftRows('Gus')}]},
+    {name:"Gift", empty:()=>giftEmpty('Phil'), items:()=>giftRows('Phil')}]},
 };
 const buyBackPrice=k=>Math.ceil(goodsPrice(k)*1.5);
 /* shop rows for garden gear (GEAR) and equipment (EQUIP) not bought yet; G.gear[key] marks either */

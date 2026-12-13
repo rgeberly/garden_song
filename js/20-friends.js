@@ -2,7 +2,7 @@
    TITUBA AND TEX, the friends who join after Ivy and Tiny One
    Tituba, a Siamese stray, hangs around outside the Tipsy Toad in the evenings (from 6 PM,
    while the bar is open) from the first summer on, once Kaitlyn has met the folk who know
-   about her (TITU_NEEDS: Doc, Lil, Gus (to be Phil), Cap'n and Bella, as the Lore has them).
+   about her (TITU_NEEDS: Doc, Lil, Phil, Cap'n and Bella, as the Lore has them).
    She sits in Bella's spot, so Bella hides behind Lil's stall (33-folk.js). The first time
    Kaitlyn says hello she turns her nose up ('aloof'), and Kaitlyn means to ask Doc. Then a
    "!" goes round them one at a time (TITU_TALK): Doc, Lil, the bartender, Cap'n. Kaitlyn
@@ -31,7 +31,7 @@ const FRIEND_SLEEPS=21*60;                        /* from 9 PM they sleep */
 const FRIEND_MAP=0.44;
 
 /* she turns up once Kaitlyn knows everyone in her story (knownFolk: the Lore's Townsfolk) */
-const TITU_NEEDS=['Doc','Lil','Gus',"Cap'n",'Bella'];
+const TITU_NEEDS=['Doc','Lil','Phil',"Cap'n",'Bella'];
 function tituStage(){ return G.story.titu||(G.day>=TITU_DAY&&TITU_NEEDS.every(knownFolk)?'stray':null); }
 function texStage(){ return G.story.tex||(G.day>=TEX_DAY&&season()==='winter'?'stuck':null); }
 /* where a friend is now: {id,x,y,where:'garden'|'house'|'town',anim,mood}, or null.
@@ -122,7 +122,7 @@ const tituSnubs=k=>[
 /* what the folk say about her while she's aloof, one at a time, with a "!" over whoever's next
    (personLines, personMarked in 19-tiny.js). Their faces are placeholders until their
    expressions are drawn ('doc-contemplating'...: portraitImg finds none and shows their usual
-   one). The bartender is Gus until he's renamed Phillip Stein ("Phil"). */
+   one). The bartender is Phil (Phillip Stein). */
 const KL=(face,text)=>face?{say:'kaitlyn',face:'kaitlyn-'+face,text}:{say:'kaitlyn',text};
 const TITU_TALK={
   Doc:{flag:'tituDoc', lines:()=>[
@@ -143,7 +143,7 @@ const TITU_TALK={
     {face:'lil-furious',text:"HE IS NOT!"},
     {face:'lil-flustered',text:"...maybe you should talk to Phil. But I've got my eye on you, hussy."},
     KL('big-smile',"Sisters before misters!")]},
-  Gus:{flag:'tituHint', after:'tituLil', lines:()=>[
+  Phil:{flag:'tituHint', after:'tituLil', lines:()=>[
     {face:'phil-shaking-drink',text:"That Siamese out front? She's been hanging around the Toad lately."},
     {face:'phil-hands-on-chin',text:"Folks call her Tituba... after a wicked witch. You can see the devil in her eyes. The only one she's ever seemed interested in was Cap'n Dolph...maybe charmed by his chummy grin?"},
     KL('side-eye',"He does have a certain charm, I guess. And a certain...aroma.")]},
