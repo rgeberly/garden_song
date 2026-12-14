@@ -237,6 +237,39 @@ def find_pic(base):
     return None
 
 
+# Each area's map files are kept together in its own folder of maps/ (Dec 13, 2026: maps/garden/,
+# maps/town/, maps/mountain/, maps/forest/, maps/house/, maps/beach/, maps/church square/ and each
+# room's): its painting(s), walls, front layer(s), ways in and out and guides. MAP_SKIP: folders
+# that aren't an area's (old versions).
+MAP_SKIP = ('old', 'new folder')
+MAP_EXTRA = ('collision', 'front', 'transitions', 'guide', 'zones', 'fires', 'draft', 'copy')   # (not a painting)
+
+
+def map_dirs():
+    """maps/ and each area folder in it"""
+    root = os.path.join(SRC, 'maps')
+    return [root] + [d.rstrip('\\/') for d in sorted(glob.glob(os.path.join(glob.escape(root), '*', '')))
+                     if os.path.basename(d.rstrip('\\/')).lower() not in MAP_SKIP]
+
+
+def map_pic(name):
+    """maps/<name> (.png/.jpg), loose in maps/ or in whichever area folder holds it"""
+    for d in map_dirs():
+        f = find_pic(os.path.join(d, name))
+        if f: return f
+    return None
+
+
+def map_paintings():
+    """(folder name, painting) for each area folder of maps/ holding exactly one painting (the
+    rest of its pictures being its walls, front layer, ways in and out and guides)"""
+    out = []
+    for d in map_dirs()[1:]:
+        ps = [f for f in pics(os.path.relpath(d, SRC)) if not any(w in os.path.basename(f).lower() for w in MAP_EXTRA)]
+        if len(ps) == 1: out.append((os.path.basename(d).strip().lower(), ps[0]))
+    return sorted(out)
+
+
 def load(path):
     a = cv2.imread(path, cv2.IMREAD_UNCHANGED)
     if a.ndim == 2: a = cv2.cvtColor(a, cv2.COLOR_GRAY2BGRA)
@@ -763,7 +796,7 @@ def save_jpg(src, out, maxw=SCENE_W):
 def folder_pic(area):
     """a room's or place's painting kept in a folder of its own (maps/<folder>/, one picture)"""
     name = PLACE_FOLDERS.get(area, area)
-    return dict(named_pics('maps')).get(name) if (area in ROOMS or area in PLACE_FOLDERS) else None
+    return dict(map_paintings()).get(name) if (area in ROOMS or area in PLACE_FOLDERS) else None
 
 
 def build_maps():
@@ -778,15 +811,15 @@ def build_maps():
     def garden_wall(f, out):
         m = cv2.imread(f, cv2.IMREAD_GRAYSCALE)
         cv2.imwrite(os.path.join(OUT, out), np.where(cv2.resize(m, (360, 360), interpolation=cv2.INTER_AREA) > 128, 255, 0).astype(np.uint8))
-    gcol = find_pic(os.path.join(SRC, 'maps', 'garden_collision')) or find_pic(os.path.join(SRC, 'maps', 'garden_spring_collision'))
+    gcol = map_pic('garden_collision') or map_pic('garden_spring_collision')
     if gcol: garden_wall(gcol, 'map_collision.png')
     for when in SEASON_NAMES:
-        f = find_pic(os.path.join(SRC, 'maps', 'garden_' + when + '_collision'))
+        f = map_pic('garden_' + when + '_collision')
         if f: garden_wall(f, 'map_collision_' + when + '.png'); season_walls.setdefault('garden', []).append(when)
     # walk-through zones: maps/transitions, painted over the walls (red: the path to town,
     # yellow: the trail to the mountain, blue: the house door), saved on the walls' grid in
     # pure colours for the game to read
-    tr = find_pic(os.path.join(SRC, 'maps', 'transitions'))
+    tr = map_pic('transitions')
     if tr:
         t = cv2.imread(tr)[..., ::-1].astype(int)
         z = np.zeros(t.shape[:2] + (3,), np.uint8)
@@ -801,15 +834,15 @@ def build_maps():
     # from. (The garden's own is maps/transitions, above.)
     azones = {}
     for area, (W, H) in AREA_ZONE_SIZE.items():
-        f = find_pic(os.path.join(SRC, 'maps', area + '_transitions'))
+        f = map_pic(area + '_transitions')
         if not f: continue
         t = cv2.imread(f)[..., ::-1].astype(int)
         idx = np.zeros(t.shape[:2], np.uint8)
         # patches painted over the painting itself (not a faded copy, like the forest's): only
         # what differs from the painting counts, so its own colours aren't taken for patches
         changed = np.ones(t.shape[:2], bool)
-        orig = find_pic(os.path.join(SRC, 'maps', area + '_spring')) or find_pic(os.path.join(SRC, 'maps', area)) or folder_pic(area) \
-            or (find_pic(os.path.join(SRC, 'maps', 'house interior')) if area == 'house' else None)
+        orig = map_pic(area + '_spring') or map_pic(area) or folder_pic(area) \
+            or (map_pic('house interior') if area == 'house' else None)
         if orig:
             o = cv2.imread(orig)
             if o is not None and o.shape[:2] == t.shape[:2]:
@@ -833,21 +866,21 @@ def build_maps():
         # all of it is, so her feet never get a few px into what's blocked: the user's rule that
         # the walls and the front layer work together, Dec 13)
         # (the user's own hand-made walls, maps/<place>_collision2, are read the usual way: as drawn)
-        strict = place in getattr(__import__('place_maps'), 'SPEC', {}) and not find_pic(os.path.join(SRC, 'maps', place + '_collision2'))
+        strict = place in getattr(__import__('place_maps'), 'SPEC', {}) and not map_pic(place + '_collision2')
         def place_wall(m, out):
             cv2.imwrite(os.path.join(OUT, out), np.where(cv2.resize(m.astype(np.uint8) * 255, (gw, gh), interpolation=cv2.INTER_AREA) > (254 if strict else 128), 255, 0).astype(np.uint8))
         # each season's own (maps/<place>_<season>_collision), as <place>_collision_<season>.png
         for when in SEASON_NAMES:
-            f = find_pic(os.path.join(SRC, 'maps', place + '_' + when + '_collision'))
+            f = map_pic(place + '_' + when + '_collision')
             if f: place_wall(cv2.imread(f, cv2.IMREAD_GRAYSCALE) > 128, place + '_collision_' + when + '.png'); season_walls.setdefault(place, []).append(when)
         # (maps/<place>_collision2: the user's own hand-made walls, which win over the generated
         # <place>_collision that tools/trace_places.py writes; Dec 13, the beach)
-        cf = (find_pic(os.path.join(SRC, 'maps', place + '_collision2')) or find_pic(os.path.join(SRC, 'maps', place + '_collision'))
-              or find_pic(os.path.join(SRC, 'maps', place + '_spring_collision')))
+        cf = (map_pic(place + '_collision2') or map_pic(place + '_collision')
+              or map_pic(place + '_spring_collision'))
         if cf:
             m = cv2.imread(cf, cv2.IMREAD_GRAYSCALE) > 128
-        elif place == 'mountain' and find_pic(os.path.join(SRC, 'maps', 'mountain_spring')):
-            a = cv2.imread(find_pic(os.path.join(SRC, 'maps', 'mountain_spring')))
+        elif place == 'mountain' and map_pic('mountain_spring'):
+            a = cv2.imread(map_pic('mountain_spring'))
             hsv = cv2.cvtColor(cv2.GaussianBlur(a, (5, 5), 0), cv2.COLOR_BGR2HSV).astype(int)
             H, S, V = hsv[..., 0], hsv[..., 1], hsv[..., 2]
             trail = (H >= 6) & (H <= 26) & (S >= 40) & (V >= 100)
@@ -864,17 +897,17 @@ def build_maps():
             continue
         place_wall(m, place + '_collision.png')
         pcols.append(place); print(place + '_collision.png', gw, 'x', gh, '(' + ('painted' if cf else 'from the map') + ')')
-    hcol = find_pic(os.path.join(SRC, 'maps', 'house_collision'))
+    hcol = map_pic('house_collision')
     if hcol:
         m = cv2.imread(hcol, cv2.IMREAD_GRAYSCALE)
         cv2.imwrite(os.path.join(OUT, 'house_collision.png'), np.where(cv2.resize(m, HOUSE_SIZE, interpolation=cv2.INTER_NEAREST) > 128, 255, 0).astype(np.uint8))
     # the house's painting, and its fires: where the lit painting differs from the plain one,
     # that much of the lit one (the rest see-through), for the game to flicker (15-house.js)
-    hp = find_pic(os.path.join(SRC, 'maps', 'house interior'))
+    hp = map_pic('house interior')
     if hp:
         a = load(hp)[..., :3]
         cv2.imwrite(os.path.join(OUT, 'map_house.jpg'), a, [cv2.IMWRITE_JPEG_QUALITY, 90])
-        lit = find_pic(os.path.join(SRC, 'maps', 'house interior (fires)'))
+        lit = map_pic('house interior (fires)')
         if lit:
             b_ = load(lit)[..., :3]
             if b_.shape == a.shape:
@@ -889,7 +922,7 @@ def build_maps():
     # (and the withered garden's, for the opening: maps/withered_front, first made from
     # spring's with the withered painting's colours)
     for key in ('spring', 'summer', 'fall', 'winter', 'house', 'withered'):
-        f = find_pic(os.path.join(SRC, 'maps', key + '_front'))
+        f = map_pic(key + '_front')
         if not f: continue
         a = load(f)
         cv2.imwrite(os.path.join(OUT, 'front_' + key + '.webp'), a, [cv2.IMWRITE_WEBP_QUALITY, 90])
@@ -897,13 +930,13 @@ def build_maps():
     # and the places' the same way: maps/<place>_<season>_front (the town's and mountain's).
     # One saved with no see-through at all (a white background) has its white taken as empty.
     for place in PLACE_SIZE:
-        f = find_pic(os.path.join(SRC, 'maps', place + '_front'))          # (one for all year: a room, the square, the beach)
+        f = map_pic(place + '_front')          # (one for all year: a room, the square, the beach)
         if f and (place in ROOMS or place in PLACE_FOLDERS):
             a = load(f)
             if a[..., 3].any():
                 cv2.imwrite(os.path.join(OUT, 'front_' + place + '.webp'), a, [cv2.IMWRITE_WEBP_QUALITY, 90]); fronts.append(place)
         for when in ('spring', 'summer', 'fall', 'winter'):
-            f = find_pic(os.path.join(SRC, 'maps', place + '_' + when + '_front'))
+            f = map_pic(place + '_' + when + '_front')
             if not f: continue
             a = load(f)
             if a[..., 3].min() == 255: a[a[..., :3].min(2) > 240, 3] = 0
@@ -912,12 +945,12 @@ def build_maps():
             fronts.append(place + '_' + when)
     # the withered garden (maps/withered garden), the garden as Kaitlyn finds it in the opening:
     # painted like spring's, at the size the seasons' are kept
-    f = find_pic(os.path.join(SRC, 'maps', 'withered garden'))
+    f = map_pic('withered garden')
     if f:
         a = load(f)[..., :3]
         cv2.imwrite(os.path.join(OUT, 'map_withered.jpg'), cv2.resize(a, (2160, 2160), interpolation=cv2.INTER_CUBIC), [cv2.IMWRITE_JPEG_QUALITY, 88])
     pmaps = {}
-    for f in pics('maps'):
+    for f in [g for d in map_dirs() for g in pics(os.path.relpath(d, SRC))]:
         base = os.path.splitext(os.path.basename(f))[0].lower()
         # only <place>_<season>: not walls, front layers, drafts or working copies
         if '_' not in base or any(w in base for w in ('collision', 'front', 'draft', 'copy', 'transitions', 'guide')): continue
@@ -925,7 +958,7 @@ def build_maps():
         save_jpg(f, os.path.join(ROOT, 'assets', 'places', base + '.jpg'), 2160)
         pmaps.setdefault(where, []).append(when)
     # the rooms, and the places painted once in a folder of their own: the same all year ('all')
-    for room, f in named_pics('maps'):
+    for room, f in map_paintings():
         key = next((k for k, v in PLACE_FOLDERS.items() if v == room), room)
         if key not in ROOMS and key not in PLACE_FOLDERS: continue
         save_jpg(f, os.path.join(ROOT, 'assets', 'places', key + '.jpg'), 2160)

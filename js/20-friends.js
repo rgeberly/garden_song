@@ -262,7 +262,7 @@ function drawFriendMap(c,id,x,y,s,anim,mood,flip){
 }
 /* in the garden (world px, inside the world zoom): at their size like Kaitlyn's */
 function friendGardenEnts(cam){
-  return friendsHere('garden').map(fr=>({y:fr.y,f:()=>drawFriendMap(b,fr.id,fr.x-cam.x,fr.y-cam.y,FRIEND_MAP/WORLD_ZOOM,fr.anim,fr.mood,fr.flip)}));
+  return friendsHere('garden').map(fr=>({y:fr.y,f:()=>drawFriendMap(b,fr.id,fr.x-cam.x,fr.y-cam.y,FRIEND_MAP*placeKait()/WORLD_ZOOM,fr.anim,fr.mood,fr.flip)}));   /* (scaled like her) */
 }
 /* in the house (screen px; k: the painting's scale) */
 function friendHouseEnts(k,cam){

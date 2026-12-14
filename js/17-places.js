@@ -217,10 +217,10 @@ function nearTownDoor(f=1){
     return d&&(curPlace().room||!ZONE_PATHS.includes(d))?{to:d}:null; }
   return (curPlace().doors||[]).find(d=>Math.hypot(G.player.x-d.x,G.player.y-d.y)<24*f); }
 /* how big Kaitlyn is drawn in each place, next to its painting (1 = as in the garden) */
-const PLACE_KAIT={town:0.8, mountain:0.7, forest:0.75, square:0.8, beach:0.7};      /* (the beach: 52 painting px tall, a little shorter than the boutique's door; was 1.05, Dec 13) */
+const PLACE_KAIT={garden:0.8, cafe:1.15, music:1.15, fishshop:1.15, bar:1.15, clinic:1.15, town:0.8, mountain:0.7, forest:0.75, square:0.8, beach:0.7};      /* (the beach: 52 painting px tall, a little shorter than the boutique's door; was 1.05, Dec 13) */
 /* in the rooms in town she's as big next to the painting as she is in the house's (painted at
    the same size), and walks as fast across it */
-const ROOM_KAIT=1;                   /* (1.5 in the old rooms, painted 512 x 768; the square ones, 600 world px, show more of the room) */
+const ROOM_KAIT=1;                   /* (a room's size for her unless PLACE_KAIT has its own: the church's; the shops, bar and clinic are 1.15, like the house, since Dec 13) */
 const placeKait=()=>PLACE_KAIT[G.area]||(curPlace()&&curPlace().room?ROOM_KAIT:1);
 /* the townsfolk drawn to match her (they're drawn in world px) */
 const peopleScale=()=>placeKait()/WORLD_ZOOM;
@@ -525,7 +525,7 @@ function updatePlace(dt){
   if(curPlace().room&&!doorOpen({to:G.area})){ closingTime(); return; }
   if(ROAM_MAX[G.area]&&updateMountainPests(dt)) return;
   updateFolk(dt);                                   /* the townsfolk pottering about (33-folk.js) */
-  walk(dt,WALK_SPEED*(curPlace().room?ROOM_KAIT:1),(x,y)=>placeSolid(x,y+9));
+  walk(dt,WALK_SPEED*(curPlace().room?placeKait():1),(x,y)=>placeSolid(x,y+9));     /* (in a room, her pace in step with her size there) */
   const [W,H]=areaSize(), P=G.player; P.x=clamp(P.x,21,W-21); P.y=clamp(P.y,24,H-30);
   /* the way back to the garden is a path: walking onto it takes her home */
   const ex=nearPlaceExit();

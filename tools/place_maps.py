@@ -365,7 +365,7 @@ def marked(a, D):
     south of each foot. Returns (objects for `objects`, canopy front, canopy blocks)."""
     import os, trace_places as TP
     M = D['marked']; H, W = a.shape[:2]
-    u4 = cv2.imread(os.path.join(TP.MAPS, M['guide'] + '.png'), cv2.IMREAD_UNCHANGED)
+    u4 = cv2.imread(TP.find_map(M['guide']), cv2.IMREAD_UNCHANGED)
     u = u4[..., :3].copy()
     if u4.shape[2] == 4: u[u4[..., 3] < 250] = a[u4[..., 3] < 250]     # (rubbed out to see-through: as the painting)
     d = np.abs(u.astype(int) - a.astype(int)).sum(2)
@@ -431,7 +431,7 @@ def build(key, a):
     gr = beach_ground(a) if key == 'beach' else None
     if 'guide' in D:
         import os, trace_places as TP
-        g = cv2.imread(os.path.join(TP.MAPS, D['guide'] + '.png'))
+        g = cv2.imread(TP.find_map(D['guide']))
         hsv = cv2.cvtColor(g, cv2.COLOR_BGR2HSV).astype(int)
         walk = ((hsv[..., 0] < 8) | (hsv[..., 0] > 172)) & (hsv[..., 1] > 150) & (hsv[..., 2] > 150)     # (its red)
         walk = finish(walk, 4, 11) | mask(H, W, D.get('add', []), 0)
@@ -466,8 +466,8 @@ def check(key):
     (below their feet) covering her. Prints and returns those spots; there should be none."""
     import os, trace_places as TP
     a = cv2.imread(os.path.join(TP.MAPS, TP.PAINT[key])); H, W = a.shape[:2]; D = SPEC[key]; hk = D['hk']
-    walk = cv2.imread(os.path.join(TP.MAPS, key + '_collision.png'), 0) > 127
-    front = cv2.imread(os.path.join(TP.MAPS, key + '_front.png'), cv2.IMREAD_UNCHANGED)[..., 3] > 0
+    walk = cv2.imread(TP.find_map(key + '_collision2') or TP.find_map(key + '_collision'), 0) > 127
+    front = cv2.imread(TP.find_map(key + '_front'), cv2.IMREAD_UNCHANGED)[..., 3] > 0
     foot = np.full((H, W), -1, int)
     gr = beach_ground(a) if key == 'beach' else None
     mobjs = marked(a, D)[0] if 'marked' in D else []           # (leaves she walks under aren't checked)
@@ -495,7 +495,26 @@ def check(key):
     return bad
 
 
+def front_from_guide(key, pink=(201, 174, 255)):
+    """the user's own front layer: every pixel they painted pink (exactly that colour) on
+    <key>_front_guide2, filled with the painting's own colours, written to <key>_front.png in the
+    area's folder (the old one moved to backup/ first). The beach's, Dec 13."""
+    import os, shutil, trace_places as TP
+    u = cv2.imread(TP.find_map(key + '_front_guide2'), cv2.IMREAD_UNCHANGED)[..., :3].astype(int)
+    a = cv2.imread(os.path.join(TP.MAPS, TP.PAINT[key]))
+    m = np.abs(u - np.array(pink[::-1])).max(2) <= 6
+    fp = TP.find_map(key + '_front') or TP.area_path(key, key + '_front.png')
+    if os.path.exists(fp):
+        n = 1
+        while os.path.exists(os.path.join(TP.ART, 'backup', '%s_front (before guide build %d).png' % (key, n))): n += 1
+        shutil.copy(fp, os.path.join(TP.ART, 'backup', '%s_front (before guide build %d).png' % (key, n)))
+    cv2.imwrite(fp, np.dstack([a, np.where(m, 255, 0).astype(np.uint8)]))
+    print(key, 'front layer from its guide:', int(m.sum()), 'px ->', fp)
+
+
 if __name__ == '__main__':
     import sys
     if '--check' in sys.argv:
         for k in [k for k in sys.argv[1:] if k in SPEC] or list(SPEC): check(k)
+    if '--front-from-guide' in sys.argv:          # (python tools/place_maps.py --front-from-guide beach)
+        for k in [k for k in sys.argv[1:] if not k.startswith('-')] or ['beach']: front_from_guide(k)

@@ -305,12 +305,14 @@ function drawWorld(){
   /* the frogs, each on its own shadow (a soft patch, and its shape laid along the ground away
      from the sun, like everything else; its feet are 13 px below its spot) */
   FROGS.forEach(f=>ents.push({y:f.y,f:()=>drawGardenFrog(f,cam)}));
-  G.pests.forEach(p=>ents.push({y:p.y,f:()=>drawPestWorld(b,p.species,p.x-cam.x,p.y-cam.y,G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ)}));
+  G.pests.forEach(p=>ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait();     /* (scaled like her, round their feet) */
+    b.save(); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
+    drawPestWorld(b,p.species,x,y,G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ); b.restore(); }}));
   WILD.forEach(w=>ents.push({y:w.bird?WORLD_H+80:w.y,f:()=>drawWild(b,w,cam)}));
   /* Ivy, at her own size like Kaitlyn (the zoom undone around her) */
   const bl=ivyHere();
   if(bl&&!bl.inside) ents.push({y:bl.y,f:()=>{ const sx=bl.x-cam.x, sy=bl.y-cam.y;
-    b.save(); b.translate(sx,sy); b.scale(1/WORLD_ZOOM,1/WORLD_ZOOM); b.translate(-sx,-sy);
+    const kk=placeKait()/WORLD_ZOOM; b.save(); b.translate(sx,sy); b.scale(kk,kk); b.translate(-sx,-sy);
     drawIvyMap(b,sx,sy,IVY_W,bl.mood,bl.flip,bl.moving); b.restore(); }});
   ents.push(...friendGardenEnts(cam));             /* Tex, stuck on the ice in winter */
   /* the market stand stands over the painted table; drawn goods until its picture loads */
@@ -321,11 +323,12 @@ function drawWorld(){
     px(b,x-16,y-10,32,10,'#6b4a2a'); px(b,x-16,y-10,32,2,'#8f6a3c');
     px(b,x-12,y-16,7,7,'#e8433f'); px(b,x-3,y-16,7,7,'#f0c44a'); px(b,x+6,y-16,7,7,'#5a70c4');
   }});
-  /* Kaitlyn is drawn at her own size: undo the zoom around her feet */
+  /* Kaitlyn is drawn at her size in the garden (placeKait: 0.8 since Dec 13, as in town), the zoom
+     undone around her feet */
   ents.push({y:G.player.y+9,f:()=>{
-    const sx=G.player.x-cam.x, sy=G.player.y+12-cam.y;
-    b.save(); b.translate(sx,sy); b.scale(1/WORLD_ZOOM,1/WORLD_ZOOM); b.translate(-sx,-sy);
-    b.imageSmoothingEnabled=false;
+    const sx=G.player.x-cam.x, sy=G.player.y+12-cam.y, kk=placeKait()/WORLD_ZOOM;
+    b.save(); b.translate(sx,sy); b.scale(kk,kk); b.translate(-sx,-sy);
+    b.imageSmoothingEnabled=placeKait()!==1;
     const sf=stepFade(); if(!G.swim&&sf>0) drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving,false,sf);
     if(kaitlynSpecial()) drawKaitlynNow(b,sx,sy);   /* changing in or out of her bikini, or playing a field song */
     else if(G.swim&&swimStroke()){       /* swimming: lying in the water, the middle of her on the waterline */
@@ -338,12 +341,12 @@ function drawWorld(){
       drawUnderwater(sx,sy,wu);
       if(FX2) drawWaterline(sx,sy-wu); else for(let i=-18;i<=18;i+=4) px(b,sx+i,sy-wu+((i%3)?0:2),3,2,'#8fd8ee');
       drawSwimMeter(b,sx,sy+meterY(false),G.player.hp/G.player.maxhp,G.player.mp/maxMp(),meterAlpha());   /* her HP and MP, filling as she soaks */
-    } else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,1/WORLD_ZOOM); }   /* (for the night lights' rim on her: 27-lights.js) */
+    } else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,kk); }   /* (for the night lights' rim on her: 27-lights.js) */
     b.restore();
   }});
   const now=performance.now(), gdt=Math.min(50,now-(drawWorld.last||now)); drawWorld.last=now;
   b.save(); b.translate(-cam.x,-cam.y); drawSceneGlowUnder(gdt); b.restore();     /* the pool's ripples, under her */
-  drawWaterFx(cam,'garden',1/WORLD_ZOOM);              /* (reflections and light on the pool: 28-water.js) */
+  drawWaterFx(cam,'garden',placeKait()/WORLD_ZOOM);   /* (reflections and light on the pool: 28-water.js) */
   drawPrints(cam);                                     /* (footprints in snow or mud: 31-world.js) */
   ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
   /* the front layer (tree tops and the like) goes over everyone */
@@ -383,7 +386,7 @@ function drawWorld(){
   else if(atLadderWater()) label="Finish swimming";
   else if(f) label="Frog";
   else if(p) label=p.dead?(wormIn(p)?"Pick up worm":"Clear"):!p.sp?"Plant":p.stage>=3?"Harvest":p.growth>=plantNeed(p)?"Ripe tomorrow":p.sungDay===G.day?"Sung today":"Play song";
-  if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74); }
+  if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74*placeKait()); }
   drawHUD();
 }
 /* What A/J will do here: a little blue speech bubble over her head that floats gently.

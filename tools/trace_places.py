@@ -20,12 +20,30 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ART = r'C:\kaitlyns-garden-song-art'
 MAPS = os.path.join(ART, 'maps')
+# each area's files are kept together in its own folder of maps/ (Dec 13, 2026)
+AREA_DIR = {'cafe': 'cafe', 'music': 'music', 'fishshop': 'fishshop', 'bar': 'bar', 'church': 'church', 'clinic': 'clinic',
+            'square': 'church square', 'beach': 'beach', 'house': 'house'}
+
+
+def area_path(key, fname):
+    """where an area's file goes: its own folder of maps/"""
+    return os.path.join(MAPS, AREA_DIR.get(key, ''), fname)
+
+
+def find_map(name):
+    """maps/<name> (.png/.jpg, or as given), loose or in whichever area folder holds it (or None)"""
+    dirs = [MAPS] + [os.path.join(MAPS, d) for d in sorted(os.listdir(MAPS)) if os.path.isdir(os.path.join(MAPS, d)) and d.lower() not in ('old', 'new folder')]
+    for d in dirs:
+        for e in ('', '.png', '.jpg', '.jpeg'):
+            f = os.path.join(d, name + e)
+            if os.path.isfile(f): return f
+    return None
 
 # key: (painting, size)
 PAINT = {
     'cafe': 'cafe/cafe.png', 'music': 'music/music.png', 'fishshop': 'fishshop/fishshop.png', 'bar': 'bar/bar.png',
     'church': 'church/church.png', 'clinic': 'clinic/clinic.png',
-    'square': 'church square/church square (spring).png', 'beach': 'beach/beach.png', 'house': 'house interior.png',
+    'square': 'church square/church square (spring).png', 'beach': 'beach/beach.png', 'house': 'house/house interior.png',
 }
 COL = {'garden': (34, 177, 76), 'town': (237, 28, 36), 'square': (255, 174, 201), 'church': (200, 191, 231), 'clinic': (181, 230, 29),
        'beach': (153, 217, 234)}
@@ -214,9 +232,9 @@ def main():
             cv2.imwrite(os.path.join(out, key + '.jpg'), cv2.resize(o, None, fx=900 / max(o.shape[:2]), fy=900 / max(o.shape[:2])))
             continue
         force = '--force' in sys.argv
-        save(os.path.join(MAPS, key + '_collision.png'), m, force)
-        save(os.path.join(MAPS, key + '_transitions.png'), t, force)
-        fp = os.path.join(MAPS, key + '_front.png')
+        save(area_path(key, key + '_collision.png'), m, force)
+        save(area_path(key, key + '_transitions.png'), t, force)
+        fp = area_path(key, key + '_front.png')
         if f is not None:
             if os.path.exists(fp) and '--force-front' in sys.argv:            # (only when asked, and the old one kept)
                 for n in ('first', 'second', 'third', 'fourth'):
