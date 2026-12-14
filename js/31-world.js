@@ -1,6 +1,7 @@
 /* ================================================================
    A LIVING WORLD
-   - Footprints: in snow (winter, outdoors but the forest) and mud (a rainy or stormy day),
+   - Footprints: in snow (winter, outdoors but the forest and beach), in the beach's sand all
+     year (not on its planks: PLANKS, onPlanks), and mud (a rainy or stormy day),
      each step leaves a print where her foot lands, one foot then the other, fading over
      PRINT_MS (footPrint, from footstep; drawPrints under everyone).
    - Drifting petals and leaves: blossom petals in spring, leaves in fall, carried across the
@@ -9,15 +10,34 @@
    ================================================================ */
 const PRINT_MS=24000, PRINT_MAX=70;
 let PRINTS=[], printSide=1;
+/* the beach's planks, where she leaves no print in the sand (world px; the walkways of
+   tools/place_maps.py's SPEC: the boardwalk's deck, the path onto it and its steps, the dock,
+   the boutique's steps and porch), a few px round each counting too */
+const PLANKS={beach:[[[90.7,214.7],[134.2,224.9],[208.7,265.7],[208.7,295.2],[134.2,254.5],[92.6,231.7]],
+  [[70.3,205.5],[118.5,201.8],[134.2,224.9],[92.6,231.4],[75.9,227.7]],
+  [[208.7,265.7],[294.3,342.5],[298,370.2],[274,372.1],[264.7,355.4],[255.5,351],[208.7,295.2]],
+  [[698.8,336.9],[743.3,326.7],[946,448.9],[921.9,465.6]],
+  [[431.3,329.5],[438.7,314.7],[462.8,268.4],[475.8,275.8],[452.6,312.9],[449.8,333.2]],
+  [[465.6,237.1],[553.5,290.7],[548.9,302.7],[485.9,263.8],[475.8,274.9],[462.8,268.4]]]};
+function onPlanks(x,y){
+  return (PLANKS[G.area]||[]).some(p=>{ let inside=false, near=false;
+    for(let i=0,j=p.length-1;i<p.length;j=i++){ const [xi,yi]=p[i], [xj,yj]=p[j];
+      if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi) inside=!inside;
+      const dx=xj-xi, dy=yj-yi, t=clamp(((x-xi)*dx+(y-yi)*dy)/(dx*dx+dy*dy||1),0,1);
+      if(Math.hypot(x-xi-t*dx,y-yi-t*dy)<7) near=true; }
+    return inside||near; });
+}
 function printGround(){
   if(G.indoors) return null; const pl=PLACES[G.area]; if(pl&&pl.room) return null;
-  if(season()==='winter'&&G.area!=='forest'&&G.area!=='beach') return 'snow';
+  if(G.area==='beach') return onPlanks(G.player.x,G.player.y+9)?null:'sand';      /* (all year: the sand, not its planks) */
+  if(season()==='winter'&&G.area!=='forest') return 'snow';
   const w=typeof wxKey==='function'?wxKey():''; return w==='rain'||w==='storm'?'mud':null;
 }
 function footPrint(){
   const kind=printGround(); if(!kind||G.swim) return;
   const P=G.player, ax=P.aimX||0, ay=(P.aimX||P.aimY)?P.aimY||0:1, d=Math.hypot(ax,ay)||1; printSide=-printSide;   /* (straight east or west aimY is 0: not "none") */
-  PRINTS.push({area:G.area,x:P.x-ay/d*3.5*printSide,y:P.y+10+ax/d*2*printSide,a:Math.atan2(ay,ax),kind,t:G.t});
+  const sc=kind==='sand'?placeKait():1;             /* (sand: the beach, where she's drawn smaller) */
+  PRINTS.push({area:G.area,x:P.x-ay/d*3.5*sc*printSide,y:P.y+10+ax/d*2*sc*printSide,a:Math.atan2(ay,ax),kind,s:sc,t:G.t});
   if(PRINTS.length>PRINT_MAX) PRINTS.shift();
 }
 /* under everyone, in the place's px (b at WORLD_ZOOM, cam: the camera) */
@@ -25,8 +45,8 @@ function drawPrints(cam){
   PRINTS=PRINTS.filter(p=>G.t-p.t<PRINT_MS&&G.t>=p.t);
   b.save(); b.translate(-cam.x,-cam.y);
   PRINTS.forEach(p=>{ if(p.area!==G.area) return; const age=(G.t-p.t)/PRINT_MS, a=(1-age)*(1-age);
-    b.save(); b.translate(p.x,p.y); b.rotate(p.a+Math.PI/2);
-    b.fillStyle=p.kind==='snow'?'rgba(96,116,170,'+(0.62*a)+')':'rgba(56,38,20,'+(0.5*a)+')';
+    b.save(); b.translate(p.x,p.y); b.rotate(p.a+Math.PI/2); if(p.s) b.scale(p.s,p.s);
+    b.fillStyle=p.kind==='snow'?'rgba(96,116,170,'+(0.62*a)+')':p.kind==='sand'?'rgba(150,116,72,'+(0.42*a)+')':'rgba(56,38,20,'+(0.5*a)+')';
     b.beginPath(); b.ellipse(0,-1.8,2.6,3.8,0,0,TAU); b.fill(); b.beginPath(); b.ellipse(0,3.6,2.1,1.9,0,0,TAU); b.fill();
     b.restore(); });
   b.restore();
@@ -42,6 +62,7 @@ const DRIFT_KIND={
   spring:{pics:[['petal','#ffe4ee','#f4a6c4',5],['petal','#fff0f5','#f8bcd2',4],['blossom','#ffe8f0','#f2a0c0',1]],n:16,size:[3.2,4.6]},
   fall:{pics:[['maple','#f08a30','#b8401a',3],['maple','#e8502a','#962a14',2],['oak','#d89a3a','#8a5a1e',2],['leaf','#f0b848','#b07020',2],['leaf','#c8602a','#7a3416',2]],n:14,size:[4,6]}};
 const DRIFT_PX=40, DRIFT_PICS={};
+const NO_DRIFT=['beach'];          /* (no cherry blossoms or autumn leaves blowing about on the beach: the user, Dec 13) */
 function leafPath(c,kind){
   c.beginPath();
   if(kind==='petal'){ c.moveTo(0,0.95); c.bezierCurveTo(0.75,0.45,0.66,-0.62,0.22,-0.95); c.lineTo(0,-0.7); c.lineTo(-0.22,-0.95); c.bezierCurveTo(-0.66,-0.62,-0.75,0.45,0,0.95); }
@@ -76,7 +97,7 @@ function driftPic(kind,a,z){
 function drawDrift(ox,oy){
   const now=performance.now(), dt=Math.min(50,now-(drawDrift.last||now)); drawDrift.last=now;   /* (its own clock: the same speed at any frame rate) */
   const K=DRIFT_KIND[season()], lv=typeof GFX!=='undefined'?(GFX.motes||0)/GFX_TUNED:1;
-  if(!K||G.indoors||lv<=0||(PLACES[G.area]&&PLACES[G.area].room)||['rain','storm','snow'].includes(typeof wxKey==='function'?wxKey():'')){ DRIFT=[]; driftCam=null; return; }
+  if(!K||G.indoors||lv<=0||(PLACES[G.area]&&PLACES[G.area].room)||NO_DRIFT.includes(G.area)||['rain','storm','snow'].includes(typeof wxKey==='function'?wxKey():'')){ DRIFT=[]; driftCam=null; return; }
   /* the camera moved: they stay where they were over the ground (a jump, to another place, starts afresh) */
   ox=ox||0; oy=oy||0;
   if(driftCam&&driftCam.area===G.area&&Math.hypot(ox-driftCam.x,oy-driftCam.y)<120) DRIFT.forEach(p=>{ p.x-=ox-driftCam.x; p.y-=oy-driftCam.y; });

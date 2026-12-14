@@ -58,7 +58,10 @@ let FS=null;
    to the near water). */
 const RIVER_WATER={far:{x:470,y:850,half:120},near:{x:830,y:1340,half:210}};   /* the river pictures */
 const FISH_WATER={fishing:{far:{x:565,y:845,half:85},near:{x:760,y:1340,half:250}},
-                  fishing_spring:RIVER_WATER, fishing_summer:RIVER_WATER, fishing_fall:RIVER_WATER};
+                  fishing_spring:RIVER_WATER, fishing_summer:RIVER_WATER, fishing_fall:RIVER_WATER,
+                  /* off the beach's dock (scenes/fishing_gulf, Dec 13): the open water between the dock's
+                     two posts, from out by the horizon in to just off the dock's edge */
+                  fishing_gulf:{far:{x:540,y:780,half:300},near:{x:540,y:1105,half:320}}};
 /* where the pond picture sits on the screen: covering it, its bottom on the band's */
 function fishPic(){ const im=fishImg(), T0=BAND_TOP(), T1=BAND_BOT(), r=im.naturalWidth/im.naturalHeight;
   const h=Math.max(T1-T0,LW/r), w=h*r; return {x:(LW-w)/2,y:T1-h,w,h,s:h/im.naturalHeight}; }
@@ -451,8 +454,17 @@ function drawFishShadow(P){
 }
 const FISH_IMG={};
 const pondKey=()=>{ const has=k=>typeof SCENES!=='undefined'&&SCENES.includes(k);
-  if(atSea()&&has('fishing_sea')) return 'fishing_sea';           /* (off the dock: the art folder's scenes/fishing_sea, once painted; the pond's until then) */
+  if(atSea()&&has('fishing_gulf')) return 'fishing_gulf';         /* (off the beach's dock: scenes/fishing_gulf, one picture all year; the hour's light comes from tintBand) */
+  if(atSea()&&has('fishing_sea')) return 'fishing_sea';
   const k='fishing_'+season(); return has(k)?k:'fishing'; };
+/* the gulf's night picture (scenes/fishing_gulf_night), if there is one; its horizon in the
+   picture's px (fishing_gulf at 1080 wide) */
+const GULF_HORIZON=720;
+/* how far into the night it is (0 by day, 1 deep in it), from the hour's tint, whatever the lights' setting */
+function gulfDark(){ const h=G.clock/60; if(!(h>=sunsetHour()-0.4||h<6.6)) return 0; return clamp((tintAt(h).a-0.3)/0.4,0,1); }
+function gulfNight(){ if(typeof SCENES==='undefined'||!SCENES.includes('fishing_gulf_night')) return null;
+  if(!FISH_IMG.gulfNight){ FISH_IMG.gulfNight=new Image(); FISH_IMG.gulfNight.src='assets/scenes/fishing_gulf_night.jpg'; }
+  const im=FISH_IMG.gulfNight; return im.complete&&im.naturalWidth?im:null; }
 function fishImg(){
   const k=pondKey();
   if(!FISH_IMG[k]){ FISH_IMG[k]=new Image(); FISH_IMG[k].src='assets/scenes/'+k+'.jpg'; }
@@ -461,7 +473,15 @@ function fishImg(){
 function drawFishing(dt){
   updateFishing(dt);
   const T0=BAND_TOP(), T1=BAND_BOT(), im=fishImg();
-  if(im){ const P=fishPic(); b.save(); b.imageSmoothingEnabled=true; b.drawImage(im,P.x,P.y,P.w,P.h); b.restore(); }
+  if(im){ const P=fishPic(); b.save(); b.imageSmoothingEnabled=true; b.drawImage(im,P.x,P.y,P.w,P.h);
+    const nk=pondKey()==='fishing_gulf'?gulfDark():0;
+    if(nk>0){ const nim=gulfNight();                        /* (the gulf after dark: its night picture, once painted, blended in) */
+      if(nim){ b.globalAlpha=nk; b.drawImage(nim,P.x,P.y,P.w,P.h); b.globalAlpha=1; }
+      else { /* (until then: its sky and clouds dimmed more than the sea, so the white clouds don't read as day) */
+        const hz=P.y+GULF_HORIZON*P.s, g=b.createLinearGradient(0,P.y,0,hz);
+        g.addColorStop(0,'rgba(8,14,40,'+(0.62*nk)+')'); g.addColorStop(1,'rgba(14,22,52,'+(0.42*nk)+')');
+        b.fillStyle=g; b.fillRect(P.x,P.y,P.w,hz-P.y); } }
+    b.restore(); }
   else { b.fillStyle='#000'; b.fillRect(0,T0,LW,T1-T0); }                     /* (still loading) */
   if(im&&HD()) hdSoften(T0,T1-T0,{top:1,bot:0});           /* the HD look: the far shore soft, the water's shine glowing */
   /* where the line meets the water: far away at first, closer as it's reeled, and

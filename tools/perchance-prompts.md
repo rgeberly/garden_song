@@ -44,12 +44,19 @@ comes up her legs.
 
 ## Sea fishing picture: "painted anime style", Shape **Portrait**
 
-What the screen shows while she fishes off the end of the beach's dock (the river's is used until then).
-The line meets the water in the middle, so leave open water there.
+What the screen shows while she fishes off the end of the beach's dock. Done: `scenes/fishing_gulf.png` (Dec 13),
+used all year and lit by the hour in the game.
+
+### Its night version (to do)
+
+At night the game blends this in over `fishing_gulf` (it already looks for it: until then the sky is just dimmed).
+Keep the same framing as `fishing_gulf.png` so they line up when one fades into the other: the dock's planks across
+the bottom, a post at each side, the tackle box at the bottom right, the rods at the left, the horizon a little
+above the middle. If Perchance lets you start from an image, start from `fishing_gulf.png`.
 
 | Save as | Description |
 |---|---|
-| `scenes/fishing_sea.png` | painted anime style game background, looking out to sea from the end of a wooden fishing dock, a few weathered dock planks and a post at the bottom corner, wide open calm turquoise water filling the middle and lower half, gentle waves and sparkles, a soft horizon with a distant sailboat, a bright summer sky with puffy clouds, no people, no animals, no text |
+| `scenes/fishing_gulf_night.png` | painted anime style game background at night, looking out over a calm Gulf of Mexico from the end of a weathered wooden fishing dock, dock planks across the bottom, a wooden post at the left and right, an open tackle box at the bottom right and fishing rods leaning at the left, wide calm dark-blue water with gentle waves, a long shimmering silver path of moonlight on the water, a low full moon above the horizon, a deep navy starry sky with a few soft dark clouds edged in moonlight, a distant sailboat with a tiny warm lantern, peaceful and quiet, no people, no animals, no text |
 
 ## The Beach's pests: AutoSprite
 

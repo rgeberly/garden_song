@@ -38,9 +38,18 @@ Done: the four shops, the church and clinic on the new square paintings (traced 
 square off the town's west edge, the beach from the garden, Kaitlyn's house on its new painting with living
 fires, Doc in his clinic, Sister Colette in the church, and sea fishing off the dock with the seven new fish
 and their leaps.
-- [ ] Look over the walls, doorways and the two front layers (square, beach), remade Dec 13 with smooth edges
-      and your band rule, and touch them up as you like: `maps/<place>_collision.png`, `_transitions.png`,
-      `square_front.png`, `beach_front.png` (the first tries are in `backup/`)
+- [ ] Try the beach again (Dec 13, from your two guides and spots 14-21: the secret path close behind the boutique
+      all the way round, the dune line between the fences, more sea oats in front, the boutique's steps open)
+- [x] Beach: no cherry blossom petals or autumn leaves drifting there (`drawDrift`, 31-world.js)
+- [x] Beach: footprints in the sand, like the snow's (`footPrint`/`drawPrints`, 31-world.js)
+- [x] Beach: gentle, calm water movement and sparkle, like the pool's but moving the way real waves come in to
+      a shore (28-water.js; the beach needs a water mask from its painting, `shoreline` in place_maps.py)
+- [x] Beach fishing backdrop: the art folder's `scenes/fishing_gulf.png` (one picture for every season, with the
+      time-of-day lighting), with its own area where the fish swim (not the mountain stream's) (18-fishing.js,
+      `pondKey`, `atSea`)
+- [ ] Redo the interiors (the shops, bar, church, clinic, house), then the church square, the beach's way
+      (`tools/place_maps.py`): counters with the keepers behind them, chairs and tables, the front door and near
+      wall in front; your guides (walk in red, front in pink) help a lot
 - [ ] A sea fishing picture, `scenes/fishing_sea` (the river's is used off the dock until then)
 - [ ] Where the church square's other paths go: the top one into the woods (the graveyard), and the left one
 - [ ] The beach house (the boutique?): its door isn't a way in yet; the cabana for changing to swim

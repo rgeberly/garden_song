@@ -144,6 +144,15 @@ def make(key):
     D = P[key]
     a = cv2.imread(os.path.join(MAPS, PAINT[key]))
     H, W = a.shape[:2]
+    import place_maps as PM
+    if key in PM.SPEC:                    # (laid out object by object: place_maps.py)
+        walk, f = PM.build(key, a)
+        m = np.where(walk, 255, 0).astype(np.uint8)
+        for z in D['ZONES'].values(): poly(m, z, 255)
+        t = a.copy()
+        for dest, z in D['ZONES'].items():
+            r, g, b_ = COL[dest]; poly(t, z, (b_, g, r))
+        return a, m, t, f
     if key in SORTED:
         import segment_places as SG
         cls, blk, fr = SG.place_masks(key, a, SORTED[key])
@@ -195,7 +204,7 @@ def save(path, im, force=False):
 def main():
     check = '--check' in sys.argv
     out = os.environ.get('KGS_CHECK') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '_check')
-    for key in P:
+    for key in [k for k in sys.argv[1:] if k in P] or list(P):          # (just the places named, if any)
         a, m, t, f = make(key)
         if check:
             os.makedirs(out, exist_ok=True)
@@ -210,8 +219,9 @@ def main():
         fp = os.path.join(MAPS, key + '_front.png')
         if f is not None:
             if os.path.exists(fp) and '--force-front' in sys.argv:            # (only when asked, and the old one kept)
-                dst = os.path.join(ART, 'backup', key + '_front (first try, Dec 13).png')
-                if not os.path.exists(dst): shutil.move(fp, dst)
+                for n in ('first', 'second', 'third', 'fourth'):
+                    dst = os.path.join(ART, 'backup', key + '_front (%s try, Dec 13).png' % n)
+                    if not os.path.exists(dst): shutil.move(fp, dst); break
             if not os.path.exists(fp): cv2.imwrite(fp, f)                     # (a front layer is never replaced otherwise)
         print(key, m.shape[1], 'x', m.shape[0], '-', ', '.join(P[key]['ZONES']))
 

@@ -829,13 +829,21 @@ def build_maps():
     pcols = []
     for place, size in PLACE_SIZE.items():
         gw, gh = size[0] // PLACE_GRID, size[1] // PLACE_GRID
+        # (a cell is open if most of it is; for the places laid out by tools/place_maps.py, only if
+        # all of it is, so her feet never get a few px into what's blocked: the user's rule that
+        # the walls and the front layer work together, Dec 13)
+        # (the user's own hand-made walls, maps/<place>_collision2, are read the usual way: as drawn)
+        strict = place in getattr(__import__('place_maps'), 'SPEC', {}) and not find_pic(os.path.join(SRC, 'maps', place + '_collision2'))
         def place_wall(m, out):
-            cv2.imwrite(os.path.join(OUT, out), np.where(cv2.resize(m.astype(np.uint8) * 255, (gw, gh), interpolation=cv2.INTER_AREA) > 128, 255, 0).astype(np.uint8))
+            cv2.imwrite(os.path.join(OUT, out), np.where(cv2.resize(m.astype(np.uint8) * 255, (gw, gh), interpolation=cv2.INTER_AREA) > (254 if strict else 128), 255, 0).astype(np.uint8))
         # each season's own (maps/<place>_<season>_collision), as <place>_collision_<season>.png
         for when in SEASON_NAMES:
             f = find_pic(os.path.join(SRC, 'maps', place + '_' + when + '_collision'))
             if f: place_wall(cv2.imread(f, cv2.IMREAD_GRAYSCALE) > 128, place + '_collision_' + when + '.png'); season_walls.setdefault(place, []).append(when)
-        cf = find_pic(os.path.join(SRC, 'maps', place + '_collision')) or find_pic(os.path.join(SRC, 'maps', place + '_spring_collision'))
+        # (maps/<place>_collision2: the user's own hand-made walls, which win over the generated
+        # <place>_collision that tools/trace_places.py writes; Dec 13, the beach)
+        cf = (find_pic(os.path.join(SRC, 'maps', place + '_collision2')) or find_pic(os.path.join(SRC, 'maps', place + '_collision'))
+              or find_pic(os.path.join(SRC, 'maps', place + '_spring_collision')))
         if cf:
             m = cv2.imread(cf, cv2.IMREAD_GRAYSCALE) > 128
         elif place == 'mountain' and find_pic(os.path.join(SRC, 'maps', 'mountain_spring')):
@@ -912,7 +920,7 @@ def build_maps():
     for f in pics('maps'):
         base = os.path.splitext(os.path.basename(f))[0].lower()
         # only <place>_<season>: not walls, front layers, drafts or working copies
-        if '_' not in base or any(w in base for w in ('collision', 'front', 'draft', 'copy', 'transitions')): continue
+        if '_' not in base or any(w in base for w in ('collision', 'front', 'draft', 'copy', 'transitions', 'guide')): continue
         where, when = base.split('_', 1)
         save_jpg(f, os.path.join(ROOT, 'assets', 'places', base + '.jpg'), 2160)
         pmaps.setdefault(where, []).append(when)

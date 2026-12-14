@@ -208,13 +208,16 @@ const atNow=at=>!at||(at==='shop'?shopsOpen():at==='day'?G.clock<TOWN_HOURS.clos
 for(const k in PLACES) PLACES[k].key=k;
 const placePeople=P=>(P.people||[]).filter(p=>atNow(p.at)).concat(typeof folkHere==='function'?folkHere(P.key):[]);
 /* a building's door is open: the bar after 6 PM, the shops during the day */
-const doorOpen=d=>d.to==='bar'?barOpen():d.to==='church'||d.to==='clinic'?true:shopsOpen();      /* (the church and clinic: all hours) */
+const doorOpen=d=>ZONE_PATHS.includes(d.to)?true                 /* (going back outside: always) */
+  :d.to==='bar'?barOpen():d.to==='church'||d.to==='clinic'?true:shopsOpen();      /* (the church and clinic: all hours) */
+/* a door in reach: a building's from outside, or, in a room, its way back out (a door too, so it
+   takes A like going in: the user's wish, Dec 13; paths between places outdoors are walked onto) */
 function nearTownDoor(f=1){
   if(AREA_ZONE[G.area]){ const d=areaZoneAt(G.area,G.player.x,G.player.y+9,Math.round(8*f));
-    return d&&!ZONE_PATHS.includes(d)?{to:d}:null; }
+    return d&&(curPlace().room||!ZONE_PATHS.includes(d))?{to:d}:null; }
   return (curPlace().doors||[]).find(d=>Math.hypot(G.player.x-d.x,G.player.y-d.y)<24*f); }
 /* how big Kaitlyn is drawn in each place, next to its painting (1 = as in the garden) */
-const PLACE_KAIT={town:0.8, mountain:0.7, forest:0.75, square:0.8, beach:1.05};     /* (the beach is painted bigger: 1344 px for 1244 world px) */
+const PLACE_KAIT={town:0.8, mountain:0.7, forest:0.75, square:0.8, beach:0.7};      /* (the beach: 52 painting px tall, a little shorter than the boutique's door; was 1.05, Dec 13) */
 /* in the rooms in town she's as big next to the painting as she is in the house's (painted at
    the same size), and walks as fast across it */
 const ROOM_KAIT=1;                   /* (1.5 in the old rooms, painted 512 x 768; the square ones, 600 world px, show more of the room) */
@@ -452,6 +455,7 @@ function nearPerson(f=1){ let best=null, bd=1e9;
   for(const p of placePeople(curPlace())){ const d=Math.hypot(G.player.x-p.x,G.player.y-p.y); if(d<(p.reach||30*f)&&d<bd){ best=p; bd=d; } }
   return best; }
 function nearPlaceExit(f=1){
+  if(curPlace().room) return null;                 /* (a room's way out is a door: nearTownDoor, with A) */
   if(AREA_ZONE[G.area]){ const P=G.player;
     /* under her feet, or a little ahead while she walks (a path's patch can be right at the edge) */
     const d=areaZoneAt(G.area,P.x,P.y+9)||(P.moving?areaZoneAt(G.area,P.x+(P.aimX||0)*14,P.y+9+(P.aimY||0)*14):null);
@@ -492,7 +496,7 @@ function placeLabel(){
   const R=PROMPT_REACH;
   const who=nearPerson(R); if(who) return who.shop?who.name+" ("+(TOWN_SHOPS[who.shop].tag||"shop")+")":who.name;
   const fr=nearFriend(R); if(fr) return friendLabel(fr);
-  const dr=nearTownDoor(R*1.6); if(dr) return doorOpen(dr)?PLACES[dr.to].name:"Closed";
+  const dr=nearTownDoor(R*1.6); if(dr) return doorOpen(dr)?(curPlace().room?"Go outside":PLACES[dr.to].name):"Closed";
   if(nearTinyEgg(R)) return "Check";
   if(nearBoard(R)) return boardNew()?"Notice board (new!)":"Notice board";
   if(nearBooth(R)) return festNow().contest;
