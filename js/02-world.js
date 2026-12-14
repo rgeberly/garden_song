@@ -110,6 +110,26 @@ function frontImg(key){
   if(!FRONT_IMG[key]) FRONT_IMG[key]=fetchImg('assets/sprites/front_'+key+'.webp');
   return FRONT_IMG[key].complete&&FRONT_IMG[key].naturalWidth?FRONT_IMG[key]:null;
 }
+/* the rooms' props (js/data/props.js, tools/room_maps.py): what she can walk behind (a table and
+   its chairs, a counter, a coat rack), cut from the painting along its dark outline and drawn in
+   step with everyone by where it stands on the floor (its base), so she's behind it when her feet
+   are behind its foot and in front of it otherwise; only its footprint is walled */
+const PROP_IMG={};
+function propImg(key){
+  if(typeof PROPS==='undefined'||!PROPS[key]) return null;
+  if(!PROP_IMG[key]) PROP_IMG[key]=fetchImg('assets/sprites/props_'+key+'.webp');
+  return PROP_IMG[key].complete&&PROP_IMG[key].naturalWidth?PROP_IMG[key]:null;
+}
+const propsReady=key=>typeof PROPS==='undefined'||!PROPS[key]||!!propImg(key);
+/* each piece as an entity {y, f}: y where it stands in the area's px (aw: the area's width, as
+   the painting's px are to it), at(x,y) the screen's place for an area px, s the screen px per area
+   px, after(x,y,w,h) anything to draw over the piece once it's drawn (its rect in painting px) */
+function propEnts(key,aw,at,s,after){
+  const P=typeof PROPS!=='undefined'&&PROPS[key], im=propImg(key); if(!P||!im) return [];
+  const f=aw/P.w;
+  return P.list.map(([sx,sy,w,h,x,y,base])=>({y:base*f,f:()=>{ const [X,Y]=at(x*f,y*f); b.imageSmoothingEnabled=true; b.drawImage(im,sx,sy,w,h,X,Y,w*f*s,h*f*s);
+    if(after) after(x,y,w,h); }}));          /* (after: what's lit on it, drawn again over it: the house's candles) */
+}
 /* a soft golden glow that breathes behind a plant that has had its song today */
 function drawSungGlow(c,p,x,y){
   const h=Math.max(14,plantHeight(p)), cy=y-h*0.45, r=h*0.62+8, a=0.32+Math.sin(G.t/520+p.x)*0.1;

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Run the game locally:  python3 serve.py   then open http://localhost:8000
 Pass --no-browser to skip opening a browser window.
-The song editor is at http://localhost:8000/tools/song-editor.html"""
+The song editor is at http://localhost:8000/tools/song-editor.html
+and the prop editor at http://localhost:8000/tools/prop-editor.html"""
 import http.server, os, sys, json, re, subprocess, webbrowser, urllib.parse
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0,'tools'); import songs_data
@@ -9,6 +10,11 @@ PORT=8000
 LOCAL=('127.0.0.1','::1','::ffff:127.0.0.1')
 # the fish jump sheets being tried out, in the art folder (tools/fish-jump-test.html)
 JUMPS=os.path.abspath(os.path.join('..','kaitlyns-garden-song-art','fishing','jumps'))
+# the prop editor (tools/prop-editor.html): the rooms', house's and church square's paintings and
+# props files in the art folder (tools/room_maps.py knows where)
+def room_maps():
+    import room_maps as RM; return RM
+PROP_FILES={'props':'%s_props.png','walls':'%s_collision.png','front':'%s_front.png'}
 class H(http.server.SimpleHTTPRequestHandler):
     timeout=15   # a connection that goes quiet can't hold a thread forever
     def end_headers(self):
@@ -51,6 +57,18 @@ class H(http.server.SimpleHTTPRequestHandler):
             b=open(f,'rb').read()
             self.send_response(200); self.send_header('Content-Type',self.guess_type(f))
             self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b); return
+        if p=='/api/props' or p.startswith('/art/props/'):
+            if self.client_address[0] not in LOCAL: self.send_error(403); return
+            RM=room_maps()
+            if p=='/api/props':
+                self.reply(200,{'areas':[{'key':k,'hk':RM.R[k].get('hk')} for k in RM.R if os.path.isfile(RM.TP.area_path(k,k+'_props.png'))]}); return
+            key,_,kind=p[len('/art/props/'):].partition('/')
+            if key not in RM.R or kind not in ('painting',*PROP_FILES): self.send_error(404); return
+            f=os.path.join(RM.TP.MAPS,RM.TP.PAINT[key]) if kind=='painting' else RM.TP.area_path(key,PROP_FILES[kind]%key)
+            if not os.path.isfile(f): self.send_error(404); return
+            b=open(f,'rb').read()
+            self.send_response(200); self.send_header('Content-Type',self.guess_type(f))
+            self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b); return
         super().do_GET()
     # The song editor (tools/song-editor.html) saves through here: only from this computer
     def do_POST(self):
@@ -78,6 +96,19 @@ class H(http.server.SimpleHTTPRequestHandler):
                       'const MUSIC_LOOPS='+json.dumps(loops,separators=(',',':'))+';\n')
                 with open(os.path.join('js','data','loops.js'),'w',encoding='utf-8',newline='\n') as f: f.write(text)
                 self.reply(200,{'ok':True}); return
+            # the prop editor saves a room's props (what she can be behind), front layer or walls: the mask as a PNG
+            if self.path=='/api/props-save':
+                import base64, tempfile
+                key=str(body.get('key','')); kind=str(body.get('kind','props')); RM=room_maps()
+                if key not in RM.R: raise ValueError('no place called "%s"'%key)
+                if kind not in RM.LAYER_FILE: raise ValueError('no layer called "%s"'%kind)
+                png=base64.b64decode(str(body.get('mask','')).split(',',1)[-1])
+                if not png.startswith(b'\x89PNG') or len(png)>20000000: raise ValueError('that is not a PNG')
+                fd,tmp=tempfile.mkstemp(suffix='.png'); os.write(fd,png); os.close(fd)
+                try: r=subprocess.run([sys.executable,os.path.join('tools','room_maps.py'),'--set-layer',key,kind,tmp],capture_output=True,text=True)
+                finally: os.remove(tmp)
+                if r.returncode: raise ValueError(((r.stderr or r.stdout).strip().splitlines() or ['the save failed'])[-1])
+                self.reply(200,{'ok':True,'log':r.stdout}); return
             name=str(body.get('song',''))
             data=songs_data.load_data()
             if name not in data: raise ValueError('no song called "%s"'%name)

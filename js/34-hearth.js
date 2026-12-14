@@ -75,6 +75,17 @@ function drawFiresUnder(at,k,pk){
         glowAt(ex,ey,e.s*4*k,'#ffb050',0.5*(1-q)); b.globalAlpha=0.9*(1-q); b.fillStyle=q<0.4?'#fff0b0':'#ff9040'; b.fillRect(ex-0.5,ey-0.5,1.2,1.2); }); }
     b.restore(); });
 }
+/* the lit fires on a prop (a candle on the shelves), drawn again over it once it's drawn in step
+   with everyone (02-world.js propEnts): x,y,w,h its rect in painting px */
+function drawFiresIn(at,k,pk,x,y,w,h){
+  const im=fireImg(); if(!im) return;
+  const s=im.naturalWidth/HOUSE_PAINT_W;
+  HOUSE_FIRES.forEach((f,i)=>{
+    if(f.kind==='hearth'||!fireLit(f)) return;
+    const [x0,y0,x1,y1]=f.box; if(x1<x||x0>x+w||y1<y||y0>y+h) return;
+    const [dx,dy]=at(x0*pk,y0*pk);
+    b.save(); b.globalAlpha=fireFlick(i,f.kind); b.drawImage(im,x0*s,y0*s,(x1-x0)*s,(y1-y0)*s,dx,dy,(x1-x0)*pk*k,(y1-y0)*pk*k); b.restore(); });
+}
 /* the evening's dimming, cut away round each lit fire, then their glow laid on as light, over everyone */
 const HDIM=document.createElement('canvas'), HDIMC=HDIM.getContext('2d');
 function drawFiresOver(at,k,pk,top,h){

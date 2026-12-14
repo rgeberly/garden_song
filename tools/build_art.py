@@ -242,7 +242,7 @@ def find_pic(base):
 # room's): its painting(s), walls, front layer(s), ways in and out and guides. MAP_SKIP: folders
 # that aren't an area's (old versions).
 MAP_SKIP = ('old', 'new folder')
-MAP_EXTRA = ('collision', 'front', 'transitions', 'guide', 'zones', 'fires', 'draft', 'copy')   # (not a painting)
+MAP_EXTRA = ('collision', 'front', 'transitions', 'guide', 'zones', 'fires', 'draft', 'copy', 'props')   # (not a painting)
 
 
 def map_dirs():
@@ -953,7 +953,7 @@ def build_maps():
     for f in [g for d in map_dirs() for g in pics(os.path.relpath(d, SRC))]:
         base = os.path.splitext(os.path.basename(f))[0].lower()
         # only <place>_<season>: not walls, front layers, drafts or working copies
-        if '_' not in base or any(w in base for w in ('collision', 'front', 'draft', 'copy', 'transitions', 'guide')): continue
+        if '_' not in base or any(w in base for w in ('collision', 'front', 'draft', 'copy', 'transitions', 'guide', 'props')): continue
         where, when = base.split('_', 1)
         save_jpg(f, os.path.join(ROOT, 'assets', 'places', base + '.jpg'), 2160)
         pmaps.setdefault(where, []).append(when)
@@ -964,6 +964,7 @@ def build_maps():
         save_jpg(f, os.path.join(ROOT, 'assets', 'places', key + '.jpg'), 2160)
         pmaps[key] = ['all']; print('painting', key)
 
+    import room_maps; room_maps.assets()             # (the rooms' props: what she walks behind, drawn in step with her)
     return dict(season_walls=season_walls, tr=tr, azones=azones, pcols=pcols, hcol=hcol, fronts=fronts, pmaps=pmaps)
 
 

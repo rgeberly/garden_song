@@ -146,14 +146,14 @@ const PLACES={
      colours, wall: how deep the back wall is). */
   cafe:{name:"Big Bro's Bistro", room:true, w:600, h:600, floor:'#b88a5a', wallCol:'#e8d0a8', wall:283,
     exits:[{x:300,y:479,r:44,to:'town',label:"Back outside"}], arrive:{town:{x:300,y:454,dir:0}},
-    people:[]},                                                 /* (Chason, by the bread oven: 33-folk.js) */
+    people:[]},                                                 /* (Chason, behind the counter: 33-folk.js) */
   music:{name:"Rosa's Music Shop", room:true, w:600, h:600, floor:'#8a5a4a', wallCol:'#d8c8e8', wall:283,
     exits:[{x:300,y:479,r:44,to:'town',label:"Back outside"}], arrive:{town:{x:300,y:454,dir:0}},
-    people:[{name:"Rosa",x:235,y:310,col:'#4a8ad8',hair:'#3a2418',shop:'music',at:'shop',reach:48,
+    people:[{name:"Rosa",x:275,y:227,col:'#4a8ad8',hair:'#3a2418',shop:'music',at:'shop',reach:125,
       lines:["Welcome to the music shop! New sheet music comes in all the time."]}]},
   fishshop:{name:"The Chumgrinder", room:true, w:600, h:600, floor:'#7a8a8a', wallCol:'#c8d8d8', wall:283,
     exits:[{x:300,y:479,r:44,to:'town',label:"Back outside"}], arrive:{town:{x:300,y:454,dir:0}},
-    people:[]},                                                 /* (Cap'n Dolph, on the floor by the counter: 33-folk.js) */
+    people:[]},                                                 /* (Cap'n Dolph, behind the counter: 33-folk.js) */
   /* the church and Doc's clinic, off the church square: open all hours (doorOpen) */
   church:{name:"Willowbrook Church", room:true, w:600, h:600, floor:'#8a8478', wallCol:'#b8b0a0', wall:250, quiet:true,
     exits:[{x:300,y:479,r:44,to:'square',label:"Back outside"}], arrive:{square:{x:300,y:454,dir:0}}, people:[]},
@@ -610,6 +610,7 @@ function drawPlace(){
     if(G.cast){ const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); }
     else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,K); }
     b.restore(); }});
+  ents.push(...propEnts(G.area,placeW(P),(x,y)=>[x-cam.x,y-cam.y],1));     /* a room's tables, counter and the like, in step with everyone */
   if(!P.room){ drawWaterFx(cam,G.area,placeKait()/WORLD_ZOOM); drawPrints(cam); }     /* (the pond's reflections and light: 28-water.js; footprints: 31-world.js) */
   ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
   /* what she walks behind (maps/<place>_<season>_front: tree tops and the like) goes over everyone */

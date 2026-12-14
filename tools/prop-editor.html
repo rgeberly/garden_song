@@ -1,0 +1,535 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Prop editor</title>
+<!-- Touch up a room's maps (tools/room_maps.py made them; in the art folder's maps/<area>/):
+     the props (<area>_props.png, what Kaitlyn can walk behind), the front layer (<area>_front.png,
+     always over her) and the walls (<area>_collision.png, where she can't walk). The painting is
+     shown whole; Add brushes the painting's own pixels into the props or front layer (or blocks,
+     for the walls), Erase takes them out; Shape does either inside an outline clicked round, and
+     Smart shape does it along the object's own edges (livewire: each stretch between clicks follows
+     the cheapest path, dark outlines and strong edges being cheap). Kaitlyn can be put down (K)
+     and walked about (WASD or the arrows, Shift runs) against the walls being edited, drawn in
+     step with the props as the game does. Save (serve.py's /api/props-save, room_maps.py
+     --set-layer) backs up each changed file in the art folder's backup/, writes it and makes the
+     game's copy. -->
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#141a2e;color:#e8ecfa;font:13px Verdana,sans-serif}
+  #side{position:absolute;left:0;top:0;bottom:0;width:272px;padding:12px 14px;box-sizing:border-box;background:#1b2240;border-right:1px solid #2f3a6a;overflow-y:auto}
+  #view{position:absolute;left:272px;top:0;width:calc(100% - 272px);height:100%;cursor:none;display:block}
+  h1{font-size:17px;margin:0 0 8px}
+  .grp{margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid #2c3660}
+  .grp b{display:block;color:#9aa6d0;font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+  button{background:#33407a;color:#fff;border:1px solid #5a6ab0;border-radius:6px;padding:5px 8px;font:inherit;cursor:pointer;margin:0 3px 4px 0}
+  button:hover{background:#43529a} button.on{background:#c08a2a;border-color:#f0c060;color:#1a1200;font-weight:bold}
+  button.changed::after{content:' •';color:#ffe060}
+  button.on.changed::after{color:#5a2a00}
+  button.save{background:#4a7a3a;border-color:#7ab060;width:100%;padding:8px;font-size:14px}
+  button.save.dirty{background:#5f9a3a;box-shadow:0 0 0 2px #e0c050}
+  select{background:#0e1430;color:#fff;border:1px solid #4a5690;border-radius:4px;padding:4px;font:inherit;width:100%}
+  input[type=range]{width:100%}
+  label.ck{display:block;margin:3px 0;cursor:pointer}
+  .keys{color:#9aa6d0;font-size:11px;line-height:1.6}
+  .keys kbd{background:#0e1430;border:1px solid #4a5690;border-radius:3px;padding:0 4px;color:#fff;font:11px monospace}
+  #status{color:#e8d070;min-height:2.6em;line-height:1.3}
+  #pos{color:#9aa6d0;font-family:monospace}
+</style></head><body>
+<div id="side">
+  <h1>Prop editor</h1>
+  <div class="grp"><b>Place</b><select id="area"></select></div>
+  <div class="grp"><b>Editing</b>
+    <button id="lProps" class="on">Props</button><button id="lWalls">Walls</button><button id="lFront">Front layer</button>
+  </div>
+  <div class="grp"><b>Tool</b>
+    <button id="tBrush" class="on">Brush</button><button id="tShape">Shape</button><button id="tSmart">Smart shape</button><br>
+    <button id="mAdd" class="on">Add</button><button id="mErase">Erase</button>
+    <div style="margin-top:6px">Brush size <span id="sizeV">8</span> px</div>
+    <input type="range" id="size" min="1" max="80" value="8">
+  </div>
+  <div class="grp"><b>Show</b>
+    <button id="vEdit" class="on">Editing</button><button id="vPaint">Painting</button><button id="vOnly">Layer only</button>
+    <div style="margin-top:4px">Dim the rest <span id="dimV">60</span>%</div>
+    <input type="range" id="dim" min="0" max="90" value="60">
+    <label class="ck"><input type="checkbox" id="edges" checked> Outline round what's edited</label>
+    <label class="ck"><input type="checkbox" id="walls"> Walls (where she can't walk)</label>
+    <label class="ck"><input type="checkbox" id="front"> Front layer (always over her)</label>
+    <label class="ck"><input type="checkbox" id="kait"> Kaitlyn (<kbd>K</kbd> puts her at the mouse)</label>
+  </div>
+  <div class="grp">
+    <button id="undo">Undo</button><button id="redo">Redo</button><button id="fit">Fit</button>
+    <button class="save" id="save">Save</button>
+    <div id="status"></div>
+    <div id="pos"></div>
+  </div>
+  <div class="keys">
+    Left click uses the tool · right click swaps add/erase · double right click: next layer (props, walls, front)<br>
+    Tilt the wheel left/right: the tool · the mouse's back/forward buttons or <kbd>[</kbd> <kbd>]</kbd>: brush size<br>
+    Wheel zooms · middle-drag or <kbd>Space</kbd>-drag pans · double middle click or <kbd>F</kbd> fits<br>
+    Shapes: click round it, then click the first point, double-click or <kbd>Enter</kbd> · <kbd>Backspace</kbd> takes back a point · <kbd>Esc</kbd> drops it<br>
+    Kaitlyn: <kbd>K</kbd> puts her down, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrows walk, <kbd>Shift</kbd> runs<br>
+    <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save
+  </div>
+</div>
+<canvas id="view"></canvas>
+<script src="../js/data/kaitlyn.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const view=$('view'), vc=view.getContext('2d');
+// each place's size in the game and how its walls are read (build_art.py's PLACE_SIZE, PLACE_GRID 4,
+// HOUSE_SIZE; 17-places.js's placeSolid tests 9 world px below her feet, 15-house.js's houseSolid at them)
+const GAME={house:{w:512,h:683,grid:1,foot:0}, square:{w:720,h:720,grid:4,foot:9}};
+const gameOf=k=>GAME[k]||{w:600,h:600,grid:4,foot:9};
+const NAMES={house:'House',cafe:"Big Bro's Bistro",bar:'Tipsy Toad',fishshop:'The Chumgrinder',music:"Rosa's music shop",clinic:'Sunshine Radiology',church:'Church',square:'Church square'};
+const LAYERS=['props','walls','front'], LAYER_NAME={props:'props',walls:'walls',front:'front layer'};
+let areas=[], key=null, W=0, H=0, hk=135;
+let paint=null;          // the painting's pixels
+let L={};                // by layer: {mask, saved, src (the colours: the file's own where it has them), undo, redo, cv (its picture), data, edge, edata}
+let layer='props', tool='brush', mode='add', show='edit', size=8, dimK=0.6;
+let s=1, ox=0, oy=0, mouse=null, painting=false, panning=null, spaceDown=false, last=null;
+let shape=[], kait=null, pieces=[], need=true;
+let cPaint=null, cDim=null, wallGrid=null, bands=null;
+const mk=(w,h)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; };
+const setStatus=t=>{ $('status').textContent=t; };
+const loadImg=u=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error('could not load '+u)); i.src=u; });
+const pixels=(img,w,h)=>{ const c=mk(w,h), x=c.getContext('2d'); x.drawImage(img,0,0,w,h); return x.getImageData(0,0,w,h); };
+const cur=()=>L[layer];
+function isDirty(l){ const o=L[l]; if(!o) return false; if(o.dirty!==undefined) return o.dirty;
+  const m=o.mask, v=o.saved; for(let i=0;i<m.length;i++) if(m[i]!==v[i]) return o.dirty=true; return o.dirty=false; }
+const anyDirty=()=>LAYERS.some(isDirty);
+function markDirty(){
+  for(const l of LAYERS){ if(L[l]) L[l].dirty=undefined; $('l'+l[0].toUpperCase()+l.slice(1)).classList.toggle('changed',isDirty(l)); }
+  const d=LAYERS.filter(isDirty); $('save').classList.toggle('dirty',d.length>0);
+  $('save').textContent=d.length?'Save ('+d.map(l=>LAYER_NAME[l]).join(', ')+')':'Save';
+}
+
+/* ---------- loading a place ---------- */
+async function init(){
+  try{ areas=(await (await fetch('/api/props')).json()).areas; }
+  catch(e){ setStatus('Needs serve.py running (python serve.py).'); return; }
+  for(const a of areas){ const o=document.createElement('option'); o.value=a.key; o.textContent=NAMES[a.key]||a.key; $('area').appendChild(o); }
+  const want=new URLSearchParams(location.search).get('place');
+  if(want&&areas.some(a=>a.key===want)) $('area').value=want;
+  await openArea($('area').value);
+}
+async function openArea(k){
+  setStatus('Loading '+(NAMES[k]||k)+'...');
+  const t='?t='+Date.now(), u=n=>'/art/props/'+k+'/'+n+t;
+  const [pi,pr,wa,fr]=await Promise.all([loadImg(u('painting')),loadImg(u('props')),loadImg(u('walls')).catch(()=>null),loadImg(u('front')).catch(()=>null)]);
+  key=k; hk=(areas.find(a=>a.key===k)||{}).hk||135; W=pi.naturalWidth; H=pi.naturalHeight;
+  paint=pixels(pi,W,H).data;
+  cPaint=mk(W,H); cPaint.getContext('2d').drawImage(pi,0,0);
+  L={};
+  const colourLayer=(img)=>{ const Q=img?pixels(img,W,H).data:null, mask=new Uint8Array(W*H), src=new Uint8ClampedArray(paint);
+    if(Q) for(let i=0;i<W*H;i++) if(Q[i*4+3]>127){ mask[i]=1; src[i*4]=Q[i*4]; src[i*4+1]=Q[i*4+1]; src[i*4+2]=Q[i*4+2]; }
+    return {mask,src}; };
+  L.props=colourLayer(pr); L.front=colourLayer(fr);
+  { const mask=new Uint8Array(W*H); if(wa){ const d=pixels(wa,W,H).data; for(let i=0;i<W*H;i++) mask[i]=d[i*4]<128?1:0; }
+    L.walls={mask, src:null}; }
+  for(const l of LAYERS){ const o=L[l]; o.saved=o.mask.slice(); o.undo=[]; o.redo=[]; o.cv=mk(W,H); o.data=o.cv.getContext('2d').createImageData(W,H);
+    o.edge=mk(W,H); o.edata=o.edge.getContext('2d').createImageData(W,H); refresh(l,0,0,W,H); }
+  makeDim(); makeCost(); await loadPieces();
+  wallGrid=null; bands=null; kait=null; $('kait').checked=false; shape=[]; smart=null;
+  fit(); markDirty(); setStatus('');
+  history.replaceState(null,'','?place='+k);
+}
+// the pieces as last built (js/data/props.js), for drawing Kaitlyn in step with them as the game does
+async function loadPieces(){
+  pieces=[];
+  try{ const t=await (await fetch('/js/data/props.js?t='+Date.now())).text(); const m=t.match(/const PROPS=(\{.*\});/s);
+    const P=m?JSON.parse(m[1]):{}; pieces=((P[key]||{}).list||[]).map(([sx,sy,w,h,x,y,base])=>({x,y,w,h,base})); }catch(e){}
+}
+function makeDim(){
+  const d=new ImageData(W,H), k=1-dimK;
+  for(let i=0;i<W*H;i++){ const r=paint[i*4],g=paint[i*4+1],b=paint[i*4+2], l=(r+g+b)/3;
+    d.data[i*4]=(r*0.4+l*0.6)*k+18*dimK; d.data[i*4+1]=(g*0.4+l*0.6)*k+22*dimK; d.data[i*4+2]=(b*0.4+l*0.6)*k+48*dimK; d.data[i*4+3]=255; }
+  cDim=mk(W,H); cDim.getContext('2d').putImageData(d,0,0); need=true;
+}
+// a layer's picture (the props and front layer in their colours, the walls a red tint) and the
+// outline just outside it, over a rectangle of the painting
+function refresh(l,x0,y0,x1,y1){
+  x0=Math.max(0,x0-1|0); y0=Math.max(0,y0-1|0); x1=Math.min(W,Math.ceil(x1)+1); y1=Math.min(H,Math.ceil(y1)+1);
+  if(x1<=x0||y1<=y0) return;
+  const o=L[l], m=o.mask, pd=o.data.data, ed=o.edata.data, src=o.src;
+  const ec=l==='walls'?[255,230,40]:l==='front'?[60,200,255]:[255,40,220];
+  for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++){
+    const i=y*W+x, j=i*4;
+    if(m[i]){ if(src){ pd[j]=src[j]; pd[j+1]=src[j+1]; pd[j+2]=src[j+2]; pd[j+3]=255; } else { pd[j]=255; pd[j+1]=30; pd[j+2]=30; pd[j+3]=105; } ed[j+3]=0; }
+    else{ pd[j+3]=0;
+      const e=(x>0&&m[i-1])||(x<W-1&&m[i+1])||(y>0&&m[i-W])||(y<H-1&&m[i+W]);
+      if(e){ ed[j]=ec[0]; ed[j+1]=ec[1]; ed[j+2]=ec[2]; ed[j+3]=255; } else ed[j+3]=0; }
+  }
+  o.cv.getContext('2d').putImageData(o.data,0,0,x0,y0,x1-x0,y1-y0);
+  o.edge.getContext('2d').putImageData(o.edata,0,0,x0,y0,x1-x0,y1-y0);
+  if(l==='props') bands=null; if(l==='walls') wallGrid=null;
+  need=true;
+}
+
+/* ---------- editing ---------- */
+function pushUndo(){ const o=cur(); o.undo.push(o.mask.slice()); if(o.undo.length>40) o.undo.shift(); o.redo=[]; }
+function swapIn(m){ cur().mask=m; refresh(layer,0,0,W,H); markDirty(); }
+function undo(){ const o=cur(); if(shape.length||smart&&smart.pts.length){ backPoint(); return; } if(!o.undo.length) return; o.redo.push(o.mask); swapIn(o.undo.pop()); }
+function redo(){ const o=cur(); if(!o.redo.length) return; o.undo.push(o.mask); swapIn(o.redo.pop()); }
+const curMode=()=>mode;
+function stamp(cx,cy){
+  const r=size/2, v=curMode()==='add'?1:0, m=cur().mask;
+  const x0=Math.max(0,Math.floor(cx-r)), x1=Math.min(W-1,Math.ceil(cx+r)), y0=Math.max(0,Math.floor(cy-r)), y1=Math.min(H-1,Math.ceil(cy+r));
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const dx=x+0.5-cx, dy=y+0.5-cy; if(dx*dx+dy*dy<=r*r||(size<=1&&Math.floor(cx)===x&&Math.floor(cy)===y)) m[y*W+x]=v; }
+  refresh(layer,x0,y0,x1+1,y1+1);
+}
+function strokeTo(p){
+  if(!last){ stamp(p.x,p.y); last=p; return; }
+  const d=Math.hypot(p.x-last.x,p.y-last.y), n=Math.max(1,Math.ceil(d/Math.max(0.5,size/4)));
+  for(let k=1;k<=n;k++) stamp(last.x+(p.x-last.x)*k/n,last.y+(p.y-last.y)*k/n);
+  last=p;
+}
+// fill (or clear) inside an outline; `line`, the outline's own pixels (the smart shape's path, which
+// runs along the object's outline), go in with it when adding and stay when erasing; adding also takes
+// in the dark outline pixels just outside it (the user's rule: a piece's last pixel is its dark outline)
+function fillPoly(pts,line){
+  if(pts.length<3) return;
+  const xs=pts.map(p=>p.x), ys=pts.map(p=>p.y);
+  const x0=Math.max(0,Math.floor(Math.min(...xs))-3), y0=Math.max(0,Math.floor(Math.min(...ys))-3);
+  const x1=Math.min(W,Math.ceil(Math.max(...xs))+4), y1=Math.min(H,Math.ceil(Math.max(...ys))+4);
+  const c=mk(x1-x0,y1-y0), x=c.getContext('2d');
+  x.beginPath(); pts.forEach((p,i)=>i?x.lineTo(p.x-x0,p.y-y0):x.moveTo(p.x-x0,p.y-y0)); x.closePath(); x.fill();
+  const d=x.getImageData(0,0,x1-x0,y1-y0).data, add=curMode()==='add', m=cur().mask, cw=x1-x0;
+  const inside=new Uint8Array(cw*(y1-y0));
+  for(let y=y0;y<y1;y++) for(let xx=x0;xx<x1;xx++) if(d[((y-y0)*cw+(xx-x0))*4+3]>=128) inside[(y-y0)*cw+xx-x0]=1;
+  const onLine=new Set(line||[]);
+  if(line&&add) for(const i of line){ const y=(i/W)|0, xx=i-y*W; if(xx>=x0&&xx<x1&&y>=y0&&y<y1) inside[(y-y0)*cw+xx-x0]=1; }
+  if(line&&add&&layer!=='walls') for(let pass=0;pass<2;pass++){        // (onto the dark outline round it)
+    const grow=[];
+    for(let y=y0+1;y<y1-1;y++) for(let xx=x0+1;xx<x1-1;xx++){ const j=(y-y0)*cw+xx-x0; if(inside[j]) continue;
+      if((inside[j-1]||inside[j+1]||inside[j-cw]||inside[j+cw])&&dark[y*W+xx]) grow.push(j); }
+    for(const j of grow) inside[j]=1;
+  }
+  pushUndo();
+  for(let y=y0;y<y1;y++) for(let xx=x0;xx<x1;xx++){ const i=y*W+xx; if(!inside[(y-y0)*cw+xx-x0]) continue; if(add) m[i]=1; else if(!onLine.has(i)) m[i]=0; }
+  refresh(layer,x0,y0,x1,y1); markDirty();
+}
+function closeShape(){ if(shape.length>=3) fillPoly(shape); shape=[]; need=true; }
+function backPoint(){
+  if(tool==='shape'&&shape.length) shape.pop();
+  if(tool==='smart'&&smart&&smart.pts.length){ smart.pts.pop(); smart.segs.pop(); smart.win=smart.pts.length?livewire(smart.pts[smart.pts.length-1]):null; if(!smart.pts.length) smart=null; }
+  need=true;
+}
+
+/* ---------- the smart shape: livewire along the painting's edges ---------- */
+let cost=null, dark=null, smart=null;
+const WIN=170;     // (how far from the last point the path is worked out, painting px)
+function makeCost(){
+  const n=W*H, lum=new Float32Array(n);
+  for(let i=0;i<n;i++) lum[i]=(paint[i*4]*0.299+paint[i*4+1]*0.587+paint[i*4+2]*0.114)/255;
+  // the local average (a box of 9), for how much darker than round it a pixel is
+  const sum=new Float32Array((W+1)*(H+1));
+  for(let y=0;y<H;y++){ let r=0; for(let x=0;x<W;x++){ r+=lum[y*W+x]; sum[(y+1)*(W+1)+x+1]=sum[y*(W+1)+x+1]+r; } }
+  const box=(x,y,R)=>{ const a=Math.max(0,x-R), b=Math.max(0,y-R), c=Math.min(W,x+R+1), d=Math.min(H,y+R+1);
+    return (sum[d*(W+1)+c]-sum[b*(W+1)+c]-sum[d*(W+1)+a]+sum[b*(W+1)+a])/((c-a)*(d-b)); };
+  const g=new Float32Array(n); let gmax=0;
+  for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ const i=y*W+x;
+    const gx=lum[i-W+1]+2*lum[i+1]+lum[i+W+1]-lum[i-W-1]-2*lum[i-1]-lum[i+W-1];
+    const gy=lum[i+W-1]+2*lum[i+W]+lum[i+W+1]-lum[i-W-1]-2*lum[i-W]-lum[i-W+1];
+    g[i]=Math.hypot(gx,gy); if(g[i]>gmax) gmax=g[i]; }
+  const gs=Math.max(0.05,gmax*0.5);
+  cost=new Float32Array(n); dark=new Uint8Array(n);
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=y*W+x, rel=lum[i]-box(x,y,4);
+    const dd=Math.min(1,Math.max(0,rel*5+0.5)), G=Math.min(1,g[i]/gs);
+    cost[i]=0.01+0.55*dd*dd+0.3*(1-G)+0.15*lum[i];
+    dark[i]=(lum[i]<0.2||rel<-0.06)?1:0; }
+}
+// the cheapest paths from p to everywhere within WIN of it (Dijkstra, 8 ways)
+function livewire(p){
+  const x0=Math.max(0,Math.round(p.x)-WIN), y0=Math.max(0,Math.round(p.y)-WIN), x1=Math.min(W,Math.round(p.x)+WIN+1), y1=Math.min(H,Math.round(p.y)+WIN+1);
+  const w=x1-x0, h=y1-y0, N=w*h, dist=new Float32Array(N).fill(Infinity), prev=new Int32Array(N).fill(-1), done=new Uint8Array(N);
+  const hk=new Float32Array(N*8+8), hv=new Int32Array(N*8+8); let hn=0;
+  const push=(k,v)=>{ let i=hn++; while(i>0){ const pa=(i-1)>>1; if(hk[pa]<=k) break; hk[i]=hk[pa]; hv[i]=hv[pa]; i=pa; } hk[i]=k; hv[i]=v; };
+  const pop=()=>{ const v=hv[0], k=hk[--hn], vv=hv[hn]; let i=0; for(;;){ let c=2*i+1; if(c>=hn) break; if(c+1<hn&&hk[c+1]<hk[c]) c++; if(hk[c]>=k) break; hk[i]=hk[c]; hv[i]=hv[c]; i=c; } hk[i]=k; hv[i]=vv; return v; };
+  const sx=Math.min(w-1,Math.max(0,Math.round(p.x)-x0)), sy=Math.min(h-1,Math.max(0,Math.round(p.y)-y0)), s0=sy*w+sx;
+  dist[s0]=0; push(0,s0);
+  while(hn){ const v=pop(); if(done[v]) continue; done[v]=1; const vy=(v/w)|0, vx=v-vy*w, dv=dist[v], cv=cost[(vy+y0)*W+vx+x0];
+    for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ if(!dx&&!dy) continue; const nx=vx+dx, ny=vy+dy; if(nx<0||ny<0||nx>=w||ny>=h) continue;
+      const u=ny*w+nx; if(done[u]) continue; const nd=dv+(cv+cost[(ny+y0)*W+nx+x0])*0.5*(dx&&dy?1.4142:1);
+      if(nd<dist[u]){ dist[u]=nd; prev[u]=v; push(nd,u); } } }
+  return {x0,y0,w,h,prev,dist,from:{x:x0+sx,y:y0+sy}};
+}
+// a point nudged onto the cheapest pixel near it (the outline), so clicks needn't be exact
+function snap(p){ let best=null, bc=Infinity; const R=3;
+  for(let dy=-R;dy<=R;dy++) for(let dx=-R;dx<=R;dx++){ const x=Math.floor(p.x)+dx, y=Math.floor(p.y)+dy; if(x<0||y<0||x>=W||y>=H||dx*dx+dy*dy>R*R) continue;
+    const c=cost[y*W+x]+0.02*Math.hypot(dx,dy); if(c<bc){ bc=c; best={x,y}; } }
+  return best||{x:Math.floor(p.x),y:Math.floor(p.y)}; }
+// the path (pixel indices) from the window's start to p: along the edges if p is in reach, else straight
+function pathTo(win,p){
+  const x=Math.floor(p.x)-win.x0, y=Math.floor(p.y)-win.y0, out=[];
+  if(x>=0&&y>=0&&x<win.w&&y<win.h&&isFinite(win.dist[y*win.w+x])){
+    for(let v=y*win.w+x; v>=0; v=win.prev[v]){ const vy=(v/win.w)|0; out.push((vy+win.y0)*W+v-vy*win.w+win.x0); }
+    return out.reverse(); }
+  const a=win.from, n=Math.max(1,Math.ceil(Math.hypot(p.x-a.x,p.y-a.y)));
+  for(let k=0;k<=n;k++) out.push(Math.round(a.y+(p.y-a.y)*k/n)*W+Math.round(a.x+(p.x-a.x)*k/n));
+  return out;
+}
+function smartClick(p){
+  const q=snap(p);
+  if(!smart||!smart.pts.length){ smart={pts:[q],segs:[],win:livewire(q)}; return; }
+  const f=smart.pts[0];
+  if(smart.pts.length>=2&&Math.hypot((q.x-f.x)*s,(q.y-f.y)*s)<10){ smartClose(); return; }
+  smart.segs.push(pathTo(smart.win,q)); smart.pts.push(q); smart.win=livewire(q);
+}
+function smartClose(){
+  if(!smart||smart.pts.length<2){ smart=null; need=true; return; }
+  const segs=[...smart.segs, pathTo(smart.win,smart.pts[0])], line=[].concat(...segs);
+  fillPoly(line.map(i=>({x:i%W+0.5,y:Math.floor(i/W)+0.5})),line);
+  smart=null; need=true;
+}
+
+/* ---------- Kaitlyn, drawn in step with the props as the game does (a piece is over her when it
+   stands lower than her feet; a pixel outside every piece from the last build goes by the lowest
+   point of the patch it's in), walking against the walls as the game reads them ---------- */
+const KAIT=new Image(), KRUN=new Image(); let kaitFig=null;
+const WALK_CYCLE=700, IDLE_MS=100, RUN_CYCLE=2800;
+if(typeof ANIM_META!=='undefined'){ KAIT.src='../'+ANIM_META.img; KRUN.src='../'+RUN_META.img; KAIT.onload=()=>{
+  const M=ANIM_META, row=M.rows.findIndex(r=>r.dir==='up'&&r.anim==='idle'), d=(()=>{ const c=mk(M.cw,M.ch), x=c.getContext('2d'); x.drawImage(KAIT,0,row*M.ch,M.cw,M.ch,0,0,M.cw,M.ch); return x.getImageData(0,0,M.cw,M.ch).data; })();
+  let top=M.ch; for(let y=0;y<M.ch&&top===M.ch;y++) for(let x=0;x<M.cw;x++) if(d[(y*M.cw+x)*4+3]>100){ top=y; break; }
+  kaitFig={h:M.foot-top}; need=true; }; }
+// the walls as the game reads them: cells of PLACE_GRID world px, open if most of each is (the house: a house px each)
+function walls(){
+  if(wallGrid) return wallGrid;
+  const g=gameOf(key), gw=Math.round(g.w/g.grid), gh=Math.round(g.h/g.grid), M=new Uint8Array(gw*gh), m=L.walls.mask, sx=W/gw, sy=H/gh;
+  for(let cy=0;cy<gh;cy++) for(let cx=0;cx<gw;cx++){
+    if(g.grid===1){ M[cy*gw+cx]=m[Math.min(H-1,Math.floor(cy*sy))*W+Math.min(W-1,Math.floor(cx*sx))]; continue; }
+    // (cv2's INTER_AREA: each painting px weighed by how much of it is in the cell; open if round(255 x open) > 128)
+    const ya=cy*sy, yb=(cy+1)*sy, xa=cx*sx, xb=(cx+1)*sx; let op=0;
+    for(let y=Math.floor(ya);y<Math.min(H,Math.ceil(yb));y++){ const wy=Math.min(yb,y+1)-Math.max(ya,y);
+      for(let x=Math.floor(xa);x<Math.min(W,Math.ceil(xb));x++){ const wx=Math.min(xb,x+1)-Math.max(xa,x); if(!m[y*W+x]) op+=wx*wy; } }
+    M[cy*gw+cx]=Math.round(255*op/(sx*sy))>128?0:1; }
+  return wallGrid={gw,gh,M};
+}
+// in painting px; her feet at x,y
+function blocked(x,y){
+  const g=gameOf(key), wx=x*g.w/W, wy=y*g.h/H+g.foot, G=walls();
+  if(g.grid===4&&(wx<16||wy<20||wx>g.w-16||wy>g.h-14)) return true;
+  const cx=Math.floor(wx/g.grid), cy=Math.floor(wy/g.grid);
+  return cx<0||cy<0||cx>=G.gw||cy>=G.gh||G.M[cy*G.gw+cx]===1;
+}
+function makeBands(){
+  const m=L.props.mask, base=new Float32Array(W*H).fill(-1), lab=new Uint8Array(W*H);
+  for(const p of [...pieces].sort((a,b)=>b.w*b.h-a.w*a.h))   // (smallest last, so it wins where they overlap)
+    for(let y=p.y;y<p.y+p.h&&y<H;y++) for(let x=p.x;x<p.x+p.w&&x<W;x++) base[y*W+x]=p.base;
+  const stack=new Int32Array(W*H);
+  for(let i=0;i<W*H;i++){ if(!m[i]||base[i]>=0||lab[i]) continue;
+    let n=0, lo=0; stack[n++]=i; lab[i]=1; const got=[];
+    while(n){ const j=stack[--n]; got.push(j); const y=(j/W)|0, x=j-y*W; if(y>lo) lo=y;
+      for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const xx=x+dx, yy=y+dy; if(xx<0||yy<0||xx>=W||yy>=H) continue; const q=yy*W+xx; if(m[q]&&base[q]<0&&!lab[q]){ lab[q]=1; stack[n++]=q; } } }
+    for(const j of got) base[j]=lo+1;
+  }
+  // one picture for each base, cut to what it covers
+  const by=new Map(), src=L.props.src;
+  for(let i=0;i<W*H;i++) if(m[i]){ const b=base[i]; let e=by.get(b); if(!e){ e={b,x0:W,y0:H,x1:0,y1:0,px:[]}; by.set(b,e); }
+    const y=(i/W)|0, x=i-y*W; e.px.push(i); if(x<e.x0) e.x0=x; if(y<e.y0) e.y0=y; if(x>e.x1) e.x1=x; if(y>e.y1) e.y1=y; }
+  bands=[];
+  for(const e of by.values()){ const w=e.x1-e.x0+1, h=e.y1-e.y0+1, c=mk(w,h), x=c.getContext('2d'), d=x.createImageData(w,h);
+    for(const i of e.px){ const y=(i/W)|0, xx=i-y*W, j=((y-e.y0)*w+xx-e.x0)*4; d.data[j]=src[i*4]; d.data[j+1]=src[i*4+1]; d.data[j+2]=src[i*4+2]; d.data[j+3]=255; }
+    x.putImageData(d,0,0); bands.push({b:e.b,x:e.x0,y:e.y0,c}); }
+}
+function drawKait(c){
+  if(!kait||!kaitFig||!KAIT.complete) return;
+  const run=kait.moving&&kait.run&&KRUN.complete, M=run?RUN_META:ANIM_META, k=hk/kaitFig.h, dir=M.dirs[kait.dir];
+  let row, n, i;
+  if(run){ row=M.rows.findIndex(r=>r.dir===dir); n=M.rows[row].n; i=Math.floor(kait.t/(RUN_CYCLE/n))%n; }
+  else{ row=M.rows.findIndex(r=>r.dir===dir&&r.anim===(kait.moving?'walk':'idle')); n=M.rows[row].n; i=Math.floor(kait.t/(kait.moving?WALK_CYCLE/n:IDLE_MS))%n; }
+  c.drawImage(run?KRUN:KAIT,i*M.cw,row*M.ch,M.cw,M.ch,kait.x-M.cw/2*k,kait.y-M.foot*k,M.cw*k,M.ch*k);
+}
+const held=new Set();
+function moveKait(dt){
+  if(!kait||!$('kait').checked) return;
+  let dx=0, dy=0;
+  if(held.has('arrowleft')||held.has('a')) dx--; if(held.has('arrowright')||held.has('d')) dx++;
+  if(held.has('arrowup')||held.has('w')) dy--; if(held.has('arrowdown')||held.has('s')) dy++;
+  const was=kait.moving; kait.moving=!!(dx||dy); kait.run=held.has('shift');
+  if(kait.moving!==was) kait.t=0;
+  kait.t+=dt;
+  if(kait.moving){
+    const m=Math.hypot(dx,dy); dx/=m; dy/=m;
+    // the game's pace (WALK_SPEED in world px a ms, at her size there), in painting px
+    const g=gameOf(key), sp=0.09*(key==='square'?0.8:key==='church'?1:1.15)*(W/g.w)*(kait.run?2:1)*dt;
+    const free=blocked(kait.x,kait.y);    // (put down on a wall, she can walk off it)
+    const nx=kait.x+dx*sp, ny=kait.y+dy*sp;
+    if(free||!blocked(nx,kait.y)) kait.x=Math.max(0,Math.min(W,nx));
+    if(free||!blocked(kait.x,ny)) kait.y=Math.max(0,Math.min(H,ny));
+    const a=Math.atan2(dx,-dy); kait.dir=((Math.round(a/(Math.PI/4))%8)+8)%8;
+  }
+  need=true;
+}
+
+/* ---------- drawing ---------- */
+function resize(){ const r=view.getBoundingClientRect(); view.width=r.width*devicePixelRatio; view.height=r.height*devicePixelRatio; need=true; }
+function fit(){ if(!W) return; const r=view.getBoundingClientRect(); s=Math.min(r.width/W,r.height/H)*0.96; ox=(r.width-W*s)/2; oy=(r.height-H*s)/2; need=true; }
+const toPx=(e)=>{ const r=view.getBoundingClientRect(); return {x:(e.clientX-r.left-ox)/s, y:(e.clientY-r.top-oy)/s, sx:e.clientX-r.left, sy:e.clientY-r.top}; };
+let checker=null;
+const scr=i=>({x:ox+(i%W+0.5)*s, y:oy+(Math.floor(i/W)+0.5)*s});
+function drawPath(c,idx){ if(!idx.length) return; c.beginPath(); idx.forEach((i,k)=>{ const p=scr(i); k?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y); }); c.stroke(); }
+function draw(){
+  need=false; const dpr=devicePixelRatio;
+  vc.setTransform(1,0,0,1,0,0); vc.fillStyle='#0b1028'; vc.fillRect(0,0,view.width,view.height);
+  if(!cPaint) return;
+  vc.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy); vc.imageSmoothingEnabled=s<1;
+  const kOn=$('kait').checked&&kait, o=cur();
+  if(show==='only'){
+    if(!checker){ const c=mk(16,16), x=c.getContext('2d'); x.fillStyle='#777'; x.fillRect(0,0,16,16); x.fillStyle='#999'; x.fillRect(0,0,8,8); x.fillRect(8,8,8,8); checker=vc.createPattern(c,'repeat'); }
+    if(layer==='walls'){ vc.fillStyle='#fff'; vc.fillRect(0,0,W,H); vc.filter='brightness(0)'; for(let i=0;i<4;i++) vc.drawImage(o.cv,0,0); vc.filter='none'; }
+    else { vc.fillStyle=checker; vc.fillRect(0,0,W,H); vc.drawImage(o.cv,0,0); }
+  } else {
+    // the room as the game draws it when Kaitlyn's out (the painting, her, the props in front of her,
+    // the front layer); otherwise the painting with what isn't being edited dimmed
+    if(kOn||show==='paint'||layer==='walls') vc.drawImage(cPaint,0,0); else vc.drawImage(cDim,0,0);
+    if(layer==='walls'&&show==='edit'&&!kOn){ vc.globalAlpha=dimK*0.6; vc.drawImage(cDim,0,0); vc.globalAlpha=1; }
+    if(!kOn&&show==='edit'&&layer!=='walls') vc.drawImage(o.cv,0,0);
+    if(kOn){ drawKait(vc); if(!bands&&!painting) makeBands(); for(const b of bands||[]) if(b.b>kait.y) vc.drawImage(b.c,b.x,b.y); vc.drawImage(L.front.cv,0,0); }
+    if(layer==='walls'&&show==='edit') vc.drawImage(o.cv,0,0);
+    else if($('walls').checked) vc.drawImage(L.walls.cv,0,0);
+    if($('front').checked&&layer!=='front'){ vc.globalAlpha=0.5; vc.filter='sepia(1) hue-rotate(160deg) saturate(3)'; vc.drawImage(L.front.cv,0,0); vc.filter='none'; vc.globalAlpha=1; vc.drawImage(L.front.edge,0,0); }
+    if($('edges').checked) vc.drawImage(o.edge,0,0);
+  }
+  vc.setTransform(dpr,0,0,dpr,0,0);
+  if(kOn&&(layer==='walls'||$('walls').checked)){       // (where the walls are tested, under her feet)
+    const g=gameOf(key), y=kait.y+g.foot*H/g.h; vc.fillStyle=blocked(kait.x,kait.y)?'#ff4040':'#60ff90';
+    vc.beginPath(); vc.arc(ox+kait.x*s,oy+y*s,3,0,7); vc.fill(); }
+  vc.lineWidth=1.5; vc.strokeStyle='#ffe060';
+  if(shape.length){
+    vc.beginPath(); shape.forEach((p,i)=>{ const X=ox+p.x*s, Y=oy+p.y*s; i?vc.lineTo(X,Y):vc.moveTo(X,Y); });
+    if(mouse) vc.lineTo(mouse.sx,mouse.sy); vc.stroke();
+    vc.fillStyle='#ffe060'; shape.forEach(p=>{ vc.fillRect(ox+p.x*s-2,oy+p.y*s-2,4,4); });
+    vc.strokeRect(ox+shape[0].x*s-6,oy+shape[0].y*s-6,12,12);
+  }
+  if(smart&&smart.pts.length){
+    vc.strokeStyle='#ffe060'; for(const sg of smart.segs) drawPath(vc,sg);
+    if(mouse){ vc.strokeStyle='#ffffffb0'; drawPath(vc,pathTo(smart.win,mouse)); }
+    vc.fillStyle='#ffe060'; for(const p of smart.pts) vc.fillRect(ox+(p.x+0.5)*s-2,oy+(p.y+0.5)*s-2,4,4);
+    const f=smart.pts[0]; vc.strokeStyle='#ffe060'; vc.strokeRect(ox+(f.x+0.5)*s-6,oy+(f.y+0.5)*s-6,12,12);
+  }
+  if(mouse&&!panning){
+    const add=curMode()==='add', col=add?'#60ff90':'#ff6070';
+    vc.strokeStyle='#000'; vc.lineWidth=3;
+    if(tool==='brush'){ const r=Math.max(2,size/2*s); vc.beginPath(); vc.arc(mouse.sx,mouse.sy,r,0,7); vc.stroke(); vc.strokeStyle=col; vc.lineWidth=1.5; vc.stroke(); }
+    vc.strokeStyle=col; vc.lineWidth=1.5; vc.beginPath(); vc.moveTo(mouse.sx-5,mouse.sy); vc.lineTo(mouse.sx+5,mouse.sy); vc.moveTo(mouse.sx,mouse.sy-5); vc.lineTo(mouse.sx,mouse.sy+5); vc.stroke();
+    if(tool==='smart'){ vc.beginPath(); vc.arc(mouse.sx,mouse.sy,7,0,7); vc.stroke(); }
+  }
+}
+let lastT=performance.now();
+(function tick(t){ const dt=Math.min(50,(t||lastT)-lastT); lastT=t||lastT; moveKait(dt); if(need) draw(); requestAnimationFrame(tick); })();
+
+/* ---------- input ---------- */
+// the mouse (the user's map, Dec 14): left uses the tool; right swaps add/erase, twice quickly
+// the next layer (the two swaps cancel out); middle drags to pan, twice quickly fits; back and
+// forward size the brush; tilting the wheel picks the tool; the wheel zooms
+const DOUBLE_MS=380, lastPress={};
+function pressedTwice(b,e){ const t=performance.now(), l=lastPress[b], two=l&&t-l.t<DOUBLE_MS&&Math.hypot(e.clientX-l.x,e.clientY-l.y)<8;
+  lastPress[b]=two?null:{t,x:e.clientX,y:e.clientY}; return two; }
+const SIZES=[1,2,3,4,5,6,8,10,12,14,16,20,24,28,32,40,48,56,64,80];
+function sizeStep(k){ const i=k>0?SIZES.findIndex(v=>v>size):SIZES.length-1-[...SIZES].reverse().findIndex(v=>v<size);
+  if(i>=0&&i<SIZES.length) setSize(SIZES[i]); }
+view.addEventListener('contextmenu',e=>e.preventDefault());
+for(const ev of ['mousedown','mouseup','auxclick']) addEventListener(ev,e=>{ if(e.button===3||e.button===4) e.preventDefault(); });   // (not the browser's back and forward)
+view.addEventListener('pointerdown',e=>{
+  if(!W) return; view.setPointerCapture(e.pointerId); const p=toPx(e); mouse=p;
+  if(e.button===3||e.button===4){ e.preventDefault(); sizeStep(e.button===4?1:-1); return; }
+  if(e.button===2){ e.preventDefault(); setMode(mode==='add'?'erase':'add');
+    if(pressedTwice(2,e)) setLayer(LAYERS[(LAYERS.indexOf(layer)+1)%LAYERS.length]); return; }
+  if(e.button===1){ e.preventDefault(); if(pressedTwice(1,e)){ fit(); return; } }
+  if(e.button===1||(e.button===0&&spaceDown)){ e.preventDefault(); panning={x:e.clientX,y:e.clientY,ox,oy}; return; }
+  if(e.button!==0) return;
+  if(tool==='brush'){ pushUndo(); painting=true; last=null; strokeTo(p); }
+  else if(tool==='shape'){ if(shape.length>=3&&Math.hypot(p.sx-(ox+shape[0].x*s),p.sy-(oy+shape[0].y*s))<8) closeShape(); else shape.push({x:p.x,y:p.y}); }
+  else smartClick(p);
+  need=true;
+});
+view.addEventListener('pointermove',e=>{
+  const p=toPx(e); mouse=p;
+  if(panning){ ox=panning.ox+e.clientX-panning.x; oy=panning.oy+e.clientY-panning.y; }
+  else if(painting) strokeTo(p);
+  $('pos').textContent=W?('x '+Math.floor(p.x)+'  y '+Math.floor(p.y)+'  zoom '+Math.round(s*100)+'%'):'';
+  need=true;
+});
+const endDrag=()=>{ if(painting){ painting=false; last=null; markDirty(); } panning=null; need=true; };
+view.addEventListener('pointerup',endDrag); view.addEventListener('pointercancel',endDrag);
+view.addEventListener('pointerleave',()=>{ if(!painting&&!panning){ mouse=null; need=true; } });
+view.addEventListener('auxclick',e=>{ if(e.button===1) e.preventDefault(); });
+view.addEventListener('dblclick',()=>{
+  if(tool==='shape'&&shape.length){ shape.pop(); closeShape(); }
+  if(tool==='smart'&&smart){ smart.pts.pop(); smart.segs.pop(); if(smart.pts.length) smart.win=livewire(smart.pts[smart.pts.length-1]); smartClose(); }
+});
+let tilt=0, tiltT=0;
+const TOOLS=['brush','shape','smart'];
+view.addEventListener('wheel',e=>{
+  e.preventDefault();
+  if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){        // (the wheel tilted left or right: the next or last tool, once a notch)
+    const now=performance.now(); if(now-tiltT>400) tilt=0;
+    tilt+=e.deltaX; const step=e.deltaMode?1:100;
+    if(Math.abs(tilt)>=step&&now-tiltT>250){ const k=Math.sign(tilt); tilt=0; tiltT=now; setTool(TOOLS[(TOOLS.indexOf(tool)+k+TOOLS.length)%TOOLS.length]); }
+    return; }
+  const p=toPx(e), k=Math.exp(-e.deltaY*(e.deltaMode?0.05:0.0015)), ns=Math.min(24,Math.max(0.1,s*k));
+  ox=p.sx-p.x*ns; oy=p.sy-p.y*ns; s=ns; need=true;
+},{passive:false});
+function zoomBy(k){ const r=view.getBoundingClientRect(), cx=r.width/2, cy=r.height/2, px=(cx-ox)/s, py=(cy-oy)/s; s=Math.min(24,Math.max(0.1,s*k)); ox=cx-px*s; oy=cy-py*s; need=true; }
+
+function setLayer(l){ layer=l; shape=[]; smart=null; for(const x of LAYERS) $('l'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on',x===l);
+  $('mAdd').textContent=l==='walls'?'Block':'Add'; $('mErase').textContent=l==='walls'?'Open':'Erase'; need=true; }
+function setTool(t){ tool=t; shape=[]; smart=null; for(const [id,w] of [['tBrush','brush'],['tShape','shape'],['tSmart','smart']]) $(id).classList.toggle('on',t===w); need=true; }
+function setMode(m){ mode=m; $('mAdd').classList.toggle('on',m==='add'); $('mErase').classList.toggle('on',m==='erase'); need=true; }
+function setShow(v){ show=v; for(const [id,w] of [['vEdit','edit'],['vPaint','paint'],['vOnly','only']]) $(id).classList.toggle('on',v===w); need=true; }
+function setSize(v){ size=Math.max(1,Math.min(80,v|0)); $('size').value=size; $('sizeV').textContent=size; need=true; }
+$('lProps').onclick=()=>setLayer('props'); $('lWalls').onclick=()=>setLayer('walls'); $('lFront').onclick=()=>setLayer('front');
+$('tBrush').onclick=()=>setTool('brush'); $('tShape').onclick=()=>setTool('shape'); $('tSmart').onclick=()=>setTool('smart');
+$('mAdd').onclick=()=>setMode('add'); $('mErase').onclick=()=>setMode('erase');
+$('vEdit').onclick=()=>setShow('edit'); $('vPaint').onclick=()=>setShow('paint'); $('vOnly').onclick=()=>setShow('only');
+$('size').oninput=e=>setSize(+e.target.value);
+$('dim').oninput=e=>{ dimK=e.target.value/100; $('dimV').textContent=e.target.value; makeDim(); };
+for(const id of ['edges','walls','front']) $(id).onchange=()=>{ need=true; };
+function putKait(p){ kait={x:p.x,y:p.y,dir:0,t:0,moving:false,run:false}; $('kait').checked=true; need=true; }
+$('kait').onchange=()=>{ if($('kait').checked&&!kait) putKait({x:W/2,y:H*0.7}); need=true; };
+$('undo').onclick=undo; $('redo').onclick=redo; $('fit').onclick=fit; $('save').onclick=save;
+$('area').onchange=async e=>{
+  if(anyDirty()&&!confirm('Your changes to this place are not saved. Leave them?')){ e.target.value=key; return; }
+  await openArea(e.target.value);
+};
+addEventListener('beforeunload',e=>{ if(anyDirty()){ e.preventDefault(); e.returnValue=''; } });
+addEventListener('resize',resize);
+const WALK_KEYS=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'];
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT') return;
+  const k=e.key.toLowerCase();
+  if(k==='shift') held.add('shift');
+  if(e.ctrlKey||e.metaKey){
+    if(k==='z'&&!e.shiftKey){ e.preventDefault(); undo(); } else if(k==='y'||(k==='z'&&e.shiftKey)){ e.preventDefault(); redo(); }
+    else if(k==='s'){ e.preventDefault(); save(); } return;
+  }
+  if(WALK_KEYS.includes(k)){ e.preventDefault(); if(kait&&$('kait').checked) held.add(k); return; }
+  if(e.key===' '){ spaceDown=true; e.preventDefault(); return; }
+  if(e.key==='[') sizeStep(-1); else if(e.key===']') sizeStep(1);
+  else if(k==='f') fit(); else if(e.key==='+'||e.key==='=') zoomBy(1.25); else if(e.key==='-') zoomBy(0.8);
+  else if(k==='k'&&mouse) putKait(mouse);
+  else if(e.key==='Enter'){ if(shape.length) closeShape(); else if(smart) smartClose(); }
+  else if(e.key==='Backspace'){ e.preventDefault(); backPoint(); }
+  else if(e.key==='Escape'){ shape=[]; smart=null; need=true; }
+});
+addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); held.delete(k); if(e.key===' ') spaceDown=false; need=true; });
+addEventListener('blur',()=>{ spaceDown=false; held.clear(); });
+
+async function save(){
+  if(!W) return;
+  const todo=LAYERS.filter(isDirty);
+  if(!todo.length){ setStatus('Nothing has changed.'); return; }
+  for(const l of todo){
+    setStatus('Saving the '+LAYER_NAME[l]+'...');
+    const c=mk(W,H), x=c.getContext('2d'), d=x.createImageData(W,H), m=L[l].mask;
+    for(let i=0;i<W*H;i++) if(m[i]){ d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=255; d.data[i*4+3]=255; }
+    x.putImageData(d,0,0);
+    try{
+      const r=await fetch('/api/props-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,kind:l,mask:c.toDataURL('image/png')})});
+      const j=await r.json(); if(!j.ok) throw new Error(j.error);
+      L[l].saved=m.slice();
+    }catch(e){ setStatus('The '+LAYER_NAME[l]+' were not saved: '+e.message); markDirty(); return; }
+  }
+  markDirty(); if(todo.includes('props')){ await loadPieces(); bands=null; } need=true;
+  setStatus('Saved the '+todo.map(l=>LAYER_NAME[l]).join(' and ')+' (the old ones are in the art folder\'s backup/). Reload the game to see it.');
+}
+resize(); init();
+</script>
+</body></html>

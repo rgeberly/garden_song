@@ -28,8 +28,9 @@ const RUN_RING=(laps,r)=>{ const L=[]; for(let i=0;i<=laps*16;i++){ const a=i/16
    Rooms' doorways (their px, 600 square): ROOM_DOOR */
 const SQ={town:[545,706],in:[492,633],mid:[316,506],church:[181,372],churchFoot:[193,430],clinic:[542,432],clinicFoot:[506,480]};
 const ROOM_DOOR=[300,477];
-const TO_SQUARE=[TOWN_SPOTS.cafe,[110,262],[40,236],TOWN_SPOTS.west], FROM_SQUARE=TO_SQUARE.slice().reverse();
-const SQ_TO_CHURCH=[SQ.town,SQ.in,SQ.mid,SQ.churchFoot,SQ.church], SQ_TO_CLINIC=[SQ.town,SQ.in,SQ.clinicFoot,SQ.clinic];
+/* (from Big Bro's door down round its terrace and flower boxes, then up the lane west: not across them) */
+const TO_SQUARE=[TOWN_SPOTS.cafe,[163,258],[104,300],[42,248],[40,236],TOWN_SPOTS.west], FROM_SQUARE=TO_SQUARE.slice().reverse();
+const SQ_TO_CHURCH=[SQ.town,SQ.in,SQ.mid,SQ.churchFoot,SQ.church], SQ_TO_CLINIC=[SQ.town,SQ.in,[470,517],SQ.clinicFoot,SQ.clinic];     /* (round the lamp post) */
 const back=R=>R.slice().reverse();
 /* A trip through several places, leg by leg ([place, route] each), from t0: each leg takes as
    long as an easy stroll along it does (FOLK_WALK, rounded up, a little to spare), so no one
@@ -40,7 +41,7 @@ function trip(t0,legs,extra){
   legs.forEach(([place,route])=>{ const d=Math.max(1,Math.ceil(routeLen(route)/FOLK_WALK/MS_PER_MINUTE*1.1)); out.push({t0:t,t1:t+d,place,route,...extra}); t+=d; });
   out.end=t; return out;
 }
-const DOC_BAR=[[381,381]], DOC_DESK=[358,352], DOC_TOWN=[TOWN_SPOTS.west,[40,236],[62,272],[150,268],[300,268],[452,232],[436,150],TOWN_SPOTS.bar];
+const DOC_BAR=[[381,381]], DOC_DESK=[358,352], DOC_TOWN=[TOWN_SPOTS.west,[40,236],[62,272],[210,305],[300,268],[452,232],[436,150],TOWN_SPOTS.bar];   /* (below Big Bro's terrace) */
 const DOC_TO_BAR=trip(18*60,[['clinic',[DOC_DESK,ROOM_DOOR]],['square',back(SQ_TO_CLINIC)],['town',DOC_TOWN],['bar',BAR_OUT.slice().reverse().concat(DOC_BAR)]],{on:()=>docOut()});
 const DOC_HOME=trip(21*60,[['bar',DOC_BAR.concat(BAR_OUT)],['town',back(DOC_TOWN)],['square',SQ_TO_CLINIC],['clinic',[ROOM_DOOR,DOC_DESK]]],{on:()=>docOut()});
 const COL_TABLE=[428,404];
@@ -52,20 +53,20 @@ const FOLK_PEOPLE=[
     {t0:7*60+40, t1:8*60, place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[548,466],TOWN_SPOTS.stall]},
     {t0:8*60, t1:18*60, place:'town', at:TOWN_SPOTS.stall, dir:5, wander:24, shop:'junk'},
     {t0:18*60, t1:18*60+16, place:'town', route:[TOWN_SPOTS.stall,[500,300],[452,232],[436,150],TOWN_SPOTS.bar]},
-    {t0:18*60+16, t1:DAY_END, place:'bar', at:[311,305], dir:2}]},
+    {t0:18*60+16, t1:DAY_END, place:'bar', at:[311,309], dir:2}]},
   {name:"Chason", art:'chason', sched:[
     {t0:7*60, t1:7*60+36, place:'town', run:true, route:[TOWN_SPOTS.road,[515,604],[500,540],[472,470]].concat(RUN_RING(3,110),[[400,300],[250,290],TOWN_SPOTS.cafe])},
     {t0:7*60+36, t1:8*60, place:'town', at:TOWN_SPOTS.cafe, dir:4, stretch:true},
-    {t0:8*60, t1:18*60, place:'cafe', at:[510,296], dir:5, shop:'cafe', reach:40},          /* (by the end of the counter, at the bread oven) */
+    {t0:8*60, t1:18*60, place:'cafe', at:[445,230], dir:4, shop:'cafe', reach:110},         /* (behind the counter, by the bread oven: its top hides his feet, so she talks to him from the stools' side) */
     {t0:18*60, t1:18*60+15, place:'town', route:[TOWN_SPOTS.cafe,[300,268],[452,232],[436,150],TOWN_SPOTS.bar]},
     {t0:18*60+15, t1:21*60+55, place:'bar', at:[228,410], dir:6},
     {t0:21*60+55, t1:22*60, place:'bar', route:[[228,410]].concat(BAR_OUT)},                    /* (out of the door, and home down the road) */
     {t0:22*60, t1:22*60+21, place:'town', route:[TOWN_SPOTS.bar,[436,150],[452,232],[500,300],[548,466],[500,540],[515,604],TOWN_SPOTS.road]}]},
   {name:"Cap'n", art:"cap'n", sched:[
     {t0:7*60+42, t1:8*60, place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[520,420],[522,300],TOWN_SPOTS.fish]},
-    {t0:8*60, t1:18*60, place:'fishshop', at:[375,296], dir:5, shop:'fishing'},          /* (on the floor, southeast of the counter) */
+    {t0:8*60, t1:18*60, place:'fishshop', at:[352,228], dir:4, shop:'fishing', reach:110},   /* (behind the counter, by the open book: it hides him from the knees down) */
     {t0:18*60, t1:18*60+12, place:'town', route:[TOWN_SPOTS.fish,[470,236],[436,150],TOWN_SPOTS.bar]},
-    {t0:18*60+12, t1:DAY_END, place:'bar', at:[352,284], dir:5}]},
+    {t0:18*60+12, t1:DAY_END, place:'bar', at:[242,309], dir:4}]},          /* (by the bar's left end, far enough out that its top doesn't cover him) */
   /* Doc works in his clinic off the church square (Sunshine Radiology), from early morning till
      2 AM, nodding off by day; a night or two a week (docOut) he strolls over to the Tipsy Toad
      at 6 PM, through the square and town, and back to work at 9 */
@@ -79,9 +80,9 @@ const FOLK_PEOPLE=[
   {name:"Phil", art:'phil', sched:[
     {t0:7*60, t1:7*60+36, on:()=>philRuns(), place:'town', run:true, route:[TOWN_SPOTS.road,[515,604],[500,540],[460,474]].concat(RUN_RING(3,94),[[400,300],[250,290],[178,252]])},
     {t0:7*60+36, t1:8*60, on:()=>philRuns(), place:'town', at:[182,256], dir:5, stretch:true},
-    {t0:8*60, t1:9*60, on:()=>philRuns(), place:'cafe', at:[328,302], dir:0},
+    {t0:8*60, t1:9*60, on:()=>philRuns(), place:'cafe', at:[328,322], dir:0},
     {t0:8*60+40, t1:9*60, place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[472,470],[400,300],[250,290],TOWN_SPOTS.cafe]},
-    {t0:9*60, t1:11*60, place:'cafe', at:[328,302], dir:0, wander:10},                     /* (at the counter, ordering nothing) */
+    {t0:9*60, t1:11*60, place:'cafe', at:[328,322], dir:0, wander:10},                     /* (at the counter, ordering nothing) */
     {t0:11*60, t1:11*60+6, place:'town', route:[TOWN_SPOTS.cafe,[210,262],TOWN_SPOTS.music]},
     {t0:11*60+6, t1:13*60, place:'music', at:[413,328], dir:2, wander:8},                  /* (by the piano) */
     {t0:13*60, t1:13*60+10, place:'town', route:[TOWN_SPOTS.music,[300,268],[452,244],TOWN_SPOTS.fish]},
@@ -89,7 +90,7 @@ const FOLK_PEOPLE=[
     {t0:15*60, t1:15*60+6, place:'town', route:[TOWN_SPOTS.fish,[548,292],[566,330]]},
     {t0:15*60+6, t1:17*60+30, place:'town', at:[566,330], dir:3, wander:12},
     {t0:17*60+30, t1:17*60+42, place:'town', route:[[566,330],[500,300],[452,232],[436,150],TOWN_SPOTS.bar]},
-    {t0:17*60+42, t1:DAY_END, place:'bar', at:[352,181], dir:4, shop:'bar', reach:100}]},   /* (behind the bar) */
+    {t0:17*60+42, t1:DAY_END, place:'bar', at:[352,222], dir:4, shop:'bar', reach:110}]},   /* (behind the bar, which hides him from the knees down) */
   /* Scooter (Scooter Jangles Pluckett), the busker: about the plaza from mid-morning (in the
      bistro when it rains), playing his dobro by the fountain from 4 to 6 PM every other day
      (scooterBusks), then off to the Tipsy Toad */
@@ -99,7 +100,7 @@ const FOLK_PEOPLE=[
     {t0:10*60, t1:10*60+20, place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[420,500],TOWN_SPOTS.plaza]},
     {t0:16*60, t1:18*60, on:()=>scooterBusks(), place:'town', at:TOWN_SPOTS.busk, dir:4, busk:true},
     {t0:10*60+20, t1:18*60, place:'town', at:TOWN_SPOTS.plaza, dir:4, wander:44, shop:'rumors'},
-    {t0:18*60, t1:18*60+14, place:'town', route:[TOWN_SPOTS.busk,[452,300],[452,232],[436,150],TOWN_SPOTS.bar]},
+    {t0:18*60, t1:18*60+14, place:'town', route:[TOWN_SPOTS.busk,[454,381],[452,300],[452,232],[436,150],TOWN_SPOTS.bar]},   /* (round the fountain) */
     {t0:18*60+14, t1:DAY_END, place:'bar', at:[275,328], dir:2, shop:'rumors'}]},
   /* Sister Colette (Colette Imperator), the nun: in the church, at her craft table
      (TOWN_SHOPS.craft), lunch at Big Bro's (Chason's cooking...), and the evening out on the

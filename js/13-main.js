@@ -177,10 +177,10 @@ const imgReady=im=>!im||(im.complete&&im.naturalWidth>0);
 /* wherever she is: the house, the garden's painting, or a place's painting with its walls and
    ways in and out (a saved game can open on the mountain or in the forest) */
 function areaReady(){
-  if(G.area==='garden'||!PLACES[G.area]) return G.indoors?imgReady(houseImg()):imgReady(seasonMap(season()));
+  if(G.area==='garden'||!PLACES[G.area]) return G.indoors?imgReady(houseImg())&&propsReady('house'):imgReady(seasonMap(season()));
   const walls=typeof PLACE_COLS==='undefined'||!PLACE_COLS.includes(G.area)||!!placeCol(G.area);
   const zones=typeof AREA_ZONES==='undefined'||!AREA_ZONES[G.area]||!!AREA_ZONE[G.area];
-  return !!placeImg(G.area)&&walls&&zones;
+  return !!placeImg(G.area)&&walls&&zones&&propsReady(G.area);
 }
 function worldReady(){ return assetsReady>=IMG_TOTAL&&areaReady(); }
 /* a slot for a new game, or for a pasted code */
