@@ -61,6 +61,7 @@ In Settings, **Rhythm timing** calibrates the sound delay of the device you're p
 |---|---|
 | `python tools/build_art.py` | All the art from the art folder. It's slow; `--maps` does just the places, `--scenes` just the battle backgrounds and scenes. |
 | `python tools/build_kaitlyn.py` | Kaitlyn standing, walking and running. |
+| `python tools/build_style.py` | The part maps the game uses to dress Kaitlyn in her boutique outfit. Run it after rebuilding any of her pictures. |
 | `python tools/build_red.py` | Her Red Flannel copies. Run it after rebuilding any of her pictures. |
 | `python tools/build_outfits.py` | Her bikini, swimming and changing sheets. |
 | `python tools/build_battle.py` | Her battle sheet (kicks, Harvest Moon). |

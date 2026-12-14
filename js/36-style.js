@@ -1,0 +1,124 @@
+/* ---------- Kaitlyn in her outfit: what she's bought and wears at the boutique (G.style.wear,
+   35-boutique.js) on every picture of her: walking and running, in battle, in the talk box, in her
+   bikini and changing (the user, Dec 14). Each picture set has a map of her parts, frame by frame
+   (tools/build_style.py: <name>_parts.png; js/data/style.js STYLE_SETS, keyed as RED_IMG is), and is
+   recoloured here as the doll is (dollDress's way: the flannel made solid and the freckles faded or
+   deepened first, then the skin, then each part tinted keeping its shading, in Lab), once for each
+   outfit, a slice at a time so nothing stalls (styleBuild). kaitImg (00-core.js) asks styledImg for
+   the recoloured set and draws the plain one until it's ready, so the map's sets are made before the
+   world shows (styleReady, in areaReady), the battle's when it's readied (prebakeBattle), the rest
+   when first wanted. In her Red Flannel the red set is recoloured, its flannel and undershirt left
+   red and black. In her bikini only her hair, eyes, skin and freckles change. ---------- */
+const STYLED={};                    /* by set: {sig, cv: the newest made, base, busy} */
+const STYLE_ONLY={bikini:['skin','freckles','hair','eyes'], bikiniswim:['skin','freckles','hair','eyes']};
+const styleOn=()=>{ const W=G.style&&G.style.wear; return !!W&&Object.values(W).some(v=>v); };
+const styleSig=k=>JSON.stringify([G.style&&G.style.wear,kaitRed()&&!STYLE_ONLY[k]]);
+let KAIT_PARTY=null;                /* (her frames from party.webp, packed as her Red Flannel's are: RED_PARTY) */
+function kaitPartyImg(){ if(!KAIT_PARTY){ KAIT_PARTY=new Image(); KAIT_PARTY.src='assets/sprites/kaitlyn_party.webp'; } return KAIT_PARTY; }
+/* the picture a set is made from: her own, or her Red Flannel's while she wears it */
+function styleBase(k){
+  const own={anim:IMG_ANIM,run:IMG_RUN,batl:IMG_BATL,pose:IMG_POSE,pt:IMG_PT,bikini:IMG_BIKINI,bikiniswim:IMG_BIKINI_SWIM,
+    swimin:SWIM_IMG.in&&SWIM_IMG.in.img,swimout:SWIM_IMG.out&&SWIM_IMG.out.img,party:kaitPartyImg()}[k];
+  return kaitRed()&&typeof redOk==='function'&&redOk(k)?RED_IMG[k]:own;
+}
+/* the recoloured set for k (from base), or base until it's made */
+function styledImg(k,base){
+  if(!base||typeof STYLE_SETS==='undefined'||!STYLE_SETS[k]||!styleOn()) return base;
+  const S=STYLED[k]||(STYLED[k]={}), sig=styleSig(k);
+  if(S.sig===sig&&S.cv&&S.base===base) return S.cv;
+  if(S.failed===sig) return base;
+  styleQueue(k,base);
+  return S.cv&&S.base===base?S.cv:base;             /* (the last outfit's while the new one's made: never a flash of the plain one) */
+}
+/* make sure these sets are made (or being made); true when they all are */
+function styleReady(keys){
+  if(typeof STYLE_SETS==='undefined'||!styleOn()) return true;
+  return keys.every(k=>{ if(!STYLE_SETS[k]) return true; const base=styleBase(k);
+    if(!base||!(base.complete&&base.naturalWidth)) return false;
+    const S=STYLED[k]; if(S&&S.sig===styleSig(k)&&S.cv&&S.base===base) return true;
+    if(S&&S.failed===styleSig(k)) return true;          /* (one that couldn't be made: drawn plain, not waited for) */
+    styleQueue(k,base); return false; });
+}
+/* how many of these sets are made in the outfit she wears now (0 to 1), asking for the rest */
+function styleProgress(keys){
+  if(typeof STYLE_SETS==='undefined'||!styleOn()) return 1;
+  const ks=keys.filter(k=>STYLE_SETS[k]); if(!ks.length) return 1;
+  styleReady(ks);
+  return ks.filter(k=>{ const S=STYLED[k], base=styleBase(k); return S&&(S.failed===styleSig(k)||S.cv&&S.sig===styleSig(k)&&S.base===base); }).length/ks.length;
+}
+/* ---- making them, one at a time ---- */
+const STYLE_Q=[]; let styleBusy=false;
+function styleQueue(k,base){
+  const sig=styleSig(k);
+  if(STYLE_Q.some(j=>j.k===k&&j.sig===sig&&j.base===base)) return;
+  const S=STYLED[k]||(STYLED[k]={}); if(S.busy===sig+'|'+(base&&base.src)) return;
+  for(let i=STYLE_Q.length-1;i>=0;i--) if(STYLE_Q[i].k===k) STYLE_Q.splice(i,1);
+  STYLE_Q.push({k,base,sig}); if(!styleBusy) styleNext();
+}
+const stylePartsImg={};
+function styleNext(){
+  const j=STYLE_Q.shift(); if(!j){ styleBusy=false; return; } styleBusy=true;
+  const S=STYLED[j.k]||(STYLED[j.k]={}); S.busy=j.sig+'|'+(j.base&&j.base.src);
+  const fail=e=>{ if(e) console.error(e); S.failed=j.sig; S.busy=null; styleNext(); };   /* (drawn plain then, not tried again for this outfit) */
+  const go=()=>{ const P=stylePartsImg[j.k];
+    if(P.failed){ fail(new Error('no '+STYLE_SETS[j.k])); return; }
+    if(!(j.base.complete&&j.base.naturalWidth)||!(P.complete&&P.naturalWidth)){ setTimeout(go,60); return; }
+    styleBuild(j.k,j.base,P,JSON.parse(j.sig)[0]||{},j.sig).then(cv=>{
+      if(cv&&styleSig(j.k)===j.sig){ S.cv=cv; S.sig=j.sig; S.base=j.base; S.failed=null; }
+      S.busy=null; styleNext(); }).catch(fail); };
+  if(!stylePartsImg[j.k]){ const im=new Image(); im.onerror=()=>{ im.failed=true; }; im.src='assets/sprites/'+STYLE_SETS[j.k]; stylePartsImg[j.k]=im; }
+  go();
+}
+const styleYield=()=>new Promise(r=>setTimeout(r,0));
+/* one set in this outfit: dollDress's way over a whole sheet, by each part's pixels */
+async function styleBuild(k,base,partsIm,sel,sig){
+  const W=base.naturalWidth, H=base.naturalHeight;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d',{willReadFrequently:true});
+  g.drawImage(base,0,0); const img=g.getImageData(0,0,W,H), d=img.data;
+  const pc=document.createElement('canvas'); pc.width=W; pc.height=H; const pg=pc.getContext('2d',{willReadFrequently:true});
+  pg.drawImage(partsIm,0,0,W,H); const P=pg.getImageData(0,0,W,H).data;
+  const only=STYLE_ONLY[k], red=kaitRed()&&!only, use=p=>(!only||only.includes(p))&&!(red&&['plaid','cuff','shirt'].includes(p));
+  const opt=key=>{ const r=STYLE_ROWS.find(r=>r.k===key); return r?r.opts[sel[key]||0][1]:null; };
+  /* each part's pixels */
+  const ids={}; STYLE_PARTS.forEach((p,i)=>ids[p]=i+1);
+  const counts=new Int32Array(STYLE_PARTS.length+1);
+  const NP=STYLE_PARTS.length;                       /* (a part it doesn't know is left as it is) */
+  for(let i=0,n=W*H;i<n;i++){ const p=P[i*4]; if(p&&p<=NP&&d[i*4+3]>0) counts[p]++; }
+  const px={}; STYLE_PARTS.forEach((p,i)=>px[p]=new Int32Array(counts[i+1]));
+  const fill=new Int32Array(STYLE_PARTS.length+1);
+  for(let i=0,n=W*H;i<n;i++){ const p=P[i*4]; if(p&&p<=NP&&d[i*4+3]>0) px[STYLE_PARTS[p-1]][fill[p]++]=i; }
+  await styleYield();
+  let t0=performance.now();
+  const lab={}, labOf=i=>{ const key=(d[i*4]<<16)|(d[i*4+1]<<8)|d[i*4+2]; let v=lab[key]; if(!v) v=lab[key]=toLab(d[i*4],d[i*4+1],d[i*4+2]); return v; };
+  const put=(i,c)=>{ d[i*4]=c[0]; d[i*4+1]=c[1]; d[i*4+2]=c[2]; };
+  const each=async(arr,f)=>{ for(let j=0;j<arr.length;j++){ f(arr[j]); if((j&4095)===0&&performance.now()-t0>14){ await styleYield(); t0=performance.now(); } } };
+  /* the flannel made solid (its lightness, flattened: the parts map's green), the freckles faded or deepened (toward the skin under them: its blue) */
+  if(opt('pattern')==='solid'&&use('plaid')) await each(px.plaid,i=>{ const l=labOf(i); put(i,fromLab(P[i*4+1]*100/255,l[1],l[2])); });
+  const fr=opt('freckles');
+  if(fr!==null&&fr!==undefined&&use('freckles')) await each(px.freckles,i=>{ if(!P[i*4+2]) return; const l=labOf(i), no=P[i*4+2]*100/255; put(i,fromLab(no+(l[0]-no)*fr,l[1],l[2])); });
+  const sk=opt('skin');
+  if(sk&&use('skin')){ const f=i=>{ const l=labOf(i); put(i,fromLab(l[0]*sk[0],l[1]+sk[1],l[2]+sk[2])); }; await each(px.skin,f); await each(px.freckles,f); }
+  /* each part tinted, keeping its shading: around the new colour by how far each was from the part's average */
+  const tint=async(part,rgb,contrast,keep)=>{ const A=px[part]; if(!A||!A.length||!use(part)) return;
+    let sL=0,sa=0,sb=0; for(let j=0;j<A.length;j++){ const l=labOf(A[j]); sL+=l[0]; sa+=l[1]; sb+=l[2]; }
+    const n=A.length, m=[sL/n,sa/n,sb/n], t=toLab(rgb[0],rgb[1],rgb[2]), memo={};
+    await each(A,i=>{ const key=(d[i*4]<<16)|(d[i*4+1]<<8)|d[i*4+2]; let c=memo[key];
+      if(!c){ const p=labOf(i); c=memo[key]=fromLab(t[0]+(p[0]-m[0])*contrast,t[1]+(p[1]-m[1])*keep,t[2]+(p[2]-m[2])*keep); }
+      put(i,c); }); };
+  const bt=opt('boots'); if(bt) await tint('boots',bt,1,0.2);
+  const fl=opt('flannel'), solid=opt('pattern')==='solid';
+  if(fl){ await tint('plaid',fl,1.05,solid?0.04:0.25); await tint('cuff',fl.map(c=>Math.round(c+(255-c)*0.55)),0.8,0.25); }
+  else if(solid) await tint('plaid',[92,150,70],1.05,0.04);
+  const sh=opt('shirt'); if(sh) await tint('shirt',sh,0.6,0.25);
+  const sr=opt('skirt'); if(sr) await tint('skirt',sr,1,0.15);
+  const hr=opt('hair'); if(hr) await tint('hair',hr,1.1,0.2);
+  const ey=opt('eyes'); if(ey) await tint('eyes',ey,1,0.15);
+  if(styleSig(k)!==sig) return null;                 /* (the outfit changed meanwhile: made again) */
+  g.putImageData(img,0,0);
+  cv.complete=true; cv.naturalWidth=W; cv.naturalHeight=H;     /* (read like a loaded picture wherever one's checked: imgOk, portraitImg) */
+  return cv;
+}
+/* the map's sets first (before the world shows: areaReady), then the battle's, the talk box's and
+   the rest in the background */
+const STYLE_MAP=['anim','run'], STYLE_REST=['pt','pose','batl','party','swimin','swimout','bikini','bikiniswim'];
+function styleWarm(){ if(styleOn()&&styleReady(STYLE_MAP)) styleReady(STYLE_REST); }

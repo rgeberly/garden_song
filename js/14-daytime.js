@@ -36,6 +36,7 @@ function currentMap(){
 /* ---------- the clock ---------- */
 function tickClock(dt){
   if(G.indoors||G.cast) return;            /* not indoors, nor while she plays a field song */
+  if(G.changing||(typeof placeLoading!=='undefined'&&placeLoading)) return;   /* (nor while she changes at the boutique, or a place is still loading: the user, Dec 14) */
   passTime(dt/MS_PER_MINUTE*clockMul());    /* (a Double Espresso or Chamomile Tea: 26-items.js) */
 }
 /* move the clock on (game minutes); at 2 AM (DAY_END) she falls asleep. The effects timed in the

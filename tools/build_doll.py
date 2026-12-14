@@ -27,16 +27,28 @@ def trim(a, pad=4):
     return a[max(0, ys.min() - pad):ys.max() + 1 + pad, max(0, xs.min() - pad):xs.max() + 1 + pad].copy()
 
 
+HEAD = 0.295      # (the high-res body's head and shoulders: this share of its height from the top, found like a portrait)
+
+
 def build(name, im, portrait):
     M = R.masks(im, portrait)
     parts = np.zeros(im.shape[:2], np.uint8)
     for i, k in enumerate(DOLL_PARTS):
         if k in M and M[k] is not None: parts[M[k] & (im[..., 3] > 0)] = i + 1
+    nofreck = None
+    if not portrait and im.shape[0] > 400:
+        # (the high-res body, Dec 14: its eyes and freckles are found on its head as on a portrait, since
+        # the sprite-size finders miss them at this size; and a copy with no freckles, to fade them)
+        h = int(im.shape[0] * HEAD); head = im[:h].copy(); HM = R.masks(head, True)
+        for k in ('eyes', 'freckles'):
+            m = np.zeros(im.shape[:2], bool); m[:h] = HM[k]; parts[m & (im[..., 3] > 0)] = DOLL_PARTS.index(k) + 1
+        nofreck = im.copy(); nofreck[:h] = R.freckle(head, HM, 0.0)
     flat = R.flatten(im, M['plaid'], portrait)
     cv2.imwrite(os.path.join(OUT, 'doll_%s.png' % name), im)
     cv2.imwrite(os.path.join(OUT, 'doll_%s_flat.png' % name), flat)
     cv2.imwrite(os.path.join(OUT, 'doll_%s_parts.png' % name), np.dstack([np.zeros_like(parts), np.zeros_like(parts), parts]))
     if portrait: cv2.imwrite(os.path.join(OUT, 'doll_%s_nofreck.png' % name), R.freckle(im, M, 0.0))
+    elif nofreck is not None: cv2.imwrite(os.path.join(OUT, 'doll_%s_nofreck.png' % name), nofreck)
     print(name, im.shape[1], 'x', im.shape[0], '-', ', '.join('%s %d' % (k, int((parts == i + 1).sum())) for i, k in enumerate(DOLL_PARTS)))
 
 

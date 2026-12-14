@@ -80,6 +80,8 @@ function T(t,x,y,size,col,align,bold){
   m.font=(bold?'bold ':'')+fontPx(size)+'px '+FONT; m.fillStyle=col;
   m.textAlign=align||'left'; m.fillText(t,x*SC,y*SC);
 }
+/* words with dots after them that come and go ("Loading..."): the words stay put, the dots appear after them */
+function TDots(word,n,x,y,size,col,bold){ T(word+'.'.repeat(n),x-TW(word+'...',size,bold)/2,y,size,col,'left',bold); }
 function TW(t,size,bold){ m.font=(bold?'bold ':'')+fontPx(size)+'px '+FONT;
   return m.measureText(t).width/SC; }
 /* text that must fit in w: drawn a little smaller if it has to (down to min of its size), then
@@ -208,7 +210,8 @@ const RED_IMG={};
   .forEach(([k,f])=>{ const im=new Image(); im.src='assets/sprites/'+f; RED_IMG[k]=im; });
 const kaitRed=()=>typeof lookNow==='function'?lookNow()==='red':!!(G.equip&&G.equip.kaitlyn&&G.equip.kaitlyn.clothes==='redflannel');   /* (her look: the wardrobe, 30-home.js) */
 const redOk=k=>RED_IMG[k]&&RED_IMG[k].complete&&RED_IMG[k].naturalWidth>0;
-const kaitImg=(im,k)=>kaitRed()&&redOk(k)?RED_IMG[k]:im;
+/* (and in her outfit from the boutique: recoloured, 36-style.js) */
+const kaitImg=(im,k)=>{ const base=kaitRed()&&redOk(k)?RED_IMG[k]:im; return typeof styledImg==='function'?styledImg(k,base):base; };
 const IMG_RUN=new Image(); let runReady=false;
 IMG_RUN.onload=()=>{runReady=true;};
 IMG_RUN.src=RUN_META.img;
@@ -314,7 +317,7 @@ function drawKaitlynSwim(c,cx,waterY,dir,frameT){
   const [A,U]=SWIM_CV, a=A.getContext('2d'), u=U.getContext('2d'), W=M.cw, H=M.ch;
   const fx=Math.sin(d*Math.PI/4), fy=-Math.cos(d*Math.PI/4), at=k=>[W/2+fx*k,M.mid+fy*k];
   for(const g of [a,u]){ g.globalCompositeOperation='source-over'; g.globalAlpha=1; g.clearRect(0,0,W,H);
-    g.drawImage(IMG_BIKINI_SWIM,i*W,row*H,W,H,0,0,W,H); }
+    g.drawImage(kaitImg(IMG_BIKINI_SWIM,'bikiniswim'),i*W,row*H,W,H,0,0,W,H); }
   /* along her, from just ahead of the cut (0) back to just past where her feet come out (1) */
   const k0=SWIM_SINK+SWIM_SOFT/2, k1=-SWIM_FEET-SWIM_FEET_SOFT/2, L=k0-k1, s1=SWIM_SOFT/L, s2=1-SWIM_FEET_SOFT/L;
   let gr=a.createLinearGradient(...at(k0),...at(k1));                         /* above: her front, and her feet */
@@ -353,7 +356,7 @@ function kaitlynFrame(dir,frameT,moving){
   if(suited()){ const M=BIKINI_META, eight=M.dirs.length>=8;   /* (all eight directions: her bikini isn't the same both sides) */
     const row=BIKINI_ROW[(moving?'walk':'idle')+'_'+(eight?M.dirs[dir&7]:dname)], n=M.rows[row].n;
     const i=Math.floor(frameT/(moving?BIKINI_WALK_FRAME_MS:BIKINI_IDLE_FRAME_MS))%n;
-    return {img:IMG_BIKINI, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:eight?false:flip}; }
+    return {img:kaitImg(IMG_BIKINI,'bikini'), sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:eight?false:flip}; }
   if(moving&&G.player.running&&runReady){
     const M=RUN_META, row=RUN_ROW[M.dirs[dir&7]], n=M.rows[row].n, i=Math.floor(frameT/(RUN_CYCLE/n))%n;
     return {img:kaitImg(IMG_RUN,'run'), sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:false};

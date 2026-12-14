@@ -204,7 +204,7 @@ const PLACES={
      herself is still to come */
   boutique:{name:"Miss Ruby's Boutique", room:true, w:600, h:600, floor:'#d8c0a0', wallCol:'#f0e4d0', wall:250,
     exits:[{x:300,y:479,r:44,to:'beach',label:"Back outside"}], arrive:{beach:{x:300,y:454,dir:0}},
-    dress:{x:172,y:282,r:38}, people:[]},
+    dress:{x:172,y:282,r:38}, booth:{x:132,y:262}, people:[]},       /* (booth: where she stands behind the curtain to change: startChanging) */
   /* the church square (maps/church square/), off the town's west edge: the church and Doc's
      clinic face it; the path at the top goes on into the woods (to the graveyard, to come) */
   square:{name:"Church Square", ground:'#7aa85a', path:'#c8b48a', w:720, h:720, paths:[], trees:[], exits:[],
@@ -497,6 +497,7 @@ function talkPerson(who){
 /* the boutique's mirror and changing curtain: trying on outfits (35-boutique.js) */
 const nearDress=(f=1)=>{ const d=curPlace().dress; return !!d&&Math.hypot(G.player.x-d.x,G.player.y-d.y)<d.r*f; };
 function placeInteract(){
+  if(G.changing) return;
   const ex=nearPlaceExit(); if(ex){ goTo(ex.to); return; }
   const who=nearPerson();
   const fr=nearFriend(); if(fr){ talkFriend(fr); return; }       /* Tituba by the Tipsy Toad (before its door) */
@@ -518,6 +519,7 @@ function placeInteract(){
   say("The mountain air is lovely.".replace("The mountain air is lovely.",G.area==='town'?"Willowbrook is bustling today.":"The mountain air is lovely."));
 }
 function placeLabel(){
+  if(G.changing) return null;
   const R=PROMPT_REACH;
   const who=nearPerson(R); if(who) return who.shop?who.name+" ("+(TOWN_SHOPS[who.shop].tag||"shop")+")":who.name;
   const fr=nearFriend(R); if(fr) return friendLabel(fr);
@@ -548,6 +550,7 @@ function closingTime(){
 }
 function updatePlace(dt){
   if(updateCast(dt)) return;
+  if(typeof updateChanging==='function'&&updateChanging(dt)){ G.player.moving=false; updateFolk(dt); return; }   /* (in the boutique's changing booth: 35-boutique.js) */
   if(curPlace().room&&!doorOpen({to:G.area})){ closingTime(); return; }
   if(ROAM_MAX[G.area]&&updateMountainPests(dt)) return;
   updateFolk(dt);                                   /* the townsfolk pottering about (33-folk.js) */
@@ -607,6 +610,7 @@ function drawPlace(){
   b.imageSmoothingEnabled=true;
   if(pim) b.drawImage(pim,-cam.x,-cam.y,placeW(P),placeH(P));
   else placeLoading=true;                                  /* (still on its way: drawPlace says so, over the black) */
+  if(G.changing&&typeof drawBoothCurtain==='function') drawBoothCurtain(pim,cam,P);     /* (the boutique's curtain opening on her new look) */
   if(!P.room){ b.save(); b.scale(1/WORLD_ZOOM,1/WORLD_ZOOM); drawRainGround(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM); b.restore(); }   /* (under everyone) */
   const ents=[];
   const ps=Math.max(1,peopleScale());
@@ -628,7 +632,7 @@ function drawPlace(){
   if(ROAM_MAX[G.area]) roamList().forEach(p=>ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait();
     b.save(); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
     drawPestWorld(b,p.species,x,y,G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ); b.restore(); }}));
-  ents.push({y:G.player.y+9,f:()=>{
+  if(!(typeof kaitInBooth==='function'&&kaitInBooth())) ents.push({y:G.player.y+9,f:()=>{
     const sx=G.player.x-cam.x, sy=G.player.y+12-cam.y;
     const K=placeKait()/WORLD_ZOOM;                 /* her size here, around her feet */
     b.save(); b.translate(sx,sy); b.scale(K,K); b.translate(-sx,-sy); b.imageSmoothingEnabled=placeKait()!==1;
@@ -651,11 +655,11 @@ function drawPlace(){
   if(!P.room){ drawDrift(cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);nightView(b,cam,G.area); drawWeather(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM); }   /* lamps are lit indoors */
   hdField(!!P.room,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);   /* the HD look (Settings > Graphics) */
   b.restore();
-  drawClockBack(); drawBuffsBack();
+  drawClockBack(); drawBuffsBack(); if(G.changing) drawChangingBar(false);
   blit();
-  drawClockText(); drawBuffsText();
+  drawClockText(); drawBuffsText(); if(G.changing) drawChangingBar(true);
   T(P.name,8,16,20,'#fff6d8','left',true);
-  if(placeLoading) T("Loading"+'.'.repeat(1+Math.floor(G.t/400)%3),LW/2,VIEW_H/2,22,'#cfe0c4','center');
+  if(placeLoading) TDots("Loading",1+Math.floor(G.t/400)%3,LW/2,VIEW_H/2,22,'#cfe0c4');
   const label=placeLabel();
   if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74*placeKait()); }
   drawHUD();

@@ -21,8 +21,9 @@ The list of every editor and tester is in `EDITOR-TOOLS.md`.
   - You'll make the pests.
 - [ ] **The beach cabana:** change into her bikini there and go swimming in the sea (like the garden pool's "Go swimming").
 - [ ] **More bikini colours:**
-  - Make sure her hair, skin, freckles and eye colours (`G.style`) carry over to the bikini, swimming and changing sheets.
-  - At the moment nothing outside the boutique's doll follows `G.style`.
+  - Her hair, skin, freckles and eye colours (`G.style`) now carry over to the bikini, swimming and changing sheets (Dec 14).
+  - Still to do: the bikini's own colours (solid colours, florals as palette swaps, and a Jaguar Bikini as a found look, the jaguar's rare drop). Finding the bikini automatically failed (Dec 14): her hair is the same red and touches it. Needs her bikini animations remade in AutoSprite with the bikini one flat key colour (e.g. bright lime), so the game finds it exactly and paints any colour or pattern on it; a high-res bikini picture for the doll too.
+  - Known meanwhile: a hair dye also tints part of her red bikini (the part finder takes some of it for hair).
 
 ## From the overnight work (Dec 12)
 Done and pushed: the shop gift card fix, the two-row calendar, music that loops without replaying its intro
@@ -36,7 +37,7 @@ Done and pushed: the shop gift card fix, the two-row calendar, music that loops 
       Sunshine's grave, Sunshine's Song). Ready: the withered garden (`?withered`; touch up its front layer,
       `maps/withered_front.png`, made from spring's) and Kaitlyn with her duffel bag (`?duffel`)
 - [ ] Grandma Sunshine's portrait, for the letter or Memories; the Sunshine Necklace's picture
-- [ ] Outfit colours in the game: hi-res AutoSprite frames for the masks, one mask per sheet, coloured at load
+- [x] Outfit colours in the game (Dec 14: `js/36-style.js`, `tools/build_style.py`; the Red Flannel still uses its own sheets, recoloured on top). Was: hi-res AutoSprite frames for the masks, one mask per sheet, coloured at load
       time; hair, eyes, flannel (patterned or solid), undershirt, skirt, boots, skin and freckles each on its own;
       the Red Flannel moves over to the same system
 - [x] The boutique's dress-up doll: try on hair, eyes, flannel (plaid or solid), undershirt, skirt, boots, skin and

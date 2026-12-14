@@ -18,7 +18,7 @@ const STYLE_ROWS=[
     ["Black",[34,30,34]],["Pink",[240,128,176]],["Lavender",[176,150,220]]]},
   {k:'eyes',name:"Contacts",price:250,opts:[["Green (yours)",null],["Blue",[52,120,214]],["Ice blue",[130,196,236]],["Brown",[110,66,34]],["Hazel",[146,118,52]],
     ["Grey",[128,138,150]],["Violet",[146,84,206]],["Amber",[214,146,34]],["Red",[196,36,48]]]},
-  {k:'flannel',name:"Flannel",price:500,opts:[["Green (yours)",null],["Red",[178,40,40]],["Brown",[122,78,46]],["Tan",[176,134,88]],["Pink",[236,120,164]],
+  {k:'flannel',name:"Flannel",price:500,opts:[["Green (yours)",null],["Red (Red Flannel)",[178,40,40],{need:'redflannel'}],["Brown",[122,78,46]],["Tan",[176,134,88]],["Pink",[236,120,164]],
     ["Magenta",[196,40,140]],["Navy",[40,58,120]],["Purple",[116,70,168]],["Mustard",[204,160,40]],["Teal",[30,130,132]],["Black & grey",[70,70,74]]]},
   {k:'pattern',name:"Pattern",price:150,opts:[["Plaid (yours)",null],["Solid",'solid']]},
   {k:'shirt',name:"Undershirt",price:150,opts:[["White (yours)",null],["Black",[34,34,38]]]},
@@ -28,14 +28,18 @@ const STYLE_ROWS=[
   {k:'freckles',name:"Freckles",price:100,opts:[["Normal (yours)",null],["None",0],["Light",0.5],["Heavy",2.2]]}];
 const STYLE_PRICE=r=>r.price;
 const styleOf=()=>G.style||(G.style={own:{},wear:{}});
-const styleOwned=(k,i)=>i===0||!!(styleOf().own[k]&&styleOf().own[k].includes(i));
+/* a look found rather than bought (an option's {need}: gear or a key item she has): hidden in the shop
+   till then, and free once found (the user, Dec 14: the Red Flannel's red; more to come this way) */
+const styleNeed=(k,i)=>{ const r=STYLE_ROWS.find(r=>r.k===k), o=r&&r.opts[i]; return o&&o[2]&&o[2].need||null; };
+const styleUnlocked=(k,i)=>{ const n=styleNeed(k,i); return !n||!!(G.gear&&G.gear[n])||(G.goods&&G.goods[n]>0); };
+const styleOwned=(k,i)=>i===0||!!styleNeed(k,i)&&styleUnlocked(k,i)||!!(styleOf().own[k]&&styleOf().own[k].includes(i));
 /* ---------- the doll's pictures, and recolouring them ---------- */
 const DOLL={};
 function dollLoad(){
   if(DOLL.asked) return DOLL.ready; DOLL.asked=true;
-  const want={body:'doll_body',bodyFlat:'doll_body_flat',bodyParts:'doll_body_parts',face:'doll_face',faceFlat:'doll_face_flat',faceParts:'doll_face_parts',faceNo:'doll_face_nofreck'};
+  const want={body:'doll_body',bodyFlat:'doll_body_flat',bodyParts:'doll_body_parts',bodyNo:'doll_body_nofreck',face:'doll_face',faceFlat:'doll_face_flat',faceParts:'doll_face_parts',faceNo:'doll_face_nofreck'};   /* (bodyNo: the high-res body's, Dec 14) */
   let n=0; const keys=Object.keys(want);
-  keys.forEach(k=>{ const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height;
+  keys.forEach(k=>{ const im=new Image(); im.onerror=()=>{ if(++n===keys.length){ DOLL.ready=true; DOLL.dirty=true; } }; im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height;
       const g=c.getContext('2d'); g.drawImage(im,0,0); DOLL[k]=g.getImageData(0,0,im.width,im.height);
       if(++n===keys.length){ DOLL.ready=true; DOLL.dirty=true; } };
     im.src='assets/sprites/'+want[k]+'.png'; });
@@ -53,13 +57,13 @@ function fromLab(L,a,b){ const y=(L+16)/116, x=a/500+y, z=y-b/200;
   return [unlin(X*3.2406-Y*1.5372-Z*0.4986),unlin(-X*0.9689+Y*1.8758+Z*0.0415),unlin(X*0.0557-Y*0.2040+Z*1.0570)]; }
 /* the doll in the chosen style: one picture (body or face) as ImageData */
 function dollDress(which,sel){
-  const base=DOLL[which], flat=DOLL[which+'Flat'], P=DOLL[which+'Parts'].data, no=DOLL.faceNo;
+  const base=DOLL[which], flat=DOLL[which+'Flat'], P=DOLL[which+'Parts'].data, no=DOLL[which+'No'];
   const W=base.width, H=base.height, out=new ImageData(new Uint8ClampedArray(base.data),W,H), d=out.data;
   const id=k=>DOLL_PARTS.indexOf(k)+1, opt=k=>{ const r=STYLE_ROWS.find(r=>r.k===k); return r.opts[sel[k]||0][1]; };
   /* the flannel made solid, and the freckles faded or deepened, first: they change the pixels the tints start from */
   if(opt('pattern')==='solid') for(let i=0;i<W*H;i++) if(P[i*4]===id('plaid')) for(let c=0;c<3;c++) d[i*4+c]=flat.data[i*4+c];
   const fr=opt('freckles');
-  if(fr!==null&&which==='face') for(let i=0;i<W*H;i++) if(P[i*4]===id('freckles')) for(let c=0;c<3;c++) d[i*4+c]=Math.max(0,Math.min(255,no.data[i*4+c]+(base.data[i*4+c]-no.data[i*4+c])*fr));
+  if(fr!==null&&no) for(let i=0;i<W*H;i++) if(P[i*4]===id('freckles')) for(let c=0;c<3;c++) d[i*4+c]=Math.max(0,Math.min(255,no.data[i*4+c]+(base.data[i*4+c]-no.data[i*4+c])*fr));
   const tint=(part,rgb,contrast,keep)=>{ const pid=id(part), L=[]; let sL=0,sa=0,sb=0;
     for(let i=0;i<W*H;i++) if(P[i*4]===pid&&d[i*4+3]>0){ const lab=toLab(d[i*4],d[i*4+1],d[i*4+2]); L.push(i,lab); sL+=lab[0]; sa+=lab[1]; sb+=lab[2]; }
     const n=L.length/2; if(!n) return; const m=[sL/n,sa/n,sb/n], t=toLab(rgb[0],rgb[1],rgb[2]);
@@ -101,8 +105,11 @@ function boutiqueBuy(){
   S.wear=Object.assign({},boutique.sel);
   boutique.msg=cost?"Gorgeous. It's yours!":"Wearing it out? Love that."; boutique.msgT=2600;
   sfx(cost?'buy':'menu_confirm'); autoSave();
+  boutique.changed=true;            /* (back in the room she goes behind the changing curtain: startChanging) */
 }
-function boutiqueStep(r,d){ const R=STYLE_ROWS[r], n=R.opts.length; boutique.sel[R.k]=((boutique.sel[R.k]||0)+d+n)%n; DOLL.dirty=true; sfx('menu_move'); }
+function boutiqueStep(r,d){ const R=STYLE_ROWS[r], n=R.opts.length; let i=boutique.sel[R.k]||0;
+  do{ i=(i+d+n)%n; } while(i&&!styleUnlocked(R.k,i));        /* (looks not found yet are passed over) */
+  boutique.sel[R.k]=i; DOLL.dirty=true; sfx('menu_move'); }
 function boutiqueKey(k){
   const B=boutique, n=BQ_ROWS();
   if(isUp(k)) B.row=(B.row+n-1)%n;
@@ -118,7 +125,8 @@ function boutiqueTouch(x,y){
   const by=BQ.rowY+STYLE_ROWS.length*BQ.rowH+8;
   if(y>=by&&y<by+30){ if(x<LW/2){ B.row=STYLE_ROWS.length; boutiqueBuy(); } else closeBoutique(); }
 }
-function closeBoutique(){ boutique=null; G.scene='world'; }
+function closeBoutique(){ const ch=boutique&&boutique.changed; boutique=null; G.scene='world';
+  if(ch&&G.area==='boutique') startChanging(); }
 function drawBoutique(dt){
   const B=boutique; if(!B) return;
   if(DOLL.ready&&DOLL.dirty) dollRedraw();
@@ -137,7 +145,8 @@ function drawBoutique(dt){
     b.drawImage(bc,dx+(dw-bw)/2,dy+dh-8-bh,bw,bh); b.imageSmoothingEnabled=true;
     const fc=DOLL_CV.face, fw=BQ.w-BQ.list-14, fh=fw*fc.height/fc.width, fx=BQ.x+BQ.list, fy=BQ.y+30;
     b.save(); b.beginPath(); b.roundRect(fx,fy,fw,Math.min(fh,BQ.rowY-fy-12),8); b.clip();
-    b.fillStyle='rgba(255,220,240,.12)'; b.fillRect(fx,fy,fw,fh); b.drawImage(fc,fx,fy,fw,fh); b.restore(); }
+    b.fillStyle='rgba(255,220,240,.12)'; b.fillRect(fx,fy,fw,fh);
+    b.drawImage(fc,fx,fy,fw,fh); b.restore(); }
   /* the rows, and Buy and Leave */
   const rx=BQ.x+BQ.list, rw=BQ.w-BQ.list-12;
   STYLE_ROWS.forEach((r,i)=>{ const ry=BQ.rowY+i*BQ.rowH, on=B.row===i;
@@ -154,4 +163,49 @@ function drawBoutique(dt){
   TS(cost?"Buy  ·  "+cost+"c":"Wear this",BQ.x+14+(LW/2-26)/2,by+19,14,G.coins>=cost?WIN_TXT.gold:WIN_TXT.bad,'center',true);
   TS("Leave",LW/2+6+(LW/2-26)/2,by+19,14,WIN_TXT.body,'center',true);
   TS(B.msgT>0?B.msg:"You have "+G.coins+"c",LW/2,by+44,12,B.msgT>0?WIN_TXT.good:WIN_TXT.note,'center');
+}
+/* ---- changing, back in the room (the user, Dec 14): she's behind the changing curtain while every
+   picture of her is made in her new outfit (36-style.js), a bar filling (drawChangingBar), then the
+   curtain opens and she's there in it, and it closes behind her (drawBoothCurtain). The booth is
+   PLACES.boutique.booth (world px; CURTAIN its curtain in the painting's px). ---- */
+const CHANGE_MIN=1200, CHANGE_MAX=20000, CHANGE_OPEN=650, CHANGE_STAY=500;
+const CHANGE_SETS=()=>typeof STYLE_MAP!=='undefined'?STYLE_MAP.concat(STYLE_REST):[];
+const CURTAIN=[179,174,261,432];
+function startChanging(){
+  const B=PLACES.boutique.booth; if(!B) return;
+  G.changing={t:0,o:-1}; Object.assign(G.player,{x:B.x,y:B.y,dir:4,moving:false,running:false});
+}
+/* true while she's changing (she can't move) */
+function updateChanging(dt){
+  const C=G.changing; if(!C) return false;
+  if(G.area!=='boutique'){ G.changing=null; return false; }
+  C.t+=dt; C.bar=Math.max(C.bar||0,typeof styleProgress==='function'?styleProgress(CHANGE_SETS()):1);
+  if(C.o<0){ if(C.t>=CHANGE_MIN&&(C.bar>=1||C.t>=CHANGE_MAX)){ C.o=0; sfx('equip'); } return true; }   /* (CHANGE_MAX: out she comes whatever's still being made) */
+  C.o+=dt; if(C.o>=CHANGE_OPEN*2+CHANGE_STAY){ G.changing=null; return false; }
+  return true;
+}
+/* how open the curtain is (0 shut, 1 open) */
+function curtainOpen(){ const C=G.changing; if(!C||C.o<0) return 0;
+  return C.o<CHANGE_OPEN?C.o/CHANGE_OPEN:C.o<CHANGE_OPEN+CHANGE_STAY?1:Math.max(0,1-(C.o-CHANGE_OPEN-CHANGE_STAY)/CHANGE_OPEN); }
+/* is she out of sight behind it? (till it's half open) */
+const kaitInBooth=()=>!!G.changing&&(G.changing.o<0||G.changing.o<CHANGE_OPEN*0.45);
+/* the curtain opening: the painting's own, gathered to the left, the booth dim behind it */
+function drawBoothCurtain(pim,cam,P){
+  const k=curtainOpen(); if(!k||!pim) return;
+  const sx=pim.naturalWidth/placeW(P), [x0,y0,x1,y1]=CURTAIN, wx=x0/sx, wy=y0/sx, ww=(x1-x0)/sx, wh=(y1-y0)/sx;
+  b.fillStyle='rgba(40,30,30,.92)'; b.fillRect(wx-cam.x,wy-cam.y,ww,wh);
+  const w=ww*(1-0.72*k); b.imageSmoothingEnabled=true;
+  b.drawImage(pim,x0,y0,x1-x0,y1-y0,wx-cam.x,wy-cam.y,w,wh);
+}
+/* the bar while she changes, over the room, words and all drawn with the scene (words drawn on the
+   screen after it left a faint ghost there once it was gone) */
+function drawChangingBar(words){
+  const C=G.changing; if(!C||C.o>=0||words) return;
+  const w=180, x=(LW-w)/2, y=VIEW_H*0.72;           /* (below the booth, so its curtain shows) */
+  b.fillStyle='rgba(20,18,40,.82)'; b.beginPath(); b.roundRect(x-10,y-26,w+20,52,10); b.fill();
+  b.fillStyle='rgba(255,255,255,.15)'; b.beginPath(); b.roundRect(x,y+4,w,10,5); b.fill();
+  b.fillStyle='#ffe08a'; b.beginPath(); b.roundRect(x,y+4,Math.max(8,w*Math.min(1,C.bar||0)),10,5); b.fill();
+  b.font='bold '+(fontPx(15)/SC)+'px '+FONT; b.textAlign='left'; b.fillStyle='#0a0f2a';
+  const t="Changing"+'.'.repeat(1+Math.floor(G.t/400)%3), x0=LW/2-b.measureText("Changing...").width/2;   /* (the word stays put as the dots come and go) */
+  b.fillText(t,x0+0.8,y-7.2); b.fillStyle=WIN_TXT.title; b.fillText(t,x0,y-8);
 }

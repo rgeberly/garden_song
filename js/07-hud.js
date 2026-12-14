@@ -160,14 +160,16 @@ function portraitImg(id){
   /* (her faces in her Red Flannel: their own copies, RED_FACES) */
   if(kaitRed()&&typeof RED_FACES!=='undefined'&&RED_FACES.includes(id)){ const k=id+'_red';
     if(!PORTRAIT_IMG[k]){ PORTRAIT_IMG[k]=new Image(); PORTRAIT_IMG[k].src='assets/sprites/portrait_'+id+'_red.png'; }
-    const im=PORTRAIT_IMG[k]; if(im.complete&&im.naturalWidth) return im; }
+    const im=PORTRAIT_IMG[k]; if(im.complete&&im.naturalWidth) return kaitFace(id,im); }
   const FF=typeof FOLK_FACES!=='undefined'&&FOLK_FACES[id];       /* (the townsfolk with their own art: 33-folk.js) */
   const src=(FF&&(FF[FOLK_FACE]||FF.standing||FF.portrait))||ASSET_PORTRAITS[id]||(typeof PARTY_PORTRAITS!=='undefined'&&PARTY_PORTRAITS.includes(id)&&'assets/sprites/portrait_'+id+'.png')
     ||(typeof PEOPLE_PORTRAITS!=='undefined'&&PEOPLE_PORTRAITS[id]);
   if(!src) return null;
   if(!PORTRAIT_IMG[id]){ PORTRAIT_IMG[id]=new Image(); PORTRAIT_IMG[id].src=src; }
-  const im=PORTRAIT_IMG[id]; return im.complete&&im.naturalWidth?im:null;
+  const im=PORTRAIT_IMG[id]; return im.complete&&im.naturalWidth?kaitFace(id,im):null;
 }
+/* one of her expressions in her outfit from the boutique (36-style.js) */
+const kaitFace=(id,im)=>/^kaitlyn-/.test(id)&&typeof styledImg==='function'?styledImg('face:'+id,im):im;
 function drawShopPic(key,cx,cy,bw,bh){
   const r=SHOP_ART[key], img=shopArtImg(); if(!r||!img) return false;
   const [sx,sy,w,h]=r, s=Math.min(1,bw*SC/w,bh*SC/h);

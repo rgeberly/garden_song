@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Kaitlyn's outfits in the game (Dec 14, 2026): python tools/build_style.py
+
+For each of her built picture sets in assets/sprites, a map of her parts, frame by frame, found by
+tools/recolor_preview.py's masks (the same as the boutique's doll and the Dec 12 previews), for the
+game to recolour her to what she's bought and wears (G.style, js/36-style.js). Written next to each
+as <name>_parts.png (lossless):
+  red    which part each pixel is: STYLE_PARTS' number (0 none)
+  green  on the flannel, its lightness made solid (recolor_preview.flatten: the squares evened out,
+         its lines and folds kept), as Lab L 0-255, for a Solid flannel
+  blue   on a freckle, the skin's lightness under it (recolor_preview.freckle at 0), to fade or
+         deepen them
+Her frames from the shared party sheet are first packed in a sheet of their own, kaitlyn_party.webp,
+just as build_red.py packs her Red Flannel's (the same places: RED_PARTY), so both outfits share it.
+Writes js/data/style.js: STYLE_PARTS and the sets made (STYLE_SETS: key, as RED_IMG's, to file).
+Run it again after rebuilding any of her sheets (build_kaitlyn.py, build_battle.py, build_outfits.py,
+build_art.py), as with build_red.py."""
+import os, sys, re, json, glob, time
+import cv2, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import recolor_preview as R
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SPR = os.path.join(ROOT, 'assets', 'sprites')
+STYLE_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles']    # (as the doll's DOLL_PARTS)
+
+
+
+def js_const(name, path):
+    src = open(os.path.join(ROOT, path), encoding='utf-8').read()
+    i = src.index('const ' + name + '=') + len('const ' + name + '=')
+    return json.JSONDecoder().raw_decode(src[i:])[0]
+
+
+def grid(cw, ch):
+    def cells(H, W):
+        return [(x, y, cw, ch) for y in range(0, H - ch + 1, ch) for x in range(0, W - cw + 1, cw)]
+    return cells
+
+
+def party_sheet():
+    """her frames from party.webp, packed as build_red.py packs them (the same places)"""
+    src = open(os.path.join(ROOT, 'js', 'data', 'art.js'), encoding='utf-8').read()
+    i = src.index('"kaitlyn":{', src.index('const PARTY_ART=')) + 10
+    obj, _ = json.JSONDecoder().raw_decode(src[i:])
+    rects = []
+    def walk(o):
+        if isinstance(o, list) and len(o) == 4 and all(isinstance(v, (int, float)) for v in o):
+            if o not in rects: rects.append(o)
+            return
+        if isinstance(o, list): [walk(x) for x in o]
+        elif isinstance(o, dict): [walk(v) for v in o.values()]
+    walk(obj)
+    party = cv2.imread(os.path.join(SPR, 'party.webp'), cv2.IMREAD_UNCHANGED)
+    W = 2048; x = y = rowh = 0; place = {}
+    for r in rects:
+        sx, sy, w, h = r
+        if x + w > W: x, y, rowh = 0, y + rowh + 2, 0
+        place['%d,%d' % (sx, sy)] = [x, y, w, h]; x += w + 2; rowh = max(rowh, h)
+    sheet = np.zeros((y + rowh, W, 4), np.uint8)
+    for r in rects:
+        sx, sy, w, h = r; nx, ny = place['%d,%d' % (sx, sy)][:2]
+        sheet[ny:ny + h, nx:nx + w] = party[sy:sy + h, sx:sx + w]
+    red = js_const('RED_PARTY', 'js/data/red.js')
+    if red != place: print('(warning: the party frames are packed differently from RED_PARTY: run build_red.py again)')
+    return sheet, [tuple(v) for v in place.values()]
+
+
+def parts_of(im, regions, portrait, face=None):
+    """the parts map for a sheet, region by region (each a frame)"""
+    import build_red
+    H, W = im.shape[:2]; out = np.zeros((H, W, 3), np.uint8)
+    for x, y, w, h in regions:
+        f = im[y:y + h, x:x + w]
+        if f.shape[2] < 4 or f[..., 3].max() == 0: continue
+        f = np.ascontiguousarray(f)
+        M = R.masks(f, portrait)
+        if portrait:
+            # (her eyes are two small patches: a spell's big green glow isn't them)
+            n, lab, st, _ = cv2.connectedComponentsWithStats(M['eyes'].astype(np.uint8), connectivity=8)
+            M['eyes'] = np.isin(lab, [i for i in range(1, n) if st[i, 4] <= 800])
+            if face in build_red.GREEN_THINGS:       # (the coffee portrait's frog mug stays green, as in her Red Flannel)
+                kept = build_red.keep_green(f, build_red.recolor(f, tight=True))
+                M['plaid'] &= ~(kept[..., :3] == f[..., :3]).all(2)
+        p = np.zeros(f.shape[:2], np.uint8)
+        for i, k in enumerate(STYLE_PARTS):
+            if M.get(k) is not None: p[M[k] & (f[..., 3] > 0)] = i + 1
+        g = np.zeros_like(p); bl = np.zeros_like(p)
+        if M['plaid'].any():
+            flat = R.flatten(f, M['plaid'], portrait)
+            L = cv2.cvtColor(flat[..., :3], cv2.COLOR_BGR2LAB)[..., 0]; g[M['plaid']] = L[M['plaid']]
+        if M['freckles'].any():
+            nof = R.freckle(f, M, 0.0)
+            L = cv2.cvtColor(nof[..., :3], cv2.COLOR_BGR2LAB)[..., 0]; bl[M['freckles']] = L[M['freckles']]
+        out[y:y + h, x:x + w] = np.dstack([bl, g, p])          # (BGR: red is the part)
+    return out
+
+
+def main():
+    t0 = time.time()
+    AM = js_const('ANIM_META', 'js/data/kaitlyn.js'); RM = js_const('RUN_META', 'js/data/kaitlyn.js')
+    BM = js_const('BATL_META', 'js/assets.js'); PM = js_const('POSE_META', 'js/assets.js')
+    BK = js_const('BIKINI_META', 'js/data/outfits.js'); BS = js_const('BIKINI_SWIM_META', 'js/data/outfits.js')
+    SI = js_const('SWIM_IN_META', 'js/data/outfits.js'); SO = js_const('SWIM_OUT_META', 'js/data/outfits.js')
+    batl = [tuple(f[:4]) for r in BM['rows'] for f in r['f']]
+    party, prect = party_sheet()
+    cv2.imwrite(os.path.join(SPR, 'kaitlyn_party.webp'), party, [cv2.IMWRITE_WEBP_QUALITY, 92])
+    # key (as RED_IMG's): file, its frames, whether it's a portrait
+    SETS = [('anim', 'kaitlyn_walk.webp', grid(AM['cw'], AM['ch']), False, None),
+            ('run', 'kaitlyn_run.webp', grid(RM['cw'], RM['ch']), False, None),
+            ('batl', 'battle.png', lambda H, W: batl, False, None),
+            ('pose', 'pose.png', grid(PM['cw'], PM['ch']), False, None),
+            ('party', 'kaitlyn_party.webp', lambda H, W: prect, False, None),
+            ('swimin', 'kaitlyn_swim_in.webp', grid(SI['cw'], SI['ch']), False, None),
+            ('swimout', 'kaitlyn_swim_out.webp', grid(SO['cw'], SO['ch']), False, None),
+            ('bikini', 'kaitlyn_bikini.webp', grid(BK['cw'], BK['ch']), False, None),
+            ('bikiniswim', 'kaitlyn_bikini_swim.webp', grid(BS['cw'], BS['ch']), False, None),
+            ('pt', 'portrait.png', lambda H, W: [(0, 0, W, H)], True, None)]
+    for p in sorted(glob.glob(os.path.join(SPR, 'portrait_kaitlyn-*.png'))):
+        if p.endswith('_red.png') or p.endswith('_parts.png'): continue
+        m = re.match(r'portrait_(kaitlyn-.+)\.png$', os.path.basename(p))
+        SETS.append(('face:' + m.group(1), os.path.basename(p), lambda H, W: [(0, 0, W, H)], True, m.group(1)))
+    made = js_const('STYLE_SETS', 'js/data/style.js') if os.path.exists(os.path.join(ROOT, 'js', 'data', 'style.js')) else {}
+    only = [a for a in sys.argv[1:] if not a.startswith('-')]
+    for key, f, regions, portrait, face in SETS:
+        if only and key not in only and not any(key.startswith(o) for o in only): continue
+        im = cv2.imread(os.path.join(SPR, f), cv2.IMREAD_UNCHANGED)
+        if im is None: print('(no', f + ')'); continue
+        t = time.time()
+        P = parts_of(im, regions(*im.shape[:2]), portrait, face)
+        name = os.path.splitext(f)[0] + '_parts.png'
+        cv2.imwrite(os.path.join(SPR, name), P, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+        made[key] = name
+        counts = ', '.join('%s %d' % (k, int((P[..., 2] == i + 1).sum())) for i, k in enumerate(STYLE_PARTS) if (P[..., 2] == i + 1).any())
+        print('%-22s %5.1fs  %s' % (name, time.time() - t, counts))
+    with open(os.path.join(ROOT, 'js', 'data', 'style.js'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('/* made by tools/build_style.py: the parts of each of Kaitlyn\'s picture sets, for her outfits (36-style.js) */\n')
+        fh.write('const STYLE_PARTS=%s;\n' % json.dumps(STYLE_PARTS))
+        fh.write('const STYLE_SETS=%s;\n' % json.dumps(made, separators=(',', ':')))
+    print('done in %.0fs' % (time.time() - t0))
+
+
+if __name__ == '__main__':
+    main()

@@ -2318,8 +2318,11 @@ function partyFrame(c,r,ax,ay,x,y){
   let img=partyImg(); if(!img||!r) return false;
   let [sx,sy,w,h]=r;
   /* (one of Kaitlyn's, in her Red Flannel: from its own sheet) */
-  const q=kaitRed()&&redOk('party')&&typeof RED_PARTY!=='undefined'&&RED_PARTY[sx+','+sy];
-  if(q){ img=RED_IMG.party; [sx,sy]=q; }
+  const q=typeof RED_PARTY!=='undefined'&&RED_PARTY[sx+','+sy];
+  if(q&&kaitRed()&&redOk('party')){ img=RED_IMG.party; [sx,sy]=q; }
+  /* (in her outfit from the boutique: her frames from their own sheet, recoloured, once made: 36-style.js) */
+  if(q&&typeof styleOn==='function'&&styleOn()){ const base=kaitRed()&&redOk('party')?RED_IMG.party:kaitPartyImg(), s=styledImg('party',base);
+    if(s!==base||base===RED_IMG.party){ img=s; [sx,sy]=q; } }
   c.save(); c.translate(x,y); c.scale(2/SC,2/SC);
   c.drawImage(img,sx,sy,w,h,-ax,-ay,w,h); c.restore(); return true;
 }
@@ -2674,7 +2677,7 @@ const hasBackdrop=()=>typeof BACKDROPS!=='undefined'&&BACKDROPS.includes(backdro
    friend's ground line for every spot they could stand in (memberLine), and the HD
    backdrops (hdPrebake). The first fight used to freeze for a quarter of a second. */
 function prebakeBattle(){
-  hdPrebake(); partyImg();
+  hdPrebake(); partyImg(); if(typeof styleWarm==='function') styleWarm();     /* (her outfit's battle pictures: 36-style.js) */
   if(typeof EFFECT_STILLS!=='undefined') Object.keys(EFFECT_STILLS).forEach(stillImg);   /* (the pictures a darkness can show) */
   /* (every effect sheet a move plays, fetched so it's on hand; each fight unpacks its own: loadBattleSheets) */
   if(!PREFETCHED.size) usedSheets().forEach(k=>{ PREFETCHED.add(k); fetch(EFFECTS[k].file).catch(()=>{}); });
