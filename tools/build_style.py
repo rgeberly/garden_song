@@ -22,7 +22,10 @@ import recolor_preview as R
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPR = os.path.join(ROOT, 'assets', 'sprites')
-STYLE_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles']    # (as the doll's DOLL_PARTS)
+STYLE_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles', 'bikini']    # (as the doll's DOLL_PARTS)
+# sets where her bikini is (Dec 14: the user's bikini art in one flat lime key colour, found exactly: build_doll.lime_of;
+# the game paints it in the colour or print she wears, and always, as the lime's never shown)
+LIME_SETS = ('bikini', 'bikiniswim', 'swimin', 'swimout')
 
 
 
@@ -66,15 +69,19 @@ def party_sheet():
     return sheet, [tuple(v) for v in place.values()]
 
 
-def parts_of(im, regions, portrait, face=None):
+def parts_of(im, regions, portrait, face=None, lime=False):
     """the parts map for a sheet, region by region (each a frame)"""
-    import build_red
+    import build_red, build_doll
     H, W = im.shape[:2]; out = np.zeros((H, W, 3), np.uint8)
     for x, y, w, h in regions:
         f = im[y:y + h, x:x + w]
         if f.shape[2] < 4 or f[..., 3].max() == 0: continue
         f = np.ascontiguousarray(f)
         M = R.masks(f, portrait)
+        if lime:                  # (her bikini, by its key colour: taken out of anything else it was counted as)
+            bk = build_doll.lime_of(f); M['bikini'] = bk
+            for k in STYLE_PARTS[:-1]:
+                if M.get(k) is not None: M[k] = M[k] & ~bk
         if portrait:
             # (her eyes are two small patches: a spell's big green glow isn't them)
             n, lab, st, _ = cv2.connectedComponentsWithStats(M['eyes'].astype(np.uint8), connectivity=8)
@@ -120,14 +127,23 @@ def main():
         if p.endswith('_red.png') or p.endswith('_parts.png'): continue
         m = re.match(r'portrait_(kaitlyn-.+)\.png$', os.path.basename(p))
         SETS.append(('face:' + m.group(1), os.path.basename(p), lambda H, W: [(0, 0, W, H)], True, m.group(1)))
-    made = js_const('STYLE_SETS', 'js/data/style.js') if os.path.exists(os.path.join(ROOT, 'js', 'data', 'style.js')) else {}
+    have = os.path.exists(os.path.join(ROOT, 'js', 'data', 'style.js'))
+    made = js_const('STYLE_SETS', 'js/data/style.js') if have else {}
+    try: lime = js_const('STYLE_LIME', 'js/data/style.js') if have else {}
+    except Exception: lime = {}
     only = [a for a in sys.argv[1:] if not a.startswith('-')]
     for key, f, regions, portrait, face in SETS:
         if only and key not in only and not any(key.startswith(o) for o in only): continue
         im = cv2.imread(os.path.join(SPR, f), cv2.IMREAD_UNCHANGED)
         if im is None: print('(no', f + ')'); continue
         t = time.time()
-        P = parts_of(im, regions(*im.shape[:2]), portrait, face)
+        P = parts_of(im, regions(*im.shape[:2]), portrait, face, key in LIME_SETS)
+        bk = P[..., 2] == STYLE_PARTS.index('bikini') + 1
+        if bk.sum() > 500:        # (her height in its frames, for the size of a print on it)
+            hs = [int(np.ptp(np.nonzero(im[y:y + h, x:x + w, 3].max(1) > 0)[0])) for x, y, w, h in regions(*im.shape[:2])
+                  if im[y:y + h, x:x + w, 3].max() > 0]
+            lime[key] = int(np.median(hs))
+        else: lime.pop(key, None)
         name = os.path.splitext(f)[0] + '_parts.png'
         cv2.imwrite(os.path.join(SPR, name), P, [cv2.IMWRITE_PNG_COMPRESSION, 9])
         made[key] = name
@@ -137,6 +153,8 @@ def main():
         fh.write('/* made by tools/build_style.py: the parts of each of Kaitlyn\'s picture sets, for her outfits (36-style.js) */\n')
         fh.write('const STYLE_PARTS=%s;\n' % json.dumps(STYLE_PARTS))
         fh.write('const STYLE_SETS=%s;\n' % json.dumps(made, separators=(',', ':')))
+        fh.write('/* sets with her lime bikini in them: her height in their frames */\n')
+        fh.write('const STYLE_LIME=%s;\n' % json.dumps(lime, separators=(',', ':')))
     print('done in %.0fs' % (time.time() - t0))
 
 

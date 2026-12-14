@@ -19,7 +19,24 @@ ART = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\new animations\Kaitlyn - idle 
 HIRES = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\kaitlyn idle down high res.png'
 OUT = R.SPR
 # (later ones win where they overlap: freckles over skin, everything over skin's edges)
-DOLL_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles']
+DOLL_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles', 'bikini']
+# her in her bikini (Dec 14: the user's lime bikini, made in one flat key colour so it's found exactly;
+# white sunglasses on her head, so they aren't taken for hair)
+BIKINI = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\outfits\lime bikini\reference south.png'
+
+
+def lime_of(im):
+    """the lime bikini: its key green (hue 28-48 in OpenCV's, strong), shading and ties too"""
+    hsv = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2HSV).astype(int)
+    H, S, V = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    m = (H >= 28) & (H <= 48) & (S >= 60) & (V >= 50) & (im[..., 3] > 0)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8)
+    keep = []
+    for i in range(1, n):         # (a patch of it, judged whole: the lime is bright and strong; her flannel's
+        if st[i, 4] < 30: continue  #  yellowish greens are duller and darker)
+        sel = lab == i
+        if np.median(S[sel]) >= 105 and np.percentile(V[sel], 75) >= 150: keep.append(i)
+    return np.isin(lab, keep)
 
 
 def trim(a, pad=4):
@@ -30,8 +47,13 @@ def trim(a, pad=4):
 HEAD = 0.295      # (the high-res body's head and shoulders: this share of its height from the top, found like a portrait)
 
 
-def build(name, im, portrait):
+def build(name, im, portrait, bikini=False):
     M = R.masks(im, portrait)
+    if bikini:                    # (the bikini is its own part: off the flannel and hair it might be taken for)
+        bk = lime_of(im); M['bikini'] = bk
+        for k in ('plaid', 'cuff', 'shirt', 'skirt', 'hair', 'boots'):
+            if M.get(k) is not None: M[k] = M[k] & ~bk
+        for k in ('plaid', 'cuff', 'shirt', 'skirt', 'boots'): M[k] = np.zeros_like(bk)
     parts = np.zeros(im.shape[:2], np.uint8)
     for i, k in enumerate(DOLL_PARTS):
         if k in M and M[k] is not None: parts[M[k] & (im[..., 3] > 0)] = i + 1
@@ -53,6 +75,9 @@ def build(name, im, portrait):
 
 
 def main():
+    if os.path.exists(BIKINI):
+        import build_people
+        build('bikini', trim(build_people.plain_cut(cv2.imread(BIKINI, cv2.IMREAD_UNCHANGED))), False, True)
     if os.path.exists(HIRES):
         import build_people
         build('body', trim(build_people.plain_cut(cv2.imread(HIRES, cv2.IMREAD_UNCHANGED))), False)

@@ -16,6 +16,9 @@
    aren't offered in one (battleItems). Supplies (kind 'supply') are kept until used, like food, and not sold.
    ================================================================ */
 Object.assign(GOODS,{
+  /* looks found rather than bought: having one unlocks it at Ruby's Boutique (35-boutique.js, an option's need).
+     The Jaguar Bikini is to be the jaguar's rare drop, once the jaguar's a pest (TODO) */
+  jaguarbikini:{name:"Jaguar Bikini",   value:0, kind:'quest', col:'#dca64c', flavor:"Gold with dark rosettes. Wild. Ruby's Boutique could fit it to you."},
   /* Big Bro's Bistro */
   muffin:    {name:"Blueberry Muffin",   value:0, kind:'food', col:'#6a70c4', use:{hp:35}, flavor:"Bursting with berries, with a crunchy sugar top."},
   latte:     {name:"Lavender Latte",     value:0, kind:'food', drink:true, col:'#b8a0d8', use:{mp:35}, flavor:"Floral, foamy and very calming."},
