@@ -439,103 +439,19 @@ def write(key, a, walk, front, zone, props=None):
 
 
 def assets():
-    """the props for the game: each area folder's <room>_props.png (see-through, the painting's
-    own pixels for what she can be behind) split into pieces (by the outlines traced in R), packed into assets/sprites/props_<room>.webp, with js/data/props.js:
-    PROPS[room] = {w, list: [[sx, sy, w, h, x, y, base]]} in painting px (base: the piece's
-    lowest pixel, where it stands, for drawing it in step with everyone)"""
-    data = {}
-    for key in list(R):
-        path = TP.area_path(key, key + '_props.png')
-        if not os.path.exists(path): continue
-        im = cv2.imread(path, cv2.IMREAD_UNCHANGED)
-        if im is None or im.ndim < 3 or im.shape[2] < 4: continue
-        al = im[..., 3] > 127; H, W = al.shape
-        # each pixel is the piece whose outline (R[key]['props']) it's in, or the nearest (what's
-        # added by hand), so pieces that touch on the screen stay apart
-        cuts = R[key].get('props', [])
-        if cuts:
-            dist = np.stack([cv2.distanceTransform((~shapes(H, W, [c['cut'] if isinstance(c, dict) else c], 0)).astype(np.uint8), cv2.DIST_L2, 3) for c in cuts])
-            lab = np.argmin(dist, 0) + 1; n = len(cuts) + 1
-        else: n, lab = cv2.connectedComponents((cv2.dilate(al.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0).astype(np.uint8), connectivity=8)
-        pieces = []
-        for i in range(1, n):
-            g = (lab == i) & al
-            if g.sum() < 30: continue
-            ys, xs = np.nonzero(g); x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
-            c = im[y0:y1, x0:x1].copy(); c[..., 3] = np.where(g[y0:y1, x0:x1], 255, 0)
-            cut = cuts[i - 1] if cuts else None
-            base = cut['base'] if isinstance(cut, dict) and 'base' in cut else int(y1)     # (a building: where its front meets the ground)
-            pieces.append((c, int(x0), int(y0), base))
-        if not pieces: continue
-        pieces.sort(key=lambda p: -p[0].shape[0])                 # (packed in shelves, tallest first)
-        SW = 2048; sx = sy = rowh = 0; placed = []
-        for c, x0, y0, base in pieces:
-            h, w = c.shape[:2]
-            if sx + w > SW: sx, sy, rowh = 0, sy + rowh + 2, 0
-            placed.append((sx, sy, c, x0, y0, base)); sx += w + 2; rowh = max(rowh, h)
-        atlas = np.zeros((sy + rowh, max(p[0] + p[2].shape[1] for p in placed), 4), np.uint8)
-        for sx, sy, c, x0, y0, base in placed: atlas[sy:sy + c.shape[0], sx:sx + c.shape[1]] = c
-        cv2.imwrite(os.path.join(ROOT, 'assets', 'sprites', 'props_' + key + '.webp'), atlas, [cv2.IMWRITE_WEBP_QUALITY, 92])
-        data[key] = {'w': W, 'list': [[sx, sy, c.shape[1], c.shape[0], x0, y0, base] for sx, sy, c, x0, y0, base in placed]}
-        print('props_' + key + '.webp', len(placed), 'pieces')
-    import json
-    with open(os.path.join(ROOT, 'js', 'data', 'props.js'), 'w', encoding='utf-8', newline='\n') as fh:
-        fh.write('/* the rooms\' props, what she can walk behind, drawn in step with everyone (tools/room_maps.py) */\n')
-        fh.write('const PROPS=' + json.dumps(data, separators=(',', ':')) + ';\n')
-
-
-# (the game's walls for these: build_art.py's PLACE_SIZE at PLACE_GRID 4 world px a cell, a cell open if
-# most of it is; the house's HOUSE_SIZE, a cell a house px)
-GAME_WALLS = {'house': (512, 683, cv2.INTER_NEAREST), 'square': (180, 180, cv2.INTER_AREA),
-              **{r: (150, 150, cv2.INTER_AREA) for r in ('cafe', 'music', 'fishshop', 'bar', 'church', 'clinic')}}
-LAYER_FILE = {'props': '_props.png', 'front': '_front.png', 'walls': '_collision.png'}
-
-
-def set_layer(key, kind, mask_path):
-    """the map editor's save (tools/prop-editor.html, through serve.py): mask_path is a picture of
-    what's to be in the layer (opaque: a prop, in the front layer, or blocked) the painting's size.
-    The props file and front layer become the painting's own pixels there (a pixel already in it
-    keeps its own colour, touched up by hand); the walls black there, white elsewhere. The old file
-    goes to backup/ as "<file> (before prop editor, <date time>).png", then the game's copy is
-    made (the props: assets(); the front layer: front_<area>.webp; the walls: <area>_collision.png
-    as build_art.py --maps makes them)"""
-    import time
-    a = cv2.imread(os.path.join(TP.MAPS, TP.PAINT[key])); H, W = a.shape[:2]
-    m = cv2.imread(mask_path, cv2.IMREAD_UNCHANGED)
-    if m is None or m.shape[:2] != (H, W): raise SystemExit('the mask is not %dx%d' % (W, H))
-    on = (m[..., 3] if m.ndim == 3 and m.shape[2] == 4 else (m if m.ndim == 2 else m[..., 0])) > 127
-    path = TP.area_path(key, key + LAYER_FILE[kind])
-    if os.path.exists(path):
-        base = os.path.splitext(os.path.basename(path))[0]
-        shutil.copy(path, os.path.join(TP.ART, 'backup', base + ' (before prop editor, %s).png' % time.strftime('%Y-%m-%d %H%M%S')))
-    sprites = os.path.join(ROOT, 'assets', 'sprites')
-    if kind == 'walls':
-        open_ = np.where(on, 0, 255).astype(np.uint8)
-        cv2.imwrite(path, open_)
-        gw, gh, how = GAME_WALLS[key]
-        cv2.imwrite(os.path.join(sprites, key + '_collision.png'), np.where(cv2.resize(open_, (gw, gh), interpolation=how) > 128, 255, 0).astype(np.uint8))
-    else:
-        out = a.copy()
-        if os.path.exists(path):
-            old = cv2.imread(path, cv2.IMREAD_UNCHANGED)
-            if old is not None and old.ndim == 3 and old.shape[2] == 4 and old.shape[:2] == (H, W):
-                had = old[..., 3] > 127; out[had] = old[..., :3][had]
-        im = np.dstack([out, np.where(on, 255, 0).astype(np.uint8)])
-        cv2.imwrite(path, im)
-        if kind == 'front': cv2.imwrite(os.path.join(sprites, 'front_' + key + '.webp'), im, [cv2.IMWRITE_WEBP_QUALITY, 90])
-        else: assets()
-    print(os.path.basename(path), 'saved:', int(on.sum()), 'px')
+    """the props for the game: tools/map_edit.py's assets() (every place's props, the rooms' split by
+    the outlines traced here, R)"""
+    import map_edit
+    map_edit.assets()
 
 
 def edited(path):
-    """has the map editor saved this file? (then --write keeps it, but with --force-edited)"""
+    """has the prop editor saved this file (tools/map_edit.py)? (then --write keeps it, but with --force-edited)"""
     base = os.path.splitext(os.path.basename(path))[0] + ' (before prop editor'
     return any(f.startswith(base) for f in os.listdir(os.path.join(TP.ART, 'backup')))
 
 
 def main():
-    if '--set-layer' in sys.argv:
-        i = sys.argv.index('--set-layer'); set_layer(*sys.argv[i + 1:i + 4]); return
     keys = [k for k in sys.argv[1:] if k in R] or list(R)
     out = os.environ.get('KGS_CHECK') or os.path.join(ROOT, 'tools', '_check')
     for k in (keys if '--assets' not in sys.argv or len(sys.argv) > 2 else []):

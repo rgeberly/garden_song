@@ -348,6 +348,7 @@ function drawWorld(){
   b.save(); b.translate(-cam.x,-cam.y); drawSceneGlowUnder(gdt); b.restore();     /* the pool's ripples, under her */
   drawWaterFx(cam,'garden',placeKait()/WORLD_ZOOM);   /* (reflections and light on the pool: 28-water.js) */
   drawPrints(cam);                                     /* (footprints in snow or mud: 31-world.js) */
+  ents.push(...propEnts(propKey('garden'),WORLD_W,(x,y)=>[x-cam.x,y-cam.y],1));     /* the trees and bushes she can walk behind, in step with everyone */
   ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
   /* the front layer (tree tops and the like) goes over everyone */
   const fr=frontImg(gardenLook()); if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,WORLD_W,WORLD_H); }

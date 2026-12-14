@@ -10,11 +10,10 @@ PORT=8000
 LOCAL=('127.0.0.1','::1','::ffff:127.0.0.1')
 # the fish jump sheets being tried out, in the art folder (tools/fish-jump-test.html)
 JUMPS=os.path.abspath(os.path.join('..','kaitlyns-garden-song-art','fishing','jumps'))
-# the prop editor (tools/prop-editor.html): the rooms', house's and church square's paintings and
-# props files in the art folder (tools/room_maps.py knows where)
-def room_maps():
-    import room_maps as RM; return RM
-PROP_FILES={'props':'%s_props.png','walls':'%s_collision.png','front':'%s_front.png'}
+# the prop editor (tools/prop-editor.html): every place's painting, walls, front layer and props
+# in the art folder (tools/map_edit.py knows where)
+def map_edit():
+    import map_edit as ME; return ME
 class H(http.server.SimpleHTTPRequestHandler):
     timeout=15   # a connection that goes quiet can't hold a thread forever
     def end_headers(self):
@@ -59,15 +58,18 @@ class H(http.server.SimpleHTTPRequestHandler):
             self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b); return
         if p=='/api/props' or p.startswith('/art/props/'):
             if self.client_address[0] not in LOCAL: self.send_error(403); return
-            RM=room_maps()
-            if p=='/api/props':
-                self.reply(200,{'areas':[{'key':k,'hk':RM.R[k].get('hk')} for k in RM.R if os.path.isfile(RM.TP.area_path(k,k+'_props.png'))]}); return
+            ME=map_edit()
+            if p=='/api/props': self.reply(200,{'areas':ME.info()}); return
             key,_,kind=p[len('/art/props/'):].partition('/')
-            if key not in RM.R or kind not in ('painting',*PROP_FILES): self.send_error(404); return
-            f=os.path.join(RM.TP.MAPS,RM.TP.PAINT[key]) if kind=='painting' else RM.TP.area_path(key,PROP_FILES[kind]%key)
-            if not os.path.isfile(f): self.send_error(404); return
-            b=open(f,'rb').read()
-            self.send_response(200); self.send_header('Content-Type',self.guess_type(f))
+            season=(urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('season') or [''])[0] or None
+            if key not in ME.AREAS or kind not in ('paint','props','walls','front','splits'): self.send_error(404); return
+            if kind=='splits': self.reply(200,{'splits':ME.load_splits(key,season)}); return
+            f=ME.files(key,season)[kind]
+            if not f or not os.path.isfile(f): self.send_error(404); return
+            # (the walls as the game's build reads them, the editor's size; the rest as they are)
+            if kind=='walls': W,H=ME.size(key,season); b=ME.walls_mask(f,W,H); ctype='image/png'
+            else: b=open(f,'rb').read(); ctype=self.guess_type(f)
+            self.send_response(200); self.send_header('Content-Type',ctype)
             self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b); return
         super().do_GET()
     # The song editor (tools/song-editor.html) saves through here: only from this computer
@@ -96,17 +98,22 @@ class H(http.server.SimpleHTTPRequestHandler):
                       'const MUSIC_LOOPS='+json.dumps(loops,separators=(',',':'))+';\n')
                 with open(os.path.join('js','data','loops.js'),'w',encoding='utf-8',newline='\n') as f: f.write(text)
                 self.reply(200,{'ok':True}); return
-            # the prop editor saves a room's props (what she can be behind), front layer or walls: the mask as a PNG
+            # the prop editor saves a place's props (what she can be behind), front layer or walls: the mask as a PNG
             if self.path=='/api/props-save':
                 import base64, tempfile
-                key=str(body.get('key','')); kind=str(body.get('kind','props')); RM=room_maps()
-                if key not in RM.R: raise ValueError('no place called "%s"'%key)
-                if kind not in RM.LAYER_FILE: raise ValueError('no layer called "%s"'%kind)
+                key=str(body.get('key','')); kind=str(body.get('kind','props')); season=str(body.get('season') or '-'); ME=map_edit()
+                if key not in ME.AREAS: raise ValueError('no place called "%s"'%key)
+                if kind not in ('props','walls','front'): raise ValueError('no layer called "%s"'%kind)
+                if season!='-' and season not in (ME.AREAS[key]['seasons'] or ()): raise ValueError('no season called "%s"'%season)
                 png=base64.b64decode(str(body.get('mask','')).split(',',1)[-1])
                 if not png.startswith(b'\x89PNG') or len(png)>20000000: raise ValueError('that is not a PNG')
                 fd,tmp=tempfile.mkstemp(suffix='.png'); os.write(fd,png); os.close(fd)
-                try: r=subprocess.run([sys.executable,os.path.join('tools','room_maps.py'),'--set-layer',key,kind,tmp],capture_output=True,text=True)
-                finally: os.remove(tmp)
+                args=[sys.executable,os.path.join('tools','map_edit.py'),'--set-layer',key,season,kind,tmp]; tmps=[tmp]
+                if kind=='props' and isinstance(body.get('splits'),list):       # (the Split tool's lines)
+                    fd,tj=tempfile.mkstemp(suffix='.json'); os.write(fd,json.dumps(body['splits']).encode()); os.close(fd); args.append(tj); tmps.append(tj)
+                try: r=subprocess.run(args,capture_output=True,text=True)
+                finally:
+                    for t in tmps: os.remove(t)
                 if r.returncode: raise ValueError(((r.stderr or r.stdout).strip().splitlines() or ['the save failed'])[-1])
                 self.reply(200,{'ok':True,'log':r.stdout}); return
             name=str(body.get('song',''))

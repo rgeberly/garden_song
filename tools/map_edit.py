@@ -1,0 +1,293 @@
+#!/usr/bin/env python3
+"""The maps the prop editor (tools/prop-editor.html, through serve.py) can touch up, and its save:
+python tools/map_edit.py --set-layer <area> <season|-> <props|walls|front> <mask.png>
+
+AREAS: every place with a painting, its seasons, and for each its layers' files in the art folder's
+maps/ (found wherever they are: trace_places.find_map), the size it's edited at (the front layer's,
+else the painting's), and how the game reads it (`game`: its size in world px, walls cells of `grid`
+world px, tested `foot` world px below her feet, garden `slack`; her height and pace there).
+Saving writes the file (the old one to backup/ as "<file> (before prop editor, <date time>).png")
+and the game's copy as build_art.py --maps makes it, so the game shows it on a reload."""
+import os, sys, time, shutil
+import cv2, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import trace_places as TP
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SPRITES = os.path.join(ROOT, 'assets', 'sprites')
+SEASONS = ('spring', 'summer', 'fall', 'winter')
+ROOMS = ('cafe', 'music', 'fishshop', 'bar', 'church', 'clinic')
+KAIT_H = 69          # (her height in world px at her full size)
+WALK = 0.09          # (WALK_SPEED, world px a ms)
+
+
+def _area(**k): return k
+
+
+# per area: `paint(season)`, `walls(season)`, `front(season)`, `props(season)` (file names, without .png
+# where find_map looks; a props file is made beside the front layer when there's none yet), `game` and
+# `kait` (PLACE_KAIT; `pace` 1 outdoors, where her pace isn't scaled)
+AREAS = {
+    'garden': _area(name='Garden', seasons=SEASONS, paint=lambda s: s, walls=lambda s: 'garden_%s_collision' % s,
+                    front=lambda s: s + '_front', props=lambda s: s + '_props', game=dict(w=720, h=720, cells=360, foot=-3, slack=2, edge=8), kait=0.8, pace=1),
+    'town': _area(name='Town', seasons=SEASONS, paint=lambda s: 'town_' + s, walls=lambda s: 'town_%s_collision' % s,
+                  front=lambda s: 'town_%s_front' % s, props=lambda s: 'town_%s_props' % s, game=dict(w=720, h=720, grid=4, foot=-3), kait=0.8, pace=1),
+    'mountain': _area(name='Bramble Peak', seasons=SEASONS, paint=lambda s: 'mountain_' + s, walls=lambda s: 'mountain_%s_collision' % s,
+                      front=lambda s: 'mountain_%s_front' % s, props=lambda s: 'mountain_%s_props' % s, game=dict(w=1080, h=1446, grid=4, foot=-3), kait=0.7, pace=1),
+    'forest': _area(name='Deep Forest', seasons=('spring',), paint=lambda s: 'forest_spring', walls=lambda s: 'forest_spring_collision',
+                    front=lambda s: 'forest_spring_front', props=lambda s: 'forest_spring_props', game=dict(w=1152, h=1152, grid=4, foot=-3), kait=0.75, pace=1),
+    'beach': _area(name='Beach', seasons=None, paint=lambda s: 'beach', walls=lambda s: 'beach_collision2',
+                   front=lambda s: 'beach_front', props=lambda s: 'beach_props', game=dict(w=1244, h=700, grid=4, foot=-3), kait=0.7, pace=1),
+    'square': _area(name='Church square', seasons=None, paint=lambda s: 'church square (spring)', walls=lambda s: 'square_collision',
+                    front=lambda s: 'square_front', props=lambda s: 'square_props', game=dict(w=720, h=720, grid=4, foot=-3), kait=0.8, pace=1),
+    'house': _area(name='House', seasons=None, paint=lambda s: 'house interior', walls=lambda s: 'house_collision',
+                   front=lambda s: 'house_front', props=lambda s: 'house_props', game=dict(w=512, h=683, grid=1, foot=0), kait=1.15, pace=1.15,
+                   hk=152),    # (drawn larger in screen px, not house px: room_maps.py's HOUSE_HK)
+}
+for _r, _n in zip(ROOMS, ("Big Bro's Bistro", "Rosa's music shop", 'The Chumgrinder', 'Tipsy Toad', 'Church', 'Sunshine Radiology')):
+    AREAS[_r] = _area(name=_n, seasons=None, paint=(lambda r: lambda s: r)(_r), walls=(lambda r: lambda s: r + '_collision')(_r),
+                      front=(lambda r: lambda s: r + '_front')(_r), props=(lambda r: lambda s: r + '_props')(_r), game=dict(w=600, h=600, grid=4, foot=-3),
+                      kait=1 if _r == 'church' else 1.15, pace=1 if _r == 'church' else 1.15)
+ORDER = ['garden', 'house', 'town', 'cafe', 'music', 'fishshop', 'bar', 'square', 'church', 'clinic', 'mountain', 'forest', 'beach']
+
+
+def files(key, season):
+    """the area's files for a season: {'paint', 'walls', 'front', 'props'} (paths, or None)"""
+    A = AREAS[key]; s = season if A['seasons'] else None
+    f = lambda n: TP.find_map(n) if n else None
+    return {'paint': f(A['paint'](s)), 'walls': f(A['walls'](s)), 'front': f(A['front'](s)), 'props': f(A['props'](s))}
+
+
+def props_path(key, season):
+    """the props file: the one there is, or where it goes (beside the front layer or painting)"""
+    F = files(key, season)
+    if F['props']: return F['props']
+    A = AREAS[key]; s = season if A['seasons'] else None
+    return os.path.join(os.path.dirname(F['front'] or F['paint']), A['props'](s) + '.png')
+
+
+def splits_path(key, season):
+    """where the Split tool's lines are kept: beside the props file, <props>.json"""
+    return os.path.splitext(props_path(key, season))[0] + '.json'
+
+
+def load_splits(key, season):
+    import json
+    f = splits_path(key, season)
+    if not os.path.exists(f): return []
+    with open(f, encoding='utf-8') as fh: return json.load(fh).get('splits', [])
+
+
+def pkey(key, season):
+    """the game's key for its props (PROPS[...]): the painting's season where there are seasons
+    (17-places.js's placeMapKey; the garden's garden_<season>)"""
+    return key + '_' + season if AREAS[key]['seasons'] and season else key
+
+
+def size(key, season):
+    """the size it's edited at: the front layer's, else the painting's"""
+    F = files(key, season)
+    for k in ('front', 'paint'):
+        if F[k]:
+            a = cv2.imread(F[k], cv2.IMREAD_UNCHANGED)
+            if a is not None: return a.shape[1], a.shape[0]
+    return None
+
+
+def info():
+    """the list for the editor"""
+    out = []
+    for key in ORDER:
+        A = AREAS[key]; seasons = list(A['seasons'] or [''])
+        F = files(key, seasons[0])
+        if not F['paint']: continue
+        W, H = size(key, seasons[0]); g = A['game']
+        import room_maps as RM
+        out.append(dict(key=key, outlines=key in RM.R, name=A['name'], seasons=[s for s in seasons if not s or files(key, s)['paint']],
+                        layers=['props'] + [k for k in ('walls', 'front') if F[k]], w=W, h=H, game=g,
+                        hk=A.get('hk') or round(KAIT_H * A['kait'] * W / g['w'], 1), pace=WALK * A['pace'] * W / g['w']))
+    return out
+
+
+def walls_mask(path, W, H):
+    """a walls file as the game's build reads it (grey, over 128 open), as a PNG the editor's size:
+    1 blocked (black), 0 open (white)"""
+    m = cv2.imread(path, cv2.IMREAD_GRAYSCALE) > 128
+    if m.shape != (H, W): m = cv2.resize(m.astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST) > 0
+    return cv2.imencode('.png', np.where(m, 255, 0).astype(np.uint8))[1].tobytes()
+
+
+def backup(path):
+    base = os.path.splitext(os.path.basename(path))[0]
+    shutil.copy(path, os.path.join(TP.ART, 'backup', base + ' (before prop editor, %s).png' % time.strftime('%Y-%m-%d %H%M%S')))
+
+
+def game_walls(key, season, open_):
+    """the game's copies of a walls file (white open), as build_art.py --maps makes them"""
+    A = AREAS[key]; g = A['game']
+    def out(name, w, h, how=cv2.INTER_AREA):
+        cv2.imwrite(os.path.join(SPRITES, name), np.where(cv2.resize(open_, (w, h), interpolation=how) > 128, 255, 0).astype(np.uint8))
+    if key == 'garden':
+        out('map_collision_%s.png' % season, g['cells'], g['cells'])
+        if season == 'spring' and not TP.find_map('garden_collision'): out('map_collision.png', g['cells'], g['cells'])
+    elif key == 'house': out('house_collision.png', g['w'], g['h'], cv2.INTER_NEAREST)
+    else:
+        open_ = np.where(open_ > 128, 255, 0).astype(np.uint8)       # (a place's are read as open or not first: place_wall)
+        gw, gh = g['w'] // 4, g['h'] // 4
+        if A['seasons']:
+            out('%s_collision_%s.png' % (key, season), gw, gh)
+            if season == 'spring' and not (TP.find_map(key + '_collision') or TP.find_map(key + '_collision2')): out(key + '_collision.png', gw, gh)
+        else: out(key + '_collision.png', gw, gh)
+
+
+def game_front(key, season, im):
+    name = ('front_%s.webp' % season) if key == 'garden' else ('front_%s_%s.webp' % (key, season)) if AREAS[key]['seasons'] else 'front_%s.webp' % key
+    cv2.imwrite(os.path.join(SPRITES, name), im, [cv2.IMWRITE_WEBP_QUALITY, 90])
+
+
+def set_layer(key, season, kind, mask_path, splits_path_in=None):
+    """the editor's save: mask_path is a picture the editor's size of what's to be in the layer
+    (opaque: a prop, in the front layer, or blocked); for the props, splits_path_in the Split tool's
+    lines (a JSON list of [[x, y], [x, y]])"""
+    A = AREAS[key]; season = season if A['seasons'] else None; F = files(key, season)
+    W, H = size(key, season)
+    m = cv2.imread(mask_path, cv2.IMREAD_UNCHANGED)
+    if m is None or m.shape[:2] != (H, W): raise SystemExit('the mask is not %dx%d' % (W, H))
+    on = (m[..., 3] if m.ndim == 3 and m.shape[2] == 4 else (m if m.ndim == 2 else m[..., 0])) > 127
+    path = props_path(key, season) if kind == 'props' else F[kind]
+    if not path: raise SystemExit('%s has no %s file' % (key, kind))
+    if kind == 'walls':
+        old = cv2.imread(path, cv2.IMREAD_GRAYSCALE); h, w = old.shape
+        backup(path)
+        blk = on if (w, h) == (W, H) else cv2.resize(on.astype(np.uint8) * 255, (w, h), interpolation=cv2.INTER_AREA) > 127
+        # (where it's as it was, its own grey stays: the garden's walls have soft edges)
+        open_ = np.where(blk == (old <= 128), old, np.where(blk, 0, 255)).astype(np.uint8)
+        cv2.imwrite(path, open_)
+        game_walls(key, season, open_)
+        print(os.path.basename(path), 'saved:', int(blk.sum()), 'px blocked')
+        return
+    # the props and front layer: the painting's own pixels (a pixel already in the file keeps its own colour)
+    a = cv2.imread(F['paint'])
+    if a.shape[:2] != (H, W): a = cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA)
+    old = cv2.imread(path, cv2.IMREAD_UNCHANGED) if os.path.exists(path) else None
+    if old is not None and old.ndim == 3 and old.shape[2] == 4 and old.shape[:2] == (H, W):
+        had = old[..., 3] > 127; a[had] = old[..., :3][had]
+    if old is not None: backup(path)
+    im = np.dstack([a, np.where(on, 255, 0).astype(np.uint8)])
+    cv2.imwrite(path, im)
+    if kind == 'front': game_front(key, season, im)
+    else:
+        if splits_path_in:
+            import json
+            with open(splits_path_in, encoding='utf-8') as fh: sp = json.load(fh)
+            save_splits(key, season, sp)
+        assets()
+    print(os.path.basename(path), 'saved:', int(on.sum()), 'px')
+
+
+def save_splits(key, season, splits):
+    import json
+    f = splits_path(key, season)
+    if os.path.exists(f):
+        base = os.path.splitext(os.path.basename(f))[0]
+        shutil.copy(f, os.path.join(TP.ART, 'backup', base + ' (before prop editor, %s).json' % time.strftime('%Y-%m-%d %H%M%S')))
+    clean = [[[round(float(x), 1), round(float(y), 1)] for x, y in ln] for ln in splits if len(ln) >= 2]
+    with open(f, 'w', encoding='utf-8') as fh: json.dump({'splits': clean}, fh)
+
+
+def split_lines(splits, H, W):
+    """the Split tool's lines drawn 3 px wide: what pieces are cut along"""
+    m = np.zeros((H, W), np.uint8)
+    for ln in splits:
+        for (x0, y0), (x1, y1) in zip(ln, ln[1:]): cv2.line(m, (int(round(x0)), int(round(y0))), (int(round(x1)), int(round(y1))), 1, 3)
+    return m > 0
+
+
+def piece_labels(al, cuts, splits):
+    """which piece each prop pixel is in (0: none). Rooms (cuts: room_maps.R's outlines): the outline
+    it's in or the nearest, so a chair's legs go with it; elsewhere each patch (what's within 3 px of
+    each other). A Split line cuts a piece in two along it. Returns (labels, the outline each came
+    from or -1)"""
+    import room_maps as RM
+    H, W = al.shape
+    lines = split_lines(splits, H, W)
+    dil = cv2.dilate(al.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    src = {}
+    if cuts:
+        dist = np.stack([cv2.distanceTransform((~RM.shapes(H, W, [c['cut'] if isinstance(c, dict) else c], 0)).astype(np.uint8), cv2.DIST_L2, 3) for c in cuts])
+        lab0 = np.argmin(dist, 0) + 1
+        lab = np.zeros((H, W), np.int32); nid = 0
+        for i in range(1, len(cuts) + 1):
+            g = lab0 == i
+            if not (g & al).any(): continue
+            if not (g & lines & dil).any(): nid += 1; lab[g] = nid; src[nid] = i - 1; continue
+            n, cc = cv2.connectedComponents((g & dil & ~lines).astype(np.uint8), connectivity=4)
+            for j in range(1, n): nid += 1; lab[cc == j] = nid; src[nid] = -1
+    else:
+        n, lab = cv2.connectedComponents((dil & ~lines).astype(np.uint8), connectivity=4)
+    # (what's on a line goes to the piece beside it)
+    for _ in range(4):
+        miss = al & (lab == 0)
+        if not miss.any(): break
+        grown = cv2.dilate(lab.astype(np.float32), np.ones((3, 3), np.uint8)).astype(np.int32)
+        lab[miss] = grown[miss]
+    return lab, src
+
+
+def assets():
+    """the props for the game: every props file (the rooms', house's and square's, and each outdoor
+    place's for each season) split into pieces (piece_labels), packed into
+    assets/sprites/props_<key>.webp, with js/data/props.js: PROPS[key] = {w, list: [[sx, sy, w, h, x, y,
+    base]]} in the props file's px (base: the piece's lowest pixel, where it stands, for drawing it in
+    step with everyone; a room outline's own `base` wins: a building's)"""
+    import json, room_maps as RM
+    data = {}
+    for key in ORDER:
+        A = AREAS[key]
+        for season in (A['seasons'] or [None]):
+            path = files(key, season)['props']
+            if not path: continue
+            im = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+            if im is None or im.ndim < 3 or im.shape[2] < 4: continue
+            al = im[..., 3] > 127; H, W = al.shape
+            cuts = RM.R[key].get('props', []) if key in RM.R else []
+            lab, src = piece_labels(al, cuts, load_splits(key, season))
+            pieces = []
+            for i in range(1, int(lab.max()) + 1):
+                g = (lab == i) & al
+                if g.sum() < 30: continue
+                ys, xs = np.nonzero(g); x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+                c = im[y0:y1, x0:x1].copy(); c[..., 3] = np.where(g[y0:y1, x0:x1], 255, 0)
+                cut = cuts[src[i]] if cuts and src.get(i, -1) >= 0 else None
+                base = cut['base'] if isinstance(cut, dict) and 'base' in cut else int(y1)
+                pieces.append((c, int(x0), int(y0), base))
+            pk = pkey(key, season)
+            out = os.path.join(SPRITES, 'props_' + pk + '.webp')
+            if not pieces:
+                if os.path.exists(out): os.remove(out)
+                continue
+            pieces.sort(key=lambda p: -p[0].shape[0])                 # (packed in shelves, tallest first)
+            SW = max(2048, max(p[0].shape[1] for p in pieces)); sx = sy = rowh = 0; placed = []
+            for c, x0, y0, base in pieces:
+                h, w = c.shape[:2]
+                if sx + w > SW: sx, sy, rowh = 0, sy + rowh + 2, 0
+                placed.append((sx, sy, c, x0, y0, base)); sx += w + 2; rowh = max(rowh, h)
+            atlas = np.zeros((sy + rowh, max(p[0] + p[2].shape[1] for p in placed), 4), np.uint8)
+            for sx, sy, c, x0, y0, base in placed: atlas[sy:sy + c.shape[0], sx:sx + c.shape[1]] = c
+            cv2.imwrite(out, atlas, [cv2.IMWRITE_WEBP_QUALITY, 92])
+            data[pk] = {'w': W, 'list': [[sx, sy, c.shape[1], c.shape[0], x0, y0, base] for sx, sy, c, x0, y0, base in placed]}
+            print('props_' + pk + '.webp', len(placed), 'pieces')
+    with open(os.path.join(ROOT, 'js', 'data', 'props.js'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('/* the props, what she can walk behind, drawn in step with everyone (tools/map_edit.py) */\n')
+        fh.write('const PROPS=' + json.dumps(data, separators=(',', ':')) + ';\n')
+
+
+if __name__ == '__main__':
+    if '--set-layer' in sys.argv:
+        i = sys.argv.index('--set-layer'); k, s, kind, f = sys.argv[i + 1:i + 5]
+        sp = sys.argv[i + 5] if len(sys.argv) > i + 5 and not sys.argv[i + 5].startswith('--') else None
+        set_layer(k, None if s == '-' else s, kind, f, sp)
+    elif '--assets' in sys.argv: assets()
+    else:
+        import json
+        print(json.dumps(info(), indent=1))

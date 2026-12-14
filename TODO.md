@@ -1,6 +1,28 @@
 # Garden Song to-do list
 What's still to make or do, as of Nov 28, 2026 (new sections added Dec 12). Tick a box by changing `[ ]` to `[x]`.
 
+## Next up: priorities (Dec 14)
+Do these before the rest of the list, roughly in this order.
+
+The list of every editor and tester is in `EDITOR-TOOLS.md`.
+
+- [ ] **The beach boutique:**
+  - Its inside: the Perchance prompt is in `tools/perchance-prompts.md` under "Next up".
+  - Its shopkeeper: you're making them.
+  - Then: walls, front layer and props, a door from the beach, and the dress-up doll (`openBoutique()`) opened by talking to them, so outfit changes work in the game.
+- [ ] **Replace Rosa and Old Pete:** you're making their characters, in Kaitlyn's style. Then I'll build their art (`build_people.py`), lines and schedules.
+- [ ] **The opening:** build it from `drafts/opening-story-draft.md`.
+  - The withered garden, Kaitlyn's duffel bag, the church and clinic are ready.
+  - The graveyard and a few answers in the draft are still open (see below).
+- [ ] **A trail between the garden and the beach:**
+  - The idea: pines and palmettos, then a boardwalk past a lake, then dunes, after Gulf State Park and Lake Shelby. Its prompts (map and battle backgrounds) are in `tools/perchance-prompts.md` under "Next up".
+  - The beach's pests move here; the beach keeps a low pest rate, and the jellyfish and the shark boss stay there.
+  - You'll make the pests.
+- [ ] **The beach cabana:** change into her bikini there and go swimming in the sea (like the garden pool's "Go swimming").
+- [ ] **More bikini colours:**
+  - Make sure her hair, skin, freckles and eye colours (`G.style`) carry over to the bikini, swimming and changing sheets.
+  - At the moment nothing outside the boutique's doll follows `G.style`.
+
 ## From the overnight work (Dec 12)
 Done and pushed: the shop gift card fix, the two-row calendar, music that loops without replaying its intro
 (tune any track at http://localhost:8000/tools/loop-test.html), and the outfit colour previews' tool

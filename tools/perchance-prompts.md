@@ -7,6 +7,34 @@ Most art is made in AutoSprite (see the notes under each list); Perchance's gene
 art folder (`kaitlyns-garden-song-art`), and I'll run the builds and wire them in. JPEG is fine too:
 `Badger.jpeg` works just like `Badger.png`.
 
+## Next up (Dec 14): the beach boutique inside, "painted anime style", Shape **Square**
+
+Miss Ruby's fashion boutique on the beach, made like the rooms in town: one room seen from above and in
+front, its walls cut away, on a dark background, the door at the bottom center. Its own folder,
+`maps/boutique/`, with this as its only picture. The changing room matters most: it's where Kaitlyn
+tries on outfits.
+
+| Save as | Description |
+|---|---|
+| `maps/boutique/` (Miss Ruby's beach boutique) | painted anime style video game room, top-down three-quarter view of the inside of a bright cozy beach fashion boutique, a whitewashed wooden counter with a little cash register and a seashell bowl across the top, a changing room with a striped curtain and a tall standing mirror in the top left corner, round clothing racks of flannels, sundresses and denim skirts, a wall of colorful swimsuits and bikinis on hangers along the right wall, shelves of sun hats, sunglasses, sandals and boots, two dress forms showing outfits, a cushioned bench by the mirror, potted palms, sea glass and starfish decorations, big windows with a view of the sea, a pale driftwood plank floor with a woven rug, open floor down the middle, the door at the bottom center, no people, no animals, no text |
+
+## Next up (Dec 14): the dune trail between the garden and the beach, "painted anime style"
+
+A trail to walk between Kaitlyn's garden and the beach, so it doesn't feel like one step from her yard to
+the sea. It's inspired by Gulf State Park and Lake Shelby in Alabama: tall pines and palmettos at the
+garden end, a boardwalk past the lake's marshy edge in the middle, and sand dunes with sea oats at the
+beach end. The trail's pests live here, so the beach itself can stay calmer. One painting is used all
+year to start. It goes in its own folder, `maps/dune trail/`. The path comes in at the top (from the
+garden) and leaves at the bottom (to the beach).
+
+| Save as | Description |
+|---|---|
+| `maps/dune trail/` (Shape **Portrait**) | painted anime style video game map, top-down three-quarter view of a winding sandy nature trail through a Gulf coast state park, the trail entering at the top edge through tall longleaf pines, saw palmettos and live oaks with Spanish moss, then a long weathered wooden boardwalk with rails crossing the marshy edge of a calm freshwater lake with cattails and lily pads on one side, then the trees thinning into rolling white sand dunes with sea oats and beach rosemary, the trail leaving at the bottom edge between the last dunes toward the sea, a wooden trail sign and a bench beside the boardwalk, soft afternoon light, no people, no animals, no text |
+| `backdrops/trail_spring.png` (Shape **Portrait**) | painted anime style game battle background, a sandy trail in a Gulf coast pine forest, flat open sandy ground filling the lower half, behind it tall longleaf pines, saw palmettos and a glimpse of a calm lake, soft blue spring sky, no people, no animals, no text |
+| `backdrops/trail_summer.png` (Shape **Portrait**) | the same pine trail in summer, bright sandy ground on the lower half, deep green palmettos, white dunes with sea oats beginning behind the pines, a hot blue sky with big white clouds, no people, no animals, no text |
+| `backdrops/trail_fall.png` (Shape **Portrait**) | the same pine trail in autumn, golden evening light on the sandy ground on the lower half, rusty pine needles, tan sea oats on the dunes behind, no people, no animals, no text |
+| `backdrops/trail_winter.png` (Shape **Portrait**) | the same pine trail in winter, cool pale sand on the lower half, grey-green pines and faded palmettos, an overcast sky, no people, no animals, no text |
+
 ## The rooms inside, redone (Dec 13): "painted anime style", Shape **Square**
 
 Redoing Kaitlyn's house and the four rooms in town in the newer way the church and clinic were made: one room seen from above

@@ -121,6 +121,13 @@ function propImg(key){
   return PROP_IMG[key].complete&&PROP_IMG[key].naturalWidth?PROP_IMG[key]:null;
 }
 const propsReady=key=>typeof PROPS==='undefined'||!PROPS[key]||!!propImg(key);
+/* an area's props key: a place painted by season has its own for the painting shown (placeMapKey:
+   town_fall, forest_spring), the garden garden_<season> (none for the withered garden), a room or
+   one painted once its name */
+function propKey(area){
+  if(area==='garden') return gardenLook()==='withered'?'none':'garden_'+season();
+  const k=placeMapKey(area); return typeof PROPS!=='undefined'&&k&&PROPS[k]?k:area;
+}
 /* each piece as an entity {y, f}: y where it stands in the area's px (aw: the area's width, as
    the painting's px are to it), at(x,y) the screen's place for an area px, s the screen px per area
    px, after(x,y,w,h) anything to draw over the piece once it's drawn (its rect in painting px) */

@@ -34,12 +34,13 @@
 </style></head><body>
 <div id="side">
   <h1>Prop editor</h1>
-  <div class="grp"><b>Place</b><select id="area"></select></div>
+  <div class="grp"><b>Place</b><select id="area"></select>
+    <select id="season" style="margin-top:5px"></select></div>
   <div class="grp"><b>Editing</b>
     <button id="lProps" class="on">Props</button><button id="lWalls">Walls</button><button id="lFront">Front layer</button>
   </div>
   <div class="grp"><b>Tool</b>
-    <button id="tBrush" class="on">Brush</button><button id="tShape">Shape</button><button id="tSmart">Smart shape</button><br>
+    <button id="tBrush" class="on">Brush</button><button id="tShape">Shape</button><button id="tSmart">Smart shape</button><button id="tSplit">Split</button><br>
     <button id="mAdd" class="on">Add</button><button id="mErase">Erase</button>
     <div style="margin-top:6px">Brush size <span id="sizeV">8</span> px</div>
     <input type="range" id="size" min="1" max="80" value="8">
@@ -63,6 +64,7 @@
     Left click uses the tool · right click swaps add/erase · double right click: next layer (props, walls, front)<br>
     Tilt the wheel left/right: the tool · the mouse's back/forward buttons or <kbd>[</kbd> <kbd>]</kbd>: brush size<br>
     Wheel zooms · middle-drag or <kbd>Space</kbd>-drag pans · double middle click or <kbd>F</kbd> fits<br>
+    Split (props): click one end, then the other, of a line across a piece to cut it in two (a long rail into lengths); with Erase, click a line to take it away<br>
     Shapes: click round it, then click the first point, double-click or <kbd>Enter</kbd> · <kbd>Backspace</kbd> takes back a point · <kbd>Esc</kbd> drops it<br>
     Kaitlyn: <kbd>K</kbd> puts her down, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrows walk, <kbd>Shift</kbd> runs<br>
     <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save
@@ -73,13 +75,14 @@
 <script>
 const $=id=>document.getElementById(id);
 const view=$('view'), vc=view.getContext('2d');
-// each place's size in the game and how its walls are read (build_art.py's PLACE_SIZE, PLACE_GRID 4,
-// HOUSE_SIZE; 17-places.js's placeSolid tests 9 world px below her feet, 15-house.js's houseSolid at them)
-const GAME={house:{w:512,h:683,grid:1,foot:0}, square:{w:720,h:720,grid:4,foot:9}};
-const gameOf=k=>GAME[k]||{w:600,h:600,grid:4,foot:9};
-const NAMES={house:'House',cafe:"Big Bro's Bistro",bar:'Tipsy Toad',fishshop:'The Chumgrinder',music:"Rosa's music shop",clinic:'Sunshine Radiology',church:'Church',square:'Church square'};
-const LAYERS=['props','walls','front'], LAYER_NAME={props:'props',walls:'walls',front:'front layer'};
-let areas=[], key=null, W=0, H=0, hk=135;
+// each place (tools/map_edit.py's AREAS, through /api/props): its seasons and layers, the size it's
+// edited at, and how the game reads it (`game`: its size in world px; walls in cells of `grid` world px
+// (the garden: `cells` across, `slack`), tested `foot` world px below her feet; her height `hk` in
+// the editor's px and her pace `pace` in them a ms)
+const ALL_LAYERS=['props','walls','front'], LAYER_NAME={props:'props',walls:'walls',front:'front layer'};
+let LAYERS=ALL_LAYERS.slice();
+let areas=[], key=null, season='', A=null, W=0, H=0, hk=135;
+const gameOf=()=>A.game;
 let paint=null;          // the painting's pixels
 let L={};                // by layer: {mask, saved, src (the colours: the file's own where it has them), undo, redo, cv (its picture), data, edge, edata}
 let layer='props', tool='brush', mode='add', show='edit', size=8, dimK=0.6;
@@ -92,10 +95,11 @@ const loadImg=u=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i);
 const pixels=(img,w,h)=>{ const c=mk(w,h), x=c.getContext('2d'); x.drawImage(img,0,0,w,h); return x.getImageData(0,0,w,h); };
 const cur=()=>L[layer];
 function isDirty(l){ const o=L[l]; if(!o) return false; if(o.dirty!==undefined) return o.dirty;
+  if(o.splits&&JSON.stringify(o.splits)!==o.savedSplits) return o.dirty=true;
   const m=o.mask, v=o.saved; for(let i=0;i<m.length;i++) if(m[i]!==v[i]) return o.dirty=true; return o.dirty=false; }
 const anyDirty=()=>LAYERS.some(isDirty);
 function markDirty(){
-  for(const l of LAYERS){ if(L[l]) L[l].dirty=undefined; $('l'+l[0].toUpperCase()+l.slice(1)).classList.toggle('changed',isDirty(l)); }
+  for(const l of ALL_LAYERS){ if(L[l]) L[l].dirty=undefined; $('l'+l[0].toUpperCase()+l.slice(1)).classList.toggle('changed',isDirty(l)); }
   const d=LAYERS.filter(isDirty); $('save').classList.toggle('dirty',d.length>0);
   $('save').textContent=d.length?'Save ('+d.map(l=>LAYER_NAME[l]).join(', ')+')':'Save';
 }
@@ -104,31 +108,46 @@ function markDirty(){
 async function init(){
   try{ areas=(await (await fetch('/api/props')).json()).areas; }
   catch(e){ setStatus('Needs serve.py running (python serve.py).'); return; }
-  for(const a of areas){ const o=document.createElement('option'); o.value=a.key; o.textContent=NAMES[a.key]||a.key; $('area').appendChild(o); }
-  const want=new URLSearchParams(location.search).get('place');
+  for(const a of areas){ const o=document.createElement('option'); o.value=a.key; o.textContent=a.name; $('area').appendChild(o); }
+  const q=new URLSearchParams(location.search), want=q.get('place');
   if(want&&areas.some(a=>a.key===want)) $('area').value=want;
-  await openArea($('area').value);
+  await openArea($('area').value,q.get('season'));
 }
-async function openArea(k){
-  setStatus('Loading '+(NAMES[k]||k)+'...');
-  const t='?t='+Date.now(), u=n=>'/art/props/'+k+'/'+n+t;
-  const [pi,pr,wa,fr]=await Promise.all([loadImg(u('painting')),loadImg(u('props')),loadImg(u('walls')).catch(()=>null),loadImg(u('front')).catch(()=>null)]);
-  key=k; hk=(areas.find(a=>a.key===k)||{}).hk||135; W=pi.naturalWidth; H=pi.naturalHeight;
+function seasonList(a,want){
+  const sel=$('season'); sel.innerHTML=''; sel.style.display=a.seasons.length>1?'':'none';
+  for(const x of a.seasons){ const o=document.createElement('option'); o.value=x; o.textContent=x?x[0].toUpperCase()+x.slice(1):''; sel.appendChild(o); }
+  sel.value=a.seasons.includes(want)?want:a.seasons[0];
+  return sel.value;
+}
+async function openArea(k,want){
+  const a=areas.find(x=>x.key===k), ss=seasonList(a,want); $('area').value=k;
+  setStatus('Loading '+a.name+(ss?' ('+ss+')':'')+'...');
+  const t='?season='+ss+'&t='+Date.now(), u=n=>'/art/props/'+k+'/'+n+t, has=l=>a.layers.includes(l);
+  const [pi,pr,wa,fr]=await Promise.all([loadImg(u('paint')),has('props')?loadImg(u('props')).catch(()=>null):null,
+    has('walls')?loadImg(u('walls')).catch(()=>null):null,has('front')?loadImg(u('front')).catch(()=>null):null]);
+  key=k; season=ss; A=a; hk=a.hk; W=a.w; H=a.h; LAYERS=ALL_LAYERS.filter(has);
   paint=pixels(pi,W,H).data;
-  cPaint=mk(W,H); cPaint.getContext('2d').drawImage(pi,0,0);
+  cPaint=mk(W,H); cPaint.getContext('2d').drawImage(pi,0,0,W,H);
   L={};
   const colourLayer=(img)=>{ const Q=img?pixels(img,W,H).data:null, mask=new Uint8Array(W*H), src=new Uint8ClampedArray(paint);
     if(Q) for(let i=0;i<W*H;i++) if(Q[i*4+3]>127){ mask[i]=1; src[i*4]=Q[i*4]; src[i*4+1]=Q[i*4+1]; src[i*4+2]=Q[i*4+2]; }
     return {mask,src}; };
-  L.props=colourLayer(pr); L.front=colourLayer(fr);
-  { const mask=new Uint8Array(W*H); if(wa){ const d=pixels(wa,W,H).data; for(let i=0;i<W*H;i++) mask[i]=d[i*4]<128?1:0; }
+  if(has('props')){ L.props=colourLayer(pr); L.props.splits=[];
+    try{ L.props.splits=(await (await fetch(u('splits'))).json()).splits||[]; }catch(e){}
+    L.props.savedSplits=JSON.stringify(L.props.splits); }
+  if(has('front')) L.front=colourLayer(fr);
+  if(has('walls')){ const mask=new Uint8Array(W*H); if(wa){ const d=pixels(wa,W,H).data; for(let i=0;i<W*H;i++) mask[i]=d[i*4]<128?1:0; }
     L.walls={mask, src:null}; }
+  for(const l of ALL_LAYERS) $('l'+l[0].toUpperCase()+l.slice(1)).style.display=has(l)?'':'none';
+  $('walls').parentNode.style.display=has('walls')?'':'none'; $('front').parentNode.style.display=has('front')?'':'none';
+  if(!has(layer)) setLayer(LAYERS[0]);
+  undoMax=Math.max(8,Math.min(40,Math.floor(160e6/(W*H))));
   for(const l of LAYERS){ const o=L[l]; o.saved=o.mask.slice(); o.undo=[]; o.redo=[]; o.cv=mk(W,H); o.data=o.cv.getContext('2d').createImageData(W,H);
     o.edge=mk(W,H); o.edata=o.edge.getContext('2d').createImageData(W,H); refresh(l,0,0,W,H); }
-  makeDim(); makeCost(); await loadPieces();
+  cost=dark=null; makeDim(); await loadPieces();
   wallGrid=null; bands=null; kait=null; $('kait').checked=false; shape=[]; smart=null;
   fit(); markDirty(); setStatus('');
-  history.replaceState(null,'','?place='+k);
+  history.replaceState(null,'','?place='+k+(ss?'&season='+ss:''));
 }
 // the pieces as last built (js/data/props.js), for drawing Kaitlyn in step with them as the game does
 async function loadPieces(){
@@ -163,10 +182,13 @@ function refresh(l,x0,y0,x1,y1){
 }
 
 /* ---------- editing ---------- */
-function pushUndo(){ const o=cur(); o.undo.push(o.mask.slice()); if(o.undo.length>40) o.undo.shift(); o.redo=[]; }
-function swapIn(m){ cur().mask=m; refresh(layer,0,0,W,H); markDirty(); }
-function undo(){ const o=cur(); if(shape.length||smart&&smart.pts.length){ backPoint(); return; } if(!o.undo.length) return; o.redo.push(o.mask); swapIn(o.undo.pop()); }
-function redo(){ const o=cur(); if(!o.redo.length) return; o.undo.push(o.mask); swapIn(o.redo.pop()); }
+let undoMax=40;      // (fewer for a big painting: each is a copy of the whole mask)
+// (an undo step is the layer's mask and, for the props, its Split lines)
+const snapOf=o=>({m:o.mask.slice(), sp:o.splits?JSON.parse(JSON.stringify(o.splits)):null});
+function pushUndo(){ const o=cur(); o.undo.push(snapOf(o)); if(o.undo.length>undoMax) o.undo.shift(); o.redo=[]; }
+function swapIn(st){ const o=cur(); o.mask=st.m; if(st.sp) o.splits=st.sp; refresh(layer,0,0,W,H); bands=null; markDirty(); }
+function undo(){ const o=cur(); if(shape.length||smart&&smart.pts.length||splitAt){ backPoint(); return; } if(!o.undo.length) return; const now=snapOf(o); swapIn(o.undo.pop()); o.redo.push(now); }
+function redo(){ const o=cur(); if(!o.redo.length) return; const now=snapOf(o); swapIn(o.redo.pop()); o.undo.push(now); }
 const curMode=()=>mode;
 function stamp(cx,cy){
   const r=size/2, v=curMode()==='add'?1:0, m=cur().mask;
@@ -207,9 +229,26 @@ function fillPoly(pts,line){
 }
 function closeShape(){ if(shape.length>=3) fillPoly(shape); shape=[]; need=true; }
 function backPoint(){
+  if(splitAt){ splitAt=null; need=true; return; }
   if(tool==='shape'&&shape.length) shape.pop();
   if(tool==='smart'&&smart&&smart.pts.length){ smart.pts.pop(); smart.segs.pop(); smart.win=smart.pts.length?livewire(smart.pts[smart.pts.length-1]):null; if(!smart.pts.length) smart=null; }
   need=true;
+}
+
+/* ---------- the Split tool: a line across a prop cuts it in two pieces (each drawn in step with
+   everyone by its own foot: a long rail's lengths), without taking any pixels away. Add: click
+   one end, then the other; Erase: click a line to take it away ---------- */
+let splitAt=null;
+function splitNear(p){ let best=-1, bd=8/s;
+  L.props.splits.forEach((ln,i)=>{ for(let k=1;k<ln.length;k++){ const [ax,ay]=ln[k-1], [bx,by]=ln[k], dx=bx-ax, dy=by-ay, l2=dx*dx+dy*dy||1;
+    const t=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.y-ay)*dy)/l2)), d=Math.hypot(p.x-ax-t*dx,p.y-ay-t*dy); if(d<bd){ bd=d; best=i; } } });
+  return best; }
+function splitClick(p){
+  if(layer!=='props') setLayer('props');
+  if(curMode()==='erase'){ const i=splitNear(p); if(i>=0){ pushUndo(); L.props.splits.splice(i,1); bands=null; markDirty(); } return; }
+  if(!splitAt){ splitAt={x:p.x,y:p.y}; return; }
+  pushUndo(); L.props.splits.push([[+splitAt.x.toFixed(1),+splitAt.y.toFixed(1)],[+p.x.toFixed(1),+p.y.toFixed(1)]]);
+  splitAt=null; bands=null; markDirty();
 }
 
 /* ---------- the smart shape: livewire along the painting's edges ---------- */
@@ -266,6 +305,7 @@ function pathTo(win,p){
   return out;
 }
 function smartClick(p){
+  if(!cost){ setStatus('Reading the painting\'s edges...'); makeCost(); setStatus(''); }
   const q=snap(p);
   if(!smart||!smart.pts.length){ smart={pts:[q],segs:[],win:livewire(q)}; return; }
   const f=smart.pts[0];
@@ -291,7 +331,7 @@ if(typeof ANIM_META!=='undefined'){ KAIT.src='../'+ANIM_META.img; KRUN.src='../'
 // the walls as the game reads them: cells of PLACE_GRID world px, open if most of each is (the house: a house px each)
 function walls(){
   if(wallGrid) return wallGrid;
-  const g=gameOf(key), gw=Math.round(g.w/g.grid), gh=Math.round(g.h/g.grid), M=new Uint8Array(gw*gh), m=L.walls.mask, sx=W/gw, sy=H/gh;
+  const g=gameOf(), gw=g.cells||Math.floor(g.w/g.grid), gh=g.cells||Math.floor(g.h/g.grid), M=new Uint8Array(gw*gh), m=L.walls.mask, sx=W/gw, sy=H/gh;
   for(let cy=0;cy<gh;cy++) for(let cx=0;cx<gw;cx++){
     if(g.grid===1){ M[cy*gw+cx]=m[Math.min(H-1,Math.floor(cy*sy))*W+Math.min(W-1,Math.floor(cx*sx))]; continue; }
     // (cv2's INTER_AREA: each painting px weighed by how much of it is in the cell; open if round(255 x open) > 128)
@@ -299,18 +339,51 @@ function walls(){
     for(let y=Math.floor(ya);y<Math.min(H,Math.ceil(yb));y++){ const wy=Math.min(yb,y+1)-Math.max(ya,y);
       for(let x=Math.floor(xa);x<Math.min(W,Math.ceil(xb));x++){ const wx=Math.min(xb,x+1)-Math.max(xa,x); if(!m[y*W+x]) op+=wx*wy; } }
     M[cy*gw+cx]=Math.round(255*op/(sx*sy))>128?0:1; }
+  if(g.slack){        // (the garden gives her room: a cell stays blocked only if all within `slack` cells are: 00-core.js's gardenMask)
+    const raw=M.slice(), k=g.slack;
+    for(let y=0;y<gh;y++) for(let x=0;x<gw;x++){ let all=raw[y*gw+x];
+      for(let dy=-k;all&&dy<=k;dy++) for(let dx=-k;all&&dx<=k;dx++){ const xx=x+dx, yy=y+dy; if(xx>=0&&yy>=0&&xx<gw&&yy<gh&&!raw[yy*gw+xx]) all=0; }
+      M[y*gw+x]=all; } }
   return wallGrid={gw,gh,M};
 }
 // in painting px; her feet at x,y
 function blocked(x,y){
-  const g=gameOf(key), wx=x*g.w/W, wy=y*g.h/H+g.foot, G=walls();
-  if(g.grid===4&&(wx<16||wy<20||wx>g.w-16||wy>g.h-14)) return true;
-  const cx=Math.floor(wx/g.grid), cy=Math.floor(wy/g.grid);
+  const g=gameOf(), wx=x*g.w/W, wy=y*g.h/H+g.foot, G=walls();
+  if(g.edge&&(wx<g.edge||wy<g.edge||wx>g.w-g.edge||wy>g.h-g.edge)) return true;            // (the garden's edge: solidAt)
+  if(g.grid===4&&(wx<16||wy<20||wx>g.w-16||wy>g.h-14)) return true;                           // (a place's: placeSolid)
+  const cx=Math.floor(wx/(g.cells?g.w/g.cells:g.grid)), cy=Math.floor(wy/(g.cells?g.h/g.cells:g.grid));
   return cx<0||cy<0||cx>=G.gw||cy>=G.gh||G.M[cy*G.gw+cx]===1;
 }
+// the Split tool's lines, 3 px wide (map_edit.py's split_lines)
+function splitMask(){
+  const c=mk(W,H), x=c.getContext('2d'); x.strokeStyle='#fff'; x.lineWidth=3; x.lineCap='round';
+  for(const ln of L.props.splits){ x.beginPath(); ln.forEach(([px,py],i)=>i?x.lineTo(px+0.5,py+0.5):x.moveTo(px+0.5,py+0.5)); x.stroke(); }
+  const d=x.getImageData(0,0,W,H).data, m=new Uint8Array(W*H); for(let i=0;i<W*H;i++) m[i]=d[i*4+3]>=128?1:0; return m;
+}
+// each prop pixel's piece outdoors, as the build cuts them (map_edit.py's piece_labels): each patch
+// (within 3 px of each other), cut along the Split lines; returns each pixel's base (lowest y + 1)
+function outdoorBases(m,base){
+  const R=3, t=new Uint8Array(W*H), dil=new Uint8Array(W*H);
+  for(let y=0;y<H;y++){ let run=-1e9; for(let x=0;x<W+R;x++){ if(x<W&&m[y*W+x]) run=x; const o=x-R; if(o>=0&&o<W&&x-run<=2*R) t[y*W+o]=1; } }
+  for(let x=0;x<W;x++){ let run=-1e9; for(let y=0;y<H+R;y++){ if(y<H&&t[y*W+x]) run=y; const o=y-R; if(o>=0&&o<H&&y-run<=2*R) dil[o*W+x]=1; } }
+  const line=splitMask(), lab=new Int32Array(W*H), stack=new Int32Array(W*H); let n=0;
+  for(let i=0;i<W*H;i++){ if(!dil[i]||line[i]||lab[i]) continue; n++; let k=0; stack[k++]=i; lab[i]=n;
+    while(k){ const j=stack[--k], y=(j/W)|0, x=j-y*W;
+      for(const q of [x>0?j-1:-1, x<W-1?j+1:-1, y>0?j-W:-1, y<H-1?j+W:-1]) if(q>=0&&dil[q]&&!line[q]&&!lab[q]){ lab[q]=n; stack[k++]=q; } } }
+  for(let pass=0;pass<4;pass++){ let miss=0; const nl=lab.slice();          // (what's on a line goes to the piece beside it)
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=y*W+x; if(!m[i]||lab[i]) continue; miss++; let best=0;
+      for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const xx=x+dx, yy=y+dy; if(xx>=0&&yy>=0&&xx<W&&yy<H&&lab[yy*W+xx]>best) best=lab[yy*W+xx]; }
+      nl[i]=best; }
+    lab.set(nl); if(!miss) break; }
+  const lo=new Int32Array(n+1).fill(-1);
+  for(let i=0;i<W*H;i++) if(m[i]&&lab[i]){ const y=(i/W)|0; if(y>lo[lab[i]]) lo[lab[i]]=y; }
+  for(let i=0;i<W*H;i++) if(m[i]&&lab[i]) base[i]=lo[lab[i]]+1;
+}
 function makeBands(){
+  if(!L.props){ bands=[]; return; }
   const m=L.props.mask, base=new Float32Array(W*H).fill(-1), lab=new Uint8Array(W*H);
-  for(const p of [...pieces].sort((a,b)=>b.w*b.h-a.w*a.h))   // (smallest last, so it wins where they overlap)
+  if(!A.outlines) outdoorBases(m,base);
+  else for(const p of [...pieces].sort((a,b)=>b.w*b.h-a.w*a.h))   // (smallest last, so it wins where they overlap)
     for(let y=p.y;y<p.y+p.h&&y<H;y++) for(let x=p.x;x<p.x+p.w&&x<W;x++) base[y*W+x]=p.base;
   const stack=new Int32Array(W*H);
   for(let i=0;i<W*H;i++){ if(!m[i]||base[i]>=0||lab[i]) continue;
@@ -348,7 +421,7 @@ function moveKait(dt){
   if(kait.moving){
     const m=Math.hypot(dx,dy); dx/=m; dy/=m;
     // the game's pace (WALK_SPEED in world px a ms, at her size there), in painting px
-    const g=gameOf(key), sp=0.09*(key==='square'?0.8:key==='church'?1:1.15)*(W/g.w)*(kait.run?2:1)*dt;
+    const sp=A.pace*(kait.run?2:1)*dt;
     const free=blocked(kait.x,kait.y);    // (put down on a wall, she can walk off it)
     const nx=kait.x+dx*sp, ny=kait.y+dy*sp;
     if(free||!blocked(nx,kait.y)) kait.x=Math.max(0,Math.min(W,nx));
@@ -381,15 +454,15 @@ function draw(){
     if(kOn||show==='paint'||layer==='walls') vc.drawImage(cPaint,0,0); else vc.drawImage(cDim,0,0);
     if(layer==='walls'&&show==='edit'&&!kOn){ vc.globalAlpha=dimK*0.6; vc.drawImage(cDim,0,0); vc.globalAlpha=1; }
     if(!kOn&&show==='edit'&&layer!=='walls') vc.drawImage(o.cv,0,0);
-    if(kOn){ drawKait(vc); if(!bands&&!painting) makeBands(); for(const b of bands||[]) if(b.b>kait.y) vc.drawImage(b.c,b.x,b.y); vc.drawImage(L.front.cv,0,0); }
+    if(kOn){ drawKait(vc); if(!bands&&!painting) makeBands(); const ky=kait.y+gameOf().foot*H/gameOf().h; for(const b of bands||[]) if(b.b>ky) vc.drawImage(b.c,b.x,b.y); if(L.front) vc.drawImage(L.front.cv,0,0); }
     if(layer==='walls'&&show==='edit') vc.drawImage(o.cv,0,0);
-    else if($('walls').checked) vc.drawImage(L.walls.cv,0,0);
-    if($('front').checked&&layer!=='front'){ vc.globalAlpha=0.5; vc.filter='sepia(1) hue-rotate(160deg) saturate(3)'; vc.drawImage(L.front.cv,0,0); vc.filter='none'; vc.globalAlpha=1; vc.drawImage(L.front.edge,0,0); }
+    else if($('walls').checked&&L.walls) vc.drawImage(L.walls.cv,0,0);
+    if($('front').checked&&L.front&&layer!=='front'){ vc.globalAlpha=0.5; vc.filter='sepia(1) hue-rotate(160deg) saturate(3)'; vc.drawImage(L.front.cv,0,0); vc.filter='none'; vc.globalAlpha=1; vc.drawImage(L.front.edge,0,0); }
     if($('edges').checked) vc.drawImage(o.edge,0,0);
   }
   vc.setTransform(dpr,0,0,dpr,0,0);
-  if(kOn&&(layer==='walls'||$('walls').checked)){       // (where the walls are tested, under her feet)
-    const g=gameOf(key), y=kait.y+g.foot*H/g.h; vc.fillStyle=blocked(kait.x,kait.y)?'#ff4040':'#60ff90';
+  if(kOn&&L.walls&&(layer==='walls'||$('walls').checked)){       // (where the walls are tested, under her feet)
+    const g=gameOf(), y=kait.y+g.foot*H/g.h; vc.fillStyle=blocked(kait.x,kait.y)?'#ff4040':'#60ff90';
     vc.beginPath(); vc.arc(ox+kait.x*s,oy+y*s,3,0,7); vc.fill(); }
   vc.lineWidth=1.5; vc.strokeStyle='#ffe060';
   if(shape.length){
@@ -398,6 +471,12 @@ function draw(){
     vc.fillStyle='#ffe060'; shape.forEach(p=>{ vc.fillRect(ox+p.x*s-2,oy+p.y*s-2,4,4); });
     vc.strokeRect(ox+shape[0].x*s-6,oy+shape[0].y*s-6,12,12);
   }
+  if(L.props&&L.props.splits&&show!=='paint'&&(layer==='props'||tool==='split')){     // (the Split lines, dashed)
+    vc.save(); vc.lineWidth=2; vc.setLineDash([6,4]);
+    for(const ln of L.props.splits){ vc.strokeStyle='#000'; vc.lineDashOffset=5; vc.beginPath(); ln.forEach(([x,y],i)=>{ const X=ox+x*s, Y=oy+y*s; i?vc.lineTo(X,Y):vc.moveTo(X,Y); }); vc.stroke();
+      vc.strokeStyle='#40f0ff'; vc.lineDashOffset=0; vc.stroke(); }
+    if(splitAt&&mouse){ vc.strokeStyle='#40f0ff'; vc.setLineDash([]); vc.beginPath(); vc.moveTo(ox+splitAt.x*s,oy+splitAt.y*s); vc.lineTo(mouse.sx,mouse.sy); vc.stroke(); }
+    vc.restore(); }
   if(smart&&smart.pts.length){
     vc.strokeStyle='#ffe060'; for(const sg of smart.segs) drawPath(vc,sg);
     if(mouse){ vc.strokeStyle='#ffffffb0'; drawPath(vc,pathTo(smart.win,mouse)); }
@@ -437,6 +516,7 @@ view.addEventListener('pointerdown',e=>{
   if(e.button!==0) return;
   if(tool==='brush'){ pushUndo(); painting=true; last=null; strokeTo(p); }
   else if(tool==='shape'){ if(shape.length>=3&&Math.hypot(p.sx-(ox+shape[0].x*s),p.sy-(oy+shape[0].y*s))<8) closeShape(); else shape.push({x:p.x,y:p.y}); }
+  else if(tool==='split') splitClick(p);
   else smartClick(p);
   need=true;
 });
@@ -456,7 +536,7 @@ view.addEventListener('dblclick',()=>{
   if(tool==='smart'&&smart){ smart.pts.pop(); smart.segs.pop(); if(smart.pts.length) smart.win=livewire(smart.pts[smart.pts.length-1]); smartClose(); }
 });
 let tilt=0, tiltT=0;
-const TOOLS=['brush','shape','smart'];
+const TOOLS=['brush','shape','smart','split'];
 view.addEventListener('wheel',e=>{
   e.preventDefault();
   if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){        // (the wheel tilted left or right: the next or last tool, once a notch)
@@ -469,14 +549,15 @@ view.addEventListener('wheel',e=>{
 },{passive:false});
 function zoomBy(k){ const r=view.getBoundingClientRect(), cx=r.width/2, cy=r.height/2, px=(cx-ox)/s, py=(cy-oy)/s; s=Math.min(24,Math.max(0.1,s*k)); ox=cx-px*s; oy=cy-py*s; need=true; }
 
-function setLayer(l){ layer=l; shape=[]; smart=null; for(const x of LAYERS) $('l'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on',x===l);
+function setLayer(l){ layer=l; shape=[]; smart=null; for(const x of ALL_LAYERS) $('l'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on',x===l);
   $('mAdd').textContent=l==='walls'?'Block':'Add'; $('mErase').textContent=l==='walls'?'Open':'Erase'; need=true; }
-function setTool(t){ tool=t; shape=[]; smart=null; for(const [id,w] of [['tBrush','brush'],['tShape','shape'],['tSmart','smart']]) $(id).classList.toggle('on',t===w); need=true; }
+function setTool(t){ if(t==='split'&&layer!=='props'&&L.props) setLayer('props');
+  tool=t; shape=[]; smart=null; splitAt=null; for(const [id,w] of [['tBrush','brush'],['tShape','shape'],['tSmart','smart'],['tSplit','split']]) $(id).classList.toggle('on',t===w); need=true; }
 function setMode(m){ mode=m; $('mAdd').classList.toggle('on',m==='add'); $('mErase').classList.toggle('on',m==='erase'); need=true; }
 function setShow(v){ show=v; for(const [id,w] of [['vEdit','edit'],['vPaint','paint'],['vOnly','only']]) $(id).classList.toggle('on',v===w); need=true; }
 function setSize(v){ size=Math.max(1,Math.min(80,v|0)); $('size').value=size; $('sizeV').textContent=size; need=true; }
 $('lProps').onclick=()=>setLayer('props'); $('lWalls').onclick=()=>setLayer('walls'); $('lFront').onclick=()=>setLayer('front');
-$('tBrush').onclick=()=>setTool('brush'); $('tShape').onclick=()=>setTool('shape'); $('tSmart').onclick=()=>setTool('smart');
+$('tBrush').onclick=()=>setTool('brush'); $('tShape').onclick=()=>setTool('shape'); $('tSmart').onclick=()=>setTool('smart'); $('tSplit').onclick=()=>setTool('split');
 $('mAdd').onclick=()=>setMode('add'); $('mErase').onclick=()=>setMode('erase');
 $('vEdit').onclick=()=>setShow('edit'); $('vPaint').onclick=()=>setShow('paint'); $('vOnly').onclick=()=>setShow('only');
 $('size').oninput=e=>setSize(+e.target.value);
@@ -487,7 +568,11 @@ $('kait').onchange=()=>{ if($('kait').checked&&!kait) putKait({x:W/2,y:H*0.7}); 
 $('undo').onclick=undo; $('redo').onclick=redo; $('fit').onclick=fit; $('save').onclick=save;
 $('area').onchange=async e=>{
   if(anyDirty()&&!confirm('Your changes to this place are not saved. Leave them?')){ e.target.value=key; return; }
-  await openArea(e.target.value);
+  await openArea(e.target.value,season);
+};
+$('season').onchange=async e=>{
+  if(anyDirty()&&!confirm('Your changes to '+season+' are not saved. Leave them?')){ e.target.value=season; return; }
+  await openArea(key,e.target.value);
 };
 addEventListener('beforeunload',e=>{ if(anyDirty()){ e.preventDefault(); e.returnValue=''; } });
 addEventListener('resize',resize);
@@ -507,7 +592,7 @@ addEventListener('keydown',e=>{
   else if(k==='k'&&mouse) putKait(mouse);
   else if(e.key==='Enter'){ if(shape.length) closeShape(); else if(smart) smartClose(); }
   else if(e.key==='Backspace'){ e.preventDefault(); backPoint(); }
-  else if(e.key==='Escape'){ shape=[]; smart=null; need=true; }
+  else if(e.key==='Escape'){ shape=[]; smart=null; splitAt=null; need=true; }
 });
 addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); held.delete(k); if(e.key===' ') spaceDown=false; need=true; });
 addEventListener('blur',()=>{ spaceDown=false; held.clear(); });
@@ -522,9 +607,9 @@ async function save(){
     for(let i=0;i<W*H;i++) if(m[i]){ d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=255; d.data[i*4+3]=255; }
     x.putImageData(d,0,0);
     try{
-      const r=await fetch('/api/props-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,kind:l,mask:c.toDataURL('image/png')})});
+      const r=await fetch('/api/props-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,season,kind:l,mask:c.toDataURL('image/png'),splits:l==='props'?L.props.splits:undefined})});
       const j=await r.json(); if(!j.ok) throw new Error(j.error);
-      L[l].saved=m.slice();
+      L[l].saved=m.slice(); if(l==='props') L.props.savedSplits=JSON.stringify(L.props.splits);
     }catch(e){ setStatus('The '+LAYER_NAME[l]+' were not saved: '+e.message); markDirty(); return; }
   }
   markDirty(); if(todo.includes('props')){ await loadPieces(); bands=null; } need=true;
