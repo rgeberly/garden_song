@@ -295,7 +295,11 @@ function drawFluteInHand(c,cx,footY,dir){
    SWIM_OUT_META: one sheet each, per frames to a row). Loaded at start-up. */
 const IMG_BIKINI=new Image(); IMG_BIKINI.src='assets/sprites/kaitlyn_bikini.webp';
 const BIKINI_ROW={}; BIKINI_META.rows.forEach((r,i)=>{ BIKINI_ROW[r.anim+'_'+r.dir]=i; });
-const BIKINI_IDLE_FRAME_MS=100, BIKINI_WALK_FRAME_MS=1400/24;   /* (its walk rows are 24 frames, four steps) */
+const BIKINI_IDLE_FRAME_MS=100, BIKINI_WALK_FRAME_MS=1400/24;   /* (the old red sheets' walk rows were 24 frames, four steps) */
+/* since Dec 14 her bikini's in the user's lime key colour (painted in the game: 36-style.js): a walk row
+   is one stride, as her everyday one (WALK_CYCLE), and she has a run (BIKINI_RUN_META: two strides, RUN_CYCLE) */
+const BIKINI_LIME=!!BIKINI_META.lime;
+const IMG_BIKINI_RUN=new Image();               /* (loaded the first time she runs in it: she only wears it in the pool for now, where running is swimming) */
 const SWIM_IMG={};
 [['in',SWIM_IN_META],['out',SWIM_OUT_META]].forEach(([k,M])=>{ if(M){ const im=new Image(); im.src=M.img; SWIM_IMG[k]={img:im,M}; } });
 const imgOk=im=>im.complete&&im.naturalWidth>0;
@@ -354,8 +358,11 @@ function kaitlynFrame(dir,frameT,moving){
     const i=Math.floor(frameT/(moving?WALK_CYCLE/n:IDLE_FRAME_MS))%n;
     return {img:IMG_DUFFEL, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:false}; }
   if(suited()){ const M=BIKINI_META, eight=M.dirs.length>=8;   /* (all eight directions: her bikini isn't the same both sides) */
+    if(moving&&G.player.running&&typeof BIKINI_RUN_META!=='undefined'&&BIKINI_RUN_META&&(IMG_BIKINI_RUN.src||(IMG_BIKINI_RUN.src=BIKINI_RUN_META.img),imgOk(IMG_BIKINI_RUN))){
+      const R=BIKINI_RUN_META, row=dir&7, n=R.rows[row].n, i=Math.floor(frameT/(RUN_CYCLE/n))%n;
+      return {img:kaitImg(IMG_BIKINI_RUN,'bikinirun'), sx:i*R.cw, sy:row*R.ch, cw:R.cw, ch:R.ch, foot:R.foot, flip:false}; }
     const row=BIKINI_ROW[(moving?'walk':'idle')+'_'+(eight?M.dirs[dir&7]:dname)], n=M.rows[row].n;
-    const i=Math.floor(frameT/(moving?BIKINI_WALK_FRAME_MS:BIKINI_IDLE_FRAME_MS))%n;
+    const i=Math.floor(frameT/(moving?(BIKINI_LIME?WALK_CYCLE/n:BIKINI_WALK_FRAME_MS):BIKINI_IDLE_FRAME_MS))%n;
     return {img:kaitImg(IMG_BIKINI,'bikini'), sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:eight?false:flip}; }
   if(moving&&G.player.running&&runReady){
     const M=RUN_META, row=RUN_ROW[M.dirs[dir&7]], n=M.rows[row].n, i=Math.floor(frameT/(RUN_CYCLE/n))%n;

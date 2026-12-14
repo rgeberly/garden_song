@@ -25,7 +25,7 @@ SPR = os.path.join(ROOT, 'assets', 'sprites')
 STYLE_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles', 'bikini']    # (as the doll's DOLL_PARTS)
 # sets where her bikini is (Dec 14: the user's bikini art in one flat lime key colour, found exactly: build_doll.lime_of;
 # the game paints it in the colour or print she wears, and always, as the lime's never shown)
-LIME_SETS = ('bikini', 'bikiniswim', 'swimin', 'swimout')
+LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout')
 
 
 
@@ -79,7 +79,13 @@ def parts_of(im, regions, portrait, face=None, lime=False):
         f = np.ascontiguousarray(f)
         M = R.masks(f, portrait)
         if lime:                  # (her bikini, by its key colour: taken out of anything else it was counted as)
-            bk = build_doll.lime_of(f); M['bikini'] = bk
+            bk = build_doll.lime_of(f)
+            if lime == 'only':    # (in her bikini pictures, with no flannel, its green is the lime's own darker shading)
+                for k in ('plaid', 'cuff'):
+                    if M.get(k) is not None: bk = bk | M[k]
+                hsv = cv2.cvtColor(f[..., :3], cv2.COLOR_BGR2HSV).astype(int)   # (and every bit of its colour, its straps and ties: but her eyes)
+                bk = bk | ((hsv[..., 0] >= 26) & (hsv[..., 0] <= 50) & (hsv[..., 1] >= 50) & (hsv[..., 2] >= 60) & (f[..., 3] > 40) & ~M['eyes'])
+            M['bikini'] = bk
             for k in STYLE_PARTS[:-1]:
                 if M.get(k) is not None: M[k] = M[k] & ~bk
         if portrait:              # (the shadow under her chin isn't hair: it's skin)
@@ -109,6 +115,7 @@ def main():
     AM = js_const('ANIM_META', 'js/data/kaitlyn.js'); RM = js_const('RUN_META', 'js/data/kaitlyn.js')
     BM = js_const('BATL_META', 'js/assets.js'); PM = js_const('POSE_META', 'js/assets.js')
     BK = js_const('BIKINI_META', 'js/data/outfits.js'); BS = js_const('BIKINI_SWIM_META', 'js/data/outfits.js')
+    BR = js_const('BIKINI_RUN_META', 'js/data/outfits.js') or {'cw': 1, 'ch': 1}
     SI = js_const('SWIM_IN_META', 'js/data/outfits.js'); SO = js_const('SWIM_OUT_META', 'js/data/outfits.js')
     batl = [tuple(f[:4]) for r in BM['rows'] for f in r['f']]
     party, prect = party_sheet()
@@ -123,6 +130,7 @@ def main():
             ('swimout', 'kaitlyn_swim_out.webp', grid(SO['cw'], SO['ch']), False, None),
             ('bikini', 'kaitlyn_bikini.webp', grid(BK['cw'], BK['ch']), False, None),
             ('bikiniswim', 'kaitlyn_bikini_swim.webp', grid(BS['cw'], BS['ch']), False, None),
+            ('bikinirun', 'kaitlyn_bikini_run.webp', grid(BR['cw'], BR['ch']), False, None),
             ('pt', 'portrait.png', lambda H, W: [(0, 0, W, H)], True, None)]
     for p in sorted(glob.glob(os.path.join(SPR, 'portrait_kaitlyn-*.png'))):
         if p.endswith('_red.png') or p.endswith('_parts.png'): continue
@@ -138,7 +146,7 @@ def main():
         im = cv2.imread(os.path.join(SPR, f), cv2.IMREAD_UNCHANGED)
         if im is None: print('(no', f + ')'); continue
         t = time.time()
-        P = parts_of(im, regions(*im.shape[:2]), portrait, face, key in LIME_SETS)
+        P = parts_of(im, regions(*im.shape[:2]), portrait, face, ('only' if key.startswith('bikini') else True) if key in LIME_SETS else False)
         bk = P[..., 2] == STYLE_PARTS.index('bikini') + 1
         if bk.sum() > 500:        # (her height in its frames, for the size of a print on it)
             hs = [int(np.ptp(np.nonzero(im[y:y + h, x:x + w, 3].max(1) > 0)[0])) for x, y, w, h in regions(*im.shape[:2])

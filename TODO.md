@@ -22,9 +22,9 @@ The list of every editor and tester is in `EDITOR-TOOLS.md`.
 - [ ] **The beach cabana:** change into her bikini there and go swimming in the sea (like the garden pool's "Go swimming").
 - [ ] **More bikini colours:**
   - Her hair, skin, freckles and eye colours (`G.style`) now carry over to the bikini, swimming and changing sheets (Dec 14).
-  - Bikini colours and prints (Dec 14): on the doll, from the user's lime bikini reference. Waiting on her bikini animations (idle, walk, swimming, and the changing sheets) remade with the lime bikini: put them where build_outfits.py reads them, run it, then `python tools/build_style.py bikini swimin swimout`, and the Bikini row shows in the shop for everyone (STYLE_LIME).
+  - Bikini colours and prints (Dec 14): in the game since the user's lime idle, walk, run and swim. Still to come: her changing sheets in lime (then `python tools/build_outfits.py` and `python tools/build_style.py swimin swimout`); till then she changes in her red bikini whatever she's bought.
+  - Her bikini run is built but unseen: she wears her bikini only in the pool (running there is swimming).
   - The Jaguar Bikini (GOODS `jaguarbikini`) is to be the jaguar's rare drop once the jaguar's a pest.
-  - Known meanwhile: a hair dye also tints part of her red bikini in the game (the part finder takes some of it for hair); gone once the bikini pictures are lime.
 
 ## From the overnight work (Dec 12)
 Done and pushed: the shop gift card fix, the two-row calendar, music that loops without replaying its intro

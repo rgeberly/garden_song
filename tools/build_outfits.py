@@ -14,12 +14,21 @@ From the art folder's party/Kaitlyn/outfits/bikini/ (AutoSprite sheets, 5x5 cell
     -> assets/sprites/kaitlyn_swim_in.webp, SWIM_IN_META
   Kaitlyn - done_swimming*.png, when there is one: changing back
     -> assets/sprites/kaitlyn_swim_out.webp, SWIM_OUT_META
+Since Dec 14 her bikini's in the user's lime key colour (the game paints it: 36-style.js), from
+party/Kaitlyn/outfits/lime bikini/ (AutoSprite's own names, 5x5 cells of 256 px, when there):
+  Kaitlyn-iso_idle|walk_<dir>.png (a walk row is one stride, as her everyday one)
+  Kaitlyn-iso_run_<dir>.png (two strides) -> assets/sprites/kaitlyn_bikini_run.webp, BIKINI_RUN_META
+  Kaitlyn-iso_custom_swim_<dir>.png -> the swimming sheet
+  (dirs up, down, left, right, northeast...; the changing sheets still come from bikini/ till redone)
 Everything is scaled so her standing figure matches her walking sheet's (FIG_H px, feet on FOOT of a
 CH-tall cell), and written to js/data/outfits.js."""
 import os, re, glob, json
 import cv2, numpy as np
 
 ART = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\outfits\bikini'
+LIME = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\outfits\lime bikini'
+LIME_DIR = {'up': 'up', 'northeast': 'northeast', 'right': 'east', 'southeast': 'southeast', 'down': 'down',
+            'southwest': 'southwest', 'left': 'west', 'northwest': 'northwest'}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_SPR = os.path.join(ROOT, 'assets', 'sprites')
 OUT_JS = os.path.join(ROOT, 'js', 'data', 'outfits.js')
@@ -84,7 +93,7 @@ def width_needed(frames, scale):
 
 
 def load(name, c=None):
-    im = cv2.imread(os.path.join(ART, name), cv2.IMREAD_UNCHANGED)
+    im = cv2.imread(name if os.path.isabs(name) else os.path.join(ART, name), cv2.IMREAD_UNCHANGED)
     if im is None or im.shape[2] != 4:
         raise SystemExit('cannot read ' + name)
     return cells(im, 0, c) if c else cells(im, grid_of(im))
@@ -100,9 +109,10 @@ def swim_rows(find, scale):
     """the swimming frames: each direction's middle (of all its frames' boxes together) put at
     the middle of a cell big enough for every frame, one row per direction"""
     sets, mids = {}, {}
-    for fdir, d in FILE_DIR.items():
-        n = find(r'Kaitlyn - bikini - swimming \d %s\.png' % fdir)
-        if not n:
+    lime = os.path.exists(os.path.join(LIME, 'Kaitlyn-iso_custom_swim_down.png'))
+    for fdir, d in (LIME_DIR if lime else FILE_DIR).items():
+        n = os.path.join(LIME, 'Kaitlyn-iso_custom_swim_%s.png' % fdir) if lime else find(r'Kaitlyn - bikini - swimming \d %s\.png' % fdir)
+        if not n or not os.path.exists(n if lime else os.path.join(ART, n)):
             return None
         fr = load(n, 256)
         cs = []                                            # (the middle of her body: each frame's
@@ -136,18 +146,20 @@ def main():
     names = os.listdir(ART)
     find = lambda pat: next((n for n in sorted(names) if re.fullmatch(pat, n, re.I)), None)
     sets = {}
-    for kind in ('idle', 'walk'):
-        for fdir, d in FILE_DIR.items():
-            n = find(r'Kaitlyn - bikini - %s \d %s\.png' % (kind, fdir))
-            if not n:
+    lime = os.path.exists(os.path.join(LIME, 'Kaitlyn-iso_idle_down.png'))
+    for kind in ('idle', 'walk', 'run'):
+        for fdir, d in (LIME_DIR if lime else FILE_DIR).items():
+            n = os.path.join(LIME, 'Kaitlyn-iso_%s_%s.png' % (kind, fdir)) if lime else find(r'Kaitlyn - bikini - %s \d %s\.png' % (kind, fdir))
+            if kind == 'run' and not (lime and os.path.exists(n)): continue
+            if not n or (lime and not os.path.exists(n)):
                 raise SystemExit('missing bikini %s %s' % (kind, fdir))
-            sets[(d, kind)] = load(n)
+            sets[(d, kind)] = load(n, 256) if lime else load(n)
     # her size from the idle facing down, like her walking sheet's
     f0 = sets[('down', 'idle')][0]
     ys = np.where((f0[:, :, 3] > ALPHA).any(1))[0]
     scale = FIG_H / (ys[-1] - ys[0] + 1)
     rows, strips = [], []
-    cw = max(width_needed(fr, scale) for fr in sets.values())
+    cw = max(width_needed(fr, scale) for (d, k), fr in sets.items() if k != 'run')
     for d in DIRS:
         for kind in ('idle', 'walk'):
             fr = sets[(d, kind)]
@@ -158,7 +170,17 @@ def main():
     for i, s in enumerate(strips):
         sheet[i * CH:(i + 1) * CH, :s.shape[1]] = s
     cv2.imwrite(os.path.join(OUT_SPR, 'kaitlyn_bikini.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q])
-    meta = {'BIKINI_META': {'cw': cw, 'ch': CH, 'foot': FOOT, 'dirs': DIRS, 'rows': rows}}
+    meta = {'BIKINI_META': {'cw': cw, 'ch': CH, 'foot': FOOT, 'dirs': DIRS, 'rows': rows, 'lime': lime}}
+    # running (its own sheet: its strides are wider than her walk), a row per direction, two strides each
+    if ('down', 'run') in sets:
+        rw = max(width_needed(sets[(d, 'run')], scale) for d in DIRS)
+        rs = [pack(sets[(d, 'run')], scale, ground(sets[(d, 'run')]), rw) for d in DIRS]
+        sh = np.zeros((CH * len(rs), max(x.shape[1] for x in rs), 4), np.uint8)
+        for i, x in enumerate(rs): sh[i * CH:(i + 1) * CH, :x.shape[1]] = x
+        cv2.imwrite(os.path.join(OUT_SPR, 'kaitlyn_bikini_run.webp'), sh, [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q])
+        meta['BIKINI_RUN_META'] = {'img': 'assets/sprites/kaitlyn_bikini_run.webp', 'cw': rw, 'ch': CH, 'foot': FOOT,
+                                   'dirs': DIRS, 'rows': [{'dir': d, 'n': len(sets[(d, 'run')])} for d in DIRS]}
+    else: meta['BIKINI_RUN_META'] = None
     meta['BIKINI_SWIM_META'] = swim_rows(find, scale)
     # the changing animations (one row each; wide enough for the shirt flung out)
     for key, pat, out in (('SWIM_IN_META', r'Kaitlyn - ready[ _]to[ _]swim.*\.png', 'kaitlyn_swim_in.webp'),
