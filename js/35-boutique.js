@@ -18,28 +18,41 @@ const STYLE_ROWS=[
     ["Black",[34,30,34]],["Pink",[240,128,176]],["Lavender",[176,150,220]]]},
   {k:'eyes',name:"Contacts",price:250,opts:[["Green (yours)",null],["Blue",[52,120,214]],["Ice blue",[130,196,236]],["Brown",[110,66,34]],["Hazel",[146,118,52]],
     ["Grey",[128,138,150]],["Violet",[146,84,206]],["Amber",[214,146,34]],["Red",[196,36,48]]]},
-  {k:'flannel',name:"Flannel",price:500,opts:[["Green (yours)",null],["Red (Red Flannel)",[178,40,40],{need:'redflannel'}],["Brown",[122,78,46]],["Tan",[176,134,88]],["Pink",[236,120,164]],
+  {k:'flannel',wear:'everyday',name:"Flannel",price:500,opts:[["Green (yours)",null],["Red (Red Flannel)",[178,40,40],{need:'redflannel'}],["Brown",[122,78,46]],["Tan",[176,134,88]],["Pink",[236,120,164]],
     ["Magenta",[196,40,140]],["Navy",[40,58,120]],["Purple",[116,70,168]],["Mustard",[204,160,40]],["Teal",[30,130,132]],["Black & grey",[70,70,74]]]},
-  {k:'pattern',name:"Pattern",price:150,opts:[["Plaid (yours)",null],["Solid",'solid']]},
-  {k:'shirt',name:"Undershirt",price:150,opts:[["White (yours)",null],["Black",[34,34,38]]]},
-  {k:'skirt',name:"Skirt",price:400,opts:[["Denim (yours)",null],["Black",[38,38,44]],["Brown",[104,70,44]],["Khaki",[170,150,108]],["White",[226,224,218]],["Faded",[140,168,198]]]},
-  {k:'boots',name:"Boots",price:450,opts:[["Brown (yours)",null],["Black",[44,40,42]],["Tan",[192,146,96]]]},
+  {k:'pattern',wear:'everyday',name:"Pattern",price:150,opts:[["Plaid (yours)",null],["Solid",'solid']]},
+  {k:'shirt',wear:'everyday',name:"Undershirt",price:150,opts:[["White (yours)",null],["Black",[34,34,38]]]},
+  {k:'skirt',wear:'everyday',name:"Skirt",price:400,opts:[["Denim (yours)",null],["Black",[38,38,44]],["Brown",[104,70,44]],["Khaki",[170,150,108]],["White",[226,224,218]],["Faded",[140,168,198]]]},
+  {k:'boots',wear:'everyday',name:"Boots",price:450,opts:[["Brown (yours)",null],["Black",[44,40,42]],["Tan",[192,146,96]]]},
   {k:'skin',name:"Skin",price:200,opts:[["Natural (yours)",null],["Fair",[1.05,-2,-5]],["Sun-kissed",[0.95,2,5]],["Tan",[0.88,4,9]],["Deep tan",[0.79,5,11]],["Sunburned",[0.97,11,2]]]},
   {k:'freckles',name:"Freckles",price:100,opts:[["Normal (yours)",null],["None",0],["Light",0.5],["Heavy",2.2]]},
   /* her bikini (the user, Dec 14): solid colours, flowers (palette swaps of one print) and the jaguar's
      print, found as the jaguar's rare drop. Her bikini art is one lime key colour, always painted over
      (bikiniPaint); till her game pictures are (STYLE_LIME) only the doll can show it, so the row's
      only in the shop in a test game (styleRows) */
-  {k:'bikini',name:"Bikini",price:350,opts:[["Red (yours)",null],["White",[238,236,230]],["Black",[32,30,34]],["Navy",[38,54,112]],
+  {k:'bikini',wear:'bikini',name:"Bikini",price:350,opts:[["Red (yours)",null],["White",[238,236,230]],["Black",[32,30,34]],["Navy",[38,54,112]],
     ["Hot pink",[236,72,150]],["Turquoise",[38,186,192]],["Sunshine",[246,200,50]],
     ["Yellow flowers on black",{pat:'flowers',bg:[30,28,32],fg:[250,206,46],mid:[196,104,30]}],
-    ["Red flowers on white",{pat:'flowers',bg:[240,238,232],fg:[206,38,48],mid:[250,196,60]}],
+    ["Red hibiscus on white",{print:'hibiscus',cols:[[242,240,234],[214,38,52],[120,14,30],[250,200,60],[64,140,84]]}],
     ["White flowers on navy",{pat:'flowers',bg:[36,50,106],fg:[244,244,238],mid:[250,196,60]}],
     ["Pink flowers on turquoise",{pat:'flowers',bg:[36,176,186],fg:[246,126,176],mid:[252,232,120]}],
-    ["Jaguar (Jaguar Bikini)",{pat:'jaguar'},{need:'jaguarbikini'}]]}];
-/* the rows the shop shows: the bikini's once her game pictures can wear it (or in a test game, for the doll) */
+    ["Jaguar (Jaguar Bikini)",{print:'leopard',cols:[[214,166,92],[178,114,52],[36,26,20]]},{need:'jaguarbikini'}]]}];
+/* the outfits the doll can show (the user, Dec 14: the doll stays in the one picked while her hair, eyes
+   and so on are tried; a sundress and a church outfit to come): its picture (DOLL's), and whether it's
+   in the shop yet. A row with wear is that outfit's; one without (hair, eyes, skin, freckles) is every one's */
 const BIKINI_LOOKS=()=>ALL_TEST||NO_SAVE||typeof STYLE_LIME!=='undefined'&&Object.keys(STYLE_LIME).length>0;
-const styleRows=()=>STYLE_ROWS.filter(r=>r.k!=='bikini'||BIKINI_LOOKS());
+const DOLL_OUTFITS=[{k:'everyday',name:"Everyday",pic:'body'},{k:'bikini',name:"Bikini",pic:'bikini',shown:BIKINI_LOOKS}];
+const dollOutfits=()=>DOLL_OUTFITS.filter(o=>!o.shown||o.shown());
+const dollOutfit=()=>{ const L=dollOutfits(); return L[Math.min(boutique&&boutique.outfit||0,L.length-1)]; };
+/* the rows the shop shows: which outfit (if there's a choice), then the picked outfit's */
+const OUTFIT_ROW={k:'_outfit',name:"Outfit"};
+const styleRows=()=>{ const o=dollOutfit(), rows=STYLE_ROWS.filter(r=>!r.wear||r.wear===o.k);
+  return dollOutfits().length>1?[OUTFIT_ROW].concat(rows):rows; };
+/* the most rows any outfit has (the window's laid out for it, so it doesn't jump about) */
+const styleRowsMost=()=>Math.max(...dollOutfits().map(o=>STYLE_ROWS.filter(r=>!r.wear||r.wear===o.k).length+(dollOutfits().length>1?1:0)));
+/* a row's choices and which is picked (the outfit row's are the outfits) */
+const rowOpts=R=>R.k==='_outfit'?dollOutfits().map(o=>[o.name,null]):R.opts;
+const rowSel=R=>R.k==='_outfit'?(boutique.outfit||0):(boutique.sel[R.k]||0);
 const STYLE_PRICE=r=>r.price;
 const styleOf=()=>G.style||(G.style={own:{},wear:{}});
 /* a look found rather than bought (an option's {need}: gear or a key item she has): hidden in the shop
@@ -53,7 +66,8 @@ function dollLoad(){
   if(DOLL.asked) return DOLL.ready; DOLL.asked=true;
   const want={body:'doll_body',bodyFlat:'doll_body_flat',bodyParts:'doll_body_parts',bodyNo:'doll_body_nofreck',face:'doll_face',faceFlat:'doll_face_flat',faceParts:'doll_face_parts',faceNo:'doll_face_nofreck',
     bikini:'doll_bikini',bikiniFlat:'doll_bikini',bikiniParts:'doll_bikini_parts',bikiniNo:'doll_bikini_nofreck'};   /* (bodyNo: the high-res body's, Dec 14) */
-  let n=0; const keys=Object.keys(want);
+  let n=-1; const keys=Object.keys(want);
+  printsLoad().then(()=>{ if(++n===keys.length){ DOLL.ready=true; DOLL.dirty=true; } });     /* (the prints too) */
   keys.forEach(k=>{ const im=new Image(); im.onerror=()=>{ if(++n===keys.length){ DOLL.ready=true; DOLL.dirty=true; } }; im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height;
       const g=c.getContext('2d'); g.drawImage(im,0,0); DOLL[k]=g.getImageData(0,0,im.width,im.height);
       if(++n===keys.length){ DOLL.ready=true; DOLL.dirty=true; } };
@@ -72,27 +86,30 @@ function fromLab(L,a,b){ const y=(L+16)/116, x=a/500+y, z=y-b/200;
   return [unlin(X*3.2406-Y*1.5372-Z*0.4986),unlin(-X*0.9689+Y*1.8758+Z*0.0415),unlin(X*0.0557-Y*0.2040+Z*1.0570)]; }
 /* ---- her bikini: a colour or a print over the lime of her bikini art, keeping its shading ---- */
 const BIKINI_OWN=[180,42,38];                              /* (her own red, as her bikini was drawn) */
-const JAGUAR={base:[220,166,76],inner:[192,120,48],spot:[40,28,22]};
+/* prints drawn as tiles (tools/build_prints.py: each pixel which of the option's cols it is), span: how
+   much of her height one tile covers, in hundredths */
+const BK_PRINTS={leopard:{span:22},hibiscus:{span:21}};
+function printsLoad(){
+  return Promise.all(Object.entries(BK_PRINTS).map(([k,P])=>P.ready||(P.ready=new Promise(res=>{ const im=new Image();
+    im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const g=c.getContext('2d',{willReadFrequently:true});
+      g.drawImage(im,0,0); P.data=g.getImageData(0,0,im.width,im.height).data; P.n=im.width; res(); };
+    im.onerror=()=>res(); im.src='assets/sprites/print_'+k+'.png'; }))));
+}
 const bkHash=(x,y,k)=>{ const s=Math.sin(x*127.1+y*311.7+k*74.7)*43758.5453; return s-Math.floor(s); };
-/* the print's colour at (u,v), in hundredths of her height */
-function bikiniAt(o,u,v){
+/* the print's colour at (u,v), in hundredths of her height (du: one pixel of the picture, for smoothing a tile) */
+function bikiniAt(o,u,v,du){
   if(!o||Array.isArray(o)) return o||BIKINI_OWN;
-  const C=o.pat==='jaguar'?7.5:5.5, cx=Math.floor(u/C), cy=Math.floor(v/C);
+  if(o.print){ const P=BK_PRINTS[o.print]; if(!P||!P.data) return o.cols[0];
+    const n=P.n, f=n/P.span, at=(x,y)=>{ const tx=((Math.floor(x*f)%n)+n)%n, ty=((Math.floor(y*f)%n)+n)%n; return o.cols[P.data[(ty*n+tx)*4]]||o.cols[0]; };
+    const h=(du||0)*0.3, a=at(u-h,v-h), b2=at(u+h,v-h), c=at(u-h,v+h), d=at(u+h,v+h);    /* (four samples, blended) */
+    return [0,1,2].map(i=>Math.round((a[i]+b2[i]+c[i]+d[i])/4)); }
+  const C=5.5, cx=Math.floor(u/C), cy=Math.floor(v/C);
   if(o.pat==='flowers'){ let col=o.bg;                   /* (five-petalled flowers on a jittered grid) */
     for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){ const X=cx+i, Y=cy+j;
       const px=(X+0.5+(bkHash(X,Y,1)-0.5)*0.6)*C, py=(Y+0.5+(bkHash(X,Y,2)-0.5)*0.6)*C, R=C*0.34*(0.8+0.4*bkHash(X,Y,3));
       const dx=u-px, dy=v-py, d=Math.hypot(dx,dy); if(d>R) continue;
       if(d<R*0.28) return o.mid;
       if(d<R*(0.45+0.55*Math.abs(Math.cos(2.5*(Math.atan2(dy,dx)+bkHash(X,Y,4)*TAU))))) col=o.fg; }
-    return col; }
-  if(o.pat==='jaguar'){ let col=JAGUAR.base;             /* (rosettes: a broken dark ring round a deeper gold, and little spots between) */
-    for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){ const X=cx+i, Y=cy+j;
-      const px=(X+0.5+(bkHash(X,Y,1)-0.5)*0.5)*C, py=(Y+0.5+(bkHash(X,Y,2)-0.5)*0.5)*C, R=C*0.44*(0.8+0.4*bkHash(X,Y,3));
-      const dx=u-px, dy=v-py, th=Math.atan2(dy,dx), d=Math.hypot(dx,dy)*(1+0.18*Math.sin(3*th+bkHash(X,Y,4)*TAU));
-      if(d<R*0.66) col=JAGUAR.inner;
-      else if(d<R&&Math.sin(4*th+bkHash(X,Y,5)*TAU)>-0.05) return JAGUAR.spot;
-      const sx=(X+1+(bkHash(X,Y,6)-0.5)*0.3)*C, sy=(Y+1+(bkHash(X,Y,7)-0.5)*0.3)*C;
-      if(bkHash(X,Y,8)<0.6&&Math.hypot(u-sx,v-sy)<C*0.1*(1+bkHash(X,Y,9))) return JAGUAR.spot; }
     return col; }
   return BIKINI_OWN;
 }
@@ -101,7 +118,7 @@ function bikiniAt(o,u,v){
 function bikiniPaint(o,tall,labs){
   let sL=0,sa=0,sb=0; labs.forEach(l=>{ sL+=l[0]; sa+=l[1]; sb+=l[2]; });
   const n=Math.max(1,labs.length), m=[sL/n,sa/n,sb/n], k=100/tall, tl={};
-  return (x,y,p)=>{ const c=bikiniAt(o,x*k,y*k), key=c[0]*65536+c[1]*256+c[2], t=tl[key]||(tl[key]=toLab(c[0],c[1],c[2]));
+  return (x,y,p)=>{ const c=bikiniAt(o,x*k,y*k,k), key=c[0]*65536+c[1]*256+c[2], t=tl[key]||(tl[key]=toLab(c[0],c[1],c[2]));
     return fromLab(t[0]+(p[0]-m[0])*0.85,t[1]+(p[1]-m[1])*0.1,t[2]+(p[2]-m[2])*0.1); };
 }
 /* the doll in the chosen style: one picture (body or face) as ImageData */
@@ -142,10 +159,11 @@ function dollRedraw(){
 }
 /* ---------- the shop window ---------- */
 let boutique=null;
-/* the doll's in her bikini while the Bikini row's picked */
-const dollInBikini=()=>!!boutique&&!!DOLL.bikini&&(styleRows()[boutique.row]||{}).k==='bikini';
+/* the doll's in her bikini while that's the outfit picked */
+const dollInBikini=()=>!!boutique&&!!DOLL.bikini&&dollOutfit().pic==='bikini';
 const BQ={x:8,y:22,w:344,rowY:168,rowH:25,list:182};          /* (rows on the right, from rowY; the doll on the left) */
-const BQ_ROWS=()=>styleRows().length+2;                         /* (then Buy and Leave) */
+const BQ_ROWS=()=>styleRows().length+2;
+const BQ_BUY_Y=()=>BQ.rowY+styleRowsMost()*BQ.rowH+8;         /* (Buy and Leave, under the most rows) */                         /* (then Buy and Leave) */
 function openBoutique(){
   const W=styleOf().wear;
   boutique={row:0,sel:Object.assign({},W),msg:"",msgT:0};
@@ -162,7 +180,9 @@ function boutiqueBuy(){
   sfx(cost?'buy':'menu_confirm'); autoSave();
   boutique.changed=true;            /* (back in the room she goes behind the changing curtain: startChanging) */
 }
-function boutiqueStep(r,d){ const R=styleRows()[r], n=R.opts.length; let i=boutique.sel[R.k]||0;
+function boutiqueStep(r,d){ const R=styleRows()[r];
+  if(R.k==='_outfit'){ const n=dollOutfits().length; boutique.outfit=((boutique.outfit||0)+d+n)%n; DOLL.dirty=true; sfx('menu_move'); return; }
+  const n=R.opts.length; let i=boutique.sel[R.k]||0;
   do{ i=(i+d+n)%n; } while(i&&!styleUnlocked(R.k,i));        /* (looks not found yet are passed over) */
   boutique.sel[R.k]=i; DOLL.dirty=true; sfx('menu_move'); }
 function boutiqueKey(k){
@@ -177,7 +197,7 @@ function boutiqueTouch(x,y){
   const B=boutique, rx=BQ.x+BQ.list, STYLE_ROWS=styleRows();
   for(let i=0;i<STYLE_ROWS.length;i++){ const ry=BQ.rowY+i*BQ.rowH;
     if(y>=ry-4&&y<ry+BQ.rowH-4&&x>=rx-4){ B.row=i; boutiqueStep(i,x<rx+(BQ.w-BQ.list)/2?-1:1); return; } }
-  const by=BQ.rowY+STYLE_ROWS.length*BQ.rowH+8;
+  const by=BQ_BUY_Y();
   if(y>=by&&y<by+30){ if(x<LW/2){ B.row=STYLE_ROWS.length; boutiqueBuy(); } else closeBoutique(); }
 }
 function closeBoutique(){ const ch=boutique&&boutique.changed; boutique=null; G.scene='world';
@@ -187,7 +207,7 @@ function drawBoutique(dt){
   if(DOLL.ready&&(DOLL.dirty||DOLL.inBikini!==dollInBikini())) dollRedraw();
   if(B.msgT>0) B.msgT-=dt;
   b.fillStyle='#1a1830'; b.fillRect(0,-20,LW,SCREEN_H+40);
-  const by=BQ.rowY+STYLE_ROWS.length*BQ.rowH+8, H=by+58-BQ.y;
+  const by=BQ_BUY_Y(), H=by+58-BQ.y;
   panel(BQ.x,BQ.y,BQ.w,H);
   /* the doll: her figure, on a little round stage, and her face close up */
   const dx=BQ.x+12, dy=BQ.y+36, dw=BQ.list-18, dh=by-10-dy;
@@ -206,17 +226,17 @@ function drawBoutique(dt){
   const rx=BQ.x+BQ.list, rw=BQ.w-BQ.list-12;
   STYLE_ROWS.forEach((r,i)=>{ const ry=BQ.rowY+i*BQ.rowH, on=B.row===i;
     if(on){ b.fillStyle='rgba(255,224,138,.18)'; b.beginPath(); b.roundRect(rx-4,ry-4,rw+8,BQ.rowH-2,6); b.fill(); }
-    const o=r.opts[B.sel[r.k]||0][1];
-    const sw=r.k==='bikini'&&!o?BIKINI_OWN:o&&o.pat?(o.bg||JAGUAR.base):o;
+    const o=r.k==='_outfit'?null:r.opts[B.sel[r.k]||0][1];
+    const sw=r.k==='bikini'&&!o?BIKINI_OWN:o&&o.cols?o.cols[0]:o&&o.pat?o.bg:o;
     if(Array.isArray(sw)&&r.k!=='skin'){ b.fillStyle='rgb('+sw.join(',')+')'; b.beginPath(); b.arc(rx+rw-8,ry+8,6,0,TAU); b.fill(); b.strokeStyle='rgba(255,255,255,.6)'; b.lineWidth=1; b.stroke();
-      if(o&&o.pat){ b.fillStyle='rgb('+(o.fg||JAGUAR.spot).join(',')+')'; b.beginPath(); b.arc(rx+rw-10,ry+6,2.2,0,TAU); b.arc(rx+rw-6,ry+10,1.8,0,TAU); b.fill(); } } });
+      if(o&&(o.pat||o.cols)){ b.fillStyle='rgb('+(o.fg||o.cols[o.cols.length>3?1:2]).join(',')+')'; b.beginPath(); b.arc(rx+rw-10,ry+6,2.2,0,TAU); b.arc(rx+rw-6,ry+10,1.8,0,TAU); b.fill(); } } });
   const cost=boutiqueCost();
   [[BQ.x+14,STYLE_ROWS.length],[LW/2+6,STYLE_ROWS.length+1]].forEach(([x,i])=>{ b.fillStyle=B.row===i?'rgba(255,224,138,.35)':'rgba(200,212,255,.12)'; b.beginPath(); b.roundRect(x,by,LW/2-26,28,8); b.fill(); });
   blit();
   TS("Ruby's Boutique",LW/2,BQ.y+22,18,WIN_TXT.title,'center',true);
-  STYLE_ROWS.forEach((r,i)=>{ const ry=BQ.rowY+i*BQ.rowH, sel=B.sel[r.k]||0, own=styleOwned(r.k,sel);
+  STYLE_ROWS.forEach((r,i)=>{ const ry=BQ.rowY+i*BQ.rowH, sel=rowSel(r), own=r.k==='_outfit'||styleOwned(r.k,sel);
     TS(r.name,rx,ry+6,11,WIN_TXT.note,'left');
-    TSfit("◀ "+r.opts[sel][0]+" ▶",rx,ry+18,rw-18,13,own?WIN_TXT.body:WIN_TXT.gold,'left',B.row===i); });
+    TSfit("◀ "+rowOpts(r)[sel][0]+" ▶",rx,ry+18,rw-18,13,own?WIN_TXT.body:WIN_TXT.gold,'left',B.row===i); });
   TS(cost?"Buy  ·  "+cost+"c":"Wear this",BQ.x+14+(LW/2-26)/2,by+19,14,G.coins>=cost?WIN_TXT.gold:WIN_TXT.bad,'center',true);
   TS("Leave",LW/2+6+(LW/2-26)/2,by+19,14,WIN_TXT.body,'center',true);
   TS(B.msgT>0?B.msg:"You have "+G.coins+"c",LW/2,by+44,12,B.msgT>0?WIN_TXT.good:WIN_TXT.note,'center');

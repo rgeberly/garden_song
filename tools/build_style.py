@@ -82,7 +82,8 @@ def parts_of(im, regions, portrait, face=None, lime=False):
             bk = build_doll.lime_of(f); M['bikini'] = bk
             for k in STYLE_PARTS[:-1]:
                 if M.get(k) is not None: M[k] = M[k] & ~bk
-        if portrait:
+        if portrait:              # (the shadow under her chin isn't hair: it's skin)
+            M['hair'], pink = build_doll.drop_pink_hair(f, M['hair']); M['skin'] = M['skin'] | pink
             # (her eyes are two small patches: a spell's big green glow isn't them)
             n, lab, st, _ = cv2.connectedComponentsWithStats(M['eyes'].astype(np.uint8), connectivity=8)
             M['eyes'] = np.isin(lab, [i for i in range(1, n) if st[i, 4] <= 800])

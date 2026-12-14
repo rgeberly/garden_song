@@ -117,6 +117,7 @@ async function styleBuild(k,base,partsIm,sel,sig){
   const hr=opt('hair'); if(hr) await tint('hair',hr,1.1,0.2);
   const ey=opt('eyes'); if(ey) await tint('eyes',ey,1,0.15);
   if(px.bikini&&px.bikini.length&&use('bikini')){           /* (her bikini's colour or print: always, over the lime) */
+    await printsLoad();
     const labs=Array.from(px.bikini,i=>labOf(i)), paint=bikiniPaint(opt('bikini'),styleLime(k)||H,labs); let j=0;
     await each(px.bikini,i=>{ put(i,paint(i%W,(i/W)|0,labs[j++])); }); }
   if(styleSig(k)!==sig) return null;                 /* (the outfit changed meanwhile: made again) */

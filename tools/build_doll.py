@@ -25,7 +25,7 @@ DOLL_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots'
 BIKINI = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\outfits\lime bikini\reference south.png'
 
 
-def lime_of(im):
+def lime_of(im, least=30):
     """the lime bikini: its key green (hue 28-48 in OpenCV's, strong), shading and ties too"""
     hsv = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2HSV).astype(int)
     H, S, V = hsv[..., 0], hsv[..., 1], hsv[..., 2]
@@ -33,7 +33,7 @@ def lime_of(im):
     n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8)
     keep = []
     for i in range(1, n):         # (a patch of it, judged whole: the lime is bright and strong; her flannel's
-        if st[i, 4] < 30: continue  #  yellowish greens are duller and darker)
+        if st[i, 4] < least: continue  #  yellowish greens are duller and darker; least: smaller bits, like her sunflower's stem, aren't it)
         sel = lab == i
         if np.median(S[sel]) >= 105 and np.percentile(V[sel], 75) >= 150: keep.append(i)
     return np.isin(lab, keep)
@@ -47,10 +47,36 @@ def trim(a, pad=4):
 HEAD = 0.295      # (the high-res body's head and shoulders: this share of its height from the top, found like a portrait)
 
 
+def hair_by_colour(im, not_hair):
+    """her hair by its colour alone (the bikini doll, Dec 14): strong warm red, the lighter strands only if
+    strong too, so the pinker shadow under her chin and her collarbones aren't it, and the strands hanging
+    between her arms and waist are"""
+    lab = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2LAB).astype(int)
+    L, A, B = lab[..., 0], lab[..., 1] - 128, lab[..., 2] - 128
+    C = np.hypot(A, B); H = np.degrees(np.arctan2(B, A))
+    m = (C >= 40) & (H >= 36) & (H <= 60) & ((L <= 165) | (C >= 52)) & (im[..., 3] > 0) & ~not_hair
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8)
+    return np.isin(lab, [i for i in range(1, n) if st[i, 4] >= 25])
+
+
+def drop_pink_hair(im, hair):
+    """pieces of 'hair' that are the duller, pinker shadow under her chin (Dec 14: a few of her expressions):
+    her hair's strong warm red (in Lab, chroma about 60, hue about 44 degrees)"""
+    lab = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2LAB).astype(int)
+    C = np.hypot(lab[..., 1] - 128, lab[..., 2] - 128); H = np.degrees(np.arctan2(lab[..., 2] - 128, lab[..., 1] - 128))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(hair.astype(np.uint8), connectivity=8)
+    bad = [i for i in range(1, n) if np.median(C[lb == i]) < 42 and np.median(H[lb == i]) < 41]
+    return hair & ~np.isin(lb, bad), np.isin(lb, bad)
+
+
 def build(name, im, portrait, bikini=False):
     M = R.masks(im, portrait)
+    M['hair'], pink = drop_pink_hair(im, M['hair']); M['skin'] = M['skin'] | pink
     if bikini:                    # (the bikini is its own part: off the flannel and hair it might be taken for)
-        bk = lime_of(im); M['bikini'] = bk
+        bk = lime_of(im, 150); M['bikini'] = bk
+        was = M['hair']; M['hair'] = hair_by_colour(im, bk | M['eyes'])
+        light = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2LAB)[..., 0] >= 90     # (what was wrongly hair is skin: the shadow under her chin; not outlines)
+        M['skin'] = M['skin'] | (was & ~M['hair'] & ~bk & light)
         for k in ('plaid', 'cuff', 'shirt', 'skirt', 'hair', 'boots'):
             if M.get(k) is not None: M[k] = M[k] & ~bk
         for k in ('plaid', 'cuff', 'shirt', 'skirt', 'boots'): M[k] = np.zeros_like(bk)
