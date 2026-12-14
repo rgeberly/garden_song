@@ -608,11 +608,12 @@ function drawPlace(){
     b.save(); b.translate(sx,sy); b.scale(K,K); b.translate(-sx,-sy); b.imageSmoothingEnabled=placeKait()!==1;
     drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving,!!(PLACES[G.area]&&PLACES[G.area].room));   /* (in a shop or the bar: no sun, just the patch) */
     if(G.cast){ const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); }
-    else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,K); }
+    else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,K);
+      propShadeHer(c=>drawKaitlyn(c,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving),sx,sy); }   /* (for the props' shadow on her) */
     b.restore(); }});
   ents.push(...propEnts(propKey(G.area),placeW(P),(x,y)=>[x-cam.x,y-cam.y],1));     /* a room's tables and counter, a place's trees, houses and rails, in step with everyone */
   if(!P.room){ drawWaterFx(cam,G.area,placeKait()/WORLD_ZOOM); drawPrints(cam); }     /* (the pond's reflections and light: 28-water.js; footprints: 31-world.js) */
-  ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
+  propShadeReset(); ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
   /* what she walks behind (maps/<place>_<season>_front: tree tops and the like) goes over everyone */
   const fr=frontImg(placeMapKey(G.area)||G.area+'_'+season());       /* (the painting's own: it may be another season's) */ if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,placeW(P),placeH(P)); }
   drawFestDecor(cam);                            /* a festival's bunting over the plaza */

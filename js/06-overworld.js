@@ -341,7 +341,8 @@ function drawWorld(){
       drawUnderwater(sx,sy,wu);
       if(FX2) drawWaterline(sx,sy-wu); else for(let i=-18;i<=18;i+=4) px(b,sx+i,sy-wu+((i%3)?0:2),3,2,'#8fd8ee');
       drawSwimMeter(b,sx,sy+meterY(false),G.player.hp/G.player.maxhp,G.player.mp/maxMp(),meterAlpha());   /* her HP and MP, filling as she soaks */
-    } else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,kk); }   /* (for the night lights' rim on her: 27-lights.js) */
+    } else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,kk);
+      propShadeHer(c=>drawKaitlyn(c,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving),sx,sy); }   /* (for the props' shadow on her) */   /* (for the night lights' rim on her: 27-lights.js) */
     b.restore();
   }});
   const now=performance.now(), gdt=Math.min(50,now-(drawWorld.last||now)); drawWorld.last=now;
@@ -349,7 +350,7 @@ function drawWorld(){
   drawWaterFx(cam,'garden',placeKait()/WORLD_ZOOM);   /* (reflections and light on the pool: 28-water.js) */
   drawPrints(cam);                                     /* (footprints in snow or mud: 31-world.js) */
   ents.push(...propEnts(propKey('garden'),WORLD_W,(x,y)=>[x-cam.x,y-cam.y],1));     /* the trees and bushes she can walk behind, in step with everyone */
-  ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
+  propShadeReset(); ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
   /* the front layer (tree tops and the like) goes over everyone */
   const fr=frontImg(gardenLook()); if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,WORLD_W,WORLD_H); }
   if(G.cast) drawCastFx(cam);

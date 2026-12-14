@@ -62,8 +62,13 @@ class H(http.server.SimpleHTTPRequestHandler):
             if p=='/api/props': self.reply(200,{'areas':ME.info()}); return
             key,_,kind=p[len('/art/props/'):].partition('/')
             season=(urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('season') or [''])[0] or None
-            if key not in ME.AREAS or kind not in ('paint','props','walls','front','splits'): self.send_error(404); return
+            if key not in ME.AREAS or kind not in ('paint','props','walls','front','splits','regions'): self.send_error(404); return
             if kind=='splits': self.reply(200,{'splits':ME.load_splits(key,season)}); return
+            if kind=='regions':          # (a room's traced outlines, for the editor to split its props as the build does)
+                b,bases=ME.regions_png(key,season)
+                if b is None: self.reply(200,{'regions':None}); return
+                import base64
+                self.reply(200,{'regions':'data:image/png;base64,'+base64.b64encode(b).decode(),'bases':bases}); return
             f=ME.files(key,season)[kind]
             if not f or not os.path.isfile(f): self.send_error(404); return
             # (the walls as the game's build reads them, the editor's size; the rest as they are)

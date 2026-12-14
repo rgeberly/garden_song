@@ -240,6 +240,19 @@ def piece_labels(al, cuts, splits):
     return lab, src
 
 
+def regions_png(key, season):
+    """for the editor: which traced outline (room_maps.R) each pixel is nearest, as a grey PNG (the
+    outline's index + 1), so it can split props into pieces as the build does; with each outline's own
+    `base` where it has one"""
+    import room_maps as RM
+    cuts = RM.R[key].get('props', []) if key in RM.R else []
+    W, H = size(key, season)
+    if not cuts: return None, []
+    dist = np.stack([cv2.distanceTransform((~RM.shapes(H, W, [c['cut'] if isinstance(c, dict) else c], 0)).astype(np.uint8), cv2.DIST_L2, 3) for c in cuts])
+    lab = (np.argmin(dist, 0) + 1).astype(np.uint8)
+    return cv2.imencode('.png', lab)[1].tobytes(), [c['base'] if isinstance(c, dict) and 'base' in c else None for c in cuts]
+
+
 def assets():
     """the props for the game: every props file (the rooms', house's and square's, and each outdoor
     place's for each season) split into pieces (piece_labels), packed into

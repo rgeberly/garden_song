@@ -134,8 +134,76 @@ function propKey(area){
 function propEnts(key,aw,at,s,after){
   const P=typeof PROPS!=='undefined'&&PROPS[key], im=propImg(key); if(!P||!im) return [];
   const f=aw/P.w;
-  return P.list.map(([sx,sy,w,h,x,y,base])=>({y:base*f,f:()=>{ const [X,Y]=at(x*f,y*f); b.imageSmoothingEnabled=true; b.drawImage(im,sx,sy,w,h,X,Y,w*f*s,h*f*s);
+  return P.list.map(([sx,sy,w,h,x,y,base],i)=>({y:base*f,f:()=>{ const [X,Y]=at(x*f,y*f); b.imageSmoothingEnabled=true;
+    if(SHADE.her) propShade(key,i,im,sx,sy,w,h,X,Y,w*f*s,h*f*s);      /* (she's drawn already: it's in front of her) */
+    b.drawImage(im,sx,sy,w,h,X,Y,w*f*s,h*f*s);
     if(after) after(x,y,w,h); }}));          /* (after: what's lit on it, drawn again over it: the house's candles) */
+}
+/* Where a prop in front of Kaitlyn passes over her (the user, Dec 14; their pick of the editor's
+   Edge styles, "4"): an outline round the prop just outside its edge (the pixels the prop editor
+   outlines in pink), SHADE.line view px wide (LW across), in the colour of the prop pixel next to it
+   taken halfway to black (SHADE.mix: near black by a counter's painted outline, dark green by leaves),
+   round its solid parts only (specks and thin blades, sea oats' strands, are opened away first so they
+   get no ring of their own), and beyond it a thin shadow on her, SHADE.px wide and fading out, in the
+   prop's colour darkened (SHADE.tint); both on her only, the prop itself unchanged. Each scene clears
+   it before drawing (propShadeReset), her drawing records her (propShadeHer: drawn again into a small
+   canvas round her, SHADE.m), and each piece drawn after her lays its own outline-and-shadow image
+   (shadeImg, made once per piece and size) on what of that canvas is her (propShade). */
+const SHADE={line:0.55, px:1.2, a:0.45, mix:0.5, tint:0.3, her:null, m:document.createElement('canvas'), s:document.createElement('canvas'), img:{}};
+function propShadeReset(){ SHADE.her=null; }
+function propShadeHer(draw,sx,sy){
+  const T=b.getTransform(), cv=b.canvas, pts=[[sx-90/SC,sy-210/SC],[sx+90/SC,sy-210/SC],[sx-90/SC,sy+30/SC],[sx+90/SC,sy+30/SC]].map(([x,y])=>T.transformPoint({x,y}));
+  const x0=Math.max(0,Math.floor(Math.min(...pts.map(p=>p.x)))), y0=Math.max(0,Math.floor(Math.min(...pts.map(p=>p.y))));
+  const x1=Math.min(cv.width,Math.ceil(Math.max(...pts.map(p=>p.x)))), y1=Math.min(cv.height,Math.ceil(Math.max(...pts.map(p=>p.y))));
+  if(x1<=x0||y1<=y0) return;
+  const m=SHADE.m, w=x1-x0, h=y1-y0; if(m.width<w||m.height<h){ m.width=Math.max(m.width,w); m.height=Math.max(m.height,h); }
+  const c=m.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,w,h);
+  c.setTransform(T.a,T.b,T.c,T.d,T.e-x0,T.f-y0); c.imageSmoothingEnabled=b.imageSmoothingEnabled; draw(c);
+  SHADE.her={x0,y0,w,h};
+}
+/* the distance from each pixel to the nearest one set in `src`, and which that is (two passes) */
+function chamferAt(src,W,H){
+  const d=new Float32Array(W*H), at=new Int32Array(W*H).fill(-1);
+  for(let k=0;k<W*H;k++) if(src[k]){ d[k]=0; at[k]=k; } else d[k]=1e9;
+  const step=(k,j,c)=>{ if(d[j]+c<d[k]){ d[k]=d[j]+c; at[k]=at[j]; } };
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const k=y*W+x; if(!d[k]) continue;
+    if(x>0) step(k,k-1,1); if(y>0){ step(k,k-W,1); if(x>0) step(k,k-W-1,1.41); if(x<W-1) step(k,k-W+1,1.41); } }
+  for(let y=H-1;y>=0;y--) for(let x=W-1;x>=0;x--){ const k=y*W+x; if(!d[k]) continue;
+    if(x<W-1) step(k,k+1,1); if(y<H-1){ step(k,k+W,1); if(x<W-1) step(k,k+W+1,1.41); if(x>0) step(k,k+W-1,1.41); } }
+  return {d,at};
+}
+/* a piece's outline-and-shadow image: its solid parts (it, opened by o+1 of its own px) grown by `o`
+   in the outline's colour, then by `r0` more in shadow, darkest next to the outline */
+function shadeImg(key,i,im,sx,sy,w,h,o,r0){
+  const id=key+':'+i+':'+o+':'+r0; if(SHADE.img[id]) return SHADE.img[id];
+  const r=o+r0, W=w+2*r, H=h+2*r, c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d'); x.drawImage(im,sx,sy,w,h,r,r,w,h);
+  const d=x.getImageData(0,0,W,H), A=d.data, col=new Uint8ClampedArray(A), N=W*H, sil=new Uint8Array(N), off=new Uint8Array(N);
+  for(let k=0;k<N;k++){ sil[k]=A[k*4+3]>127?1:0; off[k]=1-sil[k]; }
+  const rs=o+1, inside=chamferAt(off,W,H).d, core=new Uint8Array(N);        /* (its solid parts: opened) */
+  for(let k=0;k<N;k++) core[k]=sil[k]&&inside[k]>rs?1:0;
+  const back=chamferAt(core,W,H).d, solid=new Uint8Array(N);
+  for(let k=0;k<N;k++) solid[k]=sil[k]&&back[k]<=rs+0.5?1:0;
+  const {d:dist,at}=chamferAt(solid,W,H), m=1-SHADE.mix, t=SHADE.tint;
+  for(let k=0;k<N;k++){ const v=dist[k];
+    if(sil[k]||v>r+1){ A[k*4+3]=0; continue; }                                    /* (under the piece: it covers that) */
+    const s0=at[k]*4;
+    if(v<=o+0.2){ A[k*4]=col[s0]*m; A[k*4+1]=col[s0+1]*m; A[k*4+2]=col[s0+2]*m; A[k*4+3]=255; continue; }      /* (the outline) */
+    const a=Math.max(0,1-(v-o)/(r0+1)); A[k*4]=col[s0]*t; A[k*4+1]=col[s0+1]*t; A[k*4+2]=col[s0+2]*t; A[k*4+3]=Math.round(SHADE.a*a*a*255); }
+  x.putImageData(d,0,0);
+  return SHADE.img[id]=c;
+}
+function propShade(key,i,im,sx,sy,w,h,X,Y,dw,dh){
+  const H=SHADE.her, T=b.getTransform(), k=Math.hypot(T.a,T.b)*dw/w;            /* (screen px a piece px) */
+  const o=Math.max(1,Math.round(SHADE.line*SC/k)), r0=Math.max(1,Math.round(SHADE.px*SC/k)), r=o+r0, pad=r*dw/w;
+  const pts=[[X-pad,Y-pad],[X+dw+pad,Y+dh+pad]].map(([x,y])=>T.transformPoint({x,y}));
+  if(Math.max(pts[0].x,pts[1].x)<H.x0||Math.min(pts[0].x,pts[1].x)>H.x0+H.w||Math.max(pts[0].y,pts[1].y)<H.y0||Math.min(pts[0].y,pts[1].y)>H.y0+H.h) return;
+  const s=SHADE.s; if(s.width<H.w||s.height<H.h){ s.width=Math.max(s.width,H.w); s.height=Math.max(s.height,H.h); }
+  const c=s.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation='source-over'; c.clearRect(0,0,H.w,H.h);
+  c.setTransform(T.a,T.b,T.c,T.d,T.e-H.x0,T.f-H.y0); c.imageSmoothingEnabled=true;
+  c.drawImage(shadeImg(key,i,im,sx,sy,w,h,o,r0),X-pad,Y-pad,dw+2*pad,dh+2*pad);
+  c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation='destination-in'; c.drawImage(SHADE.m,0,0);      /* (on her only) */
+  b.save(); b.setTransform(1,0,0,1,0,0); b.drawImage(s,0,0,H.w,H.h,H.x0,H.y0,H.w,H.h); b.restore();
 }
 /* a soft golden glow that breathes behind a plant that has had its song today */
 function drawSungGlow(c,p,x,y){

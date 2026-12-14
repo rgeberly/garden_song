@@ -54,6 +54,14 @@
     <label class="ck"><input type="checkbox" id="walls"> Walls (where she can't walk)</label>
     <label class="ck"><input type="checkbox" id="front"> Front layer (always over her)</label>
     <label class="ck"><input type="checkbox" id="kait"> Kaitlyn (<kbd>K</kbd> puts her at the mouse)</label>
+    <div style="margin-top:4px">Edge on Kaitlyn, where a prop covers her (the game's is the 4th)</div>
+    <select id="edge">
+      <option value="black">Black outline + shadow</option>
+      <option value="half">Outline halfway to black from the prop's colour</option>
+      <option value="smooth">Halfway, round solid parts only (no specks)</option>
+      <option value="tint">Halfway, solid parts, shadow in the prop's colour (the game's)</option>
+      <option value="none">None (as it was)</option>
+    </select>
   </div>
   <div class="grp">
     <button id="undo">Undo</button><button id="redo">Redo</button><button id="fit">Fit</button>
@@ -92,6 +100,7 @@ let layer='props', tool='brush', mode='add', show='edit', size=8, dimK=0.6;
 let s=1, ox=0, oy=0, mouse=null, painting=false, panning=null, spaceDown=false, last=null;
 let shape=[], kait=null, pieces=[], need=true;
 let cPaint=null, cDim=null, wallGrid=null, bands=null;
+let regions=null, regionBases=[];     // (a room's traced outlines: which each pixel is nearest, 1 up; and their own bases)
 const mk=(w,h)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; };
 const setStatus=t=>{ $('status').textContent=t; };
 const loadImg=u=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error('could not load '+u)); i.src=u; });
@@ -128,7 +137,7 @@ async function openArea(k,want){
   const t='?season='+ss+'&t='+Date.now(), u=n=>'/art/props/'+k+'/'+n+t, has=l=>a.layers.includes(l);
   const [pi,pr,wa,fr]=await Promise.all([loadImg(u('paint')),has('props')?loadImg(u('props')).catch(()=>null):null,
     has('walls')?loadImg(u('walls')).catch(()=>null):null,has('front')?loadImg(u('front')).catch(()=>null):null]);
-  key=k; season=ss; A=a; hk=a.hk; W=a.w; H=a.h; LAYERS=ALL_LAYERS.filter(has);
+  key=k; season=ss; A=a; hk=a.hk; W=a.w; H=a.h; LAYERS=ALL_LAYERS.filter(has); regions=null; regionBases=[]; bands=null;
   paint=pixels(pi,W,H).data;
   cPaint=mk(W,H); cPaint.getContext('2d').drawImage(pi,0,0,W,H);
   L={};
@@ -148,6 +157,9 @@ async function openArea(k,want){
   for(const l of LAYERS){ const o=L[l]; o.saved=o.mask.slice(); o.undo=[]; o.redo=[]; o.cv=mk(W,H); o.data=o.cv.getContext('2d').createImageData(W,H);
     o.edge=mk(W,H); o.edata=o.edge.getContext('2d').createImageData(W,H); refresh(l,0,0,W,H); }
   cost=dark=null; makeDim(); await loadPieces();
+  regions=null; regionBases=[];
+  if(a.outlines){ try{ const j=await (await fetch(u('regions'))).json();
+    if(j.regions){ const im=await loadImg(j.regions), d=pixels(im,W,H).data; regions=new Uint8Array(W*H); for(let i=0;i<W*H;i++) regions[i]=d[i*4]; regionBases=j.bases||[]; } }catch(e){} }
   wallGrid=null; bands=null; kait=null; $('kait').checked=false; shape=[]; smart=null;
   fit(); markDirty(); setStatus('');
   history.replaceState(null,'','?place='+k+(ss?'&season='+ss:''));
@@ -363,16 +375,22 @@ function splitMask(){
   for(const ln of L.props.splits){ x.beginPath(); ln.forEach(([px,py],i)=>i?x.lineTo(px+0.5,py+0.5):x.moveTo(px+0.5,py+0.5)); x.stroke(); }
   const d=x.getImageData(0,0,W,H).data, m=new Uint8Array(W*H); for(let i=0;i<W*H;i++) m[i]=d[i*4+3]>=128?1:0; return m;
 }
-// each prop pixel's piece outdoors, as the build cuts them (map_edit.py's piece_labels): each patch
-// (within 3 px of each other), cut along the Split lines; returns each pixel's base (lowest y + 1)
-function outdoorBases(m,base){
+// each prop pixel's piece, as the build cuts them (map_edit.py's piece_labels): in a room, the traced
+// outline it's nearest (`regions`, from the server: a chair's legs go with it) and that outline's own
+// base if it has one; elsewhere each patch (within 3 px of each other); a Split line cuts a piece in
+// two (in a room, only the outlines a line crosses). Fills each pixel's base (lowest y + 1)
+function pieceBases(m,base){
   const R=3, t=new Uint8Array(W*H), dil=new Uint8Array(W*H);
   for(let y=0;y<H;y++){ let run=-1e9; for(let x=0;x<W+R;x++){ if(x<W&&m[y*W+x]) run=x; const o=x-R; if(o>=0&&o<W&&x-run<=2*R) t[y*W+o]=1; } }
   for(let x=0;x<W;x++){ let run=-1e9; for(let y=0;y<H+R;y++){ if(y<H&&t[y*W+x]) run=y; const o=y-R; if(o>=0&&o<H&&y-run<=2*R) dil[o*W+x]=1; } }
-  const line=splitMask(), lab=new Int32Array(W*H), stack=new Int32Array(W*H); let n=0;
-  for(let i=0;i<W*H;i++){ if(!dil[i]||line[i]||lab[i]) continue; n++; let k=0; stack[k++]=i; lab[i]=n;
+  const line=splitMask(), lab=new Int32Array(W*H), stack=new Int32Array(W*H), rg=regions;
+  let n=0; const own={};                     // (a room outline's piece: its id, for its own base)
+  const crossed=new Set(); if(rg) for(let i=0;i<W*H;i++) if(line[i]&&dil[i]) crossed.add(rg[i]);
+  if(rg) for(let i=0;i<W*H;i++) if(m[i]&&!crossed.has(rg[i])){ const id=1+rg[i]; lab[i]=id; own[id]=rg[i]; }
+  n=300;
+  for(let i=0;i<W*H;i++){ if(!dil[i]||line[i]||lab[i]||(rg&&!crossed.has(rg[i]))) continue; n++; let k=0; stack[k++]=i; lab[i]=n;
     while(k){ const j=stack[--k], y=(j/W)|0, x=j-y*W;
-      for(const q of [x>0?j-1:-1, x<W-1?j+1:-1, y>0?j-W:-1, y<H-1?j+W:-1]) if(q>=0&&dil[q]&&!line[q]&&!lab[q]){ lab[q]=n; stack[k++]=q; } } }
+      for(const q of [x>0?j-1:-1, x<W-1?j+1:-1, y>0?j-W:-1, y<H-1?j+W:-1]) if(q>=0&&dil[q]&&!line[q]&&!lab[q]&&(!rg||rg[q]===rg[j])){ lab[q]=n; stack[k++]=q; } } }
   for(let pass=0;pass<4;pass++){ let miss=0; const nl=lab.slice();          // (what's on a line goes to the piece beside it)
     for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=y*W+x; if(!m[i]||lab[i]) continue; miss++; let best=0;
       for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const xx=x+dx, yy=y+dy; if(xx>=0&&yy>=0&&xx<W&&yy<H&&lab[yy*W+xx]>best) best=lab[yy*W+xx]; }
@@ -380,14 +398,12 @@ function outdoorBases(m,base){
     lab.set(nl); if(!miss) break; }
   const lo=new Int32Array(n+1).fill(-1);
   for(let i=0;i<W*H;i++) if(m[i]&&lab[i]){ const y=(i/W)|0; if(y>lo[lab[i]]) lo[lab[i]]=y; }
-  for(let i=0;i<W*H;i++) if(m[i]&&lab[i]) base[i]=lo[lab[i]]+1;
+  for(let i=0;i<W*H;i++) if(m[i]&&lab[i]){ const id=lab[i], b0=own[id]!==undefined&&regionBases[own[id]-1]; base[i]=b0!=null&&b0!==false?b0:lo[id]+1; }
 }
 function makeBands(){
   if(!L.props){ bands=[]; return; }
   const m=L.props.mask, base=new Float32Array(W*H).fill(-1), lab=new Uint8Array(W*H);
-  if(!A.outlines) outdoorBases(m,base);
-  else for(const p of [...pieces].sort((a,b)=>b.w*b.h-a.w*a.h))   // (smallest last, so it wins where they overlap)
-    for(let y=p.y;y<p.y+p.h&&y<H;y++) for(let x=p.x;x<p.x+p.w&&x<W;x++) base[y*W+x]=p.base;
+  pieceBases(m,base);
   const stack=new Int32Array(W*H);
   for(let i=0;i<W*H;i++){ if(!m[i]||base[i]>=0||lab[i]) continue;
     let n=0, lo=0; stack[n++]=i; lab[i]=1; const got=[];
@@ -412,18 +428,57 @@ function drawKait(c){
   else{ row=M.rows.findIndex(r=>r.dir===dir&&r.anim===(kait.moving?'walk':'idle')); n=M.rows[row].n; i=Math.floor(kait.t/(kait.moving?WALK_CYCLE/n:IDLE_MS))%n; }
   c.drawImage(run?KRUN:KAIT,i*M.cw,row*M.ch,M.cw,M.ch,kait.x-M.cw/2*k,kait.y-M.foot*k,M.cw*k,M.ch*k);
 }
-// the game's thin shadow on her along the edge of a prop in front of her (02-world.js's SHADE: about
-// 2.5% of her height, half dark), near enough: the pieces' silhouettes blurred, on her only
-const SHADE_K=0.025, SHADE_A=0.5, shK=mk(1,1), shS=mk(1,1);
+// the game's outline and shadow on her where a prop in front of her passes over her (02-world.js's
+// SHADE): a solid black line just outside the prop's edge (where the pink outline is), about 1.25% of
+// her height, then a thin shadow about 2.7% of it, fading out; on her only
+const SHADE_LINE=0.0125, SHADE_PX=0.027, SHADE_A=0.45, shK=mk(1,1), shS=mk(1,1);
+// the Edge style being tried (localStorage kgs-edge): the outline's colour (ink, or the nearest prop
+// pixel's colour taken `mix` of the way to black), whether it goes round only the solid parts (specks
+// and thin blades smoothed away: `smooth`), and whether the shadow is the prop's colour darkened (`tint`)
+const EDGE_STYLES={black:{}, half:{mix:0.5}, smooth:{mix:0.5,smooth:true}, tint:{mix:0.5,smooth:true,tint:true}, none:null};
+let edgeStyle=localStorage.getItem('kgs-edge')||'tint';
+// two-pass chamfer distance to the nearest pixel where `src` is set, and which pixel that is
+function chamfer(src,w,h){
+  const d=new Float32Array(w*h), at=new Int32Array(w*h).fill(-1);
+  for(let i=0;i<w*h;i++) if(src[i]){ d[i]=0; at[i]=i; } else d[i]=1e9;
+  const step=(i,j,c)=>{ if(d[j]+c<d[i]){ d[i]=d[j]+c; at[i]=at[j]; } };
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=y*w+x; if(!d[i]) continue;
+    if(x>0) step(i,i-1,1); if(y>0){ step(i,i-w,1); if(x>0) step(i,i-w-1,1.41); if(x<w-1) step(i,i-w+1,1.41); } }
+  for(let y=h-1;y>=0;y--) for(let x=w-1;x>=0;x--){ const i=y*w+x; if(!d[i]) continue;
+    if(x<w-1) step(i,i+1,1); if(y<h-1){ step(i,i+w,1); if(x<w-1) step(i,i+w+1,1.41); if(x>0) step(i,i+w-1,1.41); } }
+  return {d,at};
+}
 function drawPropShade(c,fronts){
-  if(!fronts.length||!kaitFig) return;
-  const x0=Math.floor(kait.x-0.6*hk), y0=Math.floor(kait.y-1.25*hk), w=Math.ceil(1.2*hk), h=Math.ceil(1.45*hk), r=Math.max(0.6,SHADE_K*hk);
+  const st=EDGE_STYLES[edgeStyle];
+  if(!st||!fronts.length||!kaitFig) return;
+  const x0=Math.floor(kait.x-0.6*hk), y0=Math.floor(kait.y-1.25*hk), w=Math.ceil(1.2*hk), h=Math.ceil(1.45*hk);
+  const o=Math.max(1,Math.round(SHADE_LINE*hk)), r0=Math.max(1,Math.round(SHADE_PX*hk)), R=o+r0;
   for(const cv of [shK,shS]) if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; }
   const k=shK.getContext('2d'); k.setTransform(1,0,0,1,0,0); k.clearRect(0,0,w,h); k.translate(-x0,-y0); drawKait(k);
   const t=shS.getContext('2d'); t.setTransform(1,0,0,1,0,0); t.globalCompositeOperation='source-over'; t.clearRect(0,0,w,h);
-  t.filter='brightness(0) blur('+r.toFixed(2)+'px)'; for(const b of fronts) t.drawImage(b.c,b.x-x0,b.y-y0); t.filter='none';
+  for(const b of fronts) t.drawImage(b.c,b.x-x0,b.y-y0);
+  const d=t.getImageData(0,0,w,h), A=d.data, col=new Uint8ClampedArray(A), sil=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++) sil[i]=A[i*4+3]>127?1:0;
+  let edge=sil;
+  if(st.smooth){        // (opened: what's thinner than a couple of outline widths, specks and blades, isn't outlined)
+    const rs=o+1, inside=chamfer(sil.map(v=>v?0:1),w,h).d, core=new Uint8Array(w*h);
+    for(let i=0;i<w*h;i++) core[i]=sil[i]&&inside[i]>rs?1:0;
+    const back=chamfer(core,w,h).d; edge=new Uint8Array(w*h);
+    for(let i=0;i<w*h;i++) edge[i]=sil[i]&&back[i]<=rs+0.5?1:0;
+  }
+  const {d:dist,at}=chamfer(edge,w,h), [IR,IG,IB]=[16,10,20];
+  for(let i=0;i<w*h;i++){ const v=dist[i];
+    if(v===0||sil[i]||v>R+1){ A[i*4+3]=0; continue; }
+    const s0=at[i]*4, pr=col[s0], pg=col[s0+1], pb=col[s0+2];
+    if(v<=o+0.2){
+      if(st.mix){ A[i*4]=pr*(1-st.mix); A[i*4+1]=pg*(1-st.mix); A[i*4+2]=pb*(1-st.mix); } else { A[i*4]=IR; A[i*4+1]=IG; A[i*4+2]=IB; }
+      A[i*4+3]=255; continue; }
+    const a=Math.max(0,1-(v-o)/(r0+1));
+    if(st.tint){ A[i*4]=pr*0.3; A[i*4+1]=pg*0.3; A[i*4+2]=pb*0.3; } else { A[i*4]=24; A[i*4+1]=16; A[i*4+2]=34; }
+    A[i*4+3]=Math.round(SHADE_A*a*a*255); }
+  t.putImageData(d,0,0);
   t.globalCompositeOperation='destination-in'; t.drawImage(shK,0,0);
-  c.save(); c.globalAlpha=SHADE_A*1.6; c.drawImage(shS,x0,y0); c.restore();     /* (a blur is half dark at the edge: made up for) */
+  c.drawImage(shS,x0,y0);
 }
 const held=new Set();
 function moveKait(dt){
@@ -509,7 +564,9 @@ function draw(){
   }
 }
 let lastT=performance.now();
-(function tick(t){ const dt=Math.min(50,(t||lastT)-lastT); lastT=t||lastT; moveKait(dt); if(need) draw(); requestAnimationFrame(tick); })();
+let tickErrs=0;      // (one bad frame, as when a place is half loaded, mustn't stop the drawing: logged, then on)
+(function tick(t){ requestAnimationFrame(tick); const dt=Math.min(50,(t||lastT)-lastT); lastT=t||lastT;
+  try{ moveKait(dt); if(need) draw(); }catch(e){ if(tickErrs++<5) console.error(e); need=false; } })();
 
 /* ---------- input ---------- */
 // the mouse (the user's map, Dec 14): left uses the tool; right swaps add/erase, twice quickly
@@ -583,6 +640,7 @@ $('vEdit').onclick=()=>setShow('edit'); $('vPaint').onclick=()=>setShow('paint')
 $('size').oninput=e=>setSize(+e.target.value);
 $('dim').oninput=e=>{ dimK=e.target.value/100; $('dimV').textContent=e.target.value; makeDim(); };
 for(const id of ['edges','walls','front']) $(id).onchange=()=>{ need=true; };
+$('edge').value=edgeStyle; $('edge').onchange=e=>{ edgeStyle=e.target.value; localStorage.setItem('kgs-edge',edgeStyle); need=true; };
 function putKait(p){ kait={x:p.x,y:p.y,dir:0,t:0,moving:false,run:false}; $('kait').checked=true; need=true; }
 $('kait').onchange=()=>{ if($('kait').checked&&!kait) putKait({x:W/2,y:H*0.7}); need=true; };
 $('undo').onclick=undo; $('redo').onclick=redo; $('fit').onclick=fit; $('save').onclick=save;
