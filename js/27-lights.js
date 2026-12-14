@@ -29,8 +29,11 @@ const LIGHTS={
     {x:137*0.703,y:495*0.703,r:20,col:'#ffd8a0',a:0.7,core:2},{x:335*0.703,y:410*0.703,r:20,col:'#ffd8a0',a:0.7,core:2},   /* its windows */
     {x:508,y:324,r:22,col:'#ffd890',a:0.9,core:2.2},{x:590,y:378,r:22,col:'#ffd890',a:0.9,core:2.2},   /* the clinic's windows (Doc works late) */
     {x:548,y:390,r:56,col:'#ffc878',a:0.7}],
-  beach:[{x:472,y:199,r:22,col:'#ffcf7a',a:0.9,core:2.4},{x:556,y:199,r:22,col:'#ffcf7a',a:0.9,core:2.4},   /* the house on the deck */
-    {x:602,y:204,r:22,col:'#ffcf7a',a:0.9,core:2.4},{x:540,y:250,r:80,col:'#ffc070',a:0.6}],
+  beach:[ /* the boutique's windowpanes (painting px x 1244/1344, Dec 13): under the left and middle awnings,
+            the side wall's under its awning and the small one above, the gable's, the door's glass */
+    {x:474.8,y:199.0,r:15,col:'#ffd08a',a:0.9,core:2.2},{x:537.8,y:231.4,r:16,col:'#ffd08a',a:0.9,core:2.2},{x:585.9,y:231.4,r:16,col:'#ffd08a',a:0.9,core:2.2},
+    {x:650.7,y:192.5,r:11,col:'#ffd08a',a:0.8,core:2.2},{x:506.3,y:149.0,r:9,col:'#ffd08a',a:0.7,core:2.0},{x:504.4,y:214.7,r:8,col:'#ffd08a',a:0.6,core:2.0},
+    {x:529.4,y:261.0,r:62,col:'#ffc070',a:0.45}],   /* (their warm light on the porch) */
 };
 const lightsK=()=>clamp((GFX.lights||0)/GFX_TUNED,0,1.3);
 /* how much the lights show: nothing by day, all of it at night (from the tint's strength) */
