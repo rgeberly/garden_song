@@ -24,10 +24,11 @@ python serve.py
 - **Right click:** swap Add and Erase (Block and Open on walls).
 - **Double right click:** next layer (props, walls, front layer).
 - **Tilt the wheel left or right:** last or next tool.
-- **Mouse back and forward buttons:** brush size (also `[` and `]`).
+- **Shift+wheel:** brush size (also `[` and `]`).
 - **Wheel:** zoom. **Middle-drag:** pan. **Double middle click:** fit.
 - **K** puts Kaitlyn at the mouse. **WASD** or the arrows walk her, **Shift** runs.
 - **Ctrl+Z** undo, **Ctrl+Y** redo, **Ctrl+S** save. Reload the game to see what you saved.
+- **Revert map to last save** throws away your changes to this place and season. Switching to another place with unsaved changes asks first.
 
 ## Test modes in the game (add to the address)
 

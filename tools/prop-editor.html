@@ -31,6 +31,7 @@
   .keys kbd{background:#0e1430;border:1px solid #4a5690;border-radius:3px;padding:0 4px;color:#fff;font:11px monospace}
   #status{color:#e8d070;min-height:2.6em;line-height:1.3}
   #pos{color:#9aa6d0;font-family:monospace}
+  #box{display:none;position:absolute;left:50%;top:30%;transform:translateX(-50%);z-index:10;background:#1e2644;border:2px solid #e0b050;border-radius:10px;padding:16px 18px;max-width:420px;box-shadow:0 8px 30px #000a;line-height:1.4}
 </style></head><body>
 <div id="side">
   <h1>Prop editor</h1>
@@ -56,13 +57,14 @@
   </div>
   <div class="grp">
     <button id="undo">Undo</button><button id="redo">Redo</button><button id="fit">Fit</button>
+    <button id="revert" title="Put this map back as it was last saved">Revert map to last save</button>
     <button class="save" id="save">Save</button>
     <div id="status"></div>
     <div id="pos"></div>
   </div>
   <div class="keys">
     Left click uses the tool · right click swaps add/erase · double right click: next layer (props, walls, front)<br>
-    Tilt the wheel left/right: the tool · the mouse's back/forward buttons or <kbd>[</kbd> <kbd>]</kbd>: brush size<br>
+    Tilt the wheel left/right: the tool · <kbd>Shift</kbd>+wheel or <kbd>[</kbd> <kbd>]</kbd>: brush size<br>
     Wheel zooms · middle-drag or <kbd>Space</kbd>-drag pans · double middle click or <kbd>F</kbd> fits<br>
     Split (props): click one end, then the other, of a line across a piece to cut it in two (a long rail into lengths); with Erase, click a line to take it away<br>
     Shapes: click round it, then click the first point, double-click or <kbd>Enter</kbd> · <kbd>Backspace</kbd> takes back a point · <kbd>Esc</kbd> drops it<br>
@@ -71,6 +73,7 @@
   </div>
 </div>
 <canvas id="view"></canvas>
+<div id="box"></div>
 <script src="../js/data/kaitlyn.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -409,6 +412,19 @@ function drawKait(c){
   else{ row=M.rows.findIndex(r=>r.dir===dir&&r.anim===(kait.moving?'walk':'idle')); n=M.rows[row].n; i=Math.floor(kait.t/(kait.moving?WALK_CYCLE/n:IDLE_MS))%n; }
   c.drawImage(run?KRUN:KAIT,i*M.cw,row*M.ch,M.cw,M.ch,kait.x-M.cw/2*k,kait.y-M.foot*k,M.cw*k,M.ch*k);
 }
+// the game's thin shadow on her along the edge of a prop in front of her (02-world.js's SHADE: about
+// 2.5% of her height, half dark), near enough: the pieces' silhouettes blurred, on her only
+const SHADE_K=0.025, SHADE_A=0.5, shK=mk(1,1), shS=mk(1,1);
+function drawPropShade(c,fronts){
+  if(!fronts.length||!kaitFig) return;
+  const x0=Math.floor(kait.x-0.6*hk), y0=Math.floor(kait.y-1.25*hk), w=Math.ceil(1.2*hk), h=Math.ceil(1.45*hk), r=Math.max(0.6,SHADE_K*hk);
+  for(const cv of [shK,shS]) if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; }
+  const k=shK.getContext('2d'); k.setTransform(1,0,0,1,0,0); k.clearRect(0,0,w,h); k.translate(-x0,-y0); drawKait(k);
+  const t=shS.getContext('2d'); t.setTransform(1,0,0,1,0,0); t.globalCompositeOperation='source-over'; t.clearRect(0,0,w,h);
+  t.filter='brightness(0) blur('+r.toFixed(2)+'px)'; for(const b of fronts) t.drawImage(b.c,b.x-x0,b.y-y0); t.filter='none';
+  t.globalCompositeOperation='destination-in'; t.drawImage(shK,0,0);
+  c.save(); c.globalAlpha=SHADE_A*1.6; c.drawImage(shS,x0,y0); c.restore();     /* (a blur is half dark at the edge: made up for) */
+}
 const held=new Set();
 function moveKait(dt){
   if(!kait||!$('kait').checked) return;
@@ -454,7 +470,8 @@ function draw(){
     if(kOn||show==='paint'||layer==='walls') vc.drawImage(cPaint,0,0); else vc.drawImage(cDim,0,0);
     if(layer==='walls'&&show==='edit'&&!kOn){ vc.globalAlpha=dimK*0.6; vc.drawImage(cDim,0,0); vc.globalAlpha=1; }
     if(!kOn&&show==='edit'&&layer!=='walls') vc.drawImage(o.cv,0,0);
-    if(kOn){ drawKait(vc); if(!bands&&!painting) makeBands(); const ky=kait.y+gameOf().foot*H/gameOf().h; for(const b of bands||[]) if(b.b>ky) vc.drawImage(b.c,b.x,b.y); if(L.front) vc.drawImage(L.front.cv,0,0); }
+    if(kOn){ drawKait(vc); if(!bands&&!painting) makeBands(); const ky=kait.y+gameOf().foot*H/gameOf().h, fronts=(bands||[]).filter(b=>b.b>ky);
+      drawPropShade(vc,fronts); for(const b of fronts) vc.drawImage(b.c,b.x,b.y); if(L.front) vc.drawImage(L.front.cv,0,0); }
     if(layer==='walls'&&show==='edit') vc.drawImage(o.cv,0,0);
     else if($('walls').checked&&L.walls) vc.drawImage(L.walls.cv,0,0);
     if($('front').checked&&L.front&&layer!=='front'){ vc.globalAlpha=0.5; vc.filter='sepia(1) hue-rotate(160deg) saturate(3)'; vc.drawImage(L.front.cv,0,0); vc.filter='none'; vc.globalAlpha=1; vc.drawImage(L.front.edge,0,0); }
@@ -505,10 +522,8 @@ const SIZES=[1,2,3,4,5,6,8,10,12,14,16,20,24,28,32,40,48,56,64,80];
 function sizeStep(k){ const i=k>0?SIZES.findIndex(v=>v>size):SIZES.length-1-[...SIZES].reverse().findIndex(v=>v<size);
   if(i>=0&&i<SIZES.length) setSize(SIZES[i]); }
 view.addEventListener('contextmenu',e=>e.preventDefault());
-for(const ev of ['mousedown','mouseup','auxclick']) addEventListener(ev,e=>{ if(e.button===3||e.button===4) e.preventDefault(); });   // (not the browser's back and forward)
 view.addEventListener('pointerdown',e=>{
   if(!W) return; view.setPointerCapture(e.pointerId); const p=toPx(e); mouse=p;
-  if(e.button===3||e.button===4){ e.preventDefault(); sizeStep(e.button===4?1:-1); return; }
   if(e.button===2){ e.preventDefault(); setMode(mode==='add'?'erase':'add');
     if(pressedTwice(2,e)) setLayer(LAYERS[(LAYERS.indexOf(layer)+1)%LAYERS.length]); return; }
   if(e.button===1){ e.preventDefault(); if(pressedTwice(1,e)){ fit(); return; } }
@@ -535,10 +550,15 @@ view.addEventListener('dblclick',()=>{
   if(tool==='shape'&&shape.length){ shape.pop(); closeShape(); }
   if(tool==='smart'&&smart){ smart.pts.pop(); smart.segs.pop(); if(smart.pts.length) smart.win=livewire(smart.pts[smart.pts.length-1]); smartClose(); }
 });
-let tilt=0, tiltT=0;
+let tilt=0, tiltT=0, sizeAcc=0, sizeT=0;
 const TOOLS=['brush','shape','smart','split'];
 view.addEventListener('wheel',e=>{
   e.preventDefault();
+  if(e.shiftKey){                                     // (Shift and the wheel: the brush's size, once a notch; a held Shift
+    const d=e.deltaY||e.deltaX, now=performance.now();  //  turns the wheel sideways in some browsers, so either way)
+    if(now-sizeT>400) sizeAcc=0; sizeAcc+=d; const step=e.deltaMode?1:100;
+    if(Math.abs(sizeAcc)>=step&&now-sizeT>60){ sizeStep(sizeAcc<0?1:-1); sizeAcc=0; sizeT=now; }
+    return; }
   if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){        // (the wheel tilted left or right: the next or last tool, once a notch)
     const now=performance.now(); if(now-tiltT>400) tilt=0;
     tilt+=e.deltaX; const step=e.deltaMode?1:100;
@@ -566,13 +586,30 @@ for(const id of ['edges','walls','front']) $(id).onchange=()=>{ need=true; };
 function putKait(p){ kait={x:p.x,y:p.y,dir:0,t:0,moving:false,run:false}; $('kait').checked=true; need=true; }
 $('kait').onchange=()=>{ if($('kait').checked&&!kait) putKait({x:W/2,y:H*0.7}); need=true; };
 $('undo').onclick=undo; $('redo').onclick=redo; $('fit').onclick=fit; $('save').onclick=save;
-$('area').onchange=async e=>{
-  if(anyDirty()&&!confirm('Your changes to this place are not saved. Leave them?')){ e.target.value=key; return; }
-  await openArea(e.target.value,season);
-};
-$('season').onchange=async e=>{
-  if(anyDirty()&&!confirm('Your changes to '+season+' are not saved. Leave them?')){ e.target.value=season; return; }
-  await openArea(key,e.target.value);
+// leaving a place (or season) with changes not saved asks first, in the page (the browser's own
+// confirm() can't be relied on in every browser): Save, Leave without saving, or Stay
+function askUnsaved(then,back){
+  if(!anyDirty()){ then(); return; }
+  const what=LAYERS.filter(isDirty).map(l=>LAYER_NAME[l]).join(' and ');
+  showBox('You have unsaved changes to the '+what+' here.',[
+    ['Save, then go',async()=>{ await save(); if(!anyDirty()) then(); else back(); }],
+    ['Leave without saving',()=>{ for(const l of LAYERS) L[l].dirty=false; then(); }],
+    ['Stay',back]]);
+}
+function showBox(text,btns){
+  const bx=$('box'); bx.innerHTML=''; const p=document.createElement('div'); p.textContent=text; p.style.marginBottom='10px'; bx.appendChild(p);
+  for(const [label,fn] of btns){ const b=document.createElement('button'); b.textContent=label; b.onclick=()=>{ bx.style.display='none'; fn(); }; bx.appendChild(b); }
+  bx.style.display='block';
+}
+$('area').onchange=e=>{ const want=e.target.value; e.target.value=key; askUnsaved(()=>openArea(want,season),()=>{}); };
+$('season').onchange=e=>{ const want=e.target.value; e.target.value=season; askUnsaved(()=>openArea(key,want),()=>{}); };
+// put the map back as it was last saved (every layer of this place and season)
+$('revert').onclick=()=>{
+  if(!anyDirty()){ setStatus('Nothing to revert: it\'s as last saved.'); return; }
+  showBox('Put this map back as it was last saved? Your changes since then will be lost.',[
+    ['Revert',async()=>{ for(const l of LAYERS) L[l].dirty=false; const k=kait&&{...kait}, view={s,ox,oy}; await openArea(key,season);
+      ({s,ox,oy}=view); if(k){ kait=k; $('kait').checked=true; } need=true; setStatus('Reverted to the last save.'); }],
+    ['Cancel',()=>{}]]);
 };
 addEventListener('beforeunload',e=>{ if(anyDirty()){ e.preventDefault(); e.returnValue=''; } });
 addEventListener('resize',resize);

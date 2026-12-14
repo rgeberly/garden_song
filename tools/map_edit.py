@@ -94,6 +94,12 @@ def size(key, season):
     return None
 
 
+def her_height(key, W):
+    """her height in the editor's (the props file's) px"""
+    A = AREAS[key]
+    return A.get('hk') or KAIT_H * A['kait'] * W / A['game']['w']
+
+
 def info():
     """the list for the editor"""
     out = []
@@ -105,7 +111,7 @@ def info():
         import room_maps as RM
         out.append(dict(key=key, outlines=key in RM.R, name=A['name'], seasons=[s for s in seasons if not s or files(key, s)['paint']],
                         layers=['props'] + [k for k in ('walls', 'front') if F[k]], w=W, h=H, game=g,
-                        hk=A.get('hk') or round(KAIT_H * A['kait'] * W / g['w'], 1), pace=WALK * A['pace'] * W / g['w']))
+                        hk=round(her_height(key, W), 1), pace=WALK * A['pace'] * W / g['w']))
     return out
 
 
