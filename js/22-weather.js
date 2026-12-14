@@ -72,7 +72,7 @@ const WX={drops:[],flakes:[],splash:[],fog:[],flash:0,next:0,last:0,thunderAt:0}
 function wxFogK(){
   const w=wx(), h=G.clock/60;
   let k=w.fog?1:0;
-  if((G.area==='mountain'||G.area==='forest')&&G.scene!=='battle'&&h<10) k=Math.max(k,0.55*clamp((10-h)/2,0,1));   /* misty mornings up the trail */
+  if((G.area==='mountain'||G.area==='forest'||G.area==='deepwoods')&&G.scene!=='battle'&&h<10) k=Math.max(k,0.55*clamp((10-h)/2,0,1));   /* misty mornings up the trail */
   return k;
 }
 let WX_FOG_IMG=null;
@@ -202,7 +202,7 @@ function wxSoundTo(v,cut){
    each turned down. Muffled indoors, quieter in the menus and while fishing, gone in battles
    and the rhythm game. Each fades in and out (AMB_FADE s) and stops a while after it's gone
    quiet. */
-const AMB={}, AMB_FADE=1.2, DAY_FADE=0.5, NIGHT_FADE=1, NIGHT_PLACES=['garden','mountain','forest','beach'], NIGHT_TOWN=0.35;
+const AMB={}, AMB_FADE=1.2, DAY_FADE=0.5, NIGHT_FADE=1, NIGHT_PLACES=['garden','mountain','forest','deepwoods','trail','graveyard','beach'], NIGHT_TOWN=0.35;
 /* how much of the day's sounds and the night's there are at this hour (0 to 1 each) */
 function dayNightMix(hr){
   const set=sunsetHour();
@@ -220,7 +220,7 @@ function ambienceWanted(){
   const nightHere=NIGHT_PLACES.includes(G.area)?1:G.area==='town'||G.area==='square'?NIGHT_TOWN:0;    /* (town: faintly, from the garden and the hills) */
   if(mix.night>0&&nightHere&&!winter&&w!=='snow')
     want.background_night=v*nightHere*mix.night*(w==='rain'||w==='storm'||w==='cloudy'||w==='fog'?0.6:1);
-  if(G.area==='forest'){ if(mix.day>0) want.background_forest_ambience=v*mix.day; return want; }
+  if(G.area==='forest'||G.area==='deepwoods'){ if(mix.day>0) want.background_forest_ambience=v*mix.day; return want; }
   if(mix.day>0&&!winter&&!['rain','storm','snow'].includes(w))
     want.background_birds_chirping=v*mix.day*(w==='cloudy'||w==='fog'?0.6:1);
   return want;

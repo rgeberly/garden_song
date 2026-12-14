@@ -133,7 +133,8 @@ function drawBoutique(dt){
   g.addColorStop(0,'rgba(255,200,230,.35)'); g.addColorStop(1,'rgba(255,200,230,0)'); b.fillStyle=g; b.fillRect(dx,dy,dw,dh);
   if(DOLL.ready){
     const bc=DOLL_CV.body, s=Math.min((dh-14)/bc.height,1.4), bw=bc.width*s, bh=bc.height*s;
-    b.imageSmoothingEnabled=false; b.drawImage(bc,dx+(dw-bw)/2,dy+dh-8-bh,bw,bh); b.imageSmoothingEnabled=true;
+    b.imageSmoothingEnabled=bc.height>400;            /* (her high-res picture, Dec 14, shrunk smoothly; the old 256 px frame hard-edged) */
+    b.drawImage(bc,dx+(dw-bw)/2,dy+dh-8-bh,bw,bh); b.imageSmoothingEnabled=true;
     const fc=DOLL_CV.face, fw=BQ.w-BQ.list-14, fh=fw*fc.height/fc.width, fx=BQ.x+BQ.list, fy=BQ.y+30;
     b.save(); b.beginPath(); b.roundRect(fx,fy,fw,Math.min(fh,BQ.rowY-fy-12),8); b.clip();
     b.fillStyle='rgba(255,220,240,.12)'; b.fillRect(fx,fy,fw,fh); b.drawImage(fc,fx,fy,fw,fh); b.restore(); }

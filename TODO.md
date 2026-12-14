@@ -6,6 +6,7 @@ Do these before the rest of the list, roughly in this order.
 
 The list of every editor and tester is in `EDITOR-TOOLS.md`.
 
+- [x] **Built Dec 14:** the boutique's inside (from the beach house's door; "Try on outfits" by its mirror opens the dress-up), the dune trail between the garden and the beach, the graveyard up the church square's top path, the Deeper Woods past the Deep Forest's new painting, their battle backgrounds and the gulf at night. Touch up their walls, front layers and props in the prop editor (their walls are a first trace; their front layers start empty).
 - [ ] **The beach boutique:**
   - Its inside: the Perchance prompt is in `tools/perchance-prompts.md` under "Next up".
   - Its shopkeeper: you're making them.
@@ -83,7 +84,7 @@ Southeast of the garden, about Lv.4-9.
 - [x] Map painting (one used all year to start), walls, front layer, ways in and out (Dec 13)
 - [ ] A depth mask for wading and swimming
 - [ ] Battle backdrops `backdrops/beach_<season>`, and its own music
-- [ ] Pests: Ghost Crab, Laughing Gull, Moon Jellyfish (also in the water), Brown Pelican, Horseshoe Crab,
+- [ ] Pests: Ghost Crab, Heron, Moon Jellyfish (also in the water), Pelican, Horseshoe Crab,
       Sand Flea Swarm (drops Captain's Toenail: Cap'n loves it, he'd been looking for those), the boss
       Cancer (once on the dock at Lv.10, then now and then on summer nights, levelling up); the Hermit Crab
       and Seagull in both the garden and the beach
@@ -99,7 +100,7 @@ Southeast of the garden, about Lv.4-9.
 
 ## The Deeper Woods (drafted Dec 12, past the Deep Forest, about Lv.15-18)
 - [ ] Map painting, walls, front layer, ways in and out (a patch at the Deep Forest's far edge), backdrops, music
-- [ ] Pests: Panther, Copperhead, Snapping Turtle, Chuck Will's Widow, Will-o'-the-Wisp (also drafted for the
+- [ ] Pests: Jaguar and Panther (twins: golden by day, black by night; each has its own drops), Copperhead, Snapping Turtle, Chuck Will's Widow, Will-o'-the-Wisp (also drafted for the
       Graveyard: it could live in both)
 - [ ] Bigfoot moves here from the Deep Forest: his footprints lead to his den, the fight there, then he's
       friendly. Once a week he plays hide-and-seek: follow his footprints through the trees to find him, and

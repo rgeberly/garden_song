@@ -30,7 +30,7 @@ These are ideas in the game's spirit: animals that are a nuisance, not monsters.
 | Pest | Lv | What it does | Drops |
 |---|---|---|---|
 | **Ghost Crab** | 4 | Fast, comes in packs (`pack:[1,2]`), scuttles sideways. Pinch Pinch: two quick hits. | Sand Dollar / **Ghostly Claw** (Tituba weapon, +Agility) |
-| **Laughing Gull** | 4 | A meaner cousin of the garden seagull. "Snatch": steals a food item from your bag. | Gull Feather / Stolen Fry *(already exists)* |
+| **Heron** | 4 | A great blue heron (replaced the Laughing Gull, Dec 14). Tall and patient. "Spear": a sharp jab that ignores bracing. | Heron Plume / **Stillwater Charm** (accessory: more bites while fishing) |
 | **Moon Jellyfish** | 5 | Floats (`fly`). Sting: poisons. Drifts out of reach: high dodge. | Jelly Blob / **Moon Jelly Charm** (accessory, poison immunity) |
 | **Brown Pelican** | 6 | Big and slow. "Gulp": swallows one party member for a turn (they can't act), then spits them out. | Pelican Pouch / **Lost Sunglasses** (Kaitlyn accessory, blind immunity) |
 | **Horseshoe Crab** | 7 | Very tanky shell (high defence), slow. "Shell Bash". | Molted Shell / **Ancient Carapace** (Tex gear, +Defence) |
@@ -120,7 +120,8 @@ The pool code (`js/06-overworld.js`, `js/28-water.js`) is built around the garde
 ### Pests (4 new, plus Bigfoot)
 | Pest | Lv | What it does | Drops |
 |---|---|---|---|
-| **Panther** | 15 | Very fast; "Pounce" from hiding (first strike). | Panther Whisker / **Shadow Claw (Tituba weapon)** |
+| **Jaguar** | 15 | The panther's spotted, golden twin (Dec 14): out by day, by the creek. Strong; "Maul": one heavy bite that can stun. | Rosette Pelt / **Sun Rosette** (accessory, +Agility, more criticals) |
+| **Panther** | 15 | A black (melanistic) jaguar, the jaguar's shadow twin: out at night. Very fast; "Pounce" from hiding (first strike). | Panther Whisker / **Shadow Claw (Tituba weapon)** |
 | **Copperhead** | 15 | Venom; a rival for Ivy. | Shed Skin / **Copperhead Fang** (Ivy weapon) |
 | **Snapping Turtle** | 16 | In the creek; huge defence, "Snap" can hold. | Turtle Scute / **Old Snapper's Shell** (Tex gear) |
 | **Chuck Will's Widow** | 16 | Spooky night bird, its "Good Mourning" song can hit all party members with a chance to scare. | Night Jar (a jar of feathers, a play on "nightjar" bird) / **Chuck's Will** (An accessory that increases obtained EXP and coins, wearable only by Tiny One) |

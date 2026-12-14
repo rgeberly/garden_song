@@ -59,7 +59,7 @@ In Settings, **Rhythm timing** calibrates the sound delay of the device you're p
 
 | Script | What it rebuilds |
 |---|---|
-| `python tools/build_art.py` | All the art from the art folder. It's slow; `--maps` does just the places. |
+| `python tools/build_art.py` | All the art from the art folder. It's slow; `--maps` does just the places, `--scenes` just the battle backgrounds and scenes. |
 | `python tools/build_kaitlyn.py` | Kaitlyn standing, walking and running. |
 | `python tools/build_red.py` | Her Red Flannel copies. Run it after rebuilding any of her pictures. |
 | `python tools/build_outfits.py` | Her bikini, swimming and changing sheets. |
@@ -75,6 +75,7 @@ In Settings, **Rhythm timing** calibrates the sound delay of the device you're p
 | `python tools/build_sea.py` | The beach's moving sea. Rerun it if the beach painting changes. |
 | `python tools/recolor_preview.py` | Outfit colour previews, saved to `overnight/`. |
 | `python tools/outdoor_props.py [places] --force` | Recuts the outdoor props from the original front layers. Your edits to those props would be replaced, though the old files are backed up first. |
+| `python tools/new_places.py [places] --force` | The first walls and ways in and out for the Deep Forest, Deeper Woods, dune trail and graveyard. It would replace your edits to their walls (backed up first). |
 | `python tools/room_maps.py [places] --write` | Regenerates the rooms', house's and church square's maps. It keeps anything you saved in the prop editor. |
 | `python tools/trace_places.py`, `place_maps.py` | The scripts that first traced the beach's and other places' maps. |
 

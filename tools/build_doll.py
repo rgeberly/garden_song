@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The beach boutique's dress-up doll: python tools/build_doll.py
 
-Kaitlyn standing facing you (the first frame of the art folder's party/Kaitlyn/new animations/
-Kaitlyn - idle 5 south.png) and her face (assets/sprites/portrait.png), with each of her parts
+Kaitlyn standing facing you (the art folder's party/Kaitlyn/kaitlyn idle down high res.png, made on
+AutoSprite's grey and cut out like the townsfolk's standing pictures, build_people.plain_cut; Dec 14:
+until then the first frame of new animations/Kaitlyn - idle 5 south.png) and her face (assets/sprites/portrait.png), with each of her parts
 found by tools/recolor_preview.py's masks, for the game to recolour as the player picks
 (js/35-boutique.js). Writes, in assets/sprites/:
   doll_body.png, doll_face.png              as they are
@@ -15,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import recolor_preview as R
 
 ART = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\new animations\Kaitlyn - idle 5 south.png'
+HIRES = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\kaitlyn idle down high res.png'
 OUT = R.SPR
 # (later ones win where they overlap: freckles over skin, everything over skin's edges)
 DOLL_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles']
@@ -39,8 +41,12 @@ def build(name, im, portrait):
 
 
 def main():
-    s = cv2.imread(ART, cv2.IMREAD_UNCHANGED)
-    build('body', trim(s[:256, :256]), False)
+    if os.path.exists(HIRES):
+        import build_people
+        build('body', trim(build_people.plain_cut(cv2.imread(HIRES, cv2.IMREAD_UNCHANGED))), False)
+    else:
+        s = cv2.imread(ART, cv2.IMREAD_UNCHANGED)
+        build('body', trim(s[:256, :256]), False)
     build('face', R.load('portrait.png'), True)
 
 

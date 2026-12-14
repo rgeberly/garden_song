@@ -183,7 +183,7 @@ function updateWorld(dt){
   P.x=clamp(P.x,21,WORLD_W-21); P.y=clamp(P.y,24,WORLD_H-30);
   /* walking down the path to town or up the trail takes her there */
   const z=herZone();
-  if((z===1||z===2||z===4)&&exitArmed){ goTo(z===1?'town':z===2?'mountain':'beach'); return; }
+  if((z===1||z===2||z===4)&&exitArmed){ goTo(z===1?'town':z===2?'mountain':'trail'); return; }   /* (the beach's path: the dune trail since Dec 14) */
   if(z!==1&&z!==2&&z!==4) exitArmed=true;
   const wasSwim=G.swim;
   G.swim=season()!=='winter'&&inPool(P.x,P.y+9);   /* frozen in winter: she walks on the ice */

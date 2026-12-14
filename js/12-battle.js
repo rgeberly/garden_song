@@ -2646,7 +2646,9 @@ function TO(t,x,y,size,col,align,bold,w){ const o=w||1.2;
    its height) lines up with HORIZON, and big enough to cover the whole scene (black until
    it loads; it's made ready ahead, see prebakeBattle). */
 const BACK_HORIZON={spring:0.50,summer:0.53,fall:0.53,winter:0.57,
-  mountain_spring:0.56,mountain_summer:0.56,mountain_fall:0.50,mountain_winter:0.60}, BACK_IMG={};
+  mountain_spring:0.56,mountain_summer:0.56,mountain_fall:0.50,mountain_winter:0.60,
+  forest_spring:0.55, deepwoods_spring:0.60, beach_spring:0.56, beach_winter:0.56,
+  trail_spring:0.58, trail_summer:0.58, trail_fall:0.58, trail_winter:0.58}, BACK_IMG={};
 /* a backdrop raised that many scene px from there, for more of its field: summer's grass
    starts below its fence and sunflowers, so the top spot stood on them. Its bottom then
    stops short of the band's (behind the command windows), and a mirrored copy of its last
@@ -2659,9 +2661,13 @@ function drawBackPic(c,im,x,y,w,h,bot){
   c.save(); c.translate(0,2*(y+h)); c.scale(1,-1);
   c.drawImage(im,0,im.naturalHeight-k,im.naturalWidth,k,x,y+h-gap,w,gap); c.restore();
 }
-const backdropKey=()=>{ const s=season(), has=k=>typeof BACKDROPS!=='undefined'&&BACKDROPS.includes(k);
-  if(G.area==='forest'&&has('forest_'+s)) return 'forest_'+s;
-  return (G.area==='mountain'||G.area==='forest')&&has('mountain_'+s)?'mountain_'+s:s; };
+/* (a place's own for the season, else its own spring's, else any of its own: the beach's, the
+   trail's, the forests'; the Deep Forest and Deeper Woods else the mountain's; else the garden's) */
+const backdropKey=()=>{ const s=season(), has=k=>typeof BACKDROPS!=='undefined'&&BACKDROPS.includes(k), a=G.area;
+  if(a&&a!=='garden'){ if(has(a+'_'+s)) return a+'_'+s; if(has(a+'_spring')) return a+'_spring';
+    const any=typeof BACKDROPS!=='undefined'&&BACKDROPS.find(k=>k.startsWith(a+'_')); if(any) return any; }
+  if(a==='deepwoods'&&has('forest_spring')) return 'forest_spring';
+  return (a==='mountain'||a==='forest'||a==='deepwoods')&&has('mountain_'+s)?'mountain_'+s:s; };
 const hasBackdrop=()=>typeof BACKDROPS!=='undefined'&&BACKDROPS.includes(backdropKey());
 /* Everything a battle draws that's slow the first time, done ahead (when the game starts
    and each new day), so a fight opens without a stall: the sprite sheets decoded, each

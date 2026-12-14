@@ -63,6 +63,7 @@ const DRIFT_KIND={
   fall:{pics:[['maple','#f08a30','#b8401a',3],['maple','#e8502a','#962a14',2],['oak','#d89a3a','#8a5a1e',2],['leaf','#f0b848','#b07020',2],['leaf','#c8602a','#7a3416',2]],n:14,size:[4,6]}};
 const DRIFT_PX=40, DRIFT_PICS={};
 const NO_DRIFT=['beach'];          /* (no cherry blossoms or autumn leaves blowing about on the beach: the user, Dec 13) */
+const NO_BLOSSOM=['forest','deepwoods','trail'];   /* (no cherry blossoms in the woods or on the dune trail, where there are no cherry trees: the user, Dec 14; their autumn leaves still blow) */
 function leafPath(c,kind){
   c.beginPath();
   if(kind==='petal'){ c.moveTo(0,0.95); c.bezierCurveTo(0.75,0.45,0.66,-0.62,0.22,-0.95); c.lineTo(0,-0.7); c.lineTo(-0.22,-0.95); c.bezierCurveTo(-0.66,-0.62,-0.75,0.45,0,0.95); }
@@ -97,7 +98,7 @@ function driftPic(kind,a,z){
 function drawDrift(ox,oy){
   const now=performance.now(), dt=Math.min(50,now-(drawDrift.last||now)); drawDrift.last=now;   /* (its own clock: the same speed at any frame rate) */
   const K=DRIFT_KIND[season()], lv=typeof GFX!=='undefined'?(GFX.motes||0)/GFX_TUNED:1;
-  if(!K||G.indoors||lv<=0||(PLACES[G.area]&&PLACES[G.area].room)||NO_DRIFT.includes(G.area)||['rain','storm','snow'].includes(typeof wxKey==='function'?wxKey():'')){ DRIFT=[]; driftCam=null; return; }
+  if(!K||G.indoors||lv<=0||(PLACES[G.area]&&PLACES[G.area].room)||NO_DRIFT.includes(G.area)||(season()==='spring'&&NO_BLOSSOM.includes(G.area))||['rain','storm','snow'].includes(typeof wxKey==='function'?wxKey():'')){ DRIFT=[]; driftCam=null; return; }
   /* the camera moved: they stay where they were over the ground (a jump, to another place, starts afresh) */
   ox=ox||0; oy=oy||0;
   if(driftCam&&driftCam.area===G.area&&Math.hypot(ox-driftCam.x,oy-driftCam.y)<120) DRIFT.forEach(p=>{ p.x-=ox-driftCam.x; p.y-=oy-driftCam.y; });

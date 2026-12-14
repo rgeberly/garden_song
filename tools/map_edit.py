@@ -16,7 +16,7 @@ import trace_places as TP
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPRITES = os.path.join(ROOT, 'assets', 'sprites')
 SEASONS = ('spring', 'summer', 'fall', 'winter')
-ROOMS = ('cafe', 'music', 'fishshop', 'bar', 'church', 'clinic')
+ROOMS = ('cafe', 'music', 'fishshop', 'bar', 'church', 'clinic', 'boutique')
 KAIT_H = 69          # (her height in world px at her full size)
 WALK = 0.09          # (WALK_SPEED, world px a ms)
 
@@ -35,7 +35,14 @@ AREAS = {
     'mountain': _area(name='Bramble Peak', seasons=SEASONS, paint=lambda s: 'mountain_' + s, walls=lambda s: 'mountain_%s_collision' % s,
                       front=lambda s: 'mountain_%s_front' % s, props=lambda s: 'mountain_%s_props' % s, game=dict(w=1080, h=1446, grid=4, foot=-3), kait=0.7, pace=1),
     'forest': _area(name='Deep Forest', seasons=('spring',), paint=lambda s: 'forest_spring', walls=lambda s: 'forest_spring_collision',
-                    front=lambda s: 'forest_spring_front', props=lambda s: 'forest_spring_props', game=dict(w=1152, h=1152, grid=4, foot=-3), kait=0.75, pace=1),
+                    front=lambda s: 'forest_spring_front', props=lambda s: 'forest_spring_props', game=dict(w=640, h=640, grid=4, foot=-3), kait=0.75, pace=1),
+    # (Dec 14: the Deeper Woods, the dune trail and the graveyard; walls for all year, front layers by season)
+    'deepwoods': _area(name='Deeper Woods', seasons=('spring',), paint=lambda s: 'deepwoods_spring', walls=lambda s: 'deepwoods_collision',
+                       front=lambda s: 'deepwoods_spring_front', props=lambda s: 'deepwoods_spring_props', game=dict(w=640, h=640, grid=4, foot=-3), kait=0.75, pace=1),
+    'trail': _area(name='Dune trail', seasons=None, paint=lambda s: 'dune trail', walls=lambda s: 'trail_collision',
+                   front=lambda s: 'trail_front', props=lambda s: 'trail_props', game=dict(w=540, h=720, grid=4, foot=-3), kait=0.8, pace=1),
+    'graveyard': _area(name='Graveyard', seasons=SEASONS, paint=lambda s: 'graveyard_' + s, walls=lambda s: 'graveyard_collision',
+                       front=lambda s: 'graveyard_%s_front' % s, props=lambda s: 'graveyard_%s_props' % s, game=dict(w=720, h=720, grid=4, foot=-3), kait=0.8, pace=1),
     'beach': _area(name='Beach', seasons=None, paint=lambda s: 'beach', walls=lambda s: 'beach_collision2',
                    front=lambda s: 'beach_front', props=lambda s: 'beach_props', game=dict(w=1244, h=700, grid=4, foot=-3), kait=0.7, pace=1),
     'square': _area(name='Church square', seasons=None, paint=lambda s: 'church square (spring)', walls=lambda s: 'square_collision',
@@ -44,11 +51,12 @@ AREAS = {
                    front=lambda s: 'house_front', props=lambda s: 'house_props', game=dict(w=512, h=683, grid=1, foot=0), kait=1.15, pace=1.15,
                    hk=152),    # (drawn larger in screen px, not house px: room_maps.py's HOUSE_HK)
 }
-for _r, _n in zip(ROOMS, ("Big Bro's Bistro", "Rosa's music shop", 'The Chumgrinder', 'Tipsy Toad', 'Church', 'Sunshine Radiology')):
+for _r, _n in zip(ROOMS, ("Big Bro's Bistro", "Rosa's music shop", 'The Chumgrinder', 'Tipsy Toad', 'Church', 'Sunshine Radiology', "Miss Ruby's boutique")):
     AREAS[_r] = _area(name=_n, seasons=None, paint=(lambda r: lambda s: r)(_r), walls=(lambda r: lambda s: r + '_collision')(_r),
                       front=(lambda r: lambda s: r + '_front')(_r), props=(lambda r: lambda s: r + '_props')(_r), game=dict(w=600, h=600, grid=4, foot=-3),
                       kait=1 if _r == 'church' else 1.15, pace=1 if _r == 'church' else 1.15)
-ORDER = ['garden', 'house', 'town', 'cafe', 'music', 'fishshop', 'bar', 'square', 'church', 'clinic', 'mountain', 'forest', 'beach']
+ORDER = ['garden', 'house', 'town', 'cafe', 'music', 'fishshop', 'bar', 'square', 'church', 'clinic', 'graveyard', 'mountain', 'forest',
+         'deepwoods', 'trail', 'beach', 'boutique']
 
 
 def files(key, season):
@@ -140,7 +148,7 @@ def game_walls(key, season, open_):
     else:
         open_ = np.where(open_ > 128, 255, 0).astype(np.uint8)       # (a place's are read as open or not first: place_wall)
         gw, gh = g['w'] // 4, g['h'] // 4
-        if A['seasons']:
+        if A['seasons'] and season in A['walls'](season):          # (walls of its own each season)
             out('%s_collision_%s.png' % (key, season), gw, gh)
             if season == 'spring' and not (TP.find_map(key + '_collision') or TP.find_map(key + '_collision2')): out(key + '_collision.png', gw, gh)
         else: out(key + '_collision.png', gw, gh)

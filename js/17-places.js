@@ -180,12 +180,31 @@ const PLACES={
     gather:[[382,838],[662,146],[802,1318],[846,618],[446,462],[726,962],[214,1138],[506,1182],[586,678],
             [714,406],[198,674],[450,234],[378,1034],[566,866],[806,1130],[750,778],[390,626],[666,1222]],
     people:[]},
-  /* the Deep Forest (maps/forest_<season>), up the mountain trail past the dark pines: a
-     clearing where two trails meet, its pests roaming (FOREST_POOL). One painting for now,
-     used all year; its walls and front layer are hand-traced (maps/forest_spring_collision,
-     maps/forest_spring_front). */
-  forest:{name:"Deep Forest", ground:'#3a5a2a', path:'#c8a878', w:1152, h:1152,
-    paths:[], trees:[], exits:[], arrive:{mountain:{x:560,y:1060,dir:0},garden:{x:560,y:1060,dir:0}}, people:[]},
+  /* the Deep Forest (maps/forest_<season>, repainted Dec 14), up the mountain trail past the dark
+     pines: two trails up through the big trees, its pests roaming (FOREST_POOL); the right-hand
+     trail goes on past the big roots to the Deeper Woods. One painting for now, used all year;
+     its first walls traced by tools/new_places.py */
+  forest:{name:"Deep Forest", ground:'#3a5a2a', path:'#c8a878', w:640, h:640,           /* (1152 until Dec 14: zoomed out so she's her size by its trees) */
+    paths:[], trees:[], exits:[], arrive:{mountain:{x:278,y:606,dir:0},garden:{x:278,y:606,dir:0},deepwoods:{x:289,y:250,dir:4}}, people:[]},
+  /* the Deeper Woods (maps/deepwoods/, Dec 14), past the Deep Forest: the trail over the creek's
+     stepping stones up to the den in the rocks (Bigfoot's, to come); its pests are still to make */
+  deepwoods:{name:"Deeper Woods", ground:'#2a4a2a', path:'#b89868', w:640, h:640,
+    paths:[], trees:[], exits:[], arrive:{forest:{x:283,y:600,dir:0}}, people:[]},
+  /* the dune trail (maps/dune trail/, Dec 14), between the garden and the beach: pines and
+     palmettos, the boardwalk past the lake, then the dunes (the trail's pests, to come) */
+  trail:{name:"Dune Trail", ground:'#c8b888', path:'#e0d0a8', w:540, h:720,               /* (she's about half again as tall as its bench) */
+    paths:[], trees:[], exits:[], arrive:{garden:{x:102,y:45,dir:4},beach:{x:280,y:680,dir:0}}, people:[]},
+  /* the graveyard (maps/graveyard/, Dec 14), up the church square's top path into the woods:
+     the old stone walls round the willow; its spooky painting (graveyard_spooky) waits for the
+     event that turns it */
+  graveyard:{name:"Graveyard", ground:'#6a8a4a', path:'#b8a078', w:720, h:720,
+    paths:[], trees:[], exits:[], arrive:{square:{x:480,y:680,dir:0}}, people:[]},
+  /* Miss Ruby's boutique (maps/boutique/, Dec 14), in the house on the beach: by the mirror and
+     the changing curtain she tries on outfits (35-boutique.js: dress, openBoutique); Miss Ruby
+     herself is still to come */
+  boutique:{name:"Miss Ruby's Boutique", room:true, w:600, h:600, floor:'#d8c0a0', wallCol:'#f0e4d0', wall:250,
+    exits:[{x:300,y:479,r:44,to:'beach',label:"Back outside"}], arrive:{beach:{x:300,y:454,dir:0}},
+    dress:{x:172,y:282,r:38}, people:[]},
   /* the church square (maps/church square/), off the town's west edge: the church and Doc's
      clinic face it; the path at the top goes on into the woods (to the graveyard, to come) */
   square:{name:"Church Square", ground:'#7aa85a', path:'#c8b48a', w:720, h:720, paths:[], trees:[], exits:[],
@@ -195,7 +214,7 @@ const PLACES={
      to come); the path back to the garden at the top left */
   beach:{name:"The Beach", ground:'#e8dcb8', path:'#d8c8a0', w:1244, h:700, paths:[], trees:[], exits:[],
     pond:{x:944,y:470,rx:40,ry:30}, sea:true,                     /* (the end of the dock: sea fishing, 18-fishing.js) */
-    arrive:{garden:{x:80,y:150,dir:3}}, people:[]},
+    arrive:{garden:{x:80,y:150,dir:3},trail:{x:80,y:150,dir:3},boutique:{x:690,y:300,dir:4}}, people:[]},
 };
 /* Town hours (minutes of the day): shops are open from 8 AM to 6 PM, the bar from 6 PM.
    A person's at: 'shop' (while the shops are open), 'day' (until 6 PM), 'kid' (until 8 PM),
@@ -209,7 +228,7 @@ for(const k in PLACES) PLACES[k].key=k;
 const placePeople=P=>(P.people||[]).filter(p=>atNow(p.at)).concat(typeof folkHere==='function'?folkHere(P.key):[]);
 /* a building's door is open: the bar after 6 PM, the shops during the day */
 const doorOpen=d=>ZONE_PATHS.includes(d.to)?true                 /* (going back outside: always) */
-  :d.to==='bar'?barOpen():d.to==='church'||d.to==='clinic'?true:shopsOpen();      /* (the church and clinic: all hours) */
+  :d.to==='bar'?barOpen():d.to==='church'||d.to==='clinic'||d.to==='boutique'?true:shopsOpen();      /* (the church and clinic: all hours; the boutique too, until Miss Ruby keeps it) */
 /* a door in reach: a building's from outside, or, in a room, its way back out (a door too, so it
    takes A like going in: the user's wish, Dec 13; paths between places outdoors are walked onto) */
 function nearTownDoor(f=1){
@@ -217,7 +236,7 @@ function nearTownDoor(f=1){
     return d&&(curPlace().room||!ZONE_PATHS.includes(d))?{to:d}:null; }
   return (curPlace().doors||[]).find(d=>Math.hypot(G.player.x-d.x,G.player.y-d.y)<24*f); }
 /* how big Kaitlyn is drawn in each place, next to its painting (1 = as in the garden) */
-const PLACE_KAIT={garden:0.8, cafe:1.15, music:1.15, fishshop:1.15, bar:1.15, clinic:1.15, town:0.8, mountain:0.7, forest:0.75, square:0.8, beach:0.7};      /* (the beach: 52 painting px tall, a little shorter than the boutique's door; was 1.05, Dec 13) */
+const PLACE_KAIT={garden:0.8, cafe:1.15, music:1.15, fishshop:1.15, bar:1.15, clinic:1.15, boutique:1.15, town:0.8, mountain:0.7, forest:0.75, deepwoods:0.75, square:0.8, graveyard:0.8, trail:0.8, beach:0.7};      /* (the beach: 52 painting px tall, a little shorter than the boutique's door; was 1.05, Dec 13) */
 /* in the rooms in town she's as big next to the painting as she is in the house's (painted at
    the same size), and walks as fast across it */
 const ROOM_KAIT=1;                   /* (a room's size for her unless PLACE_KAIT has its own: the church's; the shops, bar and clinic are 1.15, like the house, since Dec 13) */
@@ -255,7 +274,7 @@ const placeCol=area=>PLACE_COL[area+'_'+season()]||PLACE_COL[area];
    in ZONE_DESTS (0: nothing). Paths (to the garden, town or mountain) take her there when she
    walks onto them; doors (the house, the shops) wait for A. She arrives in the middle of the
    patch for the place she came from, or the nearest open spot to it, facing into the area. */
-const AREA_ZONE={}, ZONE_PATHS=['garden','town','mountain','forest','beach','square'];
+const AREA_ZONE={}, ZONE_PATHS=['garden','town','mountain','forest','beach','square','trail','deepwoods','graveyard'];
 (function loadAreaZones(){
   if(typeof AREA_ZONES==='undefined') return;
   for(const area in AREA_ZONES){ const im=new Image();
@@ -299,7 +318,7 @@ function zoneArrival(area,from){
   const inset=ZONE_PATHS.includes(from)?PATH_INSET:0;
   if(area==='garden'){
     if(!ZONES_RAW) return null;
-    const code={town:1,mountain:2,house:3,beach:4}[from]; if(!code) return null;
+    const code={town:1,mountain:2,house:3,beach:4,trail:4}[from]; if(!code) return null;
     const C=MAP_META.cells;
     /* inside where she can stand (updateWorld keeps her feet 33..H-21 down, 21..W-21 across) */
     return arriveAt({w:C,h:C,Z:ZONES_RAW,cell:WORLD_W/C},code,(x,y)=>x<23||x>WORLD_W-23||y<35||y>WORLD_H-23||solidAt(x,y),WORLD_W/2,WORLD_H/2,inset);
@@ -380,7 +399,10 @@ function spawnMtnPest(){
 }
 /* true when a fight starts */
 function updateMountainPests(dt){
-  const P=G.player;
+  const P=G.player, M=curPlace(), W=placeW(M), H=placeH(M);
+  /* (pests and finds left where the forest was before it was zoomed out, Dec 14: gone, or found again) */
+  const RL=roamList(); for(let i=RL.length-1;i>=0;i--) if(RL[i].x>W||RL[i].y>H) RL.splice(i,1);
+  if(G.area==='forest'&&G.daily.fspots&&G.daily.fspots.some(([x,y])=>x>W||y>H)){ G.daily.fspots=null; G.daily.fday=-1; }
   if(G.area==='mountain'&&PLACE_COL.mountain&&(!G.daily.spots||G.daily.gatherDay!==G.day)) gatherToday();   /* a new day, or the walls just loaded */
   if(G.area==='forest'&&placeCol('forest')&&(!G.daily.fspots||G.daily.fday!==G.day)) forestGatherToday();
   G.mtnT=(G.mtnT===undefined?3000:G.mtnT)-dt;
@@ -472,6 +494,8 @@ function talkPerson(who){
   else if(hasHearts(who.name)&&!giftedToday(who.name)&&giftable().length) lines.push({run:()=>askGift(who.name)});
   playStory(lines);
 }
+/* the boutique's mirror and changing curtain: trying on outfits (35-boutique.js) */
+const nearDress=(f=1)=>{ const d=curPlace().dress; return !!d&&Math.hypot(G.player.x-d.x,G.player.y-d.y)<d.r*f; };
 function placeInteract(){
   const ex=nearPlaceExit(); if(ex){ goTo(ex.to); return; }
   const who=nearPerson();
@@ -481,6 +505,7 @@ function placeInteract(){
   if(dr){ if(doorOpen(dr)){ goTo(dr.to); return; }
     say(dr.to==='bar'?PLACES.bar.name+" opens at 6 PM.":PLACES[dr.to].name+" is closed. Open 8 AM to 6 PM."); sfx('knock_on_door'); return; }
   if(nearTinyEgg()){ playStory(tinyEggFound()); return; }
+  if(nearDress()){ openBoutique(); return; }
   if(nearBoard()){ openBoard(); return; }
   if(nearBooth()){ boothTalk(); return; }
   if(who) return talkPerson(who);
@@ -498,6 +523,7 @@ function placeLabel(){
   const fr=nearFriend(R); if(fr) return friendLabel(fr);
   const dr=nearTownDoor(R*1.6); if(dr) return doorOpen(dr)?(curPlace().room?"Go outside":PLACES[dr.to].name):"Closed";
   if(nearTinyEgg(R)) return "Check";
+  if(nearDress(R)) return "Try on outfits";
   if(nearBoard(R)) return boardNew()?"Notice board (new!)":"Notice board";
   if(nearBooth(R)) return festNow().contest;
   if(nearSummit(R)) return "Pick";

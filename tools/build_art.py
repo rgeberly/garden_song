@@ -41,6 +41,7 @@ import cv2, numpy as np, os, re, sys, glob, json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPS_ONLY = '--maps' in sys.argv          # (python tools/build_art.py --maps: just the places: build_maps)
+SCENES_ONLY = '--scenes' in sys.argv      # (python tools/build_art.py --scenes: just the battle backdrops and story/fishing scenes)
 _args = [x for x in sys.argv[1:] if not x.startswith('--')]
 SRC = _args[0] if _args else os.path.join(os.path.dirname(ROOT), 'kaitlyns-garden-song-art')
 OUT = os.path.join(ROOT, 'assets', 'sprites')
@@ -162,34 +163,39 @@ ENEMY_ANIM_FLIP = {('hoa', 'walk')}       # (the HOA President's walk was made f
 # maps/<room>/ folder holding one picture), painted square since Dec 13, 2026 (a room seen from
 # above with its walls cut away), with maps/<room>_collision and maps/<room>_transitions (the
 # doorway out: the town's red, or the church square's pink); 600 world px square in the game
-ROOMS = ('cafe', 'music', 'fishshop', 'bar', 'church', 'clinic')
+ROOMS = ('cafe', 'music', 'fishshop', 'bar', 'church', 'clinic', 'boutique')   # (the boutique: Miss Ruby's, on the beach, Dec 14)
 ROOM_SIZE = (600, 600)
 # outdoor places painted once for all year, in a folder of their own (maps/<folder>/): the church
 # square off the town's west edge, and the beach southeast of the garden (painted 1344 x 756,
 # made 700 world px tall so it fills the tallest view)
-PLACE_FOLDERS = {'square': 'church square', 'beach': 'beach'}
+PLACE_FOLDERS = {'square': 'church square', 'beach': 'beach', 'trail': 'dune trail'}   # (the dune trail between the garden and the beach, Dec 14)
 # Kaitlyn's house: maps/house interior (painted 864 x 1152 since Dec 13), in the game 512 wide;
 # maps/house interior (fires) is the same room with its fires and candles lit (FIRE_LAYER)
 HOUSE_SIZE = (512, 683)
 # the Deep Forest (maps/forest_<season>, painted 768 square): one painting for now, used all year
-PLACE_SIZE = {'mountain': (1080, 1446), 'town': (720, 720), 'forest': (1152, 1152), 'square': (720, 720), 'beach': (1244, 700),
+# (Dec 14: the Deep Forest repainted 1024 square and the Deeper Woods past it, 640 world px square so she's
+# her size next to their trees (they were 1152, and she looked tiny); the dune trail painted 864 x 1152,
+# 540 x 720 (she's about half again as tall as its bench); the graveyard up the church square's top path)
+PLACE_SIZE = {'mountain': (1080, 1446), 'town': (720, 720), 'forest': (640, 640), 'square': (720, 720), 'beach': (1244, 700),
+              'deepwoods': (640, 640), 'trail': (540, 720), 'graveyard': (720, 720),
               **{r: ROOM_SIZE for r in ROOMS}}
 PLACE_GRID = 4
 SEASON_NAMES = ('spring', 'summer', 'fall', 'winter')
 # entry/exit maps (maps/<area>_transitions): the colour for each place a patch leads to
 # (Paint's palette; the garden's maps/transitions uses the same red, gold and blue)
 ZONE_DESTS = ('garden', 'town', 'mountain', 'house', 'cafe', 'music', 'fishshop', 'bar', 'forest',
-              'beach', 'square', 'church', 'clinic')   # (new ones go at the end)
+              'beach', 'square', 'church', 'clinic', 'trail', 'deepwoods', 'graveyard', 'boutique')   # (new ones go at the end)
 ZONE_COLS = {'garden': (34, 177, 76), 'town': (237, 28, 36), 'mountain': (255, 201, 14), 'house': (0, 162, 232),
              'cafe': (255, 127, 39), 'music': (163, 73, 164), 'fishshop': (63, 72, 204), 'bar': (185, 122, 87),
              'forest': (0, 100, 40), 'beach': (153, 217, 234), 'square': (255, 174, 201), 'church': (200, 191, 231),
-             'clinic': (181, 230, 29)}
+             'clinic': (181, 230, 29), 'trail': (239, 228, 176), 'deepwoods': (112, 146, 190), 'graveyard': (136, 0, 21),
+             'boutique': (255, 242, 0)}
 # how near a patch's colour must be (summed over red, green and blue): the newer, paler colours
 # exactly, as they're also found in the faded copies the older maps were painted over
-ZONE_TOL = {'beach': 12, 'square': 12, 'church': 12, 'clinic': 12}
+ZONE_TOL = {'beach': 12, 'square': 12, 'church': 12, 'clinic': 12, 'trail': 12, 'deepwoods': 12, 'graveyard': 12, 'boutique': 12}
 # the areas with entry/exit maps, and their size in the game (world px; the house in painting px)
-AREA_ZONE_SIZE = {'town': (720, 720), 'mountain': (1080, 1446), 'forest': (1152, 1152), 'house': HOUSE_SIZE,
-                  'square': (720, 720), 'beach': (1244, 700), **{r: ROOM_SIZE for r in ROOMS}}
+AREA_ZONE_SIZE = {'town': (720, 720), 'mountain': (1080, 1446), 'forest': (640, 640), 'house': HOUSE_SIZE,
+                  'square': (720, 720), 'beach': (1244, 700), 'deepwoods': (640, 640), 'trail': (540, 720), 'graveyard': (720, 720), **{r: ROOM_SIZE for r in ROOMS}}
 MOUNTAIN_OPEN = [(0.34, 0.90, 0.21, 0.10)]
 # Enemies (enemies/<Name>.png|jpg): their key in the game and height in battle (device px).
 # Pixel art smaller than that is enlarged with hard edges.
@@ -1353,5 +1359,29 @@ def maps_only():
     print('art.js: ' + ', '.join(lines))
 
 
+def scenes_only():
+    """just the battle backdrops (backdrops/) and the scenes (scenes/: story pictures, the fishing
+    backdrops), as main() makes them, and their lines of js/data/art.js (BACKDROPS, SCENES)"""
+    out = os.path.join(ROOT, 'assets', 'scenes'); os.makedirs(out, exist_ok=True)
+    backs, names = [], []
+    for k, f in named_pics('backdrops'):
+        k = '_'.join(k.split()); backs.append(k)
+        a = load(f); sc = min(1.0, SCENE_W / a.shape[1]); im = shrink(a, sc) if sc < 1 else a
+        cv2.imwrite(os.path.join(out, 'backdrop_' + k + '.jpg'), (im[..., :3] * (im[..., 3:4] / 255.0)).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88])
+        print('backdrop', k)
+    for f in pics('scenes'):
+        a = load(f); im = shrink(a, SCENE_W / a.shape[1])
+        name = '_'.join(os.path.splitext(os.path.basename(f))[0].strip().lower().split())
+        cv2.imwrite(os.path.join(out, name + '.jpg'), (im[..., :3] * (im[..., 3:4] / 255.0)).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88])
+        names.append(name); print('scene', name)
+    path = os.path.join(ROOT, 'js', 'data', 'art.js')
+    with open(path, encoding='utf-8', newline='') as fh: txt = fh.read()
+    for k, v in (('SCENES', json.dumps(sorted(names))), ('BACKDROPS', json.dumps(sorted(backs)))):
+        txt, n = re.subn(r'^const ' + k + r'=[^\r\n]*;(?=\r?$)', lambda m: 'const ' + k + '=' + v + ';', txt, flags=re.M)
+        if n != 1: raise SystemExit('art.js has no line for ' + k)
+    with open(path, 'w', encoding='utf-8', newline='') as fh: fh.write(txt)
+    print('art.js: SCENES, BACKDROPS')
+
+
 if __name__ == '__main__':
-    maps_only() if MAPS_ONLY else main()
+    maps_only() if MAPS_ONLY else scenes_only() if SCENES_ONLY else main()

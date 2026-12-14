@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""The first walls and ways in and out for the places painted Dec 14, 2026: the Deep Forest's new
+painting, the Deeper Woods, the dune trail and the graveyard; and the new ways into them on the
+church square (the path at the top, to the graveyard) and the beach (the trail instead of the
+garden at the top left, and the boutique's door):
+python tools/new_places.py [places] [--force] [--check]
+
+Where she walks is traced by hand from each painting (`WALK`: paths as lines with a width,
+`r` painting px either side, and open ground as polygons; `BLOCK`: what stands in it, ellipses
+round a gravestone's or a trunk's foot), smoothed like the other places (place_maps.finish). A
+starting point to touch up in the prop editor. Each way out (`EXITS`) is a patch in its place's
+colour (build_art.py's ZONE_COLS) painted over the painting, in <place>_transitions.png.
+
+Writes <place>[_<season>]_collision.png, <place>_transitions.png and an empty front layer for each
+season (so the prop editor can add to it), in the place's folder of maps/ (kept if there's one
+already: --force, the old one to backup/ as "(before new_places)"). The Deep Forest's old walls,
+ways out, front layer and props were made for its old painting: they go to backup/ the first time.
+--check writes overlays to KGS_CHECK (tools/_check)."""
+import os, sys, shutil
+import cv2, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import trace_places as TP, place_maps as PM
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+COL = {'garden': (34, 177, 76), 'mountain': (255, 201, 14), 'forest': (0, 100, 40), 'beach': (153, 217, 234),
+       'square': (255, 174, 201), 'trail': (239, 228, 176), 'deepwoods': (112, 146, 190), 'graveyard': (136, 0, 21),
+       'boutique': (255, 242, 0)}
+
+P = {}
+# the Deep Forest (1024 painted, 640 world px since Dec 14: zoomed out, so she's her size next to its trees): two trails up from the mountain at the bottom, the
+# right one on to the Deeper Woods past the big roots at the top
+P['forest'] = dict(folder='forest', paint='forest_spring', seasons=('spring',), r=36,
+    lines=[[(430, 1024), (415, 960), (370, 905), (325, 830), (300, 760), (272, 690), (255, 620), (265, 555), (295, 505)],
+           [(455, 1024), (470, 960), (530, 880), (595, 820), (655, 765), (705, 695), (722, 630), (718, 575), (690, 528), (640, 482),
+            (580, 440), (520, 408), (462, 378)]],
+    polys=[[(360, 880), (450, 905), (520, 860), (470, 800), (400, 780), (350, 800)]],
+    block=[(385, 720, 55, 28)],                                                     # (the fallen log)
+    exits={'mountain': [(380, 968), (505, 968), (505, 1024), (380, 1024)], 'deepwoods': [(430, 360), (492, 360), (492, 394), (430, 394)]})
+# the Deeper Woods (1024 painted, 640 world px): the trail up from the forest at the bottom, over the
+# creek's stepping stones and up to the den in the rocks at the top (Bigfoot's, to come)
+P['deepwoods'] = dict(folder='deepwoods', paint='deepwoods_spring', seasons=('spring',), r=40,
+    lines=[[(455, 1024), (450, 960), (470, 900), (455, 840), (430, 780), (430, 730), (460, 690), (520, 650), (560, 610), (575, 560),
+            (560, 505), (530, 460), (515, 420), (520, 380), (545, 335), (580, 295), (610, 268)]],
+    exits={'forest': [(400, 968), (512, 968), (512, 1024), (400, 1024)]})
+# the dune trail (864 x 1152 painted, 540 x 720 world px: she's about half again as tall as its bench): in from the garden at the top left, past
+# the sign and bench, along the boardwalk over the lake's edge, and out over the dunes to the beach
+P['trail'] = dict(folder='dune trail', paint='dune trail', seasons=None, r=30,
+    lines=[[(160, 0), (170, 60), (155, 115), (195, 155), (270, 175), (370, 192), (450, 218), (520, 255), (590, 290), (650, 318), (700, 350), (712, 395)],
+           [(560, 268), (650, 282), (740, 292), (850, 302)]],
+    deck=[[(712, 395), (720, 430), (600, 488), (484, 541), (346, 599), (250, 650), (219, 691), (240, 750), (288, 806), (340, 860),
+           (380, 905), (420, 942)]], deck_r=22,
+    polys=[[(300, 880), (380, 868), (430, 850), (520, 820), (620, 790), (740, 770), (864, 760), (864, 1152), (0, 1152), (0, 1060),
+            (80, 990), (180, 930)]],
+    exits={'garden': [(110, 0), (215, 0), (215, 80), (110, 80)], 'beach': [(180, 1082), (720, 1082), (720, 1152), (180, 1152)]})
+# the graveyard (1024 painted, 720 world px), up the church square's top path: inside its walls round
+# the willow, the gravestones' feet blocked; in by the gate at the bottom right
+GRAVES = [(65, 505), (150, 480), (225, 430), (178, 600), (258, 575), (205, 720), (282, 690), (358, 665), (345, 810), (425, 775),
+          (505, 735), (520, 500), (725, 410), (785, 420), (848, 450), (780, 505), (755, 615), (820, 590)]
+P['graveyard'] = dict(folder='graveyard', paint='graveyard_spring', seasons=('spring', 'summer', 'fall', 'winter'), r=0,
+    polys=[[(30, 540), (110, 460), (250, 425), (420, 420), (560, 415), (700, 415), (840, 450), (870, 530), (850, 600), (790, 640),
+            (775, 700), (770, 760), (790, 860), (800, 1024), (560, 1024), (620, 940), (700, 860), (700, 760), (630, 735), (520, 780),
+            (380, 820), (260, 795), (150, 735), (40, 660)]],
+    block=[(x, y, 26, 12) for x, y in GRAVES] + [(555, 540, 55, 22), (310, 715, 52, 22), (755, 460, 48, 16), (460, 485, 45, 20)],
+    exits={'square': [(560, 960), (800, 960), (800, 1024), (560, 1024)]})
+# new ways into the older places: on the church square the top path into the woods (the graveyard),
+# on the beach the path at the top left (now the trail's) and the boutique's door
+PATCH = {'square': ('square', [('graveyard', [(296, 0), (392, 0), (392, 56), (296, 56)])]),
+         'beach': ('beach', [('trail', 'garden'), ('boutique', [(664, 258), (700, 258), (700, 286), (664, 286)])])}
+
+
+def walk_of(key, H, W):
+    D = P[key]; m = np.zeros((H, W), np.uint8)
+    for ln in D.get('lines', []): cv2.polylines(m, [np.array(ln, np.int32)], False, 1, 2 * D['r'] + 1, cv2.LINE_AA)
+    for ln in D.get('deck', []): cv2.polylines(m, [np.array(ln, np.int32)], False, 1, 2 * D['deck_r'] + 1, cv2.LINE_AA)
+    for pg in D.get('polys', []): cv2.fillPoly(m, [np.array(pg, np.int32)], 1)
+    for cx, cy, rx, ry in D.get('block', []): cv2.ellipse(m, (cx, cy), (rx, ry), 0, 0, 360, 0, -1)
+    walk = m > 0
+    return PM.finish(walk, 2, 7) if hasattr(PM, 'finish') else walk
+
+
+def put(path, im, force):
+    if os.path.exists(path):
+        if not force: print(os.path.basename(path), 'kept (--force to replace it)'); return
+        base, ext = os.path.splitext(os.path.basename(path))
+        dst = os.path.join(TP.ART, 'backup', base + ' (before new_places)' + ext)
+        if not os.path.exists(dst): shutil.copy(path, dst)
+    cv2.imwrite(path, im); print('wrote', os.path.relpath(path, TP.MAPS))
+
+
+def build(key, force, check):
+    D = P[key]; d = os.path.join(TP.MAPS, D['folder'])
+    a = cv2.imread(TP.find_map(D['paint'])); H, W = a.shape[:2]
+    walk = walk_of(key, H, W)
+    t = a.copy()
+    for dest, pg in D['exits'].items():
+        r, g, b = COL[dest]; cv2.fillPoly(t, [np.array(pg, np.int32)], (b, g, r))
+        walk |= cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(pg, np.int32)], 1) > 0     # (she can walk into it)
+    if check:
+        os.makedirs(check, exist_ok=True)
+        o = a.copy(); o[~walk] = (o[~walk] * 0.5 + np.array([0, 0, 170]) * 0.5).astype(np.uint8)
+        for dest, pg in D['exits'].items():
+            r, g, b = COL[dest]; cv2.polylines(o, [np.array(pg, np.int32)], True, (b, g, r), 3)
+        cv2.imwrite(os.path.join(check, key + '_new.jpg'), cv2.resize(o, None, fx=0.7, fy=0.7), [cv2.IMWRITE_JPEG_QUALITY, 85])
+        print(key, 'open %.1f%%' % (walk.mean() * 100)); return
+    if key == 'forest':            # (the old painting's maps, to backup/ once)
+        for n in ('forest_spring_collision.png', 'forest_transitions.png', 'forest_spring_front.png', 'forest_spring_props.png', 'forest_spring_props.json'):
+            f = os.path.join(d, n)
+            if os.path.exists(f):
+                img = cv2.imread(f, cv2.IMREAD_UNCHANGED) if n.endswith('.png') else None
+                if img is None or img.shape[:2] != (H, W):
+                    base, ext = os.path.splitext(n); shutil.move(f, os.path.join(TP.ART, 'backup', base + ' (old painting, before Dec 14)' + ext))
+                    print('moved', n, 'to backup (the old painting\'s)')
+    seasons = D['seasons'] or [None]
+    for s in seasons:
+        cname = (key + ('_' + s if s and key == 'forest' else '') + '_collision.png') if key != 'trail' else 'trail_collision.png'
+        if key == 'forest': cname = 'forest_spring_collision.png'
+        put(os.path.join(d, cname), np.where(walk, 255, 0).astype(np.uint8), force)
+        break                                                                       # (one set of walls for all year)
+    put(os.path.join(d, key + '_transitions.png'), t, force)
+    for s in seasons:
+        fname = ('%s_%s_front.png' % (key, s)) if s else ('%s_front.png' % key)
+        f = os.path.join(d, fname)
+        if not os.path.exists(f): cv2.imwrite(f, np.zeros((H, W, 4), np.uint8)); print('wrote empty', fname)
+
+
+def patch(key, force, check):
+    area, items = PATCH[key]
+    f = TP.area_path(area, area + '_transitions.png'); t = cv2.imread(f)
+    for dest, where in items:
+        r, g, b = COL[dest]
+        if isinstance(where, str):              # (another way out's patch, given this colour instead)
+            r0, g0, b0 = COL[where]; m = np.abs(t[..., ::-1].astype(int) - np.array([r0, g0, b0])).sum(2) < 12
+            t[m] = (b, g, r); print(area, ':', where, 'patch is now', dest, int(m.sum()), 'px')
+        else:
+            cv2.fillPoly(t, [np.array(where, np.int32)], (b, g, r)); print(area, ': a', dest, 'patch')
+    if check: return
+    base = os.path.splitext(os.path.basename(f))[0]
+    dst = os.path.join(TP.ART, 'backup', base + ' (before new_places).png')
+    if not os.path.exists(dst): shutil.copy(f, dst)
+    cv2.imwrite(f, t)
+
+
+def main():
+    keys = [k for k in sys.argv[1:] if k in P or k in PATCH] or list(P) + list(PATCH)
+    check = (os.environ.get('KGS_CHECK') or os.path.join(ROOT, 'tools', '_check')) if '--check' in sys.argv else None
+    for k in keys:
+        if k in P: build(k, '--force' in sys.argv, check)
+        else: patch(k, '--force' in sys.argv, check)
+
+
+if __name__ == '__main__':
+    main()

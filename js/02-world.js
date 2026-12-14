@@ -238,7 +238,7 @@ const inPool=(x,y)=> x>POOL.x+F(.02)&&x<POOL.x+POOL.w-F(.02)&&
                      y>POOL.y+F(.02)&&y<POOL.y+POOL.h-F(.01);
 /* Walk-through zones (maps/transitions, as assets/sprites/garden_zones.png on the walls'
    grid): 1 the path to town, 2 the trail to the mountain, 3 the house door, 4 the path to the
-   beach (magenta, from the art folder's light turquoise). Walking into
+   beach, which goes to the dune trail since Dec 14 (magenta, from the art folder's light turquoise). Walking into
    a path takes her there; the door still waits for A. */
 let ZONES=null, ZONES_RAW=null; const DOOR_REACH=7;   /* ZONES_RAW: as painted (where she arrives) */     /* cells, 2 garden px each */
 (function loadZones(){

@@ -95,9 +95,9 @@ plain empty background, no shadow". Folder names are the pest's name.
 | Save as | Description |
 |---|---|
 | `enemies/ghost crab/` | a pale sandy ghost crab with tall stalk eyes and one claw raised, scuttling sideways |
-| `enemies/laughing gull/` | a scruffy laughing gull with a black head and a red beak, wings half open, a mean cackle |
+| `enemies/heron/` | a great blue heron, tall and thin with a long sharp beak, cold predator's eyes |
 | `enemies/moon jellyfish/` | a translucent moon jellyfish, a pale blue bell with four pink rings, trailing stinging tentacles, floating |
-| `enemies/brown pelican/` | a big brown pelican with a huge saggy throat pouch, a grumpy look |
+| `enemies/pelican/` | a big brown pelican with a huge saggy throat pouch, a grumpy look |
 | `enemies/horseshoe crab/` | a big brown horseshoe crab with a domed armoured shell and a long spiked tail |
 | `enemies/sand fleas/` | a swarm of tiny jumping sand fleas, a little cloud of them hopping together over a sandy patch |
 | `enemies/cancer/` | the boss: a giant blue crab, armoured and battle-scarred, huge pincers raised, barnacles on its shell |
@@ -134,7 +134,8 @@ outline, isolated on pure white background, centered".
 | `shop items/Beach Plum.png` | a small cluster of dark purple beach plums with a leaf |
 | `shop items/Shark Tooth.png` | a single sharp black fossil shark tooth |
 | `shop items/Message in a Bottle.png` | a corked green glass bottle with a rolled paper note inside |
-| `shop items/Gull Feather.png` | a grey and white gull feather with a black tip |
+| `shop items/Heron Plume.png` | a long, wispy blue-grey heron plume feather |
+| `shop items/Stillwater Charm.png` | a little carved wooden charm of a heron standing on one leg, on a blue cord |
 | `shop items/Ghostly Claw.png` | a pale, almost see-through crab claw worn as a cat's claw weapon, a faint ghostly glow |
 | `shop items/Jelly Blob.png` | a wobbly blob of translucent pale blue jelly |
 | `shop items/Moon Jelly Charm.png` | a little charm of a moon jellyfish in glass on a silver chain |
@@ -168,14 +169,17 @@ Pests (AutoSprite, the same prompt as above):
 
 | Save as | Description |
 |---|---|
-| `enemies/panther/` | a sleek black panther crouched to pounce, glowing yellow eyes |
+| `enemies/jaguar/` | a sleek jaguar crouched to pounce, glowing yellow eyes |
+| `enemies/panther/` | a sleek melanistic jaguar crouched to pounce, glowing yellow eyes |
 | `enemies/copperhead/` | a copperhead snake, coppery tan with dark hourglass bands, coiled and hissing |
 | `enemies/snapping turtle/` | a huge old snapping turtle with a ridged mossy shell and a hooked beak, jaws open |
 | `enemies/chuck will's widow/` | a spooky night bird, a mottled brown chuck-will's-widow with huge dark eyes and a wide gaping mouth, singing |
 | `enemies/wisp/` | (also on the spooky graveyard's list) a will-o'-the-wisp, a floating flame of pale blue-green light with a sly face |
 
-Their drops (AutoSprite items, as above): `Panther Whisker` (a long white whisker), `Shadow Claw` (a black
-claw weapon wrapped in shadow), `Shed Skin` (a papery shed snakeskin), `Copperhead Fang` (a curved coppery
+The jaguar and the panther are twins: the same big cat, one golden and spotted (by day), one black (by night).
+Their drops (AutoSprite items, as above): the jaguar's `Rosette Pelt` (a scrap of golden fur with black
+rosette spots) and `Sun Rosette` (a gold medallion stamped with a jaguar's rosette); the panther's
+`Panther Whisker` (a long white whisker) and `Shadow Claw` (a black claw weapon wrapped in shadow), `Shed Skin` (a papery shed snakeskin), `Copperhead Fang` (a curved coppery
 fang weapon), `Turtle Scute` (a single ridged shell plate), `Old Snapper's Shell` (a mossy turtle shell worn
 as armour), `Night Jar` (a glass jar stuffed with mottled brown feathers), `Chuck's Will` (a rolled
 parchment will tied with a ribbon and wax seal), `Wisp Light` (a little floating ball of blue-green light),

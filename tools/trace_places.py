@@ -22,7 +22,8 @@ ART = r'C:\kaitlyns-garden-song-art'
 MAPS = os.path.join(ART, 'maps')
 # each area's files are kept together in its own folder of maps/ (Dec 13, 2026)
 AREA_DIR = {'cafe': 'cafe', 'music': 'music', 'fishshop': 'fishshop', 'bar': 'bar', 'church': 'church', 'clinic': 'clinic',
-            'square': 'church square', 'beach': 'beach', 'house': 'house'}
+            'square': 'church square', 'beach': 'beach', 'house': 'house', 'boutique': 'boutique', 'trail': 'dune trail',
+            'forest': 'forest', 'deepwoods': 'deepwoods', 'graveyard': 'graveyard'}
 
 
 def area_path(key, fname):
@@ -44,6 +45,7 @@ PAINT = {
     'cafe': 'cafe/cafe.png', 'music': 'music/music.png', 'fishshop': 'fishshop/fishshop.png', 'bar': 'bar/bar.png',
     'church': 'church/church.png', 'clinic': 'clinic/clinic.png',
     'square': 'church square/church square (spring).png', 'beach': 'beach/beach.png', 'house': 'house/house interior.png',
+    'boutique': 'boutique/boutique.png',
 }
 COL = {'garden': (34, 177, 76), 'town': (237, 28, 36), 'square': (255, 174, 201), 'church': (200, 191, 231), 'clinic': (181, 230, 29),
        'beach': (153, 217, 234)}
