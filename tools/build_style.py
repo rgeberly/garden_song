@@ -25,7 +25,8 @@ SPR = os.path.join(ROOT, 'assets', 'sprites')
 STYLE_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles', 'bikini']    # (as the doll's DOLL_PARTS)
 # sets where her bikini is (Dec 14: the user's bikini art in one flat lime key colour, found exactly: build_doll.lime_of;
 # the game paints it in the colour or print she wears, and always, as the lime's never shown)
-LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout')
+LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout', 'ptbikini')
+ONLY_BIKINI = ('bikini', 'bikiniswim', 'bikinirun', 'ptbikini')       # (her in just her bikini: no flannel, skirt or boots)
 
 
 
@@ -79,12 +80,37 @@ def parts_of(im, regions, portrait, face=None, lime=False):
         f = np.ascontiguousarray(f)
         M = R.masks(f, portrait)
         if lime:                  # (her bikini, by its key colour: taken out of anything else it was counted as)
-            bk = build_doll.lime_of(f)
+            bk = build_doll.lime_of(f, 150 if portrait else 30)       # (a portrait's sunflower stem isn't bikini)
             if lime == 'only':    # (in her bikini pictures, with no flannel, its green is the lime's own darker shading)
                 for k in ('plaid', 'cuff'):
                     if M.get(k) is not None: bk = bk | M[k]
                 hsv = cv2.cvtColor(f[..., :3], cv2.COLOR_BGR2HSV).astype(int)   # (and every bit of its colour, its straps and ties: but her eyes)
-                bk = bk | ((hsv[..., 0] >= 26) & (hsv[..., 0] <= 50) & (hsv[..., 1] >= 50) & (hsv[..., 2] >= 60) & (f[..., 3] > 40) & ~M['eyes'])
+                raw = (hsv[..., 0] >= 26) & (hsv[..., 0] <= 50) & (hsv[..., 1] >= 50) & (hsv[..., 2] >= 60) & (f[..., 3] > 40) & ~M['eyes']
+                if portrait:      # (in a portrait only what touches the bikini: not her sunflower's stem)
+                    n_, lb_, st_, _ = cv2.connectedComponentsWithStats(raw.astype(np.uint8), connectivity=8)
+                    raw = np.isin(lb_, [i for i in range(1, n_) if st_[i, 4] >= 150])
+                    near = cv2.dilate((bk | raw).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0     # (and the thin straps off it, a little paler: grown along them)
+                    faint = (hsv[..., 0] >= 26) & (hsv[..., 0] <= 52) & (hsv[..., 1] >= 28) & (f[..., 3] > 40) & ~M['eyes']
+                    for _ in range(25):
+                        grow = faint & near & ~raw
+                        if not grow.any(): break
+                        raw |= grow; near = cv2.dilate(raw.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+                    # (a strap cut off by her hair: long, unlike the stem; shaded, so a little darker and warmer)
+                    strap = (hsv[..., 0] >= 18) & (hsv[..., 0] <= 52) & (hsv[..., 1] >= 120) & (hsv[..., 2] >= 30) & ~((hsv[..., 0] < 26) & (hsv[..., 2] > 140)) & (f[..., 3] > 40) & ~M['eyes'] & ~M['hair']   # (not the sunflower's bright petals)
+                    n_, lb_, st_, _ = cv2.connectedComponentsWithStats(strap.astype(np.uint8), connectivity=8)
+                    raw |= np.isin(lb_, [i for i in range(1, n_) if st_[i, 3] >= 25 and st_[i, 4] >= 20])
+                bk = bk | raw
+                for k in ('boots', 'skirt', 'shirt'):              # (none in her bikini: the bottom of her swimming facing down is her head)
+                    if M.get(k) is not None: M[k] = np.zeros_like(bk)
+                M['hair'] = build_doll.grow_hair(f, M['hair'] | build_doll.hair_by_colour(f, bk | M['eyes'])) & ~build_doll.lenses_of(f) & ~bk   # (not the sunglasses' lenses)
+                if portrait:      # (nor the duller shading of her collarbones and neck)
+                    M['hair'], dull = build_doll.drop_dull_hair(f, M['hair']); M['skin'] = M['skin'] | dull   # (her hair by its colour too: swimming facing down her head's at the bottom, where the finder doesn't look)
+            if lime is True:      # (changing, flannel and bikini both about: the bikini's hue, about 35, and
+                hsv = cv2.cvtColor(f[..., :3], cv2.COLOR_BGR2HSV).astype(int)   #  bright, against the flannel's 55)
+                c = (hsv[..., 0] >= 24) & (hsv[..., 0] <= 44) & (hsv[..., 1] >= 50) & (hsv[..., 2] >= 100) & (f[..., 3] > 40) & ~M['eyes']
+                n, lb, st, _ = cv2.connectedComponentsWithStats(c.astype(np.uint8), connectivity=8)
+                ok = [i for i in range(1, n) if st[i, 4] >= 8 and np.median(hsv[..., 0][lb == i]) <= 41 and np.median(hsv[..., 2][lb == i]) >= 130]
+                bk = bk | np.isin(lb, ok)
             M['bikini'] = bk
             for k in STYLE_PARTS[:-1]:
                 if M.get(k) is not None: M[k] = M[k] & ~bk
@@ -106,6 +132,12 @@ def parts_of(im, regions, portrait, face=None, lime=False):
         if M['freckles'].any():
             nof = R.freckle(f, M, 0.0)
             L = cv2.cvtColor(nof[..., :3], cv2.COLOR_BGR2LAB)[..., 0]; bl[M['freckles']] = L[M['freckles']]
+        if lime and not portrait:  # (on the bikini, each pixel's place from the middle of its own piece, 128 being the middle:
+            bkm = p == STYLE_PARTS.index('bikini') + 1          #  a print's drawn from there, so it moves with the piece, frame to frame)
+            n_, lb_, st_, cen_ = cv2.connectedComponentsWithStats(bkm.astype(np.uint8), connectivity=8)
+            ys_, xs_ = np.nonzero(bkm); ids_ = lb_[ys_, xs_]
+            g[ys_, xs_] = np.clip(np.round(128 + xs_ - cen_[ids_, 0]), 0, 255).astype(np.uint8)
+            bl[ys_, xs_] = np.clip(np.round(128 + ys_ - cen_[ids_, 1]), 0, 255).astype(np.uint8)
         out[y:y + h, x:x + w] = np.dstack([bl, g, p])          # (BGR: red is the part)
     return out
 
@@ -131,7 +163,8 @@ def main():
             ('bikini', 'kaitlyn_bikini.webp', grid(BK['cw'], BK['ch']), False, None),
             ('bikiniswim', 'kaitlyn_bikini_swim.webp', grid(BS['cw'], BS['ch']), False, None),
             ('bikinirun', 'kaitlyn_bikini_run.webp', grid(BR['cw'], BR['ch']), False, None),
-            ('pt', 'portrait.png', lambda H, W: [(0, 0, W, H)], True, None)]
+            ('pt', 'portrait.png', lambda H, W: [(0, 0, W, H)], True, None),
+            ('ptbikini', 'portrait_bikini.png', lambda H, W: [(0, 0, W, H)], True, None)]
     for p in sorted(glob.glob(os.path.join(SPR, 'portrait_kaitlyn-*.png'))):
         if p.endswith('_red.png') or p.endswith('_parts.png'): continue
         m = re.match(r'portrait_(kaitlyn-.+)\.png$', os.path.basename(p))
@@ -146,7 +179,7 @@ def main():
         im = cv2.imread(os.path.join(SPR, f), cv2.IMREAD_UNCHANGED)
         if im is None: print('(no', f + ')'); continue
         t = time.time()
-        P = parts_of(im, regions(*im.shape[:2]), portrait, face, ('only' if key.startswith('bikini') else True) if key in LIME_SETS else False)
+        P = parts_of(im, regions(*im.shape[:2]), portrait, face, ('only' if key in ONLY_BIKINI else True) if key in LIME_SETS else False)
         bk = P[..., 2] == STYLE_PARTS.index('bikini') + 1
         if bk.sum() > 500:        # (her height in its frames, for the size of a print on it)
             hs = [int(np.ptp(np.nonzero(im[y:y + h, x:x + w, 3].max(1) > 0)[0])) for x, y, w, h in regions(*im.shape[:2])
@@ -164,6 +197,8 @@ def main():
         fh.write('const STYLE_SETS=%s;\n' % json.dumps(made, separators=(',', ':')))
         fh.write('/* sets with her lime bikini in them: her height in their frames */\n')
         fh.write('const STYLE_LIME=%s;\n' % json.dumps(lime, separators=(',', ':')))
+        fh.write('/* sets whose bikini pixels hold their place in their own piece (green, blue: 128 the middle), for a print to follow it */\n')
+        fh.write('const STYLE_PIECES=%s;\n' % json.dumps(sorted(k for k in lime if k != 'ptbikini')))
     print('done in %.0fs' % (time.time() - t0))
 
 

@@ -59,6 +59,39 @@ def hair_by_colour(im, not_hair):
     return np.isin(lab, [i for i in range(1, n) if st[i, 4] >= 25])
 
 
+def lenses_of(im):
+    """the lenses of the white sunglasses on her head (in her bikini art): what the white frames ring"""
+    hsv = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2HSV).astype(int)
+    white = ((hsv[..., 1] < 45) & (hsv[..., 2] > 195) & (im[..., 3] > 0)).astype(np.uint8)
+    white = cv2.morphologyEx(white, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(1 - white, connectivity=4)
+    H, W = white.shape
+    holes = [i for i in range(1, n) if st[i, 0] > 0 and st[i, 1] > 0 and st[i, 0] + st[i, 2] < W and st[i, 1] + st[i, 3] < H
+             and 12 <= st[i, 4] <= H * W * 0.03]
+    return np.isin(lb, holes)
+
+
+def grow_hair(im, hair, steps=4):
+    """her hair grown into its own lighter flecks beside it (warm, a little less strong)"""
+    lab = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2LAB).astype(int)
+    C = np.hypot(lab[..., 1] - 128, lab[..., 2] - 128); H = np.degrees(np.arctan2(lab[..., 2] - 128, lab[..., 1] - 128))
+    ok = (C >= 40) & (H >= 32) & (H <= 62) & (im[..., 3] > 0)
+    for _ in range(steps):
+        hair = hair | (ok & (cv2.dilate(hair.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0))
+    return hair
+
+
+def drop_dull_hair(im, hair, cmin=48, share=0.03):
+    """small pieces of 'hair' duller than her hair (the shading of her hands, collarbones and neck: chroma
+    about 40, her hair's about 60), each under share of all her hair"""
+    lab = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2LAB).astype(int)
+    C = np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)
+    n, lb, st, _ = cv2.connectedComponentsWithStats(hair.astype(np.uint8), connectivity=8)
+    tot = max(1, int(hair.sum()))
+    bad = [i for i in range(1, n) if st[i, 4] < tot * share and np.median(C[lb == i]) < cmin]
+    return hair & ~np.isin(lb, bad), np.isin(lb, bad)
+
+
 def drop_pink_hair(im, hair):
     """pieces of 'hair' that are the duller, pinker shadow under her chin (Dec 14: a few of her expressions):
     her hair's strong warm red (in Lab, chroma about 60, hue about 44 degrees)"""
@@ -74,7 +107,7 @@ def build(name, im, portrait, bikini=False):
     M['hair'], pink = drop_pink_hair(im, M['hair']); M['skin'] = M['skin'] | pink
     if bikini:                    # (the bikini is its own part: off the flannel and hair it might be taken for)
         bk = lime_of(im, 150); M['bikini'] = bk
-        was = M['hair']; M['hair'] = hair_by_colour(im, bk | M['eyes'])
+        was = M['hair']; M['hair'], _ = drop_dull_hair(im, grow_hair(im, hair_by_colour(im, bk | M['eyes'])) & ~lenses_of(im))
         light = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2LAB)[..., 0] >= 90     # (what was wrongly hair is skin: the shadow under her chin; not outlines)
         M['skin'] = M['skin'] | (was & ~M['hair'] & ~bk & light)
         for k in ('plaid', 'cuff', 'shirt', 'skirt', 'hair', 'boots'):
@@ -101,6 +134,13 @@ def build(name, im, portrait, bikini=False):
 
 
 def main():
+    if os.path.exists(BIKINI):              # (her portrait in her bikini, for the menu while she wears it: framed as portrait.png,
+        import build_people                 #  her eyes 39% down and her chin 59%: from the reference's own px, eyes ~172, chin ~238)
+        ref = build_people.plain_cut(cv2.imread(BIKINI, cv2.IMREAD_UNCHANGED))
+        k = (195 - 128) / (238 - 172); h, w = round(330 / k), round(299 / k); top = round(172 - 128 / k); x0 = 515 - w // 2
+        pt = cv2.resize(ref[top:top + h, x0:x0 + w], (299, 330), interpolation=cv2.INTER_AREA)
+        cv2.imwrite(os.path.join(OUT, 'portrait_bikini.png'), pt)
+        print('portrait_bikini 299 x 330')
     if os.path.exists(BIKINI):
         import build_people
         build('bikini', trim(build_people.plain_cut(cv2.imread(BIKINI, cv2.IMREAD_UNCHANGED))), False, True)

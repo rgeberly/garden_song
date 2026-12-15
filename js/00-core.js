@@ -314,7 +314,7 @@ const IMG_BIKINI_SWIM=new Image();
 if(typeof BIKINI_SWIM_META!=='undefined'&&BIKINI_SWIM_META) IMG_BIKINI_SWIM.src=BIKINI_SWIM_META.img;
 const SWIM_CYCLE=1500, SWIM_SINK=-12, SWIM_SOFT=14, SWIM_FEET=70, SWIM_FEET_SOFT=12;
 let SWIM_CV=null;
-const swimStroke=()=>!!G.suit&&G.swim&&G.player.moving&&G.player.running&&imgOk(IMG_BIKINI_SWIM);
+const swimStroke=()=>!!G.suit&&G.swim&&G.player.moving&&(G.player.running||typeof seaDeep==='function'&&seaDeep())&&imgOk(IMG_BIKINI_SWIM);   /* (out at sea she swims whenever she moves: 37-beach.js) */
 function drawKaitlynSwim(c,cx,waterY,dir,frameT){
   const M=BIKINI_SWIM_META, d=dir&7, row=d, n=M.rows[row].n, i=Math.floor(frameT/(SWIM_CYCLE/n))%n;
   if(!SWIM_CV) SWIM_CV=[0,1].map(()=>{ const cv=document.createElement('canvas'); cv.width=M.cw; cv.height=M.ch; return cv; });
@@ -335,11 +335,12 @@ function drawKaitlynSwim(c,cx,waterY,dir,frameT){
   drawDev(c,U,0,0,W,H,cx,waterY,1,H-M.mid,false);
   drawDev(c,A,0,0,W,H,cx,waterY,1,H-M.mid,false);
 }
-const suited=()=>!!G.suit&&G.area==='garden'&&!G.indoors&&imgOk(IMG_BIKINI);
+const suited=()=>!!G.suit&&(G.area==='garden'||G.area==='beach'||G.area==='boutique')&&!G.indoors&&imgOk(IMG_BIKINI);   /* (the beach too: 37-beach.js) */
 /* one frame of her changing (way 'in' or 'out', k from 0 to 1); with no changing-back sheet
    yet, the changing-in one plays backwards */
 function drawSwimChange(c,way,k,cx,footY){
   const S=SWIM_IMG[way]||SWIM_IMG.in; if(!S||!imgOk(S.img)) return false;
+  if(typeof styleMade==='function'&&!styleMade(S===SWIM_IMG.in?'swimin':'swimout')) return false;   /* (till it's painted in her outfit: her as she is) */
   const M=S.M, back=way==='out'&&!SWIM_IMG.out;
   let i=Math.min(M.n-1,Math.floor(k*M.n)); if(back) i=M.n-1-i;
   drawDev(c,kaitImg(S.img,S===SWIM_IMG.in?'swimin':'swimout'),(i%M.per)*M.cw,Math.floor(i/M.per)*M.ch,M.cw,M.ch,cx,footY,1,M.ch-M.foot,false);
@@ -358,7 +359,8 @@ function kaitlynFrame(dir,frameT,moving){
     const i=Math.floor(frameT/(moving?WALK_CYCLE/n:IDLE_FRAME_MS))%n;
     return {img:IMG_DUFFEL, sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:false}; }
   if(suited()){ const M=BIKINI_META, eight=M.dirs.length>=8;   /* (all eight directions: her bikini isn't the same both sides) */
-    if(moving&&G.player.running&&typeof BIKINI_RUN_META!=='undefined'&&BIKINI_RUN_META&&(IMG_BIKINI_RUN.src||(IMG_BIKINI_RUN.src=BIKINI_RUN_META.img),imgOk(IMG_BIKINI_RUN))){
+    if(moving&&G.player.running&&typeof BIKINI_RUN_META!=='undefined'&&BIKINI_RUN_META&&(IMG_BIKINI_RUN.src||(IMG_BIKINI_RUN.src=BIKINI_RUN_META.img),imgOk(IMG_BIKINI_RUN))
+      &&(typeof styleMade!=='function'||styleMade('bikinirun'))){            /* (never its plain lime: her walk till it's painted) */
       const R=BIKINI_RUN_META, row=dir&7, n=R.rows[row].n, i=Math.floor(frameT/(RUN_CYCLE/n))%n;
       return {img:kaitImg(IMG_BIKINI_RUN,'bikinirun'), sx:i*R.cw, sy:row*R.ch, cw:R.cw, ch:R.ch, foot:R.foot, flip:false}; }
     const row=BIKINI_ROW[(moving?'walk':'idle')+'_'+(eight?M.dirs[dir&7]:dname)], n=M.rows[row].n;

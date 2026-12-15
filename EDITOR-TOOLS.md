@@ -73,6 +73,7 @@ In Settings, **Rhythm timing** calibrates the sound delay of the device you're p
 | `python tools/build_jumps.py` | Fish jump sheets. |
 | `python tools/build_doll.py` | The boutique's dress-up doll: her figure, face and (from the lime bikini reference) her bikini. |
 | `python tools/build_prints.py` | The bikini's prints (hibiscus, leopard) as seamless tiles, with a preview in `overnight/`. |
+| `python tools/build_beach_water.py` | The beach's sea, where she can wade and swim in her bikini (and the wet sand to it), with a picture to check in `overnight/`. |
 | `python tools/build_duffel.py` | Kaitlyn with her duffel bag. |
 | `python tools/build_sea.py` | The beach's moving sea. Rerun it if the beach painting changes. |
 | `python tools/recolor_preview.py` | Outfit colour previews, saved to `overnight/`. |

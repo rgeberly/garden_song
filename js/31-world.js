@@ -18,7 +18,10 @@ const PLANKS={beach:[[[90.7,214.7],[134.2,224.9],[208.7,265.7],[208.7,295.2],[13
   [[208.7,265.7],[294.3,342.5],[298,370.2],[274,372.1],[264.7,355.4],[255.5,351],[208.7,295.2]],
   [[698.8,336.9],[743.3,326.7],[946,448.9],[921.9,465.6]],
   [[431.3,329.5],[438.7,314.7],[462.8,268.4],[475.8,275.8],[452.6,312.9],[449.8,333.2]],
-  [[465.6,237.1],[553.5,290.7],[548.9,302.7],[485.9,263.8],[475.8,274.9],[462.8,268.4]]]};
+  [[465.6,237.1],[553.5,290.7],[548.9,302.7],[485.9,263.8],[475.8,274.9],[462.8,268.4]]],
+  /* the dune trail's boardwalk (from its walls, between the sand at either end: Dec 14) */
+  trail:[[[463.8,250],[425.6,250],[430.6,259.4],[428.8,263.1],[300,323.8],[207.5,362.5],[144.4,398.1],[123.1,428.8],[135.6,471.9],
+    [199.4,546.9],[224,594],[266,583],[236.2,541.9],[162.5,461.2],[153.8,436.9],[167.5,416.2],[218.1,389.4],[313.1,349.4],[455,282.5],[463.8,271.9]]]};
 function onPlanks(x,y){
   return (PLANKS[G.area]||[]).some(p=>{ let inside=false, near=false;
     for(let i=0,j=p.length-1;i<p.length;j=i++){ const [xi,yi]=p[i], [xj,yj]=p[j];
@@ -29,7 +32,7 @@ function onPlanks(x,y){
 }
 function printGround(){
   if(G.indoors) return null; const pl=PLACES[G.area]; if(pl&&pl.room) return null;
-  if(G.area==='beach') return onPlanks(G.player.x,G.player.y+9)?null:'sand';      /* (all year: the sand, not its planks) */
+  if(G.area==='beach'||G.area==='trail') return onPlanks(G.player.x,G.player.y+9)?null:'sand';      /* (all year: the sand, not its planks; the trail's sand ends, not its boardwalk) */
   if(season()==='winter'&&G.area!=='forest') return 'snow';
   const w=typeof wxKey==='function'?wxKey():''; return w==='rain'||w==='storm'?'mud':null;
 }
@@ -37,7 +40,8 @@ function footPrint(){
   const kind=printGround(); if(!kind||G.swim) return;
   const P=G.player, ax=P.aimX||0, ay=(P.aimX||P.aimY)?P.aimY||0:1, d=Math.hypot(ax,ay)||1; printSide=-printSide;   /* (straight east or west aimY is 0: not "none") */
   const sc=kind==='sand'?placeKait():1;             /* (sand: the beach, where she's drawn smaller) */
-  PRINTS.push({area:G.area,x:P.x-ay/d*3.5*sc*printSide,y:P.y+10+ax/d*2*sc*printSide,a:Math.atan2(ay,ax),kind,s:sc,t:G.t});
+  PRINTS.push({area:G.area,x:P.x-ay/d*3.5*sc*printSide,y:P.y+10+ax/d*2*sc*printSide,a:Math.atan2(ay,ax),kind,s:sc,t:G.t,
+    bare:!!G.suit,side:printSide});                  /* (bare feet in her bikini: 37-beach.js) */
   if(PRINTS.length>PRINT_MAX) PRINTS.shift();
 }
 /* under everyone, in the place's px (b at WORLD_ZOOM, cam: the camera) */
@@ -47,7 +51,12 @@ function drawPrints(cam){
   PRINTS.forEach(p=>{ if(p.area!==G.area) return; const age=(G.t-p.t)/PRINT_MS, a=(1-age)*(1-age);
     b.save(); b.translate(p.x,p.y); b.rotate(p.a+Math.PI/2); if(p.s) b.scale(p.s,p.s);
     b.fillStyle=p.kind==='snow'?'rgba(96,116,170,'+(0.62*a)+')':p.kind==='sand'?'rgba(150,116,72,'+(0.42*a)+')':'rgba(56,38,20,'+(0.5*a)+')';
-    b.beginPath(); b.ellipse(0,-1.8,2.6,3.8,0,0,TAU); b.fill(); b.beginPath(); b.ellipse(0,3.6,2.1,1.9,0,0,TAU); b.fill();
+    if(p.bare){                                      /* a bare foot: the ball and heel, the arch narrow on the inside, five toes */
+      const sd=p.side||1;
+      b.beginPath(); b.ellipse(0.3*sd,-1.6,2.1,2.6,0,0,TAU); b.fill(); b.beginPath(); b.ellipse(0,3.4,1.6,1.8,0,0,TAU); b.fill();
+      b.beginPath(); b.ellipse(-0.7*sd,1,0.9,1.6,0,0,TAU); b.fill();
+      [[-1.6,-5.4,0.95],[-0.4,-5.9,0.75],[0.7,-5.8,0.65],[1.6,-5.4,0.55],[2.3,-4.7,0.5]].forEach(([x,y,r])=>{ b.beginPath(); b.arc(x*sd,y,r,0,TAU); b.fill(); }); }
+    else { b.beginPath(); b.ellipse(0,-1.8,2.6,3.8,0,0,TAU); b.fill(); b.beginPath(); b.ellipse(0,3.6,2.1,1.9,0,0,TAU); b.fill(); }
     b.restore(); });
   b.restore();
 }

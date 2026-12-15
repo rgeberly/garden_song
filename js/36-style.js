@@ -10,7 +10,9 @@
    when first wanted. In her Red Flannel the red set is recoloured, its flannel and undershirt left
    red and black. In her bikini only her hair, eyes, skin and freckles change. ---------- */
 const STYLED={};                    /* by set: {sig, cv: the newest made, base, busy} */
-const STYLE_ONLY={bikini:['skin','freckles','hair','eyes','bikini'], bikiniswim:['skin','freckles','hair','eyes','bikini'], bikinirun:['skin','freckles','hair','eyes','bikini']};
+const STYLE_ONLY={bikini:['skin','freckles','hair','eyes','bikini'], bikiniswim:['skin','freckles','hair','eyes','bikini'], bikinirun:['skin','freckles','hair','eyes','bikini'], ptbikini:['skin','freckles','hair','eyes','bikini']};
+/* her portrait in her bikini (tools/build_doll.py, from the lime bikini reference), for the menu while she wears it (portraitImg) */
+const IMG_PT_BIKINI=new Image(); IMG_PT_BIKINI.src='assets/sprites/portrait_bikini.png';
 const styleOn=()=>{ const W=G.style&&G.style.wear; return !!W&&Object.values(W).some(v=>v); };
 /* a set with her lime bikini in it (STYLE_LIME: her height there) is always made, as the lime's never shown */
 const styleLime=k=>typeof STYLE_LIME!=='undefined'&&STYLE_LIME[k]||0;
@@ -20,7 +22,11 @@ let KAIT_PARTY=null;                /* (her frames from party.webp, packed as he
 function kaitPartyImg(){ if(!KAIT_PARTY){ KAIT_PARTY=new Image(); KAIT_PARTY.src='assets/sprites/kaitlyn_party.webp'; } return KAIT_PARTY; }
 /* the picture a set is made from: her own, or her Red Flannel's while she wears it */
 function styleBase(k){
-  const own={anim:IMG_ANIM,run:IMG_RUN,batl:IMG_BATL,pose:IMG_POSE,pt:IMG_PT,bikini:IMG_BIKINI,bikiniswim:IMG_BIKINI_SWIM,bikinirun:IMG_BIKINI_RUN,
+  if(/^face:/.test(k)){ const id=k.slice(5), red=kaitRed()&&typeof RED_FACES!=='undefined'&&RED_FACES.includes(id), key=red?id+'_red':id;   /* (her expressions: portraitImg's own pictures) */
+    if(!PORTRAIT_IMG[key]){ PORTRAIT_IMG[key]=new Image(); PORTRAIT_IMG[key].src='assets/sprites/portrait_'+key+'.png'; }
+    return PORTRAIT_IMG[key]; }
+  if(k==='bikinirun'&&!IMG_BIKINI_RUN.src&&typeof BIKINI_RUN_META!=='undefined'&&BIKINI_RUN_META) IMG_BIKINI_RUN.src=BIKINI_RUN_META.img;   /* (loaded when first wanted) */
+  const own={anim:IMG_ANIM,run:IMG_RUN,batl:IMG_BATL,pose:IMG_POSE,pt:IMG_PT,bikini:IMG_BIKINI,bikiniswim:IMG_BIKINI_SWIM,bikinirun:IMG_BIKINI_RUN,ptbikini:IMG_PT_BIKINI,
     swimin:SWIM_IMG.in&&SWIM_IMG.in.img,swimout:SWIM_IMG.out&&SWIM_IMG.out.img,party:kaitPartyImg()}[k];
   return kaitRed()&&typeof redOk==='function'&&redOk(k)?RED_IMG[k]:own;
 }
@@ -41,6 +47,20 @@ function styleReady(keys){
     const S=STYLED[k]; if(S&&S.sig===styleSig(k)&&S.cv&&S.base===base) return true;
     if(S&&S.failed===styleSig(k)) return true;          /* (one that couldn't be made: drawn plain, not waited for) */
     styleQueue(k,base); return false; });
+}
+/* this set made in the outfit she wears now (or not wanted: drawn as it is) */
+function styleMade(k){
+  if(typeof STYLE_SETS==='undefined'||!STYLE_SETS[k]||!styleWanted(k)) return true;
+  const S=STYLED[k], base=styleBase(k);
+  if(S&&S.failed===styleSig(k)) return true;
+  if(S&&S.cv&&S.sig===styleSig(k)&&S.base===base) return true;
+  if(base&&base.src) styleQueue(k,base); return false;
+}
+/* the sets her changing in or out of her bikini leads to: all made before she's seen in them (updatePoolSeq) */
+const SUIT_SETS={in:['swimin','bikini','bikiniswim','bikinirun'],out:['swimout','anim','run']};
+function suitSetsReady(way){
+  if(way==='in'&&!IMG_BIKINI_RUN.src&&typeof BIKINI_RUN_META!=='undefined'&&BIKINI_RUN_META) IMG_BIKINI_RUN.src=BIKINI_RUN_META.img;
+  return SUIT_SETS[way].map(k=>styleMade(k)).every(Boolean);
 }
 /* how many of these sets are made in the outfit she wears now (0 to 1), asking for the rest */
 function styleProgress(keys){
@@ -119,7 +139,8 @@ async function styleBuild(k,base,partsIm,sel,sig){
   if(px.bikini&&px.bikini.length&&use('bikini')){           /* (her bikini's colour or print: always, over the lime) */
     await printsLoad();
     const labs=Array.from(px.bikini,i=>labOf(i)), paint=bikiniPaint(opt('bikini'),styleLime(k)||H,labs); let j=0;
-    await each(px.bikini,i=>{ put(i,paint(i%W,(i/W)|0,labs[j++])); }); }
+    const piece=typeof STYLE_PIECES!=='undefined'&&STYLE_PIECES.includes(k);   /* (a sheet: the print from each piece's middle, so it holds still on her as she moves) */
+    await each(px.bikini,i=>{ put(i,piece?paint(P[i*4+1]-128,P[i*4+2]-128,labs[j++]):paint(i%W,(i/W)|0,labs[j++])); }); }
   if(styleSig(k)!==sig) return null;                 /* (the outfit changed meanwhile: made again) */
   g.putImageData(img,0,0);
   cv.complete=true; cv.naturalWidth=W; cv.naturalHeight=H;     /* (read like a loaded picture wherever one's checked: imgOk, portraitImg) */
@@ -127,5 +148,5 @@ async function styleBuild(k,base,partsIm,sel,sig){
 }
 /* the map's sets first (before the world shows: areaReady), then the battle's, the talk box's and
    the rest in the background */
-const STYLE_MAP=['anim','run'], STYLE_REST=['pt','pose','batl','party','swimin','swimout','bikini','bikiniswim'];   /* (bikinirun when it's first wanted) */
+const STYLE_MAP=['anim','run'], STYLE_REST=['pt','pose','batl','party','swimin','swimout','bikini','bikiniswim','ptbikini'];   /* (bikinirun when it's first wanted) */
 function styleWarm(){ if(styleReady(STYLE_MAP)) styleReady(STYLE_REST); }

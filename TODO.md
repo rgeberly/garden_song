@@ -22,8 +22,7 @@ The list of every editor and tester is in `EDITOR-TOOLS.md`.
 - [ ] **The beach cabana:** change into her bikini there and go swimming in the sea (like the garden pool's "Go swimming").
 - [ ] **More bikini colours:**
   - Her hair, skin, freckles and eye colours (`G.style`) now carry over to the bikini, swimming and changing sheets (Dec 14).
-  - Bikini colours and prints (Dec 14): in the game since the user's lime idle, walk, run and swim. Still to come: her changing sheets in lime (then `python tools/build_outfits.py` and `python tools/build_style.py swimin swimout`); till then she changes in her red bikini whatever she's bought.
-  - Her bikini run is built but unseen: she wears her bikini only in the pool (running there is swimming).
+  - Bikini colours and prints (Dec 14): in the game, all her bikini sheets in lime, changing too. She wears it at the beach too (changing at the cabana, swimming in the sea: 37-beach.js).
   - The Jaguar Bikini (GOODS `jaguarbikini`) is to be the jaguar's rare drop once the jaguar's a pest.
 
 ## From the overnight work (Dec 12)

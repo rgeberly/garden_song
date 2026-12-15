@@ -2,7 +2,7 @@
 
     python tools/build_sfx.py
 
-Each sfx/<name>.wav becomes assets/audio/sfx/<key>.m4a, and js/data/sounds.js lists
+Each sfx/<name>.wav (or .mp3) becomes assets/audio/sfx/<key>.m4a, and js/data/sounds.js lists
 them (SOUNDS: key -> {files, dur}). The key is the file name in lower case with spaces
 and dashes as underscores ("cant do that" -> cant_do_that). A name ending in a number
 ("close door 2") is another take of the same sound, and the game picks one at random.
@@ -117,7 +117,7 @@ def main():
     sounds = {}
     # each sound's takes, numbered 1, 2, 3... in name order (a sound with one take keeps its key)
     takes = {}
-    for path in sorted(glob.glob(os.path.join(ART, '*.wav')), key=lambda p: os.path.basename(p).lower()):
+    for path in sorted(glob.glob(os.path.join(ART, '*.wav')) + glob.glob(os.path.join(ART, '*.mp3')), key=lambda p: os.path.basename(p).lower()):   # (.mp3 too: Dec 14)
         takes.setdefault(key_of(os.path.splitext(os.path.basename(path))[0]), []).append(path)
     for old in glob.glob(os.path.join(OUT_AUDIO, '*.m4a')): os.remove(old)       # (no stale takes left behind)
     for key, paths in sorted(takes.items()):

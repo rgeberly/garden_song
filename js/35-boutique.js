@@ -241,43 +241,50 @@ function drawBoutique(dt){
   TS("Leave",LW/2+6+(LW/2-26)/2,by+19,14,WIN_TXT.body,'center',true);
   TS(B.msgT>0?B.msg:"You have "+G.coins+"c",LW/2,by+44,12,B.msgT>0?WIN_TXT.good:WIN_TXT.note,'center');
 }
-/* ---- changing, back in the room (the user, Dec 14): she's behind the changing curtain while every
-   picture of her is made in her new outfit (36-style.js), a bar filling (drawChangingBar), then the
-   curtain opens and she's there in it, and it closes behind her (drawBoothCurtain). The booth is
-   PLACES.boutique.booth (world px; CURTAIN its curtain in the painting's px). ---- */
-const CHANGE_MIN=1200, CHANGE_MAX=20000, CHANGE_OPEN=650, CHANGE_STAY=500;
-const CHANGE_SETS=()=>typeof STYLE_MAP!=='undefined'?STYLE_MAP.concat(STYLE_REST):[];
-const CURTAIN=[179,174,261,432];
+/* ---- changing, back in the room (the user, Dec 14): she walks into the changing booth through its open
+   side (the right of it, BOOTH.door, from BOOTH.out in front of it) and steps left behind the painting's
+   curtain (BOOTH.hide), out of sight past its edge (BOOTH.curtainX: she's drawn only right of it while
+   she's in the booth, boothClipX), while every picture of her is made in her new outfit (36-style.js), a
+   bar filling (drawChangingBar); then she walks back out the same way in it. She can't be moved
+   meanwhile, and the clock waits (tickClock). World px of the boutique; her place, not her feet. ---- */
+const CHANGE_MIN=1200, CHANGE_MAX=20000;
+const CHANGE_SETS=()=>typeof STYLE_MAP!=='undefined'?STYLE_MAP.concat(STYLE_REST,['bikinirun'],Object.keys(STYLE_SETS).filter(k=>/^face:/.test(k))):[];   /* (everything, her faces and bikini run too: nothing plain after) */
+const BOOTH={out:{x:190,y:252},door:{x:190,y:232},hide:{x:132,y:232},curtainX:170,front:250};
 function startChanging(){
-  const B=PLACES.boutique.booth; if(!B) return;
-  G.changing={t:0,o:-1}; Object.assign(G.player,{x:B.x,y:B.y,dir:4,moving:false,running:false});
+  G.changing={t:0,phase:'in',path:[BOOTH.out,BOOTH.door,BOOTH.hide],bar:0};
+  Object.assign(G.player,{moving:false,running:false});
 }
-/* true while she's changing (she can't move) */
+/* her walk along the path, a step at a time (false when she's there) */
+function boothWalk(dt,path){
+  const P=G.player, t=path[0]; if(!t){ P.moving=false; return false; }
+  const dx=t.x-P.x, dy=t.y-P.y, d=Math.hypot(dx,dy), sp=WALK_SPEED*placeKait()*dt*0.8;
+  if(d<=sp){ P.x=t.x; P.y=t.y; path.shift(); if(!path.length){ P.moving=false; return false; } return true; }
+  P.x+=dx/d*sp; P.y+=dy/d*sp; P.dir=dirFromVec(dx,dy);
+  const was=P.walkT||0; P.walkT=was+dt; P.moving=true; P.running=false; P.animT=P.walkT;
+  if(Math.floor(P.walkT/STEP_MS)>Math.floor(was/STEP_MS)) footstep();
+  return true;
+}
+/* true while she's changing (nothing else happens) */
 function updateChanging(dt){
   const C=G.changing; if(!C) return false;
   if(G.area!=='boutique'){ G.changing=null; return false; }
-  C.t+=dt; C.bar=Math.max(C.bar||0,typeof styleProgress==='function'?styleProgress(CHANGE_SETS()):1);
-  if(C.o<0){ if(C.t>=CHANGE_MIN&&(C.bar>=1||C.t>=CHANGE_MAX)){ C.o=0; sfx('equip'); } return true; }   /* (CHANGE_MAX: out she comes whatever's still being made) */
-  C.o+=dt; if(C.o>=CHANGE_OPEN*2+CHANGE_STAY){ G.changing=null; return false; }
-  return true;
+  C.bar=Math.max(C.bar||0,typeof styleProgress==='function'?styleProgress(CHANGE_SETS()):1);
+  if(boothWalk(dt,C.path)) return true;
+  const P=G.player;
+  if(C.phase==='in'){ C.phase='wait'; C.t=0; P.dir=4; }
+  if(C.phase==='wait'){ C.t+=dt; P.idleT=(P.idleT||0)+dt; P.animT=P.idleT;
+    if(C.t>=CHANGE_MIN&&(C.bar>=1||C.t>=CHANGE_MAX)){ C.phase='out'; C.path=[BOOTH.door,BOOTH.out]; sfx('equip'); }   /* (CHANGE_MAX: out she comes whatever's still being made) */
+    return true; }
+  G.changing=null; P.dir=4; P.moving=false; return false;
 }
-/* how open the curtain is (0 shut, 1 open) */
-function curtainOpen(){ const C=G.changing; if(!C||C.o<0) return 0;
-  return C.o<CHANGE_OPEN?C.o/CHANGE_OPEN:C.o<CHANGE_OPEN+CHANGE_STAY?1:Math.max(0,1-(C.o-CHANGE_OPEN-CHANGE_STAY)/CHANGE_OPEN); }
-/* is she out of sight behind it? (till it's half open) */
-const kaitInBooth=()=>!!G.changing&&(G.changing.o<0||G.changing.o<CHANGE_OPEN*0.45);
-/* the curtain opening: the painting's own, gathered to the left, the booth dim behind it */
-function drawBoothCurtain(pim,cam,P){
-  const k=curtainOpen(); if(!k||!pim) return;
-  const sx=pim.naturalWidth/placeW(P), [x0,y0,x1,y1]=CURTAIN, wx=x0/sx, wy=y0/sx, ww=(x1-x0)/sx, wh=(y1-y0)/sx;
-  b.fillStyle='rgba(40,30,30,.92)'; b.fillRect(wx-cam.x,wy-cam.y,ww,wh);
-  const w=ww*(1-0.72*k); b.imageSmoothingEnabled=true;
-  b.drawImage(pim,x0,y0,x1-x0,y1-y0,wx-cam.x,wy-cam.y,w,wh);
-}
+/* in the booth while changing: she's drawn only right of the curtain's edge (world x), else null */
+const boothClipX=()=>G.changing&&G.area==='boutique'&&G.player.y<BOOTH.front?BOOTH.curtainX:null;
+const kaitInBooth=()=>false;
+function drawBoothCurtain(){}
 /* the bar while she changes, over the room, words and all drawn with the scene (words drawn on the
    screen after it left a faint ghost there once it was gone) */
 function drawChangingBar(words){
-  const C=G.changing; if(!C||C.o>=0||words) return;
+  const C=G.changing; if(!C||C.phase==='out'||words) return;
   const w=180, x=(LW-w)/2, y=VIEW_H*0.72;           /* (below the booth, so its curtain shows) */
   b.fillStyle='rgba(20,18,40,.82)'; b.beginPath(); b.roundRect(x-10,y-26,w+20,52,10); b.fill();
   b.fillStyle='rgba(255,255,255,.15)'; b.beginPath(); b.roundRect(x,y+4,w,10,5); b.fill();

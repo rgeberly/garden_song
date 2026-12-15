@@ -19,7 +19,7 @@ party/Kaitlyn/outfits/lime bikini/ (AutoSprite's own names, 5x5 cells of 256 px,
   Kaitlyn-iso_idle|walk_<dir>.png (a walk row is one stride, as her everyday one)
   Kaitlyn-iso_run_<dir>.png (two strides) -> assets/sprites/kaitlyn_bikini_run.webp, BIKINI_RUN_META
   Kaitlyn-iso_custom_swim_<dir>.png -> the swimming sheet
-  (dirs up, down, left, right, northeast...; the changing sheets still come from bikini/ till redone)
+  (dirs up, down, left, right, northeast...); Kaitlyn-ready_to_swim.png, Kaitlyn-done_swimming.png (8x8 cells) -> the changing sheets
 Everything is scaled so her standing figure matches her walking sheet's (FIG_H px, feet on FOOT of a
 CH-tall cell), and written to js/data/outfits.js."""
 import os, re, glob, json
@@ -185,7 +185,8 @@ def main():
     # the changing animations (one row each; wide enough for the shirt flung out)
     for key, pat, out in (('SWIM_IN_META', r'Kaitlyn - ready[ _]to[ _]swim.*\.png', 'kaitlyn_swim_in.webp'),
                           ('SWIM_OUT_META', r'Kaitlyn - done[ _]swimming.*\.png', 'kaitlyn_swim_out.webp')):
-        n = find(pat)
+        lime_n = os.path.join(LIME, 'Kaitlyn-' + ('ready_to_swim' if key == 'SWIM_IN_META' else 'done_swimming') + '.png')
+        n = lime_n if os.path.exists(lime_n) else find(pat)          # (the lime ones, Dec 14, when there)
         if not n:
             meta[key] = None
             continue

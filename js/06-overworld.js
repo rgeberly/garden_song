@@ -173,7 +173,7 @@ function walk(dt,speed,blocked){
 function updateWorld(dt){
   tickClock(dt);
   if(G.scene!=='world') return;          /* 2 AM sent her to bed */
-  if(G.area!=='garden'||G.indoors){ G.poolSeq=null; G.suit=G.wet=false; frogsHome(); }   /* (gone from the pool) */
+  if(G.area!=='garden'||G.indoors){ if(!SUIT_PLACES.includes(G.area)||G.indoors){ G.poolSeq=null; G.suit=G.wet=false; } frogsHome(); }   /* (gone from the pool; at the beach she keeps her bikini: 37-beach.js) */
   if(G.area!=='garden'){ updatePlace(dt); return; }
   if(G.indoors){ updateHouse(dt); return; }
   if(updateCast(dt)) return;               /* she stands and plays a field song */
@@ -506,9 +506,14 @@ function updatePoolSeq(dt){
     const was=P.walkT; P.walkT+=dt*mul; P.moving=true; P.running=false; P.animT=P.walkT;
     if(Math.floor(P.walkT/STEP_MS)>Math.floor(was/STEP_MS)) footstep();
     return; }
-  /* changing: facing us, standing still, its sound with it */
+  /* changing: facing us, standing still, its sound with it. It starts once her changing pictures and
+     those it leads to are painted in her outfit, and ends only once they are (suitSetsReady, 36-style.js),
+     so she's never seen a moment in the plain ones (her own red hair, the lime) */
   P.moving=false; P.walkT=0; P.dir=4; P.idleT=(P.idleT||0)+dt; P.animT=P.idleT;
+  const ready=typeof suitSetsReady!=='function'||suitSetsReady(st.change);
+  if(!S.t&&!ready) return;
   if(!S.t) sfx(SWIM_SOUND[st.change]);
+  if(S.t+dt>=SWIM_CHANGE_MS&&!ready){ S.t=SWIM_CHANGE_MS-1; return; }
   S.t+=dt;
   if(st.change==='out'&&S.t>=(DRIP_STOP_FRAME-1)/64*SWIM_CHANGE_MS) G.wet=false;
   if(S.t>=SWIM_CHANGE_MS){ G.suit=st.change==='in'; S.i++; S.t=0;

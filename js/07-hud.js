@@ -156,6 +156,8 @@ const PORTRAIT_IMG={};
    have one: ?faces=portrait) */
 const FOLK_FACE=/[?&]faces=portrait/.test(location.search)?'portrait':'standing';
 function portraitImg(id){
+  if(id==='kaitlyn'&&typeof suited==='function'&&suited()&&typeof styledImg==='function'){   /* in her bikini: her portrait in it (portrait_bikini, painted in her bikini's colour: 36-style.js) */
+    const B=styledImg('ptbikini',IMG_PT_BIKINI); if(B!==IMG_PT_BIKINI&&B.naturalWidth) return B; }   /* (never its plain lime: her usual one till it's made) */
   if(id==='kaitlyn'){ const PT=kaitImg(IMG_PT,'pt'); return PT.complete&&PT.naturalWidth?PT:null; }
   /* (her faces in her Red Flannel: their own copies, RED_FACES) */
   if(kaitRed()&&typeof RED_FACES!=='undefined'&&RED_FACES.includes(id)){ const k=id+'_red';

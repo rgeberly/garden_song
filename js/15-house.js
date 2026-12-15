@@ -255,9 +255,19 @@ function shareFace(){
   if(kaitRed()) return typeof RED_FACES!=='undefined'&&RED_FACES.includes(want)?'assets/sprites/portrait_'+want+'_red.png':RED_IMG.pt.src;
   return typeof PARTY_PORTRAITS!=='undefined'&&PARTY_PORTRAITS.includes(want)?'assets/sprites/portrait_'+want+'.png':IMG_PT.src;
 }
+/* her face in the outfit she wears (36-style.js): the expression's picture recoloured, waited for */
+async function shareFaceStyled(){
+  const tier=masteryTitle().i, want=tier>=6?'kaitlyn-big-smile':tier>=3?'kaitlyn-grin':'kaitlyn-warm-smile';
+  const key=typeof STYLE_SETS!=='undefined'&&STYLE_SETS['face:'+want]?want:'kaitlyn';
+  if(typeof styleOn!=='function'||!styleOn()) return loadImg(shareFace());
+  for(let t=0;t<80;t++){ const im=portraitImg(key), S=STYLED[key==='kaitlyn'?'pt':'face:'+key];
+    if(im&&S&&S.cv===im) return im;
+    await new Promise(r=>setTimeout(r,100)); }
+  return portraitImg(key)||loadImg(shareFace());
+}
 async function makeShareCard(){
   const W=1080, H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const c=cv.getContext('2d');
-  const [face,logo]=await Promise.all([loadImg(shareFace()),typeof TITLE_LOGO!=='undefined'&&TITLE_LOGO?loadImg('assets/sprites/logo.png'):null]);
+  const [face,logo]=await Promise.all([shareFaceStyled(),typeof TITLE_LOGO!=='undefined'&&TITLE_LOGO?loadImg('assets/sprites/logo.png'):null]);
   const F=(sz,bold)=>(bold?'bold ':'')+sz+'px '+FONT;
   const txt=(t,x,y,sz,col,align,bold,shadow)=>{ c.font=F(sz,bold); c.textAlign=align||'left'; c.fillStyle=col;
     if(shadow){ c.save(); c.shadowColor='rgba(0,0,0,.55)'; c.shadowBlur=sz*0.18; c.shadowOffsetY=sz*0.06; c.fillText(t,x,y); c.restore(); } else c.fillText(t,x,y); };
@@ -285,7 +295,7 @@ async function makeShareCard(){
   /* Kaitlyn, in a warm glow */
   const cx=290, cy=690, gl=c.createRadialGradient(cx,cy,20,cx,cy,330); gl.addColorStop(0,'rgba(255,224,138,.35)'); gl.addColorStop(1,'rgba(255,224,138,0)');
   c.fillStyle=gl; c.fillRect(cx-340,cy-340,680,680);
-  if(face){ const s=Math.min(480/face.width,610/face.height), fw=face.width*s, fh=face.height*s;
+  if(face){ const s=Math.min(480/face.width,610/face.height), fw=face.width*s, fh=face.height*s;   /* (a styled face is a canvas: width and height as a picture's) */
     c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(face,cx-fw/2,985-fh,fw,fh); }
   /* her Flute Mastery and title */
   const m=fluteMastery(), T=masteryTitle(m), x0=560, x1=W-60;

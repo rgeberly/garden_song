@@ -204,7 +204,7 @@ const PLACES={
      herself is still to come */
   boutique:{name:"Miss Ruby's Boutique", room:true, w:600, h:600, floor:'#d8c0a0', wallCol:'#f0e4d0', wall:250,
     exits:[{x:300,y:479,r:44,to:'beach',label:"Back outside"}], arrive:{beach:{x:300,y:454,dir:0}},
-    dress:{x:172,y:282,r:38}, booth:{x:132,y:262}, people:[]},       /* (booth: where she stands behind the curtain to change: startChanging) */
+    dress:{x:172,y:282,r:38}, people:[]},       /* (its changing booth: BOOTH, 35-boutique.js) */
   /* the church square (maps/church square/), off the town's west edge: the church and Doc's
      clinic face it; the path at the top goes on into the woods (to the graveyard, to come) */
   square:{name:"Church Square", ground:'#7aa85a', path:'#c8b48a', w:720, h:720, paths:[], trees:[], exits:[],
@@ -358,6 +358,7 @@ function placeSolidIn(area,x,y){ const C=placeCol(area); if(!C) return false;
 function placeSolid(x,y){
   const P=curPlace();
   if(x<16||y<20||x>placeW(P)-16||y>placeH(P)-14) return true;
+  if(G.area==='beach'&&seaOpen(x,y)) return false;     /* (the wet sand and the sea, in her bikini: 37-beach.js) */
   const C=placeCol(G.area);
   if(C){ const cx=Math.floor(x/PLACE_GRID), cy=Math.floor(y/PLACE_GRID);
     if(cx<0||cy<0||cx>=C.w||cy>=C.h||C.M[cy*C.w+cx]===1) return true;
@@ -498,6 +499,7 @@ function talkPerson(who){
 const nearDress=(f=1)=>{ const d=curPlace().dress; return !!d&&Math.hypot(G.player.x-d.x,G.player.y-d.y)<d.r*f; };
 function placeInteract(){
   if(G.changing) return;
+  if(beachInteract()) return;                        /* (the cabana; nowhere to go in her bikini: 37-beach.js) */
   const ex=nearPlaceExit(); if(ex){ goTo(ex.to); return; }
   const who=nearPerson();
   const fr=nearFriend(); if(fr){ talkFriend(fr); return; }       /* Tituba by the Tipsy Toad (before its door) */
@@ -516,10 +518,11 @@ function placeInteract(){
   if(g>=0){ const k=gatherAt(g); gatherPicked().push(g); G.goods[k]=(G.goods[k]||0)+1;
     say("Found "+GOODS[k].name+"!"+tinyFoundText(k)); sfx('pickup'); passTime(5); autoSave(); return; }
   if(nearPond()){ if(!G.rod) say("You'll need a rod and reel. Cap'n Dolph sells them in town."); else startFishing(); return; }
-  say("The mountain air is lovely.".replace("The mountain air is lovely.",G.area==='town'?"Willowbrook is bustling today.":"The mountain air is lovely."));
+  say(G.area==='town'?"Willowbrook is bustling today.":G.area==='beach'?"The sea breeze is lovely.":"The mountain air is lovely.");
 }
 function placeLabel(){
   if(G.changing) return null;
+  const bl=beachLabel(); if(bl!==undefined) return bl;
   const R=PROMPT_REACH;
   const who=nearPerson(R); if(who) return who.shop?who.name+" ("+(TOWN_SHOPS[who.shop].tag||"shop")+")":who.name;
   const fr=nearFriend(R); if(fr) return friendLabel(fr);
@@ -550,14 +553,17 @@ function closingTime(){
 }
 function updatePlace(dt){
   if(updateCast(dt)) return;
-  if(typeof updateChanging==='function'&&updateChanging(dt)){ G.player.moving=false; updateFolk(dt); return; }   /* (in the boutique's changing booth: 35-boutique.js) */
+  if(typeof updateChanging==='function'&&updateChanging(dt)){ updateFolk(dt); return; }   /* (in the boutique's changing booth: 35-boutique.js) */
+  if(typeof updateBeach==='function'&&updateBeach(dt)){ updateFolk(dt); return; }   /* (changing at the beach's cabana: 37-beach.js) */
   if(curPlace().room&&!doorOpen({to:G.area})){ closingTime(); return; }
   if(ROAM_MAX[G.area]&&updateMountainPests(dt)) return;
   updateFolk(dt);                                   /* the townsfolk pottering about (33-folk.js) */
-  walk(dt,WALK_SPEED*(curPlace().room?placeKait():1),(x,y)=>placeSolid(x,y+9));     /* (in a room, her pace in step with her size there) */
+  walk(dt,WALK_SPEED*(curPlace().room?placeKait():1)*(G.swim?SEA_SLOW:1),(x,y)=>placeSolid(x,y+9));     /* (in a room, her pace in step with her size there; slower in the sea) */
   const [W,H]=areaSize(), P=G.player; P.x=clamp(P.x,21,W-21); P.y=clamp(P.y,24,H-30);
+  afterBeachWalk(dt);                               /* (in the sea or not: 37-beach.js) */
   /* the way back to the garden is a path: walking onto it takes her home */
   const ex=nearPlaceExit();
+  if(ex&&exitArmed&&beachSuit()&&!SUIT_PLACES.includes(ex.to)){ exitArmed=false; needChange(); }    /* (not in her bikini, but between the beach and the boutique) */
   if(ex&&exitArmed){ goTo(ex.to); return; }
   if(!ex) exitArmed=true;
   for(const k of ['coffeeT','snackT','calmT','lureT']) if(G[k]>0) G[k]=Math.max(0,G[k]-dt);
@@ -635,15 +641,21 @@ function drawPlace(){
   if(!(typeof kaitInBooth==='function'&&kaitInBooth())) ents.push({y:G.player.y+9,f:()=>{
     const sx=G.player.x-cam.x, sy=G.player.y+12-cam.y;
     const K=placeKait()/WORLD_ZOOM;                 /* her size here, around her feet */
+    const bc=typeof boothClipX==='function'?boothClipX():null;   /* (behind the boutique's changing curtain: only right of its edge) */
+    if(bc!==null){ b.save(); b.beginPath(); b.rect(bc-cam.x,sy-400,800,800); b.clip(); }
     b.save(); b.translate(sx,sy); b.scale(K,K); b.translate(-sx,-sy); b.imageSmoothingEnabled=placeKait()!==1;
-    drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving,!!(PLACES[G.area]&&PLACES[G.area].room));   /* (in a shop or the bar: no sun, just the patch) */
-    if(G.cast){ const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); }
+    if(!G.swim&&!(atBeach()&&kaitlynSpecial())) drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving,!!(PLACES[G.area]&&PLACES[G.area].room));   /* (in a shop or the bar: no sun, just the patch; none in the sea) */
+    if(drawBeachKait(sx,sy)){}                       /* (changing at the cabana, or in the sea: 37-beach.js) */
+    else if(G.cast){ const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); }
     else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,K);
       propShadeHer(c=>drawKaitlyn(c,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving),sx,sy); }   /* (for the props' shadow on her) */
-    b.restore(); }});
+    b.restore(); if(bc!==null) b.restore(); }});
   ents.push(...propEnts(propKey(G.area),placeW(P),(x,y)=>[x-cam.x,y-cam.y],1));     /* a room's tables and counter, a place's trees, houses and rails, in step with everyone */
   if(!P.room){ drawWaterFx(cam,G.area,placeKait()/WORLD_ZOOM); drawPrints(cam); }     /* (the pond's reflections and light: 28-water.js; footprints: 31-world.js) */
+  const now=performance.now(), gdt=Math.min(50,now-(drawPlace.last||now)); drawPlace.last=now;
+  if(atBeach()){ b.save(); b.translate(-cam.x,-cam.y); drawSceneGlowUnder(gdt); b.restore(); }   /* (her rings in the sea, under her: 37-beach.js) */
   propShadeReset(); ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
+  if(atBeach()){ b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(gdt); drawDrips(gdt); b.restore(); }   /* (splashes and drips) */
   /* what she walks behind (maps/<place>_<season>_front: tree tops and the like) goes over everyone */
   const fr=frontImg(placeMapKey(G.area)||G.area+'_'+season());       /* (the painting's own: it may be another season's) */ if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,placeW(P),placeH(P)); }
   drawFestDecor(cam);                            /* a festival's bunting over the plaza */

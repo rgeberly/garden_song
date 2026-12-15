@@ -163,6 +163,7 @@ const HOME_COST=60;
 function returnHome(){
   sys.ask=null;
   if(G.indoors&&G.area==='garden'){ say("You're already home."); sfx('cant_do_that'); return; }
+  if(typeof beachSuit==='function'&&beachSuit()){ G.scene='world'; needChange(); return; }     /* (in her bikini at the beach: 37-beach.js) */
   G.scene='world'; G.cast=null; passTime(HOME_COST); if(G.scene!=='world') return;
   seasonMap(season());
   travel(()=>{ G.area='garden'; G.swim=false; enterHouse(); say("Back home. An hour went by."); });
@@ -197,7 +198,7 @@ const memberOrder=()=>G.party.concat(Object.keys(G.allies).filter(id=>!G.party.i
 const whoId=()=>{ const L=memberOrder(); return L[((sys.who%L.length)+L.length)%L.length]; };
 function stepWho(d){ const n=memberOrder().length; sys.who=((sys.who+d)%n+n)%n; sys.idx=0; sys.top=0; sys.eq=null; }
 /* the class shown under each name */
-const MEMBER_CLASS={kaitlyn:"Bard in Garden",ivy:"Venom Viper",tiny:"Carolina Cleric",tituba:"Cat Burglar",tex:"Turtle Tank"};
+const MEMBER_CLASS={kaitlyn:"Double Majorette",ivy:"Venom Viper",tiny:"Carolina Cleric",tituba:"Cat Burglar",tex:"Turtle Tank"};
 /* the days of the week: each season is one week of DAYS_PER_SEASON days */
 const WEEKDAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Waterday','Songday','Holiday'];
 const dayOfSeason=()=>(G.day-1)%DAYS_PER_SEASON+1;
