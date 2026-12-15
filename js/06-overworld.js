@@ -138,6 +138,23 @@ function footstep(vol=1){
   sfx(!room&&g!=='forest'&&g!=='beach'&&season()==='winter'?'light_snow_step':STEP_SOUND[g]||'grass_step',vol*STEP_VOL,'steps');
   footPrint();                                         /* (in snow or mud: 31-world.js) */
 }
+/* following a wall (the user, Dec 15): stopped dead, she turns up to SLIDE_DEG (7.5 at a time) either way (the nearest first) and
+   goes on where the way's open a little ahead (SLIDE_LOOK), at her own pace; where the walls' grid steps, a
+   sidestep up the stair. A wall further off her way than that stops her, so any slope can be followed
+   with one of the eight directions. */
+const SLIDE_DEG=+(new URLSearchParams(location.search).get('slide'))||45,    /* (45 to try, the user Dec 15; ?slide=22.5 in the address for another) */
+  SLIDE_LOOK=[6,9,12,16,20];                                    /* (how far ahead the way's looked for: any of these open, as the walls' grid has stairs) */
+const SLIDE_STEPS=[]; for(let d=7.5;d<SLIDE_DEG+1e-6;d+=7.5) SLIDE_STEPS.push(d); if(SLIDE_STEPS[SLIDE_STEPS.length-1]!==SLIDE_DEG) SLIDE_STEPS.push(SLIDE_DEG);
+function wallSlide(P,dx,dy,sp,blocked){
+  for(const deg of SLIDE_STEPS) for(const s of [1,-1]){
+    const a=deg*Math.PI/180, c=Math.cos(a), sn=Math.sin(a)*s, rx=dx*c-dy*sn, ry=dx*sn+dy*c;
+    if(SLIDE_LOOK.every(L=>blocked(P.x+rx*L,P.y+ry*L))) continue;
+    if(!blocked(P.x+rx*sp,P.y+ry*sp)){ P.x+=rx*sp; P.y+=ry*sp; return true; }
+    const px=-dy*s, py=dx*s;                                    /* (a stair of the walls' grid: straight off the wall, toward the open side) */
+    if(!blocked(P.x+px*sp,P.y+py*sp)){ P.x+=px*sp; P.y+=py*sp; return true; }
+  }
+  return false;
+}
 function walk(dt,speed,blocked){
   const P=G.player;
   let dx=0,dy=0;
@@ -156,9 +173,11 @@ function walk(dt,speed,blocked){
     const onPad=padId!==null&&!(keys['w']||keys['a']||keys['s']||keys['d']||keys['arrowup']||keys['arrowdown']||keys['arrowleft']||keys['arrowright']);
     const mul=(onPad?1+(boost-1)*padAmp:boost)*(G.swim?0.62:1);
     const sp=speed*mul*dt;
-    const nx=P.x+dx*sp, ny=P.y+dy*sp;
+    const nx=P.x+dx*sp, ny=P.y+dy*sp, ox=P.x, oy=P.y;
     if(!blocked(nx,P.y)) P.x=nx;
     if(!blocked(P.x,ny)) P.y=ny;
+    if(Math.hypot(P.x-ox,P.y-oy)<sp*0.5){ const mx=P.x, my=P.y; P.x=ox; P.y=oy;     /* (stopped by a wall, or nearly: along it, if it's not far off her way) */
+      if(!wallSlide(P,dx,dy,sp,blocked)){ P.x=mx; P.y=my; } }
     P.dir=dirFromVec(dx,dy);
     // steps quicken with boots/coffee (and slow in water) so her feet don't slide
     const was=P.walkT; P.walkT+=dt*mul; P.moving=true; P.animT=P.walkT;

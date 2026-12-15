@@ -79,13 +79,157 @@ LEGS_EDITS = os.path.join(ROOT, 'tools', 'legs_edits')     # (the legs touch-up 
 LEG_SETS = ('anim', 'run', 'batl', 'pose', 'party', 'swimout')
 
 
+# where each Length's socks end, a share of the way from boot to hem (js/35-boutique.js's legLen values: keep them alike)
+LEG_ENDS = {'crew': 0.18, 'knee': 0.5, 'thigh': 0.86}
+
+
 def legs_touch(key):
-    """the touch-ups painted in tools/legs-editor.html for a set: (add, remove) masks over its sheet, or None"""
-    f = os.path.join(LEGS_EDITS, key + '.png')
+    """the touch-ups made in tools/legs-editor.html for a set: {'add', 'rem': masks over its sheet (or None),
+    'lines': {"x,y" (a frame's top left): {length: [[x1, y1, x2, y2], ...] in sheet px}}}, or None"""
+    f = os.path.join(LEGS_EDITS, key + '.png'); j = os.path.join(LEGS_EDITS, key + '.json')
     t = cv2.imread(f, cv2.IMREAD_UNCHANGED) if os.path.exists(f) else None
-    if t is None or t.ndim < 3: return None
-    a = t[..., 3] > 0 if t.shape[2] == 4 else np.ones(t.shape[:2], bool)
-    return (t[..., 2] > 127) & a, (t[..., 0] > 127) & a
+    out = {'add': None, 'rem': None, 'lines': {}}
+    if t is not None and t.ndim == 3:
+        a = t[..., 3] > 0 if t.shape[2] == 4 else np.ones(t.shape[:2], bool)
+        out['add'], out['rem'] = (t[..., 2] > 127) & a, (t[..., 0] > 127) & a
+    if os.path.exists(j):
+        with open(j, encoding='utf-8') as fh: out['lines'] = json.load(fh).get('lines', {})
+    return out if out['add'] is not None or out['lines'] else None
+
+
+def bent(q, n=16):
+    """a sock-end line as points along it: [x1, y1, x2, y2] straight, or [x1, y1, x2, y2, mx, my] bent through
+    its middle point (a quadratic curve passing through it)"""
+    x1, y1, x2, y2 = q[:4]
+    mx, my = (q[4], q[5]) if len(q) >= 6 else ((x1 + x2) / 2, (y1 + y2) / 2)
+    cx, cy = 2 * mx - (x1 + x2) / 2, 2 * my - (y1 + y2) / 2
+    t = np.linspace(0, 1, n + 1)
+    return np.stack([(1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t ** 2 * x2, (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t ** 2 * y2], 1)
+
+
+def line_geom(px, py, q):
+    """pixels (their middles px, py) against a sock-end line q: how far along it by its ends (u), how far from
+    its curve (dist), that signed by the side of the curve it's on (d), and its length"""
+    x1, y1, x2, y2 = q[:4]; dx, dy = x2 - x1, y2 - y1; l = max(1.0, float(np.hypot(dx, dy)))
+    u = ((px - x1) * dx + (py - y1) * dy) / l ** 2
+    Q = bent(q); A, B = Q[:-1], Q[1:]; D = B - A; LL = np.maximum(1e-6, (D ** 2).sum(1))
+    w = np.clip(((px[:, None] - A[:, 0]) * D[:, 0] + (py[:, None] - A[:, 1]) * D[:, 1]) / LL, 0, 1)
+    ex, ey = px[:, None] - (A[:, 0] + w * D[:, 0]), py[:, None] - (A[:, 1] + w * D[:, 1])
+    k = np.argmin(ex ** 2 + ey ** 2, 1); r = np.arange(len(px))
+    dist = np.hypot(ex[r, k], ey[r, k]); cr = D[k, 0] * (py - A[k, 1]) - D[k, 1] * (px - A[k, 0])
+    return u, dist, np.where(cr >= 0, dist, -dist), l
+
+
+DIP = 0.08         # (an automatic line's dip toward the boot, a share of its length: a sock's top curves round the leg; the editor's DIP)
+
+
+def auto_ends(p, g):
+    """the build's own sock ends in a frame (the legs editor shows them dashed, from tools/legs_edits/auto/): for
+    each length, a line across each leg where its share up the leg passes the length's end, fitted straight
+    to those pixels and dipped a little toward the boot. {length: [[x1, y1, x2, y2, mx, my]]} in the frame's px"""
+    L = STYLE_PARTS.index('legs') + 1; leg = p == L; up = np.where(leg, g.astype(np.int32), -1); H, W = p.shape
+    out = {}
+    for name, v in LEG_ENDS.items():
+        thr = int(v * 255); below = leg & (up <= thr); above = leg & (up > thr)
+        nb = np.zeros_like(leg); nb[1:] |= below[:-1]; nb[:-1] |= below[1:]; nb[:, 1:] |= below[:, :-1]; nb[:, :-1] |= below[:, 1:]
+        on = above & nb
+        n, lb = cv2.connectedComponents(cv2.dilate(on.astype(np.uint8), np.ones((3, 3), np.uint8)), connectivity=8)
+        segs = []
+        for i in range(1, n):
+            ys, xs = np.nonzero(on & (lb == i))
+            if len(xs) < 3: continue
+            mx, my = xs.mean(), ys.mean(); sxx, syy, sxy = ((xs - mx) ** 2).sum(), ((ys - my) ** 2).sum(), ((xs - mx) * (ys - my)).sum()
+            a = 0.5 * np.arctan2(2 * sxy, sxx - syy); dx, dy = np.cos(a), np.sin(a)
+            uu = (xs - mx) * dx + (ys - my) * dy; lo, hi = uu.min() - 1.5, uu.max() + 1.5
+            ln, nx, ny = hi - lo, -dy, dx; cx0, cy0 = mx + dx * (lo + hi) / 2, my + dy * (lo + hi) / 2
+            def at(k):
+                vs = [up[yy, xx] for r in range(2, 6) for xx, yy in [(int(round(cx0 + nx * r * k)), int(round(cy0 + ny * r * k)))]
+                      if 0 <= xx < W and 0 <= yy < H and up[yy, xx] >= 0]
+                return float(np.mean(vs)) if vs else -1
+            pa, pb = at(1), at(-1)
+            sg = 0 if pa < 0 and pb < 0 else -1 if pa < 0 else 1 if pb < 0 else 1 if pa < pb else -1
+            segs.append([float(v_) for v_ in (mx + dx * lo + 0.5, my + dy * lo + 0.5, mx + dx * hi + 0.5, my + dy * hi + 0.5,
+                                               cx0 + nx * sg * DIP * ln + 0.5, cy0 + ny * sg * DIP * ln + 0.5)])
+        out[name] = segs
+    return out
+
+
+def merge_lines(mine, auto):
+    """the lines a frame's socks follow: those set by hand, and the build's own where none set by hand covers
+    them (by the middle of its ends: the legs editor's endLines)"""
+    out = {}
+    for n in LEG_ENDS:
+        M = [q for q in (mine.get(n) or []) if len(q) >= 4]; keep = list(M)
+        for q in auto.get(n) or []:
+            dx, dy = q[2] - q[0], q[3] - q[1]; l = max(1.0, float(np.hypot(dx, dy)))
+            hid = any((lambda cx, cy: -0.3 < (cx * dx + cy * dy) / l / l < 1.3 and abs(cx * dy - cy * dx) / l < 3 * l)((m[0] + m[2]) / 2 - q[0], (m[1] + m[3]) / 2 - q[1]) for m in M)
+            if not hid: keep.append(q)
+        out[n] = keep
+    return out
+
+
+def sock_lines(p, g, segs, tall):
+    """where socks end, by lines (bendable) across each leg: the leg pixels a line spans (along its ends, and
+    out from it up to 2.5 times its length; the nearest line's where two do) are sock on its boot side (the
+    side lower up the leg) and not on the other, its ribbed top right at the line (as js/35-boutique.js's
+    legsPaint reads green: sock up to the length's share, ribbed its last 9)"""
+    L = STYLE_PARTS.index('legs') + 1
+    ys, xs = np.nonzero(p == L)
+    if not len(ys): return
+    near = max(1.5, (tall or p.shape[0]) * 0.012); gv = g[ys, xs].astype(np.int32)
+    px, py = xs + 0.5, ys + 0.5
+    for name in ('crew', 'knee', 'thigh'):
+        S = [q for q in (segs.get(name) or []) if len(q) >= 4]
+        if not S: continue
+        thr = int(LEG_ENDS[name] * 255)
+        best = np.full(len(ys), np.inf); sock = np.zeros(len(ys), bool); close = np.zeros(len(ys), bool)
+        for q in S:
+            u, dist, d, l = line_geom(px, py, q)
+            ok = (u >= -0.1) & (u <= 1.1) & (dist <= 2.5 * l)
+            if not ok.any(): continue
+            a_, b_ = gv[ok & (d > 0)], gv[ok & (d < 0)]
+            boot = 1 if (a_.mean() if len(a_) else 255) < (b_.mean() if len(b_) else 255) else -1
+            mine = ok & (dist < best)
+            best[mine] = dist[mine]; sock[mine] = (d * boot > 0)[mine]; close[mine] = (dist <= near)[mine]
+        cov = np.isfinite(best)
+        gv = np.where(cov & sock, np.where(close, thr - 4, np.minimum(gv, thr - 10)), np.where(cov & ~sock, np.maximum(gv, thr + 1), gv))
+    g[ys, xs] = np.clip(gv, 0, 255).astype(np.uint8)
+
+
+def stripe_warp(p, g0, bl, segs, tall):
+    """stripes running with the sock-end lines (the user, Dec 15): how far up each leg pixel is in units (the
+    parts map's blue, which stripes are counted in) made the same all along each line, the line's own
+    average there, and blended from one line to the next in between, so near a line the stripes lie along
+    it; below the lowest and above the highest, on by distance from it (g0: how far up as a share, before
+    the lines, for which side is the boot's)"""
+    L = STYLE_PARTS.index('legs') + 1
+    ys, xs = np.nonzero((p == L) & (bl < 255))           # (not what shows through her skirt's rips)
+    if not len(ys): return
+    px, py = xs + 0.5, ys + 0.5; U = build_doll.LEG_UNIT / (tall or p.shape[0]); av = bl[ys, xs].astype(np.float64); gv = g0[ys, xs].astype(np.float64)
+    Sk, Ak = [], []
+    for name in ('crew', 'knee', 'thigh'):
+        S = [q for q in (segs.get(name) or []) if len(q) >= 4]
+        s_ = np.full(len(ys), np.nan); a_ = np.full(len(ys), np.nan); best = np.full(len(ys), np.inf)
+        for q in S:
+            u, dist, d, l = line_geom(px, py, q)
+            ok = (u >= -0.1) & (u <= 1.1) & (dist <= 2.5 * l)
+            if not ok.any(): continue
+            on = dist <= 1.5
+            if not on.any(): continue
+            A = av[on].mean()
+            a1, b1 = gv[ok & (d > 0)], gv[ok & (d < 0)]
+            hem = -1 if (a1.mean() if len(a1) else 255) < (b1.mean() if len(b1) else 255) else 1   # (the side away from the boot)
+            mine = ok & (dist < best); best[mine] = dist[mine]; s_[mine] = (d * hem)[mine]; a_[mine] = A
+        Sk.append(s_); Ak.append(a_)
+    f = np.full(len(ys), np.nan); prevA = np.full(len(ys), np.nan); prevS = np.full(len(ys), np.nan); done = np.zeros(len(ys), bool)
+    for s_, a_ in zip(Sk, Ak):
+        v = ~np.isnan(s_) & ~done; b = v & (s_ < 0); hp = ~np.isnan(prevA)
+        m1 = b & hp; f[m1] = prevA[m1] + (a_[m1] - prevA[m1]) * prevS[m1] / np.maximum(1e-6, prevS[m1] - s_[m1])
+        m2 = b & ~hp; f[m2] = a_[m2] + s_[m2] * U
+        done |= b; ab = v & (s_ >= 0); prevA = np.where(ab, a_, prevA); prevS = np.where(ab, s_, prevS)
+    rest = ~done & ~np.isnan(prevA); f[rest] = prevA[rest] + prevS[rest] * U
+    ok = ~np.isnan(f)
+    bl[ys[ok], xs[ok]] = np.clip(np.round(f[ok]), 0, 254).astype(np.uint8)
 
 
 def touch_legs(f, p, g, bl, add, rem):
@@ -102,7 +246,7 @@ def touch_legs(f, p, g, bl, add, rem):
     near = lab[new] - 1; g[new] = g[ys[near], xs[near]]; bl[new] = bl[ys[near], xs[near]]
 
 
-def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, legs_from=0, touch=None):
+def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, legs_from=0, touch=None, autos=None):
     """the parts map for a sheet, region by region (each a frame); her legs (for socks and tights) only from
     frame legs_from on, none if None"""
     import build_red, build_doll
@@ -188,8 +332,15 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
         if lg is not None: p[lg] = STYLE_PARTS.index('legs') + 1
         g = np.zeros_like(p); bl = np.zeros_like(p)
         if lg is not None: g[lg] = lt[lg]; bl[lg] = la[lg]     # (green: how far up her leg, its share; blue: in units of her height)
-        if touch is not None and not portrait and legs_from is not None and fi >= legs_from:   # (and as touched up by hand)
-            touch_legs(f, p, g, bl, touch[0][y:y + h, x:x + w], touch[1][y:y + h, x:x + w])
+        if not portrait and legs_from is not None and fi >= legs_from:
+            if touch is not None and touch['add'] is not None:   # (as touched up by hand)
+                touch_legs(f, p, g, bl, touch['add'][y:y + h, x:x + w], touch['rem'][y:y + h, x:x + w])
+            if (p == STYLE_PARTS.index('legs') + 1).any():       # (where socks end, and stripes along: the lines set by hand, and the build's own)
+                fl = touch['lines'].get('%d,%d' % (x, y)) if touch is not None else None
+                mine = {k: [[c - (x if m % 2 == 0 else y) for m, c in enumerate(q)] for q in v] for k, v in fl.items()} if fl else {}
+                au = auto_ends(p, g); lines = merge_lines(mine, au)
+                if autos is not None: autos['%d,%d' % (x, y)] = {k: [[round(c + (x if m % 2 == 0 else y), 2) for m, c in enumerate(q)] for q in v] for k, v in au.items() if v}
+                g0 = g.copy(); sock_lines(p, g, lines, tall); stripe_warp(p, g0, bl, lines, tall)
         if M['plaid'].any():
             flat = R.flatten(f, M['plaid'], portrait)
             L = cv2.cvtColor(flat[..., :3], cv2.COLOR_BGR2LAB)[..., 0]; g[M['plaid']] = L[M['plaid']]
@@ -211,20 +362,25 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
 
 def leg_frames():
     """for the legs touch-up editor (tools/legs-editor.html, through serve.py's /api/legs): each sheet with her
-    legs in it, its parts map and its frames (from LEGS_FROM on) as [x, y, w, h]"""
+    legs in it, its parts map and its frames (from LEGS_FROM on) as [x, y, w, h, group]: the animation it's
+    in (a row of a walking sheet, a battle move), for filling between key frames; loop, whether they loop"""
     AM = js_const('ANIM_META', 'js/data/kaitlyn.js'); RM = js_const('RUN_META', 'js/data/kaitlyn.js')
     BM = js_const('BATL_META', 'js/assets.js'); PM = js_const('POSE_META', 'js/assets.js'); SO = js_const('SWIM_OUT_META', 'js/data/outfits.js')
     made = js_const('STYLE_SETS', 'js/data/style.js')
     _, prect = party_sheet()
-    frames = {'anim': ('kaitlyn_walk.webp', grid(AM['cw'], AM['ch'])), 'run': ('kaitlyn_run.webp', grid(RM['cw'], RM['ch'])),
-              'batl': ('battle.png', lambda H, W: [tuple(f[:4]) for r in BM['rows'] for f in r['f']]), 'pose': ('pose.png', grid(PM['cw'], PM['ch'])),
-              'party': ('kaitlyn_party.webp', lambda H, W: prect), 'swimout': ('kaitlyn_swim_out.webp', grid(SO['cw'], SO['ch']))}
+    def by_row(cw, ch):
+        return lambda H, W: [(x, y, w, h, y // ch) for x, y, w, h in grid(cw, ch)(H, W)]
+    frames = {'anim': ('kaitlyn_walk.webp', by_row(AM['cw'], AM['ch']), True), 'run': ('kaitlyn_run.webp', by_row(RM['cw'], RM['ch']), True),
+              'batl': ('battle.png', lambda H, W: [tuple(f[:4]) + (k,) for k, r in enumerate(BM['rows']) for f in r['f']], False),
+              'pose': ('pose.png', lambda H, W: [r + (0,) for r in grid(PM['cw'], PM['ch'])(H, W)], False),
+              'party': ('kaitlyn_party.webp', lambda H, W: [tuple(r) + (0,) for r in prect], True),
+              'swimout': ('kaitlyn_swim_out.webp', lambda H, W: [r + (0,) for r in grid(SO['cw'], SO['ch'])(H, W)], False)}
     out = []
     for key in LEG_SETS:
-        f, fr = frames[key]; im = cv2.imread(os.path.join(SPR, f), cv2.IMREAD_UNCHANGED)
+        f, fr, loop = frames[key]; im = cv2.imread(os.path.join(SPR, f), cv2.IMREAD_UNCHANGED)
         if im is None or key not in made: continue
         rs = [list(map(int, r)) for i, r in enumerate(fr(*im.shape[:2])) if i >= LEGS_FROM.get(key, 0) and im[r[1]:r[1] + r[3], r[0]:r[0] + r[2], 3].max() > 0]
-        out.append({'key': key, 'sheet': f, 'parts': made[key], 'w': im.shape[1], 'h': im.shape[0], 'frames': rs})
+        out.append({'key': key, 'sheet': f, 'parts': made[key], 'w': im.shape[1], 'h': im.shape[0], 'frames': rs, 'loop': loop})
     return out
 
 
@@ -274,7 +430,10 @@ def main():
         if im is None: print('(no', f + ')'); continue
         t = time.time()
         P = parts_of(im, regions(*im.shape[:2]), portrait, face, ('only' if key in ONLY_BIKINI else True) if key in LIME_SETS else False, key, ANCHOR.get(key),
-                     LEGS_FROM.get(key) if key in LIME_SETS else 0, legs_touch(key) if key in LEG_SETS else None)
+                     LEGS_FROM.get(key) if key in LIME_SETS else 0, legs_touch(key) if key in LEG_SETS else None, autos := ({} if key in LEG_SETS else None))
+        if autos is not None:     # (the build's own sock ends, for the legs editor to show)
+            os.makedirs(os.path.join(LEGS_EDITS, 'auto'), exist_ok=True)
+            with open(os.path.join(LEGS_EDITS, 'auto', key + '.json'), 'w', encoding='utf-8') as fh: json.dump({'lines': autos}, fh, separators=(',', ':'))
         bk = P[..., 2] == STYLE_PARTS.index('bikini') + 1
         if bk.sum() > 500:        # (her height in its frames, for the size of a print on it)
             hs = [int(np.ptp(np.nonzero(im[y:y + h, x:x + w, 3].max(1) > 0)[0])) for x, y, w, h in regions(*im.shape[:2])

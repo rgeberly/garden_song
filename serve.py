@@ -125,6 +125,12 @@ class H(http.server.SimpleHTTPRequestHandler):
                 if not png.startswith(b'\x89PNG') or len(png)>40000000: raise ValueError('that is not a PNG')
                 os.makedirs(build_style.LEGS_EDITS,exist_ok=True)
                 with open(os.path.join(build_style.LEGS_EDITS,key+'.png'),'wb') as f: f.write(png)
+                lines=body.get('lines')                     # (where socks end, set by hand: {"x,y": {length: [[x1,y1,x2,y2]]}})
+                if isinstance(lines,dict):
+                    clean={k:{n:[[round(float(c),1) for c in q[:6]] for q in v if isinstance(q,list) and len(q)>=4] for n,v in d.items() if n in build_style.LEG_ENDS}
+                           for k,d in lines.items() if isinstance(d,dict) and re.match(r'^\d+,\d+$',k)}
+                    clean={k:{n:v for n,v in d.items() if v} for k,d in clean.items()}; clean={k:d for k,d in clean.items() if d}
+                    with open(os.path.join(build_style.LEGS_EDITS,key+'.json'),'w',encoding='utf-8') as f: json.dump({'lines':clean},f)
                 r=subprocess.run([sys.executable,os.path.join('tools','build_style.py'),key],capture_output=True,text=True)
                 if r.returncode: raise ValueError(((r.stderr or r.stdout).strip().splitlines() or ['the rebuild failed'])[-1])
                 self.reply(200,{'ok':True,'log':r.stdout}); return
