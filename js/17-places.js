@@ -108,7 +108,7 @@ const GOODS={
   toddy:      {name:"Hot Toddy",        value:0,  kind:'food', drink:true, col:'#c86a2a', use:{mpAll:25}, flavor:"Honey, lemon and a little something. Phil swears it cures everything."},
 };
 const goodsList=()=>Object.keys(GOODS).filter(k=>G.goods[k]>0);
-const sellGoods=()=>goodsList().filter(k=>!boughtGood(k)&&GOODS[k].kind!=='quest');   /* quest things are kept, and bought ones (26-items.js) */
+const sellGoods=()=>goodsList().filter(k=>!boughtGood(k)&&GOODS[k].kind!=='quest'&&GOODS[k].kind!=='wardrobe');   /* (nor her Wardrobe's clothes: 35-boutique.js) */   /* quest things are kept, and bought ones (26-items.js) */
 /* the ones with no use but selling (nothing to eat or drink): Sell all unusable */
 const uselessGoods=()=>sellGoods().filter(k=>!(GOODS[k].eat||GOODS[k].use));
 const addGood=(k,n)=>{ G.goods[k]=(G.goods[k]||0)+(n||1); };
@@ -204,7 +204,7 @@ const PLACES={
      herself is still to come */
   boutique:{name:"Miss Ruby's Boutique", room:true, w:600, h:600, floor:'#d8c0a0', wallCol:'#f0e4d0', wall:250,
     exits:[{x:300,y:479,r:44,to:'beach',label:"Back outside"}], arrive:{beach:{x:300,y:454,dir:0}},
-    dress:{x:172,y:282,r:38}, people:[]},       /* (its changing booth: BOOTH, 35-boutique.js) */
+    dress:{x:172,y:282,r:38}, people:[{name:"Ruby",x:408,y:225,ruby:true,shop:'ruby',reach:125,lines:()=>rubyLines()}]},       /* (its changing booth: CHANGE_SPOTS, Ruby behind the counter, 35-boutique.js) */
   /* the church square (maps/church square/), off the town's west edge: the church and Doc's
      clinic face it; the path at the top goes on into the woods (to the graveyard, to come) */
   square:{name:"Church Square", ground:'#7aa85a', path:'#c8b48a', w:720, h:720, paths:[], trees:[], exits:[],
@@ -508,7 +508,8 @@ function placeInteract(){
   if(dr){ if(doorOpen(dr)){ goTo(dr.to); return; }
     say(dr.to==='bar'?PLACES.bar.name+" opens at 6 PM.":PLACES[dr.to].name+" is closed. Open 8 AM to 6 PM."); sfx('knock_on_door'); return; }
   if(nearTinyEgg()){ playStory(tinyEggFound()); return; }
-  if(nearDress()){ openBoutique(); return; }
+  if(nearDress()){ openBoutique('wardrobe','boutique'); return; }
+  if(typeof nearVanity==='function'&&nearVanity()){ openBoutique('makeover','boutique'); return; }
   if(nearBoard()){ openBoard(); return; }
   if(nearBooth()){ boothTalk(); return; }
   if(who) return talkPerson(who);
@@ -528,7 +529,8 @@ function placeLabel(){
   const fr=nearFriend(R); if(fr) return friendLabel(fr);
   const dr=nearTownDoor(R*1.6); if(dr) return doorOpen(dr)?(curPlace().room?"Go outside":PLACES[dr.to].name):"Closed";
   if(nearTinyEgg(R)) return "Check";
-  if(nearDress(R)) return "Try on outfits";
+  if(nearDress(R)) return "Wardrobe";
+  if(typeof nearVanity==='function'&&nearVanity(R*2)) return "Makeover";
   if(nearBoard(R)) return boardNew()?"Notice board (new!)":"Notice board";
   if(nearBooth(R)) return festNow().contest;
   if(nearSummit(R)) return "Pick";
@@ -623,6 +625,7 @@ function drawPlace(){
   placePeople(P).forEach(p=>ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
     if(p.art&&drawFolk(b,p,x,y,placeKait()/WORLD_ZOOM)) return;          /* their own art (33-folk.js) */
     if(p.pet){ drawBella(b,p,x,y,placeKait()); return; }                  /* Lil's dog */
+    if(p.ruby&&drawRuby(b,p,x,y)) return;                                  /* Ruby (a stand-in: 35-boutique.js) */
     if(!P.room) groundShadow(b,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps);     /* (out of doors: cast by the sun) */
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y},!P.room); b.restore(); }}));
   ents.push(...friendPlaceEnts(cam));          /* Tituba by the Tipsy Toad */
@@ -646,6 +649,7 @@ function drawPlace(){
     b.save(); b.translate(sx,sy); b.scale(K,K); b.translate(-sx,-sy); b.imageSmoothingEnabled=placeKait()!==1;
     if(!G.swim&&!(atBeach()&&kaitlynSpecial())) drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving,!!(PLACES[G.area]&&PLACES[G.area].room));   /* (in a shop or the bar: no sun, just the patch; none in the sea) */
     if(drawBeachKait(sx,sy)){}                       /* (changing at the cabana, or in the sea: 37-beach.js) */
+    else if(typeof drawChangePose==='function'&&drawChangePose(b,sx,sy)){}   /* (her pose out of the boutique's curtain: 35-boutique.js) */
     else if(G.cast){ const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); }
     else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,K);
       propShadeHer(c=>drawKaitlyn(c,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving),sx,sy); }   /* (for the props' shadow on her) */
@@ -730,6 +734,9 @@ const TOWN_SHOPS={
     {name:"Craft", empty:"Bring me what the pests leave behind. Bones, fur, feathers. I'll make something of it.", items:()=>craftRows()},
     {name:"Gift", empty:()=>giftEmpty('Sister Colette'), items:()=>giftRows('Sister Colette')}]},
   /* Scooter, about the plaza and at the Tipsy Toad: rumors for a few coins (rumorRows, 32-social.js) */
+  /* Ruby's beach boutique: clothes for her wardrobe (35-boutique.js) */
+  ruby:{title:"Ruby", tag:"boutique", tabs:[
+    {name:"Wardrobe", empty:"You've got everything I stock, darling. Come back next season.", items:()=>rubyRows()}]},
   rumors:{title:"Scooter", tag:"rumors", tabs:[
     {name:"Rumors", empty:"I'm all tapped out, darlin'. Ask me again when folks have done somethin' interestin'.", items:()=>rumorRows()},
     {name:"Gift", empty:()=>giftEmpty('Scooter'), items:()=>giftRows('Scooter')}]},
@@ -751,6 +758,7 @@ function gearRows(keys){
 const pawn=(k,n)=>{ G.pawn[k]=(G.pawn[k]||0)+n; };
 /* a good's picture (shop items/<name>), fitted into a box centred on cx,cy */
 function drawGoodIcon(c,k,cx,cy,box){
+  if(GOODS[k].tint&&typeof drawWardIcon==='function'&&drawWardIcon(k,cx,cy,box,box)) return;   /* (a Wardrobe item, its row's picture recoloured: 35-boutique.js) */
   if(drawShopPic(GOODS[k].pic||GOODS[k].name.toLowerCase(),cx,cy,box,box)) return;
   /* no picture yet: a round token in its colour, with a shine */
   const r=box*0.32, col=GOODS[k].col||'#c8c8c8';

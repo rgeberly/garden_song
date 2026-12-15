@@ -1,0 +1,176 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Legs touch-up editor</title>
+<style>
+  html,body{margin:0;height:100%;background:#1b1d2a;color:#e8e8f0;font:13px system-ui,sans-serif;overflow:hidden}
+  #bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#262a3d;border-bottom:1px solid #3a3f5a}
+  #bar select,#bar button{background:#353a55;color:#eef;border:1px solid #4a5075;border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer}
+  #bar button.on{background:#e0b850;color:#222;border-color:#e0b850}
+  #bar .sep{width:1px;height:22px;background:#4a5075;margin:0 4px}
+  #save.dirty{background:#c0504a;border-color:#c0504a}
+  #view{display:block;cursor:none}
+  #status{padding:4px 8px;color:#aab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #box{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center}
+  #box div{background:#2b3047;padding:16px 18px;border-radius:8px;max-width:360px}
+  #box button{margin:10px 6px 0 0;background:#353a55;color:#eef;border:1px solid #4a5075;border-radius:5px;padding:5px 10px;cursor:pointer}
+  #help{color:#8890b0;font-size:12px}
+</style></head><body>
+<div id="bar">
+  <select id="sheet" title="Which of her sheets"></select>
+  <button id="prev" title="Last frame (A or left)">◀</button><span id="fno">-</span><button id="next" title="Next frame (D or right)">▶</button>
+  <button id="play" title="Play the frames (Space)">Play</button>
+  <span class="sep"></span>
+  <button id="tAdd" class="on" title="Paint leg (1; right click: erase)">Add leg</button>
+  <button id="tErase" title="Paint not leg (2; right click: add)">Erase leg</button>
+  <button id="tAuto" title="Take touch-ups away: back to what the build found (3)">Automatic</button>
+  <span>Brush <b id="bsz">4</b></span>
+  <span class="sep"></span>
+  <select id="show" title="What to show">
+    <option value="legs">Legs (cyan) and touch-ups</option>
+    <option value="preview">Preview socks</option>
+    <option value="plain">Her picture alone</option>
+  </select>
+  <select id="len" title="Preview length">
+    <option value="0.18">Crew socks</option><option value="0.5">Knee socks</option><option value="0.86" selected>Thigh-highs</option><option value="1">Tights</option>
+  </select>
+  <select id="pat" title="Preview pattern">
+    <option value="striped">Striped</option><option value="white">White</option><option value="black">Black</option>
+  </select>
+  <span class="sep"></span>
+  <button id="save" title="Save the touch-ups and rebuild this sheet's map (Ctrl+S)">Save</button>
+  <span id="help">Left click paints · right click the other way · [ ] brush · wheel zoom · Ctrl+Z undo</span>
+</div>
+<canvas id="view"></canvas>
+<div id="status">Loading...</div>
+<div id="box"><div><div id="boxMsg"></div><div id="boxBtns"></div></div></div>
+<script>
+/* The legs touch-up editor (the user, Dec 15): her legs, where socks and tights go, as tools/build_style.py
+   found them in each of her sheets (the parts map: red 14 is legs, green how far up as a share, blue how far
+   up in units of her height), touched up by hand. Touch-ups are kept in tools/legs_edits/<sheet>.png (red:
+   leg, blue: not) over the whole sheet, and build_style.py applies them each time it runs (touch_legs);
+   Save writes them through serve.py's /api/legs-save and rebuilds that sheet's map. */
+const LEGS=14, STRIPE_W=16;
+const $=id=>document.getElementById(id);
+const view=$('view'), vg=view.getContext('2d');
+let SETS=[], S=null, fi=0, tool='add', brush=4, zoom=1, dirty=false, playing=null, undo=[], mouse=null;
+const SHEET=new Image(), PARTS=new Image();
+let P=null, sheetData=null;                 // (the parts map's and sheet's pixels)
+const E=document.createElement('canvas'), eg=E.getContext('2d',{willReadFrequently:true});   // (touch-ups)
+const status=t=>{ $('status').textContent=t; };
+function ask(msg,btns){ return new Promise(res=>{ $('boxMsg').textContent=msg; const b=$('boxBtns'); b.innerHTML='';
+  btns.forEach(([t,v])=>{ const e=document.createElement('button'); e.textContent=t; e.onclick=()=>{ $('box').style.display='none'; res(v); }; b.appendChild(e); });
+  $('box').style.display='flex'; }); }
+const loadImg=(im,src)=>new Promise((res,rej)=>{ im.onload=()=>res(im); im.onerror=()=>rej(src); im.src=src; });
+const pixels=im=>{ const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(im,0,0); return g.getImageData(0,0,c.width,c.height).data; };
+async function openSet(key){
+  if(dirty){ const a=await ask("This sheet's touch-ups aren't saved.",[['Save, then go','save'],['Leave without saving','go'],['Stay','stay']]);
+    if(a==='stay'){ $('sheet').value=S.key; return; } if(a==='save') await save(); }
+  S=SETS.find(s=>s.key===key); $('sheet').value=key; fi=0; undo=[]; setDirty(false); status('Loading '+S.sheet+'...');
+  const t='?t='+Date.now();
+  await loadImg(SHEET,'../assets/sprites/'+S.sheet+t); await loadImg(PARTS,'../assets/sprites/'+S.parts+t);
+  sheetData=pixels(SHEET); P=pixels(PARTS);
+  E.width=S.w; E.height=S.h; eg.clearRect(0,0,S.w,S.h);
+  try{ const ed=new Image(); await loadImg(ed,'legs_edits/'+S.key+'.png'+t); eg.drawImage(ed,0,0); }catch(e){}
+  fitZoom(); draw(); status(S.sheet+': '+S.frames.length+' frames. Paint where her legs are (socks and tights go there) or aren\'t.');
+}
+function setDirty(d){ dirty=d; $('save').classList.toggle('dirty',d); $('save').textContent=d?'Save *':'Save'; }
+function fitZoom(){ const f=S.frames[fi]; if(!f) return; zoom=Math.max(1,Math.min((view.width-40)/f[2],(view.height-40)/f[3])); }
+function resize(){ view.width=innerWidth; view.height=innerHeight-$('bar').offsetHeight-$('status').offsetHeight; if(S) draw(); }
+/* where frame px x,y are on the view, and back */
+const org=()=>{ const f=S.frames[fi]; return [Math.round((view.width-f[2]*zoom)/2),Math.round((view.height-f[3]*zoom)/2)]; };
+/* the frame as shown: her picture, and the legs, touch-ups or a preview over it */
+function frameImage(){
+  const [fx,fy,fw,fh]=S.frames[fi], out=new ImageData(fw,fh), d=out.data, ed=eg.getImageData(fx,fy,fw,fh).data, mode=$('show').value;
+  const to=+$('len').value, pat=$('pat').value;
+  const cols=pat==='striped'?[[238,238,234],[36,34,40]]:pat==='white'?[[238,238,234]]:[[36,34,40]];
+  let sL=0,n=0;                                              // (the legs' average lightness, for keeping their shading)
+  if(mode==='preview') for(let y=0;y<fh;y++) for(let x=0;x<fw;x++){ const i=((fy+y)*S.w+fx+x)*4; if(P[i]===LEGS){ sL+=sheetData[i]+sheetData[i+1]+sheetData[i+2]; n++; } }
+  const mL=n?sL/n/3:128;
+  for(let y=0;y<fh;y++) for(let x=0;x<fw;x++){
+    const i=((fy+y)*S.w+fx+x)*4, o=(y*fw+x)*4; let r=sheetData[i],g=sheetData[i+1],b=sheetData[i+2]; const a=sheetData[i+3];
+    const add=ed[o+3]>0&&ed[o]>127, rem=ed[o+3]>0&&ed[o+2]>127, auto=P[i]===LEGS&&a>0, leg=(auto||add)&&!rem&&a>0;
+    if(mode==='legs'){
+      if(leg){ const c=add&&!auto?[70,230,120]:[40,200,255]; r=r*0.45+c[0]*0.55; g=g*0.45+c[1]*0.55; b=b*0.45+c[2]*0.55; }
+      else if(rem&&a>0){ r=r*0.5+230*0.5; g=g*0.5+40*0.5; b=b*0.5+60*0.5; } }
+    else if(mode==='preview'&&leg){
+      if(auto&&!add){ const up=P[i+1], ab=P[i+2];
+        if(to>=1||up<=to*255){ const c=cols[Math.floor(ab/STRIPE_W)%cols.length], k=Math.max(0.35,Math.min(1.6,((r+g+b)/3)/mL)), band=to<1&&up>to*255-9?0.85:1;
+          r=c[0]*k*band; g=c[1]*k*band; b=c[2]*k*band; } }
+      else { r=r*0.45+70*0.55; g=g*0.45+230*0.55; b=b*0.45+120*0.55; } }       // (painted in: shown green till it's saved and rebuilt)
+    d[o]=r; d[o+1]=g; d[o+2]=b; d[o+3]=a||(add||rem?90:0); }
+  return out;
+}
+function draw(){
+  vg.fillStyle='#4a4e66'; vg.fillRect(0,0,view.width,view.height);
+  if(!S||!S.frames.length) return;
+  const f=S.frames[fi], [ox,oy]=org(), c=document.createElement('canvas'); c.width=f[2]; c.height=f[3];
+  c.getContext('2d').putImageData(frameImage(),0,0);
+  vg.fillStyle='#7d8199'; vg.fillRect(ox,oy,f[2]*zoom,f[3]*zoom);
+  vg.imageSmoothingEnabled=false; vg.drawImage(c,ox,oy,f[2]*zoom,f[3]*zoom);
+  $('fno').textContent=' '+(fi+1)+' / '+S.frames.length+' ';
+  if(mouse){ vg.strokeStyle=tool==='add'?'#6f6':tool==='erase'?'#f66':'#fff'; vg.lineWidth=1.5; vg.beginPath(); vg.arc(mouse.x,mouse.y,Math.max(2,brush*zoom),0,Math.PI*2); vg.stroke(); }
+}
+/* painting: into the touch-ups, within the frame */
+let stroke=null;
+function paintAt(mx,my,t){
+  const f=S.frames[fi], [ox,oy]=org(), x=(mx-ox)/zoom, y=(my-oy)/zoom;
+  if(x<-brush||y<-brush||x>f[2]+brush||y>f[3]+brush) return;
+  eg.save(); eg.beginPath(); eg.rect(f[0],f[1],f[2],f[3]); eg.clip();
+  eg.beginPath(); eg.arc(f[0]+x,f[1]+y,brush,0,Math.PI*2);
+  if(t==='auto'){ eg.globalCompositeOperation='destination-out'; eg.fillStyle='#000'; }
+  else eg.fillStyle=t==='add'?'rgb(255,0,0)':'rgb(0,0,255)';
+  eg.fill(); eg.restore();
+  if(t!=='auto'){                                            // (hard-edged: no half-painted pixels)
+    const d=eg.getImageData(f[0],f[1],f[2],f[3]); for(let i=3;i<d.data.length;i+=4) if(d.data[i]>0&&d.data[i]<255){ if(d.data[i]<128) d.data[i]=0; else d.data[i]=255; }
+    eg.putImageData(d,f[0],f[1]); }
+  setDirty(true);
+}
+view.addEventListener('contextmenu',e=>e.preventDefault());
+view.addEventListener('pointerdown',e=>{ if(!S||e.button===1) return; const f=S.frames[fi];
+  undo.push({fi,img:eg.getImageData(f[0],f[1],f[2],f[3])}); if(undo.length>60) undo.shift();
+  stroke=e.button===2?(tool==='add'?'erase':tool==='erase'?'add':'auto'):tool; view.setPointerCapture(e.pointerId); paintAt(e.offsetX,e.offsetY,stroke); draw(); });
+view.addEventListener('pointermove',e=>{ mouse={x:e.offsetX,y:e.offsetY}; if(stroke) paintAt(e.offsetX,e.offsetY,stroke); draw(); });
+view.addEventListener('pointerup',()=>{ stroke=null; });
+view.addEventListener('pointerleave',()=>{ mouse=null; draw(); });
+view.addEventListener('wheel',e=>{ e.preventDefault(); if(e.shiftKey){ brushBy(e.deltaY<0?1:-1); return; } zoom=Math.max(1,Math.min(40,zoom*(e.deltaY<0?1.15:1/1.15))); draw(); },{passive:false});
+function brushBy(d){ brush=Math.max(1,Math.min(40,brush+d)); $('bsz').textContent=brush; draw(); }
+function setTool(t){ tool=t; [['tAdd','add'],['tErase','erase'],['tAuto','auto']].forEach(([id,v])=>$(id).classList.toggle('on',v===t)); draw(); }
+function step(d){ if(!S) return; fi=(fi+d+S.frames.length)%S.frames.length; fitZoomKeep(); draw(); }
+function fitZoomKeep(){ const z=zoom; fitZoom(); if(Math.abs(z-zoom)<0.5) zoom=z; }
+async function save(){
+  if(!S) return; status('Saving and rebuilding '+S.key+'...');
+  const r=await fetch('/api/legs-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:S.key,png:E.toDataURL('image/png')})});
+  const j=await r.json().catch(()=>({error:'no answer'}));
+  if(!r.ok||j.error){ status('Not saved: '+(j.error||r.status)); return; }
+  setDirty(false);
+  const t='?t='+Date.now(); await loadImg(PARTS,'../assets/sprites/'+S.parts+t); P=pixels(PARTS); draw();
+  status('Saved and rebuilt. Reload the game to see it. '+((j.log||'').trim().split('\n').find(l=>l.includes('_parts'))||''));
+}
+$('sheet').onchange=e=>openSet(e.target.value);
+$('prev').onclick=()=>step(-1); $('next').onclick=()=>step(1);
+$('play').onclick=()=>{ if(playing){ clearInterval(playing); playing=null; $('play').classList.remove('on'); } else { playing=setInterval(()=>step(1),70); $('play').classList.add('on'); } };
+$('tAdd').onclick=()=>setTool('add'); $('tErase').onclick=()=>setTool('erase'); $('tAuto').onclick=()=>setTool('auto');
+$('show').onchange=$('len').onchange=$('pat').onchange=()=>draw();
+$('save').onclick=()=>save();
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT') return;
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){ e.preventDefault(); const u=undo.pop(); if(u){ fi=u.fi; const f=S.frames[fi]; eg.putImageData(u.img,f[0],f[1]); setDirty(true); draw(); } return; }
+  if((e.ctrlKey||e.metaKey)&&k==='s'){ e.preventDefault(); save(); return; }
+  if(k==='a'||k==='arrowleft') step(-1); else if(k==='d'||k==='arrowright') step(1);
+  else if(k==='[') brushBy(-1); else if(k===']') brushBy(1);
+  else if(k==='1') setTool('add'); else if(k==='2') setTool('erase'); else if(k==='3') setTool('auto');
+  else if(k===' '){ e.preventDefault(); $('play').click(); }
+  else if(k==='p'){ $('show').value=$('show').value==='preview'?'legs':'preview'; draw(); }
+});
+addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
+addEventListener('resize',resize);
+(async()=>{
+  resize();
+  try{ const r=await fetch('/api/legs'); SETS=(await r.json()).sets; }
+  catch(e){ status('Start serve.py first: python serve.py'); return; }
+  const names={anim:'Walking and standing',run:'Running',batl:'Battle (flute, victory, kicks, Harvest Moon)',pose:'Battle stance',party:'Battle (idle, hurt, and the rest)',swimout:'Changing back (her pose)'};
+  SETS.forEach(s=>{ const o=document.createElement('option'); o.value=s.key; o.textContent=(names[s.key]||s.key)+' ('+s.frames.length+')'; $('sheet').appendChild(o); });
+  const want=new URLSearchParams(location.search).get('sheet');
+  openSet(SETS.some(s=>s.key===want)?want:SETS[0].key);
+})();
+</script></body></html>

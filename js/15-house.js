@@ -196,6 +196,7 @@ function houseInteract(){
   say("Home sweet home.");
 }
 function updateHouse(dt){
+  if(typeof updateChanging==='function'&&updateChanging(dt)){ updateTiny(dt); return; }   /* (changing behind her wardrobe: 35-boutique.js) */
   /* outside's pace on screen, stretched with her size so her feet don't slide */
   walk(dt,WALK_SPEED*WORLD_ZOOM*HOUSE_KAIT/houseK(),houseSolid);
   updateTiny(dt);
@@ -213,13 +214,15 @@ function drawHouse(){
   if(im.complete&&im.naturalWidth){ b.imageSmoothingEnabled=true;
     b.drawImage(im,0,cam.top-cam.y*k,LW,HOUSE.h*k); }
   const sx=P.x*k, sy=cam.top+(P.y-cam.y)*k;              /* her feet on screen */
-  const kait=()=>{ b.save();
+  const kait=()=>{ const cl=typeof changeClip==='function'?changeClip():null;      /* (behind her wardrobe while she changes: only right of its edge) */
+    if(cl!==null){ b.save(); b.beginPath(); b.rect(cl*k,sy-400,800,800); b.clip(); }
+    b.save();
     b.translate(sx,sy); b.scale(HOUSE_KAIT,HOUSE_KAIT); b.translate(-sx,-sy);   /* larger, around her feet */
     b.imageSmoothingEnabled=true;
     drawKaitlynShadow(b,sx,sy,P.dir,P.animT||0,P.moving,true);
-    drawKaitlyn(b,sx,sy,P.dir,P.animT||0,false,P.moving);
+    if(!(typeof drawChangePose==='function'&&drawChangePose(b,sx,sy))) drawKaitlyn(b,sx,sy,P.dir,P.animT||0,false,P.moving);
     propShadeHer(c=>drawKaitlyn(c,sx,sy,P.dir,P.animT||0,false,P.moving),sx,sy);       /* (for the props' shadow on her) */
-    b.restore(); };
+    b.restore(); if(cl!==null) b.restore(); };
   /* Ivy, when she's in (recovering on the rug, or asleep by the bed), in front or behind */
   /* the music stand, Ivy when she's in, and Kaitlyn, back to front */
   const at=(x,y)=>[x*k,cam.top+(y-cam.y)*k], pk=HOUSE.w/HOUSE_PAINT_W;
@@ -235,6 +238,7 @@ function drawHouse(){
   drawFiresOver(at,k,pk,cam.top-cam.y*k,HOUSE.h*k);   /* the evening's dimming round them, and their glow */
   hdField(true,0,cam.y*k-cam.top);                     /* the HD look (Settings > Graphics) */
   b.restore();
+  if(G.changing&&typeof drawChangingBar==='function') drawChangingBar(false);   /* (changing behind her wardrobe: 35-boutique.js) */
   drawClockBack(); drawBuffsBack();
   blit();
   drawClockText(); drawBuffsText();

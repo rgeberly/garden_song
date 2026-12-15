@@ -2,7 +2,7 @@
    WORLD SCENE
    ================================================================ */
 /* into the garden with whatever game is loaded (see the title's menu in 13-main.js) */
-function startGame(){ G.scene='world'; initMusic(); setMusic(areaMusic());
+function startGame(){ if(typeof wardrobeSync==='function') wardrobeSync(); G.scene='world';   /* (her clothes in her Wardrobe: 35-boutique.js) */ initMusic(); setMusic(areaMusic());
   if(ALL_TEST) everythingTest();
   say("Plant several beds — songs carry across the garden."); preloadSeasonMaps(); shopArtImg(); partyImg(); prebakeBattle(); }
 /* "near" checks take a reach factor: 1 for what A/J acts on, PROMPT_REACH for when the
@@ -583,8 +583,8 @@ function drawGardenFrog(f,cam){
 const DRIP_H=62, DRIP_G=0.0011; let dripT=0, DRIPS=[];
 function drip(dt){
   dripT-=dt; if(dripT>0) return; dripT=rnd(35,90);
-  const P=G.player, foot=P.y+12;
-  DRIPS.push({x:P.x+rnd(-7,7),y:foot-rnd(DRIP_H*0.3,DRIP_H*0.92),vy:rnd(0,0.02),foot:foot+rnd(-2,2)});
+  const P=G.player, foot=P.y+12, k=typeof placeKait==='function'?placeKait():1;   /* (her size here: DRIP_H was her height at 1) */
+  DRIPS.push({x:P.x+rnd(-6,6)*k,y:foot-rnd(DRIP_H*0.3,DRIP_H*0.55)*k,vy:rnd(0,0.02),foot:foot+rnd(-2,2)*k});   /* (from her waist down: the user, Dec 15) */
 }
 function drawDrips(dt){
   if(!DRIPS.length) return;

@@ -19,13 +19,16 @@ import os, sys, re, json, glob, time
 import cv2, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import recolor_preview as R
+import build_doll
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPR = os.path.join(ROOT, 'assets', 'sprites')
-STYLE_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles', 'bikini']    # (as the doll's DOLL_PARTS)
+STYLE_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles', 'bikini', 'lips', 'glasses', 'blush', 'legs']    # (as the doll's DOLL_PARTS)
 # sets where her bikini is (Dec 14: the user's bikini art in one flat lime key colour, found exactly: build_doll.lime_of;
 # the game paints it in the colour or print she wears, and always, as the lime's never shown)
 LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout', 'ptbikini')
+# (socks and tights: never in her bikini; changing back, only once she's dressed, for her pose: 35-boutique.js POSE.everyday)
+LEGS_FROM = {'swimout': 49}
 ONLY_BIKINI = ('bikini', 'bikiniswim', 'bikinirun', 'ptbikini')       # (her in just her bikini: no flannel, skirt or boots)
 
 
@@ -70,11 +73,43 @@ def party_sheet():
     return sheet, [tuple(v) for v in place.values()]
 
 
-def parts_of(im, regions, portrait, face=None, lime=False):
-    """the parts map for a sheet, region by region (each a frame)"""
+
+
+LEGS_EDITS = os.path.join(ROOT, 'tools', 'legs_edits')     # (the legs touch-up editor's: <set>.png, red leg, blue not)
+LEG_SETS = ('anim', 'run', 'batl', 'pose', 'party', 'swimout')
+
+
+def legs_touch(key):
+    """the touch-ups painted in tools/legs-editor.html for a set: (add, remove) masks over its sheet, or None"""
+    f = os.path.join(LEGS_EDITS, key + '.png')
+    t = cv2.imread(f, cv2.IMREAD_UNCHANGED) if os.path.exists(f) else None
+    if t is None or t.ndim < 3: return None
+    a = t[..., 3] > 0 if t.shape[2] == 4 else np.ones(t.shape[:2], bool)
+    return (t[..., 2] > 127) & a, (t[..., 0] > 127) & a
+
+
+def touch_legs(f, p, g, bl, add, rem):
+    """a frame's legs as touched up: what's painted out goes back to skin, what's painted in is legs, how far
+    up it is taken from the legs beside it"""
+    L, S = STYLE_PARTS.index('legs') + 1, STYLE_PARTS.index('skin') + 1
+    out = rem & (p == L); p[out] = S; g[out] = 0; bl[out] = 0
+    new = add & ~rem & (f[..., 3] > 0) & (p != L)
+    if not new.any(): return
+    p[new] = L; have = (p == L) & ~new
+    if not have.any(): return
+    _, lab = cv2.distanceTransformWithLabels((~have).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    ys, xs = np.nonzero(have)                            # (labels count the leg pixels in scan order: each new one gets its nearest's)
+    near = lab[new] - 1; g[new] = g[ys[near], xs[near]]; bl[new] = bl[ys[near], xs[near]]
+
+
+def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, legs_from=0, touch=None):
+    """the parts map for a sheet, region by region (each a frame); her legs (for socks and tights) only from
+    frame legs_from on, none if None"""
     import build_red, build_doll
     H, W = im.shape[:2]; out = np.zeros((H, W, 3), np.uint8)
-    for x, y, w, h in regions:
+    hs = [int(np.ptp(np.nonzero(im[y:y + h, x:x + w, 3].max(1) > 0)[0])) + 1 for x, y, w, h in regions if im.shape[2] == 4 and im[y:y + h, x:x + w, 3].max() > 0]
+    tall = float(np.percentile(hs, 75)) if hs else None   # (her standing height in this sheet: legs measured by it, every frame alike)
+    for fi, (x, y, w, h) in enumerate(regions):
         f = im[y:y + h, x:x + w]
         if f.shape[2] < 4 or f[..., 3].max() == 0: continue
         f = np.ascontiguousarray(f)
@@ -112,8 +147,11 @@ def parts_of(im, regions, portrait, face=None, lime=False):
                 ok = [i for i in range(1, n) if st[i, 4] >= 8 and np.median(hsv[..., 0][lb == i]) <= 41 and np.median(hsv[..., 2][lb == i]) >= 130]
                 bk = bk | np.isin(lb, ok)
             M['bikini'] = bk
-            for k in STYLE_PARTS[:-1]:
-                if M.get(k) is not None: M[k] = M[k] & ~bk
+            for k in STYLE_PARTS:
+                if k != 'bikini' and M.get(k) is not None: M[k] = M[k] & ~bk
+        if lime and portrait:                                     # (the sunglasses on her head: on her portrait; on the small sprites they're
+                                                                  #  a couple of px of pale, too like her skin to find, and stay white)
+            M['glasses'] = build_doll.glasses_of(f, M['hair'], M['eyes'], big=portrait); M['hair'] = M['hair'] & ~M['glasses']
         if portrait:              # (the shadow under her chin isn't hair: it's skin)
             M['hair'], pink = build_doll.drop_pink_hair(f, M['hair']); M['skin'] = M['skin'] | pink
             # (her eyes are two small patches: a spell's big green glow isn't them)
@@ -122,23 +160,52 @@ def parts_of(im, regions, portrait, face=None, lime=False):
             if face in build_red.GREEN_THINGS:       # (the coffee portrait's frog mug stays green, as in her Red Flannel)
                 kept = build_red.keep_green(f, build_red.recolor(f, tight=True))
                 M['plaid'] &= ~(kept[..., :3] == f[..., :3]).all(2)
+            lp, blu = build_doll.face_parts(f, M['eyes'], M['hair'])    # (her lips and blush: Dec 15)
+            M['lips'] = lp & ~M.get('bikini', np.zeros_like(lp)); M['blush'] = blu & ~M['freckles']
         p = np.zeros(f.shape[:2], np.uint8)
         for i, k in enumerate(STYLE_PARTS):
             if M.get(k) is not None: p[M[k] & (f[..., 3] > 0)] = i + 1
+        if portrait and lime:     # (her skin's lightest highlights and shine, by her bikini: as on the doll, Dec 15; below her chin, 59% down)
+            p = build_doll.fill_skin(f, p, shine_from=int(h * 0.62))
+        p = build_doll.drop_buttons(f, p, portrait)    # (her flannel's buttons stay white: Dec 15)
+        if key in ('batl', 'party'): p = build_doll.fix_boots(f, p)    # (a kicked-up boot isn't hair: in battle, where she kicks)
+        lg, lt, la = build_doll.legs_of(f, p, tall) if not portrait and legs_from is not None and fi >= legs_from else (None, None, None)   # (her bare legs, for tights and socks: green how far up)
+        if lg is not None: p[lg] = STYLE_PARTS.index('legs') + 1
         g = np.zeros_like(p); bl = np.zeros_like(p)
+        if lg is not None: g[lg] = lt[lg]; bl[lg] = la[lg]     # (green: how far up her leg, its share; blue: in units of her height)
+        if touch is not None and not portrait and legs_from is not None and fi >= legs_from:   # (and as touched up by hand)
+            touch_legs(f, p, g, bl, touch[0][y:y + h, x:x + w], touch[1][y:y + h, x:x + w])
         if M['plaid'].any():
             flat = R.flatten(f, M['plaid'], portrait)
             L = cv2.cvtColor(flat[..., :3], cv2.COLOR_BGR2LAB)[..., 0]; g[M['plaid']] = L[M['plaid']]
         if M['freckles'].any():
             nof = R.freckle(f, M, 0.0)
             L = cv2.cvtColor(nof[..., :3], cv2.COLOR_BGR2LAB)[..., 0]; bl[M['freckles']] = L[M['freckles']]
-        if lime and not portrait:  # (on the bikini, each pixel's place from the middle of its own piece, 128 being the middle:
-            bkm = p == STYLE_PARTS.index('bikini') + 1          #  a print's drawn from there, so it moves with the piece, frame to frame)
-            n_, lb_, st_, cen_ = cv2.connectedComponentsWithStats(bkm.astype(np.uint8), connectivity=8)
-            ys_, xs_ = np.nonzero(bkm); ids_ = lb_[ys_, xs_]
-            g[ys_, xs_] = np.clip(np.round(128 + xs_ - cen_[ids_, 0]), 0, 255).astype(np.uint8)
-            bl[ys_, xs_] = np.clip(np.round(128 + ys_ - cen_[ids_, 1]), 0, 255).astype(np.uint8)
+        if lime and not portrait and anchor:  # (on the bikini, each pixel's place in its frame from the middle of her feet
+            bkm = p == STYLE_PARTS.index('bikini') + 1         #  (or of her, swimming), as the doll's is: a print's drawn from there,
+            ys_, xs_ = np.nonzero(bkm)                         #  so it's the same frame to frame, and as on the doll; green x+128, blue y+oy)
+            g[ys_, xs_] = np.clip(128 + xs_ - w // 2, 0, 255).astype(np.uint8)
+            bl[ys_, xs_] = np.clip(anchor[1] + ys_ - anchor[0], 0, 255).astype(np.uint8)
         out[y:y + h, x:x + w] = np.dstack([bl, g, p])          # (BGR: red is the part)
+    return out
+
+
+def leg_frames():
+    """for the legs touch-up editor (tools/legs-editor.html, through serve.py's /api/legs): each sheet with her
+    legs in it, its parts map and its frames (from LEGS_FROM on) as [x, y, w, h]"""
+    AM = js_const('ANIM_META', 'js/data/kaitlyn.js'); RM = js_const('RUN_META', 'js/data/kaitlyn.js')
+    BM = js_const('BATL_META', 'js/assets.js'); PM = js_const('POSE_META', 'js/assets.js'); SO = js_const('SWIM_OUT_META', 'js/data/outfits.js')
+    made = js_const('STYLE_SETS', 'js/data/style.js')
+    _, prect = party_sheet()
+    frames = {'anim': ('kaitlyn_walk.webp', grid(AM['cw'], AM['ch'])), 'run': ('kaitlyn_run.webp', grid(RM['cw'], RM['ch'])),
+              'batl': ('battle.png', lambda H, W: [tuple(f[:4]) for r in BM['rows'] for f in r['f']]), 'pose': ('pose.png', grid(PM['cw'], PM['ch'])),
+              'party': ('kaitlyn_party.webp', lambda H, W: prect), 'swimout': ('kaitlyn_swim_out.webp', grid(SO['cw'], SO['ch']))}
+    out = []
+    for key in LEG_SETS:
+        f, fr = frames[key]; im = cv2.imread(os.path.join(SPR, f), cv2.IMREAD_UNCHANGED)
+        if im is None or key not in made: continue
+        rs = [list(map(int, r)) for i, r in enumerate(fr(*im.shape[:2])) if i >= LEGS_FROM.get(key, 0) and im[r[1]:r[1] + r[3], r[0]:r[0] + r[2], 3].max() > 0]
+        out.append({'key': key, 'sheet': f, 'parts': made[key], 'w': im.shape[1], 'h': im.shape[0], 'frames': rs})
     return out
 
 
@@ -169,6 +236,9 @@ def main():
         if p.endswith('_red.png') or p.endswith('_parts.png'): continue
         m = re.match(r'portrait_(kaitlyn-.+)\.png$', os.path.basename(p))
         SETS.append(('face:' + m.group(1), os.path.basename(p), lambda H, W: [(0, 0, W, H)], True, m.group(1)))
+    # (where a print's measured from in a frame: [her feet's row in the cell, the blue that stands for it])
+    ANCHOR = {'bikini': [BK['foot'], 192], 'bikinirun': [BR.get('foot', 173), 192], 'swimin': [SI['foot'], 192], 'swimout': [SO['foot'], 192],
+              'bikiniswim': [BS['mid'], 128]}
     have = os.path.exists(os.path.join(ROOT, 'js', 'data', 'style.js'))
     made = js_const('STYLE_SETS', 'js/data/style.js') if have else {}
     try: lime = js_const('STYLE_LIME', 'js/data/style.js') if have else {}
@@ -179,7 +249,8 @@ def main():
         im = cv2.imread(os.path.join(SPR, f), cv2.IMREAD_UNCHANGED)
         if im is None: print('(no', f + ')'); continue
         t = time.time()
-        P = parts_of(im, regions(*im.shape[:2]), portrait, face, ('only' if key in ONLY_BIKINI else True) if key in LIME_SETS else False)
+        P = parts_of(im, regions(*im.shape[:2]), portrait, face, ('only' if key in ONLY_BIKINI else True) if key in LIME_SETS else False, key, ANCHOR.get(key),
+                     LEGS_FROM.get(key) if key in LIME_SETS else 0, legs_touch(key) if key in LEG_SETS else None)
         bk = P[..., 2] == STYLE_PARTS.index('bikini') + 1
         if bk.sum() > 500:        # (her height in its frames, for the size of a print on it)
             hs = [int(np.ptp(np.nonzero(im[y:y + h, x:x + w, 3].max(1) > 0)[0])) for x, y, w, h in regions(*im.shape[:2])
@@ -197,8 +268,10 @@ def main():
         fh.write('const STYLE_SETS=%s;\n' % json.dumps(made, separators=(',', ':')))
         fh.write('/* sets with her lime bikini in them: her height in their frames */\n')
         fh.write('const STYLE_LIME=%s;\n' % json.dumps(lime, separators=(',', ':')))
-        fh.write('/* sets whose bikini pixels hold their place in their own piece (green, blue: 128 the middle), for a print to follow it */\n')
-        fh.write('const STYLE_PIECES=%s;\n' % json.dumps(sorted(k for k in lime if k != 'ptbikini')))
+        fh.write('/* sets whose bikini pixels hold their place in the frame (green: x+128 from its middle; blue: y + the second from her feet, or her middle swimming), for a print placed alike in every frame and on the doll */\n')
+        fh.write('const STYLE_ANCHOR=%s;\n' % json.dumps({k: [128, v[1]] for k, v in ANCHOR.items() if k in lime}, separators=(',', ':')))
+        k_, x0_, top_, tx_, ty_, W_, H_ = build_doll.bikini_frame()[:7]      # (the bikini portrait on the doll's measure: doll x = px*a+bx, y = py*a+by)
+        fh.write('const STYLE_XY={ptbikini:%s};\n' % json.dumps([round(1 / k_, 5), round(x0_ - tx_ - W_ / 2, 2), round(top_ - ty_ - H_, 2), H_]))
     print('done in %.0fs' % (time.time() - t0))
 
 

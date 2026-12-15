@@ -117,6 +117,23 @@ sheets in AutoSprite. Saved as `people/Panama/`.
 | `people/Panama/panama.png` | a cheerful traveling merchant, standing, full body, a straw panama hat, a colourful striped poncho, big dark sunglasses, a big smile under a dark mustache, sandals, clean cel shading, thin dark outline, on a plain grey background |
 | `shop items/Panama Icon.png` | his calendar icon: a little pineapple wearing a tiny straw panama hat, high quality pixel art, thin black outline, isolated on pure white background, centered |
 
+## Kaitlyn's Wardrobe items (Dec 15): AutoSprite items
+
+Style "pixel", quality "ultra", like the others: "<description>, high quality pixel art, thin black
+outline, isolated on pure white background, centered". Each is the icon for her own piece in the Items
+menu's Wardrobe page; the game recolours it for the other colours Ruby sells (35-boutique.js, wardIcon), so
+keep each one a single clear colour. The Evergreen Flannel uses its shop picture already.
+
+| Save as | Description |
+|---|---|
+| `shop items/White Undershirt.png` | a plain white ribbed tank top, folded neatly, front view |
+| `shop items/Denim Skirt.png` | a short blue denim skirt with frayed distressed hem and small rips, flat lay |
+| `shop items/White Tights.png` | a pair of opaque white tights laid flat, legs side by side (the icon for every Legs item: tights and socks) |
+| `shop items/Brown Boots.png` | a pair of worn brown leather ankle boots with laces, side by side |
+| `shop items/Red Bikini.png` | a red triangle bikini top and tie-side bottoms laid flat side by side |
+| `shop items/White Sunglasses.png` | a pair of white-framed cat-eye sunglasses with amber orange lenses, front view |
+| `shop items/Jaguar Bikini.png` | a gold triangle bikini with dark brown leopard rosette print, top and tie-side bottoms laid flat |
+
 ## The Beach's items: AutoSprite items
 
 Style "pixel", quality "ultra", like the others: "<description>, high quality pixel art, thin black

@@ -228,7 +228,7 @@ function personLines(who){
   if(who.pet&&who.waiting) return bellaWaitLines(who.waiting);                       /* (Bella outside the Tipsy Toad: 33-folk.js) */
   const TT=tituTalkFor(who.name); if(TT) return tituTalkLines(TT);                       /* (Tituba's story: 20-friends.js) */
   if(typeof FOLK_TALK!=='undefined'&&FOLK_TALK[who.name]) return folkLines(who);      /* (33-folk.js) */
-  return who.lines;
+  return typeof who.lines==='function'?who.lines():who.lines;    /* (Ruby's: 35-boutique.js) */
 }
 /* a "!" over someone with something new to say */
 const personMarked=who=>who.name==="Old Pete"&&tinyHungry()&&!G.story.peteHint

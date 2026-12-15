@@ -16,7 +16,7 @@
    aren't offered in one (battleItems). Supplies (kind 'supply') are kept until used, like food, and not sold.
    ================================================================ */
 Object.assign(GOODS,{
-  /* looks found rather than bought: having one unlocks it at Ruby's Boutique (35-boutique.js, an option's need).
+  /* found rather than bought: having it also gives her its Wardrobe item (35-boutique.js, wardrobeSync).
      The Jaguar Bikini is to be the jaguar's rare drop, once the jaguar's a pest (TODO) */
   jaguarbikini:{name:"Jaguar Bikini",   value:0, kind:'quest', col:'#dca64c', flavor:"Gold with dark rosettes. Wild. Ruby's Boutique could fit it to you."},
   /* Big Bro's Bistro */
@@ -143,7 +143,7 @@ function useGood(k,id){
 }
 function eatGood(k,id){
   const g=GOODS[k], e=goodEffect(k);
-  if(!e){ say(g.kind==='quest'?g.flavor:"Better to sell the "+g.name+"."); sfx('cant_do_that'); return; }
+  if(!e){ say(g.kind==='quest'||g.kind==='wardrobe'?g.flavor:"Better to sell the "+g.name+"."); sfx('cant_do_that'); return; }
   if(battleOnly(e)){ say("Save the "+g.name+" for a fight."); sfx('cant_do_that'); return; }
   id=id||'kaitlyn';
   const t=useGood(k,id), who=PARTY_INFO[id].name;

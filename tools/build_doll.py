@@ -19,7 +19,7 @@ ART = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\new animations\Kaitlyn - idle 
 HIRES = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\kaitlyn idle down high res.png'
 OUT = R.SPR
 # (later ones win where they overlap: freckles over skin, everything over skin's edges)
-DOLL_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles', 'bikini']
+DOLL_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles', 'bikini', 'lips', 'glasses', 'blush', 'legs']
 # her in her bikini (Dec 14: the user's lime bikini, made in one flat key colour so it's found exactly;
 # white sunglasses on her head, so they aren't taken for hair)
 BIKINI = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\outfits\lime bikini\reference south.png'
@@ -57,6 +57,45 @@ def hair_by_colour(im, not_hair):
     m = (C >= 40) & (H >= 36) & (H <= 60) & ((L <= 165) | (C >= 52)) & (im[..., 3] > 0) & ~not_hair
     n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8)
     return np.isin(lab, [i for i in range(1, n) if st[i, 4] >= 25])
+
+
+def face_parts(im, eyes, hair):
+    """her lips and the blush on her cheeks, on a picture of her face (Dec 15: lip colours, and foundation
+    clearing her blush), placed from her eyes: lips redder than her skin round them in the mouth's box,
+    blush redder in the cheeks' boxes (not hair, eyes or lips)"""
+    z = np.zeros(im.shape[:2], bool)
+    n, lb, st, cen = cv2.connectedComponentsWithStats(eyes.astype(np.uint8), connectivity=8)
+    if n < 3: return z, z
+    two = sorted(range(1, n), key=lambda i: -st[i, 4])[:2]
+    (x1, y1), (x2, y2) = cen[two[0]], cen[two[1]]
+    cx, cy, ed = (x1 + x2) / 2, (y1 + y2) / 2, abs(x2 - x1)
+    if ed < 6: return z, z
+    lab = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2LAB).astype(int); L, A = lab[..., 0], lab[..., 1]
+    H, W = L.shape; yy, xx = np.mgrid[:H, :W]; on = im[..., 3] > 0
+    face = (np.abs(xx - cx) < ed * 0.9) & (yy > cy - ed * 0.2) & (yy < cy + ed * 1.25) & on
+    skin = face & (L > 150) & (A < 150) & ~hair
+    ma = np.median(A[skin]) if skin.any() else 140
+    lips = (np.abs(xx - cx) < ed * 0.38) & (yy > cy + ed * 0.62) & (yy < cy + ed * 0.98) & (A > ma + 9) & (L > 150) & on
+    dx = np.abs(xx - cx)
+    blush = (yy > cy + ed * 0.12) & (yy < cy + ed * 0.62) & (dx > ed * 0.22) & (dx < ed * 0.78) & (A > ma + 4) & (L > 140) & ~lips & ~hair & ~eyes & on
+    return lips, blush
+
+
+def glasses_of(im, hair, eyes, big=True):
+    """the white frames of the sunglasses on her head: white round their lenses, or (small pictures) pure
+    white touching her hair, away from her eyes"""
+    hsv = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2HSV).astype(int)
+    white = (hsv[..., 1] < (45 if big else 28)) & (hsv[..., 2] > (190 if big else 200)) & (im[..., 3] > 0)
+    near = lambda m, r: cv2.dilate(m.astype(np.uint8), np.ones((2 * r + 1, 2 * r + 1), np.uint8)) > 0
+    g = white & near(lenses_of(im), 8 if big else 3)
+    if not big:                   # (small: pale, touching her hair, in the top fifth of her figure)
+        ys = np.nonzero(im[..., 3].max(1) > 0)[0]
+        if not len(ys): return np.zeros(im.shape[:2], bool)
+        top = np.zeros(im.shape[:2], bool); top[ys[0]:ys[0] + int((ys[-1] - ys[0]) * 0.2)] = True
+        pale = (hsv[..., 1] < 75) & (hsv[..., 2] > 160) & (im[..., 3] > 0)
+        g |= pale & top & near(hair, 2) & ~near(eyes, 3)
+    n, lb, st, _ = cv2.connectedComponentsWithStats(g.astype(np.uint8), connectivity=8)
+    return np.isin(lb, [i for i in range(1, n) if st[i, 4] >= (30 if big else 3)])
 
 
 def lenses_of(im):
@@ -102,14 +141,177 @@ def drop_pink_hair(im, hair):
     return hair & ~np.isin(lb, bad), np.isin(lb, bad)
 
 
+def fill_skin(im, parts, steps=12, shine_from=None):
+    """skin the finders missed (its lightest highlights, as beside her bikini top: the user, Dec 15): pixels in no
+    part, coloured like her skin or lighter, grown into from her skin a step at a time"""
+    S = DOLL_PARTS.index('skin') + 1
+    skin = (parts == S) & (im[..., 3] > 0)
+    if skin.sum() < 50: return parts
+    lab = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2LAB).astype(np.int16)
+    ma, mb = np.median(lab[..., 1][skin]), np.median(lab[..., 2][skin]); lo = np.percentile(lab[..., 0][skin], 20)
+    ok = (parts == 0) & (im[..., 3] > 0) & (lab[..., 0] >= lo) & (np.abs(lab[..., 1] - ma) < 12) & (np.abs(lab[..., 2] - mb) < 14)
+    if shine_from is not None:     # (and its white shine, below her head: not her eyes' whites)
+        shine = (lab[..., 0] >= 232) & (np.abs(lab[..., 1] - 128) < 8) & (np.abs(lab[..., 2] - 128) < 10); shine[:shine_from] = False
+        ok |= (parts == 0) & (im[..., 3] > 0) & shine
+    k = np.ones((3, 3), np.uint8); grown = skin.copy()
+    for _ in range(steps):
+        nxt = grown | (cv2.dilate(grown.astype(np.uint8), k) > 0) & ok
+        if (nxt == grown).all(): break
+        grown = nxt
+    parts = parts.copy(); parts[grown & ~skin] = S
+    return parts
+
+
+def drop_buttons(im, parts, portrait=False):
+    """her flannel's buttons aren't her undershirt (the user, Dec 15): small patches of it ringed by the
+    flannel are left out of every part, so they stay white whatever she wears"""
+    S, Pl, Cu = (DOLL_PARTS.index(k) + 1 for k in ('shirt', 'plaid', 'cuff'))
+    sh = (parts == S).astype(np.uint8)
+    if not sh.any(): return parts
+    ys = np.nonzero(im[..., 3].max(1) > 0)[0]; H = (ys.max() - ys.min() + 1) if len(ys) else im.shape[0]
+    if portrait: H = H * 2.2               # (a portrait's her head and shoulders: about this share of her)
+    most = max(4, (0.04 * H) ** 2); r = max(2, int(round(H * 0.006)))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(sh, connectivity=8)
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+    parts = parts.copy()
+    for i in range(1, n):
+        if st[i, 4] > most: continue
+        x, y, w, h = st[i, :4]; x0, y0 = max(0, x - r - 1), max(0, y - r - 1)
+        c = (lb[y0:y + h + r + 1, x0:x + w + r + 1] == i).astype(np.uint8)
+        ring = (cv2.dilate(c, k) > 0) & (c == 0); around = parts[y0:y + h + r + 1, x0:x + w + r + 1][ring]
+        around = around[around > 0]
+        if len(around) and np.isin(around, (Pl, Cu)).mean() >= 0.6: parts[lb == i] = 0
+    return parts
+
+
+def geo_dist(seed, mask, most):
+    """steps from seed to each pixel of mask, going only through mask (8 ways); -1 if not reached"""
+    d = np.full(mask.shape, -1, np.int32); cur = seed & mask; d[cur] = 0; seen = cur.copy(); k = np.ones((3, 3), np.uint8)
+    for n in range(1, most + 1):
+        nxt = (cv2.dilate(cur.astype(np.uint8), k) > 0) & mask & ~seen
+        if not nxt.any(): break
+        d[nxt] = n; seen |= nxt; cur = nxt
+    return d
+
+
+def fix_boots(im, parts):
+    """a boot kicked up is taken for hair (the hair finder looks up top): patches of "hair" as dull as her
+    boots, and much smaller than her hair, are boots (Dec 15)"""
+    Hr, Bo = DOLL_PARTS.index('hair') + 1, DOLL_PARTS.index('boots') + 1
+    hair = (parts == Hr).astype(np.uint8)
+    if not hair.any(): return parts
+    lab = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2LAB).astype(np.int16); chroma = np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)
+    n, lb, st, _ = cv2.connectedComponentsWithStats(hair, connectivity=8)
+    if n < 3: return parts
+    big = st[1:, 4].max(); parts = parts.copy()
+    k3 = np.ones((5, 5), np.uint8)
+    skin = parts == DOLL_PARTS.index('skin') + 1
+    top = np.isin(parts, [DOLL_PARTS.index(k) + 1 for k in ('plaid', 'cuff', 'shirt')])
+    def boot_like(m):             # (a boot ends a bare leg: touching her skin, not her flannel, as hair shadows by it do)
+        g = cv2.dilate(m.astype(np.uint8), k3) > 0
+        return (g & skin).sum() >= 3 and (g & top).sum() == 0
+    for i in range(1, n):
+        if st[i, 4] > big * 0.2 or st[i, 4] < 6: continue
+        m = lb == i
+        if np.median(chroma[m]) < 40 and np.median(lab[..., 0][m]) < 105 and boot_like(m): parts[m] = Bo
+    # (and one joined to her hair by a strand: a solid blob of boot-dull pixels in it)
+    ys = np.nonzero(im[..., 3].max(1) > 0)[0]; H = (ys.max() - ys.min() + 1) if len(ys) else parts.shape[0]
+    dull = ((parts == Hr) & (chroma < 40) & (lab[..., 0] < 110)).astype(np.uint8)
+    r = max(1, int(round(H * 0.01))); dull = cv2.morphologyEx(dull, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(dull, connectivity=8)
+    for i in range(1, n):
+        if st[i, 4] >= (0.035 * H) ** 2:
+            m = cv2.dilate((lb == i).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+            if boot_like(m & (parts == Hr)): parts[m & (parts == Hr) & (chroma < 46)] = Bo
+    return parts
+
+
+LEG_UNIT = 600    # (how far up a leg pixel is from the boot, in her standing height / this: about 180 at the hem)
+
+
+def legs_of(im, parts, tall=None):
+    """her bare legs (the user, Dec 15: tights and socks over them) and how far up each pixel is, 0 at the
+    boot's top to 255 at the skirt's hem, measured along the leg, so a kicking leg's right too: the skin
+    reached from her boots, each pixel's steps from the boot over the boot-to-hem steps through it (an arm
+    touching a leg is a long way round, so it's left out); and skin seen through the rips in her skirt (255)"""
+    Sk, Sr, Bo = (DOLL_PARTS.index(k) + 1 for k in ('skin', 'skirt', 'boots'))
+    skin, skirt, boots = parts == Sk, parts == Sr, parts == Bo
+    t = np.zeros(parts.shape, np.uint8); legs = np.zeros(parts.shape, bool); ab = np.zeros(parts.shape, np.uint8)
+    if skirt.sum() < 6 or skin.sum() < 6 or boots.sum() < 4: return legs, t, ab
+    ys = np.nonzero(im[..., 3].max(1) > 0)[0]; H = (ys.max() - ys.min() + 1) if len(ys) else parts.shape[0]
+    U = LEG_UNIT / (tall or H)                            # (steps to units: by her standing height, the same every frame)
+    setab = lambda m, d: ab.__setitem__(m, np.clip(np.round(d * U), 0, 254).astype(np.uint8))
+    r = max(2, int(round(H * 0.012))); k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+    near_boot = (cv2.dilate(boots.astype(np.uint8), k) > 0) & skin
+    near_hem = (cv2.dilate(skirt.astype(np.uint8), k) > 0) & skin
+    most = int(H * 0.6)
+    db = geo_dist(near_boot, skin, most)
+    if (db >= 0).sum() == 0: return legs, t, ab
+    dh = geo_dist(near_hem, skin & (db >= 0), most)
+    n, lb, st, _ = cv2.connectedComponentsWithStats((db >= 0).astype(np.uint8), connectivity=8)
+    for i in range(1, n):
+        m = lb == i
+        if st[i, 4] < 3: continue
+        ok = m & (dh >= 0)
+        if ok.any():
+            tot = db + dh; L = tot[ok].min()
+            leg = ok & (tot <= L * 1.3 + 2)               # (on the way from boot to hem: not out along an arm)
+            leg |= m & (dh < 0) & (db <= L)               # (any skin off the path but no further up than the hem)
+            tt = np.where(dh >= 0, db / np.maximum(1, db + dh), db / max(1, L))
+        else:                                             # (no hem in reach: up to her height's share of a leg)
+            L = H * 0.3; leg = m & (db <= L); tt = db / L
+        t[leg] = np.clip(tt[leg] * 255, 0, 255).astype(np.uint8); legs |= leg
+        setab(leg, np.where(db >= 0, db, 0)[leg])
+    # (a leg kicked up whose boot wasn't found (taken for hair, or nothing): skin off the hem with no sleeve's
+    #  cuff about, as long as a leg, measured from the hem out to its far end)
+    Cu = DOLL_PARTS.index('cuff') + 1
+    near_cuff = cv2.dilate((parts == Cu).astype(np.uint8), k) > 0
+    n, lb, st, _ = cv2.connectedComponentsWithStats((skin & ~legs).astype(np.uint8), connectivity=8)
+    for i in range(1, n):
+        m = lb == i
+        if st[i, 4] < 6 or not (m & near_hem).any() or (m & near_cuff).any(): continue
+        dh2 = geo_dist(m & near_hem, m, most); L = dh2.max()
+        if L < H * 0.12: continue
+        leg = m & (dh2 >= 0); legs |= leg; t[leg] = np.clip((1 - dh2[leg] / L) * 255, 0, 255).astype(np.uint8); setab(leg, L - dh2[leg])
+    # (what's left straight below the hem, column by column (a leg lifted behind her, its boot unseen): how
+    #  far up by its rows, from its lowest to the hem)
+    rr = max(1, int(round(H * 0.05))); Ww = parts.shape[1]
+    low = np.full(Ww, -1)
+    for x in np.nonzero(skirt.any(0))[0]: low[x] = np.nonzero(skirt[:, x])[0].max()
+    hem = np.full(Ww, -1)
+    for x in range(Ww):
+        w_ = low[max(0, x - rr):x + rr + 1]; w_ = w_[w_ >= 0]
+        if len(w_): hem[x] = w_.max()
+    below = np.zeros(parts.shape, bool)
+    for x in range(Ww):
+        if hem[x] >= 0: below[hem[x] + 1:, x] = True
+    n, lb, st, _ = cv2.connectedComponentsWithStats((skin & ~legs & below).astype(np.uint8), connectivity=8)
+    for i in range(1, n):
+        if st[i, 4] < 3: continue
+        m = lb == i; yy, xx = np.nonzero(m); bot = yy.max()
+        top = np.array([hem[x] if hem[x] >= 0 else yy.min() for x in xx])
+        t[yy, xx] = np.clip((bot - yy) / np.maximum(1, bot - top) * 255, 0, 255).astype(np.uint8); legs |= m; setab(m, bot - yy)
+    # (skin seen through the skirt: patches ringed by it)
+    n, lb, st, _ = cv2.connectedComponentsWithStats((skin & ~legs).astype(np.uint8), connectivity=8)
+    k5 = np.ones((5, 5), np.uint8)
+    for i in range(1, n):
+        if st[i, 4] > (0.06 * H) ** 2: continue
+        m = lb == i; ring = (cv2.dilate(m.astype(np.uint8), k5) > 0) & ~m; around = parts[ring]; around = around[around > 0]
+        if len(around) and (around == Sr).mean() >= 0.7: legs |= m; t[m] = 255; ab[m] = 255
+    return legs, t, ab
+
+
 def build(name, im, portrait, bikini=False):
     M = R.masks(im, portrait)
     M['hair'], pink = drop_pink_hair(im, M['hair']); M['skin'] = M['skin'] | pink
+    lp, bl = face_parts(im, M['eyes'], M['hair'])
+    M['lips'] = lp; M['blush'] = bl & ~M['freckles']
     if bikini:                    # (the bikini is its own part: off the flannel and hair it might be taken for)
         bk = lime_of(im, 150); M['bikini'] = bk
         was = M['hair']; M['hair'], _ = drop_dull_hair(im, grow_hair(im, hair_by_colour(im, bk | M['eyes'])) & ~lenses_of(im))
         light = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2LAB)[..., 0] >= 90     # (what was wrongly hair is skin: the shadow under her chin; not outlines)
         M['skin'] = M['skin'] | (was & ~M['hair'] & ~bk & light)
+        M['glasses'] = glasses_of(im, M['hair'], M['eyes']); M['hair'] &= ~M['glasses']
         for k in ('plaid', 'cuff', 'shirt', 'skirt', 'hair', 'boots'):
             if M.get(k) is not None: M[k] = M[k] & ~bk
         for k in ('plaid', 'cuff', 'shirt', 'skirt', 'boots'): M[k] = np.zeros_like(bk)
@@ -123,21 +325,36 @@ def build(name, im, portrait, bikini=False):
         h = int(im.shape[0] * HEAD); head = im[:h].copy(); HM = R.masks(head, True)
         for k in ('eyes', 'freckles'):
             m = np.zeros(im.shape[:2], bool); m[:h] = HM[k]; parts[m & (im[..., 3] > 0)] = DOLL_PARTS.index(k) + 1
+        lp, bl = face_parts(head, HM['eyes'], HM['hair'])     # (her lips and blush there too)
+        for k, mk in (('lips', lp), ('blush', bl & ~HM['freckles'])):
+            m = np.zeros(im.shape[:2], bool); m[:h] = mk; parts[m & (im[..., 3] > 0) & (parts != DOLL_PARTS.index('bikini') + 1)] = DOLL_PARTS.index(k) + 1
         nofreck = im.copy(); nofreck[:h] = R.freckle(head, HM, 0.0)
+    parts = fill_skin(im, parts, shine_from=None if portrait else int(im.shape[0] * HEAD))
+    parts = drop_buttons(im, parts, portrait)
+    lg, lt, la = legs_of(im, parts) if not portrait and not bikini else (None, None, None)
+    if lg is not None: parts[lg] = DOLL_PARTS.index('legs') + 1
     flat = R.flatten(im, M['plaid'], portrait)
     cv2.imwrite(os.path.join(OUT, 'doll_%s.png' % name), im)
     cv2.imwrite(os.path.join(OUT, 'doll_%s_flat.png' % name), flat)
-    cv2.imwrite(os.path.join(OUT, 'doll_%s_parts.png' % name), np.dstack([np.zeros_like(parts), np.zeros_like(parts), parts]))
+    cv2.imwrite(os.path.join(OUT, 'doll_%s_parts.png' % name), np.dstack([la if la is not None else np.zeros_like(parts), lt if lt is not None else np.zeros_like(parts), parts]))   # (green: how far up her leg, its share; blue: in units)
     if portrait: cv2.imwrite(os.path.join(OUT, 'doll_%s_nofreck.png' % name), R.freckle(im, M, 0.0))
     elif nofreck is not None: cv2.imwrite(os.path.join(OUT, 'doll_%s_nofreck.png' % name), nofreck)
     print(name, im.shape[1], 'x', im.shape[0], '-', ', '.join('%s %d' % (k, int((parts == i + 1).sum())) for i, k in enumerate(DOLL_PARTS)))
 
 
+def bikini_frame():
+    """how the bikini portrait and doll sit on the reference: (portrait scale k, its crop's left and top,
+    the doll's trim left and top, the doll's width and height), for prints placed alike on both"""
+    import build_people
+    ref = build_people.plain_cut(cv2.imread(BIKINI, cv2.IMREAD_UNCHANGED))
+    k = (195 - 128) / (238 - 172); h, w = round(330 / k), round(299 / k); top = round(172 - 128 / k); x0 = 515 - w // 2
+    ys, xs = np.nonzero(ref[..., 3] > 0)
+    return k, x0, top, int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1), ref, h, w
+
+
 def main():
     if os.path.exists(BIKINI):              # (her portrait in her bikini, for the menu while she wears it: framed as portrait.png,
-        import build_people                 #  her eyes 39% down and her chin 59%: from the reference's own px, eyes ~172, chin ~238)
-        ref = build_people.plain_cut(cv2.imread(BIKINI, cv2.IMREAD_UNCHANGED))
-        k = (195 - 128) / (238 - 172); h, w = round(330 / k), round(299 / k); top = round(172 - 128 / k); x0 = 515 - w // 2
+        k, x0, top, _, _, _, _, ref, h, w = bikini_frame()   #  her eyes 39% down and her chin 59%: from the reference's own px, eyes ~172, chin ~238)
         pt = cv2.resize(ref[top:top + h, x0:x0 + w], (299, 330), interpolation=cv2.INTER_AREA)
         cv2.imwrite(os.path.join(OUT, 'portrait_bikini.png'), pt)
         print('portrait_bikini 299 x 330')

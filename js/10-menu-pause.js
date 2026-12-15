@@ -521,7 +521,8 @@ const ITEM_CATS=[
   {id:'seeds',   name:"Seeds",        about:"Seeds and saplings to plant"},
   {id:'trinkets',name:"Trinkets",     about:"Pest finds, only good for selling"},
   {id:'gear',    name:"Garden Gear",  about:"Tools and yard upgrades: switch them on or off"},
-  {id:'key',     name:"Key Items",    about:"Things to keep"}];
+  {id:'key',     name:"Key Items",    about:"Things to keep"},
+  {id:'wardrobe',name:"Wardrobe",     about:"Clothes for her looks: wear them at a wardrobe"}];
 const YARD_TOGGLES=['fountain','lantern','arch','bath'];
 function gardenGear(){
   return GEAR.filter(g=>G.gear[g.id]).map(g=>({...g,yard:false}))
@@ -544,6 +545,7 @@ function itemRows(cat){
   if(cat==='battle') return goods.filter(k=>battleOnly(goodEffect(k))).map(k=>({good:k}));
   if(cat==='harvest') return crops.concat(byKind(goods.filter(k=>['forage','fish'].includes(GOODS[k].kind)||(GOODS[k].kind==='drop'&&goodEffect(k)))).map(k=>({good:k})));
   if(cat==='seeds') return bySeason(Object.keys(G.seeds).filter(k=>G.seeds[k]>0)).map(sp=>({seed:sp}));
+  if(cat==='wardrobe'){ if(typeof wardrobeSync==='function') wardrobeSync(); return goods.filter(k=>GOODS[k].kind==='wardrobe').map(k=>({good:k})); }
   if(cat==='trinkets') return goods.filter(k=>GOODS[k].kind==='drop'&&!goodEffect(k)).map(k=>({good:k}));
   if(cat==='gear') return gardenGear().map(g=>({gear:g}));
   return keyItems();
@@ -558,7 +560,7 @@ function itemInfo(r){
   if(r.crop){ const S=SPECIES[r.crop];
     return {name:S.name,n:G.crops[r.crop],desc:(S.flavor?S.flavor+" ":"")+"Eat (A): "+eatText(r.crop)+". Sells for "+sellPrice(r.crop)+"c at the stall.",pic:()=>(cx,cy,s)=>drawCropIcon(b,r.crop,cx,cy,s)}; }
   if(r.good){ const g=GOODS[r.good], e=goodEffect(r.good);
-    const use=e&&!g.full?(battleOnly(e)?"In a fight: ":boughtGood(r.good)?"Use (A): ":"Eat (A): ")+effText(e)+".":"", sell=boughtGood(r.good)||g.kind==='quest'?"":" Sells for "+goodsPrice(r.good)+"c at Raisin Brands.";
+    const use=e&&!g.full?(battleOnly(e)?"In a fight: ":boughtGood(r.good)?"Use (A): ":"Eat (A): ")+effText(e)+".":"", sell=boughtGood(r.good)||g.kind==='quest'||g.kind==='wardrobe'?"":" Sells for "+goodsPrice(r.good)+"c at Raisin Brands.";
     return {name:g.name,n:G.goods[r.good],desc:(g.flavor?g.flavor+" ":"")+use+sell,pic:()=>(cx,cy,s)=>drawGoodIcon(b,r.good,cx,cy,s)}; }
   if(r.seed){ const S=SPECIES[r.seed];
     return {name:seedName(r.seed),n:G.seeds[r.seed],desc:(S.kind==='tree'?"Plant it in a stone ring.":S.kind==='raised'?"Plant it in a raised bed.":S.kind==='ground'?"Plant it in the ground plot.":"Plant it in an empty garden spot.")+" Does best in "+SEASON_NAME[S.best]+".",

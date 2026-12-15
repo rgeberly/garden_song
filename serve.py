@@ -2,7 +2,8 @@
 """Run the game locally:  python3 serve.py   then open http://localhost:8000
 Pass --no-browser to skip opening a browser window.
 The song editor is at http://localhost:8000/tools/song-editor.html
-and the prop editor at http://localhost:8000/tools/prop-editor.html"""
+the prop editor at http://localhost:8000/tools/prop-editor.html
+and the legs touch-up editor at http://localhost:8000/tools/legs-editor.html"""
 import http.server, os, sys, json, re, subprocess, webbrowser, urllib.parse
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0,'tools'); import songs_data
@@ -56,6 +57,10 @@ class H(http.server.SimpleHTTPRequestHandler):
             b=open(f,'rb').read()
             self.send_response(200); self.send_header('Content-Type',self.guess_type(f))
             self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b); return
+        # the legs touch-up editor (tools/legs-editor.html): her sheets with legs in them and their frames
+        if p=='/api/legs':
+            if self.client_address[0] not in LOCAL: self.send_error(403); return
+            import build_style; self.reply(200,{'sets':build_style.leg_frames()}); return
         if p=='/api/props' or p.startswith('/art/props/'):
             if self.client_address[0] not in LOCAL: self.send_error(403); return
             ME=map_edit()
@@ -103,6 +108,18 @@ class H(http.server.SimpleHTTPRequestHandler):
                       'const MUSIC_LOOPS='+json.dumps(loops,separators=(',',':'))+';\n')
                 with open(os.path.join('js','data','loops.js'),'w',encoding='utf-8',newline='\n') as f: f.write(text)
                 self.reply(200,{'ok':True}); return
+            # the legs touch-up editor saves a sheet's touch-ups (red: leg, blue: not) and rebuilds its parts map
+            if self.path=='/api/legs-save':
+                import base64, build_style
+                key=str(body.get('key',''))
+                if key not in build_style.LEG_SETS: raise ValueError('no sheet called "%s"'%key)
+                png=base64.b64decode(str(body.get('png','')).split(',',1)[-1])
+                if not png.startswith(b'\x89PNG') or len(png)>40000000: raise ValueError('that is not a PNG')
+                os.makedirs(build_style.LEGS_EDITS,exist_ok=True)
+                with open(os.path.join(build_style.LEGS_EDITS,key+'.png'),'wb') as f: f.write(png)
+                r=subprocess.run([sys.executable,os.path.join('tools','build_style.py'),key],capture_output=True,text=True)
+                if r.returncode: raise ValueError(((r.stderr or r.stdout).strip().splitlines() or ['the rebuild failed'])[-1])
+                self.reply(200,{'ok':True,'log':r.stdout}); return
             # the prop editor saves a place's props (what she can be behind), front layer or walls: the mask as a PNG
             if self.path=='/api/props-save':
                 import base64, tempfile

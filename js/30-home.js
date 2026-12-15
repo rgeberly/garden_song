@@ -65,7 +65,7 @@ const cookChoices=()=>RECIPES.map(R=>({id:'cook',R})).concat([{id:'no',name:"Don
 const OUTFITS=[{id:'green',name:"Evergreen Flannel",from:'flannel',about:"Her favorite green plaid shirt."},
   {id:'red',name:"Red Flannel",from:'redflannel',about:"Red plaid over a black tank top."}];
 const outfitOwned=o=>o.from==='flannel'||!!G.gear[o.from];
-function askWardrobe(){ ask={idx:0,top:0,kind:'wardrobe'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask'; }
+function askWardrobe(){ openBoutique('wardrobe','home'); }     /* (the Home Wardrobe doll screen since Dec 15: 35-boutique.js) */
 const wardrobeChoices=()=>[{id:'look',look:null,name:"Match my clothes",about:"Whatever she has on in the Equip menu."}]
   .concat(OUTFITS.filter(outfitOwned).map(o=>({id:'look',look:o.id,name:o.name,about:o.about}))).concat([{id:'no',name:"Done"}]);
 function pickLook(look){
@@ -75,7 +75,7 @@ function pickLook(look){
   autoSave();
 }
 /* the look she shows (the Red Flannel's pictures or her usual ones) */
-const lookNow=()=>G.look||(G.equip&&G.equip.kaitlyn&&G.equip.kaitlyn.clothes==='redflannel'?'red':'green');
+const lookNow=()=>'green';   /* (her Red Flannel's own pictures, red flannel over a black tank, aren't used since Dec 15: the Wardrobe's red flannel tints only the flannel, 35-boutique.js) */
 
 /* ---------- the two in the ask window ---------- */
 function drawHomeAsk(V,top){

@@ -338,6 +338,14 @@ function drawKaitlynSwim(c,cx,waterY,dir,frameT){
 const suited=()=>!!G.suit&&(G.area==='garden'||G.area==='beach'||G.area==='boutique')&&!G.indoors&&imgOk(IMG_BIKINI);   /* (the beach too: 37-beach.js) */
 /* one frame of her changing (way 'in' or 'out', k from 0 to 1); with no changing-back sheet
    yet, the changing-in one plays backwards */
+/* one frame (i) of her changing sheet way ('in' or 'out'): her pose out of a changing spot (35-boutique.js) */
+function drawChangeFrame(c,way,i,cx,footY){
+  const S=SWIM_IMG[way]||SWIM_IMG.in; if(!S||!imgOk(S.img)) return false;
+  if(typeof styleMade==='function'&&!styleMade(S===SWIM_IMG.in?'swimin':'swimout')) return false;
+  const M=S.M; i=Math.max(0,Math.min(M.n-1,i));
+  drawDev(c,kaitImg(S.img,S===SWIM_IMG.in?'swimin':'swimout'),(i%M.per)*M.cw,Math.floor(i/M.per)*M.ch,M.cw,M.ch,cx,footY,1,M.ch-M.foot,false);
+  return true;
+}
 function drawSwimChange(c,way,k,cx,footY){
   const S=SWIM_IMG[way]||SWIM_IMG.in; if(!S||!imgOk(S.img)) return false;
   if(typeof styleMade==='function'&&!styleMade(S===SWIM_IMG.in?'swimin':'swimout')) return false;   /* (till it's painted in her outfit: her as she is) */

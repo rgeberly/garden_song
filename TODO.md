@@ -261,3 +261,5 @@ The moves from before, with what each has now:
       and how easy each meeting is to find
 - [ ] Optional, smaller downloads: Tiny One's quest animations (hatching, begging, falling asleep) are
       about 15% of `party.webp` and could load only during his quest
+- Wardrobe icons: the base pictures for the undershirt, skirt, boots, bikini, sunglasses and Jaguar Bikini (prompts in tools/perchance-prompts.md); till then they show as coloured tokens.
+- Ruby's own art (a stand-in made from Kaitlyn's pictures for now).

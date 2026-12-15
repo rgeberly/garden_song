@@ -11,6 +11,7 @@ python serve.py
 | Tool | Address | What it's for |
 |---|---|---|
 | Prop editor | http://localhost:8000/tools/prop-editor.html | Touch up each map's walls, front layer and props (what Kaitlyn walks behind) for every place, indoors and out, in every season. Split long things like rails into lengths. Walk Kaitlyn about to try them. |
+| Legs touch-up editor | http://localhost:8000/tools/legs-editor.html | Fix where Kaitlyn's legs are in each of her sheets (walking, running, battle, her pose), which is where socks and tights go. Paint leg in or out frame by frame, preview striped legwear at any length, Play to see it move. Save rebuilds that sheet; reload the game to see it. Left click paints, right click the other way, 1/2/3 Add, Erase, Automatic, [ ] or Shift+wheel brush, wheel zoom, A/D or arrows frames, Space plays, P toggles the preview, Ctrl+Z undo, Ctrl+S save. |
 | Song editor | http://localhost:8000/tools/song-editor.html?song=NAME | Fix the notes of a rhythm-game song by hand. |
 | Loop tester | http://localhost:8000/tools/loop-test.html | Hear where each music track loops back, nudge the points, or pick "No loop". |
 | Fish jump tester | http://localhost:8000/tools/fish-jump-test.html | See every fish jump sheet in the art folder's `fishing/jumps/` leaping like a hooked fish. |

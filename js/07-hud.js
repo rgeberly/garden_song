@@ -159,6 +159,7 @@ function portraitImg(id){
   if(id==='kaitlyn'&&typeof suited==='function'&&suited()&&typeof styledImg==='function'){   /* in her bikini: her portrait in it (portrait_bikini, painted in her bikini's colour: 36-style.js) */
     const B=styledImg('ptbikini',IMG_PT_BIKINI); if(B!==IMG_PT_BIKINI&&B.naturalWidth) return B; }   /* (never its plain lime: her usual one till it's made) */
   if(id==='kaitlyn'){ const PT=kaitImg(IMG_PT,'pt'); return PT.complete&&PT.naturalWidth?PT:null; }
+  if(id==='ruby'&&typeof rubyPortrait==='function') return rubyPortrait();      /* (a stand-in: 35-boutique.js) */
   /* (her faces in her Red Flannel: their own copies, RED_FACES) */
   if(kaitRed()&&typeof RED_FACES!=='undefined'&&RED_FACES.includes(id)){ const k=id+'_red';
     if(!PORTRAIT_IMG[k]){ PORTRAIT_IMG[k]=new Image(); PORTRAIT_IMG[k].src='assets/sprites/portrait_'+id+'_red.png'; }
@@ -173,6 +174,7 @@ function portraitImg(id){
 /* one of her expressions in her outfit from the boutique (36-style.js) */
 const kaitFace=(id,im)=>/^kaitlyn-/.test(id)&&typeof styledImg==='function'?styledImg('face:'+id,im):im;
 function drawShopPic(key,cx,cy,bw,bh){
+  if(typeof key==='string'&&key.startsWith('wd_')) return typeof drawWardIcon==='function'&&drawWardIcon(key,cx,cy,bw,bh);   /* (a Wardrobe item recoloured: 35-boutique.js) */
   const r=SHOP_ART[key], img=shopArtImg(); if(!r||!img) return false;
   const [sx,sy,w,h]=r, s=Math.min(1,bw*SC/w,bh*SC/h);
   b.save(); b.scale(1/SC,1/SC); b.imageSmoothingEnabled=true;

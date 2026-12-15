@@ -140,7 +140,12 @@ R['boutique'] = dict(hk=SHOP_HK, door=BOUTIQUE_DOOR, out='beach',
            [(336, 638), (406, 638), (406, 826), (336, 826)], [(618, 642), (688, 642), (688, 826), (618, 826)],   # the dress forms
            [(690, 656), (848, 656), (848, 822), (690, 822)],                                   # the long rack
            [(156, 690), (344, 690), (344, 826), (156, 826)],                                   # the makeup table and stool
-           [(822, 540), (884, 540), (884, 642), (822, 642)]])                                  # the plant
+           [(822, 540), (884, 540), (884, 642), (822, 642)],                                   # the plant
+           # (the changing booth, Dec 15: its curtain, the mirror leaning in front of it (standing on its own foot,
+           #  below the part that's a prop) and the booth's right post, each its own piece, so none joins a rack)
+           dict(cut=[(182, 300), (223, 282), (267, 444), (232, 481)], base=481),               # the mirror
+           [(158, 222), (302, 222), (302, 438), (158, 438)],                                   # the curtain
+           [(330, 226), (378, 226), (378, 412), (330, 412)]])                                  # the booth's post
 
 
 R['music'] = dict(hk=SHOP_HK, door=SHOP_DOOR, out=OUT_TOWN,
