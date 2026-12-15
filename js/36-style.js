@@ -11,7 +11,9 @@
    In her bikini only her hair, eyes, skin and freckles change. ---------- */
 const STYLED={};                    /* by set: {sig, cv: the newest made, base, busy} */
 const SUIT_PARTS=['skin','freckles','hair','eyes','bikini','lips','glasses','blush'];
-const STYLE_ONLY={bikini:SUIT_PARTS, bikiniswim:SUIT_PARTS, bikinirun:SUIT_PARTS, ptbikini:SUIT_PARTS};
+const STYLE_ONLY={bikini:SUIT_PARTS, bikiniswim:SUIT_PARTS, bikinirun:SUIT_PARTS, ptbikini:SUIT_PARTS, batlbikini:SUIT_PARTS};
+/* her battle sheet in her bikini (tools/build_battle_bikini.py): loaded when first wanted (00-core.js batlRow) */
+const IMG_BATL_BIKINI=new Image();
 /* her portrait in her bikini (tools/build_doll.py, from the lime bikini reference), for the menu while she wears it (portraitImg) */
 const IMG_PT_BIKINI=new Image(); IMG_PT_BIKINI.src='assets/sprites/portrait_bikini.png';
 const styleOn=()=>{ if(!G.style) return false; const W=styleWear(); return STYLE_ROWS.some(r=>!r.free&&styleVal(r.k,W)!==null); };   /* (a Length alone, bare-legged, is nothing) */   /* (anything but her own look) */
@@ -27,7 +29,8 @@ function styleBase(k){
     if(!PORTRAIT_IMG[key]){ PORTRAIT_IMG[key]=new Image(); PORTRAIT_IMG[key].src='assets/sprites/portrait_'+key+'.png'; }
     return PORTRAIT_IMG[key]; }
   if(k==='bikinirun'&&!IMG_BIKINI_RUN.src&&typeof BIKINI_RUN_META!=='undefined'&&BIKINI_RUN_META) IMG_BIKINI_RUN.src=BIKINI_RUN_META.img;   /* (loaded when first wanted) */
-  const own={anim:IMG_ANIM,run:IMG_RUN,batl:IMG_BATL,pose:IMG_POSE,pt:IMG_PT,bikini:IMG_BIKINI,bikiniswim:IMG_BIKINI_SWIM,bikinirun:IMG_BIKINI_RUN,ptbikini:IMG_PT_BIKINI,
+  if(k==='batlbikini'&&!IMG_BATL_BIKINI.src&&typeof BATL_BIKINI_META!=='undefined') IMG_BATL_BIKINI.src='assets/sprites/battle_bikini.png';
+  const own={anim:IMG_ANIM,run:IMG_RUN,batl:IMG_BATL,pose:IMG_POSE,pt:IMG_PT,bikini:IMG_BIKINI,bikiniswim:IMG_BIKINI_SWIM,bikinirun:IMG_BIKINI_RUN,ptbikini:IMG_PT_BIKINI,batlbikini:IMG_BATL_BIKINI,
     swimin:SWIM_IMG.in&&SWIM_IMG.in.img,swimout:SWIM_IMG.out&&SWIM_IMG.out.img,party:kaitPartyImg()}[k];
   return kaitRed()&&typeof redOk==='function'&&redOk(k)?RED_IMG[k]:own;
 }
@@ -58,9 +61,9 @@ function styleMade(k){
   if(base&&base.src) styleQueue(k,base); return false;
 }
 /* the sets her changing in or out of her bikini leads to: all made before she's seen in them (updatePoolSeq) */
-const SUIT_SETS={in:['swimin','bikini','bikiniswim','bikinirun'],out:['swimout','anim','run']};
+const SUIT_SETS={in:['swimin','bikini','bikiniswim','bikinirun','batlbikini'],out:['swimout','anim','run']};
 function suitSetsReady(way){
-  if(way==='in'&&!IMG_BIKINI_RUN.src&&typeof BIKINI_RUN_META!=='undefined'&&BIKINI_RUN_META) IMG_BIKINI_RUN.src=BIKINI_RUN_META.img;
+  if(way==='in'){ styleBase('bikinirun'); styleBase('batlbikini'); }      /* (their pictures fetched) */
   return SUIT_SETS[way].map(k=>styleMade(k)).every(Boolean);
 }
 /* how many of these sets are made in the outfit she wears now (0 to 1), asking for the rest */

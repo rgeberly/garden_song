@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The maps the prop editor (tools/prop-editor.html, through serve.py) can touch up, and its save:
-python tools/map_edit.py --set-layer <area> <season|-> <props|walls|front> <mask.png>
+python tools/map_edit.py --set-layer <area> <season|-> <props|walls|front|groups|ways> <mask.png> [json]
 
 AREAS: every place with a painting, its seasons, and for each its layers' files in the art folder's
 maps/ (found wherever they are: trace_places.find_map), the size it's edited at (the front layer's,
@@ -60,10 +60,11 @@ ORDER = ['garden', 'house', 'town', 'cafe', 'music', 'fishshop', 'bar', 'square'
 
 
 def files(key, season):
-    """the area's files for a season: {'paint', 'walls', 'front', 'props'} (paths, or None)"""
+    """the area's files for a season: {'paint', 'walls', 'front', 'props', 'ways'} (paths, or None)"""
     A = AREAS[key]; s = season if A['seasons'] else None
     f = lambda n: TP.find_map(n) if n else None
-    return {'paint': f(A['paint'](s)), 'walls': f(A['walls'](s)), 'front': f(A['front'](s)), 'props': f(A['props'](s))}
+    return {'paint': f(A['paint'](s)), 'walls': f(A['walls'](s)), 'front': f(A['front'](s)), 'props': f(A['props'](s)),
+            'ways': f('transitions' if key == 'garden' else key + '_transitions')}
 
 
 def props_path(key, season):
@@ -79,11 +80,97 @@ def splits_path(key, season):
     return os.path.splitext(props_path(key, season))[0] + '.json'
 
 
-def load_splits(key, season):
+def props_json(key, season):
     import json
     f = splits_path(key, season)
-    if not os.path.exists(f): return []
-    with open(f, encoding='utf-8') as fh: return json.load(fh).get('splits', [])
+    if not os.path.exists(f): return {}
+    with open(f, encoding='utf-8') as fh: return json.load(fh)
+
+
+def load_splits(key, season): return props_json(key, season).get('splits', [])
+
+
+# ---- groups (the user, Dec 15): which props go together as one piece, set by hand in the editor's Groups
+# layer over the automatic ones (piece_labels): <props>_groups.png, each pixel its group's number (0: left
+# to the automatic), and in <props>.json "groups": {number: the y its foot is at, if set by hand} ----
+def groups_path(key, season): return os.path.splitext(props_path(key, season))[0] + '_groups.png'
+
+
+def load_groups(key, season, W=None, H=None):
+    """(the groups picture as an array, or None; {group: foot y})"""
+    f = groups_path(key, season)
+    g = cv2.imread(f, cv2.IMREAD_GRAYSCALE) if os.path.exists(f) else None
+    if g is not None and W and g.shape != (H, W): g = cv2.resize(g, (W, H), interpolation=cv2.INTER_NEAREST)
+    feet = {int(k): v for k, v in (props_json(key, season).get('groups') or {}).items() if v is not None}
+    return g, feet
+
+
+# ---- ways in and out (the user, Dec 15): the transitions picture (maps/<area>_transitions; the garden's
+# maps/transitions), a colour per place a patch leads to (build_art.py's ZONE_COLS), painted over a faded
+# copy of the place; read and written as each pixel's place (1 up in ZONE_DESTS, 0: none) ----
+def ways_dests(key):
+    """[[number, name, rgb]] a patch here can lead to (the garden: its four)"""
+    import build_art as BA
+    names = dict(garden='Garden', town='Town', mountain='Bramble Peak', house='House', cafe="Big Bro's Bistro", music="Rosa's music shop",
+                 fishshop='The Chumgrinder', bar='Tipsy Toad', forest='Deep Forest', beach='Beach', square='Church square', church='Church',
+                 clinic='Sunshine Radiology', trail='Dune trail', deepwoods='Deeper Woods', graveyard='Graveyard', boutique="Miss Ruby's boutique")
+    ds = ('town', 'mountain', 'house', 'beach') if key == 'garden' else [d for d in BA.ZONE_DESTS if d != key]
+    return [[BA.ZONE_DESTS.index(d) + 1, names[d] + (' (the beach patch: to the dune trail)' if key == 'garden' and d == 'beach' else ''), list(BA.ZONE_COLS[d])] for d in ds]
+
+
+def ways_index(key, season, size_=None):
+    """each pixel's place as the build reads the file (build_art.py: its colour, near enough, where it differs
+    from the painting), at the file's size or size_ (w, h)"""
+    import build_art as BA
+    F = files(key, season)
+    t = cv2.imread(F['ways'])[..., ::-1].astype(int); h, w = t.shape[:2]
+    idx = np.zeros((h, w), np.uint8)
+    if key == 'garden':
+        for d, tol in (('town', 90), ('mountain', 90), ('house', 90), ('beach', 40)):
+            idx[np.abs(t - np.array(BA.ZONE_COLS[d])).sum(2) < tol] = BA.ZONE_DESTS.index(d) + 1
+    else:
+        changed = np.ones((h, w), bool)
+        o = cv2.imread(F['paint'])
+        if o is not None:
+            o = cv2.resize(o, (w, h), interpolation=cv2.INTER_AREA) if o.shape[:2] != (h, w) else o
+            d = np.abs(t - o[..., ::-1].astype(int)).sum(2) > 60
+            if d.mean() < 0.5: changed = d
+        for i, dest in enumerate(BA.ZONE_DESTS):
+            idx[(np.abs(t - np.array(BA.ZONE_COLS[dest])).sum(2) < BA.ZONE_TOL.get(dest, 90)) & changed] = i + 1
+    if size_ and (w, h) != tuple(size_): idx = cv2.resize(idx, tuple(size_), interpolation=cv2.INTER_NEAREST)
+    return idx
+
+
+def index_png(a): return cv2.imencode('.png', a.astype(np.uint8))[1].tobytes()
+
+
+def set_ways(key, season, new):
+    """the editor's ways (each pixel's place, its size) into the transitions picture: changed pixels get their
+    place's colour, or a faded copy of the painting where a patch was taken away; then the game's copy"""
+    import build_art as BA
+    F = files(key, season); path = F['ways']
+    t = cv2.imread(path); h, w = t.shape[:2]
+    if new.shape != (h, w): new = cv2.resize(new, (w, h), interpolation=cv2.INTER_NEAREST)
+    old = ways_index(key, season)
+    o = cv2.imread(F['paint']); o = cv2.resize(o, (w, h), interpolation=cv2.INTER_AREA) if o.shape[:2] != (h, w) else o
+    faded = (o.astype(np.float32) * 0.5 + 255 * 0.5).astype(np.uint8)
+    ch = new != old
+    if not ch.any(): print(os.path.basename(path), 'unchanged'); return
+    backup(path)
+    t[ch & (new == 0)] = faded[ch & (new == 0)]
+    for v in np.unique(new[ch]):
+        if v: t[ch & (new == v)] = BA.ZONE_COLS[BA.ZONE_DESTS[v - 1]][::-1]
+    cv2.imwrite(path, t)
+    # the game's copy, as build_art.py --maps makes it
+    if key == 'garden':
+        z = np.zeros((h, w, 3), np.uint8)
+        for d, col in (('town', (0, 0, 255)), ('mountain', (0, 255, 255)), ('house', (255, 0, 0)), ('beach', (255, 0, 255))):
+            z[new == BA.ZONE_DESTS.index(d) + 1] = col
+        cv2.imwrite(os.path.join(SPRITES, 'garden_zones.png'), cv2.resize(z, (360, 360), interpolation=cv2.INTER_NEAREST))
+    elif key in BA.AREA_ZONE_SIZE:
+        Wg, Hg = BA.AREA_ZONE_SIZE[key]
+        cv2.imwrite(os.path.join(SPRITES, key + '_zones.png'), cv2.resize(new, (Wg // 4, Hg // 4), interpolation=cv2.INTER_NEAREST))
+    print(os.path.basename(path), 'saved:', ', '.join('%s %d' % (BA.ZONE_DESTS[v - 1], int((new == v).sum())) for v in np.unique(new) if v))
 
 
 def pkey(key, season):
@@ -118,7 +205,8 @@ def info():
         W, H = size(key, seasons[0]); g = A['game']
         import room_maps as RM
         out.append(dict(key=key, outlines=key in RM.R, name=A['name'], seasons=[s for s in seasons if not s or files(key, s)['paint']],
-                        layers=['props'] + [k for k in ('walls', 'front') if F[k]], w=W, h=H, game=g,
+                        layers=['props', 'groups'] + [k for k in ('walls', 'front', 'ways') if F[k]], w=W, h=H, game=g,
+                        dests=ways_dests(key) if F['ways'] else [],
                         hk=round(her_height(key, W), 1), pace=WALK * A['pace'] * W / g['w']))
     return out
 
@@ -167,6 +255,20 @@ def set_layer(key, season, kind, mask_path, splits_path_in=None):
     W, H = size(key, season)
     m = cv2.imread(mask_path, cv2.IMREAD_UNCHANGED)
     if m is None or m.shape[:2] != (H, W): raise SystemExit('the mask is not %dx%d' % (W, H))
+    if kind in ('groups', 'ways'):          # (a value a pixel: its red)
+        v = m[..., 2] if m.ndim == 3 else m
+        if kind == 'ways': set_ways(key, season, v.astype(np.uint8)); return
+        gp = groups_path(key, season)
+        if os.path.exists(gp): backup(gp)
+        cv2.imwrite(gp, v.astype(np.uint8))
+        import json
+        feet = {}
+        if splits_path_in:
+            with open(splits_path_in, encoding='utf-8') as fh: feet = json.load(fh)
+        save_json(key, season, groups={str(k): round(float(y), 1) for k, y in feet.items() if y is not None and int(k) in set(np.unique(v).tolist())})
+        assets()
+        print(os.path.basename(gp), 'saved:', len([g for g in np.unique(v) if g]), 'groups')
+        return
     on = (m[..., 3] if m.ndim == 3 and m.shape[2] == 4 else (m if m.ndim == 2 else m[..., 0])) > 127
     path = props_path(key, season) if kind == 'props' else F[kind]
     if not path: raise SystemExit('%s has no %s file' % (key, kind))
@@ -199,14 +301,19 @@ def set_layer(key, season, kind, mask_path, splits_path_in=None):
     print(os.path.basename(path), 'saved:', int(on.sum()), 'px')
 
 
-def save_splits(key, season, splits):
+def save_json(key, season, **parts):
+    """the props' JSON (Split lines, groups' feet): these parts replaced, the rest kept"""
     import json
-    f = splits_path(key, season)
+    f = splits_path(key, season); d = props_json(key, season)
     if os.path.exists(f):
         base = os.path.splitext(os.path.basename(f))[0]
         shutil.copy(f, os.path.join(TP.ART, 'backup', base + ' (before prop editor, %s).json' % time.strftime('%Y-%m-%d %H%M%S')))
-    clean = [[[round(float(x), 1), round(float(y), 1)] for x, y in ln] for ln in splits if len(ln) >= 2]
-    with open(f, 'w', encoding='utf-8') as fh: json.dump({'splits': clean}, fh)
+    d.update(parts)
+    with open(f, 'w', encoding='utf-8') as fh: json.dump(d, fh)
+
+
+def save_splits(key, season, splits):
+    save_json(key, season, splits=[[[round(float(x), 1), round(float(y), 1)] for x, y in ln] for ln in splits if len(ln) >= 2])
 
 
 def split_lines(splits, H, W):
@@ -217,7 +324,7 @@ def split_lines(splits, H, W):
     return m > 0
 
 
-def piece_labels(al, cuts, splits):
+def piece_labels(al, cuts, splits, groups=None):
     """which piece each prop pixel is in (0: none). Rooms (cuts: room_maps.R's outlines): the outline
     it's in or the nearest, so a chair's legs go with it; elsewhere each patch (what's within 3 px of
     each other). A Split line cuts a piece in two along it. Returns (labels, the outline each came
@@ -245,6 +352,11 @@ def piece_labels(al, cuts, splits):
         if not miss.any(): break
         grown = cv2.dilate(lab.astype(np.float32), np.ones((3, 3), np.uint8)).astype(np.int32)
         lab[miss] = grown[miss]
+    if groups is not None:        # (groups set by hand: each its own piece, whatever the automatic made of them)
+        nid = int(lab.max())
+        for g in np.unique(groups[al]):
+            if not g: continue
+            nid += 1; lab[al & (groups == g)] = nid; src[nid] = ('g', int(g))
     return lab, src
 
 
@@ -278,15 +390,19 @@ def assets():
             if im is None or im.ndim < 3 or im.shape[2] < 4: continue
             al = im[..., 3] > 127; H, W = al.shape
             cuts = RM.R[key].get('props', []) if key in RM.R else []
-            lab, src = piece_labels(al, cuts, load_splits(key, season))
+            grp, feet = load_groups(key, season, W, H)
+            lab, src = piece_labels(al, cuts, load_splits(key, season), grp)
             pieces = []
             for i in range(1, int(lab.max()) + 1):
                 g = (lab == i) & al
-                if g.sum() < 30: continue
+                mine = isinstance(src.get(i), tuple)
+                if g.sum() < (1 if mine else 30): continue
                 ys, xs = np.nonzero(g); x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
                 c = im[y0:y1, x0:x1].copy(); c[..., 3] = np.where(g[y0:y1, x0:x1], 255, 0)
-                cut = cuts[src[i]] if cuts and src.get(i, -1) >= 0 else None
-                base = cut['base'] if isinstance(cut, dict) and 'base' in cut else int(y1)
+                if mine: base = int(round(feet.get(src[i][1], y1)))                # (a group's foot, set by hand, else its lowest pixel)
+                else:
+                    cut = cuts[src[i]] if cuts and src.get(i, -1) >= 0 else None
+                    base = cut['base'] if isinstance(cut, dict) and 'base' in cut else int(y1)
                 pieces.append((c, int(x0), int(y0), base))
             pk = pkey(key, season)
             out = os.path.join(SPRITES, 'props_' + pk + '.webp')

@@ -650,7 +650,7 @@ function drawPlace(){
     if(!G.swim&&!(atBeach()&&kaitlynSpecial())) drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving,!!(PLACES[G.area]&&PLACES[G.area].room));   /* (in a shop or the bar: no sun, just the patch; none in the sea) */
     if(drawBeachKait(sx,sy)){}                       /* (changing at the cabana, or in the sea: 37-beach.js) */
     else if(typeof drawChangePose==='function'&&drawChangePose(b,sx,sy)){}   /* (her pose out of the boutique's curtain: 35-boutique.js) */
-    else if(G.cast){ const n=BRN[BROW.flute]||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); }
+    else if(G.cast){ const n=batlN('flute')||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); }
     else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,K);
       propShadeHer(c=>drawKaitlyn(c,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving),sx,sy); }   /* (for the props' shadow on her) */
     b.restore(); if(bc!==null) b.restore(); }});

@@ -757,7 +757,7 @@ function timeFor(name,sp){
 /* how many frames the move's user plays across it (0: a still pose, or one timed on its own) */
 function animFrames(A){
   if(!A||!A.who) return 0; const id=A.who, kind=A.kind;
-  if(id==='kaitlyn'){ if(kind==='kick') return BRN[BROW[B.kickVar||'kick']]||0; if(SONG_FX.includes(kind)) return BRN[BROW.flute]||0; }
+  if(id==='kaitlyn'){ if(kind==='kick') return batlN(B.kickVar||'kick'); if(SONG_FX.includes(kind)) return batlN('flute'); }
   const P=PARTY_ART[id]; if(!P||A.pose==='victory') return 0;
   if(kind==='spell') return P.spell?P.spell.f.length:0;
   if(kind==='lunge'||kind==='sing'||A.pose==='attack') return P.attack?P.attack.f.length:0;
@@ -1022,7 +1022,8 @@ function twinHit(onHit,extra){
 function anim(kind,dur,onHit,extra){ const M=B.sheetMove||{}; B.sheetMove=false;   /* (moveFx) */
   if(B.twin){ B.twin=false; onHit=twinHit(onHit,extra); }
   const TM=M.tim||{}, base=dur; if(TM.len>0) dur=TM.len;                      /* (its timing, from the effect tester: timeFor) */
-  const hit0=extra&&extra.hitK!=null?extra.hitK:0.55, hitK=TM.hit!=null?clamp(TM.hit,0.01,0.99):hit0;
+  const hit0=extra&&extra.hitK!=null?extra.hitK:0.55, bk=kind==='kick'&&batlBikini()?BIKINI_KICK_HIT[B.kickVar||'kick']:null,
+    hitK=bk!=null?bk:TM.hit!=null?clamp(TM.hit,0.01,0.99):hit0;
   B.anim={kind,t:0,dur,base,hit0,hit:false,onHit,who:kind==='enemy'?null:actor(),noFx:!!M.key,dfx:M.D||null,dark:M.dark||null,
     snd:M.snd||null,heard:M.heard||null,...extra,hitK};
   const A=B.anim;
@@ -1513,6 +1514,10 @@ const KICK_SHOUT=0.25;               /* how often a kick comes with a shout */
    Quick Kick's foot meets the pest on frame 9 of 20, Karate Kick's on 10 (its flash), and
    Harvest Moon's flip comes down on 10. (The effect tester's Timing can change them.) */
 const KICKS={kick:{dur:1100,hit:0.4},karate:{dur:1500,hit:0.45},moon:{dur:1700,hit:0.46}};
+/* in her bikini (battle_bikini.png) they land on their own frames, whatever the tester's Timing says: Quick
+   Kick's foot out on frame 13 of 25, Karate Kick's impact flash on 15 of 23 (the user: the hit and its
+   sound there), Harvest Moon's high kick on 13 of 25 */
+const BIKINI_KICK_HIT={kick:0.49,karate:0.615,moon:0.5};
 /* f: the foe, or null for every one (Harvest Moon: each takes spreadMul of it) */
 function kick(f,pow,name,row,shouts,shout){
   if(Math.random()<(shout===undefined?1:shout)) B.shout={txt:shouts[ri(0,shouts.length-1)],t:1500};
@@ -2327,12 +2332,13 @@ function partyFrame(c,r,ax,ay,x,y){
   c.drawImage(img,sx,sy,w,h,-ax,-ay,w,h); c.restore(); return true;
 }
 function drawStance(c,id,x,y){
-  if(id==='kaitlyn'){ drawPose(c,0,x,y); return; }
+  if(id==='kaitlyn'){ if(batlBikini()) drawBattleRow(c,'stance',0,x,y); else drawPose(c,0,x,y); return; }   /* (in her bikini: its stance's first frame) */
   const A=PARTY_ART[id], s=A&&A.stance;
   if(s) partyFrame(c,s.r,s.ax,s.ay,x,y);
   else if(A) partyFrame(c,A.ready[0],A.ax,A.ay,x,y);
 }
 function drawReady(c,id,x,y,t){
+  if(id==='kaitlyn'&&batlBikini()){ drawBattleRow(c,'stance',Math.floor(t/READY_MS.kaitlyn)%(batlN('stance')||1),x,y); return; }   /* (her bikini's ready loop) */
   const A=PARTY_ART[id];
   if(!A){ drawStance(c,id,x,y); return; }
   const i=Math.floor(t/(READY_MS[id]||60))%A.ready.length;
@@ -2350,10 +2356,10 @@ function drawMemberAt(c,id,x,y,k){
   const mine=B.anim&&B.anim.who===id, kind=mine?B.anim.kind:null;
   if(mine&&B.anim.loopMs) k=(Math.max(0,B.anim.t)%B.anim.loopMs)/B.anim.loopMs;     /* looping while their voice goes on */
   if(id==='kaitlyn'){
-    if(B.over==='lose'||!standing(id)){ drawPose(c,1,x,y); return; }
-    if(B.over==='win'){ const n=BRN[BROW.victory]||1; drawBattleRow(c,'victory',Math.floor(G.t/85)%n,x,y); return; }
-    if(kind==='kick'){ const v=B.kickVar||'kick', n=BRN[BROW[v]]||1; drawBattleRow(c,v,Math.floor(k*n),x,y); return; }
-    if(SONG_FX.includes(kind)){ const n=BRN[BROW.flute]||1; drawBattleRow(c,'flute',Math.floor(k*n),x,y); return; }
+    if(B.over==='lose'||!standing(id)){ if(batlBikini()){ c.globalAlpha=.45; drawStance(c,id,x,y); c.globalAlpha=1; } else drawPose(c,1,x,y); return; }   /* (no fallen pose in her bikini yet: her stance, faint) */
+    if(B.over==='win'){ const n=batlN('victory')||1; drawBattleRow(c,'victory',Math.floor(G.t/85)%n,x,y); return; }
+    if(kind==='kick'){ const v=B.kickVar||'kick', n=batlN(v)||1; drawBattleRow(c,v,Math.floor(k*n),x,y); return; }
+    if(SONG_FX.includes(kind)){ const n=batlN('flute')||1; drawBattleRow(c,'flute',Math.floor(k*n),x,y); return; }
   }
   if(!standing(id)){ c.globalAlpha=.45; drawStance(c,id,x,y); c.globalAlpha=1; return; }
   /* a win: their victory loop, or until they have one, a happy bounce on their spell's

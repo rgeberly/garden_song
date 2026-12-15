@@ -399,12 +399,21 @@ function drawPose(c,i,cx,footY){
    bottom centre of a cw x ch cell, which stands on footY 3 px up, as drawDev places one) */
 function drawBattleRow(c,name,idx,cx,footY,zoom){
   if(assetsReady<3) return;
-  const R=BATL_META.rows[BROW[name]]; if(!R) return;
-  const F=R.f[clamp(idx,0,R.n-1)], z=zoom||2;
+  const B2=batlRow(name); if(!B2) return; const R=B2.R;
+  const F=R.f[clamp(idx,0,R.n-1)], z=zoom?(B2.bikini?zoom*(BATL_META.grow||1):zoom):2;    /* (a field song's flute: her bikini's rows weren't enlarged as the old ones were) */
   c.save(); c.scale(z/SC,z/SC);
-  c.drawImage(kaitImg(IMG_BATL,'batl'),F[0],F[1],F[2],F[3],Math.round(cx*SC/z+F[4]),Math.round(footY*SC/z+3+F[5]),F[2],F[3]);
+  c.drawImage(B2.img,F[0],F[1],F[2],F[3],Math.round(cx*SC/z+F[4]),Math.round(footY*SC/z+3+F[5]),F[2],F[3]);
   c.restore();
 }
+/* her battle rows in her bikini (tools/build_battle_bikini.py, BATL_BIKINI_META: stance, flute, victory, kick,
+   karate, moon) while she wears it, once they're painted in her look (36-style.js: never their lime); else
+   battle.png's. batlRow: {R: the row, img, bikini}; batlN: its frame count */
+const batlBikini=()=>!!G.suit&&typeof BATL_BIKINI_META!=='undefined'&&typeof styleMade==='function'&&styleMade('batlbikini');
+function batlRow(name){
+  if(batlBikini()){ const R=BATL_BIKINI_META.rows.find(r=>r.name===name); if(R) return {R,img:kaitImg(IMG_BATL_BIKINI,'batlbikini'),bikini:true}; }
+  const R=BATL_META.rows[BROW[name]]; return R?{R,img:kaitImg(IMG_BATL,'batl'),bikini:false}:null;
+}
+const batlN=name=>{ const r=batlRow(name); return r?r.R.n:0; };
 /* a pest from enemies.webp (made at its battle size), standing on cx,footY; s scales it
    (1 in battle, smaller on the garden map) */
 /* pose (for a pest with animations, ENEMY_ANIM): {kind:'stance'|'walk'|'attack', t: ms into

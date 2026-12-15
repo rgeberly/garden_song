@@ -10,7 +10,7 @@ python serve.py
 
 | Tool | Address | What it's for |
 |---|---|---|
-| Prop editor | http://localhost:8000/tools/prop-editor.html | Touch up each map's walls, front layer and props (what Kaitlyn walks behind) for every place, indoors and out, in every season. Split long things like rails into lengths. Walk Kaitlyn about to try them. |
+| Prop editor | http://localhost:8000/tools/prop-editor.html | Touch up each map's walls, front layer and props (what Kaitlyn walks behind) for every place, indoors and out, in every season. Split long things like rails into lengths. Groups: see which props are drawn together as one piece and where each stands (its foot, the dashed line: she's drawn in front of it when her feet are lower), pick a piece (or Alt+click) to make it a group of your own, paint props into it, set its foot by hand. Ways in/out: paint the patches that lead to other places, picking where each goes. Walk Kaitlyn about to try them. |
 | Legs touch-up editor | http://localhost:8000/tools/legs-editor.html | Fix where Kaitlyn's legs are in each of her sheets (walking, running, battle, her pose), which is where socks and tights go. Paint leg in or out frame by frame, preview striped legwear at any length, Play to see it move. Save rebuilds that sheet; reload the game to see it. Left click paints, right click the other way, 1/2/3 Add, Erase, Automatic, [ ] or Shift+wheel brush, wheel zoom, A/D or arrows frames, Space plays, P toggles the preview, Ctrl+Z undo, Ctrl+S save. |
 | Song editor | http://localhost:8000/tools/song-editor.html?song=NAME | Fix the notes of a rhythm-game song by hand. |
 | Loop tester | http://localhost:8000/tools/loop-test.html | Hear where each music track loops back, nudge the points, or pick "No loop". |

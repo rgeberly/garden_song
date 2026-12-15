@@ -415,7 +415,7 @@ function drawBoutique(dt){
    room out and in instead. She can't be moved meanwhile, and the clock waits. A spot's path is her place
    (not her feet in a place; her feet at home), clip: she's drawn only on that side of x while in it. ---- */
 const CHANGE_MIN=1200, CHANGE_MAX=20000, FADE_MS=450, POSE_FRAME_MS=64;
-const CHANGE_SETS=()=>typeof STYLE_MAP!=='undefined'?STYLE_MAP.concat(STYLE_REST,['bikinirun'],Object.keys(STYLE_SETS).filter(k=>/^face:/.test(k))):[];   /* (everything, her faces and bikini run too: nothing plain after) */
+const CHANGE_SETS=()=>typeof STYLE_MAP!=='undefined'?STYLE_MAP.concat(STYLE_REST,['bikinirun'],Object.keys(STYLE_SETS).filter(k=>/^face:/.test(k)),G.suit?['batlbikini']:[]):[];   /* (everything, her faces and bikini run too: nothing plain after) */
 const CHANGE_SPOTS={boutique:{out:{x:190,y:252},door:{x:190,y:232},hide:{x:132,y:232},clipX:170,front:250},
   home:{out:{x:200,y:448},door:{x:198,y:418},hide:{x:142,y:418},clipX:181,front:432}};
 /* her pose as she comes out: in her bikini her getting-ready frames 34-64, else her done-swimming 50-64 */

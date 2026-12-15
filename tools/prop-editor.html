@@ -39,7 +39,16 @@
     <select id="season" style="margin-top:5px"></select></div>
   <div class="grp"><b>Editing</b>
     <button id="lProps" class="on">Props</button><button id="lWalls">Walls</button><button id="lFront">Front layer</button>
+    <button id="lGroups" title="Which props are drawn together as one piece, and where each piece stands">Groups</button><button id="lWays" title="The ways in and out: doors and paths to other places">Ways in/out</button>
   </div>
+  <div class="grp" id="gPanel" style="display:none"><b>Groups</b>
+    <div class="keys" style="margin-bottom:6px">Each piece is drawn in front of Kaitlyn or behind her by its foot (the dashed line under it): behind her when its foot is above hers. Pick a piece (or <kbd>Alt</kbd>+click) to make it a group of your own, then Add paints more props into it; Erase gives pixels back to the automatic pieces.</div>
+    <button id="gPick">Pick a piece</button><button id="gNew">New group</button><br>
+    <button id="gFoot" title="Click where the picked group stands">Set its foot</button><button id="gFootClear">Foot: its lowest pixel</button>
+    <div id="gInfo" class="keys"></div></div>
+  <div class="grp" id="wPanel" style="display:none"><b>Leads to</b>
+    <select id="wDest"></select>
+    <div class="keys" style="margin-top:6px">Add paints a patch that leads to this place (paths are walked into, doors take A); Erase takes patches away. She arrives in the middle of the patch for where she came from.</div></div>
   <div class="grp"><b>Tool</b>
     <button id="tBrush" class="on">Brush</button><button id="tShape">Shape</button><button id="tSmart">Smart shape</button><button id="tSplit">Split</button><br>
     <button id="mAdd" class="on">Add</button><button id="mErase">Erase</button>
@@ -71,7 +80,7 @@
     <div id="pos"></div>
   </div>
   <div class="keys">
-    Left click uses the tool · right click swaps add/erase · double right click: next layer (props, walls, front)<br>
+    Left click uses the tool · right click swaps add/erase · double right click: next layer<br>
     Tilt the wheel left/right: the tool · <kbd>Shift</kbd>+wheel or <kbd>[</kbd> <kbd>]</kbd>: brush size<br>
     Wheel zooms · middle-drag or <kbd>Space</kbd>-drag pans · double middle click or <kbd>F</kbd> fits<br>
     Split (props): click one end, then the other, of a line across a piece to cut it in two (a long rail into lengths); with Erase, click a line to take it away<br>
@@ -90,7 +99,9 @@ const view=$('view'), vc=view.getContext('2d');
 // edited at, and how the game reads it (`game`: its size in world px; walls in cells of `grid` world px
 // (the garden: `cells` across, `slack`), tested `foot` world px below her feet; her height `hk` in
 // the editor's px and her pace `pace` in them a ms)
-const ALL_LAYERS=['props','walls','front'], LAYER_NAME={props:'props',walls:'walls',front:'front layer'};
+const ALL_LAYERS=['props','walls','front','groups','ways'], LAYER_NAME={props:'props',walls:'walls',front:'front layer',groups:'groups',ways:'ways in and out'};
+const VALUE_LAYERS=['groups','ways'];      // (a value a pixel: its group, or the place it leads to; 0 none)
+let groupSel=0, gPickNext=false, gFootNext=false, pieceLab=null, pieceInfo=null, cGroups=null;
 let LAYERS=ALL_LAYERS.slice();
 let areas=[], key=null, season='', A=null, W=0, H=0, hk=135;
 const gameOf=()=>A.game;
@@ -108,6 +119,7 @@ const pixels=(img,w,h)=>{ const c=mk(w,h), x=c.getContext('2d'); x.drawImage(img
 const cur=()=>L[layer];
 function isDirty(l){ const o=L[l]; if(!o) return false; if(o.dirty!==undefined) return o.dirty;
   if(o.splits&&JSON.stringify(o.splits)!==o.savedSplits) return o.dirty=true;
+  if(o.feet&&JSON.stringify(o.feet)!==o.savedFeet) return o.dirty=true;
   const m=o.mask, v=o.saved; for(let i=0;i<m.length;i++) if(m[i]!==v[i]) return o.dirty=true; return o.dirty=false; }
 const anyDirty=()=>LAYERS.some(isDirty);
 function markDirty(){
@@ -148,6 +160,13 @@ async function openArea(k,want){
     try{ L.props.splits=(await (await fetch(u('splits'))).json()).splits||[]; }catch(e){}
     L.props.savedSplits=JSON.stringify(L.props.splits); }
   if(has('front')) L.front=colourLayer(fr);
+  const valueOf=async(n)=>{ const mask=new Uint8Array(W*H); let j={};
+    try{ j=await (await fetch(u(n))).json(); if(j[n]){ const im=await loadImg(j[n]), d=pixels(im,W,H).data; for(let i=0;i<W*H;i++) mask[i]=d[i*4]; } }catch(e){}
+    return {mask,j}; };
+  if(has('groups')){ const {mask,j}=await valueOf('groups'); L.groups={mask,src:null,feet:j.feet||{}}; L.groups.savedFeet=JSON.stringify(L.groups.feet); }
+  groupSel=0; gPickNext=gFootNext=false; pieceLab=pieceInfo=cGroups=null;
+  if(has('ways')){ const {mask}=await valueOf('ways'); L.ways={mask,src:null};
+    const sel=$('wDest'); sel.innerHTML=''; for(const [v,name,c] of a.dests){ const o=document.createElement('option'); o.value=v; o.textContent='\u25A0 '+name; o.style.color='rgb('+c+')'; sel.appendChild(o); } }
   if(has('walls')){ const mask=new Uint8Array(W*H); if(wa){ const d=pixels(wa,W,H).data; for(let i=0;i<W*H;i++) mask[i]=d[i*4]<128?1:0; }
     L.walls={mask, src:null}; }
   for(const l of ALL_LAYERS) $('l'+l[0].toUpperCase()+l.slice(1)).style.display=has(l)?'':'none';
@@ -183,6 +202,14 @@ function refresh(l,x0,y0,x1,y1){
   if(x1<=x0||y1<=y0) return;
   const o=L[l], m=o.mask, pd=o.data.data, ed=o.edata.data, src=o.src;
   const ec=l==='walls'?[255,230,40]:l==='front'?[60,200,255]:[255,40,220];
+  if(VALUE_LAYERS.includes(l)){         // (ways: each patch in its place's colour; groups: drawn by groupsView, only their edges here)
+    for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++){ const i=y*W+x, j=i*4, v=m[i];
+      if(v&&l==='ways'){ const c=wayCol(v); pd[j]=c[0]; pd[j+1]=c[1]; pd[j+2]=c[2]; pd[j+3]=170; } else pd[j+3]=0;
+      const e=(x>0&&m[i-1]!==v)||(x<W-1&&m[i+1]!==v)||(y>0&&m[i-W]!==v)||(y<H-1&&m[i+W]!==v);
+      if(e&&v){ ed[j]=255; ed[j+1]=l==='ways'?255:230; ed[j+2]=l==='ways'?255:40; ed[j+3]=255; } else ed[j+3]=0; }
+    o.cv.getContext('2d').putImageData(o.data,0,0,x0,y0,x1-x0,y1-y0);
+    o.edge.getContext('2d').putImageData(o.edata,0,0,x0,y0,x1-x0,y1-y0);
+    if(l==='groups'){ bands=null; cGroups=null; } need=true; return; }
   for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++){
     const i=y*W+x, j=i*4;
     if(m[i]){ if(src){ pd[j]=src[j]; pd[j+1]=src[j+1]; pd[j+2]=src[j+2]; pd[j+3]=255; } else { pd[j]=255; pd[j+1]=30; pd[j+2]=30; pd[j+3]=105; } ed[j+3]=0; }
@@ -192,9 +219,16 @@ function refresh(l,x0,y0,x1,y1){
   }
   o.cv.getContext('2d').putImageData(o.data,0,0,x0,y0,x1-x0,y1-y0);
   o.edge.getContext('2d').putImageData(o.edata,0,0,x0,y0,x1-x0,y1-y0);
-  if(l==='props') bands=null; if(l==='walls') wallGrid=null;
+  if(l==='props'){ bands=null; cGroups=null; } if(l==='walls') wallGrid=null;
   need=true;
 }
+const wayCol=v=>{ const d=A&&A.dests&&A.dests.find(x=>x[0]===v); return d?d[2]:[255,255,255]; };
+// a piece's colour in the Groups layer
+function labCol(lab){ const h=((lab*137.508)%360)/60, c=200, x=c*(1-Math.abs(h%2-1)), k=55;
+  const [r,g,b]=h<1?[c,x,0]:h<2?[x,c,0]:h<3?[0,c,x]:h<4?[0,x,c]:h<5?[x,0,c]:[c,0,x]; return [r+k,g+k,b+k]; }
+// what's painted in: 1 (a prop, the front layer, a wall), or the group or place picked
+function addVal(){ if(layer==='ways') return +$('wDest').value||0; if(layer==='groups'){ if(!groupSel) newGroup(); return groupSel; } return 1; }
+const maskOk=(i,v)=>layer!=='groups'||!v||L.props.mask[i];      // (a group takes in props only)
 
 /* ---------- editing ---------- */
 let undoMax=40;      // (fewer for a big painting: each is a copy of the whole mask)
@@ -206,9 +240,9 @@ function undo(){ const o=cur(); if(shape.length||smart&&smart.pts.length||splitA
 function redo(){ const o=cur(); if(!o.redo.length) return; const now=snapOf(o); swapIn(o.redo.pop()); o.undo.push(now); }
 const curMode=()=>mode;
 function stamp(cx,cy){
-  const r=size/2, v=curMode()==='add'?1:0, m=cur().mask;
+  const r=size/2, v=curMode()==='add'?addVal():0, m=cur().mask;
   const x0=Math.max(0,Math.floor(cx-r)), x1=Math.min(W-1,Math.ceil(cx+r)), y0=Math.max(0,Math.floor(cy-r)), y1=Math.min(H-1,Math.ceil(cy+r));
-  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const dx=x+0.5-cx, dy=y+0.5-cy; if(dx*dx+dy*dy<=r*r||(size<=1&&Math.floor(cx)===x&&Math.floor(cy)===y)) m[y*W+x]=v; }
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const dx=x+0.5-cx, dy=y+0.5-cy; if((dx*dx+dy*dy<=r*r||(size<=1&&Math.floor(cx)===x&&Math.floor(cy)===y))&&maskOk(y*W+x,v)) m[y*W+x]=v; }
   refresh(layer,x0,y0,x1+1,y1+1);
 }
 function strokeTo(p){
@@ -238,8 +272,8 @@ function fillPoly(pts,line){
       if((inside[j-1]||inside[j+1]||inside[j-cw]||inside[j+cw])&&dark[y*W+xx]) grow.push(j); }
     for(const j of grow) inside[j]=1;
   }
-  pushUndo();
-  for(let y=y0;y<y1;y++) for(let xx=x0;xx<x1;xx++){ const i=y*W+xx; if(!inside[(y-y0)*cw+xx-x0]) continue; if(add) m[i]=1; else if(!onLine.has(i)) m[i]=0; }
+  pushUndo(); const av=add?addVal():0;
+  for(let y=y0;y<y1;y++) for(let xx=x0;xx<x1;xx++){ const i=y*W+xx; if(!inside[(y-y0)*cw+xx-x0]) continue; if(add){ if(maskOk(i,av)) m[i]=av; } else if(!onLine.has(i)) m[i]=0; }
   refresh(layer,x0,y0,x1,y1); markDirty();
 }
 function closeShape(){ if(shape.length>=3) fillPoly(shape); shape=[]; need=true; }
@@ -396,9 +430,15 @@ function pieceBases(m,base){
       for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const xx=x+dx, yy=y+dy; if(xx>=0&&yy>=0&&xx<W&&yy<H&&lab[yy*W+xx]>best) best=lab[yy*W+xx]; }
       nl[i]=best; }
     lab.set(nl); if(!miss) break; }
-  const lo=new Int32Array(n+1).fill(-1);
-  for(let i=0;i<W*H;i++) if(m[i]&&lab[i]){ const y=(i/W)|0; if(y>lo[lab[i]]) lo[lab[i]]=y; }
-  for(let i=0;i<W*H;i++) if(m[i]&&lab[i]){ const id=lab[i], b0=own[id]!==undefined&&regionBases[own[id]-1]; base[i]=b0!=null&&b0!==false?b0:lo[id]+1; }
+  const G2=L.groups&&L.groups.mask, feet=L.groups?L.groups.feet:{};      // (groups set by hand: each its own piece, map_edit.py's piece_labels)
+  if(G2) for(let i=0;i<W*H;i++) if(m[i]&&G2[i]) lab[i]=100000+G2[i];
+  const info=new Map();
+  for(let i=0;i<W*H;i++) if(m[i]&&lab[i]){ const y=(i/W)|0, x=i-y*W; let e=info.get(lab[i]); if(!e){ e={lo:-1,x0:W,x1:0,n:0}; info.set(lab[i],e); }
+    if(y>e.lo) e.lo=y; if(x<e.x0) e.x0=x; if(x>e.x1) e.x1=x; e.n++; }
+  for(const [id,e] of info){ const g=id>=100000?id-100000:0, b0=own[id]!==undefined&&regionBases[own[id]-1];
+    e.group=g; e.hand=g&&feet[g]!=null; e.base=g?(feet[g]!=null?feet[g]:e.lo+1):b0!=null&&b0!==false?b0:e.lo+1; }
+  for(let i=0;i<W*H;i++) if(m[i]&&lab[i]) base[i]=info.get(lab[i]).base;
+  pieceLab=lab; pieceInfo=info;
 }
 function makeBands(){
   if(!L.props){ bands=[]; return; }
@@ -419,6 +459,36 @@ function makeBands(){
   for(const e of by.values()){ const w=e.x1-e.x0+1, h=e.y1-e.y0+1, c=mk(w,h), x=c.getContext('2d'), d=x.createImageData(w,h);
     for(const i of e.px){ const y=(i/W)|0, xx=i-y*W, j=((y-e.y0)*w+xx-e.x0)*4; d.data[j]=src[i*4]; d.data[j+1]=src[i*4+1]; d.data[j+2]=src[i*4+2]; d.data[j+3]=255; }
     x.putImageData(d,0,0); bands.push({b:e.b,x:e.x0,y:e.y0,c}); }
+}
+// the Groups layer: each prop piece in its own colour over the painting, the picked group brighter
+function groupsView(){
+  if(cGroups) return cGroups;
+  if(!bands) makeBands(); if(!pieceLab) return null;
+  const c=mk(W,H), x=c.getContext('2d'), d=x.createImageData(W,H), m=L.props.mask, sel=groupSel?100000+groupSel:-1;
+  for(let i=0;i<W*H;i++){ if(!m[i]||!pieceLab[i]) continue; const k=pieceLab[i], col=labCol(k), a=k===sel?0.7:0.45, j=i*4;
+    d.data[j]=paint[j]*(1-a)+col[0]*a; d.data[j+1]=paint[j+1]*(1-a)+col[1]*a; d.data[j+2]=paint[j+2]*(1-a)+col[2]*a; d.data[j+3]=255; }
+  x.putImageData(d,0,0); return cGroups=c;
+}
+function newGroup(){ const m=L.groups.mask; let mx=0; for(let i=0;i<m.length;i++) if(m[i]>mx) mx=m[i];
+  if(mx>=255){ setStatus('That\'s as many groups as a place can have (255).'); return; }
+  groupSel=mx+1; cGroups=null; groupInfo(); need=true; }
+// a piece clicked: its group, or (an automatic piece) a new group of just it
+function pickGroup(p){
+  if(!bands) makeBands(); const i=Math.floor(p.y)*W+Math.floor(p.x), m=L.props.mask;
+  gPickNext=false; $('gPick').classList.remove('on');
+  if(i<0||i>=W*H||!m[i]||!pieceLab[i]){ setStatus('That isn\'t a prop: pick one of the coloured pieces.'); return; }
+  const k=pieceLab[i];
+  if(k>=100000) groupSel=k-100000;
+  else { pushUndo(); newGroup(); const g=L.groups.mask; for(let j=0;j<W*H;j++) if(m[j]&&pieceLab[j]===k) g[j]=groupSel; refresh('groups',0,0,W,H); markDirty(); }
+  cGroups=null; groupInfo(); need=true;
+}
+function setFoot(p){ gFootNext=false; $('gFoot').classList.remove('on');
+  if(!groupSel){ setStatus('Pick a piece first.'); return; }
+  L.groups.feet[groupSel]=Math.round(p.y); bands=null; cGroups=null; markDirty(); groupInfo(); need=true; }
+function groupInfo(){
+  if(!groupSel){ $('gInfo').textContent='No group picked.'; return; }
+  if(!bands) makeBands(); const e=pieceInfo&&pieceInfo.get(100000+groupSel);
+  $('gInfo').textContent='Group '+groupSel+(e?': '+e.n+' px, its foot at y '+Math.round(e.base)+(e.hand?' (set by hand)':' (its lowest pixel)'):': nothing in it yet (Add paints props into it)');
 }
 function drawKait(c){
   if(!kait||!kaitFig||!KAIT.complete) return;
@@ -514,23 +584,29 @@ function draw(){
   vc.setTransform(1,0,0,1,0,0); vc.fillStyle='#0b1028'; vc.fillRect(0,0,view.width,view.height);
   if(!cPaint) return;
   vc.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy); vc.imageSmoothingEnabled=s<1;
-  const kOn=$('kait').checked&&kait, o=cur();
+  const kOn=$('kait').checked&&kait, o=cur(), lay=layer==='groups'?(groupsView()||o.cv):o.cv;
   if(show==='only'){
     if(!checker){ const c=mk(16,16), x=c.getContext('2d'); x.fillStyle='#777'; x.fillRect(0,0,16,16); x.fillStyle='#999'; x.fillRect(0,0,8,8); x.fillRect(8,8,8,8); checker=vc.createPattern(c,'repeat'); }
     if(layer==='walls'){ vc.fillStyle='#fff'; vc.fillRect(0,0,W,H); vc.filter='brightness(0)'; for(let i=0;i<4;i++) vc.drawImage(o.cv,0,0); vc.filter='none'; }
-    else { vc.fillStyle=checker; vc.fillRect(0,0,W,H); vc.drawImage(o.cv,0,0); }
+    else { vc.fillStyle=checker; vc.fillRect(0,0,W,H); vc.drawImage(lay,0,0); }
   } else {
     // the room as the game draws it when Kaitlyn's out (the painting, her, the props in front of her,
     // the front layer); otherwise the painting with what isn't being edited dimmed
     if(kOn||show==='paint'||layer==='walls') vc.drawImage(cPaint,0,0); else vc.drawImage(cDim,0,0);
     if(layer==='walls'&&show==='edit'&&!kOn){ vc.globalAlpha=dimK*0.6; vc.drawImage(cDim,0,0); vc.globalAlpha=1; }
-    if(!kOn&&show==='edit'&&layer!=='walls') vc.drawImage(o.cv,0,0);
+    if(!kOn&&show==='edit'&&layer!=='walls') vc.drawImage(lay,0,0);
     if(kOn){ drawKait(vc); if(!bands&&!painting) makeBands(); const ky=kait.y+gameOf().foot*H/gameOf().h, fronts=(bands||[]).filter(b=>b.b>ky);
       drawPropShade(vc,fronts); for(const b of fronts) vc.drawImage(b.c,b.x,b.y); if(L.front) vc.drawImage(L.front.cv,0,0); }
     if(layer==='walls'&&show==='edit') vc.drawImage(o.cv,0,0);
     else if($('walls').checked&&L.walls) vc.drawImage(L.walls.cv,0,0);
     if($('front').checked&&L.front&&layer!=='front'){ vc.globalAlpha=0.5; vc.filter='sepia(1) hue-rotate(160deg) saturate(3)'; vc.drawImage(L.front.cv,0,0); vc.filter='none'; vc.globalAlpha=1; vc.drawImage(L.front.edge,0,0); }
     if($('edges').checked) vc.drawImage(o.edge,0,0);
+    if(layer==='groups'&&show!=='paint'&&pieceInfo){            // (each piece's foot: a dashed line under it, in its colour)
+      vc.save(); vc.setLineDash([6/s,4/s]);
+      for(const [k,e] of pieceInfo){ if(e.n<30&&!e.group) continue; const col=labCol(k), on=e.group&&e.group===groupSel;
+        vc.lineWidth=(on?3:1.5)/s; vc.strokeStyle='rgb('+col.join(',')+')'; vc.beginPath(); vc.moveTo(e.x0,e.base); vc.lineTo(e.x1+1,e.base); vc.stroke();
+        vc.lineWidth=0.75/s; vc.strokeStyle='#000'; vc.lineDashOffset=5/s; vc.stroke(); vc.lineDashOffset=0; }
+      vc.restore(); }
   }
   vc.setTransform(dpr,0,0,dpr,0,0);
   if(kOn&&L.walls&&(layer==='walls'||$('walls').checked)){       // (where the walls are tested, under her feet)
@@ -586,6 +662,8 @@ view.addEventListener('pointerdown',e=>{
   if(e.button===1){ e.preventDefault(); if(pressedTwice(1,e)){ fit(); return; } }
   if(e.button===1||(e.button===0&&spaceDown)){ e.preventDefault(); panning={x:e.clientX,y:e.clientY,ox,oy}; return; }
   if(e.button!==0) return;
+  if(layer==='groups'&&gFootNext){ setFoot(p); return; }
+  if(layer==='groups'&&(gPickNext||e.altKey)){ pickGroup(p); return; }
   if(tool==='brush'){ pushUndo(); painting=true; last=null; strokeTo(p); }
   else if(tool==='shape'){ if(shape.length>=3&&Math.hypot(p.sx-(ox+shape[0].x*s),p.sy-(oy+shape[0].y*s))<8) closeShape(); else shape.push({x:p.x,y:p.y}); }
   else if(tool==='split') splitClick(p);
@@ -596,7 +674,11 @@ view.addEventListener('pointermove',e=>{
   const p=toPx(e); mouse=p;
   if(panning){ ox=panning.ox+e.clientX-panning.x; oy=panning.oy+e.clientY-panning.y; }
   else if(painting) strokeTo(p);
-  $('pos').textContent=W?('x '+Math.floor(p.x)+'  y '+Math.floor(p.y)+'  zoom '+Math.round(s*100)+'%'):'';
+  let what='';
+  if(W&&p.x>=0&&p.y>=0&&p.x<W&&p.y<H){ const i=Math.floor(p.y)*W+Math.floor(p.x);
+    if(layer==='ways'&&L.ways&&L.ways.mask[i]){ const d=A.dests.find(x=>x[0]===L.ways.mask[i]); what='  · to '+(d?d[1]:'?'); }
+    if(layer==='groups'&&pieceLab&&L.props.mask[i]&&pieceInfo){ const e=pieceInfo.get(pieceLab[i]); if(e) what='  · '+(e.group?'group '+e.group:'automatic piece')+', foot y '+Math.round(e.base); } }
+  $('pos').textContent=W?('x '+Math.floor(p.x)+'  y '+Math.floor(p.y)+'  zoom '+Math.round(s*100)+'%'+what):'';
   need=true;
 });
 const endDrag=()=>{ if(painting){ painting=false; last=null; markDirty(); } panning=null; need=true; };
@@ -627,6 +709,8 @@ view.addEventListener('wheel',e=>{
 function zoomBy(k){ const r=view.getBoundingClientRect(), cx=r.width/2, cy=r.height/2, px=(cx-ox)/s, py=(cy-oy)/s; s=Math.min(24,Math.max(0.1,s*k)); ox=cx-px*s; oy=cy-py*s; need=true; }
 
 function setLayer(l){ layer=l; shape=[]; smart=null; for(const x of ALL_LAYERS) $('l'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on',x===l);
+  $('gPanel').style.display=l==='groups'?'':'none'; $('wPanel').style.display=l==='ways'?'':'none';
+  if(l==='groups'){ if(tool==='split') setTool('brush'); groupInfo(); }
   $('mAdd').textContent=l==='walls'?'Block':'Add'; $('mErase').textContent=l==='walls'?'Open':'Erase'; need=true; }
 function setTool(t){ if(t==='split'&&layer!=='props'&&L.props) setLayer('props');
   tool=t; shape=[]; smart=null; splitAt=null; for(const [id,w] of [['tBrush','brush'],['tShape','shape'],['tSmart','smart'],['tSplit','split']]) $(id).classList.toggle('on',t===w); need=true; }
@@ -634,6 +718,11 @@ function setMode(m){ mode=m; $('mAdd').classList.toggle('on',m==='add'); $('mEra
 function setShow(v){ show=v; for(const [id,w] of [['vEdit','edit'],['vPaint','paint'],['vOnly','only']]) $(id).classList.toggle('on',v===w); need=true; }
 function setSize(v){ size=Math.max(1,Math.min(80,v|0)); $('size').value=size; $('sizeV').textContent=size; need=true; }
 $('lProps').onclick=()=>setLayer('props'); $('lWalls').onclick=()=>setLayer('walls'); $('lFront').onclick=()=>setLayer('front');
+$('lGroups').onclick=()=>setLayer('groups'); $('lWays').onclick=()=>setLayer('ways');
+$('gPick').onclick=()=>{ gPickNext=!gPickNext; gFootNext=false; $('gPick').classList.toggle('on',gPickNext); $('gFoot').classList.remove('on'); setStatus(gPickNext?'Click a piece.':''); };
+$('gNew').onclick=()=>{ newGroup(); setStatus('Group '+groupSel+': Add paints props into it.'); };
+$('gFoot').onclick=()=>{ gFootNext=!gFootNext; gPickNext=false; $('gFoot').classList.toggle('on',gFootNext); $('gPick').classList.remove('on'); setStatus(gFootNext?'Click where group '+groupSel+' stands (its foot\'s y).':''); };
+$('gFootClear').onclick=()=>{ if(groupSel&&L.groups.feet[groupSel]!=null){ delete L.groups.feet[groupSel]; bands=null; cGroups=null; markDirty(); groupInfo(); need=true; } };
 $('tBrush').onclick=()=>setTool('brush'); $('tShape').onclick=()=>setTool('shape'); $('tSmart').onclick=()=>setTool('smart'); $('tSplit').onclick=()=>setTool('split');
 $('mAdd').onclick=()=>setMode('add'); $('mErase').onclick=()=>setMode('erase');
 $('vEdit').onclick=()=>setShow('edit'); $('vPaint').onclick=()=>setShow('paint'); $('vOnly').onclick=()=>setShow('only');
@@ -699,15 +788,16 @@ async function save(){
   for(const l of todo){
     setStatus('Saving the '+LAYER_NAME[l]+'...');
     const c=mk(W,H), x=c.getContext('2d'), d=x.createImageData(W,H), m=L[l].mask;
-    for(let i=0;i<W*H;i++) if(m[i]){ d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=255; d.data[i*4+3]=255; }
+    if(VALUE_LAYERS.includes(l)) for(let i=0;i<W*H;i++){ d.data[i*4]=m[i]; d.data[i*4+3]=255; }     // (its value in red, every pixel opaque)
+    else for(let i=0;i<W*H;i++) if(m[i]){ d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=255; d.data[i*4+3]=255; }
     x.putImageData(d,0,0);
     try{
-      const r=await fetch('/api/props-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,season,kind:l,mask:c.toDataURL('image/png'),splits:l==='props'?L.props.splits:undefined})});
+      const r=await fetch('/api/props-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,season,kind:l,mask:c.toDataURL('image/png'),splits:l==='props'?L.props.splits:undefined,feet:l==='groups'?L.groups.feet:undefined})});
       const j=await r.json(); if(!j.ok) throw new Error(j.error);
-      L[l].saved=m.slice(); if(l==='props') L.props.savedSplits=JSON.stringify(L.props.splits);
+      L[l].saved=m.slice(); if(l==='props') L.props.savedSplits=JSON.stringify(L.props.splits); if(l==='groups') L.groups.savedFeet=JSON.stringify(L.groups.feet);
     }catch(e){ setStatus('The '+LAYER_NAME[l]+' were not saved: '+e.message); markDirty(); return; }
   }
-  markDirty(); if(todo.includes('props')){ await loadPieces(); bands=null; } need=true;
+  markDirty(); if(todo.includes('props')||todo.includes('groups')){ await loadPieces(); bands=null; cGroups=null; } need=true;
   setStatus('Saved the '+todo.map(l=>LAYER_NAME[l]).join(' and ')+' (the old ones are in the art folder\'s backup/). Reload the game to see it.');
 }
 resize(); init();

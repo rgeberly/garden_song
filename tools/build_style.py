@@ -26,10 +26,10 @@ SPR = os.path.join(ROOT, 'assets', 'sprites')
 STYLE_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles', 'bikini', 'lips', 'glasses', 'blush', 'legs']    # (as the doll's DOLL_PARTS)
 # sets where her bikini is (Dec 14: the user's bikini art in one flat lime key colour, found exactly: build_doll.lime_of;
 # the game paints it in the colour or print she wears, and always, as the lime's never shown)
-LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout', 'ptbikini')
+LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout', 'ptbikini', 'batlbikini')
 # (socks and tights: never in her bikini; changing back, only once she's dressed, for her pose: 35-boutique.js POSE.everyday)
 LEGS_FROM = {'swimout': 49}
-ONLY_BIKINI = ('bikini', 'bikiniswim', 'bikinirun', 'ptbikini')       # (her in just her bikini: no flannel, skirt or boots)
+ONLY_BIKINI = ('bikini', 'bikiniswim', 'bikinirun', 'ptbikini', 'batlbikini')       # (her in just her bikini: no flannel, skirt or boots)
 
 
 
@@ -135,6 +135,21 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
                     n_, lb_, st_, _ = cv2.connectedComponentsWithStats(strap.astype(np.uint8), connectivity=8)
                     raw |= np.isin(lb_, [i for i in range(1, n_) if st_[i, 3] >= 25 and st_[i, 4] >= 20])
                 bk = bk | raw
+                if key == 'batlbikini':   # (the flute's pale green notes, floating off her, aren't her bikini: only what touches her skin)
+                    n_, lb_, _, _ = cv2.connectedComponentsWithStats(bk.astype(np.uint8), connectivity=8)
+                    near_s = cv2.dilate(M['skin'].astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+                    keep = [i for i in range(1, n_) if (near_s & (lb_ == i)).sum() >= 3]
+                    bk = np.isin(lb_, keep)
+                    # (and Karate Kick's impact flash isn't her skin: its near-white core and the rays off it)
+                    lab_ = cv2.cvtColor(f[..., :3], cv2.COLOR_BGR2LAB).astype(np.int16)
+                    core = (lab_[..., 0] >= 244) & (np.hypot(lab_[..., 1] - 128, lab_[..., 2] - 128) < 30)
+                    M['skin'] = M['skin'] & ~core
+                    pale = (M['skin'] & (lab_[..., 1] - 128 < 9)).astype(np.uint8)      # (its glow: a beige much less red than her skin, in a big patch)
+                    n_, lb_, st_, _ = cv2.connectedComponentsWithStats(pale, connectivity=8)
+                    M['skin'] = M['skin'] & ~np.isin(lb_, [i for i in range(1, n_) if st_[i, 4] >= 150])
+                    n_, lb_, st_, _ = cv2.connectedComponentsWithStats(M['skin'].astype(np.uint8), connectivity=8)
+                    big_ = st_[1:, 4].max() if n_ > 1 else 0
+                    M['skin'] = np.isin(lb_, [i for i in range(1, n_) if st_[i, 4] >= max(30, big_ * 0.02)])
                 for k in ('boots', 'skirt', 'shirt'):              # (none in her bikini: the bottom of her swimming facing down is her head)
                     if M.get(k) is not None: M[k] = np.zeros_like(bk)
                 M['hair'] = build_doll.grow_hair(f, M['hair'] | build_doll.hair_by_colour(f, bk | M['eyes'])) & ~build_doll.lenses_of(f) & ~bk   # (not the sunglasses' lenses)
@@ -181,7 +196,11 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
         if M['freckles'].any():
             nof = R.freckle(f, M, 0.0)
             L = cv2.cvtColor(nof[..., :3], cv2.COLOR_BGR2LAB)[..., 0]; bl[M['freckles']] = L[M['freckles']]
-        if lime and not portrait and anchor:  # (on the bikini, each pixel's place in its frame from the middle of her feet
+        if lime and not portrait and isinstance(anchor, dict):   # (packed frames, her battle sheet: each one's top left from her feet, as drawn)
+            bkm = p == STYLE_PARTS.index('bikini') + 1; ys_, xs_ = np.nonzero(bkm); ox_, oy_ = anchor['offs'][fi]
+            g[ys_, xs_] = np.clip(128 + ox_ + xs_, 0, 255).astype(np.uint8)
+            bl[ys_, xs_] = np.clip(anchor['y'] + 3 + oy_ + ys_, 0, 255).astype(np.uint8)
+        elif lime and not portrait and anchor:  # (on the bikini, each pixel's place in its frame from the middle of her feet
             bkm = p == STYLE_PARTS.index('bikini') + 1         #  (or of her, swimming), as the doll's is: a print's drawn from there,
             ys_, xs_ = np.nonzero(bkm)                         #  so it's the same frame to frame, and as on the doll; green x+128, blue y+oy)
             g[ys_, xs_] = np.clip(128 + xs_ - w // 2, 0, 255).astype(np.uint8)
@@ -232,6 +251,10 @@ def main():
             ('bikinirun', 'kaitlyn_bikini_run.webp', grid(BR['cw'], BR['ch']), False, None),
             ('pt', 'portrait.png', lambda H, W: [(0, 0, W, H)], True, None),
             ('ptbikini', 'portrait_bikini.png', lambda H, W: [(0, 0, W, H)], True, None)]
+    BBM = js_const('BATL_BIKINI_META', 'js/data/battle_bikini.js') if os.path.exists(os.path.join(ROOT, 'js', 'data', 'battle_bikini.js')) else None
+    if BBM:                       # (her battle sheet in her bikini: tools/build_battle_bikini.py)
+        bbf = [f for r in BBM['rows'] for f in r['f']]
+        SETS.append(('batlbikini', 'battle_bikini.png', lambda H, W: [tuple(f[:4]) for f in bbf], False, None))
     for p in sorted(glob.glob(os.path.join(SPR, 'portrait_kaitlyn-*.png'))):
         if p.endswith('_red.png') or p.endswith('_parts.png'): continue
         m = re.match(r'portrait_(kaitlyn-.+)\.png$', os.path.basename(p))
@@ -239,6 +262,7 @@ def main():
     # (where a print's measured from in a frame: [her feet's row in the cell, the blue that stands for it])
     ANCHOR = {'bikini': [BK['foot'], 192], 'bikinirun': [BR.get('foot', 173), 192], 'swimin': [SI['foot'], 192], 'swimout': [SO['foot'], 192],
               'bikiniswim': [BS['mid'], 128]}
+    if BBM: ANCHOR['batlbikini'] = {'offs': [(f[4], f[5]) for f in bbf], 'y': 192, 1: 192}
     have = os.path.exists(os.path.join(ROOT, 'js', 'data', 'style.js'))
     made = js_const('STYLE_SETS', 'js/data/style.js') if have else {}
     try: lime = js_const('STYLE_LIME', 'js/data/style.js') if have else {}

@@ -67,7 +67,15 @@ class H(http.server.SimpleHTTPRequestHandler):
             if p=='/api/props': self.reply(200,{'areas':ME.info()}); return
             key,_,kind=p[len('/art/props/'):].partition('/')
             season=(urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('season') or [''])[0] or None
-            if key not in ME.AREAS or kind not in ('paint','props','walls','front','splits','regions'): self.send_error(404); return
+            if key not in ME.AREAS or kind not in ('paint','props','walls','front','splits','regions','groups','ways'): self.send_error(404); return
+            import base64
+            if kind=='groups':           # (props grouped by hand: each pixel its group, 0 none; and the feet set by hand)
+                W,H=ME.size(key,season); g,feet=ME.load_groups(key,season,W,H)
+                self.reply(200,{'groups':None if g is None else 'data:image/png;base64,'+base64.b64encode(ME.index_png(g)).decode(),'feet':feet}); return
+            if kind=='ways':             # (the ways in and out: each pixel the place it leads to, 1 up in ZONE_DESTS)
+                if not ME.files(key,season)['ways']: self.send_error(404); return
+                W,H=ME.size(key,season)
+                self.reply(200,{'ways':'data:image/png;base64,'+base64.b64encode(ME.index_png(ME.ways_index(key,season,(W,H)))).decode()}); return
             if kind=='splits': self.reply(200,{'splits':ME.load_splits(key,season)}); return
             if kind=='regions':          # (a room's traced outlines, for the editor to split its props as the build does)
                 b,bases=ME.regions_png(key,season)
@@ -125,7 +133,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                 import base64, tempfile
                 key=str(body.get('key','')); kind=str(body.get('kind','props')); season=str(body.get('season') or '-'); ME=map_edit()
                 if key not in ME.AREAS: raise ValueError('no place called "%s"'%key)
-                if kind not in ('props','walls','front'): raise ValueError('no layer called "%s"'%kind)
+                if kind not in ('props','walls','front','groups','ways'): raise ValueError('no layer called "%s"'%kind)
                 if season!='-' and season not in (ME.AREAS[key]['seasons'] or ()): raise ValueError('no season called "%s"'%season)
                 png=base64.b64decode(str(body.get('mask','')).split(',',1)[-1])
                 if not png.startswith(b'\x89PNG') or len(png)>20000000: raise ValueError('that is not a PNG')
@@ -133,6 +141,8 @@ class H(http.server.SimpleHTTPRequestHandler):
                 args=[sys.executable,os.path.join('tools','map_edit.py'),'--set-layer',key,season,kind,tmp]; tmps=[tmp]
                 if kind=='props' and isinstance(body.get('splits'),list):       # (the Split tool's lines)
                     fd,tj=tempfile.mkstemp(suffix='.json'); os.write(fd,json.dumps(body['splits']).encode()); os.close(fd); args.append(tj); tmps.append(tj)
+                if kind=='groups' and isinstance(body.get('feet'),dict):         # (the groups' feet set by hand)
+                    fd,tj=tempfile.mkstemp(suffix='.json'); os.write(fd,json.dumps(body['feet']).encode()); os.close(fd); args.append(tj); tmps.append(tj)
                 try: r=subprocess.run(args,capture_output=True,text=True)
                 finally:
                     for t in tmps: os.remove(t)

@@ -618,7 +618,7 @@ function kaitlynSpecial(){ const ch=G.poolSeq&&G.poolSeq.steps[G.poolSeq.i]; ret
 function drawKaitlynNow(c,sx,sy){
   const ch=G.poolSeq&&G.poolSeq.steps[G.poolSeq.i], P=G.player;
   if(ch&&ch.change&&drawSwimChange(c,ch.change,Math.min(1,G.poolSeq.t/SWIM_CHANGE_MS),sx,sy)) return;
-  if(G.cast){ const n=BRN[BROW.flute]||1; drawBattleRow(c,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); return; }
+  if(G.cast){ const n=batlN('flute')||1; drawBattleRow(c,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); return; }
   drawKaitlyn(c,sx,sy,P.dir,P.animT||0,!!G.swim,P.moving);
 }
 let UW_CV=null;
