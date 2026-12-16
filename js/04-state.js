@@ -91,7 +91,7 @@ const PARTY_INFO={
 const BORN_NAMES={}; for(const id in PARTY_INFO) BORN_NAMES[id]=PARTY_INFO[id].name;
 function applyNames(){ for(const id in PARTY_INFO) PARTY_INFO[id].name=(G.names&&G.names[id])||BORN_NAMES[id]; }
 function renameMember(id){
-  const v=prompt("A new name for "+PARTY_INFO[id].name+":",PARTY_INFO[id].name);
+  const v=askText("A new name for "+PARTY_INFO[id].name+":",PARTY_INFO[id].name);
   if(v===null) return;
   const n=v.trim().slice(0,12);
   if(!n){ say("Names can't be blank."); return; }
@@ -238,6 +238,8 @@ function applySave(o){
     p.sp=v[0]>=0?SPECIES_ORDER[v[0]]:null; p.dead=v[0]===-2||v[0]<=-10; p.deadSp=v[0]<=-10?SPECIES_ORDER[-10-v[0]]:null; p.stage=v[1]; p.growth=v[2]; p.health=v[3]; p.sungDay=v[4]||0; p.fullDay=v[5]||0; p.deadDay=v[6]||0; });
   buildWorld(); return true;
 }
+/* ask for typed text in the browser's own window; null if cancelled, or where the browser won't show one */
+function askText(q,was){ try{ return prompt(q,was===undefined?'':was); }catch(e){ say("This browser can't ask for typing."); return null; } }
 function importCode(s){ try{ return applySave(JSON.parse(decodeURIComponent(escape(atob(s.trim()))))); }catch(e){ return false; } }
 /* Saves go to Claude's artifact storage when the game runs as an artifact, and to
    this browser's localStorage everywhere else (a website, or python serve.py). There are

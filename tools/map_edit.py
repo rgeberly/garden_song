@@ -373,6 +373,17 @@ def regions_png(key, season):
     return cv2.imencode('.png', lab)[1].tobytes(), [c['base'] if isinstance(c, dict) and 'base' in c else None for c in cuts]
 
 
+def join_slivers(lab, al, src, least=30):
+    """a piece too small to stand on its own (a sliver between two Split lines close together) joins the piece
+    beside it: it used to be left out, so a bit of a fence was missing over her (Dec 16); a lone speck still is"""
+    n = np.bincount(lab[al], minlength=int(lab.max()) + 1); k = np.ones((5, 5), np.uint8)
+    for i in sorted(range(1, len(n)), key=lambda i: n[i]):
+        if not 0 < n[i] < least or isinstance(src.get(i), tuple): continue
+        m = (lab == i) & al; ring = (cv2.dilate(m.astype(np.uint8), k) > 0) & al & ~m & (lab > 0)
+        if not ring.any(): continue
+        j = int(np.bincount(lab[ring]).argmax()); lab[m] = j; n[j] += n[i]; n[i] = 0
+
+
 def assets():
     """the props for the game: every props file (the rooms', house's and square's, and each outdoor
     place's for each season) split into pieces (piece_labels), packed into
@@ -392,6 +403,7 @@ def assets():
             cuts = RM.R[key].get('props', []) if key in RM.R else []
             grp, feet = load_groups(key, season, W, H)
             lab, src = piece_labels(al, cuts, load_splits(key, season), grp)
+            join_slivers(lab, al, src)
             pieces = []
             for i in range(1, int(lab.max()) + 1):
                 g = (lab == i) & al

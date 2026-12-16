@@ -187,7 +187,7 @@ function worldReady(){ return assetsReady>=IMG_TOTAL&&areaReady(); }
 /* a slot for a new game, or for a pasted code */
 function slotChosen(n){
   if(TM.for==='new'){ beginSlot(n,'fresh'); return; }
-  const s=prompt("Paste your save code:"); if(!s) return;
+  const s=askText("Paste your save code:"); if(!s) return;
   if(importCode(s)) beginSlot(n,'have'); else { TM.err="That code didn't work."; sfx('cant_do_that'); }
 }
 /* play slot n: load it, start it fresh, or keep the game just pasted in */

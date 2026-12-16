@@ -356,7 +356,7 @@ function boutiqueKey(k){
   if(isUp(k)) B.row=btn?Math.max(0,rows.length-1):B.row?B.row-1:rows.length;
   else if(isDown(k)) B.row=btn?0:B.row+1;
   else if(isLeft(k)||isRight(k)){ if(btn) B.row=B.row===rows.length?rows.length+1:rows.length; else boutiqueStep(B.row,isLeft(k)?-1:1); }
-  else if(isOk(k)){ if(B.row===rows.length) boutiqueBuy(); else if(B.row===n-1) closeBoutique(); else boutiqueStep(B.row,1); }
+  else if(isOk(k)){ if(B.row===rows.length) boutiqueBuy(); else if(B.row===rows.length+1) closeBoutique(); else boutiqueStep(B.row,1); }
   else if(isBack(k)) closeBoutique();
 }
 function boutiqueTouch(x,y){

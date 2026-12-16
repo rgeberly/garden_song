@@ -1037,9 +1037,10 @@ function sysActivate(i){
   else if(t==='Lore') loreActivate(R);
   else if(t==='Equip') openEquipPick(whoId(),R.slot);
   else if(t==='Save'){
-    if(i===0){ try{navigator.clipboard.writeText(G.code);}catch(e){}
-      say("Save code copied to clipboard."); G.scene='world'; }
-    else if(i===1){ const s=prompt("Paste your save code:");
+    if(i===0){ const code=G.code; G.scene='world';      /* (says so only once it has been; where it can't be, shown to copy by hand) */
+      (navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject())
+        .then(()=>say("Save code copied to clipboard."),()=>askText("Copy your save code:",code)); }
+    else if(i===1){ const s=askText("Paste your save code:");
       if(s){ if(importCode(s)){ say("Game loaded!"); G.scene='world'; setMusic(areaMusic()); }
              else say("That code didn't work."); } }
     else if(i===2){ sys.slotPick={idx:(G.slot||1)-1,sure:false}; readSlots(); }
