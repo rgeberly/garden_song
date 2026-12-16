@@ -134,6 +134,15 @@ class H(http.server.SimpleHTTPRequestHandler):
                 r=subprocess.run([sys.executable,os.path.join('tools','build_style.py'),key],capture_output=True,text=True)
                 if r.returncode: raise ValueError(((r.stderr or r.stdout).strip().splitlines() or ['the rebuild failed'])[-1])
                 self.reply(200,{'ok':True,'log':r.stdout}); return
+            # the legs touch-up editor's Fill in between for painted touch-ups: carried to the frames between key frames
+            if self.path=='/api/legs-fill':
+                import base64, build_style
+                key=str(body.get('key','')); n=int(body.get('every') or 0)
+                if key not in build_style.LEG_SETS or n<2: raise ValueError('no sheet called "%s", or no key frames'%key)
+                png=base64.b64decode(str(body.get('png','')).split(',',1)[-1])
+                if not png.startswith(b'\x89PNG') or len(png)>40000000: raise ValueError('that is not a PNG')
+                out,done=build_style.fill_touch(key,png,n)
+                self.reply(200,{'ok':True,'png':'data:image/png;base64,'+base64.b64encode(out).decode(),'frames':done}); return
             # the prop editor saves a place's props (what she can be behind), front layer or walls: the mask as a PNG
             if self.path=='/api/props-save':
                 import base64, tempfile

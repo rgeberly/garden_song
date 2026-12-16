@@ -328,7 +328,7 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
             p = build_doll.fill_skin(f, p, shine_from=int(h * 0.62))
         p = build_doll.drop_buttons(f, p, portrait)    # (her flannel's buttons stay white: Dec 15)
         if key in ('batl', 'party'): p = build_doll.fix_boots(f, p)    # (a kicked-up boot isn't hair: in battle, where she kicks)
-        lg, lt, la = build_doll.legs_of(f, p, tall) if not portrait and legs_from is not None and fi >= legs_from else (None, None, None)   # (her bare legs, for tights and socks: green how far up)
+        lg, lt, la = build_doll.legs_of(f, p, tall, key in ('anim', 'run')) if not portrait and legs_from is not None and fi >= legs_from else (None, None, None)   # (her bare legs, for tights and socks: green how far up)
         if lg is not None: p[lg] = STYLE_PARTS.index('legs') + 1
         g = np.zeros_like(p); bl = np.zeros_like(p)
         if lg is not None: g[lg] = lt[lg]; bl[lg] = la[lg]     # (green: how far up her leg, its share; blue: in units of her height)
@@ -382,6 +382,64 @@ def leg_frames():
         rs = [list(map(int, r)) for i, r in enumerate(fr(*im.shape[:2])) if i >= LEGS_FROM.get(key, 0) and im[r[1]:r[1] + r[3], r[0]:r[0] + r[2], 3].max() > 0]
         out.append({'key': key, 'sheet': f, 'parts': made[key], 'w': im.shape[1], 'h': im.shape[0], 'frames': rs, 'loop': loop})
     return out
+
+
+def fill_touch(key, png, n):
+    """the legs editor's Fill in between for painted touch-ups (the user, Dec 15): in each animation, the paint on
+    its key frames (every n-th) carried to the frames between along how her picture moves from frame to frame
+    (optical flow, frame by frame), from the nearer key frame on either side (looping animations round from the
+    last back to the first); added to what's painted there already (erasing winning), painting in only on her
+    own pixels. png: the touch-ups as the editor has them (red leg, blue not); returns them filled, as a PNG"""
+    S = next(x for x in leg_frames() if x['key'] == key)
+    sheet = cv2.imread(os.path.join(SPR, S['sheet']), cv2.IMREAD_UNCHANGED)
+    t = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_UNCHANGED)
+    if t.shape[2] == 3: t = cv2.cvtColor(t, cv2.COLOR_BGR2BGRA)
+    on = t[..., 3] > 0; add = on & (t[..., 2] > 127); rem = on & (t[..., 0] > 127)
+    groups = {}
+    for f in S['frames']: groups.setdefault(f[4], []).append(f)
+    def grey(f):
+        x, y, w, h = f[:4]; c = sheet[y:y + h, x:x + w].astype(np.float32); a = c[..., 3:4] / 255
+        return cv2.cvtColor((c[..., :3] * a + 128 * (1 - a)).astype(np.uint8), cv2.COLOR_BGR2GRAY)
+    def carry(m, fa, fb):           # (a mask on frame fa moved onto frame fb, along the flow; their cells the same size)
+        ga, gb = grey(fa), grey(fb)
+        if ga.shape != gb.shape: return np.zeros(gb.shape, bool)
+        fl = cv2.calcOpticalFlowFarneback(gb, ga, None, 0.5, 3, 9, 3, 5, 1.1, 0)
+        h, w = gb.shape; X, Y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+        return cv2.remap(m.astype(np.uint8), X + fl[..., 0], Y + fl[..., 1], cv2.INTER_NEAREST) > 0
+    cut = lambda M, f: M[f[1]:f[1] + f[3], f[0]:f[0] + f[2]]
+    done = 0
+    for g, F in groups.items():
+        L = len(F)
+        if L < 2: continue
+        keys = [p for p in range(L) if p % n == 0]
+        if not any(cut(add, F[k]).any() or cut(rem, F[k]).any() for k in keys): continue
+        got = {}
+        for i, k in enumerate(keys):                     # (from each key frame on to the next: forward, and back from the next)
+            k2 = keys[i + 1] if i + 1 < len(keys) else (keys[0] + L if S['loop'] else None)
+            span = range(k + 1, (k2 if k2 is not None else L))
+            ma, mr = cut(add, F[k]).copy(), cut(rem, F[k]).copy(); prev = F[k]
+            for p in span:
+                fp = F[p % L]
+                if p % L in keys: break
+                ma, mr = carry(ma, prev, fp), carry(mr, prev, fp); prev = fp
+                d = p - k; got.setdefault(p % L, []).append((d, ma, mr))
+            if k2 is None: continue
+            mb, nb = cut(add, F[k2 % L]).copy(), cut(rem, F[k2 % L]).copy(); prev = F[k2 % L]
+            for p in range(k2 - 1, k, -1):
+                fp = F[p % L]
+                mb, nb = carry(mb, prev, fp), carry(nb, prev, fp); prev = fp
+                got.setdefault(p % L, []).append((k2 - p, mb, nb))
+        for p, opts in got.items():
+            d0 = min(o[0] for o in opts); ma = np.zeros_like(opts[0][1]); mr = np.zeros_like(opts[0][2])
+            for d, a_, r_ in opts:
+                if d == d0: ma |= a_; mr |= r_                  # (the nearer key frame's; both when as near)
+            f = F[p]; x, y, w, h = f[:4]
+            alpha = sheet[y:y + h, x:x + w, 3] > 0
+            cut(add, f)[:] |= ma & alpha; cut(rem, f)[:] |= mr
+            done += 1
+    out = np.zeros(add.shape + (4,), np.uint8)
+    out[add] = (0, 0, 255, 255); out[rem] = (255, 0, 0, 255)       # (BGRA: red leg, blue not; erasing wins)
+    return cv2.imencode('.png', out)[1].tobytes(), done
 
 
 def main():

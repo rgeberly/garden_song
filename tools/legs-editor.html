@@ -22,7 +22,7 @@
   <button id="play" title="Play the frames (Space)">Play</button>
   <select id="keyN" title="Key frames: step between these, edit their lines, then Fill in between does the rest of each animation">
     <option value="0">Every frame</option><option value="2">Key frames: every 2</option><option value="4">Key frames: every 4</option><option value="8">Key frames: every 8</option></select>
-  <button id="fill" title="Set the sock-end lines on the frames between your key frames, following your edits on them">Fill in between</button>
+  <button id="fill" title="Set the sock-end lines and carry your painting to the frames between your key frames, following your edits on them">Fill in between</button>
   <span class="sep"></span>
   <button id="tAdd" class="on" title="Paint leg (1; right click: erase)">Add leg</button>
   <button id="tErase" title="Take leg away (2; right click: add)">Erase leg</button>
@@ -301,9 +301,10 @@ const midOf=q=>[(q[0]+q[2])/2,(q[1]+q[3])/2];
    user's would be, measured from the build's line on that leg: their edits on the key frames before and after,
    blended by how far between (a key frame left as the build had it counts as no change). Looping animations
    blend from their last key frame back to their first. The frames between are replaced. */
-function fillBetween(){
+async function fillBetween(){
   const N=keyN(); if(!N){ status('Pick key frames (every 2, 4 or 8) first.'); return; }
-  undo.push({all:JSON.stringify(LN)}); FILLED=new Set(); let made=0;
+  const before=document.createElement('canvas'); before.width=E.width; before.height=E.height; before.getContext('2d').drawImage(E,0,0);
+  undo.push({all:JSON.stringify(LN),paint:before}); FILLED=new Set(); let made=0;
   for(const [g,idx] of S.groups){ const len=idx.length; if(len<2) continue;
     const keys=[]; for(let p=0;p<len;p++) if(p%N===0) keys.push(p);
     const at=p=>{ const f=S.frames[idx[p]]; return {f,k:f[0]+','+f[1]}; };
@@ -338,7 +339,14 @@ function fillBetween(){
           LN[k]=LN[k]||{}; (LN[k][n]=LN[k][n]||[]).push([e1[0]+f[0],e1[1]+f[1],e2[0]+f[0],e2[1]+f[1],mm[0]+f[0],mm[1]+f[1]].map(v=>Math.round(v*10)/10));
           FILLED.add(k); made++; }); } } }
   setDirty(true); draw();
-  status('Filled '+FILLED.size+' frames ('+made+' lines) from your key frames. Play to check them, tweak any, then Save. (Ctrl+Z takes the fill back.)');
+  // the painting: carried by the server along how her picture moves (build_style.py's fill_touch)
+  status('Lines filled; carrying your painting to the frames between...'); let pf=0;
+  try{ const r=await fetch('/api/legs-fill',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:S.key,every:N,png:E.toDataURL('image/png')})});
+    const j=await r.json(); if(!j.ok) throw new Error(j.error||r.status);
+    const im=new Image(); await loadImg(im,j.png); eg.clearRect(0,0,S.w,S.h); eg.drawImage(im,0,0); pf=j.frames; }
+  catch(e){ status('Lines filled, but the painting wasn\'t: '+e.message); draw(); return; }
+  draw();
+  status('Filled '+FILLED.size+' frames\' lines ('+made+') and carried your painting to '+pf+' frames, from your key frames. Play to check them, tweak any, then Save. (Ctrl+Z takes the fill back.)');
 }
 async function save(){
   if(!S) return; status('Saving and rebuilding '+S.key+'...');
@@ -365,7 +373,7 @@ addEventListener('keydown',e=>{
   if(e.target.tagName==='SELECT') return;
   const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){ e.preventDefault(); const u0=undo[undo.length-1];
-    if(u0&&u0.all){ undo.pop(); LN=JSON.parse(u0.all); FILLED=new Set(); setDirty(true); draw(); status('The fill is taken back.'); return; }
+    if(u0&&u0.all){ undo.pop(); LN=JSON.parse(u0.all); if(u0.paint){ eg.clearRect(0,0,S.w,S.h); eg.drawImage(u0.paint,0,0); } FILLED=new Set(); setDirty(true); draw(); status('The fill is taken back.'); return; }
     const u=undo.pop(); if(u){ fi=u.fi; const f=S.frames[fi]; eg.putImageData(u.img,f[0],f[1]);
       const fk=f[0]+','+f[1], l=JSON.parse(u.ln); if(l) LN[fk]=l; else delete LN[fk]; setDirty(true); draw(); } return; }
   if((e.ctrlKey||e.metaKey)&&k==='s'){ e.preventDefault(); save(); return; }

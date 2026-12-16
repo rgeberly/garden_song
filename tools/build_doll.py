@@ -229,7 +229,7 @@ def fix_boots(im, parts):
 LEG_UNIT = 600    # (how far up a leg pixel is from the boot, in her standing height / this: about 180 at the hem)
 
 
-def legs_of(im, parts, tall=None):
+def legs_of(im, parts, tall=None, hands=False):
     """her bare legs (the user, Dec 15: tights and socks over them) and how far up each pixel is, 0 at the
     boot's top to 255 at the skirt's hem, measured along the leg, so a kicking leg's right too: the skin
     reached from her boots, each pixel's steps from the boot over the boot-to-hem steps through it (an arm
@@ -291,11 +291,29 @@ def legs_of(im, parts, tall=None):
         m = lb == i; yy, xx = np.nonzero(m); bot = yy.max()
         top = np.array([hem[x] if hem[x] >= 0 else yy.min() for x in xx])
         t[yy, xx] = np.clip((bot - yy) / np.maximum(1, bot - top) * 255, 0, 255).astype(np.uint8); legs |= m; setab(m, bot - yy)
-    # (skin seen through the skirt: patches ringed by it)
+    # (not a hand resting on her skirt, its fingers over the hem: where her legs never rise above her hem, as in
+    #  walking, leg pixels above it (the skirt's lowest row there, as below) aren't legs; rips come back below)
+    if hands and legs.any():
+        rr_ = max(1, int(round(H * 0.025))); Ww_ = parts.shape[1]; low_ = np.full(Ww_, -1)
+        for xx in np.nonzero(skirt.any(0))[0]: low_[xx] = np.nonzero(skirt[:, xx])[0].max()
+        over = np.zeros(parts.shape, bool)
+        for xx in range(Ww_):
+            w_ = low_[max(0, xx - rr_):xx + rr_ + 1]; w_ = w_[w_ >= 0]
+            if len(w_): over[:w_.max() + 1, xx] = True
+        cut = legs & over; legs &= ~cut; t[cut] = 0; ab[cut] = 0
+    # (not the dark top of a boot: by a boot, nearer the boot's darkness than the leg's; and specks it leaves: the user, Dec 15)
+    if legs.any():
+        Lc = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2LAB)[..., 0].astype(np.int32)
+        nearb = cv2.dilate(boots.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))) > 0
+        dark = legs & nearb & (Lc < (np.median(Lc[boots]) + np.median(Lc[legs])) / 2)
+        n, lb, st, _ = cv2.connectedComponentsWithStats((legs & ~dark).astype(np.uint8), connectivity=8)
+        dark |= legs & nearb & np.isin(lb, [i for i in range(1, n) if st[i, 4] < 4])
+        legs &= ~dark; t[dark] = 0; ab[dark] = 0
+    # (skin seen through the skirt: patches ringed by it, wider than tall, as a rip is: a hand resting on it is tall)
     n, lb, st, _ = cv2.connectedComponentsWithStats((skin & ~legs).astype(np.uint8), connectivity=8)
     k5 = np.ones((5, 5), np.uint8)
     for i in range(1, n):
-        if st[i, 4] > (0.06 * H) ** 2: continue
+        if st[i, 4] > (0.06 * H) ** 2 or (st[i, 3] >= 3 and st[i, 3] > st[i, 2]): continue
         m = lb == i; ring = (cv2.dilate(m.astype(np.uint8), k5) > 0) & ~m; around = parts[ring]; around = around[around > 0]
         if len(around) and (around == Sr).mean() >= 0.7: legs |= m; t[m] = 255; ab[m] = 255
     return legs, t, ab
