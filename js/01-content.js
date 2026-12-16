@@ -587,7 +587,7 @@ const ALLY_SKILLS={
 const FIELD=[
   {id:'reprise',name:"Growth Reprise",lv:4, mp:6, desc:"+20% growth to every plant · once a day",
    flavor:"An encore for the garden. The plants can't help but grow along."},
-  {id:'ward',   name:"Pest Ward",     lv:6, mp:8, desc:"drives every pest away",
+  {id:'ward',   name:"Pest Ward",     lv:6, mp:8, desc:"drives every pest away, on any map",
    flavor:"A shrill, off-putting trill. Pests suddenly remember they left the stove on."},
   {id:'shower', name:"Sun Shower",    lv:8, mp:7, desc:"heals plants · ruined ones sprout again",
    flavor:"Rain and sunshine at once, like the sky can't make up its mind."},

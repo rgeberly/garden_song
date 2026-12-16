@@ -24,7 +24,7 @@ const LOVES={Chason:['flounder','salmon','squash','avocado','satsuma'],Phil:['tr
   Rosa:['violet','mtnlily','gentian','frostrose','edelweiss','sorbet'],"Cap'n":['dolphin','tarpon','stolenfry','catfish'],
   Lil:['coffee','cider','toddy','mead','wine','collar','chewball','muscadine'],'Old Pete':['chanterelle','porcini','morel','pumpkinsoup','risotto'],
   Scooter:['courage','mead','cider','steakeggs','toadhole','potpie'],Doc:['koi','satsuma','avocado','blueberry','tonic','antidote'],
-  'Sister Colette':['locket','moonfeather','velvetantler','silverfang','wisp','ecto','sampler','whitewhale'],
+  'Sister Colette':['blackfeather','locket','moonfeather','velvetantler','silverfang','wisp','ecto','sampler','whitewhale'],
   Bella:['chewball','collar']};                     /* (Bella: Tricky Woo's finds, her own kind of toys) */
 /* what a pet likes instead of any home-cooked dish: what a dog would beg for (giftWorth) */
 const PET_LIKES={Bella:['potpie','toadhole','sampler','feast','grilledfish','chowder','cheese','stolenfry','pretzel','salmon','catfish','trout',
@@ -82,7 +82,7 @@ const FOLK_INFO={
     about:"Doctor Mick Sleepy, the village doctor (a radiologist, really), Doc to everyone. Tall, shy and a little awkward, sure most things need an X-ray, and usually half asleep by day.",
     hint:"Good fruit and good medicine: satsumas, avocados, blueberries, a golden koi, a tonic.",
     hate:"Mushrooms, and anything to do with cats or dogs. He's allergic to most things with fur."},
-  'Sister Colette':{role:"The church",where:"In the church, at her craft table, 7 AM to 7 PM (lunch at Big Bro's Bistro around noon); out on the church square in the evening",
+  'Sister Colette':{role:"The church",where:"In the church, at her craft table, 7 AM to 7 PM (lunch at Big Bro's Bistro around noon, and Doc's clinic some afternoons); out on the church square in the evening",
     about:"Sister Colette Imperator, Willowbrook's nun. All black lace, crosses and heavy boots: you'd take her for a goth, or worse. She's really kind, into metal and alternative fashion, and loves to craft. Bring her what the pests leave behind and she'll make something of it.",
     hint:"Rare finds from the pests, the stranger the better: a ghostly locket, a moonlit feather. And anything from Big Bro's.",
     hate:"Anything too colorful or too prissy. Pink lemonade. Angel food cake. Prize ribbons."},

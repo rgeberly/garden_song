@@ -409,12 +409,16 @@ def assets():
                 g = (lab == i) & al
                 mine = isinstance(src.get(i), tuple)
                 if g.sum() < (1 if mine else 30): continue
+                foot = int(np.nonzero(g)[0].max()) + 1
+                # (a pixel of any piece it touches comes too: where two lengths of one wall met, their two soft
+                #  edges let a hairline of her through, Dec 16)
+                g = (cv2.dilate(g.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & al & (lab > 0)
                 ys, xs = np.nonzero(g); x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
                 c = im[y0:y1, x0:x1].copy(); c[..., 3] = np.where(g[y0:y1, x0:x1], 255, 0)
-                if mine: base = int(round(feet.get(src[i][1], y1)))                # (a group's foot, set by hand, else its lowest pixel)
+                if mine: base = int(round(feet.get(src[i][1], foot)))                # (a group's foot, set by hand, else its lowest pixel)
                 else:
                     cut = cuts[src[i]] if cuts and src.get(i, -1) >= 0 else None
-                    base = cut['base'] if isinstance(cut, dict) and 'base' in cut else int(y1)
+                    base = cut['base'] if isinstance(cut, dict) and 'base' in cut else foot
                 pieces.append((c, int(x0), int(y0), base))
             pk = pkey(key, season)
             out = os.path.join(SPRITES, 'props_' + pk + '.webp')

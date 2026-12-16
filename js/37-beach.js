@@ -13,7 +13,7 @@
    she says she'd better change first (needChange). Not saved: on
    loading she's in her clothes, and if that's in the sea, at the cabana. */
 const CABANA={x:126,y:556,reach:30};
-const SEA_GRID=2, SEA_MAX=160, SEA_WET=3, SEA_DEEP=40, SEA_SLOW=0.62, DRY_MS=5000;    /* (dripping about 5 s: the user, Dec 14) */
+const SEA_GRID=2, SEA_MAX=190, SEA_WET=3, SEA_DEEP=40, SEA_SLOW=0.62, DRY_MS=5000;    /* (dripping about 5 s: the user, Dec 14) */
 const SEA_MAP={};
 function seaMap(){
   if(SEA_MAP.d||SEA_MAP.asked) return SEA_MAP.d; SEA_MAP.asked=true;

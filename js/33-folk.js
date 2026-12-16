@@ -47,6 +47,10 @@ const DOC_HOME=trip(21*60,[['bar',DOC_BAR.concat(BAR_OUT)],['town',back(DOC_TOWN
 const COL_TABLE=[428,404];
 const COL_TO_LUNCH=trip(12*60,[['church',[COL_TABLE,ROOM_DOOR]],['square',back(SQ_TO_CHURCH)],['town',FROM_SQUARE],['cafe',[ROOM_DOOR,[363,340]]]]);
 const COL_FROM_LUNCH=trip(13*60+15,[['cafe',[[363,340],ROOM_DOOR]],['town',TO_SQUARE],['square',SQ_TO_CHURCH],['church',[ROOM_DOOR,COL_TABLE]]]);
+/* (some afternoons she's at Doc's clinic, waiting by the chairs: COL_CLINIC, the user, Dec 16) */
+const COL_CHAIRS=[372,424], SQ_CHURCH_CLINIC=[SQ.church,SQ.churchFoot,[300,490],[440,512],SQ.clinicFoot,SQ.clinic], COL_CLINIC=['Monday','Friday'], colClinic=()=>COL_CLINIC.includes(weekdayOf(G.day));
+const COL_TO_CLINIC=trip(14*60+30,[['church',[COL_TABLE,ROOM_DOOR]],['square',SQ_CHURCH_CLINIC],['clinic',[ROOM_DOOR,COL_CHAIRS]]],{on:()=>colClinic()});
+const COL_FROM_CLINIC=trip(16*60+15,[['clinic',[COL_CHAIRS,ROOM_DOOR]],['square',back(SQ_CHURCH_CLINIC)],['church',[ROOM_DOOR,COL_TABLE]]],{on:()=>colClinic()});
 const COL_OUT=trip(19*60,[['church',[COL_TABLE,ROOM_DOOR]],['square',[SQ.church,SQ.churchFoot]]]);
 const FOLK_PEOPLE=[
   {name:"Lil", art:'lil', sched:[
@@ -108,6 +112,8 @@ const FOLK_PEOPLE=[
   {name:"Sister Colette", art:'colette', sched:[
     ...COL_TO_LUNCH, {t0:COL_TO_LUNCH.end, t1:13*60+15, place:'cafe', at:[363,340], dir:2},
     ...COL_FROM_LUNCH,
+    ...COL_TO_CLINIC, {t0:COL_TO_CLINIC.end, t1:16*60+15, on:()=>colClinic(), place:'clinic', at:COL_CHAIRS, dir:2},
+    ...COL_FROM_CLINIC,
     ...COL_OUT,
     {t0:COL_OUT.end, t1:22*60, place:'square', at:SQ.churchFoot, dir:3, wander:14, shop:'craft'},
     {t0:7*60, t1:19*60, place:'church', at:[428,404], dir:2, wander:6, shop:'craft'}]},
@@ -583,7 +589,8 @@ const FOLK_TALK={
       {t:["Your grandma used to bring me leftovers. Said a man can't sing on an empty stomach.","She was right. I sing better full. I sing louder, anyhow."],hearts:3},
       {t:"I ain't got much, but if you ever need a hand, or a song, or somebody to distract the HOA, you holler.",hearts:4},
       {t:["You know what, darlin'? You're the best thing to happen to this town in a long while.","And I'm countin' me showin' up. Which was pretty great."],hearts:5}]},
-  /* Sister Colette (Colette Imperator): looks frightening, sullen and short with words, really kind and artsy */
+  /* Sister Colette (Colette Imperator): looks frightening, sullen and short with words, really kind and artsy.
+     What she worships, and whether she's a witch or a vampire, is never settled (the user, Dec 16): hints only */
   "Sister Colette":{hello:()=>["...",G.area==='church'?"Sister Colette. Welcome to the church. The graveyard's out past the trees. ...You looked scared. Don't be. I don't bite. Usually."
       :"Sister Colette. The church is just there. The graveyard's past it. ...You looked scared. Don't be. I don't bite. Usually.",
       "I make things. Jewelry, clothes, whatever. Bring me what the pests leave behind, and I'll make it into something worth wearing."],
@@ -591,9 +598,8 @@ const FOLK_TALK={
       "...Hey.",
       "Mm.",
       "Bones, fur, feathers. Bring them to me. I'll make them beautiful. In a dark way.",
-      "People see the black and think I worship the devil. I worship God. I just do it with eyeliner.",
       "*stares at you for a long moment* ...Your aura's fine. Relax.",
-      "I listen to metal while I pray. God likes a good breakdown.",
+      "I listen to metal while I pray. ...I didn't say who to.",
       "The graveyard's peaceful. Nobody talks. You should come sometime. To visit. Not to stay.",
       {t:"...Don't tell anyone I come here for lunch every day. It's for the food. Just the food.",if:()=>G.area==='cafe',now:true},
       {t:"Chason made me a sandwich shaped like a cross once. I kept the crust. ...It's in a locket now.",hearts:2},
@@ -639,19 +645,27 @@ const FOLK_TALK={
       {t:"*rolls onto her back and kicks her legs until you scratch her belly*",hearts:2},
       {t:"*follows you a few steps when you leave, then looks back at Lil and whines*",hearts:3}]},
 };
-/* their lines today: the hello the first time; else one that fits (now: ones first), a
-   different one each time she talks to them, the same order all day */
+/* their lines today: the hello the first time; the first talk after a new heart, one of that heart's (G.story.hl,
+   the hearts each was last heard at); the first talk of the day in a place, one that's for now there (now); else
+   one that fits, a different one each time she talks to them, the same order all day (w: as likely as that many).
+   A line for a heart (hearts) says so on each of its steps, and the talk box shows it (drawTalk, 16-story.js).
+   More lines, and the hearts': 38-folk-lines.js */
 function folkLines(who){
-  const T=FOLK_TALK[who.name]; if(!T) return who.lines||["..."];
+  const N=who.name, T=FOLK_TALK[N]; if(!T) return who.lines||["..."];
   const met=G.story.met||(G.story.met={});
-  if(!met[who.name]){ met[who.name]=G.day; return typeof T.hello==='function'?T.hello():T.hello; }
-  const D=G.daily.folkN&&G.daily.folkN.day===G.day?G.daily.folkN:(G.daily.folkN={day:G.day}), n=D[who.name]||0; D[who.name]=n+1;
-  const fits=T.lines.filter(e=>typeof e==='string'||Array.isArray(e)||((!e.if||e.if())&&heartsOf(who.name)>=(e.hearts||0)));
-  const now=fits.filter(e=>e.now);
+  if(!met[N]){ met[N]=G.day; return typeof T.hello==='function'?T.hello():T.hello; }
+  const D=G.daily.folkN&&G.daily.folkN.day===G.day?G.daily.folkN:(G.daily.folkN={day:G.day}), n=D[N]||0, at=N+'@'+G.area, here=D[at]||0; D[N]=n+1;
+  const hearts=heartsOf(N), L=T.lines.map(e=>typeof e==='string'||Array.isArray(e)?{t:e}:e), fits=L.filter(e=>(!e.if||e.if())&&hearts>=(e.hearts||0));
+  const now=fits.filter(e=>e.now), hl=G.story.hl||(G.story.hl={}); if(hl[N]>hearts) hl[N]=hearts;
+  let s=G.day*48271+n*7919; for(const ch of N) s=(s*31+ch.charCodeAt(0))%2147483647;
+  let pool=fits.filter(e=>!e.now);
+  const fresh=hearts>(hl[N]||0)?pool.filter(e=>e.hearts===hearts):[];
   let pick;
-  if(n===0&&now.length) pick=now[0];
-  else { let s=G.day*48271+n*7919; for(const ch of who.name) s=(s*31+ch.charCodeAt(0))%2147483647;
-    const pool=fits.filter(e=>!e.now); pick=pool[s%pool.length]; }
-  const t=typeof pick==='string'?pick:Array.isArray(pick)?pick:pick.t;
-  return Array.isArray(t)?t:[t];
+  if(fresh.length){ hl[N]=hearts; pick=fresh[s%fresh.length]; }
+  else if(here===0&&now.length){ D[at]=1; pick=now[0]; }
+  else { const last=D[N+'#']; if(pool.length>1) pool=pool.filter(e=>L.indexOf(e)!==last);                 /* (never the same one twice running) */
+    const W=pool.flatMap(e=>Array(e.w||1).fill(e)); pick=W[s%W.length]; }
+  D[N+'#']=L.indexOf(pick);
+  const t=Array.isArray(pick.t)?pick.t:[pick.t];
+  return pick.hearts?t.map(x=>typeof x==='string'?{text:x,hearts:pick.hearts}:{...x,hearts:pick.hearts}):t;
 }

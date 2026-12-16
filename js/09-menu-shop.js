@@ -208,6 +208,7 @@ function wrapLines(text,size,w,bold){
    own picture when selling, otherwise the shop picture named after it */
 function drawShopArt(it,cx,y,bw,bh){
   if(it.art&&it.art.crop){ drawCropIcon(b,it.art.crop,cx,y+bh/2,Math.min(bw,bh)); return; }
+  if(it.art&&it.art.icon&&(drawShopPic(it.name.toLowerCase(),cx,y+bh/2,bw,bh)||drawWardIcon(it.art.icon,cx,y+bh/2,bw,bh))) return;   /* (a picture recoloured: ICON_ONLY) */
   if(it.art&&it.art.good){ drawGoodIcon(b,it.art.good,cx,y+bh/2,Math.min(bw,bh)); return; }
   if(drawShopPic((it.art&&it.art.shop)||it.name.toLowerCase(),cx,y+bh/2,bw,bh)) return;
   /* no picture: a plain crate */

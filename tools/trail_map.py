@@ -189,7 +189,9 @@ def props(a):
         L.append((k, f, m))
     for k, (f, ps) in SLANT.items():
         if k not in RAILS: L.append((k, f, poly(a, ps)))
-    for k, (f, reach, sure) in LEAVES.items(): L.append((k, f, cut(a, poly(a, [reach]), poly(a, sure), poly(a, sure))))
+    hsv = cv2.cvtColor(a, cv2.COLOR_BGR2HSV); far = tidy((hsv[..., 0] >= 42) & (hsv[..., 0] <= 110) & (hsv[..., 1] > 45), 12)      # (the far woods' blue-green, between the oak's leaves)
+    for k, (f, reach, sure) in LEAVES.items():
+        m = cut(a, poly(a, [reach]), poly(a, sure), poly(a, sure)); L.append((k, f, tidy(m & ~far) if k == 'oak' else m))
     rails = np.any([m for k, f, m in L if k.startswith('rail')], 0) | poly(a, [DECK])
     for k, (f, ps) in SAND.items(): L.append((k, f, tidy(off_sand(a, ps, 950 if k == 'oats1' else 0) & ~rails, 16)))
     return L
@@ -231,10 +233,10 @@ def main():
         with open(os.path.join(d, 'trail_props.json'), 'w', encoding='utf-8') as fh: json.dump({'splits': [], 'groups': {str(i + 1): float(f) for i, (k, f, m) in enumerate(L)}}, fh)
 
 
-def write(path, im):
+def write(path, im, was='(before trail_map, Dec 16)'):
     if os.path.exists(path):
         if RM.edited(path) and '--force-edited' not in sys.argv: print(os.path.basename(path), 'kept (edited in the prop editor)'); return False
-        base, ext = os.path.splitext(os.path.basename(path)); dst = os.path.join(TP.ART, 'backup', base + ' (before trail_map, Dec 16)' + ext)
+        base, ext = os.path.splitext(os.path.basename(path)); dst = os.path.join(TP.ART, 'backup', base + ' ' + was + ext)
         if not os.path.exists(dst): shutil.copy(path, dst)
     cv2.imwrite(path, im); print('wrote', os.path.basename(path)); return True
 

@@ -36,6 +36,7 @@ sheets in AutoSprite. Saved as `people/Panama/`.
 | Save as | Description |
 |---|---|
 | `people/Panama/panama.png` | a cheerful traveling merchant, standing, full body, a straw panama hat, a colourful striped poncho, big dark sunglasses, a big smile under a dark mustache, sandals, clean cel shading, thin dark outline, on a plain grey background |
+| `shop items/Green Chartreuse.png` | a tall slim dark green glass bottle of bright yellow-green herbal liqueur, a cream paper label with a small cross, a red wax seal on the cork, high quality pixel art, thin black outline, isolated on pure white background, centered (Phil's, always sold out; the wine bottle in green till then) |
 | `shop items/Panama Icon.png` | his calendar icon: a little pineapple wearing a tiny straw panama hat, high quality pixel art, thin black outline, isolated on pure white background, centered |
 
 A curious sea turtle to swim near her in the water (the frogs' role at the pool) is a creature sheet like

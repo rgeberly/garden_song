@@ -207,6 +207,10 @@ function propShade(key,i,im,sx,sy,w,h,X,Y,dw,dh){
   c.drawImage(shadeImg(key,i,im,sx,sy,w,h,o,r0),X-pad,Y-pad,dw+2*pad,dh+2*pad);
   c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation='destination-in'; c.drawImage(SHADE.m,0,0);      /* (on her only) */
   b.save(); b.setTransform(1,0,0,1,0,0); b.drawImage(s,0,0,H.w,H.h,H.x0,H.y0,H.w,H.h); b.restore();
+  /* ...and what of her this piece covers is hers no more: the next piece's edge isn't drawn over it (a faint
+     line showed where two pieces of one wall or rail met, Dec 16) */
+  const m=SHADE.m.getContext('2d'); m.save(); m.setTransform(T.a,T.b,T.c,T.d,T.e-H.x0,T.f-H.y0); m.globalCompositeOperation='destination-out'; m.imageSmoothingEnabled=false;
+  m.drawImage(im,sx,sy,w,h,X,Y,dw,dh); m.restore();
 }
 /* a soft golden glow that breathes behind a plant that has had its song today */
 function drawSungGlow(c,p,x,y){

@@ -395,16 +395,23 @@ function placeSolid(x,y){
 const MTN_MAX=4, MTN_ALSO=['crow','raccoon','seagull','wasp','rat'];
 /* The Deep Forest has its own (where:'forest'), a few more at once, and now and then Bigfoot
    himself (one at a time, BIGFOOT_P of new ones). Each area keeps its own list. */
-const ROAM_MAX={mountain:MTN_MAX,forest:5,deepwoods:5,beach:4}, BIGFOOT_P=0.06;
+const ROAM_MAX={mountain:MTN_MAX,forest:5,deepwoods:5,beach:4,trail:4}, BIGFOOT_P=0.06;
 /* (Dec 15: the Deeper Woods and the beach have pests of their own too, each area's list kept apart) */
-const ROAM_KEY={forest:'fstPests',deepwoods:'dwPests',beach:'bchPests'}, BEACH_ALSO=['crab','seagull'];
+const ROAM_KEY={forest:'fstPests',deepwoods:'dwPests',beach:'bchPests',trail:'trlPests'}, BEACH_ALSO=['crab','seagull'];
+/* the dune trail's (the user, Dec 16), by the ground they like: under the pines at the garden's end, or on the
+   dunes at the beach's; a heron at either, by the lake. None on the boardwalk between (TRAIL_PINES_Y to
+   TRAIL_DUNES_Y, world px), where she couldn't get round one */
+const TRAIL_PINES_Y=256, TRAIL_DUNES_Y=592;
+const TRAIL_PINES=['raccoon','crow','saddleback','wasp','ghost','heron'], TRAIL_DUNES=['ghostcrab','crab','seagull','heron'];
+const onBoardwalk=(x,y)=>G.area==='trail'&&y>TRAIL_PINES_Y&&y<TRAIL_DUNES_Y;
 const roamList=()=>ROAM_KEY[G.area]?(G[ROAM_KEY[G.area]]||(G[ROAM_KEY[G.area]]=[])):G.mtnPests;
 /* every roaming pest list, for taking one out once it's fought */
 const roamLists=()=>['mtnPests',...Object.values(ROAM_KEY)].filter(k=>G[k]);
 /* out at this hour: a night pest only after dark, a day one (the jaguar) only before */
 const outNow=P=>(!P.night||isNight())&&(!P.day||!isNight());
 /* the Deeper Woods' and the beach's: their own (where), and at the beach a couple of the garden's too */
-function areaPool(){
+function areaPool(y){
+  if(G.area==='trail') return (y===undefined?[...new Set([...TRAIL_PINES,...TRAIL_DUNES])]:y<TRAIL_DUNES_Y?TRAIL_PINES:TRAIL_DUNES).filter(k=>outNow(PESTS[k]));
   return Object.keys(PESTS).filter(k=>{ const P=PESTS[k];
     return !P.boss&&outNow(P)&&(P.where===G.area||G.area==='beach'&&BEACH_ALSO.includes(k)); });
 }
@@ -423,8 +430,8 @@ function mtnPool(){
 function spawnMtnPest(){
   const P=G.player, pool=G.area==='forest'?forestPool():G.area==='mountain'?mtnPool():areaPool(), M=curPlace(); if(!pool.length) return;
   for(let i=0;i<30;i++){ const x=rnd(40,placeW(M)-40), y=rnd(160,placeH(M)-60);
-    if(placeSolid(x,y+9)||inSea(x,y+9)||Math.hypot(x-P.x,y-P.y)<180) continue;
-    const sp=pool[ri(0,pool.length-1)], lv=pestLevel(sp);
+    if(placeSolid(x,y+9)||inSea(x,y+9)||onBoardwalk(x,y)||Math.hypot(x-P.x,y-P.y)<180) continue;
+    const here=G.area==='trail'?areaPool(y):pool, sp=here[ri(0,here.length-1)], lv=pestLevel(sp);
     roamList().push({species:sp,lv,x,y,hp:pestStats(sp,lv).hp,roam:null,champ:rollChamp(sp)}); return; }
 }
 /* true when a fight starts */
@@ -443,7 +450,7 @@ function updateMountainPests(dt){
     if(near<20&&!calm){ enterBattle(p); return true; }
     if(near<110&&!calm) p.roam={x:P.x,y:P.y+6};               /* it's seen her */
     else if(!p.roam||Math.hypot(p.roam.x-p.x,p.roam.y-p.y)<6||p.stuck>600){ p.stuck=0; p.roam=null;
-      for(let i=0;i<10;i++){ const x=p.x+rnd(-120,120), y=p.y+rnd(-120,120); if(!placeSolid(x,y+9)&&!inSea(x,y+9)){ p.roam={x,y}; break; } } }
+      for(let i=0;i<10;i++){ const x=p.x+rnd(-120,120), y=p.y+rnd(-120,120); if(!placeSolid(x,y+9)&&!inSea(x,y+9)&&!onBoardwalk(x,y)){ p.roam={x,y}; break; } } }
     p.moving=false; if(!p.roam) continue;
     const dx=p.roam.x-p.x, dy=p.roam.y-p.y, d=Math.hypot(dx,dy)||1, sp=(near<110&&!calm?0.03:0.02)*dt;
     const nx=p.x+dx/d*sp, ny=p.y+dy/d*sp;
@@ -497,7 +504,7 @@ function nearGather(f=1){
   const S=gatherSpots(); if(!S) return -1;
   return S.findIndex(([x,y],i)=>gatherAt(i)&&Math.hypot(G.player.x-x,G.player.y+8-y)<26*f);
 }
-function nearPond(f=1){
+function nearPond(f=1){ if(G.swim) return false;          /* (not while she's in the water: she fishes from the dock) */
   const P=curPlace(); if(!P.pond) return false;
   const d=Math.hypot((G.player.x-P.pond.x)/(P.pond.rx+30),(G.player.y+9-P.pond.y)/(P.pond.ry+30));
   return d<1+0.15*(f-0.5);
@@ -520,7 +527,8 @@ function talkPerson(who){
   metFolk(who.name);                                         /* (the Lore lists only those she's met) */
   if(typeof talkingWith!=='undefined') talkingWith=who.name;   /* (they stop and face her while she talks to them: 33-folk.js) */
   folkTalked(who.name);                                      /* (friendship: 32-social.js) */
-  if(who.shop) lines.push({run:()=>openTownShop(who.shop,who)});
+  if(lines.some(s=>s.run)){}                                 /* (Phil's chess: its own window comes last: 38-folk-lines.js) */
+  else if(who.shop) lines.push({run:()=>openTownShop(who.shop,who)});
   else if(hasHearts(who.name)&&!giftedToday(who.name)&&giftable().length) lines.push({run:()=>askGift(who.name)});
   playStory(lines);
 }
@@ -704,6 +712,7 @@ function drawPlace(){
   if(atBeach()){ b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(gdt); drawDrips(gdt); b.restore(); }   /* (splashes and drips) */
   /* what she walks behind (maps/<place>_<season>_front: tree tops and the like) goes over everyone */
   const fr=frontImg(placeMapKey(G.area)||G.area+'_'+season());       /* (the painting's own: it may be another season's) */ if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,placeW(P),placeH(P)); }
+  if(G.cast) drawCastFx(cam);                    /* (a field song's effect: 10-menu-pause.js) */
   drawFestDecor(cam);                            /* a festival's bunting over the plaza */
   /* no name tags over people (they're told apart by their looks, and named in the talk box);
      just a "!" over someone with something new to say */
@@ -783,7 +792,7 @@ const TOWN_SHOPS={
     {name:"Rumors", empty:"I'm all tapped out, darlin'. Ask me again when folks have done somethin' interestin'.", items:()=>rumorRows()},
     {name:"Gift", empty:()=>giftEmpty('Scooter'), items:()=>giftRows('Scooter')}]},
   /* the Tipsy Toad, from 6 PM */
-  bar:{title:"The Tipsy Toad", tabs:[{name:"Food & Drink", items:()=>goodRows(BAR_MENU)},
+  bar:{title:"The Tipsy Toad", tabs:[{name:"Food & Drink", items:()=>goodRows(BAR_MENU).concat(chartreuseRow())},
     {name:"Gift", empty:()=>giftEmpty('Phil'), items:()=>giftRows('Phil')}]},
 };
 const buyBackPrice=k=>Math.ceil(goodsPrice(k)*1.5);

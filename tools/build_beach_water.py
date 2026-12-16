@@ -38,8 +38,9 @@ def main():
     sea &= ~dock
     n, lb, st, _ = cv2.connectedComponentsWithStats(sea.astype(np.uint8), connectivity=4)
     sea = lb == (1 + int(np.argmax(st[1:, 4])))
-    # how far out: from the shore (the edge of the sea that isn't the painting's edge)
-    pad = cv2.copyMakeBorder(sea.astype(np.uint8), 1, 1, 1, 1, cv2.BORDER_REPLICATE)
+    # how far out: from the shore (the edge of the sea that isn't the painting's edge, nor the dock's: the water's
+    # as deep beside it, where she'd stopped swimming and walked, Dec 16)
+    pad = cv2.copyMakeBorder((sea | dock).astype(np.uint8), 1, 1, 1, 1, cv2.BORDER_REPLICATE)
     depth = cv2.distanceTransform(pad, cv2.DIST_L2, 5)[1:-1, 1:-1] * (WORLD[0] / W)
     from_sea = cv2.distanceTransform((~sea).astype(np.uint8), cv2.DIST_L2, 5)
     plants = (h >= 33) & (h <= 90) & (s >= 50) & (from_sea > 30)    # (not into the grass and bushes by the water: not its pale green edge)

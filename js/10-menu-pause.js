@@ -9,9 +9,14 @@
    Growth Reprise can be played once a day. */
 const CAST_MS=2400, CAST_HIT=1300, REPRISE_SHARE=0.2;
 const fieldUsable=f=>f.id!=='reprise'||G.daily.reprise!==G.day;
+/* the pests where she is: the garden's, or that map's own (roamList); null where there never are any */
+const pestsHere=()=>G.indoors?null:G.area==='garden'?G.pests:ROAM_MAX[G.area]?roamList():null;
+const WARD_WHERE={garden:"the garden",mountain:"the mountain",forest:"the forest",deepwoods:"the deep woods",beach:"the beach",trail:"the trail"}, WARD_QUIET=12000;
 function castField(f){
-  if(G.indoors){ say("Play field songs out in the garden."); sfx('cant_do_that'); return; }
-  if(G.suit||G.poolSeq){ say("Not while swimming!"); sfx('cant_do_that'); return; }
+  const ward=f.id==='ward';                /* (Pest Ward works on any map with pests, the rest are the garden's: the user, Dec 16) */
+  if(G.indoors){ say("Play field songs outdoors."); sfx('cant_do_that'); return; }
+  if(ward&&!(pestsHere()||[]).length){ say("There are no pests here to drive off."); sfx('cant_do_that'); return; }
+  if(G.poolSeq||G.swim||G.suit&&!(ward&&G.area==='beach')){ say(G.suit&&!G.swim&&!G.poolSeq?"Not in her swimsuit!":"Not while swimming!"); sfx('cant_do_that'); return; }
   if(!fieldUsable(f)){ say("Growth Reprise is spent for today. Try again tomorrow!"); sfx('cant_do_that'); return; }
   if(G.player.mp<f.mp){ say("Not enough Music Points."); sfx('cant_do_that'); return; }
   G.player.mp-=f.mp;
@@ -30,7 +35,8 @@ function castHit(id){
     plots.forEach(p=>{ if(active(p)&&p.sp&&p.stage<3){ setGrowth(p,p.growth+plantNeed(p)*REPRISE_SHARE*songMul()); n++; } });
     say("Growth Reprise: +20% growth to "+n+" plant"+(n===1?"":"s")+".");
   } else if(id==='ward'){
-    const n=G.pests.length; G.pests=[]; say("Pest Ward: "+n+" pest"+(n===1?"":"s")+" fled the garden.");
+    const L=pestsHere()||[], n=L.length; L.length=0; if(G.area!=='garden') G.mtnT=Math.max(G.mtnT||0,WARD_QUIET);     /* (and none turn up for a little while) */
+    say("Pest Ward: "+n+" pest"+(n===1?"":"s")+" fled "+(WARD_WHERE[G.area]||"the place")+".");
   } else {
     let n=0, back=0;
     plots.forEach(p=>{ if(!active(p)) return;
@@ -65,7 +71,7 @@ function drawCastFx(cam){
     if(FX2){ const P=[]; for(let j=0;j<=48;j++){ const a=j/48*TAU; P.push([kx+Math.cos(a)*r,ky+Math.sin(a)*r*0.62]); } glowPath(P,'#8fe07a',3,Math.max(0,1-k)*0.8); }
     else { b.globalAlpha=Math.max(0,1-k)*0.5; b.strokeStyle='#8fe07a'; b.lineWidth=5;
       b.beginPath(); b.ellipse(kx,ky,r,r*0.62,0,0,7); b.stroke(); b.globalAlpha=1; }
-    plots.forEach(p=>{ if(!active(p)||!p.sp) return;
+    if(G.area==='garden') plots.forEach(p=>{ if(!active(p)||!p.sp) return;
       for(let i=0;i<6;i++){ const q=(c.t/700+i/6+p.x*0.01)%1, a=i*1.05+c.t/300;
         b.globalAlpha=Math.sin(q*Math.PI)*Math.min(1,k*3);
         const sx=p.x-cam.x+Math.cos(a)*(6+q*8), sy=p.y-cam.y-q*36, col=i%2?'#8fe07a':'#e8ffb0';

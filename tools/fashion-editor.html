@@ -206,7 +206,9 @@ function frameImage(){
     if(a){ if(mode==='parts'){ if(n){ const c=COL[n-1], w=n===pick?0.78:0.5; r=r*(1-w)+c[0]*w; g=g*(1-w)+c[1]*w; b=b*(1-w)+c[2]*w; } else if(!pick){ r=r*0.5+128; g=g*0.5+20; b=b*0.5+110; } }
       else if(mode==='one'){ const l=r*0.3+g*0.59+b*0.11; if(n===pick){ const c=n?COL[n-1]:[255,80,220]; r=r*0.4+c[0]*0.6; g=g*0.4+c[1]*0.6; b=b*0.4+c[2]*0.6; } else r=g=b=l*0.55+40; }
       else if(mode==='try'){ const M=mean[n];
-        if(n===LEGS&&upOf){ const u=upOf(q), to=+$('len').value; if(to>=1||(u>=0&&u<=to*255)){ const k=Math.max(0.35,Math.min(1.6,((r+g+b)/3)/legL))*(to<1&&u>to*255-9?0.85:1); r=tryLegs[0]*k; g=tryLegs[1]*k; b=tryLegs[2]*k; } }
+        const u=n===LEGS&&upOf?upOf(q):-1, to=+$('len').value;
+        if(n===LEGS&&upOf&&(to>=1||(u>=0&&u<=to*255))){           // (a sock; above it her skin, in its tone, as below)
+           const k=Math.max(0.35,Math.min(1.6,((r+g+b)/3)/legL))*(to<1&&u>to*255-9?0.85:1); r=tryLegs[0]*k; g=tryLegs[1]*k; b=tryLegs[2]*k; }
         else if(M){ const p=toLab(r,g,b), w=Math.max(0,Math.min(1,M.k==='hair'?(p[0]-10)/14:(p[0]-6)/10)), v=1-w, [co,ke]=TINT[M.k];
           [r,g,b]=fromLab((M.t[0]+(p[0]-M.m[0])*co)*w+p[0]*v,(M.t[1]+(p[1]-M.m[1])*ke)*w+p[1]*v,(M.t[2]+(p[2]-M.m[2])*ke)*w+p[2]*v); }
         else if(TRY.skin&&(n===1||n===9||n===11||n===13||n===LEGS)){ const p=toLab(r,g,b), s=TRY.skin; [r,g,b]=fromLab(p[0]*s[0],p[1]+s[1],p[2]+s[2]); } } }

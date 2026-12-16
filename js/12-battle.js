@@ -120,7 +120,7 @@ function startBattle(pest,kinds,quiet){
     const pk=PESTS[pest.species].pack; if(pk) for(let i=ri(pk[0],pk[1]);i>0;i--) kinds.push(pest.species);   /* (a pack comes together) */
     const more=boss?0:party.length===5?pickWeighted(FULL_PARTY_FOES).n-1
       :Array.from({length:party.length-1}).filter(()=>Math.random()<EXTRA_FOE).length;
-    for(let i=0;i<more&&kinds.length<5;i++){ const pool=pestPool().filter(k=>!(PESTS[k].one&&kinds.includes(k)));   /* (only one moose) */
+    for(let i=0;i<more&&kinds.length<5;i++){ const pool=(G.area==='trail'?areaPool(pest.y):pestPool()).filter(k=>!(PESTS[k].one&&kinds.includes(k)));   /* (only one moose) */
       if(pool.length) kinds.push(pool[ri(0,pool.length-1)]); } }
   const D=diff();                      /* the Settings tab's difficulty */
   const foes=kinds.map((sp,i)=>{ const lv=enc?enc[i].lv:i?pestLevel(sp):(pest.lv||PESTS[sp].lv), S=pestStats(sp,lv);

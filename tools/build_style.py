@@ -603,6 +603,36 @@ def write_whole(path, text):
         if os.path.exists(tmp): os.remove(tmp)
 
 
+TO_EDGE = ('skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'boots', 'bikini', 'legs')
+RIM, RIM_REACH = 3.2, 3.2           # (how near her line a rim pixel is, and how near the part it joins, px)
+def to_edge(P, f, pt=None):
+    """a frame's parts run out to her line (the user, Dec 16): the thin rim the finders leave between a part and her
+    outline (her hair's and skin's darker edge) joins the part beside it, so a dye or tan goes right up to the line.
+    What's drawn there of its own, wider than a rim (her flute, a towel), and what's painted as no part are left."""
+    p = P[..., 2]; line = outline.on_line(f); solid = f[..., 3] > 60
+    u = solid & ~line & (p == 0) & (f[..., :3].max(2) > 26)
+    if pt is not None: u &= pt != fashion.NONE
+    n, lab, st, _ = cv2.connectedComponentsWithStats((f[..., 3] > 40).astype(np.uint8), connectivity=8)
+    if n > 1: u &= np.isin(lab, [i for i in range(1, n) if st[i, 4] >= 0.2 * st[1:, 4].max()])       # (her own figure: not the flute's notes)
+    if not u.any() or not line.any(): return
+    wide = cv2.dilate(cv2.morphologyEx(u.astype(np.uint8), cv2.MORPH_OPEN, np.ones((4, 4), np.uint8)), np.ones((3, 3), np.uint8)) > 0
+    rim = u & ~wide & (cv2.distanceTransform((~line & solid).astype(np.uint8), cv2.DIST_L2, 5) <= RIM)
+    if not rim.any(): return
+    # (each joins the nearest part it could be by its colour: a sliver of her far hand by her skirt isn't skirt;
+    #  what's nearly grey, the line's own soft edge, just the nearest)
+    ab = cv2.cvtColor(f[..., :3], cv2.COLOR_BGR2LAB).astype(np.float32)[..., 1:] - 128; ch = np.hypot(ab[..., 0], ab[..., 1]); hue = np.arctan2(ab[..., 1], ab[..., 0])
+    best = np.full(p.shape, RIM_REACH, np.float32); take = np.full(p.shape + (2,), -1, np.int32)
+    for k in TO_EDGE:
+        m = (p == STYLE_PARTS.index(k) + 1) & ~line
+        if m.sum() < 6: continue
+        d, lab = cv2.distanceTransformWithLabels((~m).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+        a0, b0 = np.median(ab[m], 0)
+        if np.hypot(a0, b0) < 8: like = ch < 11                                     # (a white shirt)
+        else: like = (ch < 7) | (np.abs(np.angle(np.exp(1j * (hue - np.arctan2(b0, a0))))) < 0.7)
+        w = rim & like & (d <= best); ys, xs = np.nonzero(m); n = lab[w] - 1; best[w] = d[w]; take[w] = np.stack([ys[n], xs[n]], 1)
+    w = take[..., 0] >= 0; P[w] = P[take[w][:, 0], take[w][:, 1]]
+
+
 def main():
     t0 = time.time()
     AM = js_const('ANIM_META', 'js/data/kaitlyn.js'); RM = js_const('RUN_META', 'js/data/kaitlyn.js')
@@ -651,10 +681,11 @@ def main():
         t = time.time()
         P = parts_of(im, regions(*im.shape[:2]), portrait, face, ('only' if key in ONLY_BIKINI else True) if key in LIME_SETS else False, key, ANCHOR.get(key),
                      LEGS_FROM.get(key) if key in LIME_SETS else 0, legs_touch(key) if key in LEG_SETS else None, autos := ({} if key in LEG_SETS else None),
-                     paint=fashion.painted(key, im.shape), tick=fashion.ticker, found=(found := np.zeros(im.shape[:2], np.uint8)))
+                     paint=(painting := fashion.painted(key, im.shape)), tick=fashion.ticker, found=(found := np.zeros(im.shape[:2], np.uint8)))
         fashion.save_found(key, found)
         if not portrait:          # (the line round her is no part of her: dye and clothes leave it black)
             for x, y, w, h in regions(*im.shape[:2]): P[y:y + h, x:x + w][outline.on_line(im[y:y + h, x:x + w])] = 0
+            for x, y, w, h in regions(*im.shape[:2]): to_edge(P[y:y + h, x:x + w], im[y:y + h, x:x + w], painting[y:y + h, x:x + w] if painting is not None else None)
         if autos is not None:     # (the build's own sock ends, for the legs editor to show)
             os.makedirs(os.path.join(LEGS_EDITS, 'auto'), exist_ok=True)
             with open(os.path.join(LEGS_EDITS, 'auto', key + '.json'), 'w', encoding='utf-8') as fh: json.dump({'lines': autos}, fh, separators=(',', ':'))

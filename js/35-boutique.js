@@ -280,8 +280,10 @@ function dollPtBikini(sel){
 }
 /* ---------- a Wardrobe item's icon: its own picture, or its row's recoloured (36-style.js's way, in Lab) ---------- */
 const WARD_ICON={};
+/* (not goods, just an icon: the Tipsy Toad's green chartreuse, the wine bottle in green till it has its own picture) */
+const ICON_ONLY={chartreuse:{tint:[150,196,44],pic:'elderberry wine',label:[0.1,0.5,0.9,0.86]}};
 function wardIcon(k){
-  const g=GOODS[k]; if(!g||!g.tint) return null;
+  const g=GOODS[k]||ICON_ONLY[k]; if(!g||!g.tint) return null;
   if(WARD_ICON[k]!==undefined) return WARD_ICON[k];
   const r=typeof SHOP_ART!=='undefined'&&SHOP_ART[g.pic], img=shopArtImg(); if(!r||!img) return null;
   const [sx,sy,w,h]=r, cv=document.createElement('canvas'); cv.width=w; cv.height=h; const c=cv.getContext('2d');
@@ -292,6 +294,9 @@ function wardIcon(k){
   if(n){ const m=[sL/n,sa/n,sb/n], t=toLab(...g.tint);
     for(let j=0;j<L.length;j+=2){ const i=L[j], p=L[j+1], q=fromLab(t[0]+(p[0]-m[0]),t[1]+(p[1]-m[1])*0.25,t[2]+(p[2]-m[2])*0.25); d[i*4]=q[0]; d[i*4+1]=q[1]; d[i*4+2]=q[2]; } }
   c.putImageData(D,0,0);
+  if(g.label){ const [x0,y0,x1,y1]=g.label.map((v,i)=>Math.round(v*(i%2?h:w))), lw=x1-x0, lh=y1-y0, u=Math.max(1,Math.round(lw/12)), mx=x0+Math.round(lw/2), my=y0+Math.round(lh/2);   /* (its own label over the borrowed bottle's: a monk's cross) */
+    c.fillStyle='#2e3a12'; c.fillRect(x0,y0,lw,lh); c.fillStyle='#eef0c4'; c.fillRect(x0+u,y0+u,lw-2*u,lh-2*u);
+    c.fillStyle='#5c7a1e'; c.fillRect(mx-u,my-Math.round(lh*0.28),2*u,Math.round(lh*0.56)); c.fillRect(mx-Math.round(lw*0.22),my-Math.round(lh*0.14),Math.round(lw*0.44),2*u); }
   return WARD_ICON[k]=cv;
 }
 /* draws it like drawShopPic: true if it had a picture */
@@ -509,7 +514,11 @@ const RUBY_HELLO=["...you got a boyfriend? That's okay. We can fix that.",
   "And the vanity in the corner is for makeovers: hair, eyes, skin and freckles. "+MAKEOVER_COST+" a change, and only here."];
 const RUBY_LINES=["New stock every season. Well. Some seasons.","That outfit? Cute. Now imagine it in pink.",
   "The vanity's open if you want a whole new you.","Bikinis are in the back. Everything's in the back. It's a small shop.",
-  "Confidence is the best accessory. Second best is a good pair of sunglasses."];
+  "Confidence is the best accessory. Second best is a good pair of sunglasses.",
+  "That musician's been past my window six times today. He thinks I can't see him. It's a WINDOW, darling.",
+  "Show me a color you're scared of. That's where we'll start.","Sand is the enemy of silk. And of my floors. Wipe your boots, darling.",
+  "The mirror never lies. But I did hang it at a very flattering angle.","I once made a gown out of a parachute. It came down beautifully.",
+  "Never wear white in a garden. Or do, and be magnificent about it.","Freckles! You can't buy those. Believe me, I've tried to stock them."];
 const rubyLines=()=>G.story.met&&G.story.met.Ruby?[RUBY_LINES[(G.day+Math.floor(G.t/60000))%RUBY_LINES.length]]:RUBY_HELLO;
 /* her shop: what she sells that Kaitlyn hasn't got, straight into her wardrobe */
 function rubyRows(){

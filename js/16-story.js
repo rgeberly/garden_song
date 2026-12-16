@@ -128,6 +128,8 @@ function drawTalk(s,bottom){
   else if(s.who){ b.save(); b.translate(x+52,y+h-8); b.scale(2.6,2.6); drawPerson(b,{...s.who,x:0,y:0}); b.restore(); }
   blit();
   TS(s.label||who.name,x+108,y+26,20,who.col,'left',true);       /* label: a one-off name for this line */
+  /* (a line they say for how well they know her: the hearts it goes with, like a gift's card: folkLines) */
+  if(s.hearts) TS("♥".repeat(s.hearts)+"♡".repeat(Math.max(0,HEART_MAX-s.hearts)),x+w-12,y+25,19,'#ff9ab8','right',true);
   const n=typed(s);
   L.reduce((acc,ln,i)=>{
     const left=Math.max(0,n-acc); if(left>0) TS(ln.slice(0,left),x+108,y+50+i*19,21,WIN_TXT.title);
