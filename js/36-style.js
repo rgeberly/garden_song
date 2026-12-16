@@ -133,7 +133,8 @@ async function styleBuild(k,base,partsIm,sel,sig,anyone){       /* (anyone: a lo
     let sL=0,sa=0,sb=0; for(let j=0;j<A.length;j++){ const l=labOf(A[j]); sL+=l[0]; sa+=l[1]; sb+=l[2]; }
     const n=A.length, m=[sL/n,sa/n,sb/n], t=toLab(rgb[0],rgb[1],rgb[2]), memo={};
     await each(A,i=>{ const key=(d[i*4]<<16)|(d[i*4+1]<<8)|d[i*4+2]; let c=memo[key];
-      if(!c){ const p=labOf(i); c=memo[key]=fromLab(t[0]+(p[0]-m[0])*contrast,t[1]+(p[1]-m[1])*keep,t[2]+(p[2]-m[2])*keep); }
+      if(!c){ const p=labOf(i), w=tintTakes(p[0],part), u=1-w;            /* (her black lines stay black: 35-boutique.js) */
+        c=memo[key]=fromLab((t[0]+(p[0]-m[0])*contrast)*w+p[0]*u,(t[1]+(p[1]-m[1])*keep)*w+p[1]*u,(t[2]+(p[2]-m[2])*keep)*w+p[2]*u); }
       put(i,c); }); };
   const bt=opt('boots'); if(bt) await tint('boots',bt,1,0.2);
   const lgv=legsLook(sel);                                   /* (tights or socks over her legs: the parts map's green, how far up) */

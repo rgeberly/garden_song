@@ -254,7 +254,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 function frame(now){
-  const dt=Math.min(50,now-last)*playSpeed; last=now; G.t+=dt;
+  const dt=Math.max(0,Math.min(50,now-last))*playSpeed; last=now; G.t+=dt;
   if(G.scene!=='title') G.play=(G.play||0)+dt;          /* play time (the menu shows it) */
   if(G.scene==='world') updateWorld(dt);
   else { if(sfxKey) stopSfx();

@@ -20,9 +20,10 @@
   <select id="sheet" title="Which of her sheets"></select>
   <button id="prev" title="Last frame (A or left)">◀</button><span id="fno">-</span><button id="next" title="Next frame (D or right)">▶</button>
   <button id="play" title="Play the frames (Space)">Play</button>
-  <select id="keyN" title="Key frames: step between these, edit their lines, then Fill in between does the rest of each animation">
-    <option value="0">Every frame</option><option value="2">Key frames: every 2</option><option value="4">Key frames: every 4</option><option value="8">Key frames: every 8</option></select>
-  <button id="fill" title="Set the sock-end lines and carry your painting to the frames between your key frames, following your edits on them">Fill in between</button>
+  <select id="keyN" title="Which frames the arrows stop at (only that: Fill in between goes by your frames, whatever this says)">
+    <option value="0">Step: every frame</option><option value="2">Step: every 2</option><option value="4">Step: every 4</option><option value="8">Step: every 8</option><option value="mine">Step: my frames</option></select>
+  <label title="Ticked by itself when you edit a frame. Fill in between works from your frames and never changes them. Tick one that's right as it is; untick one to let it be filled"><input type="checkbox" id="mine"> My frame</label>
+  <button id="fill" title="Fill every frame that isn't yours from the nearest of yours before and after: your lines and painting, following how she moves. Yours are never changed">Fill in between</button>
   <span class="sep"></span>
   <button id="tAdd" class="on" title="Paint leg (1; right click: erase)">Add leg</button>
   <button id="tErase" title="Take leg away (2; right click: add)">Erase leg</button>
@@ -68,6 +69,7 @@ const view=$('view'), vg=view.getContext('2d');
 let SETS=[], S=null, fi=0, tool='add', brush=4, zoom=1, panX=0, panY=0, dirty=false, playing=null, undo=[], mouse=null;
 const SHEET=new Image(), PARTS=new Image();
 let P=null, sheetData=null;                 // (the parts map's and sheet's pixels)
+let HAND=new Set();                         // (the frames edited by hand, "x,y": Fill in between works from these and never changes them)
 let LN={};                                  // (sock ends set by hand: {"x,y": {crew|knee|thigh: [[x1,y1,x2,y2] in sheet px]}})
 const autoCache=new Map();                  // (the build's own ends, by frame)
 const E=document.createElement('canvas'), eg=E.getContext('2d',{willReadFrequently:true});   // (touch-ups)
@@ -88,20 +90,23 @@ const DIP=0.08;              // (a line's dip toward the boot to start with, a s
 let AUTO={};                                 // (the build's own sock ends, by frame: tools/legs_edits/auto/<sheet>.json)
 async function loadAuto(){ AUTO={}; autoCache.clear(); try{ const r=await fetch('legs_edits/auto/'+S.key+'.json?t='+Date.now()); if(r.ok) AUTO=(await r.json()).lines||{}; }catch(e){} }
 async function loadSaved(){
-  const t='?t='+Date.now(); eg.clearRect(0,0,S.w,S.h); LN={};
+  const t='?t='+Date.now(); eg.clearRect(0,0,S.w,S.h); LN={}; HAND=new Set(); guessed=false; let hand=null;
   try{ const ed=new Image(); await loadImg(ed,'legs_edits/'+S.key+'.png'+t); eg.drawImage(ed,0,0); }catch(e){}
-  try{ const r=await fetch('legs_edits/'+S.key+'.json'+t); if(r.ok) LN=(await r.json()).lines||{}; }catch(e){}
+  try{ const r=await fetch('legs_edits/'+S.key+'.json'+t); if(r.ok){ const j=await r.json(); LN=j.lines||{}; hand=j.hand; } }catch(e){}
+  if(hand) HAND=new Set(hand);
+  else if(Object.keys(LN).length) S.frames.forEach(f=>{ const k=f[0]+','+f[1]; if(f.pos%8===0&&LN[k]){ HAND.add(k); guessed=true; } });   // (saved before they were kept: the key frames, every 8)
 }
+let guessed=false;
 async function openSet(key){
   if(dirty){ const a=await ask("This sheet's touch-ups aren't saved.",[['Save, then go','save'],['Leave without saving','go'],['Stay','stay']]);
     if(a==='stay'){ $('sheet').value=S.key; return; } if(a==='save') await save(); }
-  S=SETS.find(s=>s.key===key); $('sheet').value=key; fi=0; undo=[]; FILLED=new Set();
+  S=SETS.find(s=>s.key===key); $('sheet').value=key; fi=0; undo=[];
   S.groups=new Map(); S.frames.forEach((f,i)=>{ const g=f[4]||0; if(!S.groups.has(g)) S.groups.set(g,[]); f.pos=S.groups.get(g).length; S.groups.get(g).push(i); }); setDirty(false); autoCache.clear(); status('Loading '+S.sheet+'...');
   const t='?t='+Date.now();
   await loadImg(SHEET,'../assets/sprites/'+S.sheet+t); await loadImg(PARTS,'../assets/sprites/'+S.parts+t);
   sheetData=pixels(SHEET); P=pixels(PARTS);
   E.width=S.w; E.height=S.h; await loadAuto(); await loadSaved();
-  fitZoom(); draw(); status(S.sheet+': '+S.frames.length+' frames. Paint where her legs are (socks and tights go there) or aren\'t; drag the lines to where each sock should end.');
+  fitZoom(); draw(); status(S.sheet+': '+S.frames.length+' frames. Paint where her legs are (socks and tights go there) or aren\'t; drag the lines to where each sock should end.'+(guessed?' Your frames weren\'t marked when this was saved, so every 8th is taken as yours: tick or untick "My frame" where that\'s wrong.':''));
 }
 function setDirty(d){ dirty=d; $('save').classList.toggle('dirty',d); $('save').textContent=d?'Save *':'Save'; }
 function fitZoom(){ const f=S.frames[fi]; if(!f) return; zoom=Math.max(1,Math.min((view.width-40)/f[2],(view.height-40)/f[3])); panX=panY=0; }
@@ -221,7 +226,7 @@ function draw(){
   c.getContext('2d').putImageData(frameImage(),0,0);
   vg.fillStyle='#7d8199'; vg.fillRect(ox,oy,f[2]*zoom,f[3]*zoom);
   vg.imageSmoothingEnabled=false; vg.drawImage(c,ox,oy,f[2]*zoom,f[3]*zoom);
-  $('fno').textContent=' '+(fi+1)+' / '+S.frames.length+(keyN()?(isKey(fi)?' · key':FILLED.has(fkey())?' · filled':''):'')+' ';
+  $('fno').textContent=' '+(fi+1)+' / '+S.frames.length+(HAND.has(fkey())?' · yours':LN[fkey()]?' · filled':'')+' '; $('mine').checked=HAND.has(fkey());
   if(linesOn()) for(const L of endLines(true)){ if(L.gone){ const q=mid6(L.q), a=toView(q[0]-f[0],q[1]-f[1]), b=toView(q[2]-f[0],q[3]-f[1]), m=toView(q[4]-f[0],q[5]-f[1]);
       vg.save(); vg.globalAlpha=0.55; vg.strokeStyle='#999'; vg.lineWidth=1.5; vg.setLineDash([3,4]); vg.beginPath(); vg.moveTo(a.x,a.y); vg.quadraticCurveTo(2*m.x-(a.x+b.x)/2,2*m.y-(a.y+b.y)/2,b.x,b.y); vg.stroke(); vg.restore(); continue; }   // (taken away: faint, right click brings it back)
     const q=mid6(L.q), a=toView(q[0]-f[0],q[1]-f[1]), b=toView(q[2]-f[0],q[3]-f[1]), m=toView(q[4]-f[0],q[5]-f[1]),
@@ -252,7 +257,7 @@ function own(L){
   if(L.hand) return LN[fkey()][L.n][L.j];
   const k=fkey(); LN[k]=LN[k]||{}; LN[k][L.n]=LN[k][L.n]||[]; const q=mid6(L.q).slice(); LN[k][L.n].push(q); return q;
 }
-function snapUndo(){ const f=S.frames[fi]; undo.push({fi,img:eg.getImageData(f[0],f[1],f[2],f[3]),ln:JSON.stringify(LN[fkey()]||null)}); if(undo.length>60) undo.shift(); }
+function snapUndo(){ const f=S.frames[fi]; undo.push({fi,img:eg.getImageData(f[0],f[1],f[2],f[3]),ln:JSON.stringify(LN[fkey()]||null),hand:HAND.has(fkey())}); if(undo.length>60) undo.shift(); HAND.add(fkey()); }   /* (called before each edit: the frame's theirs now) */
 /* ---------- painting: into the touch-ups, within the frame ---------- */
 let stroke=null;
 function paintAt(mx,my,t){
@@ -312,75 +317,31 @@ view.addEventListener('wheel',e=>{ e.preventDefault(); if(e.shiftKey){ brushBy(e
 function brushBy(d){ brush=Math.max(1,Math.min(40,brush+d)); $('bsz').textContent=brush; draw(); }
 function setTool(t){ tool=t; [['tAdd','add'],['tErase','erase'],['tAuto','auto']].forEach(([id,v])=>$(id).classList.toggle('on',v===t)); draw(); }
 /* ---------- key frames: edit some, fill in the rest ---------- */
-let FILLED=new Set();                        // (frames whose lines were filled in, this time round)
-const keyN=()=>+$('keyN').value;
-const isKey=i=>!keyN()||S.frames[i].pos%keyN()===0;
+const keyN=()=>$('keyN').value;               // (which frames the arrows stop at: '0' every one, 'mine' the user's, or every 2nd, 4th, 8th)
+const isKey=i=>{ const n=keyN(), f=S.frames[i]; return n==='0'||(n==='mine'?HAND.has(f[0]+','+f[1]):f.pos%+n===0); };
 function step(d){ if(!S) return; const n=S.frames.length; let i=fi;
-  for(let k=0;k<n;k++){ i=(i+d+n)%n; if(isKey(i)) break; } fi=i; hover=null; draw(); }
-// a line's own frame: its middle, its way along (pointing right, or down), across it, its length
-function frameOfLine(a){ let [x1,y1,x2,y2]=a, ux=x2-x1, uy=y2-y1; if(ux<0||(ux===0&&uy<0)){ [x1,y1,x2,y2]=[x2,y2,x1,y1]; ux=-ux; uy=-uy; }
-  const l=Math.max(1,Math.hypot(ux,uy)); ux/=l; uy/=l; return {cx:(x1+x2)/2,cy:(y1+y2)/2,ux,uy,vx:-uy,vy:ux,l}; }
-const toLocal=(F,x,y)=>[((x-F.cx)*F.ux+(y-F.cy)*F.uy)/F.l,((x-F.cx)*F.vx+(y-F.cy)*F.vy)/F.l];
-const fromLocal=(F,a,b)=>[F.cx+F.l*(a*F.ux+b*F.vx),F.cy+F.l*(a*F.uy+b*F.vy)];
-// a line as seen from another's frame (its two ends in order along it, then its middle): six numbers
-function deltaOf(F,q){ const m=mid6(q); let e1=toLocal(F,m[0],m[1]), e2=toLocal(F,m[2],m[3]); if(e1[0]>e2[0]) [e1,e2]=[e2,e1];
-  return [...e1,...e2,...toLocal(F,m[4],m[5])]; }
-const midOf=q=>[(q[0]+q[2])/2,(q[1]+q[3])/2];
-/* Fill in between: in each animation, for each length, follow each leg's line from frame to frame (the build's
-   own lines, the nearest of the frame before), and on each frame between two key frames put a line where the
-   user's would be, measured from the build's line on that leg: their edits on the key frames before and after,
-   blended by how far between (a key frame left as the build had it counts as no change). Looping animations
-   blend from their last key frame back to their first. The frames between are replaced. */
+  for(let k=0;k<n;k++){ i=(i+d+n)%n; if(isKey(i)) break; } if(isKey(i)) fi=i; hover=null; draw(); }
+/* Fill in between (redone Dec 16): every frame that isn't the user's (HAND) is filled from the nearest of theirs
+   before and after in its animation, their lines and painting followed along how her picture moves
+   (build_style.py's fill_between, through serve.py's /api/legs-fill). Theirs are never changed. */
+let filling=false;
 async function fillBetween(){
-  const N=keyN(); if(!N){ status('Pick key frames (every 2, 4 or 8) first.'); return; }
-  const before=document.createElement('canvas'); before.width=E.width; before.height=E.height; before.getContext('2d').drawImage(E,0,0);
-  undo.push({all:JSON.stringify(LN),paint:before}); FILLED=new Set(); let made=0;
-  for(const [g,idx] of S.groups){ const len=idx.length; if(len<2) continue;
-    const keys=[]; for(let p=0;p<len;p++) if(p%N===0) keys.push(p);
-    const at=p=>{ const f=S.frames[idx[p]]; return {f,k:f[0]+','+f[1]}; };
-    for(let p=0;p<len;p++) if(p%N) delete LN[at(p).k];
-    for(const n in ENDS){
-      const lines=[], track=[]; let tid=0;                 // (each frame's build lines, cell px; and which leg's each is)
-      for(let p=0;p<len;p++){ const {f,k}=at(p), A=((AUTO[k]||{})[n]||[]).map(q=>[q[0]-f[0],q[1]-f[1],q[2]-f[0],q[3]-f[1],q[4]-f[0],q[5]-f[1]]);
-        lines.push(A); const T=[], prev=p?lines[p-1]:[], used=new Set();
-        for(const q of A){ const [mx,my]=midOf(q); let best=-1, bd=S.frames[idx[p]][3]*0.25;
-          prev.forEach((r,j)=>{ if(used.has(j)) return; const [rx,ry]=midOf(r), d=Math.hypot(mx-rx,my-ry); if(d<bd){ bd=d; best=j; } });
-          if(best>=0){ used.add(best); T.push(track[p-1][best]); } else T.push(tid++); }
-        track.push(T); }
-      // on each key frame, each build line's change: the user's line over it (the nearest by middle), else none
-      const change=new Map();                              // (key position -> [delta or null for each of its lines])
-      for(const kp of keys){ const {f,k}=at(kp), mine=((LN[k]||{})[n]||[]).filter(q=>!isGone(q)).map(q=>q.slice(0,6).map((c,m)=>c-(m%2?f[1]:f[0])));
-        change.set(kp,lines[kp].map(a=>{ const F=frameOfLine(a), [ax,ay]=midOf(a);
-          let best=null, bd=Infinity; for(const q of mine){ const [qx,qy]=midOf(q), d=Math.hypot(qx-ax,qy-ay); if(d<bd&&d<F.l*2.5){ bd=d; best=q; } }
-          if(!best) return null; const own=deltaOf(F,a); return deltaOf(F,best).map((v,m)=>v-own[m]); })); }   /* (the change: the user's line less the build's own, in its frame) */
-      const deltaAt=(kp,p,j)=>{ const L=lines[kp], C=change.get(kp); if(!L||!L.length) return null;
-        let i=track[kp].indexOf(track[p][j]);
-        if(i<0){ const [mx,my]=midOf(lines[p][j]); let bd=Infinity; L.forEach((r,jj)=>{ const [rx,ry]=midOf(r), d=Math.hypot(mx-rx,my-ry); if(d<bd){ bd=d; i=jj; } }); }
-        return C[i]||null; };                                 // (left as the build had it: no change)
-      for(let p=0;p<len;p++){ if(p%N===0) continue;
-        const kp=keys.filter(k=>k<p).pop(); let kn=keys.find(k=>k>p), span;
-        if(kn===undefined){ if(S.loop){ kn=keys[0]; span=len-kp+kn; } else { kn=kp; span=1; } } else span=kn-kp;
-        const w=kn===kp?0:(p-kp)/span, {f,k}=at(p);
-        lines[p].forEach((a,j)=>{ const Dp=deltaAt(kp,p,j), Dn=deltaAt(kn,p,j); if(!Dp&&!Dn) return;     // (no change either side: the build's own)
-          const z=[0,0,0,0,0,0], C=(Dp||z).map((v,m)=>v+((Dn||z)[m]-v)*w);
-          if(C.every(v=>Math.abs(v)<0.02)) return;
-          const F=frameOfLine(a), own=deltaOf(F,a), D=own.map((v,m)=>v+C[m]);
-          const e1=fromLocal(F,D[0],D[1]), e2=fromLocal(F,D[2],D[3]), mm=fromLocal(F,D[4],D[5]);
-          LN[k]=LN[k]||{}; (LN[k][n]=LN[k][n]||[]).push([e1[0]+f[0],e1[1]+f[1],e2[0]+f[0],e2[1]+f[1],mm[0]+f[0],mm[1]+f[1]].map(v=>Math.round(v*10)/10));
-          FILLED.add(k); made++; }); } } }
-  setDirty(true); draw();
-  // the painting: carried by the server along how her picture moves (build_style.py's fill_touch)
-  status('Lines filled; carrying your painting to the frames between...'); let pf=0;
-  try{ const r=await fetch('/api/legs-fill',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:S.key,every:N,png:E.toDataURL('image/png')})});
-    const j=await r.json(); if(!j.ok) throw new Error(j.error||r.status);
-    const im=new Image(); await loadImg(im,j.png); eg.clearRect(0,0,S.w,S.h); eg.drawImage(im,0,0); pf=j.frames; }
-  catch(e){ status('Lines filled, but the painting wasn\'t: '+e.message); draw(); return; }
-  draw();
-  status('Filled '+FILLED.size+' frames\' lines ('+made+') and carried your painting to '+pf+' frames, from your key frames. Play to check them, tweak any, then Save. (Ctrl+Z takes the fill back.)');
+  if(!S||filling) return; if(!HAND.size){ status('Edit a few frames first (or tick "My frame" on ones already right): the fill works from those.'); return; }
+  const key=S.key, before=document.createElement('canvas'); before.width=E.width; before.height=E.height; before.getContext('2d').drawImage(E,0,0);
+  const was=JSON.stringify(LN); filling=true; $('fill').disabled=true; status('Following your '+HAND.size+' frames to the ones between (about half a minute for walking)...');
+  try{ const r=await fetch('/api/legs-fill',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,png:E.toDataURL('image/png'),lines:LN,hand:[...HAND]})});
+    const j=await r.json(); if(!r.ok||!j.ok) throw new Error(j.error||r.status);
+    const im=new Image(); await loadImg(im,j.png);
+    if(S.key!==key||JSON.stringify(LN)!==was){ status('Not filled: something was edited meanwhile. Press it again.'); return; }
+    undo.push({all:was,paint:before}); LN=j.lines; eg.clearRect(0,0,S.w,S.h); eg.drawImage(im,0,0); setDirty(true); draw();
+    status('Filled '+j.frames+' frames from your '+HAND.size+', which are as you left them. Play to check; fix any that are off (they become yours) and fill again, then Save. (Ctrl+Z takes the fill back.)'); }
+  catch(e){ status('Not filled, nothing changed: '+(e instanceof TypeError?'the editor can\'t reach serve.py. Is it running?':e.message)); }
+  finally{ filling=false; $('fill').disabled=false; }
 }
 async function save(){
   if(!S) return; status('Saving and rebuilding '+S.key+'...');
-  const r=await fetch('/api/legs-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:S.key,png:E.toDataURL('image/png'),lines:LN})});
+  let r; try{ r=await fetch('/api/legs-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:S.key,png:E.toDataURL('image/png'),lines:LN,hand:[...HAND]})}); }
+  catch(e){ status('NOT SAVED: the editor can\'t reach serve.py. Leave this page open, start it again, then press Save.'); return; }
   const j=await r.json().catch(()=>({error:'no answer'}));
   if(!r.ok||j.error){ status('Not saved: '+(j.error||r.status)); return; }
   setDirty(false);
@@ -399,14 +360,15 @@ $('tAdd').onclick=()=>setTool('add'); $('tErase').onclick=()=>setTool('erase'); 
 $('show').onchange=$('len').onchange=$('pat').onchange=$('lines').onchange=$('showAdd').onchange=()=>draw();
 $('save').onclick=()=>save(); $('revert').onclick=()=>revert();
 $('fill').onclick=()=>fillBetween();
-$('addLine').onclick=()=>{ newLine=newLine?null:{a:null}; $('addLine').classList.toggle('on',!!newLine); status(newLine?'Drag across a leg where the '+$('newLen').value+' sock should end.':''); }; $('keyN').onchange=()=>{ if(keyN()&&!isKey(fi)) step(1); else draw(); };
+$('addLine').onclick=()=>{ newLine=newLine?null:{a:null}; $('addLine').classList.toggle('on',!!newLine); status(newLine?'Drag across a leg where the '+$('newLen').value+' sock should end.':''); }; $('keyN').onchange=()=>{ if(!isKey(fi)) step(1); else draw(); };
+$('mine').onchange=()=>{ if(!S) return; const on=$('mine').checked; snapUndo(); if(!on) HAND.delete(fkey()); setDirty(true); draw(); $('mine').blur(); };
 addEventListener('keydown',e=>{
   if(e.target.tagName==='SELECT') return;
   const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){ e.preventDefault(); const u0=undo[undo.length-1];
-    if(u0&&u0.all){ undo.pop(); LN=JSON.parse(u0.all); if(u0.paint){ eg.clearRect(0,0,S.w,S.h); eg.drawImage(u0.paint,0,0); } FILLED=new Set(); setDirty(true); draw(); status('The fill is taken back.'); return; }
+    if(u0&&u0.all){ undo.pop(); LN=JSON.parse(u0.all); if(u0.paint){ eg.clearRect(0,0,S.w,S.h); eg.drawImage(u0.paint,0,0); } setDirty(true); draw(); status('The fill is taken back.'); return; }
     const u=undo.pop(); if(u){ fi=u.fi; const f=S.frames[fi]; eg.putImageData(u.img,f[0],f[1]);
-      const fk=f[0]+','+f[1], l=JSON.parse(u.ln); if(l) LN[fk]=l; else delete LN[fk]; setDirty(true); draw(); } return; }
+      const fk=f[0]+','+f[1], l=JSON.parse(u.ln); if(l) LN[fk]=l; else delete LN[fk]; if(u.hand) HAND.add(fk); else HAND.delete(fk); setDirty(true); draw(); } return; }
   if((e.ctrlKey||e.metaKey)&&k==='s'){ e.preventDefault(); save(); return; }
   if(k==='a'||k==='arrowleft') step(-1); else if(k==='d'||k==='arrowright') step(1);
   else if(k==='[') brushBy(-1); else if(k===']') brushBy(1);

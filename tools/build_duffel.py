@@ -14,6 +14,7 @@ import os, re, json, sys
 import cv2, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_kaitlyn as K
+import outline
 
 ART = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\opening scene duffelbag'
 OUT_JS = os.path.join(K.ROOT, 'js', 'data', 'duffel.js')
@@ -76,6 +77,7 @@ def main():
     sheet = np.zeros((CH * len(strips), W, 4), np.uint8)
     for r, s in enumerate(strips):
         sheet[r * CH:(r + 1) * CH, :s.shape[1]] = s
+    outline.even_sheet(sheet, outline.cells(sheet, cw, CH), outline.MAP_T)          # (her thin black line)
     cv2.imwrite(os.path.join(K.OUT_SPR, 'kaitlyn_duffel.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, K.WEBP_Q])
     meta = {'img': 'assets/sprites/kaitlyn_duffel.webp', 'cw': cw, 'ch': CH, 'foot': FOOT, 'dirs': K.DIRS, 'rows': rows}
     with open(OUT_JS, 'w', encoding='utf-8', newline='\n') as fh:

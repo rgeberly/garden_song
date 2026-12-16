@@ -150,7 +150,7 @@ def main():
         cv2.imwrite(os.path.join(SPR, os.path.splitext(f)[0] + '_red.webp'), recolor(im), [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q]); made.append(f)
     faces = []
     for p in [os.path.join(SPR, 'portrait.png')] + sorted(glob.glob(os.path.join(SPR, 'portrait_kaitlyn-*.png'))):
-        if p.endswith('_red.png'): continue
+        if p.endswith(('_red.png', '_parts.png')): continue
         im = cv2.imread(p, cv2.IMREAD_UNCHANGED)
         m = re.match(r'portrait_(kaitlyn-.+)\.png$', os.path.basename(p))
         out = recolor(im, tight=True)

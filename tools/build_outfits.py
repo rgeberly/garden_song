@@ -24,6 +24,7 @@ Everything is scaled so her standing figure matches her walking sheet's (FIG_H p
 CH-tall cell), and written to js/data/outfits.js."""
 import os, re, glob, json
 import cv2, numpy as np
+import outline
 
 ART = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\outfits\bikini'
 LIME = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\outfits\lime bikini'
@@ -137,6 +138,7 @@ def swim_rows(find, scale):
             dst = sheet[y0 + sy0:y0 + sy1, x0 + sx0:x0 + sx1]
             src = s[sy0:sy1, sx0:sx1]
             np.copyto(dst, src, where=src[:, :, 3:4] > dst[:, :, 3:4])
+    outline.even_sheet(sheet, outline.cells(sheet, cw, ch), outline.MAP_T)          # (her thin black line)
     cv2.imwrite(os.path.join(OUT_SPR, 'kaitlyn_bikini_swim.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q])
     return {'img': 'assets/sprites/kaitlyn_bikini_swim.webp', 'cw': cw, 'ch': ch, 'mid': ch // 2,
             'dirs': DIRS, 'rows': [{'dir': d, 'n': len(sets[d])} for d in DIRS]}
@@ -169,6 +171,7 @@ def main():
     sheet = np.zeros((CH * len(strips), W, 4), np.uint8)
     for i, s in enumerate(strips):
         sheet[i * CH:(i + 1) * CH, :s.shape[1]] = s
+    outline.even_sheet(sheet, outline.cells(sheet, cw, CH), outline.MAP_T)
     cv2.imwrite(os.path.join(OUT_SPR, 'kaitlyn_bikini.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q])
     meta = {'BIKINI_META': {'cw': cw, 'ch': CH, 'foot': FOOT, 'dirs': DIRS, 'rows': rows, 'lime': lime}}
     # running (its own sheet: its strides are wider than her walk), a row per direction, two strides each
@@ -177,6 +180,7 @@ def main():
         rs = [pack(sets[(d, 'run')], scale, ground(sets[(d, 'run')]), rw) for d in DIRS]
         sh = np.zeros((CH * len(rs), max(x.shape[1] for x in rs), 4), np.uint8)
         for i, x in enumerate(rs): sh[i * CH:(i + 1) * CH, :x.shape[1]] = x
+        outline.even_sheet(sh, outline.cells(sh, rw, CH), outline.MAP_T)
         cv2.imwrite(os.path.join(OUT_SPR, 'kaitlyn_bikini_run.webp'), sh, [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q])
         meta['BIKINI_RUN_META'] = {'img': 'assets/sprites/kaitlyn_bikini_run.webp', 'cw': rw, 'ch': CH, 'foot': FOOT,
                                    'dirs': DIRS, 'rows': [{'dir': d, 'n': len(sets[(d, 'run')])} for d in DIRS]}
@@ -201,6 +205,7 @@ def main():
         for i in range(len(fr)):
             r, k = divmod(i, per)
             sh[r * CH:(r + 1) * CH, k * w2:(k + 1) * w2] = strip[:, i * w2:(i + 1) * w2]
+        outline.even_sheet(sh, outline.cells(sh, w2, CH), outline.MAP_T)
         cv2.imwrite(os.path.join(OUT_SPR, out), sh, [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q])
         meta[key] = {'img': 'assets/sprites/' + out, 'cw': w2, 'ch': CH, 'foot': FOOT, 'n': len(fr), 'per': per}
     with open(OUT_JS, 'w', encoding='utf-8', newline='\n') as f:

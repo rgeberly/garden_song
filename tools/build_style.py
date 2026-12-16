@@ -20,6 +20,7 @@ import cv2, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import recolor_preview as R
 import build_doll
+import outline
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPR = os.path.join(ROOT, 'assets', 'sprites')
@@ -29,6 +30,7 @@ STYLE_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots
 LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout', 'ptbikini', 'batlbikini')
 # (socks and tights: never in her bikini; changing back, only once she's dressed, for her pose: 35-boutique.js POSE.everyday)
 LEGS_FROM = {'swimout': 49}
+RAISED = ('run', 'batl')                  # (sets where a boot's held up high: build_doll.raised_boots)
 ONLY_BIKINI = ('bikini', 'bikiniswim', 'bikinirun', 'ptbikini', 'batlbikini')       # (her in just her bikini: no flannel, skirt or boots)
 
 
@@ -378,7 +380,8 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
         if portrait and lime:     # (her skin's lightest highlights and shine, by her bikini: as on the doll, Dec 15; below her chin, 59% down)
             p = build_doll.fill_skin(f, p, shine_from=int(h * 0.62))
         p = build_doll.drop_buttons(f, p, portrait)    # (her flannel's buttons stay white: Dec 15)
-        if key in ('batl', 'party'): p = build_doll.fix_boots(f, p)    # (a kicked-up boot isn't hair: in battle, where she kicks)
+        if key == 'batl': p = build_doll.fix_boots(f, p)    # (a kicked-up boot isn't hair: in battle, where she kicks)
+        if key in RAISED: p = build_doll.raised_boots(f, p)
         lg, lt, la = build_doll.legs_of(f, p, tall, key in ('anim', 'run')) if not portrait and legs_from is not None and fi >= legs_from else (None, None, None)   # (her bare legs, for tights and socks: green how far up)
         if lg is not None: p[lg] = STYLE_PARTS.index('legs') + 1
         g = np.zeros_like(p); bl = np.zeros_like(p)
@@ -435,62 +438,150 @@ def leg_frames():
     return out
 
 
-def fill_touch(key, png, n):
-    """the legs editor's Fill in between for painted touch-ups (the user, Dec 15): in each animation, the paint on
-    its key frames (every n-th) carried to the frames between along how her picture moves from frame to frame
-    (optical flow, frame by frame), from the nearer key frame on either side (looping animations round from the
-    last back to the first); added to what's painted there already (erasing winning), painting in only on her
-    own pixels. png: the touch-ups as the editor has them (red leg, blue not); returns them filled, as a PNG"""
+FILL_REACH = 12         # frames a hand edit is followed to, at the most
+FILL_SLIDE = 0.2        # how far along the leg (a share of it) a followed line may slide from its length's end before it's lost
+FILL_UP = 3             # her picture enlarged this much to find how it moves
+
+
+def fill_between(key, png, lines, hand):
+    """the legs editor's Fill in between (the user, Dec 16; redone, as it had followed the build's lines and gone by
+    every 2nd, 4th or 8th frame, writing over frames edited by hand between): hand: the frames edited by hand
+    ("x,y"), which are never changed, whatever their spacing. Every other frame of an animation with any is
+    filled afresh from the nearest of them before and after (looping animations round their end): their sock
+    ends as they show there (by hand, and the build's they left; merge_lines) and their painting, each followed
+    frame by frame along how her picture moves (optical flow), the two blended by how far between. A line whose
+    leg goes behind the other is lost there (the flow there and back disagreeing, or no leg under it) and isn't
+    followed past it; where neither can be, the build's own line stands. Lines taken away are followed too.
+    png: the touch-ups (red leg, blue not). Returns (png, lines, how many frames)."""
     S = next(x for x in leg_frames() if x['key'] == key)
     sheet = cv2.imread(os.path.join(SPR, S['sheet']), cv2.IMREAD_UNCHANGED)
+    parts = cv2.imread(os.path.join(SPR, S['parts']), cv2.IMREAD_UNCHANGED)
+    try: auto = json.load(open(os.path.join(LEGS_EDITS, 'auto', key + '.json'), encoding='utf-8'))['lines']
+    except Exception: auto = {}
     t = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_UNCHANGED)
     if t.shape[2] == 3: t = cv2.cvtColor(t, cv2.COLOR_BGR2BGRA)
     on = t[..., 3] > 0; add = on & (t[..., 2] > 127); rem = on & (t[..., 0] > 127)
+    cut = lambda M, f: M[f[1]:f[1] + f[3], f[0]:f[0] + f[2]]
+    name = lambda f: '%d,%d' % (f[0], f[1])
+    hand = set(hand); lines = {k: v for k, v in lines.items()}
+    LEG = STYLE_PARTS.index('legs') + 1
+    greys, flows = {}, {}
+    def grey(f):
+        k = name(f)
+        if k not in greys:
+            c = cut(sheet, f).astype(np.float32); a = c[..., 3:4] / 255
+            g = cv2.cvtColor((c[..., :3] * a + 128 * (1 - a)).astype(np.uint8), cv2.COLOR_BGR2GRAY)
+            greys[k] = cv2.resize(g, None, fx=FILL_UP, fy=FILL_UP, interpolation=cv2.INTER_CUBIC)
+        return greys[k]
+    def flow(a, b):                 # (how each pixel of frame a moves to frame b; None where their cells differ)
+        k = (name(a), name(b))
+        if k not in flows:
+            ga, gb = grey(a), grey(b)
+            flows[k] = None if ga.shape != gb.shape else cv2.resize(
+                cv2.calcOpticalFlowFarneback(ga, gb, None, 0.5, 4, 21, 4, 7, 1.5, 0), (a[2], a[3]), interpolation=cv2.INTER_AREA) / FILL_UP
+        return flows[k]
+    def leg(f): return ((cut(parts, f)[..., 2] == LEG) | cut(add, f)) & ~cut(rem, f) & (cut(sheet, f)[..., 3] > 0)
+    six = lambda q: list(q[:6]) if len(q) >= 6 else [*q[:4], (q[0] + q[2]) / 2, (q[1] + q[3]) / 2]
+    mid = lambda q: ((q[0] + q[2]) / 2, (q[1] + q[3]) / 2)
+    dist = lambda q, r: float(np.hypot(mid(q)[0] - mid(r)[0], mid(q)[1] - mid(r)[1]))
+    shift = lambda q, f, k: [c + k * f[m % 2] for m, c in enumerate(six(q))]
+    def follow(q, a, b, n):         # (a line on frame a, its own px, moved onto frame b with the leg round it; None: lost)
+        ab, ba = flow(a, b), flow(b, a)
+        if ab is None or ba is None: return None
+        m = leg(a); l = max(1.0, float(np.hypot(q[2] - q[0], q[3] - q[1]))); cx, cy = mid(q); ux, uy = (q[2] - q[0]) / l, (q[3] - q[1]) / l
+        ys, xs = np.nonzero(m); px, py = xs + 0.5, ys + 0.5
+        near = (np.abs((px - cx) * ux + (py - cy) * uy) < l * 0.6) & (np.abs((py - cy) * ux - (px - cx) * uy) < max(4, l * 0.4))
+        if near.sum() < 8: return None
+        ys, xs = ys[near], xs[near]; d = ab[ys, xs]; h, w = m.shape
+        tx, ty = np.clip(np.round(xs + d[:, 0]).astype(int), 0, w - 1), np.clip(np.round(ys + d[:, 1]).astype(int), 0, h - 1)
+        back = np.hypot(*(d + ba[ty, tx]).T); ok = back < 1.5
+        if ok.mean() < 0.6: return None                                       # (there and back disagree: hidden)
+        v = np.median(d[ok], axis=0); r = [c + float(v[k % 2]) for k, c in enumerate(q)]
+        mb = leg(b); u = np.linspace(0.15, 0.85, 9); X = np.clip((r[0] + (r[2] - r[0]) * u).astype(int), 0, w - 1); Y = np.clip((r[1] + (r[3] - r[1]) * u).astype(int), 0, h - 1)
+        if mb[Y, X].mean() <= 0.6: return None
+        P = cut(parts, b); c = P[Y, X]; c = c[c[:, 2] == LEG, 1]              # (bare skin shows little along the leg: how far up it's got to)
+        return None if len(c) and abs(float(np.median(c)) / 255 - LEG_ENDS[n]) > FILL_SLIDE else r
+    def carry(M, a, b):             # (a mask on frame a moved onto frame b)
+        fl = flow(b, a)
+        if fl is None: return np.zeros((b[3], b[2]), bool)
+        X, Y = np.meshgrid(np.arange(b[2], dtype=np.float32), np.arange(b[3], dtype=np.float32))
+        return cv2.remap(M.astype(np.uint8), X + fl[..., 0], Y + fl[..., 1], cv2.INTER_NEAREST) > 0
+    def same(q, r):                 # (two lines on one leg: near, and lying alike)
+        a = abs(np.degrees(np.arctan2(q[3] - q[1], q[2] - q[0]) - np.arctan2(r[3] - r[1], r[2] - r[0]))) % 180
+        return dist(q, r) < 0.7 * max(np.hypot(q[2] - q[0], q[3] - q[1]), np.hypot(r[2] - r[0], r[3] - r[1]), 8) and min(a, 180 - a) < 40
+    def along(q, r):                # (r up or down the same leg from q: the merge_lines rule)
+        dx, dy = q[2] - q[0], q[3] - q[1]; l = max(1.0, float(np.hypot(dx, dy))); cx, cy = mid(r)[0] - q[0], mid(r)[1] - q[1]
+        return -0.1 < (cx * dx + cy * dy) / l / l < 1.1 and abs(cx * dy - cy * dx) / l < 3 * l
+    def blend(q, r, w):
+        if np.hypot(q[0] - r[0], q[1] - r[1]) + np.hypot(q[2] - r[2], q[3] - r[3]) > np.hypot(q[0] - r[2], q[1] - r[3]) + np.hypot(q[2] - r[0], q[3] - r[1]):
+            r = [*r[2:4], *r[:2], *r[4:6]]
+        return [a + (b - a) * w for a, b in zip(q, r)]
+
     groups = {}
     for f in S['frames']: groups.setdefault(f[4], []).append(f)
-    def grey(f):
-        x, y, w, h = f[:4]; c = sheet[y:y + h, x:x + w].astype(np.float32); a = c[..., 3:4] / 255
-        return cv2.cvtColor((c[..., :3] * a + 128 * (1 - a)).astype(np.uint8), cv2.COLOR_BGR2GRAY)
-    def carry(m, fa, fb):           # (a mask on frame fa moved onto frame fb, along the flow; their cells the same size)
-        ga, gb = grey(fa), grey(fb)
-        if ga.shape != gb.shape: return np.zeros(gb.shape, bool)
-        fl = cv2.calcOpticalFlowFarneback(gb, ga, None, 0.5, 3, 9, 3, 5, 1.1, 0)
-        h, w = gb.shape; X, Y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
-        return cv2.remap(m.astype(np.uint8), X + fl[..., 0], Y + fl[..., 1], cv2.INTER_NEAREST) > 0
-    cut = lambda M, f: M[f[1]:f[1] + f[3], f[0]:f[0] + f[2]]
-    done = 0
-    for g, F in groups.items():
-        L = len(F)
-        if L < 2: continue
-        keys = [p for p in range(L) if p % n == 0]
-        if not any(cut(add, F[k]).any() or cut(rem, F[k]).any() for k in keys): continue
-        got = {}
-        for i, k in enumerate(keys):                     # (from each key frame on to the next: forward, and back from the next)
-            k2 = keys[i + 1] if i + 1 < len(keys) else (keys[0] + L if S['loop'] else None)
-            span = range(k + 1, (k2 if k2 is not None else L))
-            ma, mr = cut(add, F[k]).copy(), cut(rem, F[k]).copy(); prev = F[k]
-            for p in span:
-                fp = F[p % L]
-                if p % L in keys: break
-                ma, mr = carry(ma, prev, fp), carry(mr, prev, fp); prev = fp
-                d = p - k; got.setdefault(p % L, []).append((d, ma, mr))
-            if k2 is None: continue
-            mb, nb = cut(add, F[k2 % L]).copy(), cut(rem, F[k2 % L]).copy(); prev = F[k2 % L]
-            for p in range(k2 - 1, k, -1):
-                fp = F[p % L]
-                mb, nb = carry(mb, prev, fp), carry(nb, prev, fp); prev = fp
-                got.setdefault(p % L, []).append((k2 - p, mb, nb))
-        for p, opts in got.items():
-            d0 = min(o[0] for o in opts); ma = np.zeros_like(opts[0][1]); mr = np.zeros_like(opts[0][2])
-            for d, a_, r_ in opts:
-                if d == d0: ma |= a_; mr |= r_                  # (the nearer key frame's; both when as near)
-            f = F[p]; x, y, w, h = f[:4]
-            alpha = sheet[y:y + h, x:x + w, 3] > 0
-            cut(add, f)[:] |= ma & alpha; cut(rem, f)[:] |= mr
+    add0, rem0 = add.copy(), rem.copy(); out_lines = dict(lines); done = 0; todo = []
+    for F in groups.values():
+        L = len(F); keys = [p for p in range(L) if name(F[p]) in hand]
+        if not keys or len(keys) == L: continue
+        reach = {}                              # (frame: [(how far, from before or after, its lines, gone lines, paint)])
+        for k in keys:
+            f = F[k]; mine = lines.get(name(f)) or {}; shown = merge_lines(mine, auto.get(name(f)) or {})
+            for step in (1, -1):
+                live = {n: [shift(q, f, -1) for q in shown[n]] for n in LEG_ENDS}
+                gone = {n: [shift(q, f, -1) for q in (mine.get(n) or []) if len(q) >= 7 and q[6] == 0] for n in LEG_ENDS}
+                ma, mr = cut(add0, f).copy(), cut(rem0, f).copy(); prev = f
+                for d in range(1, FILL_REACH + 1):
+                    p = k + step * d
+                    if not S['loop'] and not 0 <= p < L: break
+                    p %= L
+                    if p in keys: break
+                    g = F[p]
+                    live = {n: [r for r in (follow(q, prev, g, n) for q in v) if r] for n, v in live.items()}
+                    gone = {n: [r for r in (follow(q, prev, g, n) for q in v) if r] for n, v in gone.items()}
+                    ma, mr = carry(ma, prev, g), carry(mr, prev, g); prev = g
+                    reach.setdefault(p, []).append((d, step, live, gone, ma, mr))
+        for p in range(L):
+            if p in keys: continue
+            f = F[p]; got = sorted(reach.get(p, []), key=lambda o: o[0]); todo.append((f, got)); res = {}
+            for n in LEG_ENDS:
+                A = got[0][2][n] if got else []; B = got[1][2][n] if len(got) > 1 else []; put, used = [], set()
+                for q in A:                     # (the nearer's, blended with the other's on the same leg)
+                    c = [(dist(q, r), j) for j, r in enumerate(B) if j not in used and same(q, r)]
+                    if c: j = min(c)[1]; used.add(j); q = blend(q, B[j], got[0][0] / (got[0][0] + got[1][0]))
+                    put.append(q)
+                put += [r for j, r in enumerate(B) if j not in used and not any(dist(r, q) < 8 or along(q, r) or along(r, q) for q in put)]
+                take = []                       # (the build's lines where one was taken away on the nearest frame by hand)
+                for q in (auto.get(name(f)) or {}).get(n) or []:
+                    a = shift(q, f, -1)
+                    if got and any(same(a, r) for r in got[0][3][n]) and not any(same(a, r) for r in put): take.append([round(c, 1) for c in shift(a, f, 1)] + [0])
+                v = [[round(c, 1) for c in shift(q, f, 1)] for q in put] + take
+                if v: res[n] = v
+            if res: out_lines[name(f)] = res
+            else: out_lines.pop(name(f), None)
             done += 1
+    for f, got in todo:                         # (the painting, after the lines: what was filled before goes)
+        ma = np.zeros((f[3], f[2]), bool); mr = ma.copy()
+        for o in got:
+            if o[0] == got[0][0]: ma |= o[4]; mr |= o[5]      # (the nearer frame's; both when as near)
+        cut(add, f)[:] = ma & ~mr & (cut(sheet, f)[..., 3] > 0); cut(rem, f)[:] = mr
     out = np.zeros(add.shape + (4,), np.uint8)
     out[add] = (0, 0, 255, 255); out[rem] = (255, 0, 0, 255)       # (BGRA: red leg, blue not; erasing wins)
-    return cv2.imencode('.png', out)[1].tobytes(), done
+    return cv2.imencode('.png', out)[1].tobytes(), out_lines, done
+
+
+def write_whole(path, text):
+    """Write a file in full beside itself, then swap it in, so it's never blank or half written:
+    style.js was once committed blank, caught while a legs editor save was rewriting it (Dec 15)."""
+    tmp = '%s.%d.tmp' % (path, os.getpid())
+    try:
+        with open(tmp, 'w', encoding='utf-8', newline='\n') as fh: fh.write(text)
+        for i in range(20):
+            try: os.replace(tmp, path); return
+            except PermissionError:             # (Windows: something's reading it just now)
+                if i == 19: raise
+                time.sleep(0.1)
+    finally:
+        if os.path.exists(tmp): os.remove(tmp)
 
 
 def main():
@@ -502,6 +593,7 @@ def main():
     SI = js_const('SWIM_IN_META', 'js/data/outfits.js'); SO = js_const('SWIM_OUT_META', 'js/data/outfits.js')
     batl = [tuple(f[:4]) for r in BM['rows'] for f in r['f']]
     party, prect = party_sheet()
+    outline.even_sheet(party, prect, outline.BATTLE_T, (), 1)            # (her thin black line)
     cv2.imwrite(os.path.join(SPR, 'kaitlyn_party.webp'), party, [cv2.IMWRITE_WEBP_QUALITY, 92])
     # key (as RED_IMG's): file, its frames, whether it's a portrait
     SETS = [('anim', 'kaitlyn_walk.webp', grid(AM['cw'], AM['ch']), False, None),
@@ -540,6 +632,8 @@ def main():
         t = time.time()
         P = parts_of(im, regions(*im.shape[:2]), portrait, face, ('only' if key in ONLY_BIKINI else True) if key in LIME_SETS else False, key, ANCHOR.get(key),
                      LEGS_FROM.get(key) if key in LIME_SETS else 0, legs_touch(key) if key in LEG_SETS else None, autos := ({} if key in LEG_SETS else None))
+        if not portrait:          # (the line round her is no part of her: dye and clothes leave it black)
+            for x, y, w, h in regions(*im.shape[:2]): P[y:y + h, x:x + w][outline.on_line(im[y:y + h, x:x + w])] = 0
         if autos is not None:     # (the build's own sock ends, for the legs editor to show)
             os.makedirs(os.path.join(LEGS_EDITS, 'auto'), exist_ok=True)
             with open(os.path.join(LEGS_EDITS, 'auto', key + '.json'), 'w', encoding='utf-8') as fh: json.dump({'lines': autos}, fh, separators=(',', ':'))
@@ -554,16 +648,16 @@ def main():
         made[key] = name
         counts = ', '.join('%s %d' % (k, int((P[..., 2] == i + 1).sum())) for i, k in enumerate(STYLE_PARTS) if (P[..., 2] == i + 1).any())
         print('%-22s %5.1fs  %s' % (name, time.time() - t, counts))
-    with open(os.path.join(ROOT, 'js', 'data', 'style.js'), 'w', encoding='utf-8', newline='\n') as fh:
-        fh.write('/* made by tools/build_style.py: the parts of each of Kaitlyn\'s picture sets, for her outfits (36-style.js) */\n')
-        fh.write('const STYLE_PARTS=%s;\n' % json.dumps(STYLE_PARTS))
-        fh.write('const STYLE_SETS=%s;\n' % json.dumps(made, separators=(',', ':')))
-        fh.write('/* sets with her lime bikini in them: her height in their frames */\n')
-        fh.write('const STYLE_LIME=%s;\n' % json.dumps(lime, separators=(',', ':')))
-        fh.write('/* sets whose bikini pixels hold their place in the frame (green: x+128 from its middle; blue: y + the second from her feet, or her middle swimming), for a print placed alike in every frame and on the doll */\n')
-        fh.write('const STYLE_ANCHOR=%s;\n' % json.dumps({k: [128, v[1]] for k, v in ANCHOR.items() if k in lime}, separators=(',', ':')))
-        k_, x0_, top_, tx_, ty_, W_, H_ = build_doll.bikini_frame()[:7]      # (the bikini portrait on the doll's measure: doll x = px*a+bx, y = py*a+by)
-        fh.write('const STYLE_XY={ptbikini:%s};\n' % json.dumps([round(1 / k_, 5), round(x0_ - tx_ - W_ / 2, 2), round(top_ - ty_ - H_, 2), H_]))
+    k_, x0_, top_, tx_, ty_, W_, H_ = build_doll.bikini_frame()[:7]      # (the bikini portrait on the doll's measure: doll x = px*a+bx, y = py*a+by)
+    write_whole(os.path.join(ROOT, 'js', 'data', 'style.js'), ''.join([
+        '/* made by tools/build_style.py: the parts of each of Kaitlyn\'s picture sets, for her outfits (36-style.js) */\n',
+        'const STYLE_PARTS=%s;\n' % json.dumps(STYLE_PARTS),
+        'const STYLE_SETS=%s;\n' % json.dumps(made, separators=(',', ':')),
+        '/* sets with her lime bikini in them: her height in their frames */\n',
+        'const STYLE_LIME=%s;\n' % json.dumps(lime, separators=(',', ':')),
+        '/* sets whose bikini pixels hold their place in the frame (green: x+128 from its middle; blue: y + the second from her feet, or her middle swimming), for a print placed alike in every frame and on the doll */\n',
+        'const STYLE_ANCHOR=%s;\n' % json.dumps({k: [128, v[1]] for k, v in ANCHOR.items() if k in lime}, separators=(',', ':')),
+        'const STYLE_XY={ptbikini:%s};\n' % json.dumps([round(1 / k_, 5), round(x0_ - tx_ - W_ / 2, 2), round(top_ - ty_ - H_, 2), H_])]))
     print('done in %.0fs' % (time.time() - t0))
 
 

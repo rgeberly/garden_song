@@ -277,8 +277,11 @@ function updateWorld(dt){
    them (VIEW_H grows on tall screens). */
 const VIEW_WW=LW/WORLD_ZOOM;
 function camera(){ const vh=VIEW_H/WORLD_ZOOM, [W,H]=areaSize();
-  return {x:clamp(Math.round(G.player.x-VIEW_WW/2),0,W-VIEW_WW),
-          y:clamp(Math.round(G.player.y-vh/2+15),0,H-vh)}; }
+  return {x:camAlong(Math.round(G.player.x-VIEW_WW/2),W,VIEW_WW),
+          y:camAlong(Math.round(G.player.y-vh/2+15),H,vh)}; }
+/* the view's start along one side: kept inside the area, or, where the area is smaller than the
+   view (a room on a tall phone), the area held still in the middle (clamp would flip between its ends) */
+function camAlong(v,size,view){ return size<=view?(size-view)/2:clamp(v,0,size-view); }
 /* where a world point lands in the garden view, in logical screen px */
 const toView=(wx,wy,cam)=>[(wx-cam.x)*WORLD_ZOOM,(wy-cam.y)*WORLD_ZOOM];
 /* how wide the soft patch under each yard decoration is (garden px) */

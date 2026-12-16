@@ -35,7 +35,7 @@ COLS = 5
 def main():
     pm = BB.json.loads(BB.re.search(r'const POSE_META=(\{.*?\});', open(os.path.join(ROOT, 'js', 'assets.js'), encoding='utf-8').read()).group(1))
     pose = cv2.imread(os.path.join(ROOT, 'assets', 'sprites', 'pose.png'), cv2.IMREAD_UNCHANGED)[:pm['ch'], :pm['cw']]
-    px0, py0, px1, py1 = BB.bbox(pose)
+    px0, py0, px1, py1 = BB.stance_box(pose)
     CW, CH = BB.CW, BB.CH
     feet_y = CH + (py1 - pm['ch']); mid_x = CW / 2 + ((px0 + px1) / 2 - pm['cw'] / 2)
     rows, k = [], None
@@ -46,7 +46,7 @@ def main():
         if im.shape[2] == 3: im = cv2.cvtColor(im, cv2.COLOR_BGR2BGRA)
         n = (im.shape[0] // cell) * COLS
         cells = [np.ascontiguousarray(im[(i // COLS) * cell:(i // COLS + 1) * cell, (i % COLS) * cell:(i % COLS + 1) * cell]) for i in range(n)]
-        cells = [BP.grey_cut(c) for c in cells]                       # (on grey: cut out; see-through already: as it is)
+        cells = [BP.grey_cut(c, 10) for c in cells]                       # (on grey: cut out; see-through already: as it is)
         cells = [c for c in cells if (c[..., 3] > 40).any()]
         fx0, fy0, fx1, fy1 = BB.bbox(cells[0])                         # (her stance, the same in every sheet)
         if k is None: k = (py1 - py0) / (fy1 - fy0)
@@ -70,6 +70,7 @@ def main():
             sheet[py:py + t.shape[0], px:px + t.shape[1]] = t
             F.append([px, py, t.shape[1], t.shape[0], int(ox), int(oy)])
         meta['rows'].append({'name': name, 'n': len(F), 'f': F})
+    BB.line_frames(sheet, meta)
     cv2.imwrite(os.path.join(ROOT, 'assets', 'sprites', 'battle_bikini.png'), sheet, [cv2.IMWRITE_PNG_COMPRESSION, 9])
     with open(os.path.join(ROOT, 'js', 'data', 'battle_bikini.js'), 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('/* Kaitlyn\'s battle sheet in her bikini (tools/build_battle_bikini.py): laid out as BATL_META */\n')

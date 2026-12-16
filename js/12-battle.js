@@ -2326,9 +2326,10 @@ function partyFrame(c,r,ax,ay,x,y){
   /* (one of Kaitlyn's, in her Red Flannel: from its own sheet) */
   const q=typeof RED_PARTY!=='undefined'&&RED_PARTY[sx+','+sy];
   if(q&&kaitRed()&&redOk('party')){ img=RED_IMG.party; [sx,sy]=q; }
-  /* (in her outfit from the boutique: her frames from their own sheet, recoloured, once made: 36-style.js) */
-  if(q&&typeof styleOn==='function'&&styleOn()){ const base=kaitRed()&&redOk('party')?RED_IMG.party:kaitPartyImg(), s=styledImg('party',base);
-    if(s!==base||base===RED_IMG.party){ img=s; [sx,sy]=q; } }
+  /* (her frames from their own sheet, with her thin black line round her (tools/outline.py), recoloured in her
+     outfit once that's made: 36-style.js; party.webp's only until it has loaded) */
+  if(q&&typeof styledImg==='function'){ const s=styledImg('party',kaitRed()&&redOk('party')?RED_IMG.party:kaitPartyImg());
+    if(s&&s.complete&&s.naturalWidth){ img=s; [sx,sy]=q; } }
   c.save(); c.translate(x,y); c.scale(2/SC,2/SC);
   c.drawImage(img,sx,sy,w,h,-ax,-ay,w,h); c.restore(); return true;
 }
@@ -2691,7 +2692,7 @@ function prebakeBattle(){
   if(typeof PARTY_PORTRAITS!=='undefined') PARTY_PORTRAITS.forEach(portraitImg);        /* (every portrait, expressions too, for talk) */
   if(typeof PARTY_SLEEPING!=='undefined') PARTY_SLEEPING.forEach(sleepingImg);        /* (friends curled up asleep at home: 20-friends.js) */
   fishArtReady(); fishImg(); rhythmArt(); rhythmPic('vine'); rhythmPic('flute'); rhythmPic('rail'); rhythmPic('stamp');   /* (fishing's and the rhythm game's pictures, loading early too) */
-  const sheets=[IMG_PARTY,IMG_EN,IMG_BATL,IMG_POSE,IMG_PT].concat(kaitRed()?[RED_IMG.party,RED_IMG.batl,RED_IMG.pose,RED_IMG.pt]:[]).filter(Boolean);   /* (her Red Flannel's, while she wears it) */
+  const sheets=[IMG_PARTY,typeof kaitPartyImg==='function'?kaitPartyImg():null,IMG_EN,IMG_BATL,IMG_POSE,IMG_PT].concat(kaitRed()?[RED_IMG.party,RED_IMG.batl,RED_IMG.pose,RED_IMG.pt]:[]).filter(Boolean);   /* (her Red Flannel's, while she wears it) */
   Promise.all(sheets.map(im=>im.decode?im.decode().catch(()=>{}):null)).then(()=>{
     /* (drawn once, tiny, into the canvases a battle draws them into, so they're uploaded
        and ready there too) */

@@ -25,6 +25,7 @@ the top of her head, as a share of how tall she stands there idle. So she doesn'
 or down when she starts or stops walking or running."""
 import os, re, json
 import cv2, numpy as np
+import outline
 
 ART = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\new animations'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -125,6 +126,7 @@ def main():
     sheet = np.zeros((CH * len(strips), W, 4), np.uint8)
     for r, s in enumerate(strips):
         sheet[r * CH:(r + 1) * CH, :s.shape[1]] = s
+    outline.even_sheet(sheet, outline.cells(sheet, cw_w, CH), outline.MAP_T)          # (her thin black line)
     cv2.imwrite(os.path.join(OUT_SPR, 'kaitlyn_walk.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q])
     anim = {'img': 'assets/sprites/kaitlyn_walk.webp', 'cw': cw_w, 'ch': CH, 'foot': FOOT, 'dirs': DIRS, 'rows': rows}
 
@@ -133,6 +135,7 @@ def main():
     sheet = np.zeros((CH * 8, max(s.shape[1] for s in strips), 4), np.uint8)
     for r, s in enumerate(strips):
         sheet[r * CH:(r + 1) * CH, :s.shape[1]] = s
+    outline.even_sheet(sheet, outline.cells(sheet, cw_r, CH), outline.MAP_T)
     cv2.imwrite(os.path.join(OUT_SPR, 'kaitlyn_run.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q])
     run = {'img': 'assets/sprites/kaitlyn_run.webp', 'cw': cw_r, 'ch': CH, 'foot': FOOT, 'dirs': DIRS,
            'rows': [{'dir': d, 'n': len(S[('run', i)])} for i, d in enumerate(DIRS)]}

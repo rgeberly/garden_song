@@ -637,6 +637,19 @@ function drawGatherSpot(c,x,y,k){
   c.fillStyle=g.col; c.beginPath(); c.arc(x,y-8,3.4,0,7); c.fill();
   c.globalAlpha=tw*0.8; c.fillStyle='#ffffff'; c.fillRect(x+3,y-14,2,2); c.globalAlpha=1;
 }
+/* A place shorter than the view (camAlong, 06-overworld.js: a tall phone) sits in the middle of it:
+   what's above and below is a room's dark surround carried on (its painting's edge, stretched), or,
+   out of doors, the painting's edge mirrored, darkening away. */
+function drawPlaceEdges(pim,cam,P){
+  const W=placeW(P), H=placeH(P), vh=VIEW_H/WORLD_ZOOM, g=(vh-H)/2; if(g<=0.5) return;
+  const iw=pim.naturalWidth, ih=pim.naturalHeight, n=P.room?2:g*ih/H, top=-cam.y, x=-cam.x;
+  for(const up of [true,false]){
+    b.save(); b.translate(0,up?top:top+H);
+    if(!P.room) b.scale(1,-1);                                     /* (mirrored about the edge) */
+    b.drawImage(pim,0,up?0:ih-n,iw,n,x,!!P.room===up?-g:-0.5,W,g+0.5); b.restore();
+    if(!P.room){ const y0=up?top-g:top+H, q=b.createLinearGradient(0,up?top:y0,0,up?y0:y0+g);
+      q.addColorStop(0,'rgba(6,10,8,0)'); q.addColorStop(1,'rgba(6,10,8,.75)'); b.fillStyle=q; b.fillRect(0,y0,VIEW_WW,g); } }
+}
 let placeLoading=false;
 function drawPlace(){
   const cam=camera(), P=curPlace(); placeLoading=false;
@@ -645,7 +658,7 @@ function drawPlace(){
   /* the painting (black while it loads) */
   const pim=placeImg(G.area);
   b.imageSmoothingEnabled=true;
-  if(pim) b.drawImage(pim,-cam.x,-cam.y,placeW(P),placeH(P));
+  if(pim){ b.drawImage(pim,-cam.x,-cam.y,placeW(P),placeH(P)); drawPlaceEdges(pim,cam,P); }
   else placeLoading=true;                                  /* (still on its way: drawPlace says so, over the black) */
   if(G.changing&&typeof drawBoothCurtain==='function') drawBoothCurtain(pim,cam,P);     /* (the boutique's curtain opening on her new look) */
   if(!P.room){ b.save(); b.scale(1/WORLD_ZOOM,1/WORLD_ZOOM); drawRainGround(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM); b.restore(); }   /* (under everyone) */

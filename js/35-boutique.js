@@ -216,6 +216,9 @@ function bikiniPaint(o,tall,labs){
 }
 /* the doll in the chosen look: one picture (body, bikini or face) as ImageData, the way 36-style.js's
    styleBuild does a set */
+/* how much of a tint a pixel takes, by its own lightness (Lab): none for the black lines drawn round and in
+   her hair and clothes, so blonde hair or a pale flannel keeps its lines (the user, Dec 16) */
+const tintTakes=(L,part)=>clamp(part==='hair'?(L-10)/14:(L-6)/10,0,1);
 function dollDress(which,sel){
   const base=DOLL[which], P=DOLL[which+'Parts'].data, no=DOLL[which+'No'];
   const W=base.width, H=base.height, out=new ImageData(new Uint8ClampedArray(base.data),W,H), d=out.data;
@@ -229,7 +232,7 @@ function dollDress(which,sel){
   const tint=(part,rgb,contrast,keep)=>{ const L=[]; let sL=0,sa=0,sb=0;
     each(part,i=>{ const l=lab(i); L.push(i,l); sL+=l[0]; sa+=l[1]; sb+=l[2]; });
     const n=L.length/2; if(!n) return; const m=[sL/n,sa/n,sb/n], t=toLab(rgb[0],rgb[1],rgb[2]);
-    for(let j=0;j<L.length;j+=2){ const p=L[j+1]; put(L[j],fromLab(t[0]+(p[0]-m[0])*contrast,t[1]+(p[1]-m[1])*keep,t[2]+(p[2]-m[2])*keep)); } };
+    for(let j=0;j<L.length;j+=2){ const p=L[j+1], w=tintTakes(p[0],part), u=1-w; put(L[j],fromLab((t[0]+(p[0]-m[0])*contrast)*w+p[0]*u,(t[1]+(p[1]-m[1])*keep)*w+p[1]*u,(t[2]+(p[2]-m[2])*keep)*w+p[2]*u)); } };
   const sk=val('skin');
   if(sk) ['skin','freckles','blush','lips','legs'].forEach(part=>each(part,i=>{ const l=lab(i); put(i,fromLab(l[0]*sk[0],l[1]+sk[1],l[2]+sk[2])); }));
   const bt=val('boots'); if(bt) tint('boots',bt,1,0.2);

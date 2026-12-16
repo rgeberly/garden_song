@@ -209,9 +209,9 @@ def fix_boots(im, parts):
     top = np.isin(parts, [DOLL_PARTS.index(k) + 1 for k in ('plaid', 'cuff', 'shirt')])
     def boot_like(m):             # (a boot ends a bare leg: touching her skin, not her flannel, as hair shadows by it do)
         g = cv2.dilate(m.astype(np.uint8), k3) > 0
-        return (g & skin).sum() >= 3 and (g & top).sum() == 0
+        return (g & skin).sum() >= 3 and (g & top).sum() <= 0.02 * g.sum()
     for i in range(1, n):
-        if st[i, 4] > big * 0.2 or st[i, 4] < 6: continue
+        if st[i, 4] > big * 0.3 or st[i, 4] < 6: continue
         m = lb == i
         if np.median(chroma[m]) < 40 and np.median(lab[..., 0][m]) < 105 and boot_like(m): parts[m] = Bo
     # (and one joined to her hair by a strand: a solid blob of boot-dull pixels in it)
@@ -224,6 +224,44 @@ def fix_boots(im, parts):
             m = cv2.dilate((lb == i).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
             if boot_like(m & (parts == Hr)): parts[m & (parts == Hr) & (chroma < 46)] = Bo
     return parts
+
+
+def raised_boots(im, parts):
+    """a boot held up behind her (running, kicking, a long stride): recolor_preview.boots only looks low on
+    her, so leather-brown pieces left over, or the top of one it found the bottom of, at the end of a bare leg
+    are boots too (Dec 16). Not a piece by her hair or flannel (their shadows are as brown)."""
+    Bo = DOLL_PARTS.index('boots') + 1
+    a = im[..., 3] > 127
+    if not a.any(): return parts
+    ys = np.nonzero(a.any(1))[0]; H = ys.max() - ys.min() + 1
+    lab = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2LAB).astype(np.float32); L, A, B = lab[..., 0], lab[..., 1] - 128, lab[..., 2] - 128
+    C = np.hypot(A, B); h = np.degrees(np.arctan2(B, A))
+    Hr = DOLL_PARTS.index('hair') + 1
+    mist = (parts == Hr) & (C < 32) & (L < 85)                                        # (some of a dark boot up high was taken for hair)
+    brown = a & ((parts == 0) | mist) & (h > 10) & (h < 85) & (C >= 9) & (C < 40) & (L >= 26) & (L < 112)
+    brown[:ys.min() + int(H * 0.3)] = False
+    e = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)); k5 = np.ones((5, 5), np.uint8)
+    core = cv2.morphologyEx(brown.astype(np.uint8), cv2.MORPH_OPEN, e)                # (not the thin shading along her legs)
+    n, lb, st, _ = cv2.connectedComponentsWithStats(core, connectivity=8)
+    skin = np.isin(parts, [DOLL_PARTS.index('skin') + 1]); boot = parts == Bo
+    top = np.isin(parts, [DOLL_PARTS.index(k) + 1 for k in ('plaid', 'cuff', 'shirt', 'hair')])
+    out = parts.copy()
+    # (and her hair, hanging down by the ground as she flips over, isn't a boot)
+    nb, bl, bs, _ = cv2.connectedComponentsWithStats(boot.astype(np.uint8), connectivity=8)
+    for i in range(1, nb):
+        m = bl == i
+        if np.median(C[m]) < 48: continue
+        bright = a & np.isin(parts, (0, Bo)) & (h > 25) & (h < 60) & (C >= 40)           # (the rest of it too, down from where the hair finder stops)
+        nh, hl = cv2.connectedComponents((bright | m).astype(np.uint8), connectivity=8)
+        m = np.isin(hl, np.unique(hl[m])) & (hl > 0); out[m] = Hr; boot = boot & ~m
+    top &= ~mist
+    for i in range(1, n):
+        m = lb == i; g = cv2.dilate(m.astype(np.uint8), k5) > 0
+        if (g & top).sum() > 2: continue
+        by = (g & boot).sum() >= 3
+        if st[i, 4] >= (0.04 * H) ** 2 and (by or (g & skin).sum() >= 3) or by and st[i, 4] >= 6:
+            out[(cv2.dilate(m.astype(np.uint8), e) > 0) & brown] = Bo
+    return out
 
 
 LEG_UNIT = 600    # (how far up a leg pixel is from the boot, in her standing height / this: about 180 at the hem)

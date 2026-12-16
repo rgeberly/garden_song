@@ -24,8 +24,12 @@ enlarged by VICTORY_SCALE about her feet, so she stays planted where she stood.
     python tools/build_battle.py
 """
 import json, os, re
+import sys
 import cv2
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import outline
 
 ART = r'C:\kaitlyns-garden-song-art\party\Kaitlyn'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -42,6 +46,18 @@ def bbox(a):
     m = a[..., 3] > 40
     ys, xs = np.nonzero(m.any(1))[0], np.nonzero(m.any(0))[0]
     return xs[0], ys[0], xs[-1], ys[-1]
+
+
+def stance_box(pose):
+    """her in her battle stance, less the thin black line round her (outline.py)"""
+    x0, y0, x1, y1 = bbox(pose)
+    return x0 + 1, y0 + 1, x1 - 1, y1 - 1
+
+
+def line_frames(sheet, meta):
+    """her thin black line, the same in every frame of a packed sheet (none round Karate Kick's flash)"""
+    R = [(f[:4], r['name'] == 'karate') for r in meta['rows'] for f in r['f']]
+    outline.even_sheet(sheet, [r for r, _ in R], outline.BATTLE_T, {i for i, (_, g) in enumerate(R) if g}, 1)
 
 
 def shrink(a, k):
@@ -88,7 +104,7 @@ def main():
     # her battle stance (pose.png's first frame, a cell of POSE_META's size placed like ours)
     pm = json.loads(re.search(r'const POSE_META=(\{.*?\});', open(os.path.join(ROOT, 'js', 'assets.js'), encoding='utf-8').read()).group(1))
     pose = cv2.imread(os.path.join(ROOT, 'assets', 'sprites', 'pose.png'), cv2.IMREAD_UNCHANGED)[:pm['ch'], :pm['cw']]
-    px0, py0, px1, py1 = bbox(pose)
+    px0, py0, px1, py1 = stance_box(pose)
     feet_y = CH + (py1 - pm['ch'])                       # her feet and middle, in one of our cells
     mid_x = CW / 2 + ((px0 + px1) / 2 - pm['cw'] / 2)
     grow = (py1 - py0) / (ky1 - ky0)                     # the old rows, up to her stance's size
@@ -137,6 +153,7 @@ def main():
             F.append([px, py, t.shape[1], t.shape[0], int(ox), int(oy)])
         meta['rows'].append({'name': name, 'n': len(F), 'f': F})
 
+    line_frames(sheet, meta)
     cv2.imwrite(os.path.join(ROOT, 'assets', 'sprites', 'battle.png'), sheet, [cv2.IMWRITE_PNG_COMPRESSION, 9])
     path = os.path.join(ROOT, 'js', 'assets.js')
     src = open(path, encoding='utf-8').read()

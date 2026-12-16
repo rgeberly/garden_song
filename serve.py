@@ -130,19 +130,22 @@ class H(http.server.SimpleHTTPRequestHandler):
                     clean={k:{n:[[round(float(c),1) for c in q[:7]] for q in v if isinstance(q,list) and len(q)>=4] for n,v in d.items() if n in build_style.LEG_ENDS}
                            for k,d in lines.items() if isinstance(d,dict) and re.match(r'^\d+,\d+$',k)}
                     clean={k:{n:v for n,v in d.items() if v} for k,d in clean.items()}; clean={k:d for k,d in clean.items() if d}
-                    with open(os.path.join(build_style.LEGS_EDITS,key+'.json'),'w',encoding='utf-8') as f: json.dump({'lines':clean},f)
+                    data={'lines':clean}
+                    if isinstance(body.get('hand'),list): data['hand']=sorted({str(k) for k in body['hand'] if re.match(r'^\d+,\d+$',str(k))})   # (the frames edited by hand: Fill in between leaves them be)
+                    build_style.write_whole(os.path.join(build_style.LEGS_EDITS,key+'.json'),json.dumps(data))
                 r=subprocess.run([sys.executable,os.path.join('tools','build_style.py'),key],capture_output=True,text=True)
                 if r.returncode: raise ValueError(((r.stderr or r.stdout).strip().splitlines() or ['the rebuild failed'])[-1])
                 self.reply(200,{'ok':True,'log':r.stdout}); return
-            # the legs touch-up editor's Fill in between for painted touch-ups: carried to the frames between key frames
+            # the legs touch-up editor's Fill in between: the lines and painting on the frames edited by hand, followed to those between
             if self.path=='/api/legs-fill':
                 import base64, build_style
-                key=str(body.get('key','')); n=int(body.get('every') or 0)
-                if key not in build_style.LEG_SETS or n<2: raise ValueError('no sheet called "%s", or no key frames'%key)
+                key=str(body.get('key','')); lines=body.get('lines'); hand=body.get('hand')
+                if key not in build_style.LEG_SETS: raise ValueError('no sheet called "%s"'%key)
+                if not isinstance(lines,dict) or not isinstance(hand,list): raise ValueError('the editor page is out of date: save, then reload it')
                 png=base64.b64decode(str(body.get('png','')).split(',',1)[-1])
                 if not png.startswith(b'\x89PNG') or len(png)>40000000: raise ValueError('that is not a PNG')
-                out,done=build_style.fill_touch(key,png,n)
-                self.reply(200,{'ok':True,'png':'data:image/png;base64,'+base64.b64encode(out).decode(),'frames':done}); return
+                out,lines,done=build_style.fill_between(key,png,lines,[str(k) for k in hand])
+                self.reply(200,{'ok':True,'png':'data:image/png;base64,'+base64.b64encode(out).decode(),'lines':lines,'frames':done}); return
             # the prop editor saves a place's props (what she can be behind), front layer or walls: the mask as a PNG
             if self.path=='/api/props-save':
                 import base64, tempfile

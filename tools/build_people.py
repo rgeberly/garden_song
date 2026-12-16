@@ -73,10 +73,10 @@ def sheet_of(folder, kind, d):
     return out
 
 
-def grey_cut(c):
+def grey_cut(c, least=150):
     """a frame left on AutoSprite's plain grey (when its background removal didn't take: Chason
     walking down) cut out: the grey from the edge in, grey caught between legs and arms, and a
-    fringe of it; a frame that's already see-through round its edge is left as it is"""
+    fringe of it (patches of at least `least` px); a frame that's already see-through round its edge is left as it is"""
     e = np.concatenate([c[0], c[-1], c[:, 0], c[:, -1]])
     if (e[:, 3] > 200).mean() < 0.9: return c
     col = e[:, :3].astype(np.float32); bgc = np.median(col, axis=0)
@@ -86,7 +86,7 @@ def grey_cut(c):
     near = ((np.abs(px - bgc).max(axis=2) < 12) & (out[..., 3] > 0)).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(near, connectivity=4)
     for i in range(1, n):
-        if st[i, 4] >= 150: out[lab == i, 3] = 0           # (big: grey lettering on an apron stays)
+        if st[i, 4] >= least: out[lab == i, 3] = 0           # (big: grey lettering on an apron stays)
     clear = (out[..., 3] == 0).astype(np.uint8)
     ring = cv2.dilate(clear, np.ones((3, 3), np.uint8)).astype(bool) & (out[..., 3] > 0)
     out[ring & (np.abs(px - bgc).max(axis=2) < 26), 3] = 0
