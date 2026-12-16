@@ -127,7 +127,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                 with open(os.path.join(build_style.LEGS_EDITS,key+'.png'),'wb') as f: f.write(png)
                 lines=body.get('lines')                     # (where socks end, set by hand: {"x,y": {length: [[x1,y1,x2,y2]]}})
                 if isinstance(lines,dict):
-                    clean={k:{n:[[round(float(c),1) for c in q[:6]] for q in v if isinstance(q,list) and len(q)>=4] for n,v in d.items() if n in build_style.LEG_ENDS}
+                    clean={k:{n:[[round(float(c),1) for c in q[:7]] for q in v if isinstance(q,list) and len(q)>=4] for n,v in d.items() if n in build_style.LEG_ENDS}
                            for k,d in lines.items() if isinstance(d,dict) and re.match(r'^\d+,\d+$',k)}
                     clean={k:{n:v for n,v in d.items() if v} for k,d in clean.items()}; clean={k:d for k,d in clean.items() if d}
                     with open(os.path.join(build_style.LEGS_EDITS,key+'.json'),'w',encoding='utf-8') as f: json.dump({'lines':clean},f)

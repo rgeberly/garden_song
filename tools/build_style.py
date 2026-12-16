@@ -123,20 +123,54 @@ def line_geom(px, py, q):
 DIP = 0.08         # (an automatic line's dip toward the boot, a share of its length: a sock's top curves round the leg; the editor's DIP)
 
 
-def auto_ends(p, g):
+def leg_ids(p):
+    """which leg each leg pixel is: reached first from which of her two boots (the two biggest), through her legs;
+    one leg where only one boot shows. 0 where not a leg"""
+    L, Bo = STYLE_PARTS.index('legs') + 1, STYLE_PARTS.index('boots') + 1
+    leg = p == L; ids = np.zeros(p.shape, np.int32)
+    n, lb, st, _ = cv2.connectedComponentsWithStats((p == Bo).astype(np.uint8), connectivity=8)
+    bs = sorted(range(1, n), key=lambda i: -st[i, 4])
+    bs = [i for i in bs[:2] if st[i, 4] >= max(4, st[bs[0], 4] * 0.2)] if bs else []
+    if not bs: ids[leg] = 1; return ids
+    k3 = np.ones((3, 3), np.uint8); reach = leg | (p == Bo)
+    for j, b in enumerate(bs): ids[lb == b] = j + 1
+    for _ in range(p.shape[0] + p.shape[1]):            # (outward from each boot a step at a time, the nearer first)
+        grew = False
+        for j in range(len(bs)):
+            m = (cv2.dilate((ids == j + 1).astype(np.uint8), k3) > 0) & reach & (ids == 0)
+            if m.any(): ids[m] = j + 1; grew = True
+        if not grew: break
+    ids[~leg] = 0; ids[leg & (ids == 0)] = 1
+    return ids
+
+
+def auto_ends(p, g, im=None):
     """the build's own sock ends in a frame (the legs editor shows them dashed, from tools/legs_edits/auto/): for
-    each length, a line across each leg where its share up the leg passes the length's end, fitted straight
-    to those pixels and dipped a little toward the boot. {length: [[x1, y1, x2, y2, mx, my]]} in the frame's px"""
+    each length, a line across each leg (leg_ids) where its share up the leg passes the length's end, fitted
+    straight to those pixels and dipped a little toward the boot; none on a leg that doesn't reach that far.
+    {length: [[x1, y1, x2, y2, mx, my]]} in the frame's px"""
     L = STYLE_PARTS.index('legs') + 1; leg = p == L; up = np.where(leg, g.astype(np.int32), -1); H, W = p.shape
+    ids = leg_ids(p)
     out = {}
     for name, v in LEG_ENDS.items():
         thr = int(v * 255); below = leg & (up <= thr); above = leg & (up > thr)
         nb = np.zeros_like(leg); nb[1:] |= below[:-1]; nb[:-1] |= below[1:]; nb[:, 1:] |= below[:, :-1]; nb[:, :-1] |= below[:, 1:]
         on = above & nb
-        n, lb = cv2.connectedComponents(cv2.dilate(on.astype(np.uint8), np.ones((3, 3), np.uint8)), connectivity=8)
         segs = []
-        for i in range(1, n):
-            ys, xs = np.nonzero(on & (lb == i))
+        if ids.max() >= 2: groups = [on & (ids == i) for i in range(1, int(ids.max()) + 1)]     # (one a leg)
+        else:                                            # (one boot showing: the edge's pieces, each split where it leaves a gap along
+            n_, lb_ = cv2.connectedComponents(cv2.dilate(on.astype(np.uint8), np.ones((3, 3), np.uint8)), connectivity=8)   #  itself, the line between two legs; the two biggest)
+            groups = []
+            for i in range(1, n_):
+                ys_, xs_ = np.nonzero(on & (lb_ == i))
+                if len(xs_) < 3: continue
+                mx_, my_ = xs_.mean(), ys_.mean(); a_ = 0.5 * np.arctan2(2 * ((xs_ - mx_) * (ys_ - my_)).sum(), ((xs_ - mx_) ** 2).sum() - ((ys_ - my_) ** 2).sum())
+                u_ = (xs_ - mx_) * np.cos(a_) + (ys_ - my_) * np.sin(a_); o_ = np.argsort(u_); cuts = np.nonzero(np.diff(u_[o_]) > 1.6)[0]
+                for part in np.split(o_, cuts + 1):
+                    m_ = np.zeros_like(on); m_[ys_[part], xs_[part]] = True; groups.append(m_)
+            groups = sorted(groups, key=lambda m: -int(m.sum()))[:2]
+        for grp in groups:
+            ys, xs = np.nonzero(grp)
             if len(xs) < 3: continue
             mx, my = xs.mean(), ys.mean(); sxx, syy, sxy = ((xs - mx) ** 2).sum(), ((ys - my) ** 2).sum(), ((xs - mx) * (ys - my)).sum()
             a = 0.5 * np.arctan2(2 * sxy, sxx - syy); dx, dy = np.cos(a), np.sin(a)
@@ -151,6 +185,22 @@ def auto_ends(p, g):
             segs.append([float(v_) for v_ in (mx + dx * lo + 0.5, my + dy * lo + 0.5, mx + dx * hi + 0.5, my + dy * hi + 0.5,
                                                cx0 + nx * sg * DIP * ln + 0.5, cy0 + ny * sg * DIP * ln + 0.5)])
         out[name] = segs
+    # (a line across both legs where they touch, the thighs most often: much longer than a leg is wide, by the frame's
+    #  other lines, split where the picture's darkest near its middle, the crease between them)
+    ln_ = lambda q: float(np.hypot(q[2] - q[0], q[3] - q[1]))
+    widths = [ln_(q) for n in out for q in out[n] if len(out[n]) == 2]
+    if im is not None and widths:
+        wref = float(np.median(widths)); Lc = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32)
+        for name, segs in out.items():
+            if len(segs) != 1 or ln_(segs[0]) < 1.6 * wref: continue
+            q = segs[0]; ts = np.linspace(0.3, 0.7, 21); vals = []
+            for t_ in ts:
+                xx, yy = int(q[0] + (q[2] - q[0]) * t_), int(q[1] + (q[3] - q[1]) * t_)
+                vals.append(Lc[min(max(yy, 0), H - 1), min(max(xx, 0), W - 1)])
+            t0 = ts[int(np.argmin(vals))]; sx, sy = q[0] + (q[2] - q[0]) * t0, q[1] + (q[3] - q[1]) * t0
+            dmx, dmy = q[4] - (q[0] + q[2]) / 2, q[5] - (q[1] + q[3]) / 2           # (the dip kept, by each half's length)
+            out[name] = [[q[0], q[1], sx, sy, (q[0] + sx) / 2 + dmx * t0, (q[1] + sy) / 2 + dmy * t0],
+                         [sx, sy, q[2], q[3], (sx + q[2]) / 2 + dmx * (1 - t0), (sy + q[3]) / 2 + dmy * (1 - t0)]]
     return out
 
 
@@ -159,7 +209,8 @@ def merge_lines(mine, auto):
     them (by the middle of its ends: the legs editor's endLines)"""
     out = {}
     for n in LEG_ENDS:
-        M = [q for q in (mine.get(n) or []) if len(q) >= 4]; keep = list(M)
+        M = [q for q in (mine.get(n) or []) if len(q) >= 4]
+        keep = [q for q in M if not (len(q) >= 7 and q[6] == 0)]     # (a seventh number 0: a line taken away, hiding the build's)
         for q in auto.get(n) or []:
             dx, dy = q[2] - q[0], q[3] - q[1]; l = max(1.0, float(np.hypot(dx, dy)))
             hid = any((lambda cx, cy: -0.3 < (cx * dx + cy * dy) / l / l < 1.3 and abs(cx * dy - cy * dx) / l < 3 * l)((m[0] + m[2]) / 2 - q[0], (m[1] + m[3]) / 2 - q[1]) for m in M)
@@ -338,7 +389,7 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
             if (p == STYLE_PARTS.index('legs') + 1).any():       # (where socks end, and stripes along: the lines set by hand, and the build's own)
                 fl = touch['lines'].get('%d,%d' % (x, y)) if touch is not None else None
                 mine = {k: [[c - (x if m % 2 == 0 else y) for m, c in enumerate(q)] for q in v] for k, v in fl.items()} if fl else {}
-                au = auto_ends(p, g); lines = merge_lines(mine, au)
+                au = auto_ends(p, g, f); lines = merge_lines(mine, au)
                 if autos is not None: autos['%d,%d' % (x, y)] = {k: [[round(c + (x if m % 2 == 0 else y), 2) for m, c in enumerate(q)] for q in v] for k, v in au.items() if v}
                 g0 = g.copy(); sock_lines(p, g, lines, tall); stripe_warp(p, g0, bl, lines, tall)
         if M['plaid'].any():

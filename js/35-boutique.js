@@ -47,16 +47,14 @@ const WARDROBE_ROWS=[
   /* her legs (the user, Dec 15): she buys a colour or pattern (Legs) and wears it at any length (Length, free:
      no Wardrobe items, shown once she's not bare-legged): socks up to (v) a share of the way from her boots to
      her skirt's hem, tights (1) all of her legs and what shows through her skirt's rips. A pattern: col, its
-     colour; sheer, the colour her skin shows through, a how much; stripe, two colours in bands up her leg */
+     colour; sheer, the colour her skin shows through, a how much (striped legwear was scrapped Dec 15: STRIPES_GONE) */
   {k:'legs',name:"Legs",outfit:'everyday',base:'white tights',opts:[
     {id:'bare',name:"Bare",v:null,start:true,flavor:"Just her legs. Freckled, a little scuffed from the garden."},
     {id:'white',name:"White Legwear",v:{col:[238,238,234]},price:250,flavor:"White socks and tights, any length. Sweet, and doomed around soil."},
     {id:'black',name:"Black Legwear",v:{col:[36,34,40]},price:250,flavor:"Black socks and tights, any length. Go with everything."},
     {id:'grey',name:"Grey Legwear",v:{col:[128,128,134]},price:250,flavor:"Heather grey socks and tights, any length. Comfy."},
     {id:'pink',name:"Pink Legwear",v:{col:[240,150,186]},price:250,flavor:"Pink socks and tights, any length."},
-    {id:'sheer',name:"Sheer Legwear",v:{sheer:[40,32,36],a:0.45},price:300,flavor:"Sheer black socks and tights, any length. A little bit fancy."},
-    {id:'striped',name:"Striped Legwear",v:{stripe:[[238,238,234],[36,34,40]]},price:350,flavor:"Black and white stripes, any length."},
-    {id:'candy',name:"Candy Stripe Legwear",v:{stripe:[[242,240,236],[204,40,52]]},price:350,flavor:"Red and white stripes, any length. Like a candy cane."}]},
+    {id:'sheer',name:"Sheer Legwear",v:{sheer:[40,32,36],a:0.45},price:300,flavor:"Sheer black socks and tights, any length. A little bit fancy."}]},
   {k:'legLen',name:"Length",outfit:'everyday',free:true,opts:[
     {id:'crew',name:"Crew socks",v:0.18},{id:'knee',name:"Knee socks",v:0.5},{id:'thigh',name:"Thigh-highs",v:0.86},{id:'tights',name:"Tights",v:1}],first:'knee'},   /* (shortest to longest; knee socks till she picks) */
   {k:'boots',name:"Boots",outfit:'everyday',base:'brown boots',opts:[
@@ -104,7 +102,7 @@ const styleVal=(k,sel)=>{ const o=styleOptOf(k,sel); return o?o.v:null; };
 /* ---------- her Wardrobe items ---------- */
 const wardKey=(r,o)=>'wd_'+r.k+'_'+o.id;
 const BIKINI_LOOKS=()=>ALL_TEST||NO_SAVE||typeof STYLE_LIME!=='undefined'&&Object.keys(STYLE_LIME).length>0;
-const vCol=v=>Array.isArray(v)&&v.length===3&&v[0]>2?v:v&&v.cols?v.cols[1]:v&&v.fg?v.bg:v&&v.stripe?v.stripe[1]:v&&(v.col||v.sheer)||null;
+const vCol=v=>Array.isArray(v)&&v.length===3&&v[0]>2?v:v&&v.cols?v.cols[1]:v&&v.fg?v.bg:v&&(v.col||v.sheer)||null;
 WARDROBE_ROWS.forEach(r=>!r.free&&r.opts.forEach(o=>{
   const c=vCol(o.v);
   GOODS[wardKey(r,o)]={name:o.name,value:0,kind:'wardrobe',col:c?'rgb('+c.join(',')+')':'#9ab0c8',flavor:o.flavor,
@@ -115,6 +113,7 @@ function wardrobeSync(){
   if(!G||!G.goods) return;
   styleOf();
   Object.entries(LEGS_OLD).forEach(([old,[id]])=>{ if(G.goods['wd_legs_'+old]>0){ delete G.goods['wd_legs_'+old]; G.goods['wd_legs_'+id]=1; } });
+  Object.entries(STRIPES_GONE).forEach(([old,id])=>{ if(G.goods['wd_legs_'+old]!==undefined){ if(G.goods['wd_legs_'+old]>0) G.goods['wd_legs_'+id]=1; delete G.goods['wd_legs_'+old]; } });
   WARDROBE_ROWS.forEach(r=>!r.free&&r.opts.forEach(o=>{ const k=wardKey(r,o); if(G.goods[k]>0) return;
     if(o.start||o.from&&(G.gear&&G.gear[o.from]||G.goods[o.from]>0)) G.goods[k]=1; }));
 }
@@ -135,7 +134,9 @@ function styleOf(){
 /* (the Legs row's first try, a day old: each colour and length its own item) */
 const LEGS_OLD={whitetights:['white','tights'],blacktights:['black','tights'],sheertights:['sheer','tights'],whitecalf:['white','crew'],
   whiteknee:['white','knee'],blackknee:['black','knee'],whitethigh:['white','thigh'],blackthigh:['black','thigh']};
-const styleWear=()=>{ const w=styleOf().wear, o=LEGS_OLD[w.legs]; if(o){ w.legs=o[0]; w.legLen=o[1]; } return w; };
+/* (striped legwear, scrapped Dec 15: worn or owned, it's the plain colour instead) */
+const STRIPES_GONE={striped:'black',candy:'white'};
+const styleWear=()=>{ const w=styleOf().wear, o=LEGS_OLD[w.legs]; if(o){ w.legs=o[0]; w.legLen=o[1]; } if(STRIPES_GONE[w.legs]) w.legs=STRIPES_GONE[w.legs]; return w; };
 /* ---------- the doll's pictures, and recolouring them ---------- */
 const DOLL={};
 function dollLoad(){
@@ -195,17 +196,13 @@ function bikiniAt(o,u,v,du){
    one left bare (above a sock) */
 function legsPaint(o,labs){
   let sL=0; labs.forEach(l=>{ sL+=l[0]; }); const mL=sL/Math.max(1,labs.length), to=o.to||1;
-  const cols=(o.stripe||[o.col||o.sheer]).map(c=>toLab(c[0],c[1],c[2]));
-  return (p,up,ab)=>{
+  const c0=o.col||o.sheer, t=toLab(c0[0],c0[1],c0[2]);
+  return (p,up)=>{
     if(to<1&&up>to*255) return null;
-    const t=cols.length>1?cols[Math.floor(ab/LEG_STRIPE_W)%2]:cols[0];
     if(o.sheer){ const a=o.a||0.45; return fromLab(p[0]*(1-a)+(t[0]+(p[0]-mL)*0.6)*a,p[1]*(1-a)+t[1]*a,p[2]*(1-a)+t[2]*a); }
     const band=to<1&&up>to*255-9?-7:0;                         /* (a sock's ribbed top, a little darker) */
     return fromLab(t[0]+(p[0]-mL)*0.8+band,t[1],t[2]); };
 }
-/* stripes: bands LEG_STRIPE_W apart up her leg from the boot, in the parts map's blue (her standing height
-   / 600, the same in every frame: tools/build_doll.py legs_of), so they hold still as she moves (about 11 to her hem) */
-const LEG_STRIPE_W=16;
 /* her legs as worn (sel: a wear): the Legs pattern with its Length (to), or null bare-legged */
 const legsLook=sel=>{ const o=styleVal('legs',sel); return o?Object.assign({to:styleVal('legLen',sel)},o):null; };
 /* a painter for her bikini in o (an option's colour or print), on a picture where she's tall px
@@ -392,7 +389,7 @@ function drawBoutique(dt){
   rows.forEach((r,i)=>{ const ry=BQ.rowY+i*BQ.rowH, on=B.row===i;
     if(on){ b.fillStyle='rgba(255,224,138,.18)'; b.beginPath(); b.roundRect(rx-4,ry-4,rw+8,BQ.rowH-2,6); b.fill(); }
     if(r.k==='_outfit'||r.k==='skin') return;
-    const o=styleOptOf(r.k,B.sel), v=o&&o.v, sw=v===null?null:Array.isArray(v)&&v[0]>2?v:v&&v.cols?v.cols[0]:v&&v.bg?v.bg:v&&v.stripe?v.stripe[1]:v&&(v.col||v.sheer)||null;
+    const o=styleOptOf(r.k,B.sel), v=o&&o.v, sw=v===null?null:Array.isArray(v)&&v[0]>2?v:v&&v.cols?v.cols[0]:v&&v.bg?v.bg:v&&(v.col||v.sheer)||null;
     if(sw){ b.fillStyle='rgb('+sw.join(',')+')'; b.beginPath(); b.arc(rx+rw-8,ry+8,6,0,TAU); b.fill(); b.strokeStyle='rgba(255,255,255,.6)'; b.lineWidth=1; b.stroke();
       if(v&&(v.cols||v.fg)){ b.fillStyle='rgb('+(v.fg||v.cols[v.cols.length>3?1:2]).join(',')+')'; b.beginPath(); b.arc(rx+rw-10,ry+6,2.2,0,TAU); b.arc(rx+rw-6,ry+10,1.8,0,TAU); b.fill(); } } });
   const cost=boutiqueCost();

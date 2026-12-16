@@ -36,12 +36,14 @@
   </select>
   <label title="Where each length of sock ends: drag a line to push it, an end to tilt it, its middle square to bend it; right click it for the automatic one"><input type="checkbox" id="lines" checked> Sock ends
     (<span class="k" style="color:#4cff6a">crew</span> <span class="k" style="color:#ffd84c">knee</span> <span class="k" style="color:#ff5cd6">thigh</span>)</label>
+  <select id="newLen" title="Which length a new line is for"><option value="crew">crew</option><option value="knee">knee</option><option value="thigh">thigh</option></select>
+  <button id="addLine" title="Then drag across a leg to put a line there (right click a line to take it away; a taken-away one, faint, back)">Add a line</button>
   <label title="Painted-in leg pixels in green till they're saved; untick to see them as they'll look"><input type="checkbox" id="showAdd" checked> Show added pixels</label>
   <select id="len" title="Preview length">
     <option value="0.18">Crew socks</option><option value="0.5">Knee socks</option><option value="0.86" selected>Thigh-highs</option><option value="1">Tights</option>
   </select>
   <select id="pat" title="Preview pattern">
-    <option value="striped">Striped</option><option value="white">White</option><option value="black">Black</option>
+    <option value="white">White</option><option value="black">Black</option>
   </select>
   <span class="sep"></span>
   <button id="revert" title="Back to this sheet as last saved">Revert</button>
@@ -138,10 +140,11 @@ function autoEnds(){
   autoCache.set(k,out); return out;
 }
 // the lines shown: those set by hand, and the build's where none set by hand covers them
-function endLines(){
+const isGone=q=>q.length>=7&&q[6]===0;      // (a line taken away: seven numbers, the last 0; it hides the build's there)
+function endLines(withGone){
   const mine=LN[fkey()]||{}, auto=autoEnds(), all=[];
   for(const n in ENDS){ const M=mine[n]||[];
-    M.forEach((q,j)=>all.push({n,q,hand:true,j}));
+    M.forEach((q,j)=>{ if(!isGone(q)) all.push({n,q,hand:true,j}); else if(withGone) all.push({n,q,hand:true,j,gone:true}); });
     for(const q of auto[n]||[]){ const dx=q[2]-q[0], dy=q[3]-q[1], l=Math.max(1,Math.hypot(dx,dy));
       const hidden=M.some(m=>{ const cx=(m[0]+m[2])/2-q[0], cy=(m[1]+m[3])/2-q[1], u=(cx*dx+cy*dy)/l/l, d=Math.abs(cx*dy-cy*dx)/l; return u>-0.3&&u<1.3&&d<3*l; });   // (by the middle of its ends)
       if(!hidden) all.push({n,q,hand:false}); } }
@@ -219,7 +222,9 @@ function draw(){
   vg.fillStyle='#7d8199'; vg.fillRect(ox,oy,f[2]*zoom,f[3]*zoom);
   vg.imageSmoothingEnabled=false; vg.drawImage(c,ox,oy,f[2]*zoom,f[3]*zoom);
   $('fno').textContent=' '+(fi+1)+' / '+S.frames.length+(keyN()?(isKey(fi)?' · key':FILLED.has(fkey())?' · filled':''):'')+' ';
-  if(linesOn()) for(const L of endLines()){ const q=mid6(L.q), a=toView(q[0]-f[0],q[1]-f[1]), b=toView(q[2]-f[0],q[3]-f[1]), m=toView(q[4]-f[0],q[5]-f[1]),
+  if(linesOn()) for(const L of endLines(true)){ if(L.gone){ const q=mid6(L.q), a=toView(q[0]-f[0],q[1]-f[1]), b=toView(q[2]-f[0],q[3]-f[1]), m=toView(q[4]-f[0],q[5]-f[1]);
+      vg.save(); vg.globalAlpha=0.55; vg.strokeStyle='#999'; vg.lineWidth=1.5; vg.setLineDash([3,4]); vg.beginPath(); vg.moveTo(a.x,a.y); vg.quadraticCurveTo(2*m.x-(a.x+b.x)/2,2*m.y-(a.y+b.y)/2,b.x,b.y); vg.stroke(); vg.restore(); continue; }   // (taken away: faint, right click brings it back)
+    const q=mid6(L.q), a=toView(q[0]-f[0],q[1]-f[1]), b=toView(q[2]-f[0],q[3]-f[1]), m=toView(q[4]-f[0],q[5]-f[1]),
       c={x:2*m.x-(a.x+b.x)/2,y:2*m.y-(a.y+b.y)/2}, on=hover&&hover.L.n===L.n&&hover.L.q===L.q;
     vg.save(); vg.lineCap='round';
     vg.strokeStyle='#000'; vg.lineWidth=on?6:4; vg.setLineDash(L.hand?[]:[7,5]); vg.beginPath(); vg.moveTo(a.x,a.y); vg.quadraticCurveTo(c.x,c.y,b.x,b.y); vg.stroke();
@@ -227,6 +232,7 @@ function draw(){
     for(const p of [a,b]){ vg.fillStyle='#000'; vg.beginPath(); vg.arc(p.x,p.y,on?6:5,0,7); vg.fill(); vg.fillStyle=END_COL[L.n]; vg.beginPath(); vg.arc(p.x,p.y,on?4:3,0,7); vg.fill(); }
     const r=on?6:5; vg.fillStyle='#000'; vg.fillRect(m.x-r,m.y-r,r*2,r*2); vg.fillStyle=END_COL[L.n]; vg.fillRect(m.x-r+2,m.y-r+2,r*2-4,r*2-4);   // (its middle: a square, to bend it)
     vg.restore(); }
+  if(newLine&&newLine.a&&mouse){ const a=toView(newLine.a.x,newLine.a.y); vg.save(); vg.strokeStyle=END_COL[$('newLen').value]; vg.lineWidth=2; vg.beginPath(); vg.moveTo(a.x,a.y); vg.lineTo(mouse.x,mouse.y); vg.stroke(); vg.restore(); }
   if(mouse&&!hover&&!panning){ vg.strokeStyle=tool==='add'?'#6f6':tool==='erase'?'#f66':'#fff'; vg.lineWidth=1.5; vg.beginPath(); vg.arc(mouse.x,mouse.y,Math.max(2,brush*zoom),0,Math.PI*2); vg.stroke(); }
   view.style.cursor=hover?(hover.end===2?'move':hover.end>=0?'crosshair':'grab'):'none';
 }
@@ -234,7 +240,7 @@ function draw(){
 let hover=null, dragLine=null, panning=null;
 function lineAt(mx,my){
   if(!linesOn()) return null; const f=S.frames[fi]; let best=null, bd=8;
-  for(const L of endLines()){ const q=mid6(L.q), pts=[[q[0],q[1]],[q[2],q[3]],[q[4],q[5]]].map(([x,y])=>toView(x-f[0],y-f[1]));
+  for(const L of endLines(true)){ const q=mid6(L.q), pts=[[q[0],q[1]],[q[2],q[3]],[q[4],q[5]]].map(([x,y])=>toView(x-f[0],y-f[1]));
     pts.forEach((p,e)=>{ const d=Math.hypot(mx-p.x,my-p.y); if(d<bd){ bd=d; best={L,end:e}; } });          // (its ends, 0 and 1, and its middle, 2)
     const C=bentPts(q).map(([x,y])=>toView(x-f[0],y-f[1]));
     for(let k=0;k<C.length-1;k++){ const a=C[k], b=C[k+1], dx=b.x-a.x, dy=b.y-a.y, l2=dx*dx+dy*dy||1, u=Math.max(0,Math.min(1,((mx-a.x)*dx+(my-a.y)*dy)/l2)), d=Math.hypot(mx-a.x-u*dx,my-a.y-u*dy);
@@ -267,7 +273,11 @@ view.addEventListener('auxclick',e=>{ if(e.button===1) e.preventDefault(); });
 view.addEventListener('pointerdown',e=>{ if(!S) return; view.setPointerCapture(e.pointerId);
   if(e.button===1){ e.preventDefault(); panning={x:e.clientX,y:e.clientY,px:panX,py:panY}; return; }
   const h=lineAt(e.offsetX,e.offsetY);
-  if(h&&e.button===2){ if(h.L.hand){ snapUndo(); LN[fkey()][h.L.n].splice(h.L.j,1); setDirty(true); hover=null; draw(); } return; }   // (back to the build's)
+  if(h&&e.button===2){ snapUndo(); const k=fkey();                 // (right click: one of yours or a taken-away one back to the build's; the build's taken away)
+    if(h.L.hand) LN[k][h.L.n].splice(h.L.j,1); else { LN[k]=LN[k]||{}; (LN[k][h.L.n]=LN[k][h.L.n]||[]).push(mid6(h.L.q).slice(0,6).concat([0])); }
+    setDirty(true); hover=null; draw(); return; }
+  if(h&&h.L.gone) return;
+  if(newLine&&e.button===0){ const p=toFrame(e.offsetX,e.offsetY); newLine.a=p; return; }   // (a new line: from here to where it's let go)
   if(h&&e.button===0){ snapUndo(); let q=own(h.L); if(q.length<6){ const m=mid6(q); q.push(m[4],m[5]); } const p=toFrame(e.offsetX,e.offsetY), f=S.frames[fi];
     dragLine={q,end:h.end,x:p.x+f[0],y:p.y+f[1],q0:q.slice()}; setDirty(true); return; }
   if(e.button!==0&&e.button!==2) return;
@@ -281,8 +291,20 @@ view.addEventListener('pointermove',e=>{ mouse={x:e.offsetX,y:e.offsetY};
     draw(); return; }
   if(stroke){ paintAt(e.offsetX,e.offsetY,stroke); draw(); return; }
   hover=lineAt(e.offsetX,e.offsetY); draw(); });
-const endDrag=()=>{ stroke=null; dragLine=null; panning=null; };
-view.addEventListener('pointerup',endDrag); view.addEventListener('pointercancel',endDrag);
+const endDrag=e=>{ if(newLine&&newLine.a&&e&&e.type==='pointerup'){ const a=newLine.a, b=toFrame(e.offsetX,e.offsetY); newLine.a=null; addLine(a,b); }
+  stroke=null; dragLine=null; panning=null; };
+/* adding a line by hand (Add a line, then drag across a leg): its middle dipped toward the boot, as the build's */
+let newLine=null;
+function addLine(a,b){
+  const f=S.frames[fi], l=Math.hypot(b.x-a.x,b.y-a.y); if(l<3){ draw(); return; }
+  const nx=-(b.y-a.y)/l, ny=(b.x-a.x)/l, mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+  const up=(x,y)=>{ x=Math.round(x); y=Math.round(y); if(x<0||y<0||x>=f[2]||y>=f[3]) return -1; const i=((f[1]+y)*S.w+f[0]+x)*4; return P[i]===LEGS?P[i+1]:-1; };
+  const at=k=>{ let s=0,c=0; for(let r=2;r<=5;r++){ const v=up(mx+nx*r*k,my+ny*r*k); if(v>=0){ s+=v; c++; } } return c?s/c:-1; };
+  const pa=at(1), pb=at(-1), sg=pa<0&&pb<0?0:pa<0?-1:pb<0?1:pa<pb?1:-1;
+  snapUndo(); const k=fkey(), n=$('newLen').value; LN[k]=LN[k]||{}; (LN[k][n]=LN[k][n]||[]).push([a.x+f[0],a.y+f[1],b.x+f[0],b.y+f[1],mx+nx*sg*DIP*l+f[0],my+ny*sg*DIP*l+f[1]].map(v=>Math.round(v*10)/10));
+  setDirty(true); draw();
+}
+view.addEventListener('pointerup',endDrag);  /* (its event: a new line ends there) */ view.addEventListener('pointercancel',endDrag);
 view.addEventListener('pointerleave',()=>{ if(!stroke&&!dragLine&&!panning){ mouse=null; hover=null; draw(); } });
 view.addEventListener('wheel',e=>{ e.preventDefault(); if(e.shiftKey){ brushBy(e.deltaY<0?1:-1); return; }
   const p=toFrame(e.offsetX,e.offsetY); zoom=Math.max(1,Math.min(40,zoom*(e.deltaY<0?1.15:1/1.15)));     // (about the mouse)
@@ -327,7 +349,7 @@ async function fillBetween(){
         track.push(T); }
       // on each key frame, each build line's change: the user's line over it (the nearest by middle), else none
       const change=new Map();                              // (key position -> [delta or null for each of its lines])
-      for(const kp of keys){ const {f,k}=at(kp), mine=((LN[k]||{})[n]||[]).map(q=>q.map((c,m)=>c-(m%2?f[1]:f[0])));
+      for(const kp of keys){ const {f,k}=at(kp), mine=((LN[k]||{})[n]||[]).filter(q=>!isGone(q)).map(q=>q.slice(0,6).map((c,m)=>c-(m%2?f[1]:f[0])));
         change.set(kp,lines[kp].map(a=>{ const F=frameOfLine(a), [ax,ay]=midOf(a);
           let best=null, bd=Infinity; for(const q of mine){ const [qx,qy]=midOf(q), d=Math.hypot(qx-ax,qy-ay); if(d<bd&&d<F.l*2.5){ bd=d; best=q; } }
           if(!best) return null; const own=deltaOf(F,a); return deltaOf(F,best).map((v,m)=>v-own[m]); })); }   /* (the change: the user's line less the build's own, in its frame) */
@@ -376,7 +398,8 @@ $('play').onclick=()=>{ if(playing){ clearInterval(playing); playing=null; $('pl
 $('tAdd').onclick=()=>setTool('add'); $('tErase').onclick=()=>setTool('erase'); $('tAuto').onclick=()=>setTool('auto');
 $('show').onchange=$('len').onchange=$('pat').onchange=$('lines').onchange=$('showAdd').onchange=()=>draw();
 $('save').onclick=()=>save(); $('revert').onclick=()=>revert();
-$('fill').onclick=()=>fillBetween(); $('keyN').onchange=()=>{ if(keyN()&&!isKey(fi)) step(1); else draw(); };
+$('fill').onclick=()=>fillBetween();
+$('addLine').onclick=()=>{ newLine=newLine?null:{a:null}; $('addLine').classList.toggle('on',!!newLine); status(newLine?'Drag across a leg where the '+$('newLen').value+' sock should end.':''); }; $('keyN').onchange=()=>{ if(keyN()&&!isKey(fi)) step(1); else draw(); };
 addEventListener('keydown',e=>{
   if(e.target.tagName==='SELECT') return;
   const k=e.key.toLowerCase();
@@ -391,6 +414,7 @@ addEventListener('keydown',e=>{
   else if(k==='f'){ fitZoom(); draw(); }
   else if(k===' '){ e.preventDefault(); $('play').click(); }
   else if(k==='p'){ $('show').value=$('show').value==='preview'?'legs':'preview'; draw(); }
+  else if(k==='escape'&&newLine){ newLine=null; $('addLine').classList.remove('on'); draw(); }
 });
 addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
 addEventListener('resize',resize);
