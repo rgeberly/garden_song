@@ -80,6 +80,22 @@ const GOODS={
   truffle:     {name:"Truffle",          value:130, kind:'drop', col:'#5a4030', flavor:"The boar's favorite snack. Chefs pay a fortune for these."},
   bearfur:     {name:"Bear Fur",         value:15,  kind:'drop', col:'#2e2a2a', flavor:"A thick, warm tuft. Smells like the woods."},
   honeycomb:   {name:"Honeycomb",        value:45,  kind:'drop', col:'#f0b030', eat:{hp:15,mp:15}, flavor:"Dripping with wild honey. The bear won't miss it. Probably."},
+  /* the beach's and the Deeper Woods' (Dec 15; the rare ones are gear too, see EQUIP; the jaguar's pelt is in 26-items.js) */
+  sanddollar:  {name:"Sand Dollar",      value:14,  kind:'drop', col:'#e8dcc0', flavor:"A flat white shell with a star on it. Not legal tender. Lil checked."},
+  ghostlyclaw: {name:"Ghostly Claw",     value:160, kind:'drop', col:'#d8e8f0', flavor:"A ghost crab's claw, pale and light as a breath. Tituba keeps batting at it."},
+  heronplume:  {name:"Heron Plume",      value:16,  kind:'drop', col:'#8a9ab8', flavor:"A long, wispy blue-grey plume."},
+  stillwater:  {name:"Stillwater Charm", value:170, kind:'drop', col:'#a08060', flavor:"A heron standing on one leg, carved in wood. Fish seem to like it."},
+  sunrosette:  {name:"Sun Rosette",      value:260, kind:'drop', col:'#e8c050', flavor:"A gold medallion stamped with a jaguar's rosette."},
+  pantherwhisker:{name:"Panther Whisker",value:34,  kind:'drop', col:'#f0f0f0', flavor:"A long white whisker. It still twitches when something's near."},
+  shadowclaw:  {name:"Shadow Claw",      value:260, kind:'drop', col:'#2a2a3a', flavor:"A black claw that seems to drink the light. Tituba wants it badly."},
+  shedskin:    {name:"Shed Skin",        value:30,  kind:'drop', col:'#d8b890', flavor:"A papery snakeskin, all in one piece. Creepy and beautiful."},
+  copperheadfang:{name:"Copperhead Fang",value:250, kind:'drop', col:'#c07040', flavor:"A curved coppery fang. Ivy hisses at it, then wants it."},
+  turtlescute: {name:"Turtle Scute",     value:36,  kind:'drop', col:'#6a7a4a', flavor:"A plate of an old turtle's shell, ridged and mossy."},
+  oldsnapper:  {name:"Old Snapper's Shell",value:280,kind:'drop',col:'#5a6a3a', flavor:"A whole ridged shell. Tex looks at it with great respect."},
+  featherjar:  {name:"Night Jar",        value:32,  kind:'drop', col:'#8a7058', flavor:"A glass jar stuffed with mottled brown feathers. A nightjar, get it?"},
+  chuckswill:  {name:"Chuck's Will",     value:270, kind:'drop', col:'#e8d8b0', flavor:"A rolled parchment with a wax seal. Chuck left everything to whoever found this."},
+  wisplight:   {name:"Wisp Light",       value:38,  kind:'drop', col:'#8ae8d8', flavor:"A little floating ball of blue-green light. It follows you around."},
+  lanterncharm:{name:"Lantern Charm",    value:290, kind:'drop', col:'#e8c070', flavor:"A tiny lantern on a chain. Its light never goes out, and never leads you wrong."},
   /* the Deep Forest's (silverfang, wishbone, clawcharm, moonfeather: gear too, see EQUIP) */
   wolffur:     {name:"Wolf Fur",         value:16,  kind:'drop', col:'#8a8a90', flavor:"Grey, thick and full of burrs."},
   silverfang:  {name:"Silver Wolf Fang", pic:'silver fang', value:220, kind:'drop', col:'#d8dce4', flavor:"A wolf's fang with a strange silver shine. Ivy keeps eyeing it."},
@@ -379,8 +395,21 @@ function placeSolid(x,y){
 const MTN_MAX=4, MTN_ALSO=['crow','raccoon','seagull','wasp','rat'];
 /* The Deep Forest has its own (where:'forest'), a few more at once, and now and then Bigfoot
    himself (one at a time, BIGFOOT_P of new ones). Each area keeps its own list. */
-const ROAM_MAX={mountain:MTN_MAX,forest:5}, BIGFOOT_P=0.06;
-const roamList=()=>G.area==='forest'?(G.fstPests||(G.fstPests=[])):G.mtnPests;
+const ROAM_MAX={mountain:MTN_MAX,forest:5,deepwoods:5,beach:4}, BIGFOOT_P=0.06;
+/* (Dec 15: the Deeper Woods and the beach have pests of their own too, each area's list kept apart) */
+const ROAM_KEY={forest:'fstPests',deepwoods:'dwPests',beach:'bchPests'}, BEACH_ALSO=['crab','seagull'];
+const roamList=()=>ROAM_KEY[G.area]?(G[ROAM_KEY[G.area]]||(G[ROAM_KEY[G.area]]=[])):G.mtnPests;
+/* every roaming pest list, for taking one out once it's fought */
+const roamLists=()=>['mtnPests',...Object.values(ROAM_KEY)].filter(k=>G[k]);
+/* out at this hour: a night pest only after dark, a day one (the jaguar) only before */
+const outNow=P=>(!P.night||isNight())&&(!P.day||!isNight());
+/* the Deeper Woods' and the beach's: their own (where), and at the beach a couple of the garden's too */
+function areaPool(){
+  return Object.keys(PESTS).filter(k=>{ const P=PESTS[k];
+    return !P.boss&&outNow(P)&&(P.where===G.area||G.area==='beach'&&BEACH_ALSO.includes(k)); });
+}
+/* at the beach, pests keep to the sand: never in the sea or on its wet edge (and while she's in it they leave her be) */
+const inSea=(x,fy)=>G.area==='beach'&&typeof seaVal==='function'&&seaVal(x,fy)>=1;
 function forestPool(){
   const L=Object.keys(PESTS).filter(k=>PESTS[k].where==='forest'&&!PESTS[k].boss);
   if(!roamList().some(p=>PESTS[p.species].boss)&&Math.random()<BIGFOOT_P) return ['bigfoot'];
@@ -392,9 +421,9 @@ function mtnPool(){
     return P.where==='mountain'?P.lv<=lv+3:MTN_ALSO.includes(k)&&(!P.night||isNight()); });
 }
 function spawnMtnPest(){
-  const P=G.player, pool=G.area==='forest'?forestPool():mtnPool(), M=curPlace(); if(!pool.length) return;
+  const P=G.player, pool=G.area==='forest'?forestPool():G.area==='mountain'?mtnPool():areaPool(), M=curPlace(); if(!pool.length) return;
   for(let i=0;i<30;i++){ const x=rnd(40,placeW(M)-40), y=rnd(160,placeH(M)-60);
-    if(placeSolid(x,y+9)||Math.hypot(x-P.x,y-P.y)<180) continue;
+    if(placeSolid(x,y+9)||inSea(x,y+9)||Math.hypot(x-P.x,y-P.y)<180) continue;
     const sp=pool[ri(0,pool.length-1)], lv=pestLevel(sp);
     roamList().push({species:sp,lv,x,y,hp:pestStats(sp,lv).hp,roam:null,champ:rollChamp(sp)}); return; }
 }
@@ -410,11 +439,11 @@ function updateMountainPests(dt){
   if(G.mtnT<=0){ G.mtnT=rnd(9000,15000)/(diff().spawn*wxSpawn()); if(roamList().length<ROAM_MAX[G.area]) spawnMtnPest(); }
   for(const p of roamList()){
     const near=Math.hypot(p.x-P.x,p.y-(P.y+6));
-    const calm=pestCalm(p);                                   /* (one she just ran from leaves her be) */
+    const calm=pestCalm(p)||G.area==='beach'&&!!G.swim;      /* (one she just ran from leaves her be; and at the beach, while she's in the sea) */
     if(near<20&&!calm){ enterBattle(p); return true; }
     if(near<110&&!calm) p.roam={x:P.x,y:P.y+6};               /* it's seen her */
     else if(!p.roam||Math.hypot(p.roam.x-p.x,p.roam.y-p.y)<6||p.stuck>600){ p.stuck=0; p.roam=null;
-      for(let i=0;i<10;i++){ const x=p.x+rnd(-120,120), y=p.y+rnd(-120,120); if(!placeSolid(x,y+9)){ p.roam={x,y}; break; } } }
+      for(let i=0;i<10;i++){ const x=p.x+rnd(-120,120), y=p.y+rnd(-120,120); if(!placeSolid(x,y+9)&&!inSea(x,y+9)){ p.roam={x,y}; break; } } }
     p.moving=false; if(!p.roam) continue;
     const dx=p.roam.x-p.x, dy=p.roam.y-p.y, d=Math.hypot(dx,dy)||1, sp=(near<110&&!calm?0.03:0.02)*dt;
     const nx=p.x+dx/d*sp, ny=p.y+dy/d*sp;

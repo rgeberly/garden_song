@@ -17,8 +17,10 @@
    ================================================================ */
 Object.assign(GOODS,{
   /* found rather than bought: having it also gives her its Wardrobe item (35-boutique.js, wardrobeSync).
-     The Jaguar Bikini is to be the jaguar's rare drop, once the jaguar's a pest (TODO) */
+     The Jaguar Bikini is only crafted, by Sister Colette, from Jaguar Pelts, the jaguar's common drop once the
+     jaguar's a pest (PEST_DROPS; the Deeper Woods by day, Dec 15), sewn with silk from cocoons (CRAFTS in 32-social.js; the user, Dec 15) */
   jaguarbikini:{name:"Jaguar Bikini",   value:0, kind:'quest', col:'#dca64c', flavor:"Gold with dark rosettes. Wild. Ruby's Boutique could fit it to you."},
+  jaguarpelt:{name:"Jaguar Pelt",       value:30, kind:'drop', col:'#d0a050', flavor:"A scrap of golden fur with black rosettes. Sister Colette could make something of these."},
   /* Big Bro's Bistro */
   muffin:    {name:"Blueberry Muffin",   value:0, kind:'food', col:'#6a70c4', use:{hp:35}, flavor:"Bursting with berries, with a crunchy sugar top."},
   latte:     {name:"Lavender Latte",     value:0, kind:'food', drink:true, col:'#b8a0d8', use:{mp:35}, flavor:"Floral, foamy and very calming."},

@@ -219,6 +219,7 @@ const CRAFTS=[
   {make:'spoon',       fee:60, needs:[['blackfeather',6],['button',2]]},
   {make:'velvetantler',fee:150,needs:[['shedantler',4],['goathair',4]]},
   {make:'cocoon',      fee:60, needs:[['bristle',8]]},
+  {make:'jaguarbikini',fee:250,needs:[['jaguarpelt',6],['cocoon',2]]},     /* (the only way to have it, sewn with silk: the user, Dec 15) */
 ];
 const craftOk=C=>C.needs.every(([k,n])=>(G.goods[k]||0)>=n);
 /* (a recipe shows once she's come across everything it takes: no spoilers) */

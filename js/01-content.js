@@ -205,6 +205,50 @@ const PESTS={
     {name:"Noise Complaint",kind:'all',pow:0.8,w:2,fx:'megaphone'},
     {name:"Fine",kind:'steal',w:1,fx:'steal'},
     {name:"Bylaw Lecture",kind:'hit',pow:0,w:1,st:'sleep',p:0.8,fx:'paper'}]},
+  /* the beach's own (where:'beach', Dec 15; the hermit crab and seagull turn up there too: BEACH_ALSO) */
+  ghostcrab:{name:"Ghost Crab",  hp:55, atk:7, def:6, agi:12, xp:24, coin:10,min:1, col:'#e0d4a8',lv:4,where:'beach',pack:[1,2],
+          about:"Pale as the sand and twice as fast. Pinches whatever it can't outrun.",skills:[
+    {name:"Pinch",kind:'hit',pow:1,w:3,fx:'pinch'},
+    {name:"Pinch Pinch",kind:'multi',pow:0.55,hits:2,w:2,fx:'pinch'},
+    {name:"Burrow",kind:'guard',w:1,fx:'shell'}]},
+  /* pierce: the blow ignores bracing and shells */
+  heron  :{name:"Great Blue Heron",hp:60,atk:8,def:3, agi:9,  xp:26, coin:10,min:1, col:'#7a8aa8',lv:4,where:'beach',
+          about:"Stands perfectly still for an hour. Then, suddenly, beak.",skills:[
+    {name:"Jab",kind:'hit',pow:1,w:3,fx:'peck'},
+    {name:"Spear",kind:'hit',pow:1.4,w:2,pierce:true,fx:'peck'},
+    {name:"Stand Still",kind:'guard',w:1,fx:'shell'}]},
+  /* the Deeper Woods' own (where:'deepwoods', Dec 15): Lv.15-17. day: only out by day (night: only after
+     dark); lure: harder to run from (FLEE_LURE) */
+  jaguar :{name:"Jaguar",       hp:175,atk:32,def:8, agi:16, xp:130,coin:48,min:1, col:'#d8a040',lv:15,where:'deepwoods',day:true,
+          about:"Gold by the creek in the daylight. The spots are there so you don't see it coming.",skills:[
+    {name:"Claw",kind:'hit',pow:1.1,w:3,fx:'claw'},
+    {name:"Maul",kind:'hit',pow:1.7,w:1,st:'bound',p:0.4,fx:'bite'},
+    {name:"Stalk",kind:'guard',w:1,fx:'fade'}]},
+  panther:{name:"Panther",      hp:160,atk:33,def:7, agi:20, xp:130,coin:48,min:1, col:'#2a2a34',lv:15,where:'deepwoods',night:true,
+          about:"The jaguar's shadow twin. At night you only see the eyes.",skills:[
+    {name:"Claw",kind:'hit',pow:1.1,w:3,fx:'claw'},
+    {name:"Pounce",kind:'hit',pow:1.5,w:2,fx:'dive'},
+    {name:"Melt Into Shadow",kind:'guard',w:1,fx:'fade'}]},
+  copperhead:{name:"Copperhead",hp:150,atk:30,def:8, agi:15, xp:125,coin:46,min:1, col:'#c07040',lv:15,where:'deepwoods',
+          about:"Ivy's rival. Coppery, coiled and every bit as venomous as it looks.",skills:[
+    {name:"Bite",kind:'hit',pow:0.9,w:3,st:'poison',p:0.5,fx:'bite'},
+    {name:"Venom Strike",kind:'hit',pow:1.3,w:2,st:'poison',p:0.9,fx:'sting'},
+    {name:"Coil",kind:'guard',w:1,fx:'shell'}]},
+  snapper:{name:"Snapping Turtle",hp:235,atk:31,def:15,agi:5, xp:140,coin:52,min:1, col:'#5a6a3a',lv:16,where:'deepwoods',
+          about:"Older than the trees and grumpier than all of them. It doesn't let go.",skills:[
+    {name:"Snap",kind:'hit',pow:1.1,w:3,st:'bound',p:0.3,fx:'bite'},
+    {name:"Death Grip",kind:'hit',pow:1.6,w:1,st:'bound',p:0.6,fx:'bite'},
+    {name:"Pull In",kind:'guard',w:2,fx:'shell'}]},
+  nightjar:{name:"Chuck-will's-widow",hp:150,atk:31,def:6,agi:17,xp:135,coin:50,min:1, col:'#7a6248',lv:16,where:'deepwoods',night:true,
+          about:"Sings its own name all night long. Nobody knows who Chuck was, or what he left.",skills:[
+    {name:"Peck",kind:'hit',pow:1,w:3,fx:'peck'},
+    {name:"Good Mourning",kind:'all',pow:0.6,w:2,st:'scared',p:0.4,fx:'caw'},
+    {name:"Lullaby",kind:'all',pow:0.3,w:1,st:'sleep',p:0.25,fx:'wail'}]},
+  willo  :{name:"Will-o'-the-Wisp",hp:145,atk:33,def:5,agi:18,xp:145,coin:54,min:1, col:'#8ae8d8',lv:17,where:'deepwoods',night:true,fly:true,lure:true,
+          about:"A light in the trees that wants to be followed. Don't.",skills:[
+    {name:"Will-o'-Light",kind:'hit',pow:0.8,w:3,st:'confuse',p:0.5,fx:'gloom'},
+    {name:"Lead Astray",kind:'all',pow:0.5,w:2,st:'confuse',p:0.25,fx:'wail'},
+    {name:"Flicker",kind:'guard',w:1,fx:'fade'}]},
 };
 /* a pest's stats at a level: each level over its species' own (lv) adds a tenth */
 /* A pest above its own level grows the way the party does: its HP in step with the party's
@@ -233,7 +277,9 @@ const rollChamp=sp=>!PESTS[sp].boss&&Math.random()<CHAMP_P;
 /* what each pest may leave behind when it's beaten: [ordinary, rare] (GOODS keys), and
    the chances of each */
 const PEST_DROPS={wolf:['wolffur','silverfang'],turkey:['turkeyfeather','wishbone'],toadstool:['puffball','morel'],badger:['badgerbristle','clawcharm'],
-  owl:['owlfeather','moonfeather'],moose:['shedantler','velvetantler'],bigfoot:['footprint','blurryphoto'],beetle:['dungball','irishell'],wasp:['paperscrap','royaljelly'],rat:['button','lostring'],saddleback:['bristle','cocoon'],seagull:['gullfeather','stolenfry'],ghost:['ecto','locket'],crab:['shellshard','pearl'],crow:['blackfeather','spoon'],raccoon:['trinket','mask'],woo:['chewball','collar'],vghost:['wisp','ribbon'],goat:['goathair','bell'],boar:['tusk','truffle'],bear:['honeycomb','stickypaws'],hoa:['citation','gavel']};
+  owl:['owlfeather','moonfeather'],moose:['shedantler','velvetantler'],bigfoot:['footprint','blurryphoto'],beetle:['dungball','irishell'],wasp:['paperscrap','royaljelly'],rat:['button','lostring'],saddleback:['bristle','cocoon'],seagull:['gullfeather','stolenfry'],ghost:['ecto','locket'],crab:['shellshard','pearl'],crow:['blackfeather','spoon'],raccoon:['trinket','mask'],woo:['chewball','collar'],vghost:['wisp','ribbon'],goat:['goathair','bell'],boar:['tusk','truffle'],bear:['honeycomb','stickypaws'],hoa:['citation','gavel'],
+  ghostcrab:['sanddollar','ghostlyclaw'],heron:['heronplume','stillwater'],jaguar:['jaguarpelt','sunrosette'],panther:['pantherwhisker','shadowclaw'],
+  copperhead:['shedskin','copperheadfang'],snapper:['turtlescute','oldsnapper'],nightjar:['featherjar','chuckswill'],willo:['wisplight','lanterncharm']};
 const DROP_P=0.45, RARE_P=0.06;
 /* the troubles anyone can be in, with how long they last (turns) and a tag colour */
 const STATUS={poison:{name:"Poison",tag:"PSN",col:'#a05ad8',turns:3}, blind:{name:"Blind",tag:"BLD",col:'#5a5a6a',turns:3},
@@ -325,6 +371,15 @@ const EQUIP={
   silkcape:{name:"Silk Cape",slot:'clothes',who:['tiny'],desc:"Spun from a silk cocoon. +3 Defense, +6 max MP.",own:()=>!!G.gear.silkcape,stats:{def:3,mp:6}},
   /* a raccoon's rare drop (kept to wear the first time, like the forest's): a hat for Tituba */
   /* the black bear's rare drop: claws for Tituba, not strong, but things stick to them (STEAL_STICKY) */
+  /* the beach's and the Deeper Woods' finds (Dec 15) */
+  ghostlyclaw:{name:"Ghostly Claw",slot:'weapon',who:['tituba'],desc:"A ghost crab's pale claw, light and quick. +4 Strength, +5 Agility.",own:()=>!!G.gear.ghostlyclaw,stats:{str:4,agi:5}},
+  stillwater:{name:"Stillwater Charm",pic:'stillwater charm',slot:'acc',who:['kaitlyn'],desc:"A heron standing on one leg, in carved wood. +3 Luck, and rare fish bite more often.",own:()=>!!G.gear.stillwater,stats:{luk:3},perks:{rarefish:0.5}},
+  sunrosette:{name:"Sun Rosette",slot:'acc',desc:"A gold medallion stamped with a jaguar's rosette. +6 Agility, +4 Luck.",own:()=>!!G.gear.sunrosette,stats:{agi:6,luk:4}},
+  shadowclaw:{name:"Shadow Claw",slot:'weapon',who:['tituba'],desc:"A black claw wrapped in shadow. +10 Strength, +3 Agility.",own:()=>!!G.gear.shadowclaw,stats:{str:10,agi:3}},
+  copperheadfang:{name:"Copperhead Fang",slot:'weapon',who:['ivy'],desc:"Her rival's fang, fitted for Ivy. +8 Strength, and her venom does 50% more.",own:()=>!!G.gear.copperheadfang,stats:{str:8},perks:{venom:0.5}},
+  oldsnapper:{name:"Old Snapper's Shell",slot:'clothes',who:['tex'],desc:"An old snapper's ridged shell, worn over his own. +7 Defense, +20 max HP.",own:()=>!!G.gear.oldsnapper,stats:{def:7,hp:20}},
+  chuckswill:{name:"Chuck's Will",slot:'acc',who:['tiny'],desc:"Chuck left everything to whoever found this. The party gets 15% more EXP and coins.",own:()=>!!G.gear.chuckswill,perks:{xp:0.15,coin:0.15}},
+  lanterncharm:{name:"Lantern Charm",slot:'acc',desc:"A little lantern that always shows the way. +5 Intelligence, and whoever wears it can't be Confused.",own:()=>!!G.gear.lanterncharm,stats:{int:5},perks:{immune:['confuse']}},
   stickypaws:{name:"Sticky Paws",slot:'weapon',who:['tituba'],desc:"Little siamese paws dripping with wild honey. +2 Strength, +3 Luck, and her steals work much more often.",own:()=>!!G.gear.stickypaws,stats:{str:2,luk:3}},
   mask:{name:"Bandit Mask",slot:'clothes',who:['tituba'],desc:"Tiny, stylish and suspicious. +3 Luck, +2 Agility, and her steals work more often.",own:()=>!!G.gear.mask,stats:{luk:3,agi:2}},
 };

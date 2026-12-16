@@ -1291,8 +1291,9 @@ const costText=(sk,id)=>sk.hpCost?hpCostOf(sk,id)+" HP":sk.mp+" MP";
 function fleeChance(){
   const avg=L=>L.reduce((a,v)=>a+v,0)/Math.max(1,L.length);
   const pa=avg(B.party.filter(standing).map(id=>statOf(id,'agi'))), fa=avg(liveFoes().map(f=>f.agi));
-  return clamp(0.5+(pa-fa)*0.04,0.15,0.95);
+  return clamp(0.5+(pa-fa)*0.04,0.15,0.95)*(liveFoes().some(f=>PESTS[f.sp].lure)?FLEE_LURE:1);
 }
+const FLEE_LURE=0.6;      /* (a will-o'-the-wisp leads you astray: harder to get away) */
 function cmdName(c,id){
   return {attack:"Attack",skills:PARTY_INFO[id].skills,meditate:"Meditate",focus:"Focus",items:"Items",flee:"Flee"}[c];
 }
@@ -2191,7 +2192,7 @@ function foeHits(f,sk,targets,charged,cover,sheet){
       const braced=B.guard[id];         /* braced: half damage until their next turn (a quarter in a shell) */
       const pack=1+(PESTS[f.sp].packBonus||0)*B.foes.filter(g=>g!==f&&g.sp===f.sp&&g.hp>0).length;   /* (packmates standing) */
       const polish=cover&&cover.by===id&&wears(id,'shellpolish')?0.7:1;      /* (Tex's Shell Polish, while covering) */
-      const raw=f.atk*sk.pow*rnd(0.8,1.2)*(F.weak>0?0.6:1)*(charged?2:1)*pack*polish*(B.shell[id]?0.25:braced?0.5:1);
+      const raw=f.atk*sk.pow*rnd(0.8,1.2)*(F.weak>0?0.6:1)*(charged?2:1)*pack*polish*(sk.pierce?1:B.shell[id]?0.25:braced?0.5:1);   /* (pierce: the heron's Spear goes through) */
       const dmg=soften(raw,statOf(id,'def'));
       M.hp=Math.max(0,M.hp-dmg); pepFill(id,dmg); dealt+=dmg; hits++; snd.hit=true; if(B.shell[id]) snd.block=true;
       /* a hit may wake you, as it may a pest */
@@ -2264,7 +2265,7 @@ function winRewards(){
     if(k){ gainDrop(k); drops.push(k); } });   /* (gear: the first one found is kept to wear) */
   B.win={xp,coins,bonus,seed,from,who:up,t:0,drops,tick:0};
   G.coins+=coins; if(seed) G.seeds[seed]=(G.seeds[seed]||0)+1;
-  G.pests=G.pests.filter(p=>p!==B.pest); G.mtnPests=G.mtnPests.filter(p=>p!==B.pest); if(G.fstPests) G.fstPests=G.fstPests.filter(p=>p!==B.pest);
+  G.pests=G.pests.filter(p=>p!==B.pest); roamLists().forEach(k=>G[k]=G[k].filter(p=>p!==B.pest));
   B.foes.forEach(f=>{ G.lore.beat[f.sp]=(G.lore.beat[f.sp]||0)+1;      /* for the Bestiary (champ: the grumpy ones) */
     if(f.champ){ const C=G.lore.champ||(G.lore.champ={}); C[f.sp]=(C[f.sp]||0)+1; } });
   up.forEach(id=>addXpTo(id,xp));          /* everyone still standing learns from it */
@@ -2294,7 +2295,7 @@ function endBattle(){
     say((B.boss?PESTS[B.pest.species].outro:"Won!  ")+"+"+w.coins+"c"+(w.bonus?" (lucky!)":"")+"  +"+w.xp+"xp"+(w.seed?"  + a seed":"")); }
   else if(B.over==='lose'){
     G.player.hp=Math.max(4,Math.floor(G.player.maxhp*0.4));
-    G.pests=G.pests.filter(p=>p!==B.pest); G.mtnPests=G.mtnPests.filter(p=>p!==B.pest); if(G.fstPests) G.fstPests=G.fstPests.filter(p=>p!==B.pest); G.player.x=338; G.player.y=396; G.indoors=false; G.area='garden';
+    G.pests=G.pests.filter(p=>p!==B.pest); roamLists().forEach(k=>G[k]=G[k].filter(p=>p!==B.pest)); G.player.x=338; G.player.y=396; G.indoors=false; G.area='garden';
     const lost=Math.floor(G.coins*0.5); G.coins-=lost;
     say("A frog nudged you awake by the pool. You dropped "+lost+"c."); }
   else { B.pest.x+=rnd(-60,60); B.pest.y+=rnd(-60,60); say("You slipped away. It'll leave you be for a little while.");

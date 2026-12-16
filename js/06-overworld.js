@@ -75,7 +75,7 @@ function harvest(plot){
   autoSave();
 }
 /* the pests that can turn up now (ghosts only come out after dark) */
-const pestPool=()=>G.area==='mountain'?mtnPool():G.area==='forest'?Object.keys(PESTS).filter(k=>PESTS[k].where==='forest'&&!PESTS[k].boss):
+const pestPool=()=>G.area==='mountain'?mtnPool():G.area==='forest'?Object.keys(PESTS).filter(k=>PESTS[k].where==='forest'&&!PESTS[k].boss):ROAM_KEY[G.area]?areaPool():
   Object.keys(PESTS).filter(k=>!PESTS[k].boss&&!PESTS[k].where&&PESTS[k].min<=G.gardenLv&&(!PESTS[k].night||isNight()));
 function spawnPest(){
   if(G.pests.length>=(G.lureT>0?5:3)) return;

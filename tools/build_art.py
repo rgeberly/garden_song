@@ -42,6 +42,8 @@ import cv2, numpy as np, os, re, sys, glob, json
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPS_ONLY = '--maps' in sys.argv          # (python tools/build_art.py --maps: just the places: build_maps)
 SCENES_ONLY = '--scenes' in sys.argv      # (python tools/build_art.py --scenes: just the battle backdrops and story/fishing scenes)
+ENEMIES_ONLY = '--enemies' in sys.argv    # (--enemies: just the pests' pictures and animations, ENEMY_ART and ENEMY_ANIM)
+ITEMS_ONLY = '--items' in sys.argv        # (--items: just crops.png and shop_items.webp, CROP_ART and SHOP_ART)
 _args = [x for x in sys.argv[1:] if not x.startswith('--')]
 SRC = _args[0] if _args else os.path.join(os.path.dirname(ROOT), 'kaitlyns-garden-song-art')
 OUT = os.path.join(ROOT, 'assets', 'sprites')
@@ -54,7 +56,7 @@ CANVAS_PX = {'sprout': 84, 'baby': 126, 'mature': 162, 'soil': 108, 'stand': 300
 HARVEST_ALIAS = {'blueberries': 'blueberry', 'muscadines': 'muscadine', 'strawberries': 'strawberry',
                  'tomatoes': 'tomato', 'beets': 'beet', 'carrots': 'carrot', 'radishes': 'radish'}
 # planted, a sapling's roots are underground: the share of its picture's height kept, from the top
-SAPLING_KEEP = {'avocado': 0.78, 'muscadine': 0.82, 'satsuma': 0.67}
+SAPLING_KEEP = {'avocado': 0.69, 'muscadine': 0.78, 'satsuma': 0.72}   # (the pixel-art saplings, Dec 15: down to where their roots spread)
 # the fruit trees' seed pictures, made by mistake (they're sold as saplings): left out
 SHOP_SKIP = {t + ' seed' for t in ('satsuma', 'muscadine', 'avocado')}
 # fruit trees grow in the stone rings and stand taller than the bed crops
@@ -92,7 +94,7 @@ SHOP_POCKET_MIN = {'flute polish': 0, 'shell polish': 0, 'eye drops': 0, 'fang p
                    'frog charm': 1000, 'coffee': 1000, 'live bait': 1000,
                    'squash seed': 1000, 'sunflower seed': 1000, 'muscadine seed': 1000}
 # A soft glow round the outline, cleared up to the outline (glow_bg)
-SHOP_GLOW = {'angel food cake'}
+SHOP_GLOW = {'angel food cake', 'ghostly claw', 'collard greens seed'}   # (the claw's pale glow, the packet's pale rim: Dec 15)
 # ...and studio photos: cut out with photo_cutout (pale ones on a pale backdrop need gentler
 # settings, see photo_cutout). The pests' drops that were photos were redrawn as pixel art on
 # Dec 2, 2026 and are cut out like the rest.
@@ -158,7 +160,10 @@ PORTRAIT_HOLES = {'kaitlyn': [(100, 798), (881, 764)]}
 # kinds at the scale that makes the battle stance's first frame the enemy's battle height. They
 # face left like the still pictures; ENEMY_ANIM_FLIP lists sheets drawn facing right.
 ENEMY_ANIM_KINDS = ('stance', 'walk', 'attack', 'attack2')
-ENEMY_ANIM_FLIP = {('hoa', 'walk')}       # (the HOA President's walk was made facing right)
+ENEMY_ANIM_FLIP = {('hoa', 'walk'),       # (the HOA President's walk was made facing right)
+                   ('snapper', 'attack'), ('nightjar', 'attack')}   # (their second tries, the user's picks, Dec 15)
+# a flash drawn into a sheet, taken out (as the raccoon's slash was): the wisp's bursts of light (Dec 15)
+ENEMY_ANIM_TRIM = {('willo', 'attack')}     # (trim_glow)
 # the rooms: the town's shops and the bar, the church and the clinic, inside: maps/<room> (or a
 # maps/<room>/ folder holding one picture), painted square since Dec 13, 2026 (a room seen from
 # above with its walls cut away), with maps/<room>_collision and maps/<room>_transitions (the
@@ -206,7 +211,12 @@ ENEMIES = {'dung beetle': ('beetle', 190), 'paper wasp': ('wasp', 220), 'garden 
            'mountain goat': ('goat', 240), 'wild boar': ('boar', 230), 'black bear': ('bear', 320),
            # the Deep Forest's
            'timber wolf': ('wolf', 250), 'wild turkey': ('turkey', 240), 'toadstool sprite': ('toadstool', 180),
-           'honey badger': ('badger', 180), 'great horned owl': ('owl', 250), 'bull moose': ('moose', 520), 'bigfoot': ('bigfoot', 380)}
+           'honey badger': ('badger', 180), 'great horned owl': ('owl', 250), 'bull moose': ('moose', 520), 'bigfoot': ('bigfoot', 380),
+           # the beach's (Dec 15)
+           'ghost crab': ('ghostcrab', 200), 'heron': ('heron', 340),
+           # the Deeper Woods' (Dec 15)
+           'jaguar': ('jaguar', 250), 'panther': ('panther', 250), 'copperhead': ('copperhead', 210),
+           'snapping turtle': ('snapper', 220), "chuck will's widow": ('nightjar', 210), 'wisp': ('willo', 260)}
 SLEEP_W = 300          # a party member's sleeping picture, px wide
 SLEEP_HOLE = 150       # (curled up, the white gaps between paws and tail are smaller)
 PORTRAIT_H = 312        # Kaitlyn's portrait.png height, in px
@@ -974,7 +984,8 @@ def build_maps():
     return dict(season_walls=season_walls, tr=tr, azones=azones, pcols=pcols, hcol=hcol, fronts=fronts, pmaps=pmaps)
 
 
-def main():
+def build_items():
+    """crops.png (crops, soil, the stand, saplings, yard decorations) and shop_items.webp"""
     crops, meta = [], {}
     def add(key, path, group, keep=1.0):
         a = load(path); s = CANVAS_PX[group] / max(a.shape[:2])
@@ -1038,6 +1049,100 @@ def main():
     ssheet, spos = pack(shop)
     cv2.imwrite(os.path.join(OUT, 'shop_items.webp'), ssheet, [cv2.IMWRITE_WEBP_QUALITY, 90])
     smeta = {k: spos[k] for k, _ in shop}
+    return meta, smeta, sheet, crops, ssheet, shop
+
+
+def anim_cell(path):
+    """An AutoSprite sheet's frame size: 256 px, or 512 for one made bigger (the padded big cats'
+    attacks, 2560 px wide: five frames across); the HOA President's 2048-wide stance is 8 x 256."""
+    w = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_UNCHANGED).shape[1]
+    return w // 5 if w % 5 == 0 and w // 5 > 256 else 256
+
+
+def trim_glow(big=150, rim=15):
+    """A frame with a flash drawn in it (the wisp's bursts of white light, out past its hand): each
+    big solid patch of near-white (its own highlights are small and scattered) taken out with all
+    round it within rim px (the burst's spikes and outline), and any bits left floating loose
+    beyond the pest's own outline or tiny (its shards). Made for a burst out past the pest's left."""
+    def f(im):
+        out = im.copy(); rgb = im[..., :3].astype(int)
+        pale = (im[..., 3] > 0) & (rgb.min(2) > 240)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(pale.astype(np.uint8), connectivity=8)
+        for i in range(1, n):
+            if st[i, 4] >= big:
+                out[cv2.dilate((lab == i).astype(np.uint8), np.ones((rim, rim), np.uint8)) > 0, 3] = 0
+                x, y, w, h = st[i, :4]               # (and all out past it, on the far side from the pest)
+                out[max(0, y - 4 * rim):y + h + 4 * rim, :x + w + rim, 3] = 0
+        n, lab, st, _ = cv2.connectedComponentsWithStats((out[..., 3] > 0).astype(np.uint8), connectivity=8)
+        if n > 2:
+            main = 1 + int(np.argmax(st[1:, 4])); left, right = st[main, 0], st[main, 0] + st[main, 2]
+            for i in range(1, n):
+                if i != main and (st[i, 4] < 40 or st[i, 4] < 400 and (st[i, 0] <= left + 2 or st[i, 0] >= right)): out[lab == i, 3] = 0
+        return out
+    return f
+
+
+def build_enemies():
+    """enemies.webp (the still pictures) and each animated pest's enemy_<key>.webp"""
+    # enemies: background cleared, trimmed and sized for battle, standing on their bottom
+    eframes, emeta = [], {}
+    for name, f in named_pics('enemies'):
+        if name not in ENEMIES: continue
+        key, h = ENEMIES[name]
+        src = load(f)
+        im = remove_checker(src) if name in ENEMY_CHECKERED else remove_edge_colour(src, 8 if key in ENEMY_FLAT else 14, key in ENEMY_FLAT)
+        if key in ENEMY_POCKETS: im = clear_low_pockets(im, *ENEMY_POCKETS[key])
+        if key in ENEMY_HOLES: im = clear_holes(im, src, ENEMY_HOLES[key])
+        im = trim(im, 0)
+        s = h / im.shape[0]
+        if s > 1:   # small pixel art: hard-edged enlargement
+            im = cv2.resize(im, (round(im.shape[1] * s), round(im.shape[0] * s)), interpolation=cv2.INTER_NEAREST)
+        else:
+            im = shrink(im, s)
+        ax, ay = foot(im)
+        eframes.append((key, im)); emeta[key] = {'ax': ax, 'ay': ay}
+    # their animations: each kind's frames cut to one shared box, standing on the first
+    # frame's feet. Each pest's frames go in a sheet of its own (assets/sprites/enemy_<key>.webp),
+    # loaded only while that pest is about: all of them in one would be too big to decode on a phone.
+    eanim = {}
+    for name, (key, h) in ENEMIES.items():
+        folder = os.path.join(SRC, 'enemies', name)
+        sheets = {k: os.path.join(folder, '%s-%s-spritesheet.png' % (name, k)) for k in ENEMY_ANIM_KINDS}
+        sheets = {k: p for k, p in sheets.items() if os.path.exists(p)}
+        if 'stance' not in sheets: continue
+        A, aframes = {}, []
+        x0, y0, x1, y1 = bbox(grid_frames(sheets['stance'], anim_cell(sheets['stance']))[0])
+        for ak, p in sheets.items():
+            C = anim_cell(p); fr = grid_frames(p, C)
+            if C != 256:
+                # a sheet made bigger and padded (the pest made smaller in its frame, so a lunge stays in
+                # it): scaled so its first frame, its battle stance, is as tall as the stance sheet's
+                fx0, fy0, fx1, fy1 = bbox(fr[0]); k = (y1 - y0) / (fy1 - fy0)
+                fr = [cv2.resize(f, (max(1, round(f.shape[1] * k)), max(1, round(f.shape[0] * k))), interpolation=cv2.INTER_AREA) for f in fr]
+            if (key, ak) in ENEMY_ANIM_TRIM: fr = [trim_glow()(f) for f in fr]
+            if (key, ak) in ENEMY_ANIM_FLIP: fr = [np.ascontiguousarray(f[:, ::-1]) for f in fr]
+            ax, ay = foot(fr[0])
+            for i, f in enumerate(fr): aframes.append(('%s %d' % (ak, i), f))
+            A[ak] = {'ax': ax, 'ay': ay, 'n': len(fr)}
+        A['k'] = round(h / (y1 - y0), 4)
+        asheet, apos = pack(aframes, 2048)
+        cv2.imwrite(os.path.join(OUT, 'enemy_%s.webp' % key), asheet, [cv2.IMWRITE_WEBP_QUALITY, 95])
+        for ak in ENEMY_ANIM_KINDS:
+            if ak in A: A[ak]['f'] = [apos['%s %d' % (ak, i)] for i in range(A[ak].pop('n'))]
+        A['img'] = 'assets/sprites/enemy_%s.webp' % key
+        eanim[key] = A
+        print('enemy animation', key, ', '.join('%s %d' % (k, len(A[k]['f'])) for k in sheets), 'x%.2f' % A['k'],
+              '- enemy_%s.webp' % key, asheet.shape[1], 'x', asheet.shape[0])
+    if eframes:
+        esheet, epos = pack(eframes)
+        cv2.imwrite(os.path.join(OUT, 'enemies.webp'), esheet, [cv2.IMWRITE_WEBP_QUALITY, 95])
+        for k in emeta: emeta[k]['r'] = epos[k]
+        print('enemies.webp', esheet.shape[1], 'x', esheet.shape[0], '-', ', '.join(sorted(emeta)))
+    return emeta, eanim
+
+
+def main():
+    meta, smeta, sheet, crops, ssheet, shop = build_items()
 
     # creatures and garden effects: every non-empty grid cell is a frame, in reading
     # order; all frames share one crop box so the animation doesn't wobble
@@ -1170,54 +1275,7 @@ def main():
             for key in ('beg', 'fallasleep', 'asleep', 'hatch'):
                 if key in d: d[key]['f'] = [ppos['%s %s %d' % (n, key, i)] for i in range(d[key].pop('n'))]
 
-    # enemies: background cleared, trimmed and sized for battle, standing on their bottom
-    eframes, emeta = [], {}
-    for name, f in named_pics('enemies'):
-        if name not in ENEMIES: continue
-        key, h = ENEMIES[name]
-        src = load(f)
-        im = remove_checker(src) if name in ENEMY_CHECKERED else remove_edge_colour(src, 8 if key in ENEMY_FLAT else 14, key in ENEMY_FLAT)
-        if key in ENEMY_POCKETS: im = clear_low_pockets(im, *ENEMY_POCKETS[key])
-        if key in ENEMY_HOLES: im = clear_holes(im, src, ENEMY_HOLES[key])
-        im = trim(im, 0)
-        s = h / im.shape[0]
-        if s > 1:   # small pixel art: hard-edged enlargement
-            im = cv2.resize(im, (round(im.shape[1] * s), round(im.shape[0] * s)), interpolation=cv2.INTER_NEAREST)
-        else:
-            im = shrink(im, s)
-        ax, ay = foot(im)
-        eframes.append((key, im)); emeta[key] = {'ax': ax, 'ay': ay}
-    # their animations: each kind's frames cut to one shared box, standing on the first
-    # frame's feet. Each pest's frames go in a sheet of its own (assets/sprites/enemy_<key>.webp),
-    # loaded only while that pest is about: all of them in one would be too big to decode on a phone.
-    eanim = {}
-    for name, (key, h) in ENEMIES.items():
-        folder = os.path.join(SRC, 'enemies', name)
-        sheets = {k: os.path.join(folder, '%s-%s-spritesheet.png' % (name, k)) for k in ENEMY_ANIM_KINDS}
-        sheets = {k: p for k, p in sheets.items() if os.path.exists(p)}
-        if 'stance' not in sheets: continue
-        A, aframes = {}, []
-        for ak, p in sheets.items():
-            fr = grid_frames(p, 256)
-            if (key, ak) in ENEMY_ANIM_FLIP: fr = [np.ascontiguousarray(f[:, ::-1]) for f in fr]
-            ax, ay = foot(fr[0])
-            for i, f in enumerate(fr): aframes.append(('%s %d' % (ak, i), f))
-            A[ak] = {'ax': ax, 'ay': ay, 'n': len(fr)}
-        x0, y0, x1, y1 = bbox(grid_frames(sheets['stance'], 256)[0])
-        A['k'] = round(h / (y1 - y0), 4)
-        asheet, apos = pack(aframes, 2048)
-        cv2.imwrite(os.path.join(OUT, 'enemy_%s.webp' % key), asheet, [cv2.IMWRITE_WEBP_QUALITY, 95])
-        for ak in ENEMY_ANIM_KINDS:
-            if ak in A: A[ak]['f'] = [apos['%s %d' % (ak, i)] for i in range(A[ak].pop('n'))]
-        A['img'] = 'assets/sprites/enemy_%s.webp' % key
-        eanim[key] = A
-        print('enemy animation', key, ', '.join('%s %d' % (k, len(A[k]['f'])) for k in sheets), 'x%.2f' % A['k'],
-              '- enemy_%s.webp' % key, asheet.shape[1], 'x', asheet.shape[0])
-    if eframes:
-        esheet, epos = pack(eframes)
-        cv2.imwrite(os.path.join(OUT, 'enemies.webp'), esheet, [cv2.IMWRITE_WEBP_QUALITY, 95])
-        for k in emeta: emeta[k]['r'] = epos[k]
-        print('enemies.webp', esheet.shape[1], 'x', esheet.shape[0], '-', ', '.join(sorted(emeta)))
+    emeta, eanim = build_enemies()
 
     # battle backdrops (backdrops/<season>, and backdrops/mountain_<season> for fights on the
     # mountain; loose or a folder holding one picture), the rhythm game's background and its four
@@ -1383,5 +1441,29 @@ def scenes_only():
     print('art.js: SCENES, BACKDROPS')
 
 
+def art_lines(lines):
+    """rewrite just these lines (const NAME=...;) of js/data/art.js"""
+    path = os.path.join(ROOT, 'js', 'data', 'art.js')
+    with open(path, encoding='utf-8', newline='') as fh: txt = fh.read()
+    for k, v in lines.items():
+        txt, n = re.subn(r'^const ' + k + r'=[^\r\n]*;(?=\r?$)', lambda m: 'const ' + k + '=' + v + ';', txt, flags=re.M)
+        if n != 1: raise SystemExit('art.js has no line for ' + k)
+    with open(path, 'w', encoding='utf-8', newline='') as fh: fh.write(txt)
+    print('art.js: ' + ', '.join(lines))
+
+
+def enemies_only():
+    """just the pests (build_enemies), and their lines of js/data/art.js"""
+    emeta, eanim = build_enemies()
+    art_lines({'ENEMY_ART': json.dumps(emeta, separators=(',', ':')), 'ENEMY_ANIM': json.dumps(eanim, separators=(',', ':'))})
+
+
+def items_only():
+    """just the crops' and shop items' pictures (build_items), and their lines of js/data/art.js"""
+    meta, smeta = build_items()[:2]
+    art_lines({'CROP_ART': json.dumps(meta, separators=(',', ':')), 'SHOP_ART': json.dumps(smeta, separators=(',', ':'))})
+
+
 if __name__ == '__main__':
-    maps_only() if MAPS_ONLY else scenes_only() if SCENES_ONLY else main()
+    (maps_only() if MAPS_ONLY else scenes_only() if SCENES_ONLY else enemies_only() if ENEMIES_ONLY
+     else items_only() if ITEMS_ONLY else main())
