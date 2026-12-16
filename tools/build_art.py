@@ -38,11 +38,15 @@ trimmed, shrunk to game size and packed into
 with their positions written to js/data/art.js.
 """
 import cv2, numpy as np, os, re, sys, glob, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import outline
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPS_ONLY = '--maps' in sys.argv          # (python tools/build_art.py --maps: just the places: build_maps)
 SCENES_ONLY = '--scenes' in sys.argv      # (python tools/build_art.py --scenes: just the battle backdrops and story/fishing scenes)
 ENEMIES_ONLY = '--enemies' in sys.argv    # (--enemies: just the pests' pictures and animations, ENEMY_ART and ENEMY_ANIM)
+PARTY_ONLY = '--party' in sys.argv        # (--party: just party.webp, the members' portraits and sleeping pictures; then build_red.py and build_style.py, for Kaitlyn's own frames)
+CREATURES_ONLY = '--creatures' in sys.argv    # (--creatures: just creatures.png, CREATURE_ART and FX_ART)
 ITEMS_ONLY = '--items' in sys.argv        # (--items: just crops.png and shop_items.webp, CROP_ART and SHOP_ART)
 _args = [x for x in sys.argv[1:] if not x.startswith('--')]
 SRC = _args[0] if _args else os.path.join(os.path.dirname(ROOT), 'kaitlyns-garden-song-art')
@@ -72,10 +76,13 @@ CROP_HOLE = 40
 DECOR = {'fountain': ('frog fountain', 168), 'bath': ('bird bath', 162),
          'arch': ('flower arch', 300), 'lantern': ('stone lantern', 186)}
 # Creatures that flutter around the garden: width of one frame in device px.
-CREATURE_W = {'bluebird': 66, 'monarch': 48, 'music note': 39, 'earthworm': 48, 'bumblebee': 34, 'hummingbird': 46}
+CREATURE_W = {'bluebird': 66, 'monarch': 48, 'music note': 39, 'earthworm': 48, 'bumblebee': 34, 'hummingbird': 46,
+              'cardinal': 70, 'carolina wren': 50, 'kestrel': 86}
+CREATURE_FLIP = {'carolina wren'}       # (drawn facing left: they all face right)
 # creatures that stay on the ground instead of flying across the garden (garden effects)
 GROUND_CREATURES = {'earthworm'}
 CREATURE_CELL = 256
+LINE_PAD = 3            # room round a frame for its thin black line (outline.py)
 # ...and these, where the background caught inside is off-white too (between legs, inside loops)
 SHOP_SOFT_HOLES = {'music stand': 40, 'mossy wrap': 400}
 # ...and these, white themselves on white: cut out by their outline instead (none since the
@@ -147,7 +154,7 @@ ENEMY_FLAT = {'woo'}
 # the white joined to each point (clear_holes). For gaps that are too like the picture's own
 # white to find by rule (between a goat's horns and head, an octopus's tentacles).
 ENEMY_HOLES = {'beetle': [(357, 638)], 'wasp': [(776, 608), (591, 1001)], 'crab': [(301, 486), (325, 485)],
-               'goat': [(172, 433), (290, 451)], 'boar': [(796, 923)], 'hoa': [(857, 585)]}
+               'goat': [(172, 433), (290, 451)], 'boar': [(796, 923)], 'hoa': [(857, 585)], 'heron': [(565, 760)]}
 SHOP_POINT_HOLES = {'shiny button': [(443, 443), (592, 443), (592, 595), (443, 595)],   # (its four holes)
     'heirloom melon seed': [(510, 127)],   # (its hanging hole, beside a white logo)
     'octopus': [(626, 664), (608, 765), (655, 622), (581, 708), (629, 753)],   # (the two slivers between its body and the tentacle under it)
@@ -505,6 +512,24 @@ def clear_low_pockets(a, below, least):
     out = a.copy()
     for i in range(1, n):
         if st[i, 4] >= least and cen[i][1] > below * a.shape[0]: out[lab == i, 3] = 0
+    return out
+
+
+def clear_floor(a):
+    """Clear a pale shadow painted on the ground under a foot (in some of Tex's ready frames): flat, pale and
+    greyish, wider than a claw, at the very bottom of the picture; and specks beside it."""
+    on = a[..., 3] > 0; ys = np.nonzero((a[..., 3] > 40).any(1))[0]
+    if not len(ys): return a
+    low = np.zeros(on.shape, bool); low[ys[-1] - int((ys[-1] - ys[0]) * 0.14):] = True
+    hsv = cv2.cvtColor(a[..., :3], cv2.COLOR_BGR2HSV); pale = on & low & (hsv[..., 2] >= 125) & (hsv[..., 1] < 78)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(pale.astype(np.uint8), connectivity=8)
+    wide = [i for i in range(1, n) if st[i, 2] >= 12]
+    if not wide: return a
+    gone = np.isin(lab, wide); out = a.copy()
+    edge = (cv2.dilate(gone.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & (a[..., 3] < 200)
+    out[gone | edge, 3] = 0
+    n, lab, st, _ = cv2.connectedComponentsWithStats((out[..., 3] > 0).astype(np.uint8), connectivity=8)
+    out[np.isin(lab, [i for i in range(1, n) if st[i, 4] < 14]), 3] = 0
     return out
 
 
@@ -1099,8 +1124,9 @@ def build_enemies():
             im = cv2.resize(im, (round(im.shape[1] * s), round(im.shape[0] * s)), interpolation=cv2.INTER_NEAREST)
         else:
             im = shrink(im, s)
-        ax, ay = foot(im)
-        eframes.append((key, im)); emeta[key] = {'ax': ax, 'ay': ay}
+        ax, ay = foot(im); P = LINE_PAD
+        im = outline.even_line(cv2.copyMakeBorder(im, P, P, P, P, cv2.BORDER_CONSTANT), 1.5, own_dark=True)     # (a thin black line round it)
+        eframes.append((key, im)); emeta[key] = {'ax': ax + P, 'ay': ay + P}
     # their animations: each kind's frames cut to one shared box, standing on the first
     # frame's feet. Each pest's frames go in a sheet of its own (assets/sprites/enemy_<key>.webp),
     # loaded only while that pest is about: all of them in one would be too big to decode on a phone.
@@ -1112,6 +1138,7 @@ def build_enemies():
         if 'stance' not in sheets: continue
         A, aframes = {}, []
         x0, y0, x1, y1 = bbox(grid_frames(sheets['stance'], anim_cell(sheets['stance']))[0])
+        line = float(np.clip(2 * (y1 - y0) / h, 0.95, 1.7)); P = LINE_PAD                      # (its thin black line: about 2 px of the screen's in a fight)
         for ak, p in sheets.items():
             C = anim_cell(p); fr = grid_frames(p, C)
             if C != 256:
@@ -1122,8 +1149,8 @@ def build_enemies():
             if (key, ak) in ENEMY_ANIM_TRIM: fr = [trim_glow()(f) for f in fr]
             if (key, ak) in ENEMY_ANIM_FLIP: fr = [np.ascontiguousarray(f[:, ::-1]) for f in fr]
             ax, ay = foot(fr[0])
-            for i, f in enumerate(fr): aframes.append(('%s %d' % (ak, i), f))
-            A[ak] = {'ax': ax, 'ay': ay, 'n': len(fr)}
+            for i, f in enumerate(fr): aframes.append(('%s %d' % (ak, i), outline.even_line(cv2.copyMakeBorder(f, P, P, P, P, cv2.BORDER_CONSTANT), line, own_dark=True)))
+            A[ak] = {'ax': ax + P, 'ay': ay + P, 'n': len(fr)}
         A['k'] = round(h / (y1 - y0), 4)
         asheet, apos = pack(aframes, 2048)
         cv2.imwrite(os.path.join(OUT, 'enemy_%s.webp' % key), asheet, [cv2.IMWRITE_WEBP_QUALITY, 95])
@@ -1141,9 +1168,8 @@ def build_enemies():
     return emeta, eanim
 
 
-def main():
-    meta, smeta, sheet, crops, ssheet, shop = build_items()
-
+def build_creatures():
+    """creatures.png: the garden's creatures and effects; their frames and kinds"""
     # creatures and garden effects: every non-empty grid cell is a frame, in reading
     # order; all frames share one crop box so the animation doesn't wobble
     frames, cmeta, kind = [], {}, {}
@@ -1151,9 +1177,12 @@ def main():
     sheets += [(f, 'fx') for f in sorted(glob.glob(os.path.join(SRC, 'crops', '*-spritesheet.png')))]
     for f, k in sheets:
         name = os.path.basename(f)[:-len('-spritesheet.png')].strip().lower()
+        if os.path.exists(os.path.join(os.path.dirname(f), name + ' (pixel)-spritesheet.png')): continue      # (redrawn as pixel art: that one's used)
+        name = re.sub(r' \(pixel\)$', '', name)
         if name in GROUND_CREATURES: k = 'fx'
         kind[name] = k
         box = grid_frames(f)
+        if name in CREATURE_FLIP: box = [np.ascontiguousarray(x[:, ::-1]) for x in box]
         sc = CREATURE_W.get(name, 54) / box[0].shape[1]
         for i, x in enumerate(box): frames.append((name + ' %d' % i, shrink(x, sc)))
         cmeta[name] = len(box)
@@ -1161,7 +1190,11 @@ def main():
         csheet, cpos = pack(frames)
         cv2.imwrite(os.path.join(OUT, 'creatures.png'), csheet, [cv2.IMWRITE_PNG_COMPRESSION, 9])
         cmeta = {n: [cpos['%s %d' % (n, i)] for i in range(k)] for n, k in cmeta.items()}
+    return cmeta, kind
 
+
+def build_party():
+    """party.webp: the party members' battle frames; and their portraits, expressions and sleeping pictures"""
     # party members: the ready loop, sized by PARTY_FIT on its first frame; the still
     # battle stance is fitted to the width of that first frame and stands where it does.
     # ax,ay is where the feet (or belly) touch the ground, within each frame.
@@ -1173,6 +1206,7 @@ def main():
         for own, mk in PARTY_MOVE_NAMES.items():
             if own in F and mk not in F: F[mk] = F[own]
         box = grid_frames(F['ready'])
+        if name == 'tex': box = [clear_floor(x) for x in box]
         x0, y0, x1, y1 = bbox(box[0])
         how, size = PARTY_FIT.get(name, ('h', 189))
         sc = size / ((y1 - y0) if how == 'h' else (x1 - x0))
@@ -1185,7 +1219,7 @@ def main():
             im = shrink(im, (x1 - x0) * sc / im.shape[1])
             pframes.append((name + ' stance', im))
             # its bottom-centre on the first ready frame's
-            pmeta[name]['stance'] = {'ax': im.shape[1] // 2, 'ay': im.shape[0] - 1 + (round(box[0].shape[0] * sc) - round(y1 * sc))}
+            pmeta[name]['stance'] = {'bw': im.shape[1], 'ax': im.shape[1] // 2, 'ay': im.shape[0] - 1 + (round(box[0].shape[0] * sc) - round(y1 * sc))}
         # the attack and spell: their first frame is the resting pose, sized and grounded like the ready loop's
         # (a victory loop may not start from the resting pose: it's drawn at the spell's scale,
         # and so is a fumble loop: Tex stuck on his back)
@@ -1194,6 +1228,7 @@ def main():
             hit = F.get(move)
             if not hit: continue
             abox = grid_frames(hit)[::PARTY_FRAME_STEP.get((name, move), 1)]
+            if name == 'tex' and move != 'fumble': abox = [clear_floor(x) for x in abox]
             ax0, ay0, ax1, ay1 = bbox(abox[0])
             asc = size / ((ay1 - ay0) if how == 'h' else (ax1 - ax0))
             if move in ('victory', 'fumble'): asc = msc.get('spell', msc.get('attack', sc))
@@ -1240,7 +1275,8 @@ def main():
         # SLEEP_W px wide, drawn at a share of its stance's width (SLEEP_SIZE in 20-friends.js)
         if F.get('sleeping'):
             im = trim(remove_white(load(F['sleeping']), SLEEP_HOLE), 0)
-            cv2.imwrite(os.path.join(OUT, name + '_sleeping.png'), shrink(im, SLEEP_W / im.shape[1]), [cv2.IMWRITE_PNG_COMPRESSION, 9])
+            im = cv2.copyMakeBorder(shrink(im, SLEEP_W / im.shape[1]), 4, 4, 4, 4, cv2.BORDER_CONSTANT)
+            cv2.imwrite(os.path.join(OUT, name + '_sleeping.png'), outline.even_line(im, 2, own_dark=True), [cv2.IMWRITE_PNG_COMPRESSION, 9])
             psleep.append(name)
     # expressions for talk: party/<Name>/<name>-portrait-<expression>.png|jpg, trimmed like the
     # portrait and saved as portrait_<id>-<expression> ("battle shout" -> kaitlyn-battle-shout);
@@ -1261,6 +1297,17 @@ def main():
             cv2.imwrite(os.path.join(OUT, 'portrait_' + out + '.png'), shrink(im, PORTRAIT_H / im.shape[0]),
                         [cv2.IMWRITE_PNG_COMPRESSION, 9])
             pfaces.append(out)
+    # a thin black line round each (outline.py), with room for it; Kaitlyn's goes on when build_style.py
+    # packs her frames in a sheet of their own
+    P = LINE_PAD
+    for i, (n, im) in enumerate(pframes):
+        im = cv2.copyMakeBorder(im, P, P, P, P, cv2.BORDER_CONSTANT)
+        if not n.startswith('kaitlyn '): im = outline.even_line(im, 0.6 if ' fumble ' in n else outline.BATTLE_T, own_dark=True)
+        pframes[i] = (n, im)
+    for d in pmeta.values():
+        for o in [d] + [v for v in d.values() if isinstance(v, dict)]:
+            if 'ax' in o: o['ax'] += P; o['ay'] += P
+        if 'stance' in d: d['stance']['bw'] = round(d['stance']['bw'])
     if pframes:
         psheet, ppos = pack(pframes)
         # lossy WebP (with alpha) is well under half the size of a PNG for these painted frames;
@@ -1274,7 +1321,14 @@ def main():
             if 'baby' in d: d['baby']['r'] = ppos[n + ' baby']
             for key in ('beg', 'fallasleep', 'asleep', 'hatch'):
                 if key in d: d[key]['f'] = [ppos['%s %s %d' % (n, key, i)] for i in range(d[key].pop('n'))]
+    return pmeta, pfaces, psleep, (psheet if pframes else None)
 
+
+def main():
+    meta, smeta, sheet, crops, ssheet, shop = build_items()
+
+    cmeta, kind = build_creatures()
+    pmeta, pfaces, psleep, psheet = build_party()
     emeta, eanim = build_enemies()
 
     # battle backdrops (backdrops/<season>, and backdrops/mountain_<season> for fights on the
@@ -1397,7 +1451,7 @@ def main():
     print('crops.png', sheet.shape[1], 'x', sheet.shape[0], '-', len(crops), 'pictures:', ', '.join(sorted(meta)))
     print('shop_items.webp', ssheet.shape[1], 'x', ssheet.shape[0], '-', len(shop), 'pictures')
     print('creatures.png', ', '.join('%s %d frames' % (n, len(v)) for n, v in cmeta.items()))
-    if pframes:
+    if psheet is not None:
         print('party.webp', psheet.shape[1], 'x', psheet.shape[0], '-',
               ', '.join('%s %d frames%s' % (n, len(d['ready']), ' + stance' if 'stance' in d else '') for n, d in pmeta.items()))
 
@@ -1464,6 +1518,19 @@ def items_only():
     art_lines({'CROP_ART': json.dumps(meta, separators=(',', ':')), 'SHOP_ART': json.dumps(smeta, separators=(',', ':'))})
 
 
+def party_only():
+    """just the party members (build_party), and their lines of js/data/art.js"""
+    pmeta, pfaces, psleep, _ = build_party()
+    art_lines({'PARTY_ART': json.dumps(pmeta, separators=(',', ':')), 'PARTY_PORTRAITS': json.dumps(sorted(pfaces)), 'PARTY_SLEEPING': json.dumps(sorted(psleep))})
+
+
+def creatures_only():
+    """just the garden's creatures and effects (build_creatures), and their lines of js/data/art.js"""
+    cmeta, kind = build_creatures()
+    art_lines({'CREATURE_ART': json.dumps({n: v for n, v in cmeta.items() if kind[n] == 'creature'}, separators=(',', ':')),
+               'FX_ART': json.dumps({n: v for n, v in cmeta.items() if kind[n] == 'fx'}, separators=(',', ':'))})
+
+
 if __name__ == '__main__':
     (maps_only() if MAPS_ONLY else scenes_only() if SCENES_ONLY else enemies_only() if ENEMIES_ONLY
-     else items_only() if ITEMS_ONLY else main())
+     else items_only() if ITEMS_ONLY else party_only() if PARTY_ONLY else creatures_only() if CREATURES_ONLY else main())

@@ -172,7 +172,9 @@ function portraitImg(id){
   const im=PORTRAIT_IMG[id]; return im.complete&&im.naturalWidth?kaitFace(id,im):null;
 }
 /* one of her expressions in her outfit from the boutique (36-style.js) */
-const kaitFace=(id,im)=>/^kaitlyn-/.test(id)&&typeof styledImg==='function'?styledImg('face:'+id,im):im;
+const kaitFace=(id,im)=>{ if(!/^kaitlyn-/.test(id)||typeof styledImg!=='function') return im;
+  const s=styledImg('face:'+id,im); if(s!==im||!styleOn()) return s;
+  const PT=kaitImg(IMG_PT,'pt'); return PT===IMG_PT?s:PT; };        /* (that face isn't made in her outfit yet: her usual one, which is, never her own clothes) */
 function drawShopPic(key,cx,cy,bw,bh){
   if(typeof key==='string'&&key.startsWith('wd_')) return typeof drawWardIcon==='function'&&drawWardIcon(key,cx,cy,bw,bh);   /* (a Wardrobe item recoloured: 35-boutique.js) */
   const r=SHOP_ART[key], img=shopArtImg(); if(!r||!img) return false;

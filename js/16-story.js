@@ -284,7 +284,7 @@ function drawIvyMap(c,x,y,w,mood,flip,moving){
   c.beginPath(); c.ellipse(x,y,w*0.46,w*0.1,0,0,7); c.fill(); c.globalAlpha=1;
   let top=y-w*0.6;
   if(s&&img){
-    const [sx,sy,sw,sh]=s.r, k=w/sw, wob=moving?Math.sin(G.t/110)*0.06:0;
+    const [sx,sy,sw,sh]=s.r, k=w/(s.bw||sw), wob=moving?Math.sin(G.t/110)*0.06:0;
     c.save(); c.translate(x,y); c.scale((flip?-1:1)*k*(1+wob),k*(1-wob)); c.imageSmoothingEnabled=true;
     c.drawImage(img,sx,sy,sw,sh,-s.ax,-s.ay,sw,sh); c.restore();
     top=y-s.ay*k;

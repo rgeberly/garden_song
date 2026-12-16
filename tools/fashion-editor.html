@@ -1,0 +1,420 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Fashion editor</title>
+<style>
+  :root{--title:#f4f6ff;--body:#c8d4ff;--note:#aab6e8;--dim:#8a94c4;--gold:#ffe08a;--good:#b8f0a0;--bad:#ff9a8a}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#141a2c;color:var(--body);font:13px Verdana,sans-serif;overflow:hidden;text-shadow:1px 1px 0 #0a0f2a}
+  #app{display:grid;grid-template:minmax(0,1fr) auto / 262px minmax(0,1fr) 292px;gap:8px;height:100%;padding:8px}
+  /* the game's windows: light blue at the top to deep blue, a white rim and a dark outline */
+  .win{background:linear-gradient(#6a88dc,#33489e 45%,#10164a);border:2px solid #e6eaf6;border-radius:9px;box-shadow:0 0 0 1px #0a0f2a;padding:10px;min-height:0}
+  .scroll{overflow-y:auto;scrollbar-color:#8ea4ea #1c2762;scrollbar-width:thin}
+  h1{font-size:17px;color:var(--title);margin:0 0 8px;text-align:center} h2{font-size:12px;color:var(--gold);margin:10px 0 4px;font-weight:bold}
+  #left{display:flex;flex-direction:column} #sets{flex:1;min-height:60px;margin:0 -4px;padding:0 4px} #sets h2:first-child{margin-top:0}
+  .row{display:flex;align-items:center;gap:7px;width:100%;padding:4px 6px 4px 34px;border:0;border-radius:5px;background:none;color:var(--body);font:inherit;text-align:left;cursor:pointer;position:relative;text-shadow:inherit}
+  .row:hover{background:rgba(150,180,255,.14)} .row.on{background:rgba(150,180,255,.3);color:var(--title);font-weight:bold}
+  .row.on::before{content:'';position:absolute;left:2px;top:50%;width:30px;height:20px;margin-top:-10px;background:var(--flute,none) center/contain no-repeat;filter:drop-shadow(0 0 2px #fff6)}
+  .row small{margin-left:auto;color:var(--note);font-weight:normal;white-space:nowrap} .row.edited small::after{content:' ✎';color:var(--gold)}
+  .chip{width:13px;height:13px;border-radius:3px;border:1px solid #0a0f2a;box-shadow:0 0 0 1px rgba(230,234,246,.6);flex:none}
+  button.b,select,input[type=color]{font:inherit;color:var(--title);background:linear-gradient(#5a74c8,#2b3c8c);border:1px solid #c8d4ff;border-radius:6px;padding:5px 8px;cursor:pointer;text-shadow:inherit}
+  button.b:hover:not(:disabled){background:linear-gradient(#7a94e8,#3b4eac)} button.b.on{background:linear-gradient(#ffe9a8,#d9a93c);color:#2a2208;text-shadow:none;border-color:#fff3cc}
+  button.b:disabled{opacity:.45;cursor:default} select{width:100%} select option{background:#1c2762;color:#f4f6ff}
+  .line{display:flex;gap:5px;align-items:center;margin:5px 0} .line>.b{flex:1} label{cursor:pointer}
+  input[type=color]{padding:1px;width:36px;height:24px} input[type=checkbox]{accent-color:#e0b850;vertical-align:-2px}
+  #mid{position:relative;min-width:0;min-height:0;border:2px solid #e6eaf6;border-radius:9px;box-shadow:0 0 0 1px #0a0f2a;overflow:hidden;background:#6b7090}
+  #view{display:block;cursor:none;position:absolute;inset:0}
+  #where,#under{position:absolute;top:8px;color:#fff;font-weight:bold;pointer-events:none;text-shadow:0 1px 3px #000,0 0 2px #000} #where{left:10px} #under{right:10px;font-weight:normal}
+  #busy{position:absolute;inset:0;background:rgba(10,15,42,.55);display:none;align-items:center;justify-content:center;z-index:3}
+  #busy .win{width:min(420px,86%);text-align:center;padding:18px 20px} #busyT{font-size:16px;color:var(--title);font-weight:bold;line-height:1.4} #busyN{color:var(--note);margin-top:8px;min-height:17px}
+  .gauge{height:12px;border-radius:7px;background:#262c5c;box-shadow:0 0 0 2px #0a0f2a;overflow:hidden;margin-top:12px} .gauge i{display:block;height:100%;width:0;border-radius:7px;background:linear-gradient(#d8f0ff,#5aa8f0 45%,#3a7ad0);transition:width .25s}
+  .gauge.wait i{width:30%!important;animation:go 1.1s ease-in-out infinite alternate} @keyframes go{from{margin-left:0}to{margin-left:70%}}
+  #foot{grid-column:1/4;display:flex;gap:10px;align-items:center;min-height:66px;padding:8px 14px} #msg{flex:1;font-size:14px;color:var(--title);line-height:1.45} #msg.good{color:var(--good);font-weight:bold} #msg.bad{color:var(--bad);font-weight:bold}
+  #foot .b{padding:9px 14px;font-weight:bold;white-space:nowrap} #save{min-width:88px} #save.dirty{background:linear-gradient(#ff9f8a,#c0443a);border-color:#ffd8d0} #save.done{background:linear-gradient(#a8e890,#3f8a3a);border-color:#dcffd0}
+  #box{position:fixed;inset:0;background:rgba(10,15,42,.6);display:none;align-items:center;justify-content:center;z-index:9} #box .win{max-width:400px;padding:18px} #boxMsg{color:var(--title);font-size:14px;line-height:1.5} #boxBtns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .sw{width:22px;height:22px;border-radius:5px;border:1px solid #0a0f2a;box-shadow:0 0 0 1px #c8d4ff;cursor:pointer;padding:0} .sw.on{box-shadow:0 0 0 3px var(--gold)} #sws{display:flex;flex-wrap:wrap;gap:7px;margin:7px 3px}
+  .hint{color:var(--note);font-size:11px;line-height:1.55} .hide{display:none!important}
+  kbd{background:#10164a;border:1px solid #8ea4ea;border-radius:3px;padding:0 4px;font:11px Verdana}
+  @media (max-width:1080px){ html,body{font-size:11.5px} #app{grid-template-columns:200px minmax(0,1fr) 222px;gap:6px;padding:6px} .row{padding-left:28px} .row.on::before{width:24px} #foot{grid-column:1/4;flex-wrap:wrap} #foot .b{padding:7px 10px} #msg{font-size:12.5px;flex:1 1 100%} }
+</style></head><body><div id="app">
+<div class="win" id="left"><h1>Fashion Editor</h1><div id="sets" class="scroll"></div>
+  <div id="frames"><h2>Animation</h2><select id="group"></select>
+    <div class="line"><button class="b" id="prev" title="Last frame (A or left)">◀</button><button class="b" id="play" title="Play this animation (Space)">Play</button><button class="b" id="next" title="Next frame (D or right)">▶</button></div>
+    <select id="keyN" title="Only where the arrows stop: Fill in between goes by your frames, whatever this says"><option value="0">Step: every frame</option><option value="2">Step: every 2</option><option value="4">Step: every 4</option><option value="8">Step: every 8</option><option value="mine">Step: my frames</option></select>
+    <div class="line"><label title="Ticked by itself when you edit a frame. Fill in between works from your frames and never changes them. Tick one that's right as it is; untick one to let it be filled"><input type="checkbox" id="mine"> <span id="mineT">My frame</span></label></div></div>
+</div>
+<div id="mid"><canvas id="view"></canvas><div id="where"></div><div id="under"></div>
+  <div id="busy"><div class="win"><div id="busyT"></div><div class="gauge" id="busyG"><i></i></div><div id="busyN"></div></div></div></div>
+<div class="win scroll" id="right">
+  <h2 style="margin-top:0">Parts</h2><div id="parts"></div>
+  <h2>Tool</h2>
+  <div class="line"><button class="b" id="tPaint" title="Paint the picked part (1; right click: erase)">Paint</button><button class="b" id="tErase" title="Hand the picked part's pixels to whatever is beside them (2; right click: paint)">Erase</button></div>
+  <div class="line"><button class="b" id="tPatch" title="Click a whole patch to make it the picked part (3; right click: hand it to what's beside it)">Whole patch</button><button class="b" id="tAuto" title="Take hand work away: back to what was found by itself (4)">Automatic</button></div>
+  <div class="line">Brush <button class="b" id="bDn" style="flex:0 0 28px">−</button><b id="bsz" style="width:20px;text-align:center">4</b><button class="b" id="bUp" style="flex:0 0 28px">+</button><label style="margin-left:auto" title="Only change pixels of the part you first click on"><input type="checkbox" id="only"> One part only</label></div>
+  <h2>Show</h2><select id="show"><option value="parts">Every part in its colour</option><option value="one">Just the picked part</option><option value="try">Try on colours</option><option value="plain">Her picture alone</option></select>
+  <div id="tryBox"><div class="hint" style="margin-top:6px">Colour for <b id="tryN"></b> (a preview, not saved):</div><div id="sws"></div></div>
+  <div id="legBox"><h2>Where socks end</h2>
+    <label title="Drag a line to push it, an end to tilt it, its middle square to bend it; right click one of yours for the automatic one, or the automatic one to take it away"><input type="checkbox" id="lines" checked> Show the lines: <b style="color:#4cff6a">crew</b> <b style="color:#ffd84c">knee</b> <b style="color:#ff5cd6">thigh</b></label>
+    <div class="line"><button class="b" id="addLine" title="Then drag across a leg">Add a line</button><select id="newLen" style="flex:1"><option value="crew">crew</option><option value="knee">knee</option><option value="thigh">thigh</option></select></div>
+    <select id="len" title="How long the socks tried on are"><option value="0.18">Try on: Crew socks</option><option value="0.5">Try on: Knee socks</option><option value="0.86" selected>Try on: Thigh-highs</option><option value="1">Try on: Tights</option></select></div>
+  <h2>Help</h2><div class="hint">Left click uses the tool, right click does the opposite. The wheel zooms, Shift+wheel sizes the brush, middle-drag pans.<br><kbd>W</kbd> <kbd>S</kbd> pick a part, <kbd>E</kbd> picks the one under the mouse, <kbd>A</kbd> <kbd>D</kbd> change frame, <kbd>P</kbd> tries colours on, <kbd>F</kbd> fits, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, <kbd>Ctrl</kbd>+<kbd>S</kbd> saves.</div>
+</div>
+<div class="win" id="foot"><div id="msg">Loading...</div>
+  <button class="b" id="undo" title="Undo (Ctrl+Z)">Undo</button>
+  <button class="b" id="revert" title="Put just this frame back as it was last saved; no other frame is touched">Revert frame</button>
+  <button class="b" id="fill" title="Fill every frame that isn't yours from the nearest of yours before and after. Yours are never changed">Fill in between</button>
+  <button class="b" id="save" title="Save this set and rebuild it for the game (Ctrl+S)">Save</button></div>
+</div>
+<div id="box"><div class="win"><div id="boxMsg"></div><div id="boxBtns"></div></div></div>
+<script>
+/* The fashion editor (the user, Dec 16; it grew out of the legs touch-up editor): which part of her each pixel of
+   Kaitlyn's pictures is (her hair, skin, flannel...), as tools/build_style.py and build_doll.py found them, corrected
+   by hand. tools/fashion.py has the sets (/api/fashion) and what's kept: painted parts in tools/fashion_edits/<set>.png
+   (red: the part's number, 255 no part) and the frames done by hand in its .json; her legs (where socks and tights go)
+   in tools/legs_edits/<set>.png (red leg, blue not) and .json (where socks end, by frame and length: lines in sheet
+   px). Save (/api/fashion-save) rebuilds that set's parts map. Dashed lines are the build's; drag one and it's yours. */
+const PARTS=['skin','plaid','cuff','shirt','skirt','hair','eyes','boots','freckles','bikini','lips','glasses','blush','legs'], LEGS=14, NONE=255;
+const INFO={skin:["Skin",'#ffb48a'],plaid:["Flannel",'#3fbf4f'],cuff:["Rolled cuffs",'#b6f0a8'],shirt:["Undershirt",'#f4f4ff'],skirt:["Skirt",'#4a7ae8'],hair:["Hair",'#ff5a2a'],eyes:["Eyes",'#00e0c0'],boots:["Boots",'#a0622e'],
+  freckles:["Freckles",'#ffe04a'],bikini:["Bikini",'#ff3f9f'],lips:["Lips",'#ff2a55'],glasses:["Sunglasses",'#c890ff'],blush:["Blush",'#ff9fc0'],legs:["Legs (socks)",'#28c8ff'],none:["No part",'#555b78']};
+const ORDER=['hair','eyes','skin','freckles','blush','lips','plaid','cuff','shirt','skirt','legs','boots','bikini','glasses','none'];
+/* colours to try on, like the game's (js/35-boutique.js), and how the game tints each part: [contrast, its own colour kept] */
+const HAIR=[[124,48,30],[98,64,40],[232,196,120],[236,228,208],[34,30,34],[240,128,176],[176,150,220]], EYES=[[52,120,214],[130,196,236],[110,66,34],[146,118,52],[128,138,150],[146,84,206],[214,146,34],[196,36,48]],
+  CLOTH=[[196,40,46],[44,74,150],[240,160,190],[238,238,234],[38,36,42],[226,178,60],[120,84,170],[60,140,120],[150,110,74]], SKIN=[[1.05,-2,-5],[0.96,5,8],[0.9,8,13],[0.84,11,15],[0.97,11,2]], SKIN_SW=['#ffe2d2','#f2b890','#d99a68','#c08452','#f09a88'];
+const TINT={plaid:[1.05,0.25],cuff:[0.8,0.25],shirt:[0.6,0.25],skirt:[1,0.15],hair:[1.1,0.2],eyes:[1,0.15],boots:[1,0.2],bikini:[0.85,0.1],glasses:[0.7,0.2],lips:[1,0.4]};
+const ENDS={crew:0.18,knee:0.5,thigh:0.86}, END_COL={crew:'#4cff6a',knee:'#ffd84c',thigh:'#ff5cd6'};   // (as js/35-boutique.js's Length values)
+const $=id=>document.getElementById(id), view=$('view'), vg=view.getContext('2d');
+let SETS=[], S=null, fi=0, part='hair', tool='paint', brush=4, zoom=1, panX=0, panY=0, dirty=false, playing=null, undo=[], mouse=null, busy=false;
+const SHEET=new Image(), PMAP=new Image();
+let P=null, sheetData=null;                 // (the parts map's and the sheet's pixels)
+let BASE=null;                              // (each pixel's part as found by itself, under any hand work)
+let PAINT=null, LEGP=null;                  // (painted by hand: a part's number, NONE or 0 untouched; her legs: 1 leg, 2 not)
+let HANDP=new Set(), HANDL=new Set();       // (the frames done by hand, "x,y": for the painted parts, and for her legs)
+let LN={}, AUTO={}, SAVED=null;             // (sock ends by frame: by hand, the build's own; and everything as last saved)
+const TRY={bikini:[200,44,52]}; let tryLegs=[238,238,234];
+const legsOn=()=>!!S&&S.legs&&part==='legs', legsHere=()=>legsOn()&&fi>=S.legsFrom;
+const hands=()=>legsOn()?HANDL:HANDP;
+function say(t,how){ $('msg').textContent=t; $('msg').className=how||''; }
+function ask(msg,btns){ return new Promise(res=>{ $('boxMsg').textContent=msg; const b=$('boxBtns'); b.innerHTML='';
+  btns.forEach(([t,v])=>{ const e=document.createElement('button'); e.className='b'; e.textContent=t; e.onclick=()=>{ $('box').style.display='none'; res(v); }; b.appendChild(e); }); $('box').style.display='flex'; b.firstChild.focus(); }); }
+const loadImg=(im,src)=>new Promise((res,rej)=>{ im.onload=()=>res(im); im.onerror=()=>rej(new Error('could not load '+src)); im.src=src; });
+const pixels=im=>{ const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(im,0,0); return g.getImageData(0,0,c.width,c.height).data; };
+const readPng=async src=>{ try{ return pixels(await loadImg(new Image(),src)); }catch(e){ return null; } };
+const readJson=async src=>{ try{ const r=await fetch(src); return r.ok?await r.json():null; }catch(e){ return null; } };
+const fkey=()=>{ const f=S.frames[fi]; return f[0]+','+f[1]; };
+const fname=k=>k.replace(/:/g,'__');
+const idOf=k=>k==='none'?0:PARTS.indexOf(k)+1;
+/* a pixel's part now: painted by hand; else her legs' touch-ups; else as found */
+function now(i){ const q=PAINT[i]; if(q) return q===NONE?0:q; const b=BASE[i]; if(LEGP){ const l=LEGP[i]; if(l===1) return LEGS; if(l===2&&b===LEGS) return 1; } return b; }
+
+/* ---------- opening a set ---------- */
+async function loadMaps(){
+  const t='?t='+Date.now(), n=S.w*S.h; await loadImg(PMAP,'../assets/sprites/'+S.parts+t); P=pixels(PMAP);
+  BASE=new Uint8Array(n); for(let i=0;i<n;i++) BASE[i]=P[i*4];
+  const F=S.edited||S.saved?await readPng('fashion_edits/found/'+fname(S.key)+'.png'+t):null; if(F&&F.length===n*4) for(let i=0;i<n;i++) if(F[i*4+3]) BASE[i]=F[i*4]-1;   // (what was found under the hand work)
+  AUTO={}; if(S.legs){ const j=await readJson('legs_edits/auto/'+S.key+'.json'+t); AUTO=j&&j.lines||{}; }
+}
+async function loadSaved(){
+  const t='?t='+Date.now(), n=S.w*S.h, any=S.edited||S.saved; PAINT=new Uint8Array(n); LEGP=S.legs?new Uint8Array(n):null; LN={}; HANDP=new Set(); HANDL=new Set(); let guessed=false;
+  if(any){ const Q=await readPng('fashion_edits/'+fname(S.key)+'.png'+t); if(Q&&Q.length===n*4) for(let i=0;i<n;i++) if(Q[i*4+3]>127) PAINT[i]=Q[i*4];
+    const J=await readJson('fashion_edits/'+fname(S.key)+'.json'+t); if(J&&J.hand) HANDP=new Set(J.hand); }
+  if(S.legs&&any){ const L=await readPng('legs_edits/'+S.key+'.png'+t); if(L&&L.length===n*4) for(let i=0;i<n;i++) if(L[i*4+3]) LEGP[i]=L[i*4+2]>127?2:L[i*4]>127?1:0;
+    const j=await readJson('legs_edits/'+S.key+'.json'+t); if(j){ LN=j.lines||{}; if(j.hand) HANDL=new Set(j.hand);
+      else if(Object.keys(LN).length) S.frames.forEach(f=>{ const k=f[0]+','+f[1]; if(f.pos%8===0&&LN[k]){ HANDL.add(k); guessed=true; } }); } }   // (saved before they were kept: every 8th)
+  SAVED={PAINT:PAINT.slice(),LEGP:LEGP&&LEGP.slice(),LN:JSON.stringify(LN),HANDP:new Set(HANDP),HANDL:new Set(HANDL)};
+  return guessed;
+}
+async function openSet(key){
+  if(busy) return;
+  if(dirty){ const a=await ask('“'+S.name+'” has changes that aren\'t saved.',[['Save, then go','save'],['Leave without saving','go'],['Stay','stay']]); if(a==='stay') return; if(a==='save'&&!await save()) return; }
+  if(playing) togglePlay();
+  S=SETS.find(s=>s.key===key); fi=0; undo=[]; hover=null; PAINT=null; setDirty(false); $('save').classList.remove('done');
+  const pos={}; S.frames.forEach(f=>{ f.pos=pos[f[4]]=(pos[f[4]]===undefined?-1:pos[f[4]])+1; }); S.count=pos;
+  if(!S.can.includes(part)&&part!=='none') part=S.can[0];
+  setRows(); history.replaceState(null,'','?set='+encodeURIComponent(key));
+  working('Opening “'+S.name+'”'); let guessed=false;
+  try{ await loadImg(SHEET,'../assets/sprites/'+S.sheet+'?t='+Date.now()); sheetData=pixels(SHEET); await loadMaps(); guessed=await loadSaved(); }
+  catch(e){ PAINT=null; done(); say('Couldn\'t open it: '+e.message,'bad'); return; }
+  done(); const G=$('group'); G.innerHTML=''; S.groups.forEach((g,i)=>{ if(S.count[i]===undefined) return; const o=document.createElement('option'); o.value=i; o.textContent=g+' ('+(S.count[i]+1)+')'; G.appendChild(o); });
+  $('frames').classList.toggle('hide',S.frames.length<2); $('fill').classList.toggle('hide',S.frames.length<2); partRows(); fitZoom(); draw();
+  say(guessed?'Your leg frames weren\'t marked when this was saved, so every 8th is taken as yours: tick or untick “My frame” where that\'s wrong.':'Pick a part on the right, then paint where it is. Painting a part replaces whatever was there.');
+}
+function setDirty(d){ dirty=d; $('save').classList.toggle('dirty',d); if(d||!$('save').classList.contains('done')) $('save').textContent=d?'Save *':'Save'; if(d) $('save').classList.remove('done'); }
+function fitZoom(){ const f=S.frames[fi]; if(!f) return; zoom=Math.max(1,Math.min((view.width-40)/f[2],(view.height-60)/f[3])); panX=0; panY=10; }
+function resize(){ view.width=$('mid').clientWidth; view.height=$('mid').clientHeight; if(S&&PAINT) draw(); }
+/* where frame px x,y are on the view (centred, then panned), and back */
+const org=()=>{ const f=S.frames[fi]; return [Math.round((view.width-f[2]*zoom)/2+panX),Math.round((view.height-f[3]*zoom)/2+panY)]; };
+const toFrame=(mx,my)=>{ const [ox,oy]=org(); return {x:(mx-ox)/zoom,y:(my-oy)/zoom}; };
+const toView=(x,y)=>{ const [ox,oy]=org(); return {x:ox+x*zoom,y:oy+y*zoom}; };
+
+/* ---------- where socks end (build_style.py's sock_lines: keep them alike) ---------- */
+/* a sock-end line: [x1,y1,x2,y2] straight, or [x1,y1,x2,y2,mx,my] bent through its middle point (a quadratic
+   curve passing through it: build_style.py's bent); a seventh number, 0: taken away, hiding the build's there */
+const mid6=q=>q.length>=6?q:[q[0],q[1],q[2],q[3],(q[0]+q[2])/2,(q[1]+q[3])/2];
+function bentPts(q,n=16){ const [x1,y1,x2,y2,mx,my]=mid6(q), cx=2*mx-(x1+x2)/2, cy=2*my-(y1+y2)/2, out=[];
+  for(let i=0;i<=n;i++){ const t=i/n; out.push([(1-t)**2*x1+2*(1-t)*t*cx+t*t*x2,(1-t)**2*y1+2*(1-t)*t*cy+t*t*y2]); } return out; }
+const DIP=0.08;              // (a line's dip toward the boot to start with, a share of its length: a sock's top curves round the leg)
+const isGone=q=>q.length>=7&&q[6]===0;
+// the lines shown: those set by hand, and the build's where none set by hand covers them
+function endLines(withGone){
+  const mine=LN[fkey()]||{}, auto=AUTO[fkey()]||{}, all=[];
+  for(const n in ENDS){ const M=mine[n]||[];
+    M.forEach((q,j)=>{ if(!isGone(q)) all.push({n,q,hand:true,j}); else if(withGone) all.push({n,q,hand:true,j,gone:true}); });
+    for(const q of auto[n]||[]){ const dx=q[2]-q[0], dy=q[3]-q[1], l=Math.max(1,Math.hypot(dx,dy));
+      const hidden=M.some(m=>{ const cx=(m[0]+m[2])/2-q[0], cy=(m[1]+m[3])/2-q[1], u=(cx*dx+cy*dy)/l/l, d=Math.abs(cx*dy-cy*dx)/l; return u>-0.3&&u<1.3&&d<3*l; });   // (by the middle of its ends)
+      if(!hidden) all.push({n,q,hand:false}); } }
+  return all;
+}
+// how far up her legs each leg pixel of the frame is (the map's green), with its lines: for trying socks on
+function upWithLines(fx,fy,fw,fh){
+  const g=new Int16Array(fw*fh).fill(-1), xs=[], ys=[];
+  for(let y=0;y<fh;y++) for(let x=0;x<fw;x++){ const i=((fy+y)*S.w+fx+x)*4; if(P[i]===LEGS){ g[y*fw+x]=P[i+1]; xs.push(x+0.5); ys.push(y+0.5); } }
+  if(!S.legs) return g;
+  const g0=Int16Array.from(g), byLen={crew:[],knee:[],thigh:[]}; for(const L of endLines()) byLen[L.n].push(L.q);
+  const N=xs.length, near=Math.max(1.5,fh*0.012*0.8), at=k=>Math.floor(ys[k])*fw+Math.floor(xs[k]);
+  const geom=q=>{ const [X1,Y1,X2,Y2]=q, x1=X1-fx, y1=Y1-fy, dx=X2-X1, dy=Y2-Y1, l=Math.max(1,Math.hypot(dx,dy)), Q=bentPts(q).map(([x,y])=>[x-fx,y-fy]);
+    const u=new Float32Array(N), dist=new Float32Array(N), d=new Float32Array(N);
+    for(let k=0;k<N;k++){ u[k]=((xs[k]-x1)*dx+(ys[k]-y1)*dy)/l/l; let bd=Infinity, sd=0;
+      for(let m=0;m<Q.length-1;m++){ const ax=Q[m][0], ay=Q[m][1], ex=Q[m+1][0]-ax, ey=Q[m+1][1]-ay, ll=Math.max(1e-6,ex*ex+ey*ey),
+          w=Math.max(0,Math.min(1,((xs[k]-ax)*ex+(ys[k]-ay)*ey)/ll)), dd=Math.hypot(xs[k]-ax-w*ex,ys[k]-ay-w*ey);
+        if(dd<bd){ bd=dd; sd=(ex*(ys[k]-ay)-ey*(xs[k]-ax))>=0?dd:-dd; } }
+      dist[k]=bd; d[k]=sd; }
+    return {u,dist,d,l}; };
+  for(const n of ['crew','knee','thigh']){ const thr=Math.floor(ENDS[n]*255), best=new Float32Array(N).fill(Infinity), sock=new Uint8Array(N), close=new Uint8Array(N);
+    for(const q of byLen[n]){ const G=geom(q); let sa=0,na=0,sb=0,nb=0;
+      for(let k=0;k<N;k++){ if(G.u[k]<-0.1||G.u[k]>1.1||G.dist[k]>2.5*G.l) continue; const v=g0[at(k)]; if(G.d[k]>0){ sa+=v; na++; } else if(G.d[k]<0){ sb+=v; nb++; } }
+      const boot=(na?sa/na:255)<(nb?sb/nb:255)?1:-1;
+      for(let k=0;k<N;k++){ if(G.u[k]<-0.1||G.u[k]>1.1||G.dist[k]>2.5*G.l||G.dist[k]>=best[k]) continue; best[k]=G.dist[k]; sock[k]=G.d[k]*boot>0?1:0; close[k]=G.dist[k]<=near?1:0; } }
+    for(let k=0;k<N;k++){ if(!isFinite(best[k])) continue; const i=at(k); g[i]=sock[k]?(close[k]?thr-4:Math.min(g[i],thr-10)):Math.max(g[i],thr+1); } }
+  return g;
+}
+
+/* ---------- drawing the frame ---------- */
+const lin=v=>{ v/=255; return v>0.04045?((v+0.055)/1.055)**2.4:v/12.92; }, gam=v=>Math.max(0,Math.min(255,255*(v>0.0031308?1.055*v**(1/2.4)-0.055:12.92*v)));
+function toLab(r,g,b){ r=lin(r); g=lin(g); b=lin(b); const f=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116, x=f((0.4124*r+0.3576*g+0.1805*b)/0.9505), y=f(0.2126*r+0.7152*g+0.0722*b), z=f((0.0193*r+0.1192*g+0.9505*b)/1.089); return [116*y-16,500*(x-y),200*(y-z)]; }
+function fromLab(L,a,b){ const y=(L+16)/116, x=a/500+y, z=y-b/200, f=t=>t**3>0.008856?t**3:(t-16/116)/7.787, X=f(x)*0.9505, Y=f(y), Z=f(z)*1.089; return [gam(3.2406*X-1.5372*Y-0.4986*Z),gam(-0.9689*X+1.8758*Y+0.0415*Z),gam(0.0557*X-0.2040*Y+1.0570*Z)]; }
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), COL=PARTS.map(k=>hex(INFO[k][1]));
+function frameImage(){
+  const [fx,fy,fw,fh]=S.frames[fi], out=new ImageData(fw,fh), d=out.data, mode=$('show').value, pick=idOf(part);
+  const id=new Uint8Array(fw*fh); for(let y=0;y<fh;y++) for(let x=0;x<fw;x++) id[y*fw+x]=now((fy+y)*S.w+fx+x);
+  const src=k=>((fy+((k/fw)|0))*S.w+fx+k%fw)*4;
+  let mean=null, upOf=null, legL=128;
+  if(mode==='try'){ mean={}; for(const k in TRY){ if(!TRY[k]||!TINT[k]) continue; const n=idOf(k), m=[0,0,0]; let c=0;
+      for(let q=0;q<id.length;q++) if(id[q]===n){ const i=src(q); if(!sheetData[i+3]) continue; const l=toLab(sheetData[i],sheetData[i+1],sheetData[i+2]); m[0]+=l[0]; m[1]+=l[1]; m[2]+=l[2]; c++; } if(c) mean[n]={m:m.map(v=>v/c),t:toLab(...TRY[k]),k}; }
+    if(tryLegs&&S.can.includes('legs')){ const ups=upWithLines(fx,fy,fw,fh); let s=0,c=0; for(let q=0;q<id.length;q++) if(id[q]===LEGS){ const i=src(q); s+=sheetData[i]+sheetData[i+1]+sheetData[i+2]; c+=3; } if(c) legL=s/c;
+      const near=new Int32Array(fw*fh).fill(-1), Q=[]; for(let q=0;q<ups.length;q++) if(ups[q]>=0){ near[q]=q; Q.push(q); }      // (painted in: as far up as the leg beside it, as the build will)
+      for(let h=0;h<Q.length;h++){ const q=Q[h], x0=q%fw, y0=(q/fw)|0; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x=x0+dx, y=y0+dy; if(x<0||y<0||x>=fw||y>=fh) continue; const z=y*fw+x; if(near[z]<0){ near[z]=near[q]; Q.push(z); } } }
+      upOf=q=>near[q]<0?-1:ups[near[q]]; } }
+  for(let q=0;q<id.length;q++){ const i=src(q), o=q*4, a=sheetData[i+3], n=id[q]; let r=sheetData[i], g=sheetData[i+1], b=sheetData[i+2];
+    if(a){ if(mode==='parts'){ if(n){ const c=COL[n-1], w=n===pick?0.78:0.5; r=r*(1-w)+c[0]*w; g=g*(1-w)+c[1]*w; b=b*(1-w)+c[2]*w; } else if(!pick){ r=r*0.5+128; g=g*0.5+20; b=b*0.5+110; } }
+      else if(mode==='one'){ const l=r*0.3+g*0.59+b*0.11; if(n===pick){ const c=n?COL[n-1]:[255,80,220]; r=r*0.4+c[0]*0.6; g=g*0.4+c[1]*0.6; b=b*0.4+c[2]*0.6; } else r=g=b=l*0.55+40; }
+      else if(mode==='try'){ const M=mean[n];
+        if(n===LEGS&&upOf){ const u=upOf(q), to=+$('len').value; if(to>=1||(u>=0&&u<=to*255)){ const k=Math.max(0.35,Math.min(1.6,((r+g+b)/3)/legL))*(to<1&&u>to*255-9?0.85:1); r=tryLegs[0]*k; g=tryLegs[1]*k; b=tryLegs[2]*k; } }
+        else if(M){ const p=toLab(r,g,b), w=Math.max(0,Math.min(1,M.k==='hair'?(p[0]-10)/14:(p[0]-6)/10)), v=1-w, [co,ke]=TINT[M.k];
+          [r,g,b]=fromLab((M.t[0]+(p[0]-M.m[0])*co)*w+p[0]*v,(M.t[1]+(p[1]-M.m[1])*ke)*w+p[1]*v,(M.t[2]+(p[2]-M.m[2])*ke)*w+p[2]*v); }
+        else if(TRY.skin&&(n===1||n===9||n===11||n===13||n===LEGS)){ const p=toLab(r,g,b), s=TRY.skin; [r,g,b]=fromLab(p[0]*s[0],p[1]+s[1],p[2]+s[2]); } } }
+    d[o]=r; d[o+1]=g; d[o+2]=b; d[o+3]=a; }
+  return out;
+}
+const linesOn=()=>legsHere()&&$('lines').checked&&$('show').value!=='plain';
+let drawQ=false; const draw=()=>{ if(drawQ) return; drawQ=true; const go=()=>{ if(!drawQ) return; drawQ=false; paintView(); }; requestAnimationFrame(go); setTimeout(go,120); };     /* (the timer: a hidden page gets no frames) */
+function paintView(){
+  vg.fillStyle='#6b7090'; vg.fillRect(0,0,view.width,view.height); if(!S||!PAINT||!S.frames.length) return;
+  const f=S.frames[fi], [ox,oy]=org(), c=document.createElement('canvas'); c.width=f[2]; c.height=f[3]; c.getContext('2d').putImageData(frameImage(),0,0);
+  vg.fillStyle='#8f94ac'; vg.fillRect(ox,oy,f[2]*zoom,f[3]*zoom); vg.imageSmoothingEnabled=false; vg.drawImage(c,ox,oy,f[2]*zoom,f[3]*zoom);
+  const H=hands(), k=fkey(), other=legsOn()?LN[k]||anyIn(LEGP):anyIn(PAINT);
+  $('where').textContent=S.name+(S.frames.length>1?' · '+S.groups[f[4]]+' '+(f.pos+1)+' / '+(S.count[f[4]]+1)+(H.has(k)?' · yours':other?' · filled':''):'');
+  $('group').value=f[4]; $('mine').checked=H.has(k); $('mineT').textContent='My frame, for '+(legsOn()?'her legs':'her parts')+' ('+H.size+')'; $('undo').disabled=busy||!undo.length;
+  if(linesOn()) for(const L of endLines(true)){ const q=mid6(L.q), a=toView(q[0]-f[0],q[1]-f[1]), b=toView(q[2]-f[0],q[3]-f[1]), m=toView(q[4]-f[0],q[5]-f[1]), cc={x:2*m.x-(a.x+b.x)/2,y:2*m.y-(a.y+b.y)/2}, on=hover&&hover.L.n===L.n&&hover.L.q===L.q;
+    const curve=()=>{ vg.beginPath(); vg.moveTo(a.x,a.y); vg.quadraticCurveTo(cc.x,cc.y,b.x,b.y); vg.stroke(); };
+    vg.save(); vg.lineCap='round';
+    if(L.gone){ vg.globalAlpha=0.55; vg.strokeStyle='#ddd'; vg.lineWidth=1.5; vg.setLineDash([3,4]); curve(); vg.restore(); continue; }        // (taken away: faint, right click brings it back)
+    vg.strokeStyle='#000'; vg.lineWidth=on?6:4; vg.setLineDash(L.hand?[]:[7,5]); curve(); vg.strokeStyle=END_COL[L.n]; vg.lineWidth=on?3.5:2; curve(); vg.setLineDash([]);
+    for(const p of [a,b]){ vg.fillStyle='#000'; vg.beginPath(); vg.arc(p.x,p.y,on?6:5,0,7); vg.fill(); vg.fillStyle=END_COL[L.n]; vg.beginPath(); vg.arc(p.x,p.y,on?4:3,0,7); vg.fill(); }
+    const r=on?6:5; vg.fillStyle='#000'; vg.fillRect(m.x-r,m.y-r,r*2,r*2); vg.fillStyle=END_COL[L.n]; vg.fillRect(m.x-r+2,m.y-r+2,r*2-4,r*2-4); vg.restore(); }      // (its middle: a square, to bend it)
+  if(newLine&&newLine.a&&mouse){ const a=toView(newLine.a.x,newLine.a.y); vg.save(); vg.strokeStyle=END_COL[$('newLen').value]; vg.lineWidth=2; vg.beginPath(); vg.moveTo(a.x,a.y); vg.lineTo(mouse.x,mouse.y); vg.stroke(); vg.restore(); }
+  if(mouse&&!hover&&!panning&&!newLine&&tool!=='patch'){ const t=stroke||tool; for(const [w,col] of [[3.5,'rgba(0,0,0,.6)'],[1.5,t==='paint'?INFO[part][1]:t==='auto'?'#fff':'#ff7070']]){ vg.strokeStyle=col; vg.lineWidth=w; vg.beginPath(); vg.arc(mouse.x,mouse.y,Math.max(2,brush*zoom),0,Math.PI*2); vg.stroke(); } }
+  view.style.cursor=hover?(hover.end===2?'move':hover.end>=0?'crosshair':'grab'):newLine||tool==='patch'?'crosshair':'none';
+}
+function anyIn(A){ if(!A) return false; const [x,y,w,h]=S.frames[fi]; for(let r=y;r<y+h;r++) for(let c=r*S.w+x;c<r*S.w+x+w;c++) if(A[c]) return true; return false; }
+/* ---------- the part list ---------- */
+const partList=()=>ORDER.filter(k=>k==='none'||S.can.includes(k));
+function partRows(){ const B=$('parts'); B.innerHTML='';
+  partList().forEach(k=>{ const r=document.createElement('button'); r.className='row'+(k===part?' on':''); r.innerHTML='<span class="chip" style="background:'+INFO[k][1]+'"></span>'+INFO[k][0]; r.title=k==='none'?"Pixels that never change colour: outlines, her teeth, a flute":''; r.onclick=()=>{ r.blur(); pickPart(k); }; r.dataset.k=k; B.appendChild(r); });
+  $('legBox').classList.toggle('hide',!legsOn()); swatches(); tools(); }
+function pickPart(k){ if(!S.can.includes(k)&&k!=='none') return; part=k; newLine=null; $('addLine').classList.remove('on'); hover=null; partRows(); draw();
+  if(legsOn()&&!legsHere()) say('Her legs are only looked for from frame '+(S.legsFrom+1)+' on here (before that she\'s still in her bikini).'); }
+function swatches(){ const on=$('show').value==='try'; $('tryBox').classList.toggle('hide',!on); if(!on||!S) return; $('tryN').textContent=INFO[part][0]; const B=$('sws'); B.innerHTML='';
+  const L=part==='skin'?SKIN:part==='hair'?HAIR:part==='eyes'?EYES:part==='legs'||TINT[part]?CLOTH:[], get=()=>part==='legs'?tryLegs:TRY[part], set=v=>{ if(part==='legs') tryLegs=v; else TRY[part]=v; swatches(); draw(); };
+  if(!L.length){ B.innerHTML='<span class="hint">This part has no colour of its own.</span>'; return; }
+  const none=document.createElement('button'); none.className='sw'+(get()?'':' on'); none.title='Her own'; none.style.background='linear-gradient(135deg,#fff 46%,#d33 47%,#d33 53%,#fff 54%)'; none.onclick=()=>set(null); B.appendChild(none);
+  L.forEach((c,i)=>{ const b=document.createElement('button'); b.className='sw'+(String(get())===String(c)?' on':''); b.style.background=part==='skin'?SKIN_SW[i]:'rgb('+c.join(',')+')'; b.onclick=()=>set(c); B.appendChild(b); });
+  if(part!=='skin'){ const p=document.createElement('input'); p.type='color'; p.title='Any colour'; const v=get(); p.value=v?'#'+v.map(x=>Math.round(x).toString(16).padStart(2,'0')).join(''):'#808080'; p.oninput=()=>{ const c=hex(p.value); if(part==='legs') tryLegs=c; else TRY[part]=c; draw(); }; B.appendChild(p); } }
+function tools(){ [['tPaint','paint'],['tErase','erase'],['tPatch','patch'],['tAuto','auto']].forEach(([id,t])=>$(id).classList.toggle('on',t===tool)); }
+function setTool(t){ tool=t; tools(); if(S&&PAINT) draw(); }
+
+/* ---------- the lines: under the mouse, dragging ---------- */
+let hover=null, dragLine=null, panning=null, newLine=null, stroke=null, only=-1, last=null;
+function lineAt(mx,my){
+  if(!linesOn()) return null; const f=S.frames[fi]; let best=null, bd=8;
+  for(const L of endLines(true)){ const q=mid6(L.q), pts=[[q[0],q[1]],[q[2],q[3]],[q[4],q[5]]].map(([x,y])=>toView(x-f[0],y-f[1]));
+    pts.forEach((p,e)=>{ const d=Math.hypot(mx-p.x,my-p.y); if(d<bd){ bd=d; best={L,end:e}; } });          // (its ends, 0 and 1, and its middle, 2)
+    const C=bentPts(q).map(([x,y])=>toView(x-f[0],y-f[1]));
+    for(let k=0;k<C.length-1;k++){ const a=C[k], b=C[k+1], dx=b.x-a.x, dy=b.y-a.y, l2=dx*dx+dy*dy||1, u=Math.max(0,Math.min(1,((mx-a.x)*dx+(my-a.y)*dy)/l2)), d=Math.hypot(mx-a.x-u*dx,my-a.y-u*dy);
+      if(d<bd-2&&!(best&&best.end>=0&&bd<6)){ bd=d+2; best={L,end:-1}; } } }
+  return best;
+}
+// a line being dragged is the user's: a copy of the build's put among theirs first
+function own(L){ if(L.hand) return LN[fkey()][L.n][L.j]; const k=fkey(); LN[k]=LN[k]||{}; LN[k][L.n]=LN[k][L.n]||[]; const q=mid6(L.q).slice(); LN[k][L.n].push(q); return q; }
+/* this frame as it is, to go back to: its painting, lines and whether it's the user's */
+function cutFrame(A){ if(!A) return null; const [x,y,w,h]=S.frames[fi], o=new Uint8Array(w*h); for(let r=0;r<h;r++) o.set(A.subarray((y+r)*S.w+x,(y+r)*S.w+x+w),r*w); return o; }
+function putFrame(A,o){ if(!A||!o) return; const [x,y,w,h]=S.frames[fi]; for(let r=0;r<h;r++) A.set(o.subarray(r*w,r*w+w),(y+r)*S.w+x); }
+const snap=()=>{ const k=fkey(); return {fi,paint:cutFrame(PAINT),legs:cutFrame(LEGP),ln:JSON.stringify(LN[k]||null),hp:HANDP.has(k),hl:HANDL.has(k)}; };
+function putSnap(u){ fi=u.fi; const k=fkey(), l=JSON.parse(u.ln); putFrame(PAINT,u.paint); putFrame(LEGP,u.legs); if(l) LN[k]=l; else delete LN[k]; u.hp?HANDP.add(k):HANDP.delete(k); u.hl?HANDL.add(k):HANDL.delete(k); }
+function keep(){ undo.push(snap()); if(undo.length>80) undo.shift(); hands().add(fkey()); }     /* (called before each edit: the frame's theirs now) */
+
+/* ---------- painting ---------- */
+/* a pixel made this part (0: none). Her legs keep their own touch-ups (LEGP), under the painted parts */
+function setPx(i,n){
+  if(n===LEGS&&LEGP){ if(PAINT[i]){ PAINT[i]=0; HANDP.add(fkey()); } LEGP[i]=BASE[i]===LEGS?0:1; return; }
+  PAINT[i]=n===BASE[i]&&!(LEGP&&LEGP[i])?0:n||NONE; }
+/* take the picked part off pixels (by their place in the sheet): her legs back to skin, any other part handed to
+   whichever part is nearest */
+function takeOff(list,from){
+  if(!list.length) return; if(from===LEGS&&LEGP){ for(const i of list){ if(PAINT[i]){ PAINT[i]=0; HANDP.add(fkey()); } LEGP[i]=BASE[i]===LEGS?2:0; } return; }
+  if(from===LEGS){ for(const i of list) setPx(i,1); return; }
+  const [fx,fy,fw,fh]=S.frames[fi], got=new Int16Array(fw*fh).fill(-1), Q=[], me=new Uint8Array(fw*fh), at=i=>(((i/S.w)|0)-fy)*fw+i%S.w-fx; for(const i of list) me[at(i)]=1;
+  for(let q=0;q<fw*fh;q++){ if(me[q]) continue; const i=(fy+((q/fw)|0))*S.w+fx+q%fw; if(!sheetData[i*4+3]) continue; const n=now(i); if(n&&n!==from){ got[q]=n===LEGS&&LEGP?1:n; Q.push(q); } }
+  for(let h=0;h<Q.length;h++){ const q=Q[h], x0=q%fw, y0=(q/fw)|0; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x=x0+dx, y=y0+dy; if(x<0||y<0||x>=fw||y>=fh) continue; const z=y*fw+x; if(got[z]<0&&sheetData[((fy+y)*S.w+fx+x)*4+3]){ got[z]=got[q]; Q.push(z); } } }
+  for(const i of list){ const n=got[at(i)]; setPx(i,n>0?n:0); }
+}
+function paintAt(mx,my,t){
+  const f=S.frames[fi], {x,y}=toFrame(mx,my), id=idOf(part), off=[]; if(x<-brush||y<-brush||x>f[2]+brush||y>f[3]+brush) return;
+  for(let py=Math.max(0,Math.floor(y-brush));py<=Math.min(f[3]-1,Math.ceil(y+brush));py++) for(let px=Math.max(0,Math.floor(x-brush));px<=Math.min(f[2]-1,Math.ceil(x+brush));px++){
+    if(Math.hypot(px+0.5-x,py+0.5-y)>Math.max(0.71,brush)) continue; const i=(f[1]+py)*S.w+f[0]+px; if(!sheetData[i*4+3]) continue; const n=now(i);
+    if(only>=0&&n!==only&&n!==id) continue;
+    if(t==='paint') setPx(i,id); else if(t==='auto'){ if(legsOn()) LEGP[i]=0; else PAINT[i]=0; } else if(n===id) off.push(i); }
+  takeOff(off,id); setDirty(true);
+}
+/* a whole patch: the pixels of one part joined to the one clicked */
+function patchAt(mx,my,off){
+  const [fx,fy,fw,fh]=S.frames[fi], p=toFrame(mx,my), x=Math.floor(p.x), y=Math.floor(p.y), at=(x,y)=>(fy+y)*S.w+fx+x; if(x<0||y<0||x>=fw||y>=fh||!sheetData[at(x,y)*4+3]) return;
+  const from=now(at(x,y)), id=idOf(part), nm=INFO[part][0].toLowerCase(); if(off?from!==id:from===id){ say(off?'That isn\'t '+nm+'.':'That\'s already '+nm+'.'); return; }
+  const ink=i=>!from&&Math.max(sheetData[i*4],sheetData[i*4+1],sheetData[i*4+2])<=52;       // (her black outline joins everything: never part of a patch)
+  if(ink(at(x,y))){ say('That\'s her outline, which stays black whatever she wears.'); return; }
+  const seen=new Uint8Array(fw*fh), st=[[x,y]], L=[]; seen[y*fw+x]=1;
+  while(st.length){ const [a,b]=st.pop(); L.push(at(a,b)); for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const c=a+dx, d=b+dy; if(c<0||d<0||c>=fw||d>=fh||seen[d*fw+c]) continue; const i=at(c,d); if(sheetData[i*4+3]&&now(i)===from&&!ink(i)){ seen[d*fw+c]=1; st.push([c,d]); } } }
+  keep(); if(off) takeOff(L,id); else L.forEach(i=>setPx(i,id)); setDirty(true); draw(); say(L.length+' pixels of '+(from?INFO[PARTS[from-1]][0].toLowerCase():'no part')+(off?' handed to what\'s beside them.':' made '+nm+'.'));
+}
+view.addEventListener('contextmenu',e=>e.preventDefault()); view.addEventListener('auxclick',e=>{ if(e.button===1) e.preventDefault(); });
+view.addEventListener('pointerdown',e=>{ if(!S||busy||!PAINT) return; try{ view.setPointerCapture(e.pointerId); }catch(x){} if(document.activeElement!==document.body) document.activeElement.blur(); mouse={x:e.offsetX,y:e.offsetY};
+  if(e.button===1){ e.preventDefault(); panning={x:e.clientX,y:e.clientY,px:panX,py:panY}; return; }
+  if(playing) togglePlay();
+  const h=lineAt(e.offsetX,e.offsetY);
+  if(h&&e.button===2){ keep(); const k=fkey();                 // (right click: one of yours or a taken-away one back to the build's; the build's taken away)
+    if(h.L.hand) LN[k][h.L.n].splice(h.L.j,1); else { LN[k]=LN[k]||{}; (LN[k][h.L.n]=LN[k][h.L.n]||[]).push(mid6(h.L.q).slice(0,6).concat([0])); } setDirty(true); hover=null; draw(); return; }
+  if(h&&h.L.gone) return;
+  if(newLine&&e.button===0){ newLine.a=toFrame(e.offsetX,e.offsetY); return; }   // (a new line: from here to where it's let go)
+  if(h&&e.button===0){ keep(); const q=own(h.L); if(q.length<6){ const m=mid6(q); q.push(m[4],m[5]); } const p=toFrame(e.offsetX,e.offsetY), f=S.frames[fi]; dragLine={q,end:h.end,x:p.x+f[0],y:p.y+f[1],q0:q.slice()}; setDirty(true); return; }
+  if(e.button!==0&&e.button!==2) return;
+  if($('show').value==='plain'){ $('show').value='parts'; swatches(); }
+  if(legsOn()&&!legsHere()){ pickPart('legs'); return; }
+  if(tool==='patch'){ patchAt(e.offsetX,e.offsetY,e.button===2); return; }
+  stroke=e.button===2?(tool==='paint'?'erase':tool==='erase'?'paint':'auto'):tool; only=-1;
+  if($('only').checked){ const u=underMouse(); if(u!==null) only=u; }
+  keep(); paintAt(e.offsetX,e.offsetY,stroke); last={x:e.offsetX,y:e.offsetY}; draw(); });
+view.addEventListener('pointermove',e=>{ mouse={x:e.offsetX,y:e.offsetY}; if(!S||!PAINT||busy) return;
+  if(panning){ panX=panning.px+e.clientX-panning.x; panY=panning.py+e.clientY-panning.y; draw(); return; }
+  if(dragLine){ const p=toFrame(e.offsetX,e.offsetY), f=S.frames[fi], dx=p.x+f[0]-dragLine.x, dy=p.y+f[1]-dragLine.y, q=dragLine.q, o=dragLine.q0;
+    if(dragLine.end<0) for(let m=0;m<6;m++) q[m]=o[m]+(m%2?dy:dx);                    // (the line: pushed whole)
+    else if(dragLine.end===2){ q[4]=o[4]+dx; q[5]=o[5]+dy; }                          // (its middle: bent)
+    else { const e=dragLine.end*2; q[e]=o[e]+dx; q[e+1]=o[e+1]+dy; q[4]=o[4]+dx/2; q[5]=o[5]+dy/2; }   // (an end, the bend kept)
+    draw(); return; }
+  if(stroke){ const n=Math.max(1,Math.ceil(Math.hypot(e.offsetX-last.x,e.offsetY-last.y)/Math.max(2,brush*zoom*0.6))); for(let k=1;k<=n;k++) paintAt(last.x+(e.offsetX-last.x)*k/n,last.y+(e.offsetY-last.y)*k/n,stroke); last={x:e.offsetX,y:e.offsetY}; draw(); return; }
+  hover=lineAt(e.offsetX,e.offsetY); const u=underMouse(); $('under').textContent=u===null?'':u?INFO[PARTS[u-1]][0]:'No part'; draw(); });
+function underMouse(){ if(!mouse||!S||!PAINT) return null; const p=toFrame(mouse.x,mouse.y), f=S.frames[fi], x=Math.floor(p.x), y=Math.floor(p.y); if(x<0||y<0||x>=f[2]||y>=f[3]) return null; const i=(f[1]+y)*S.w+f[0]+x; return sheetData[i*4+3]?now(i):null; }
+const endDrag=e=>{ if(newLine&&newLine.a&&e.type==='pointerup'){ const a=newLine.a, b=toFrame(e.offsetX,e.offsetY); newLine.a=null; addLine(a,b); } stroke=null; dragLine=null; panning=null; if(S&&PAINT) draw(); };
+view.addEventListener('pointerup',endDrag); view.addEventListener('pointercancel',endDrag);
+view.addEventListener('pointerleave',()=>{ if(!stroke&&!dragLine&&!panning){ mouse=null; hover=null; $('under').textContent=''; if(S&&PAINT) draw(); } });
+view.addEventListener('wheel',e=>{ e.preventDefault(); if(!S||!PAINT) return; if(e.shiftKey){ brushBy((e.deltaY||e.deltaX)<0?1:-1); return; }
+  const p=toFrame(e.offsetX,e.offsetY); zoom=Math.max(1,Math.min(40,zoom*(e.deltaY<0?1.15:1/1.15))); const q=toView(p.x,p.y); panX+=e.offsetX-q.x; panY+=e.offsetY-q.y; draw(); },{passive:false});     // (about the mouse)
+/* adding a sock-end line by hand: its middle dipped toward the boot, as the build's */
+function addLine(a,b){
+  const f=S.frames[fi], l=Math.hypot(b.x-a.x,b.y-a.y); if(l<3) return; const nx=-(b.y-a.y)/l, ny=(b.x-a.x)/l, mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+  const up=(x,y)=>{ x=Math.round(x); y=Math.round(y); if(x<0||y<0||x>=f[2]||y>=f[3]) return -1; const i=((f[1]+y)*S.w+f[0]+x)*4; return P[i]===LEGS?P[i+1]:-1; };
+  const at=k=>{ let s=0,c=0; for(let r=2;r<=5;r++){ const v=up(mx+nx*r*k,my+ny*r*k); if(v>=0){ s+=v; c++; } } return c?s/c:-1; }, pa=at(1), pb=at(-1), sg=pa<0&&pb<0?0:pa<0?-1:pb<0?1:pa<pb?1:-1;
+  keep(); const k=fkey(), n=$('newLen').value; LN[k]=LN[k]||{}; (LN[k][n]=LN[k][n]||[]).push([a.x+f[0],a.y+f[1],b.x+f[0],b.y+f[1],mx+nx*sg*DIP*l+f[0],my+ny*sg*DIP*l+f[1]].map(v=>Math.round(v*10)/10)); setDirty(true);
+}
+function brushBy(d){ brush=Math.max(0.5,Math.min(60,d>0?(brush<1?1:brush+1):(brush<=1?0.5:brush-1))); $('bsz').textContent=brush<1?'1px':brush; $('bsz').style.width=brush<1?'28px':'20px'; if(S&&PAINT) draw(); }
+/* ---------- frames ---------- */
+const isKey=i=>{ const n=$('keyN').value, f=S.frames[i]; return n==='0'||(n==='mine'?hands().has(f[0]+','+f[1]):f.pos%+n===0); };
+function step(d){ if(!S||!PAINT||busy||S.frames.length<2) return; const n=S.frames.length; let i=fi; for(let k=0;k<n;k++){ i=(i+d+n)%n; if(isKey(i)) break; } if(isKey(i)) fi=i; hover=null; draw(); }
+function togglePlay(){ if(playing){ clearInterval(playing); playing=null; } else if(S&&PAINT&&!busy&&S.frames.length>1) playing=setInterval(()=>{ const g=S.frames[fi][4], n=S.frames.length; let i=fi; do{ i=(i+1)%n; }while(S.frames[i][4]!==g); fi=i; draw(); },70);   // (round and round the animation it's on)
+  $('play').classList.toggle('on',!!playing); $('play').textContent=playing?'Stop':'Play'; }
+/* ---------- a save or a fill at work: the picture dimmed, a bar filling as serve.py gets on with it ---------- */
+let workT=0;
+function working(title,job){ if(playing) togglePlay(); busy=true; clearInterval(workT); const t0=performance.now(); $('busyT').textContent=title; $('busyN').textContent=''; $('busyG').classList.add('wait'); $('busyG').firstChild.style.width='0'; $('busy').style.display='flex';
+  ['save','fill','revert','undo'].forEach(b=>$(b).disabled=true); if(job) $(job).textContent=job==='fill'?'Filling...':'Saving...'; say(title+'...');
+  if(job) workT=setInterval(async()=>{ const j=await readJson('/api/fashion-progress'); if(!busy) return; const s=Math.round((performance.now()-t0)/1000); let n=s+' s';
+    if(j&&j.job===job&&j.n>0){ const k=Math.min(0.99,j.i/j.n); $('busyG').classList.toggle('wait',j.i===0); $('busyG').firstChild.style.width=k*100+'%'; n=(job==='fill'?'Following your frame ':'Frame ')+Math.min(j.n,j.i+1)+' of '+j.n+' · '+s+' s'; } $('busyN').textContent=n; },350);
+  return ()=>Math.max(1,Math.round((performance.now()-t0)/1000)); }
+function done(){ busy=false; clearInterval(workT); $('busy').style.display='none'; ['save','fill','revert'].forEach(b=>$(b).disabled=false); $('undo').disabled=!undo.length; $('fill').textContent='Fill in between'; if(!$('save').classList.contains('done')) $('save').textContent=dirty?'Save *':'Save'; }
+const post=async(url,o)=>{ let r; try{ r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}); }catch(e){ throw new Error('the editor can\'t reach serve.py. Leave this page open, start it again (python serve.py), then try once more'); }
+  const j=await r.json().catch(()=>({error:'no answer'})); if(!r.ok||j.error) throw new Error(j.error||r.status); return j; };
+/* an array of labels as a PNG: painted parts (red: the part), or her legs (red leg, blue not) */
+function png(A,legs){ const c=document.createElement('canvas'); c.width=S.w; c.height=S.h; const g=c.getContext('2d'), im=g.createImageData(S.w,S.h), d=im.data; for(let i=0;i<A.length;i++) if(A[i]){ const o=i*4; d[o]=legs?(A[i]===1?255:0):A[i]; d[o+2]=legs&&A[i]===2?255:0; d[o+3]=255; } g.putImageData(im,0,0); return c.toDataURL('image/png'); }
+/* Fill in between: every frame that isn't the user's is filled from the nearest of theirs before and after, followed
+   along how her picture moves (build_style.py's fill_between for her legs, fashion.py's fill for the other parts).
+   It fills what's being worked on: her legs and sock ends when Legs is picked, else all the painted parts. */
+async function fillBetween(){
+  if(!S||busy||!PAINT||S.frames.length<2) return; const legs=legsOn(), H=hands(), what=legs?'her legs and sock ends':'her painted parts';
+  if(!H.size){ say('Edit a few frames first (or tick “My frame” on ones already right): the fill works from those.','bad'); return; }
+  const secs=working('Filling in between: '+what+', from your '+H.size+' frame'+(H.size>1?'s':''),'fill');
+  try{ const j=await post('/api/fashion-fill',{key:S.key,what:legs?'legs':'parts',png:png(legs?LEGP:PAINT,legs),lines:LN,hand:[...H]}), n=S.w*S.h, D=pixels(await loadImg(new Image(),j.png));
+    undo.push({all:true,paint:PAINT,legs:LEGP,ln:JSON.stringify(LN)}); const A=new Uint8Array(n); for(let i=0;i<n;i++) if(D[i*4+3]) A[i]=legs?(D[i*4+2]>127?2:1):D[i*4];
+    if(legs){ LEGP=A; LN=j.lines; } else PAINT=A; setDirty(true); done(); draw(); say('✔ Filled '+j.frames+' frames ('+what+') in '+secs()+' s. Your '+H.size+' are just as you left them. Play to check, then Save. Undo takes it back.','good'); }
+  catch(e){ done(); say('Not filled, nothing changed: '+e.message+'.','bad'); }
+}
+async function save(){
+  if(!S||busy||!PAINT) return false; const secs=working('Saving “'+S.name+'” and rebuilding it for the game','save');
+  try{ const b={key:S.key,parts:{png:png(PAINT),hand:[...HANDP]}}; if(S.legs) b.legs={png:png(LEGP,true),lines:LN,hand:[...HANDL]}; await post('/api/fashion-save',b);
+    S.saved=true; setDirty(false); await loadMaps(); await loadSaved(); undo=[]; const t=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); $('save').textContent='Saved ✔'; $('save').classList.add('done');
+    done(); draw(); setRows(); say('✔ Saved at '+t+', and rebuilt for the game in '+secs()+' s. Reload the game to see it.','good'); return true; }
+  catch(e){ done(); say((dirty?'NOT SAVED: ':'Saved, but it couldn\'t be shown again: ')+e.message+'.','bad'); return false; }
+}
+/* just this frame back as last saved (its painting, lines and mark); Undo brings the edits back */
+function revertFrame(){
+  if(!S||busy||!PAINT) return; const k=fkey(), was=snap(), L=JSON.parse(SAVED.LN);
+  const to={fi,paint:cutFrame(SAVED.PAINT),legs:cutFrame(SAVED.LEGP),ln:JSON.stringify(L[k]||null),hp:SAVED.HANDP.has(k),hl:SAVED.HANDL.has(k)};
+  const same=(a,b)=>!a||a.every((v,i)=>v===b[i]); if(same(was.paint,to.paint)&&same(was.legs,to.legs)&&was.ln===to.ln&&was.hp===to.hp&&was.hl===to.hl){ say('This frame is already as last saved.'); return; }
+  undo.push(was); putSnap(to); setDirty(true); hover=null; draw(); say('✔ This frame is back as last saved. No other frame was touched. Undo brings your edits back.','good');
+}
+function undoIt(){ if(busy) return; const u=undo.pop(); if(!u) return; if(u.all){ PAINT=u.paint; LEGP=u.legs; LN=JSON.parse(u.ln); say('The fill is taken back.'); } else { putSnap(u); say('Undone.'); } setDirty(true); hover=null; draw(); }
+/* ---------- buttons and keys ---------- */
+const click=(id,f)=>$(id).onclick=()=>{ $(id).blur(); f(); };
+click('prev',()=>step(-1)); click('next',()=>step(1)); click('play',togglePlay); $('group').onchange=()=>{ if(busy) return; fi=S.frames.findIndex(f=>f[4]===+$('group').value); hover=null; $('group').blur(); draw(); };
+click('tPaint',()=>setTool('paint')); click('tErase',()=>setTool('erase')); click('tPatch',()=>setTool('patch')); click('tAuto',()=>setTool('auto')); click('bUp',()=>brushBy(1)); click('bDn',()=>brushBy(-1));
+$('show').onchange=()=>{ swatches(); $('show').blur(); draw(); }; $('len').onchange=()=>{ $('show').value='try'; swatches(); $('len').blur(); draw(); }; $('lines').onchange=()=>{ $('lines').blur(); draw(); }; $('only').onchange=()=>$('only').blur(); $('newLen').onchange=()=>$('newLen').blur(); $('keyN').onchange=()=>{ $('keyN').blur(); if(!isKey(fi)) step(1); };
+click('save',save); click('fill',fillBetween); click('revert',revertFrame); click('undo',undoIt);
+click('addLine',()=>{ newLine=newLine?null:{a:null}; $('addLine').classList.toggle('on',!!newLine); say(newLine?'Drag across a leg where the '+$('newLen').value+' sock should end.':''); draw(); });
+$('mine').onchange=()=>{ if(!S||busy) return; const on=$('mine').checked; keep(); if(!on) hands().delete(fkey()); setDirty(true); draw(); $('mine').blur(); };
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT'||$('box').style.display==='flex') return; const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){ e.preventDefault(); undoIt(); return; }
+  if((e.ctrlKey||e.metaKey)&&k==='s'){ e.preventDefault(); save(); return; }
+  if(e.ctrlKey||e.metaKey||e.altKey||!S||busy||!PAINT) return; const L=partList(), by=d=>pickPart(L[(L.indexOf(part)+d+L.length)%L.length]);
+  if(k==='a'||k==='arrowleft') step(-1); else if(k==='d'||k==='arrowright') step(1); else if(k==='w'||k==='arrowup'){ e.preventDefault(); by(-1); } else if(k==='s'||k==='arrowdown'){ e.preventDefault(); by(1); }
+  else if(k==='[') brushBy(-1); else if(k===']') brushBy(1); else if(k>='1'&&k<='4') setTool(['paint','erase','patch','auto'][k-1]);
+  else if(k==='f'){ fitZoom(); draw(); } else if(k===' '){ e.preventDefault(); togglePlay(); }
+  else if(k==='e'){ const u=underMouse(); if(u!==null) pickPart(u?PARTS[u-1]:'none'); }
+  else if(k==='p'){ $('show').value=$('show').value==='try'?'parts':'try'; swatches(); draw(); }
+  else if(k==='escape'&&newLine){ newLine=null; $('addLine').classList.remove('on'); draw(); } });
+addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } }); new ResizeObserver(resize).observe($('mid'));
+/* the list of her pictures, by section; a pencil on those with hand work */
+function setRows(){ const B=$('sets'), top=B.scrollTop; B.innerHTML=''; let sec=''; for(const s of SETS){ if(s.section!==sec){ sec=s.section; const h=document.createElement('h2'); h.textContent=sec; B.appendChild(h); }
+    const r=document.createElement('button'), n=document.createElement('small'); r.className='row'+(S&&S.key===s.key?' on':'')+(s.edited||s.saved?' edited':''); r.dataset.k=s.key; r.textContent=s.name.replace(/^Boutique doll: /,'Doll: '); n.textContent=s.frames.length>1?s.frames.length:''; r.appendChild(n); r.onclick=()=>{ r.blur(); if(!S||S.key!==s.key) openSet(s.key); }; B.appendChild(r); } B.scrollTop=top; }
+(async()=>{
+  resize(); const fl=new Image(); fl.onload=()=>{ const c=document.createElement('canvas'); c.width=c.height=260; const g=c.getContext('2d',{willReadFrequently:true}); g.translate(130,130); g.rotate(Math.PI/2.35); g.drawImage(fl,0,0,145,214,-72,-107,145,214);
+    const D=g.getImageData(0,0,260,260).data; let x0=260,x1=0,y0=260,y1=0; for(let y=0;y<260;y++) for(let x=0;x<260;x++) if(D[(y*260+x)*4+3]>60){ x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); }      // (the game's flute cursor, trimmed)
+    const o=document.createElement('canvas'); o.width=x1-x0+1; o.height=y1-y0+1; o.getContext('2d').drawImage(c,-x0,-y0); document.documentElement.style.setProperty('--flute','url('+o.toDataURL()+')'); }; fl.src='../assets/sprites/flutes_big.png';
+  const j=await readJson('/api/fashion'); if(!j){ say('Start serve.py first: python serve.py (restart it if it was already running).','bad'); return; } SETS=j.sets;
+  const q=new URLSearchParams(location.search).get('set'); await openSet(SETS.some(s=>s.key===q)?q:SETS[0].key);
+})();
+</script></body></html>

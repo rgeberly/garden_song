@@ -22,6 +22,8 @@ EDGE_D = 2.6                  # (how far in "by her edge" reaches)
 UP = 4                        # how finely her edge is worked out
 SPECK = 4                     # lighter specks in the old line, up to this many px, go with it
 FLASH = 2000                  # (a kick's flash is at least this big)
+HAIR, HAIR_LONG = 2.2, 4       # (own_dark: features thinner than this and at least this long, whiskers, get no line)
+TIP = 14                      # (with a loose bit this small at its end)
 GAP, GAP_W = 14, 4             # a gap painted in solid black (inside her elbow): at least this many px, this wide,
 GAP_V, GAP_C = 36, 14         # this dark and this grey; it's opened
 APART = 0.02                  # a loose thing bigger than this share of her gets a line too (a towel, her skirt on the grass); in battle none does (the flute's notes)
@@ -33,8 +35,10 @@ def _area(m):
     return m.reshape(h // UP, UP, w // UP, UP).astype(np.float32).mean((1, 3))
 
 
-def even_line(f, t, glow=False, apart=APART):
-    """one BGRA frame with her line made even. glow: a flash is drawn in it (Karate Kick's): no line round that"""
+def even_line(f, t, glow=False, apart=APART, own_dark=False):
+    """one BGRA frame with her line made even. glow: a flash is drawn in it (Karate Kick's): no line round that.
+    own_dark: for the friends, townsfolk and pests (Dec 16): the line's just added round them, nothing taken off and no
+    gap opened (taking a dark rim for an old line, as Kaitlyn's is, notched Tituba's dark ears by her pale head)"""
     H, W = f.shape[:2]; a = f[..., 3]
     n, body, st, _ = cv2.connectedComponentsWithStats((a > 40).astype(np.uint8), connectivity=8)
     if n < 2: return f
@@ -43,6 +47,7 @@ def even_line(f, t, glow=False, apart=APART):
     her = np.isin(body, [i for i in range(1, n) if size[i] >= apart * size[main]])
     her |= (body == 0) & (cv2.dilate(her.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0)      # (and her soft edge)
     streak, flash = np.zeros_like(her), np.zeros_like(her)
+    wisp = None
     if glow:
         E = lambda k: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
         so = (a > 40).astype(np.uint8); hsv = cv2.cvtColor(f[..., :3], cv2.COLOR_BGR2HSV); sat, val = hsv[..., 1], hsv[..., 2]
@@ -63,20 +68,36 @@ def even_line(f, t, glow=False, apart=APART):
     # (next to something dark itself, her boots, the line has to be darker still)
     by = big(cv2.dilate(f[..., :3].max(2).astype(np.float32) * al, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))) * BY
     dark = ~solid | (v <= np.minimum(BLACK_V, by)) | ((v <= np.minimum(EDGE_V, by)) & (d <= EDGE_D))
+    if own_dark:
+        big_px = max(1, t / 1.6)                                                      # (a still drawn at full size: its line is wider)
+        e = lambda px: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * round(px * UP) + 1,) * 2)
+        # whiskers and the like, thinner than HAIR px, get no line (it would clump them): drawn over at the end, as they were
+        wisp = solid & (cv2.morphologyEx(solid.astype(np.uint8), cv2.MORPH_OPEN, e(HAIR * big_px / 2)) == 0)
+        nw, lw, sw, _ = cv2.connectedComponentsWithStats(wisp.astype(np.uint8), connectivity=8)
+        wisp = np.isin(lw, [i for i in range(1, nw) if max(sw[i, cv2.CC_STAT_WIDTH], sw[i, cv2.CC_STAT_HEIGHT]) >= HAIR_LONG * UP])
+        rest = solid & ~wisp                     # (and the bit at a whisker's tip)
+        nr, lr, sr, _ = cv2.connectedComponentsWithStats(rest.astype(np.uint8), connectivity=8)
+        tip = np.unique(lr[cv2.dilate(wisp.astype(np.uint8), e(0.5)) > 0])
+        wisp |= np.isin(lr, [i for i in tip if i and sr[i, cv2.CC_STAT_AREA] < TIP * UP * UP])
+        dark = ~solid | wisp
     n, lab, st, _ = cv2.connectedComponentsWithStats(dark.astype(np.uint8), connectivity=4)
     # the line is the dark reached from outside, round a gap she's seen through (inside her elbow, between
     # her legs), or a gap painted in solid black; other dark parts inside her are her own
     open_ = np.bincount(lab[~solid], minlength=n) >= UP * UP
     black = (dark & solid & (v <= GAP_V) & (big(f[..., :3].max(2).astype(np.float32) - f[..., :3].min(2)) <= GAP_C)).astype(np.uint8)
     black = cv2.morphologyEx(black, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (GAP_W * UP + 1, GAP_W * UP + 1)))
-    open_ |= np.bincount(lab[black > 0], minlength=n) >= GAP * UP * UP
+    if not own_dark: open_ |= np.bincount(lab[black > 0], minlength=n) >= GAP * UP * UP
     open_[0] = False; open_[lab[0, 0]] = True
     inside = ~open_[lab]
     n, lab, st, _ = cv2.connectedComponentsWithStats(inside.astype(np.uint8), connectivity=8)
-    few = st[:, cv2.CC_STAT_AREA] < SPECK * UP * UP; few[0] = True                # (lighter specks in the old line)
+    few = st[:, cv2.CC_STAT_AREA] < (1 if own_dark else SPECK) * UP * UP; few[0] = True                # (lighter specks in the old line)
     inside = ~few[lab]
     if not inside.any(): return f
     line = cv2.distanceTransform((~inside).astype(np.uint8), cv2.DIST_L2, 5) <= t * UP
+    if own_dark:                                                                  # (hairline gaps, where a leg meets a shell: closed)
+        nh, lh, sh, _ = cv2.connectedComponentsWithStats((~solid).astype(np.uint8), connectivity=4)
+        wide = np.unique(lh[cv2.morphologyEx((~solid).astype(np.uint8), cv2.MORPH_OPEN, e(1.4)) > 0])
+        line |= np.isin(lh, [i for i in range(1, nh) if i not in wide and i != lh[0, 0]]) & ~solid
     cut = lambda m: _area(m)[1:-1, 1:-1]
     ci, cl = cut(inside), cut(line)
     ci = np.minimum(ci, np.where(al > 0, 1, 0))
@@ -89,13 +110,16 @@ def even_line(f, t, glow=False, apart=APART):
     loose |= streak & (out[..., 3] < 128)
     out[loose] = f[loose]
     out[flash] = f[flash]
+    if wisp is not None and wisp.any():
+        w = (cut(wisp) > 0.3) & (out[..., 3] < 200) & (a > 0)
+        out[w] = f[w]
     return out
 
 
-def even_sheet(sheet, rects, t, glow=(), apart=APART):
+def even_sheet(sheet, rects, t, glow=(), apart=APART, own_dark=False):
     """a sheet with every frame's line made even, in place; rects: [(x, y, w, h)], glow: which frames have a flash"""
     for i, (x, y, w, h) in enumerate(rects):
-        sheet[y:y + h, x:x + w] = even_line(sheet[y:y + h, x:x + w].copy(), t, i in glow, apart)
+        sheet[y:y + h, x:x + w] = even_line(sheet[y:y + h, x:x + w].copy(), t, i in glow, apart, own_dark)
     return sheet
 
 

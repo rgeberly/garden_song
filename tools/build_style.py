@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import recolor_preview as R
 import build_doll
 import outline
+import fashion
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPR = os.path.join(ROOT, 'assets', 'sprites')
@@ -86,7 +87,7 @@ LEG_ENDS = {'crew': 0.18, 'knee': 0.5, 'thigh': 0.86}
 
 
 def legs_touch(key):
-    """the touch-ups made in tools/legs-editor.html for a set: {'add', 'rem': masks over its sheet (or None),
+    """the touch-ups made in tools/fashion-editor.html for a set: {'add', 'rem': masks over its sheet (or None),
     'lines': {"x,y" (a frame's top left): {length: [[x1, y1, x2, y2], ...] in sheet px}}}, or None"""
     f = os.path.join(LEGS_EDITS, key + '.png'); j = os.path.join(LEGS_EDITS, key + '.json')
     t = cv2.imread(f, cv2.IMREAD_UNCHANGED) if os.path.exists(f) else None
@@ -299,15 +300,17 @@ def touch_legs(f, p, g, bl, add, rem):
     near = lab[new] - 1; g[new] = g[ys[near], xs[near]]; bl[new] = bl[ys[near], xs[near]]
 
 
-def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, legs_from=0, touch=None, autos=None):
+def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, legs_from=0, touch=None, autos=None, paint=None, tick=None, found=None):
     """the parts map for a sheet, region by region (each a frame); her legs (for socks and tights) only from
-    frame legs_from on, none if None"""
+    frame legs_from on, none if None. paint: parts painted by hand (fashion.py); found: a map to fill with what
+    was found, plus 1, where hand work (painted parts, leg touch-ups) covers it, for the fashion editor"""
     import build_red, build_doll
     H, W = im.shape[:2]; out = np.zeros((H, W, 3), np.uint8)
     hs = [int(np.ptp(np.nonzero(im[y:y + h, x:x + w, 3].max(1) > 0)[0])) + 1 for x, y, w, h in regions if im.shape[2] == 4 and im[y:y + h, x:x + w, 3].max() > 0]
     tall = float(np.percentile(hs, 75)) if hs else None   # (her standing height in this sheet: legs measured by it, every frame alike)
     for fi, (x, y, w, h) in enumerate(regions):
         f = im[y:y + h, x:x + w]
+        if tick: tick(fi, len(regions))
         if f.shape[2] < 4 or f[..., 3].max() == 0: continue
         f = np.ascontiguousarray(f)
         M = R.masks(f, portrait)
@@ -388,6 +391,8 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
         if lg is not None: g[lg] = lt[lg]; bl[lg] = la[lg]     # (green: how far up her leg, its share; blue: in units of her height)
         if not portrait and legs_from is not None and fi >= legs_from:
             if touch is not None and touch['add'] is not None:   # (as touched up by hand)
+                if found is not None:
+                    on = touch['add'][y:y + h, x:x + w] | touch['rem'][y:y + h, x:x + w]; found[y:y + h, x:x + w][on] = p[on] + 1
                 touch_legs(f, p, g, bl, touch['add'][y:y + h, x:x + w], touch['rem'][y:y + h, x:x + w])
             if (p == STYLE_PARTS.index('legs') + 1).any():       # (where socks end, and stripes along: the lines set by hand, and the build's own)
                 fl = touch['lines'].get('%d,%d' % (x, y)) if touch is not None else None
@@ -395,6 +400,11 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
                 au = auto_ends(p, g, f); lines = merge_lines(mine, au)
                 if autos is not None: autos['%d,%d' % (x, y)] = {k: [[round(c + (x if m % 2 == 0 else y), 2) for m, c in enumerate(q)] for q in v] for k, v in au.items() if v}
                 g0 = g.copy(); sock_lines(p, g, lines, tall); stripe_warp(p, g0, bl, lines, tall)
+        # (her parts as painted by hand in the fashion editor, over what's found: the last word, changing just what's painted)
+        pt = paint[y:y + h, x:x + w] if paint is not None and paint[y:y + h, x:x + w].any() else None
+        if pt is not None:
+            if found is not None: q = found[y:y + h, x:x + w]; on = (pt > 0) & (q == 0); q[on] = p[on] + 1
+            fashion.into_masks(M, pt, STYLE_PARTS); fashion.onto_parts(p, g, bl, pt, f)
         if M['plaid'].any():
             flat = R.flatten(f, M['plaid'], portrait)
             L = cv2.cvtColor(flat[..., :3], cv2.COLOR_BGR2LAB)[..., 0]; g[M['plaid']] = L[M['plaid']]
@@ -415,7 +425,7 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
 
 
 def leg_frames():
-    """for the legs touch-up editor (tools/legs-editor.html, through serve.py's /api/legs): each sheet with her
+    """for the fashion editor's legs (tools/fashion-editor.html, by fill_between): each sheet with her
     legs in it, its parts map and its frames (from LEGS_FROM on) as [x, y, w, h, group]: the animation it's
     in (a row of a walking sheet, a battle move), for filling between key frames; loop, whether they loop"""
     AM = js_const('ANIM_META', 'js/data/kaitlyn.js'); RM = js_const('RUN_META', 'js/data/kaitlyn.js')
@@ -443,7 +453,34 @@ FILL_SLIDE = 0.2        # how far along the leg (a share of it) a followed line 
 FILL_UP = 3             # her picture enlarged this much to find how it moves
 
 
-def fill_between(key, png, lines, hand):
+def flows_of(sheet):
+    """how a sheet's frames move one to the next, for the fills: flow(a, b) how each pixel of frame a moves to
+    frame b (optical flow on the two enlarged FILL_UP times; None where their cells differ), and carry(M, a, b)
+    a mask or map of labels on frame a moved onto frame b"""
+    greys, flows = {}, {}
+    def grey(f):
+        k = (f[0], f[1])
+        if k not in greys:
+            c = sheet[f[1]:f[1] + f[3], f[0]:f[0] + f[2]].astype(np.float32); a = c[..., 3:4] / 255
+            g = cv2.cvtColor((c[..., :3] * a + 128 * (1 - a)).astype(np.uint8), cv2.COLOR_BGR2GRAY)
+            greys[k] = cv2.resize(g, None, fx=FILL_UP, fy=FILL_UP, interpolation=cv2.INTER_CUBIC)
+        return greys[k]
+    def flow(a, b):
+        k = (a[0], a[1], b[0], b[1])
+        if k not in flows:
+            ga, gb = grey(a), grey(b)
+            flows[k] = None if ga.shape != gb.shape else cv2.resize(
+                cv2.calcOpticalFlowFarneback(ga, gb, None, 0.5, 4, 21, 4, 7, 1.5, 0), (a[2], a[3]), interpolation=cv2.INTER_AREA) / FILL_UP
+        return flows[k]
+    def carry(M, a, b):
+        fl = flow(b, a)
+        if fl is None: return np.zeros((b[3], b[2]), np.uint8)
+        X, Y = np.meshgrid(np.arange(b[2], dtype=np.float32), np.arange(b[3], dtype=np.float32))
+        return cv2.remap(M.astype(np.uint8), X + fl[..., 0], Y + fl[..., 1], cv2.INTER_NEAREST)
+    return flow, carry
+
+
+def fill_between(key, png, lines, hand, tick=None):
     """the legs editor's Fill in between (the user, Dec 16; redone, as it had followed the build's lines and gone by
     every 2nd, 4th or 8th frame, writing over frames edited by hand between): hand: the frames edited by hand
     ("x,y"), which are never changed, whatever their spacing. Every other frame of an animation with any is
@@ -465,21 +502,7 @@ def fill_between(key, png, lines, hand):
     name = lambda f: '%d,%d' % (f[0], f[1])
     hand = set(hand); lines = {k: v for k, v in lines.items()}
     LEG = STYLE_PARTS.index('legs') + 1
-    greys, flows = {}, {}
-    def grey(f):
-        k = name(f)
-        if k not in greys:
-            c = cut(sheet, f).astype(np.float32); a = c[..., 3:4] / 255
-            g = cv2.cvtColor((c[..., :3] * a + 128 * (1 - a)).astype(np.uint8), cv2.COLOR_BGR2GRAY)
-            greys[k] = cv2.resize(g, None, fx=FILL_UP, fy=FILL_UP, interpolation=cv2.INTER_CUBIC)
-        return greys[k]
-    def flow(a, b):                 # (how each pixel of frame a moves to frame b; None where their cells differ)
-        k = (name(a), name(b))
-        if k not in flows:
-            ga, gb = grey(a), grey(b)
-            flows[k] = None if ga.shape != gb.shape else cv2.resize(
-                cv2.calcOpticalFlowFarneback(ga, gb, None, 0.5, 4, 21, 4, 7, 1.5, 0), (a[2], a[3]), interpolation=cv2.INTER_AREA) / FILL_UP
-        return flows[k]
+    flow, carry = flows_of(sheet)
     def leg(f): return ((cut(parts, f)[..., 2] == LEG) | cut(add, f)) & ~cut(rem, f) & (cut(sheet, f)[..., 3] > 0)
     six = lambda q: list(q[:6]) if len(q) >= 6 else [*q[:4], (q[0] + q[2]) / 2, (q[1] + q[3]) / 2]
     mid = lambda q: ((q[0] + q[2]) / 2, (q[1] + q[3]) / 2)
@@ -501,11 +524,6 @@ def fill_between(key, png, lines, hand):
         if mb[Y, X].mean() <= 0.6: return None
         P = cut(parts, b); c = P[Y, X]; c = c[c[:, 2] == LEG, 1]              # (bare skin shows little along the leg: how far up it's got to)
         return None if len(c) and abs(float(np.median(c)) / 255 - LEG_ENDS[n]) > FILL_SLIDE else r
-    def carry(M, a, b):             # (a mask on frame a moved onto frame b)
-        fl = flow(b, a)
-        if fl is None: return np.zeros((b[3], b[2]), bool)
-        X, Y = np.meshgrid(np.arange(b[2], dtype=np.float32), np.arange(b[3], dtype=np.float32))
-        return cv2.remap(M.astype(np.uint8), X + fl[..., 0], Y + fl[..., 1], cv2.INTER_NEAREST) > 0
     def same(q, r):                 # (two lines on one leg: near, and lying alike)
         a = abs(np.degrees(np.arctan2(q[3] - q[1], q[2] - q[0]) - np.arctan2(r[3] - r[1], r[2] - r[0]))) % 180
         return dist(q, r) < 0.7 * max(np.hypot(q[2] - q[0], q[3] - q[1]), np.hypot(r[2] - r[0], r[3] - r[1]), 8) and min(a, 180 - a) < 40
@@ -519,12 +537,13 @@ def fill_between(key, png, lines, hand):
 
     groups = {}
     for f in S['frames']: groups.setdefault(f[4], []).append(f)
-    add0, rem0 = add.copy(), rem.copy(); out_lines = dict(lines); done = 0; todo = []
+    add0, rem0 = add.copy(), rem.copy(); out_lines = dict(lines); done = 0; todo = []; seen = []
     for F in groups.values():
         L = len(F); keys = [p for p in range(L) if name(F[p]) in hand]
         if not keys or len(keys) == L: continue
         reach = {}                              # (frame: [(how far, from before or after, its lines, gone lines, paint)])
         for k in keys:
+            if tick: tick(sum(1 for q in seen), len(hand)); seen.append(k)
             f = F[k]; mine = lines.get(name(f)) or {}; shown = merge_lines(mine, auto.get(name(f)) or {})
             for step in (1, -1):
                 live = {n: [shift(q, f, -1) for q in shown[n]] for n in LEG_ENDS}
@@ -538,7 +557,7 @@ def fill_between(key, png, lines, hand):
                     g = F[p]
                     live = {n: [r for r in (follow(q, prev, g, n) for q in v) if r] for n, v in live.items()}
                     gone = {n: [r for r in (follow(q, prev, g, n) for q in v) if r] for n, v in gone.items()}
-                    ma, mr = carry(ma, prev, g), carry(mr, prev, g); prev = g
+                    ma, mr = carry(ma, prev, g) > 0, carry(mr, prev, g) > 0; prev = g
                     reach.setdefault(p, []).append((d, step, live, gone, ma, mr))
         for p in range(L):
             if p in keys: continue
@@ -570,11 +589,11 @@ def fill_between(key, png, lines, hand):
 
 
 def write_whole(path, text):
-    """Write a file in full beside itself, then swap it in, so it's never blank or half written:
+    """Write a file (words, or bytes) in full beside itself, then swap it in, so it's never blank or half written:
     style.js was once committed blank, caught while a legs editor save was rewriting it (Dec 15)."""
     tmp = '%s.%d.tmp' % (path, os.getpid())
     try:
-        with open(tmp, 'w', encoding='utf-8', newline='\n') as fh: fh.write(text)
+        with (open(tmp, 'wb') if isinstance(text, bytes) else open(tmp, 'w', encoding='utf-8', newline='\n')) as fh: fh.write(text)
         for i in range(20):
             try: os.replace(tmp, path); return
             except PermissionError:             # (Windows: something's reading it just now)
@@ -626,12 +645,14 @@ def main():
     except Exception: lime = {}
     only = [a for a in sys.argv[1:] if not a.startswith('-')]
     for key, f, regions, portrait, face in SETS:
-        if only and key not in only and not any(key.startswith(o) for o in only): continue
+        if only and key not in only and ('--exact' in sys.argv or not any(key.startswith(o) for o in only)): continue
         im = cv2.imread(os.path.join(SPR, f), cv2.IMREAD_UNCHANGED)
         if im is None: print('(no', f + ')'); continue
         t = time.time()
         P = parts_of(im, regions(*im.shape[:2]), portrait, face, ('only' if key in ONLY_BIKINI else True) if key in LIME_SETS else False, key, ANCHOR.get(key),
-                     LEGS_FROM.get(key) if key in LIME_SETS else 0, legs_touch(key) if key in LEG_SETS else None, autos := ({} if key in LEG_SETS else None))
+                     LEGS_FROM.get(key) if key in LIME_SETS else 0, legs_touch(key) if key in LEG_SETS else None, autos := ({} if key in LEG_SETS else None),
+                     paint=fashion.painted(key, im.shape), tick=fashion.ticker, found=(found := np.zeros(im.shape[:2], np.uint8)))
+        fashion.save_found(key, found)
         if not portrait:          # (the line round her is no part of her: dye and clothes leave it black)
             for x, y, w, h in regions(*im.shape[:2]): P[y:y + h, x:x + w][outline.on_line(im[y:y + h, x:x + w])] = 0
         if autos is not None:     # (the build's own sock ends, for the legs editor to show)

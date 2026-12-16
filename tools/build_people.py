@@ -19,6 +19,7 @@ the point on the ground under the middle of them."""
 import os, re, glob, json
 import sys
 import cv2, numpy as np
+import outline
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ARGV, sys.argv = sys.argv, sys.argv[:1]
 import build_art as B
@@ -224,7 +225,8 @@ def build(pid, folder, tall_k):
                 y0, y1, x0, x1 = ys_.min(), ys_.max() + 1, xs_.min(), xs_.max() + 1
                 s = cv2.resize(f[y0:y1, x0:x1], None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
                 ox = int(round((x0 - mid) * scale)); oy = int(round((y0 - g) * scale))
-                rows[key].append(len(frames)); frames.append((s, ox, oy))
+                s = outline.even_line(cv2.copyMakeBorder(s, 2, 2, 2, 2, cv2.BORDER_CONSTANT), outline.MAP_T, own_dark=True)     # (their thin black line, as Kaitlyn's)
+                rows[key].append(len(frames)); frames.append((s, ox - 2, oy - 2))
     # shelf packing, tallest first
     order = sorted(range(len(frames)), key=lambda j: -frames[j][0].shape[0])
     place, x, y, shelf = {}, 0, 0, 0

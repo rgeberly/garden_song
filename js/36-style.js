@@ -22,7 +22,7 @@ const styleLime=k=>typeof STYLE_LIME!=='undefined'&&STYLE_LIME[k]||0;
 const styleWanted=k=>styleOn()||!!styleLime(k);
 const styleSig=k=>JSON.stringify([G.style&&G.style.wear,kaitRed()&&!STYLE_ONLY[k]]);
 let KAIT_PARTY=null;                /* (her frames from party.webp, packed as her Red Flannel's are: RED_PARTY) */
-function kaitPartyImg(){ if(!KAIT_PARTY){ KAIT_PARTY=new Image(); KAIT_PARTY.src='assets/sprites/kaitlyn_party.webp'; } return KAIT_PARTY; }
+function kaitPartyImg(){ if(!KAIT_PARTY){ KAIT_PARTY=fetchImg('assets/sprites/kaitlyn_party.webp'); } return KAIT_PARTY; }
 /* the picture a set is made from: her own, or her Red Flannel's while she wears it */
 function styleBase(k){
   if(/^face:/.test(k)){ const id=k.slice(5), red=kaitRed()&&typeof RED_FACES!=='undefined'&&RED_FACES.includes(id), key=red?id+'_red':id;   /* (her expressions: portraitImg's own pictures) */
@@ -46,11 +46,11 @@ function styledImg(k,base){
 /* make sure these sets are made (or being made); true when they all are */
 function styleReady(keys){
   if(typeof STYLE_SETS==='undefined') return true;
-  return keys.every(k=>{ if(!STYLE_SETS[k]||!styleWanted(k)) return true; const base=styleBase(k);
+  return keys.map(k=>{ if(!STYLE_SETS[k]||!styleWanted(k)) return true;       /* (every one asked for, not just the first not made) */ const base=styleBase(k);
     if(!base||!(base.complete&&base.naturalWidth)) return false;
     const S=STYLED[k]; if(S&&S.sig===styleSig(k)&&S.cv&&S.base===base) return true;
     if(S&&S.failed===styleSig(k)) return true;          /* (one that couldn't be made: drawn plain, not waited for) */
-    styleQueue(k,base); return false; });
+    styleQueue(k,base); return false; }).every(Boolean);
 }
 /* this set made in the outfit she wears now (or not wanted: drawn as it is) */
 function styleMade(k){
@@ -165,4 +165,14 @@ const STYLE_PLAIN=k=>({anim:IMG_ANIM,run:IMG_RUN,batl:IMG_BATL,pose:IMG_POSE,pt:
 /* the map's sets first (before the world shows: areaReady), then the battle's, the talk box's and
    the rest in the background */
 const STYLE_MAP=['anim','run'], STYLE_REST=['pt','pose','batl','party','swimin','swimout','bikini','bikiniswim','ptbikini'];   /* (bikinirun when it's first wanted) */
-function styleWarm(){ if(styleReady(STYLE_MAP)) styleReady(STYLE_REST); }
+/* what a saved game waits for before it opens (areaReady, 13-main.js): the map's and the battle's, so a
+   fight never shows her first in her own clothes (the user, Dec 16: it used to on a phone); then the rest,
+   her faces next */
+const styleFirst=()=>STYLE_MAP.concat(['pose','party','batl','pt'],G.suit&&STYLE_SETS.batlbikini?['bikini','bikiniswim','batlbikini','ptbikini']:[]);
+const styleFaces=()=>typeof STYLE_SETS==='undefined'?[]:Object.keys(STYLE_SETS).filter(k=>/^face:/.test(k));
+let styleWarmT=0;
+function styleWarm(){
+  if(typeof STYLE_SETS==='undefined') return;
+  if(styleReady(styleFirst())){ styleReady(styleFaces().concat(['swimin','swimout'])); return; }   /* (her bikini's big ones are made as she changes into it: suitSetsReady) */
+  clearTimeout(styleWarmT); styleWarmT=setTimeout(styleWarm,400);       /* (still making the first ones: the rest once they're done) */
+}

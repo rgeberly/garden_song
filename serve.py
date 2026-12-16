@@ -3,8 +3,8 @@
 Pass --no-browser to skip opening a browser window.
 The song editor is at http://localhost:8000/tools/song-editor.html
 the prop editor at http://localhost:8000/tools/prop-editor.html
-and the legs touch-up editor at http://localhost:8000/tools/legs-editor.html"""
-import http.server, os, sys, json, re, subprocess, webbrowser, urllib.parse
+and the fashion editor at http://localhost:8000/tools/fashion-editor.html"""
+import http.server, os, sys, json, re, subprocess, webbrowser, urllib.parse, threading, contextlib
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0,'tools'); import songs_data
 PORT=8000
@@ -15,6 +15,20 @@ JUMPS=os.path.abspath(os.path.join('..','kaitlyns-garden-song-art','fishing','ju
 # in the art folder (tools/map_edit.py knows where)
 def map_edit():
     import map_edit as ME; return ME
+# the fashion editor's pictures come as data:image/png;base64,...
+def png_of(d):
+    import base64
+    b=base64.b64decode(str(d or '').split(',',1)[-1])
+    if not b.startswith(b'\x89PNG') or len(b)>40000000: raise ValueError('that is not a PNG')
+    return b
+# how far its save or fill has got, for its progress bar (/api/fashion-progress); one at a time
+PROGRESS={'job':None,'i':0,'n':0}; BUSY=threading.Lock()
+@contextlib.contextmanager
+def working(job,n):
+    if not BUSY.acquire(blocking=False): raise ValueError('still busy with the last save or fill: try again in a moment')
+    PROGRESS.update(job=job,i=0,n=n)
+    try: yield lambda i,n: PROGRESS.update(i=i,n=n)
+    finally: PROGRESS.update(job=None); BUSY.release()
 class H(http.server.SimpleHTTPRequestHandler):
     timeout=15   # a connection that goes quiet can't hold a thread forever
     def end_headers(self):
@@ -57,10 +71,11 @@ class H(http.server.SimpleHTTPRequestHandler):
             b=open(f,'rb').read()
             self.send_response(200); self.send_header('Content-Type',self.guess_type(f))
             self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b); return
-        # the legs touch-up editor (tools/legs-editor.html): her sheets with legs in them and their frames
-        if p=='/api/legs':
+        # the fashion editor (tools/fashion-editor.html): her pictures, frame by frame, and how far a save or fill has got
+        if p=='/api/fashion':
             if self.client_address[0] not in LOCAL: self.send_error(403); return
-            import build_style; self.reply(200,{'sets':build_style.leg_frames()}); return
+            import fashion; self.reply(200,{'sets':fashion.sets()}); return
+        if p=='/api/fashion-progress': self.reply(200,dict(PROGRESS)); return
         if p=='/api/props' or p.startswith('/art/props/'):
             if self.client_address[0] not in LOCAL: self.send_error(403); return
             ME=map_edit()
@@ -116,35 +131,44 @@ class H(http.server.SimpleHTTPRequestHandler):
                       'const MUSIC_LOOPS='+json.dumps(loops,separators=(',',':'))+';\n')
                 with open(os.path.join('js','data','loops.js'),'w',encoding='utf-8',newline='\n') as f: f.write(text)
                 self.reply(200,{'ok':True}); return
-            # the legs touch-up editor saves a sheet's touch-ups (red: leg, blue: not) and rebuilds its parts map
-            if self.path=='/api/legs-save':
-                import base64, build_style
-                key=str(body.get('key',''))
-                if key not in build_style.LEG_SETS: raise ValueError('no sheet called "%s"'%key)
-                png=base64.b64decode(str(body.get('png','')).split(',',1)[-1])
-                if not png.startswith(b'\x89PNG') or len(png)>40000000: raise ValueError('that is not a PNG')
-                os.makedirs(build_style.LEGS_EDITS,exist_ok=True)
-                with open(os.path.join(build_style.LEGS_EDITS,key+'.png'),'wb') as f: f.write(png)
-                lines=body.get('lines')                     # (where socks end, set by hand: {"x,y": {length: [[x1,y1,x2,y2]]}})
-                if isinstance(lines,dict):
+            # the fashion editor saves a set's painted parts and leg touch-ups (red: leg, blue: not; where socks end) and rebuilds its parts map
+            if self.path=='/api/fashion-save':
+                import fashion, build_style
+                key=str(body.get('key','')); S=next((x for x in fashion.sets() if x['key']==key),None)
+                if not S: raise ValueError('no pictures called "%s"'%key)
+                frames=lambda L: sorted({str(k) for k in L if re.match(r'^\d+,\d+$',str(k))})
+                P=body.get('parts'); parts=png_of(P.get('png')) if isinstance(P,dict) else None
+                G=body.get('legs') if S['legs'] else None; legs=png_of(G.get('png')) if isinstance(G,dict) else None
+                f=os.path.join(fashion.EDITS,fashion.fname(key))
+                if parts and (fashion.any_in(parts) or P.get('hand') or os.path.exists(f+'.png')):       # (nothing kept for a set never painted)
+                    os.makedirs(fashion.EDITS,exist_ok=True)
+                    build_style.write_whole(f+'.png',parts); build_style.write_whole(f+'.json',json.dumps({'hand':frames(P.get('hand') or [])}))
+                f=os.path.join(build_style.LEGS_EDITS,key)
+                if legs and (fashion.any_in(legs) or G.get('lines') or G.get('hand') or os.path.exists(f+'.png')):
+                    os.makedirs(build_style.LEGS_EDITS,exist_ok=True)
+                    lines=G.get('lines') or {}                     # (where socks end, set by hand: {"x,y": {length: [[x1,y1,x2,y2]]}})
                     clean={k:{n:[[round(float(c),1) for c in q[:7]] for q in v if isinstance(q,list) and len(q)>=4] for n,v in d.items() if n in build_style.LEG_ENDS}
                            for k,d in lines.items() if isinstance(d,dict) and re.match(r'^\d+,\d+$',k)}
                     clean={k:{n:v for n,v in d.items() if v} for k,d in clean.items()}; clean={k:d for k,d in clean.items() if d}
-                    data={'lines':clean}
-                    if isinstance(body.get('hand'),list): data['hand']=sorted({str(k) for k in body['hand'] if re.match(r'^\d+,\d+$',str(k))})   # (the frames edited by hand: Fill in between leaves them be)
-                    build_style.write_whole(os.path.join(build_style.LEGS_EDITS,key+'.json'),json.dumps(data))
-                r=subprocess.run([sys.executable,os.path.join('tools','build_style.py'),key],capture_output=True,text=True)
-                if r.returncode: raise ValueError(((r.stderr or r.stdout).strip().splitlines() or ['the rebuild failed'])[-1])
-                self.reply(200,{'ok':True,'log':r.stdout}); return
-            # the legs touch-up editor's Fill in between: the lines and painting on the frames edited by hand, followed to those between
-            if self.path=='/api/legs-fill':
-                import base64, build_style
-                key=str(body.get('key','')); lines=body.get('lines'); hand=body.get('hand')
-                if key not in build_style.LEG_SETS: raise ValueError('no sheet called "%s"'%key)
-                if not isinstance(lines,dict) or not isinstance(hand,list): raise ValueError('the editor page is out of date: save, then reload it')
-                png=base64.b64decode(str(body.get('png','')).split(',',1)[-1])
-                if not png.startswith(b'\x89PNG') or len(png)>40000000: raise ValueError('that is not a PNG')
-                out,lines,done=build_style.fill_between(key,png,lines,[str(k) for k in hand])
+                    build_style.write_whole(f+'.png',legs); build_style.write_whole(f+'.json',json.dumps({'lines':clean,'hand':frames(G.get('hand') or [])}))
+                cmd=['build_doll.py','--only',key[5:]] if key.startswith('doll:') else ['build_style.py',key,'--exact','--progress']
+                with working('save',len(S['frames'])) as tick:
+                    r=subprocess.Popen([sys.executable,'-u',os.path.join('tools',cmd[0])]+cmd[1:],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); log=[]
+                    for line in r.stdout:
+                        m=re.match(r'@@ (\d+) (\d+)',line)
+                        if m: tick(int(m[1]),int(m[2]))
+                        else: log.append(line)
+                    if r.wait(): raise ValueError((''.join(log).strip().splitlines() or ['the rebuild failed'])[-1])
+                self.reply(200,{'ok':True,'log':''.join(log)}); return
+            # the fashion editor's Fill in between: what's on the frames edited by hand, followed to those between
+            if self.path=='/api/fashion-fill':
+                import base64, build_style, fashion
+                key=str(body.get('key','')); hand=[str(k) for k in (body.get('hand') or [])]; png=png_of(body.get('png'))
+                with working('fill',max(1,len(hand))) as tick:
+                    if body.get('what')=='legs':
+                        if key not in build_style.LEG_SETS: raise ValueError('no legs in "%s"'%key)
+                        out,lines,done=build_style.fill_between(key,png,body.get('lines') or {},hand,tick)
+                    else: (out,done),lines=fashion.fill(key,png,hand,tick),None
                 self.reply(200,{'ok':True,'png':'data:image/png;base64,'+base64.b64encode(out).decode(),'lines':lines,'frames':done}); return
             # the prop editor saves a place's props (what she can be behind), front layer or walls: the mask as a PNG
             if self.path=='/api/props-save':

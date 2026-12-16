@@ -241,17 +241,17 @@ function sleepingImg(id){
 }
 function drawFriendMap(c,id,x,y,s,anim,mood,flip){
   const A=PARTY_ART[id], img=partyImg(), curl=anim==='curl'&&sleepingImg(id);
-  if(curl&&A&&A.stance){ const k=2/SC*s, w=A.stance.r[2]*k*SLEEP_SIZE, h=w*curl.naturalHeight/curl.naturalWidth;
+  if(curl&&A&&A.stance){ const k=2/SC*s, w=(A.stance.bw||A.stance.r[2])*k*SLEEP_SIZE, h=w*curl.naturalHeight/curl.naturalWidth;
     c.globalAlpha=.22; c.fillStyle='#1a2810'; c.beginPath(); c.ellipse(x,y-h*0.08,w*0.46,Math.max(2,w*0.08),0,0,7); c.fill(); c.globalAlpha=1;
     c.save(); c.imageSmoothingEnabled=true; c.translate(x,y); if(flip) c.scale(-1,1); c.drawImage(curl,-w/2,-h,w,h); c.restore();
     if(mood) drawMood(c,x+w*0.2,y-h-6,mood);
     return; }
-  let r=null, ax=0, ay=0, st=1;                     /* st: the share of its size a loop is stored at */
+  let r=null, ax=0, ay=0, st=1, bw=0;                     /* st: the share of its size a loop is stored at */
   if(A&&anim==='fumble'&&A.fumble){ const f=A.fumble.f; r=f[Math.floor(G.t/180)%f.length]; ax=A.fumble.ax; ay=A.fumble.ay; st=A.fumble.k||1; }
   else if(A&&anim==='tuck'&&A.spell){ const f=A.spell.f; r=f[Math.floor(f.length/2)]; ax=A.spell.ax; ay=A.spell.ay; }
-  else if(A&&A.stance){ r=A.stance.r; ax=A.stance.ax; ay=A.stance.ay; }
+  else if(A&&A.stance){ r=A.stance.r; bw=A.stance.bw||0; ax=A.stance.ax; ay=A.stance.ay; }
   else if(A){ r=A.ready[0]; ax=A.ax; ay=A.ay; }
-  const k=2/SC*s/st, w=r?r[2]*k:20*s;
+  const k=2/SC*s/st, w=r?(bw||r[2])*k:20*s;
   c.globalAlpha=.28; c.fillStyle='#1a2810';
   c.beginPath(); c.ellipse(x,y,w*0.42,Math.max(2,w*0.09),0,0,7); c.fill(); c.globalAlpha=1;
   let top=y-24*s;

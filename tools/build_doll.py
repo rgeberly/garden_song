@@ -357,6 +357,13 @@ def legs_of(im, parts, tall=None, hands=False):
     return legs, t, ab
 
 
+def build_parts(M, im):
+    parts = np.zeros(im.shape[:2], np.uint8)
+    for i, k in enumerate(DOLL_PARTS):
+        if k in M and M[k] is not None: parts[M[k] & (im[..., 3] > 0)] = i + 1
+    return parts
+
+
 def build(name, im, portrait, bikini=False):
     M = R.masks(im, portrait)
     M['hair'], pink = drop_pink_hair(im, M['hair']); M['skin'] = M['skin'] | pink
@@ -371,9 +378,9 @@ def build(name, im, portrait, bikini=False):
         for k in ('plaid', 'cuff', 'shirt', 'skirt', 'hair', 'boots'):
             if M.get(k) is not None: M[k] = M[k] & ~bk
         for k in ('plaid', 'cuff', 'shirt', 'skirt', 'boots'): M[k] = np.zeros_like(bk)
-    parts = np.zeros(im.shape[:2], np.uint8)
-    for i, k in enumerate(DOLL_PARTS):
-        if k in M and M[k] is not None: parts[M[k] & (im[..., 3] > 0)] = i + 1
+    import fashion                # (her parts as painted by hand in the fashion editor: 'doll:<name>')
+    pt = fashion.painted('doll:' + name, im.shape)
+    parts = build_parts(M, im)
     nofreck = None
     if not portrait and im.shape[0] > 400:
         # (the high-res body, Dec 14: its eyes and freckles are found on its head as on a portrait, since
@@ -389,6 +396,11 @@ def build(name, im, portrait, bikini=False):
     parts = drop_buttons(im, parts, portrait)
     lg, lt, la = legs_of(im, parts) if not portrait and not bikini else (None, None, None)
     if lg is not None: parts[lg] = DOLL_PARTS.index('legs') + 1
+    fashion.save_found('doll:' + name, np.where(pt > 0, parts + 1, 0).astype(np.uint8) if pt is not None else np.zeros_like(parts))
+    if pt is not None:
+        fashion.into_masks(M, pt, DOLL_PARTS)
+        if lt is None: lt, la = np.zeros_like(parts), np.zeros_like(parts)
+        fashion.onto_parts(parts, lt, la, pt, im)
     flat = R.flatten(im, M['plaid'], portrait)
     cv2.imwrite(os.path.join(OUT, 'doll_%s.png' % name), im)
     cv2.imwrite(os.path.join(OUT, 'doll_%s_flat.png' % name), flat)
@@ -409,6 +421,9 @@ def bikini_frame():
 
 
 def main():
+    only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None      # (just this one, its picture as it is: the fashion editor)
+    if only:
+        build(only, R.load('doll_%s.png' % only), only == 'face', only == 'bikini'); return
     if os.path.exists(BIKINI):              # (her portrait in her bikini, for the menu while she wears it: framed as portrait.png,
         k, x0, top, _, _, _, _, ref, h, w = bikini_frame()   #  her eyes 39% down and her chin 59%: from the reference's own px, eyes ~172, chin ~238)
         pt = cv2.resize(ref[top:top + h, x0:x0 + w], (299, 330), interpolation=cv2.INTER_AREA)
