@@ -110,9 +110,10 @@ function drawDrift(ox,oy){
   if(!K||G.indoors||lv<=0||(PLACES[G.area]&&PLACES[G.area].room)||NO_DRIFT.includes(G.area)||(season()==='spring'&&NO_BLOSSOM.includes(G.area))||['rain','storm','snow'].includes(typeof wxKey==='function'?wxKey():'')){ DRIFT=[]; driftCam=null; return; }
   /* the camera moved: they stay where they were over the ground (a jump, to another place, starts afresh) */
   ox=ox||0; oy=oy||0;
-  if(driftCam&&driftCam.area===G.area&&Math.hypot(ox-driftCam.x,oy-driftCam.y)<120) DRIFT.forEach(p=>{ p.x-=ox-driftCam.x; p.y-=oy-driftCam.y; });
+  if(driftCam&&driftCam.z!==ZV&&driftCam.area===G.area){}                            /* (zooming: they just keep falling) */
+  else if(driftCam&&driftCam.area===G.area&&Math.hypot(ox-driftCam.x,oy-driftCam.y)<120) DRIFT.forEach(p=>{ p.x-=ox-driftCam.x; p.y-=oy-driftCam.y; });
   else if(driftCam) DRIFT=[];
-  driftCam={x:ox,y:oy,area:G.area};
+  driftCam={x:ox,y:oy,area:G.area,z:ZV};
   windT-=dt; if(windT<=0){ windT=rnd(5000,11000); gust=1; } gust=Math.max(0,gust-dt/2600);
   const want=Math.round(K.n*Math.min(1.3,lv)), wind=0.018+gust*0.05;
   const pick=()=>{ const tot=K.pics.reduce((a,q)=>a+q[3],0); let r=rnd(0,tot); return K.pics.find(q=>(r-=q[3])<0)||K.pics[0]; };

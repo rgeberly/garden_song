@@ -204,13 +204,15 @@ function updateHouse(dt){
 }
 /* the slice of the painting in view: top is the gap above it when the view is taller */
 function houseCam(){
-  const k=houseK(), vh=VIEW_H/k;
-  return {y:clamp(G.player.y-vh/2-10,0,Math.max(0,HOUSE.h-vh)), top:Math.max(0,(VIEW_H-HOUSE.h*k)/2)};
+  /* (zoomed in, everything's drawn as at the usual zoom but enlarged, b.scale(z), from x on: the house fills the width at 1) */
+  const z=viewZ=zoomFit(zoomCur), k=houseK(), vh=VIEW_H/k/z, vw=LW/z;
+  return {z, x:clamp(G.player.x*k-vw/2,0,LW-vw), y:clamp(G.player.y-vh/2-10,0,Math.max(0,HOUSE.h-vh)), top:Math.max(0,(VIEW_H/z-HOUSE.h*k)/2)};
 }
 function drawHouse(){
   const k=houseK(), cam=houseCam(), P=G.player, im=houseImg();
   b.save(); b.beginPath(); b.rect(0,0,LW,VIEW_H); b.clip();
   px(b,0,0,LW,VIEW_H,'#0f1a14');
+  b.save(); b.scale(cam.z,cam.z); b.translate(-cam.x,0);
   if(im.complete&&im.naturalWidth){ b.imageSmoothingEnabled=true;
     b.drawImage(im,0,cam.top-cam.y*k,LW,HOUSE.h*k); }
   const sx=P.x*k, sy=cam.top+(P.y-cam.y)*k;              /* her feet on screen */
@@ -236,7 +238,8 @@ function drawHouse(){
   propShadeReset(); ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
   const fr=frontImg('house'); if(fr) b.drawImage(fr,0,cam.top-cam.y*k,LW,HOUSE.h*k);   /* what she walks behind */
   drawFiresOver(at,k,pk,cam.top-cam.y*k,HOUSE.h*k);   /* the evening's dimming round them, and their glow */
-  hdField(true,0,cam.y*k-cam.top);                     /* the HD look (Settings > Special Effects) */
+  b.restore();
+  hdField(true,cam.x*cam.z,(cam.y*k-cam.top)*cam.z);                     /* the HD look (Settings > Special Effects) */
   b.restore();
   if(G.changing&&typeof drawChangingBar==='function') drawChangingBar(false);   /* (changing behind her wardrobe: 35-boutique.js) */
   drawClockBack(); drawBuffsBack();
@@ -245,7 +248,7 @@ function drawHouse(){
   const pal=nearFriend(PROMPT_REACH);
   const label=nearIvy(PROMPT_REACH)?ivyLabel():nearTinyNest(PROMPT_REACH*1.4)?tinyLabel():pal?friendLabel(pal):nearStand()?"Play flute":nearKitchen()?"Cook":nearWardrobe()?"Wardrobe"
     :nearBed()?"Sleep":nearHouseDoor()?"Go outside":null;
-  if(label&&G.scene==='world') drawPrompt(label,sx,sy-74*HOUSE_KAIT);
+  if(label&&G.scene==='world') drawPrompt(label,(sx-cam.x)*cam.z,(sy-74*HOUSE_KAIT)*cam.z);
   drawHUD();
 }
 

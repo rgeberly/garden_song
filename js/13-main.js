@@ -243,15 +243,15 @@ const AREA_SCENES=['world','sys','shop','menu','ask','fishing','story','levelup'
 let last=performance.now();
 /* how fast the game runs (1; the effect tester's slow motion: playSpeed) */
 let playSpeed=1;
-/* frames a second, small in the top right corner (Settings > Show FPS, kept on this device: kgs-fps) */
+/* frames a second, small in the bottom right corner, on the HUD out on the map (Settings > Show FPS, kept on this device: kgs-fps) */
 let SHOW_FPS=(()=>{ try{ return localStorage.getItem('kgs-fps')==='1'; }catch(e){ return false; } })();
 function setShowFps(on){ SHOW_FPS=on; try{ localStorage.setItem('kgs-fps',on?'1':'0'); }catch(e){} }
 const fps={n:0,t0:0,shown:0};
 function fpsTick(now){
   fps.n++; if(now-fps.t0>=500){ if(fps.t0&&now-fps.t0<3000) fps.shown=Math.round(fps.n*1000/(now-fps.t0)); fps.n=0; fps.t0=now; }
   if(!SHOW_FPS||!fps.shown) return;
-  m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=0.6; m.font=(8*SC)+'px '+FONT; m.textAlign='right';
-  m.fillStyle='#0a0f2a'; m.fillText(fps.shown,(LW-3.4)*SC,10.6*SC); m.fillStyle='#e8f0ff'; m.fillText(fps.shown,(LW-4)*SC,10*SC); m.restore();
+  m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=0.6; m.font=(7.5*SC)+'px '+FONT; m.textAlign='right';
+  m.fillStyle='#0a0f2a'; m.fillText(fps.shown,(LW-5.4)*SC,(SCREEN_H-1.4)*SC); m.fillStyle='#e8f0ff'; m.fillText(fps.shown,(LW-6)*SC,(SCREEN_H-2)*SC); m.restore();
 }
 /* one frame; an error in it is logged and the game carries on (it used to stop the loop for
    good, freezing the screen): the canvases are reset, as it may have left a clip or a
@@ -293,7 +293,7 @@ function frame(now){
   /* out and about (and in the menus over it), the music follows the place and season */
   if(musicOn&&AREA_SCENES.includes(G.scene)){ setMusic(areaMusic()); updateNightMusic(); }   /* (fading out late at night outdoors) */
   /* the garden scenes use the whole screen; the others sit centred in it */
-  const off=sceneOff();
+  const off=sceneOff(); zoomTick(now);
   m.setTransform(1,0,0,1,0,0); m.fillStyle='#141c14'; m.fillRect(0,0,LW*SC,SCREEN_H*SC);
   m.setTransform(1,0,0,1,0,off*SC);
   b.setTransform(SC,0,0,SC,0,off*SC);

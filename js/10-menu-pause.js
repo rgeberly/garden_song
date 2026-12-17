@@ -86,7 +86,7 @@ function drawCastFx(cam){
     b.globalAlpha=1;
   } else {
     /* a sun shower: slanting rain lit gold, with shafts of light */
-    const vw=VIEW_WW, vh=VIEW_H/WORLD_ZOOM, a=Math.sin(Math.min(1,k*1.3)*Math.PI)*0.9;
+    const vw=viewWW(), vh=VIEW_H/ZV, a=Math.sin(Math.min(1,k*1.3)*Math.PI)*0.9;
     b.globalAlpha=a*0.18; b.fillStyle='#fff3c0';
     for(let i=0;i<4;i++){ const x0=cam.x*0+i*vw/3-40;
       b.beginPath(); b.moveTo(x0,0); b.lineTo(x0+60,0); b.lineTo(x0+180,vh); b.lineTo(x0+110,vh); b.fill(); }
@@ -156,6 +156,10 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
   {id:'text',name:"Text size",opts:['normal','large','larger'],label:v=>({normal:"Normal",large:"Large",larger:"Larger"})[v],
    about:v=>v==='normal'?"The words at their first size.":v==='large'?"Smaller words drawn bigger, easier to read on a phone.":"Bigger still. A few long lines may squeeze.",
    get:()=>TEXT_SIZE,set:v=>setTextSize(v)},
+  /* the map's zoom (MAP_ZOOM, 00-core.js) */
+  {id:'zoom',name:"Map zoom",level:true,opts:Array.from({length:15},(_,i)=>60+i*10),label:v=>v+"%",
+   about:()=>padOn()?"Out on the map: the right stick up or down, pressed in for 100%.":IS_TOUCH?"Out on the map, two fingers do it too.":"Out on the map: + and −, or the mouse wheel. 0 for 100%.",
+   get:()=>clamp(Math.round(MAP_ZOOM*10)*10,60,200),set:v=>setZoom(v/100)},
   /* how fast fights run (BATTLE_PACE, 12-battle.js; the button in a fight too) */
   {id:'pace',name:"Battle speed",get opts(){ return PACES; },label:v=>v+"x",
    about:v=>(v===1?"Fights at their usual speed.":"Fights run "+v+" times as fast.")+" There's a button for it in a fight too.",

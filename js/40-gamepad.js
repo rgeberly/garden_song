@@ -10,6 +10,7 @@
    - R1 also runs; L1 / R1 change tabs, L2 / R2 turn pages (gpShoulder)
    - the rhythm game: square, cross, triangle, circle are the lanes left to right, as the arrow keys
      are (and so is the d-pad: left, down, up, right); Options stops the song
+   - out on the map the right stick zooms (up closer, down further; pressed in, back to 100%)
    - fishing: hold cross to cast, wind the right stick round to reel (gpReel), the left stick up and down for the rod
    While it's the last thing touched (padOn) the touch pad and buttons are put away (padUse) and hints show its symbols: PlayStation's, or Xbox's letters
    (Settings > Controller, kgs-pad). A symbol is one character of a string (PADCH), drawn as a little
@@ -46,13 +47,15 @@ function gpPoll(now){
   if(p.index!==GP.idx){ GP.idx=p.index; GP.was=[]; }
   const R=padRead(p), mag=Math.hypot(R.x,R.y), stick=mag>GP_DEAD;
   const dx=(R.b[15]?1:0)-(R.b[14]?1:0), dy=(R.b[13]?1:0)-(R.b[12]?1:0), dpad=dx||dy;
-  if(!GP.ui&&(stick&&mag>0.5||R.b.some((d,i)=>d&&!GP.was[i]))) gpTouched();
+  if(!GP.ui&&(stick&&mag>0.5||Math.hypot(R.rx,R.ry)>0.6||R.b.some((d,i)=>d&&!GP.was[i]))) gpTouched();
   if(G.scene!==GP.scene){ GP.scene=G.scene; GP.lock=true; gpLanesUp(); if(G.scene!=='fishing') gpFishKeys(false,0); }
   if(!stick&&!dpad) GP.lock=false;
   /* the stick as a direction */
   const v=dpad?{x:dx/Math.hypot(dx,dy),y:dy/Math.hypot(dx,dy)}:stick?{x:R.x/mag,y:R.y/mag}:null, amp=dpad?1:clamp((mag-GP_DEAD)/(GP_FULL-GP_DEAD),0,1);
   const held=GP.ui&&G.scene==='world'&&(R.b[1]||R.b[5]);
   GP.run=held;
+  const rdt=Math.min(60,now-(GP.t||now)); GP.t=now;
+  if(G.scene==='world'&&GP.ui&&Math.abs(R.ry)>0.25) zoomBy(Math.exp(-Math.sign(R.ry)*(Math.abs(R.ry)-0.25)/0.75*rdt*0.0013));        /* (the right stick: up closer, down further) */
   if(G.scene==='world'){
     if(typeof padId!=='number'){                                                /* (a finger on the touch pad has it) */
       if(v){ padId='gp'; padVec=v; padAmp=amp; }
@@ -94,6 +97,7 @@ function gpDown(i){
     if(R_&&R_.done){ if(i<4) onPress('enter'); return; }
     if(i in GP_LANE){ GP.lanes[i]=GP_LANE[i]; laneDown(GP_LANE[i]); }
     return; }
+  if(i===11&&S==='world'){ setZoom(1); return; }              /* (the right stick pressed in) */
   if(i>=12) return;                                        /* (the d-pad: gpPoll) */
   if(i===0){ if(S==='world') btnHeld=true; onPress('enter'); }
   else if(i===1){ if(S==='world') btnBHeld=true; onPress('escape'); }

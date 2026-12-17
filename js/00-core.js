@@ -31,8 +31,7 @@ const viewW=()=>Math.max(1,innerWidth-SIDE_W);
 function layout(){
   const want=Math.round(LW*innerHeight/viewW());
   const h=clamp(want,LH,LH+420);
-  /* (playing with a controller the pad and buttons are gone, and the view has their room too: a map shorter than that
-     gets its edges carried on, drawPlaceEdges) */
+  /* (playing with a controller the pad and buttons are gone, and the view has their room too) */
   VIEW_H=deckGone()?HUD_Y+h-LH+DECK_H:Math.min(HUD_Y+h-LH,MAX_VIEW_H);
   if(h===SCREEN_H&&cv.height===h*SC) return;
   SCREEN_H=h; EXTRA=h-LH;
@@ -199,6 +198,26 @@ const AM=ANIM_META;
 /* The garden is drawn at WORLD_ZOOM (zoomed out) while Kaitlyn keeps her own size,
    so she covers 1/WORLD_ZOOM more ground per step: her feet still keep pace. */
 const WORLD_ZOOM=0.8;
+/* The map's zoom (the user, Dec 16): 1 is the usual view, up to ZOOM_MAX closer, and out until the map just fills the
+   screen (zoomLow; never past ZOOM_MIN). Set in Settings > Map zoom, by a
+   controller's right stick (pressed in: back to 1), + - and 0, the mouse's wheel or two fingers; kept on this device
+   (kgs-zoom). MAP_ZOOM is what's wanted, zoomCur eases to it, and viewZ is what the place in view is drawn at (its own
+   limits: zoomFit), set with the camera. ZV: view px a place px. Only the drawing uses these: her size and pace keep
+   to WORLD_ZOOM. */
+const ZOOM_MIN=0.6, ZOOM_MAX=2;
+let MAP_ZOOM=(()=>{ try{ const v=+localStorage.getItem('kgs-zoom'); return v>=ZOOM_MIN&&v<=ZOOM_MAX?v:1; }catch(e){ return 1; } })(),
+  zoomCur=MAP_ZOOM, zoomT=0, zoomSave=0, viewZ=1, ZV=WORLD_ZOOM;
+const inHouse=()=>G.area==='garden'&&G.indoors;
+/* (out of doors the map always fills the view both ways, even if that takes a little more than 1 on a tall screen; a room, or the
+   house, may be seen whole, its dark surround carried on above and below) */
+function zoomLow(){ if(inHouse()) return 1; const [W,H]=areaSize(), w=LW/WORLD_ZOOM/W, h=VIEW_H/WORLD_ZOOM/H, room=PLACES[G.area]&&PLACES[G.area].room;
+  return Math.max(ZOOM_MIN,w,room?Math.min(1,h):h); }
+const zoomFit=z=>clamp(z,Math.min(zoomLow(),ZOOM_MAX),ZOOM_MAX);
+function setZoom(z){ MAP_ZOOM=clamp(z,ZOOM_MIN,ZOOM_MAX);
+  clearTimeout(zoomSave); zoomSave=setTimeout(()=>{ try{ localStorage.setItem('kgs-zoom',String(Math.round(MAP_ZOOM*1000)/1000)); }catch(e){} },400); }
+/* closer or further by a factor, from what's on screen (so a place's own limit doesn't have to be wound back) */
+const zoomBy=f=>setZoom(zoomFit(zoomFit(MAP_ZOOM)*f));
+function zoomTick(now){ const dt=Math.min(60,now-(zoomT||now)); zoomT=now; zoomCur+=(MAP_ZOOM-zoomCur)*(1-Math.exp(-dt/70)); if(Math.abs(MAP_ZOOM-zoomCur)<0.002) zoomCur=MAP_ZOOM; }
 const WALK_CYCLE=700, IDLE_FRAME_MS=100, WALK_SPEED=0.072/WORLD_ZOOM;   // world px per ms
 /* game dir 0 N,1 NE,2 E,3 SE,4 S,5 SW,6 W,7 NW  ->  one of five facings + horizontal flip,
    for what's still drawn mirrored (the flute in her hand, SW, W and NW mirroring SE, E, NE) */

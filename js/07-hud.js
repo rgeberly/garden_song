@@ -211,7 +211,7 @@ function drawWorldStatic(){
   const cam=camera();
   b.save(); b.setTransform(SC,0,0,SC,0,0);
   b.save(); b.beginPath(); b.rect(0,0,LW,VIEW_H); b.clip();
-  b.save(); b.scale(WORLD_ZOOM,WORLD_ZOOM); drawMap(cam); b.restore();
+  b.save(); b.scale(ZV,ZV); drawMap(cam); b.restore();
   tintView(b); b.restore();
   px(b,0,VIEW_H,LW,SCREEN_H-VIEW_H,'#2b241c');
   b.restore();

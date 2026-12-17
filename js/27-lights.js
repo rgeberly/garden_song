@@ -52,11 +52,11 @@ function rimCapture(sx,sy,k){ rimCap={tf:b.getTransform(),sx,sy,k:k||1,t:G.t}; }
 const LM=document.createElement('canvas'), LMC=LM.getContext('2d');
 const RIM=document.createElement('canvas'), RIMC=RIM.getContext('2d');
 /* the hour's tint, with the lights cut out of it, then their glow (c: the view, in screen px;
-   cam: the camera in the place's px, drawn at WORLD_ZOOM) */
+   cam: the camera in the place's px, drawn at ZV) */
 function nightView(c,cam,area){
   const t=tintAt(G.clock/60), k=nightK(t);
   if(k<=0.01||t.a<0.002){ tintView(c); return; }
-  const P=G.player, z=WORLD_ZOOM, toS=(x,y)=>[(x-cam.x)*z,(y-cam.y)*z];
+  const P=G.player, z=ZV, toS=(x,y)=>[(x-cam.x)*z,(y-cam.y)*z];
   const fl=(L,i)=>L.fl?1+0.05*Math.sin(G.t/97+i*2.1)+0.03*Math.sin(G.t/41+i):1;
   const L=lightsHere(area).map((l,i)=>({...l,r:l.r*fl(l,i)}));
   /* the darkness, at half the view's resolution, with soft holes where the lights are */

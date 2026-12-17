@@ -116,13 +116,23 @@ function touchAt(x,y,id,hy){
   if(G.scene==='world'&&x>SYS.x&&x<SYS.x+SYS.w&&hy>SYS.y&&hy<SYS.y+SYS.h) openSys();
   else if(G.scene==='world'&&onClock(x,y)) askWait();          /* (the clock: wait a while, 14-daytime.js) */
 }
+/* two fingers on the map (not on the pad or a button): pinch to zoom */
+let pinch=null;
+function pinchMove(){
+  const L=G.scene==='world'?Object.keys(touches).filter(i=>String(padId)!==i&&touches[i].hy<HUD_Y).map(i=>touches[i]):[];
+  if(L.length!==2){ pinch=null; return; }
+  const d=Math.hypot(L[0].x-L[1].x,L[0].y-L[1].y); if(pinch&&pinch>20&&d>20) zoomBy(d/pinch); pinch=d;
+}
+cv.addEventListener('wheel',e=>{ if(G.scene!=='world') return; e.preventDefault(); zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode===1?33:1),-240,240)*0.0011)); },{passive:false});
 function onTouchMove(x,y,id,hy){
+  pinchMove();
   if(padId===id) setPad(x,hy);
   if(G.scene==='rhythm') rhythmMove(x,y,id);
   if(G.scene==='fishing') fishMove(x,y,id);
   if(G.scene==='menu') menuMove(x,y,id);
 }
 function onTouchEnd(id){
+  pinch=null;
   if(padId===id){ padId=null; padVec={x:0,y:0}; }
   btnHeld=false; btnBHeld=false;
   if(G.scene==='fishing') fishUp(id);
@@ -141,6 +151,9 @@ function pressKey(k){
   else if(G.scene==='world'&&(isOk(k)||k==='e')) interact();
   else if(G.scene==='world'&&k==='m') openSys();
   else if(G.scene==='world'&&k==='t') askWait();
+  else if(G.scene==='world'&&(k==='='||k==='+')) zoomBy(1.1);
+  else if(G.scene==='world'&&(k==='-'||k==='_')) zoomBy(1/1.1);
+  else if(G.scene==='world'&&k==='0') setZoom(1);
   else if(G.scene==='world'&&isBack(k)&&G.runMode==='toggle'&&gearOn('boots')){ G.runOn=!G.runOn; say(G.runOn?"Running.":"Walking."); }
   else if(G.scene==='menu') menuKey(k);
   else if(G.scene==='shop') shopKey(k);

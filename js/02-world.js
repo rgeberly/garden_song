@@ -197,7 +197,7 @@ function shadeImg(key,i,im,sx,sy,w,h,o,r0){
   return SHADE.img[id]=c;
 }
 function propShade(key,i,im,sx,sy,w,h,X,Y,dw,dh){
-  const H=SHADE.her, T=b.getTransform(), k=Math.hypot(T.a,T.b)*dw/w;            /* (screen px a piece px) */
+  const H=SHADE.her, T=b.getTransform(), k=Math.hypot(T.a,T.b)*dw/w/viewZ;            /* (screen px a piece px, at the usual zoom: the edge grows with the map, and each piece's is made just once) */
   const o=Math.max(1,Math.round(SHADE.line*SC/k)), r0=Math.max(1,Math.round(SHADE.px*SC/k)), r=o+r0, pad=r*dw/w;
   const pts=[[X-pad,Y-pad],[X+dw+pad,Y+dh+pad]].map(([x,y])=>T.transformPoint({x,y}));
   if(Math.max(pts[0].x,pts[1].x)<H.x0||Math.min(pts[0].x,pts[1].x)>H.x0+H.w||Math.max(pts[0].y,pts[1].y)<H.y0||Math.min(pts[0].y,pts[1].y)>H.y0+H.h) return;

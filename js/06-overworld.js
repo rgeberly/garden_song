@@ -289,17 +289,18 @@ function updateWorld(dt){
     if(w.x<-40||w.x>WORLD_W+40) WILD.splice(i,1);
   }
 }
-/* The camera works in world px; the view shows LW/WORLD_ZOOM by VIEW_H/WORLD_ZOOM of
+/* The camera works in world px; the view shows LW/ZV by VIEW_H/ZV of
    them (VIEW_H grows on tall screens). */
-const VIEW_WW=LW/WORLD_ZOOM;
-function camera(){ const vh=VIEW_H/WORLD_ZOOM, [W,H]=areaSize();
-  return {x:camAlong(Math.round(G.player.x-VIEW_WW/2),W,VIEW_WW),
-          y:camAlong(Math.round(G.player.y-vh/2+15),H,vh)}; }
+const viewWW=()=>LW/ZV;
+function camera(){ viewZ=zoomFit(zoomCur); ZV=WORLD_ZOOM*viewZ;
+  const vw=viewWW(), vh=VIEW_H/ZV, [W,H]=areaSize(), n=viewZ>1.2?SC:1, at=v=>Math.round(v*n)/n;      /* (zoomed in, in finer steps, so it scrolls smoothly) */
+  return {x:camAlong(at(G.player.x-vw/2),W,vw),
+          y:camAlong(at(G.player.y-vh/2+15),H,vh)}; }
 /* the view's start along one side: kept inside the area, or, where the area is smaller than the
    view (a room on a tall phone), the area held still in the middle (clamp would flip between its ends) */
 function camAlong(v,size,view){ return size<=view?(size-view)/2:clamp(v,0,size-view); }
 /* where a world point lands in the garden view, in logical screen px */
-const toView=(wx,wy,cam)=>[(wx-cam.x)*WORLD_ZOOM,(wy-cam.y)*WORLD_ZOOM];
+const toView=(wx,wy,cam)=>[(wx-cam.x)*ZV,(wy-cam.y)*ZV];
 /* how wide the soft patch under each yard decoration is (garden px) */
 const DECOR_SHADOW_W={fountain:22,arch:[[-32,13],[32,13]],lantern:12,bath:14};   /* the arch: one under each post */
 /* a frog's healing croak: green rings ripple out from it, notes rise, and sparkles
@@ -322,11 +323,10 @@ function drawWorld(){
   if(G.indoors){ drawHouse(); return; }
   const cam=camera();
   b.save(); b.beginPath(); b.rect(0,0,LW,VIEW_H); b.clip();
-  b.save(); b.scale(WORLD_ZOOM,WORLD_ZOOM);           /* the zoomed-out garden */
+  b.save(); b.scale(ZV,ZV);           /* the zoomed-out garden */
   drawMap(cam);
-  { const gp=currentMap(); if(gp&&gp.complete&&gp.naturalWidth) drawPlaceEdges(gp,cam,{room:false},WORLD_W,WORLD_H); }       /* (a view taller than the garden: with a controller on a tall phone) */
   drawPoolRipples(cam);                               /* rings and glints on the water (not on ice) */
-  b.save(); b.scale(1/WORLD_ZOOM,1/WORLD_ZOOM); drawRainGround(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM); b.restore();   /* (under everyone) */
+  b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV); b.restore();   /* (under everyone) */
   const ents=[];
   plots.forEach(p=>{ if(!active(p))return;
     ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
@@ -406,10 +406,10 @@ function drawWorld(){
   sun.addColorStop(0.6,'rgba(255,240,190,0.03)');
   sun.addColorStop(1,'rgba(30,50,25,0.10)');
   b.globalAlpha=day; b.fillStyle=sun; b.fillRect(0,0,LW,VIEW_H); b.globalAlpha=1;
-  drawDrift(cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);     /* (petals and leaves on the wind: 31-world.js) */
+  drawDrift(cam.x*ZV,cam.y*ZV);     /* (petals and leaves on the wind: 31-world.js) */
   nightView(b,cam,'garden');                          /* (the hour's tint, with the night's lights: 27-lights.js) */
-  drawWeather(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);
-  hdField(false,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);   /* the HD look (Settings > Special Effects) */
+  drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV);
+  hdField(false,cam.x*ZV,cam.y*ZV);   /* the HD look (Settings > Special Effects) */
   b.restore();
   drawClockBack(); drawBuffsBack();
   blit();
@@ -427,7 +427,7 @@ function drawWorld(){
   else if(atLadderWater()) label="Finish swimming";
   else if(f) label="Frog";
   else if(p) label=p.dead?(wormIn(p)?"Pick up worm":"Clear"):!p.sp?"Plant":p.stage>=3?"Harvest":p.growth>=plantNeed(p)?"Ripe tomorrow":p.sungDay===G.day?"Sung today":"Play song";
-  if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74*placeKait()); }
+  if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74*placeKait()*viewZ); }
   drawHUD();
 }
 /* What A/J will do here: a little blue speech bubble over her head that floats gently.

@@ -656,31 +656,26 @@ function drawGatherSpot(c,x,y,k){
   c.fillStyle=g.col; c.beginPath(); c.arc(x,y-8,3.4,0,7); c.fill();
   c.globalAlpha=tw*0.8; c.fillStyle='#ffffff'; c.fillRect(x+3,y-14,2,2); c.globalAlpha=1;
 }
-/* A place shorter than the view (camAlong, 06-overworld.js: a tall phone) sits in the middle of it:
-   what's above and below is a room's dark surround carried on (its painting's edge, stretched), or,
-   out of doors, the painting's edge mirrored, darkening away. */
-function drawPlaceEdges(pim,cam,P,W=placeW(P),H=placeH(P)){
-  const vh=VIEW_H/WORLD_ZOOM, g=(vh-H)/2; if(g<=0.5) return;
-  const iw=pim.naturalWidth, ih=pim.naturalHeight, n=P.room?2:g*ih/H, top=-cam.y, x=-cam.x;
-  for(const up of [true,false]){
-    b.save(); b.translate(0,up?top:top+H);
-    if(!P.room) b.scale(1,-1);                                     /* (mirrored about the edge) */
-    b.drawImage(pim,0,up?0:ih-n,iw,n,x,!!P.room===up?-g:-0.5,W,g+0.5); b.restore();
-    if(!P.room){ const y0=up?top-g:top+H, q=b.createLinearGradient(0,up?top:y0,0,up?y0:y0+g);
-      q.addColorStop(0,'rgba(6,10,8,0)'); q.addColorStop(1,'rgba(6,10,8,.75)'); b.fillStyle=q; b.fillRect(0,y0,VIEW_WW,g); } }
+/* A room shorter than the view (camAlong, 06-overworld.js: a tall phone, or zoomed out) sits in the middle of it, with its dark
+   surround carried on above and below: its painting's edge, stretched. (Out of doors the map always fills the view: zoomLow,
+   00-core.js. Until Dec 16 its edge was mirrored there, and things seemed to hang in the graveyard's sky.) */
+function drawPlaceEdges(pim,cam,P){
+  if(!P.room) return; const W=placeW(P), H=placeH(P), vh=VIEW_H/ZV, g=(vh-H)/2; if(g<=0.5) return;
+  const iw=pim.naturalWidth, ih=pim.naturalHeight, top=-cam.y;
+  b.drawImage(pim,0,0,iw,2,-cam.x,top-g,W,g+0.5); b.drawImage(pim,0,ih-2,iw,2,-cam.x,top+H-0.5,W,g+0.5);
 }
 let placeLoading=false;
 function drawPlace(){
   const cam=camera(), P=curPlace(); placeLoading=false;
   b.save(); b.beginPath(); b.rect(0,0,LW,VIEW_H); b.clip();
-  b.save(); b.scale(WORLD_ZOOM,WORLD_ZOOM);
+  b.save(); b.scale(ZV,ZV);
   /* the painting (black while it loads) */
   const pim=placeImg(G.area);
   b.imageSmoothingEnabled=true;
   if(pim){ b.drawImage(pim,-cam.x,-cam.y,placeW(P),placeH(P)); drawPlaceEdges(pim,cam,P); }
   else placeLoading=true;                                  /* (still on its way: drawPlace says so, over the black) */
   if(G.changing&&typeof drawBoothCurtain==='function') drawBoothCurtain(pim,cam,P);     /* (the boutique's curtain opening on her new look) */
-  if(!P.room){ b.save(); b.scale(1/WORLD_ZOOM,1/WORLD_ZOOM); drawRainGround(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM); b.restore(); }   /* (under everyone) */
+  if(!P.room){ b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV); b.restore(); }   /* (under everyone) */
   const ents=[];
   const ps=Math.max(1,peopleScale());
   placePeople(P).forEach(p=>ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
@@ -732,8 +727,8 @@ function drawPlace(){
   placePeople(P).forEach(p=>{ const ny=p.y-cam.y-(p.art?folkTall(p)*placeKait()/WORLD_ZOOM+4:p.pet?18*placeKait():36*ps)-4;
     if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();
-  if(!P.room){ drawDrift(cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);nightView(b,cam,G.area); drawWeather(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM); }   /* lamps are lit indoors */
-  hdField(!!P.room,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);   /* the HD look (Settings > Special Effects) */
+  if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV); }   /* lamps are lit indoors */
+  hdField(!!P.room,cam.x*ZV,cam.y*ZV);   /* the HD look (Settings > Special Effects) */
   b.restore();
   drawClockBack(); drawBuffsBack(); if(G.changing) drawChangingBar(false);
   blit();
@@ -741,7 +736,7 @@ function drawPlace(){
   T(P.name,8,16,20,'#fff6d8','left',true);
   if(placeLoading) TDots("Loading",1+Math.floor(G.t/400)%3,LW/2,VIEW_H/2,22,'#cfe0c4');
   const label=placeLabel();
-  if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74*placeKait()); }
+  if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74*placeKait()*viewZ); }
   drawHUD();
 }
 
