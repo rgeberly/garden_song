@@ -256,16 +256,28 @@ function fpsTick(now){
 /* one frame; an error in it is logged and the game carries on (it used to stop the loop for
    good, freezing the screen): the canvases are reset, as it may have left a clip or a
    transform behind */
+/* the FPS limit (Settings, kept on this device: kgs-cap): 30, 60 or 0 for none. Frames that come too soon aren't drawn, but a
+   controller is still read on every one (gpPoll), so buttons and the rhythm game are as quick as ever. capDue: is this
+   frame wanted? A little early counts (screens aren't exactly 60 a second), and the next one is never put much further
+   off than one frame, so a 60 limit on a 60 Hz screen drops nothing */
+const FPS_CAPS=[30,60,0];
+let FPS_CAP=(()=>{ try{ const v=+localStorage.getItem('kgs-cap'); return FPS_CAPS.includes(v)?v:0; }catch(e){ return 0; } })(), capNext=0;
+function setFpsCap(v){ FPS_CAP=v; capNext=0; try{ localStorage.setItem('kgs-cap',String(v)); }catch(e){} }
+function capDue(now){
+  if(!FPS_CAP) return true;
+  if(now<capNext-3) return false;
+  const gap=1000/FPS_CAP; capNext=clamp(capNext+gap,now+gap/2,now+gap+1.5); return true;
+}
 let loopErrs=0;
 function loop(now){
-  try{ frame(now); fpsTick(now); }
+  try{ gpPoll(now);                                        /* (a controller's sticks and buttons: 40-gamepad.js) */
+    if(capDue(now)){ frame(now); fpsTick(now); } }
   catch(e){ if(loopErrs++<5) console.error(e);
     [m,b].forEach(c=>{ if(c.reset) c.reset(); c.imageSmoothingEnabled=false; }); }
   requestAnimationFrame(loop);
 }
 function frame(now){
   const dt=Math.max(0,Math.min(50,now-last))*playSpeed*paceK(); last=now; G.t+=dt;
-  gpPoll(now);                                           /* (a controller's sticks and buttons: 40-gamepad.js) */
   if(G.scene!=='title') G.play=(G.play||0)+dt;          /* play time (the menu shows it) */
   if(G.scene==='world') updateWorld(dt);
   else { if(sfxKey) stopSfx();

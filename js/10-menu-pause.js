@@ -163,6 +163,9 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
   /* which symbols the controller hints show (40-gamepad.js) */
   {id:'pad',name:"Controller",opts:['ps','xbox'],label:v=>v==='ps'?"PlayStation":"Xbox",
    about:v=>(padFound()?"Connected. ":"Connect one and press a button. ")+"The button symbols shown while you play with it.",get:()=>PAD_STYLE,set:v=>setPadStyle(v)},
+  {id:'cap',name:"FPS limit",get opts(){ return FPS_CAPS; },label:v=>v?String(v):"Uncapped",
+   about:v=>v===30?"Steadiest on slower devices, and easiest on the battery.":v===60?"Smooth, without working harder than it needs to.":"As many frames as this device can draw.",
+   get:()=>FPS_CAP,set:v=>setFpsCap(v)},
   {id:'fps',name:"Show FPS",opts:['off','on'],label:v=>v==='on'?"On":"Off",about:()=>"Frames a second, a small number in the corner.",get:()=>SHOW_FPS?'on':'off',set:v=>setShowFps(v==='on')},
   /* how late this device plays sound (RHYTHM_LAG, 11-rhythm.js): left/right nudge it, A tap along to set it */
   {id:'lag',name:"Rhythm timing",calib:true,level:true,opts:Array.from({length:61},(_,i)=>-100+i*5),
