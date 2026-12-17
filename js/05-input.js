@@ -20,19 +20,26 @@ const touches={};
    in the HUD/deck layout, which sits hudOff() lower than its 300..480 coordinates */
 function cpos(e){ const r=cv.getBoundingClientRect();
   const y=(e.clientY-r.top)/r.height*SCREEN_H;
-  return {x:(e.clientX-r.left)/r.width*LW, y:y-sceneOff(), hy:y-hudOff()}; }
+  const x=(e.clientX-r.left)/r.width*SCR_W;                 /* (rx: across the whole screen; x: across the scene, the column when it's wide) */
+  return {x:x-(G.scene==='world'?0:sideX()), y:y-sceneOff(), hy:y-hudOff(), rx:x}; }
 cv.addEventListener('pointerdown',e=>{ e.preventDefault(); initAudio();
   if(AC&&AC.state==='suspended')AC.resume();
   const p=cpos(e); touches[e.pointerId]=p;
-  if(!deckTouch(p.x,p.hy,e.pointerId)) onTouch(p.x,p.y,e.pointerId,p.hy);
+  if(!deckTouch(p.rx,p.hy,e.pointerId)) onTouch(p.x,p.y,e.pointerId,p.hy);
   try{cv.setPointerCapture(e.pointerId);}catch(_){} });
 cv.addEventListener('pointermove',e=>{ if(touches[e.pointerId]){ const p=cpos(e);
-  touches[e.pointerId].x=p.x; touches[e.pointerId].y=p.y; onTouchMove(p.x,p.y,e.pointerId,p.hy);} });
+  touches[e.pointerId].x=p.x; touches[e.pointerId].y=p.y; onTouchMove(p.x,p.y,e.pointerId,p.hy,p.rx);} });
 function endT(e){ if(touches[e.pointerId]){ onTouchEnd(e.pointerId); delete touches[e.pointerId]; } }
 cv.addEventListener('pointerup',endT); cv.addEventListener('pointercancel',endT);
 
 const PAD={cx:66,cy:420,r:46}, BTN={cx:297,cy:420,r:39}, BTNB={cx:228,cy:448,r:26},
       SYS={x:318,y:307,w:36,h:27};
+/* (wide: the pad low on the left, the buttons low on the right, the menu button at the end of the slim HUD) */
+function placeControls(){
+  Object.assign(PAD,WIDE?{cx:72,cy:384}:{cx:66,cy:420}); Object.assign(BTN,WIDE?{cx:SCR_W-60,cy:376}:{cx:297,cy:420}); Object.assign(BTNB,WIDE?{cx:SCR_W-132,cy:404}:{cx:228,cy:448});
+  Object.assign(SYS,WIDE?{x:SCR_W-33,y:VIEW_H+3,w:27,h:20}:{x:318,y:307,w:36,h:27});
+}
+placeControls();
 let padVec={x:0,y:0}, padId=null, btnHeld=false, btnBHeld=false;
 /* The deck's pad and buttons, in any scene that shows them (hy in HUD coordinates).
    In the garden the pad walks and A acts; elsewhere the pad works like the arrow keys
@@ -41,12 +48,12 @@ let padVec={x:0,y:0}, padId=null, btnHeld=false, btnBHeld=false;
    reach a menu row hidden under it. */
 function deckTouch(x,hy,id){
   if(deckGone()) return false;
-  if(!deckShown()&&G.scene!=='world') return false;     /* the garden HUD's pad works with a mouse too */
+  if(!ctrlOn()&&(WIDE||G.scene!=='world')) return false;     /* the garden HUD's pad works with a mouse too */
   if(Math.hypot(x-PAD.cx,hy-PAD.cy)<PAD.r+26){ padId=id; setPad(x,hy); return true; }
   if(Math.hypot(x-BTNB.cx,hy-BTNB.cy)<BTNB.r+8){ btnBHeld=true; onPress('escape'); return true; }
   if(Math.hypot(x-BTN.cx,hy-BTN.cy)<BTN.r+18){ btnHeld=true;
     if(G.scene==='world') interact(); else onPress('enter'); return true; }
-  return G.scene!=='world'&&hy>LH-DECK_H;
+  return !WIDE&&G.scene!=='world'&&hy>LH-DECK_H;
 }
 /* outside the garden, a held pad direction presses that arrow, then repeats */
 const PAD_DELAY=380, PAD_EVERY=140;
@@ -59,7 +66,7 @@ function keyRepeat(dt){
 }
 function padRepeat(dt){
   let d=null;
-  if(padId!==null&&G.scene!=='world'&&deckShown()&&(padVec.x||padVec.y))
+  if(padId!==null&&G.scene!=='world'&&ctrlOn()&&(padVec.x||padVec.y))
     d=Math.abs(padVec.x)>Math.abs(padVec.y)?(padVec.x>0?'arrowright':'arrowleft'):(padVec.y>0?'arrowdown':'arrowup');
   if(d!==padDir){ padDir=d; padRep=PAD_DELAY; if(d) onPress(d); }
   else if(d&&(padRep-=dt)<=0){ padRep=PAD_EVERY; onPress(d); }
@@ -119,14 +126,14 @@ function touchAt(x,y,id,hy){
 /* two fingers on the map (not on the pad or a button): pinch to zoom */
 let pinch=null;
 function pinchMove(){
-  const L=G.scene==='world'?Object.keys(touches).filter(i=>String(padId)!==i&&touches[i].hy<HUD_Y).map(i=>touches[i]):[];
+  const L=G.scene==='world'?Object.keys(touches).filter(i=>String(padId)!==i&&touches[i].hy<(WIDE?VIEW_H:HUD_Y)).map(i=>touches[i]):[];
   if(L.length!==2){ pinch=null; return; }
   const d=Math.hypot(L[0].x-L[1].x,L[0].y-L[1].y); if(pinch&&pinch>20&&d>20) zoomBy(d/pinch); pinch=d;
 }
 cv.addEventListener('wheel',e=>{ if(G.scene!=='world') return; e.preventDefault(); zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode===1?33:1),-240,240)*0.0011)); },{passive:false});
-function onTouchMove(x,y,id,hy){
+function onTouchMove(x,y,id,hy,rx=x){
   pinchMove();
-  if(padId===id) setPad(x,hy);
+  if(padId===id) setPad(rx,hy);
   if(G.scene==='rhythm') rhythmMove(x,y,id);
   if(G.scene==='fishing') fishMove(x,y,id);
   if(G.scene==='menu') menuMove(x,y,id);

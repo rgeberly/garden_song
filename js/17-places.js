@@ -660,14 +660,15 @@ function drawGatherSpot(c,x,y,k){
    surround carried on above and below: its painting's edge, stretched. (Out of doors the map always fills the view: zoomLow,
    00-core.js. Until Dec 16 its edge was mirrored there, and things seemed to hang in the graveyard's sky.) */
 function drawPlaceEdges(pim,cam,P){
-  if(!P.room) return; const W=placeW(P), H=placeH(P), vh=VIEW_H/ZV, g=(vh-H)/2; if(g<=0.5) return;
-  const iw=pim.naturalWidth, ih=pim.naturalHeight, top=-cam.y;
+  if(!P.room) return; const W=placeW(P), H=placeH(P), vh=VIEW_H/ZV, g=(vh-H)/2, s=(viewWW()-W)/2, iw=pim.naturalWidth, ih=pim.naturalHeight, top=-cam.y;
+  if(s>0.5) for(const r of [false,true]) b.drawImage(pim,r?iw-2:0,0,2,ih,r?-cam.x+W-0.5:-cam.x-s,top,s+0.5,H);          /* (and at the sides, on a wide screen) */
+  if(g<=0.5) return;
   b.drawImage(pim,0,0,iw,2,-cam.x,top-g,W,g+0.5); b.drawImage(pim,0,ih-2,iw,2,-cam.x,top+H-0.5,W,g+0.5);
 }
 let placeLoading=false;
 function drawPlace(){
   const cam=camera(), P=curPlace(); placeLoading=false;
-  b.save(); b.beginPath(); b.rect(0,0,LW,VIEW_H); b.clip();
+  b.save(); b.beginPath(); b.rect(0,0,SCR_W,VIEW_H); b.clip();
   b.save(); b.scale(ZV,ZV);
   /* the painting (black while it loads) */
   const pim=placeImg(G.area);
@@ -734,7 +735,7 @@ function drawPlace(){
   blit();
   drawClockText(); drawBuffsText(); if(G.changing) drawChangingBar(true);
   T(P.name,8,16,20,'#fff6d8','left',true);
-  if(placeLoading) TDots("Loading",1+Math.floor(G.t/400)%3,LW/2,VIEW_H/2,22,'#cfe0c4');
+  if(placeLoading) TDots("Loading",1+Math.floor(G.t/400)%3,SCR_W/2,VIEW_H/2,22,'#cfe0c4');
   const label=placeLabel();
   if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74*placeKait()*viewZ); }
   drawHUD();

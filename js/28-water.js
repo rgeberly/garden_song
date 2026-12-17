@@ -119,7 +119,7 @@ function drawSea(cam,k){
   const t=G.t/1000, day=daylight(), night=typeof nightK==='function'&&nightK(tintAt(G.clock/60))>0.2;
   const A=typeof SEA_ART!=='undefined'?SEA_ART:null, P=curPlace(), f=placeW(P)/(A?A.paint[0]:1);   /* (painting px to the place's) */
   const pim=placeImg(G.area), deep=A&&seaImg(A.deep.img), streaks=A&&seaImg(A.deep.streaks);
-  const vx0=cam.x, vy0=cam.y, vx1=cam.x+LW/ZV, vy1=cam.y+VIEW_H/ZV;
+  const vx0=cam.x, vy0=cam.y, vx1=cam.x+SCR_W/ZV, vy1=cam.y+VIEW_H/ZV;
   b.save(); b.translate(-cam.x,-cam.y);
   if(A&&pim&&deep){
     const D=A.deep, dx=D.x*f, dy=D.y*f, dw=D.w*f, dh=D.h*f, sc=pim.naturalWidth/placeW(P);

@@ -490,14 +490,14 @@ function makeoverDark(){ const C=G.changing; if(!C||C.kind!=='makeover'||!changi
    screen after it left a faint ghost there once it was gone) */
 function drawChangingBar(words){
   const C=G.changing; if(!C||words||!changingHere()) return;
-  const dk=makeoverDark(); if(dk>0){ b.fillStyle='rgba(8,6,16,'+dk+')'; b.fillRect(0,0,LW,VIEW_H); }
+  const dk=makeoverDark(); if(dk>0){ b.fillStyle='rgba(8,6,16,'+dk+')'; b.fillRect(0,0,SCR_W,VIEW_H); }
   if(C.phase!=='wait') return;
-  const w=180, x=(LW-w)/2, y=VIEW_H*0.72, word=C.kind==='makeover'?"Makeover":"Changing";
+  const w=180, x=(SCR_W-w)/2, y=VIEW_H*0.72, word=C.kind==='makeover'?"Makeover":"Changing";
   b.fillStyle='rgba(20,18,40,.82)'; b.beginPath(); b.roundRect(x-10,y-26,w+20,52,10); b.fill();
   b.fillStyle='rgba(255,255,255,.15)'; b.beginPath(); b.roundRect(x,y+4,w,10,5); b.fill();
   b.fillStyle='#ffe08a'; b.beginPath(); b.roundRect(x,y+4,Math.max(8,w*Math.min(1,C.bar||0)),10,5); b.fill();
   b.font='bold '+(fontPx(15)/SC)+'px '+FONT; b.textAlign='left'; b.fillStyle='#0a0f2a';
-  const t=word+'.'.repeat(1+Math.floor(G.t/400)%3), x0=LW/2-b.measureText(word+"...").width/2;   /* (the word stays put as the dots come and go) */
+  const t=word+'.'.repeat(1+Math.floor(G.t/400)%3), x0=SCR_W/2-b.measureText(word+"...").width/2;   /* (the word stays put as the dots come and go) */
   b.fillText(t,x0+0.8,y-7.2); b.fillStyle=WIN_TXT.title; b.fillText(t,x0,y-8);
 }
 /* ---------- Ruby (a stand-in until she has her own art: Kaitlyn's pictures in her own colours) ---------- */

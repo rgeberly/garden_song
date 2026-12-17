@@ -169,8 +169,8 @@ function drawFade(dt){
   m.save(); m.setTransform(1,0,0,1,0,0); m.fillStyle='rgba(0,0,0,'+a+')'; m.fillRect(0,0,m.canvas.width,m.canvas.height); m.restore();
   /* still waiting for something to arrive: say so, rather than a plain black screen */
   if(FT&&FT.phase==='hold'&&FT.t>700){ const dots='.'.repeat(1+Math.floor(FT.t/400)%3);
-    TDots("Loading",dots.length,LW/2,SCREEN_H*0.5,22,'#cfe0c4');
-    if(FT.t>12000) T("Still loading: check your connection",LW/2,SCREEN_H*0.5+26,15,'#9fb2c6','center'); }
+    TDots("Loading",dots.length,DRAW_W/2,SCREEN_H*0.5,22,'#cfe0c4');
+    if(FT.t>12000) T("Still loading: check your connection",DRAW_W/2,SCREEN_H*0.5+26,15,'#9fb2c6','center'); }
 }
 /* is the garden (or wherever she is) ready to show: its painting and the sprites */
 const imgReady=im=>!im||(im.complete&&im.naturalWidth>0);
@@ -250,12 +250,37 @@ const fps={n:0,t0:0,shown:0};
 function fpsTick(now){
   fps.n++; if(now-fps.t0>=500){ if(fps.t0&&now-fps.t0<3000) fps.shown=Math.round(fps.n*1000/(now-fps.t0)); fps.n=0; fps.t0=now; }
   if(!SHOW_FPS||!fps.shown) return;
+  const fx=WIDE&&G.scene==='world'?SCR_W-38:SCR_W-6;            /* (beside the menu button on the slim HUD) */
   m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=0.6; m.font=(7.5*SC)+'px '+FONT; m.textAlign='right';
-  m.fillStyle='#0a0f2a'; m.fillText(fps.shown,(LW-5.4)*SC,(SCREEN_H-1.4)*SC); m.fillStyle='#e8f0ff'; m.fillText(fps.shown,(LW-6)*SC,(SCREEN_H-2)*SC); m.restore();
+  m.fillStyle='#0a0f2a'; m.fillText(fps.shown,(fx+0.6)*SC,(SCREEN_H-1.4)*SC); m.fillStyle='#e8f0ff'; m.fillText(fps.shown,fx*SC,(SCREEN_H-2)*SC); m.restore();
 }
 /* one frame; an error in it is logged and the game carries on (it used to stop the loop for
    good, freezing the screen): the canvases are reset, as it may have left a clip or a
    transform behind */
+/* ---------- the sides of the column, on a wide screen ----------
+   Beside the menus: the map as it last was, soft and dark (kept small as a menu opens: sidesKeep). Beside a fight, the pond,
+   the rhythm game, the title or a story picture: its own picture, blurred out to the edges. The garden's stall and
+   seed list draw the garden behind themselves, right across. */
+const SIDE_SCENES=['sys','shop','levelup','boutique','calib','title','battle','fishing','rhythm'], SIDE_MAP=['sys','shop','levelup','boutique','calib'];
+const SIDE_CV=document.createElement('canvas'), SIDE_G=SIDE_CV.getContext('2d'), GLOW_CV=document.createElement('canvas'), GLOW_G=GLOW_CV.getContext('2d');
+let sideWas=null, sideMap=false;
+function sidesKeep(){
+  if(WIDE&&sideWas==='world'&&G.scene!=='world'){ const w=Math.round(SCR_W/5), h=Math.round(VIEW_H/5); SIDE_CV.width=w; SIDE_CV.height=h;
+    SIDE_G.imageSmoothingEnabled=true; SIDE_G.drawImage(cv,0,0,SCR_W*SC,VIEW_H*SC,0,0,w,h); sideMap=true; }
+  sideWas=G.scene; }
+function drawSides(){
+  if(!WIDE||G.scene==='shop'&&!shop.town) return; const s=sideX()*SC, W=SCR_W*SC, H=SCREEN_H*SC, c0=LW*SC;
+  m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=1; m.globalCompositeOperation='source-over'; m.imageSmoothingEnabled=true; m.imageSmoothingQuality='high';
+  const both=f=>{ for(const x of [0,s+c0]){ m.save(); m.beginPath(); m.rect(x,0,s,H); m.clip(); f(x); m.restore(); } };
+  if(sideMap&&SIDE_MAP.includes(G.scene)) both(()=>{ m.drawImage(SIDE_CV,0,0,W,H); m.fillStyle='rgba(8,12,30,.6)'; m.fillRect(0,0,W,H); });
+  else { const w=12, h=16; if(GLOW_CV.width!==w){ GLOW_CV.width=w; GLOW_CV.height=h; } GLOW_G.imageSmoothingEnabled=true; GLOW_G.imageSmoothingQuality='high'; GLOW_G.drawImage(cv,s,0,c0,H,0,0,w,h);
+    both(()=>{ m.drawImage(GLOW_CV,0,1,w,h-2,-W*0.05,-H*0.05,W*1.1,H*1.1); m.fillStyle='rgba(6,8,18,.42)'; m.fillRect(0,0,W,H); }); }
+  /* the column's edges: a soft shadow out from it */
+  for(const r of [false,true]){ const x=r?s+c0:s, g=m.createLinearGradient(x,0,x+(r?1:-1)*26*SC,0); g.addColorStop(0,'rgba(4,6,14,.6)'); g.addColorStop(1,'rgba(4,6,14,0)'); m.fillStyle=g; m.fillRect(r?x:x-26*SC,0,26*SC,H); }
+  m.restore();
+}
+/* the touch pad and buttons, over the picture at the sides */
+function drawSideControls(){ m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=0.8; drawControls(); m.restore(); }
 /* the FPS limit (Settings, kept on this device: kgs-cap): 30, 60 or 0 for none. Frames that come too soon aren't drawn, but a
    controller is still read on every one (gpPoll), so buttons and the rhythm game are as quick as ever. capDue: is this
    frame wanted? A little early counts (screens aren't exactly 60 a second), and the next one is never put much further
@@ -294,9 +319,11 @@ function frame(now){
   if(musicOn&&AREA_SCENES.includes(G.scene)){ setMusic(areaMusic()); updateNightMusic(); }   /* (fading out late at night outdoors) */
   /* the garden scenes use the whole screen; the others sit centred in it */
   const off=sceneOff(); zoomTick(now);
-  m.setTransform(1,0,0,1,0,0); m.fillStyle='#141c14'; m.fillRect(0,0,LW*SC,SCREEN_H*SC);
-  m.setTransform(1,0,0,1,0,off*SC);
-  b.setTransform(SC,0,0,SC,0,off*SC);
+  sidesKeep();
+  m.setTransform(1,0,0,1,0,0); m.fillStyle='#141c14'; m.fillRect(0,0,SCR_W*SC,SCREEN_H*SC);
+  const sx=sceneX(); DRAW_W=fullScene()?SCR_W:LW;                       /* (wide: the map across it all, the rest in the column) */
+  m.setTransform(1,0,0,1,sx*SC,off*SC);
+  b.setTransform(SC,0,0,SC,sx*SC,off*SC);
   wipeBuf();
   if(G.scene==='title') drawTitle();
   else if(G.scene==='world') drawWorld();
@@ -314,6 +341,7 @@ function frame(now){
   else if(G.scene==='fishing') drawFishing(dt);
   /* the garden's HUD draws the deck itself; everywhere else it goes on top */
   if(deckShown()&&G.scene!=='world'&&G.scene!=='ask'&&G.scene!=='battleIn'&&G.scene!=='fade') drawDeck();
+  if(WIDE){ if(SIDE_SCENES.includes(G.scene)) drawSides(); if(ctrlOn()&&!['ask','battleIn','fade'].includes(G.scene)) drawSideControls(); }
   drawFade(dt);
   drawGiftCard(dt);                       /* how much a gift meant (32-social.js) */
   /* going into a battle: over everything */
@@ -323,17 +351,17 @@ function frame(now){
 /* ---- loading screen: assets now arrive over the network ---- */
 function drawLoading(){
   m.setTransform(1,0,0,1,0,0);
-  m.fillStyle='#1a2a1e'; m.fillRect(0,0,LW*SC,SCREEN_H*SC);
+  m.fillStyle='#1a2a1e'; m.fillRect(0,0,SCR_W*SC,SCREEN_H*SC);
   const done=assetsReady, tot=IMG_TOTAL, p=Math.min(1,done/tot);
-  const w=LW*0.6, x=(LW-w)/2, y=SCREEN_H*0.54;
+  const w=LW*0.6, x=(SCR_W-w)/2, y=SCREEN_H*0.54;
   m.fillStyle='#2b1c12'; m.fillRect((x-3)*SC,(y-3)*SC,(w+6)*SC,20*SC);
   m.fillStyle='#3d5240'; m.fillRect(x*SC,y*SC,w*SC,14*SC);
   m.fillStyle='#c9a84a'; m.fillRect(x*SC,y*SC,w*p*SC,14*SC);
-  T("Kaitlyn's Garden Song",LW/2,SCREEN_H*0.44,40,'#ffcf3a','center',true);
+  T("Kaitlyn's Garden Song",SCR_W/2,SCREEN_H*0.44,40,'#ffcf3a','center',true);
   T(loadErr.length?("Could not load "+loadErr.length+" file(s)"):("Loading  "+Math.round(p*100)+"%"),
-    LW/2,y+34,24,loadErr.length?'#e08a7a':'#cfe0c4','center');
+    SCR_W/2,y+34,24,loadErr.length?'#e08a7a':'#cfe0c4','center');
   if(loadErr.length)
-    T("Run this from a web server, not file://",LW/2,y+56,18,'#9fb2c6','center');
+    T("Run this from a web server, not file://",SCR_W/2,y+56,18,'#9fb2c6','center');
 }
 let booted=false;
 function boot(){

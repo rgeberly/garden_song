@@ -8,8 +8,8 @@
    - the left stick walks like the touch pad (padVec, padAmp: boots and coffee quicken with how far
      it's pushed), the d-pad walks at full tilt; in menus either is the arrows, repeating while held
    - R1 also runs; L1 / R1 change tabs, L2 / R2 turn pages (gpShoulder)
-   - the rhythm game: square, cross, triangle, circle are the lanes left to right, as the arrow keys
-     are (and so is the d-pad: left, down, up, right); Options stops the song
+   - the rhythm game: d-pad left, d-pad right, square, circle are the lanes left to right (GP_LANE);
+     Options stops the song
    - out on the map the right stick zooms (up closer, down further; pressed in, back to 100%)
    - fishing: hold cross to cast, wind the right stick round to reel (gpReel), the left stick up and down for the rod
    While it's the last thing touched (padOn) the touch pad and buttons are put away (padUse) and hints show its symbols: PlayStation's, or Xbox's letters
@@ -38,7 +38,7 @@ function padRead(p){
 }
 /* ---------- once a frame ---------- */
 const GP_DEAD=0.22, GP_FULL=0.92;
-const GP_LANE={2:0,0:1,3:2,1:3,14:0,13:1,12:2,15:3};
+const GP_LANE={14:0,15:1,2:2,1:3}, GP_LANE_SYM=['dl','dr','square','circle'];        /* (the user's: two for each thumb) */
 function gpPoll(now){
   const L=padList(); if(!L.length){ if(GP.idx!==null) gpGone(); return; }
   /* (more than one: whichever was used last) */
@@ -154,8 +154,8 @@ const HT=(touch,key)=>padOn()?padWords(key):IS_TOUCH?touch:key;
 const HB=t=>padOn()?padWords(t):t;
 const TITLE_PAD=()=>"move: stick    act: "+PADCH.cross+"    back: "+PADCH.circle+"    menu: "+PADCH.triangle;
 /* ---------- the symbols ---------- */
-const PAD_LOOK={ps:{cross:['#8ab4ff'],circle:['#ff8a8a'],square:['#f0a0dc'],triangle:['#7ae0b8'],l1:['L1'],r1:['R1'],l2:['L2'],r2:['R2'],rs:['#e8eeff','R']},
-  xbox:{cross:['#7ee08a','A'],circle:['#ff8a7a','B'],square:['#7ab0ff','X'],triangle:['#ffd860','Y'],l1:['LB'],r1:['RB'],l2:['LT'],r2:['RT'],rs:['#e8eeff','R']}};
+const PAD_LOOK={ps:{cross:['#8ab4ff'],circle:['#ff8a8a'],square:['#f0a0dc'],triangle:['#7ae0b8'],l1:['L1'],r1:['R1'],l2:['L2'],r2:['R2'],rs:['#e8eeff','R'],dl:['#e8eeff'],dr:['#e8eeff']},
+  xbox:{cross:['#7ee08a','A'],circle:['#ff8a7a','B'],square:['#7ab0ff','X'],triangle:['#ffd860','Y'],l1:['LB'],r1:['RB'],l2:['LT'],r2:['RT'],rs:['#e8eeff','R'],dl:['#e8eeff'],dr:['#e8eeff']}};
 const PADCH_NAME={}; for(const k in PADCH) PADCH_NAME[PADCH[k]]=k;
 const padWide=(n,px)=>(/^[lr]\d/.test(n)?1.75:1.12)*px;
 /* one symbol, its middle at x,y in c's px, px the words' size; bare: without its badge (the deck's own buttons) */
@@ -167,6 +167,9 @@ function padSym(c,n,x,y,px,bare,col){
     c.fillStyle='#eef2ff'; c.font='bold '+px*0.66+'px '+FONT; c.fillText(K[0],x,y+px*0.24); c.restore(); return; }
   if(!bare){ c.fillStyle='#10142e'; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); c.strokeStyle='rgba(220,230,255,.55)'; c.lineWidth=Math.max(1,px*0.05); c.stroke(); }
   const s=r*0.5; c.strokeStyle=c.fillStyle=col||K[0]; c.lineWidth=px*0.11;
+  if(n==='dl'||n==='dr'){                                       /* (the d-pad, its left or right arm lit) */
+    const a=r*0.72, t=r*0.25, d=n==='dl'?-1:1; c.fillStyle='rgba(220,230,255,.32)'; c.fillRect(x-a,y-t,2*a,2*t); c.fillRect(x-t,y-a,2*t,a-t); c.fillRect(x-t,y+t,2*t,a-t);
+    c.fillStyle=K[0]; c.beginPath(); c.moveTo(x+d*a*1.12,y); c.lineTo(x+d*t*0.9,y-t*1.75); c.lineTo(x+d*t*0.9,y+t*1.75); c.closePath(); c.fill(); c.restore(); return; }
   if(K[1]){ c.font='bold '+px*0.72+'px '+FONT; c.fillText(K[1],x,y+px*0.26); }
   else { c.beginPath();
     if(n==='cross'){ c.moveTo(x-s,y-s); c.lineTo(x+s,y+s); c.moveTo(x+s,y-s); c.lineTo(x-s,y+s); }

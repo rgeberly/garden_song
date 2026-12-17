@@ -100,7 +100,8 @@ function drawFiresOver(at,k,pk,top,h){
       const g=HDIMC.createRadialGradient(x*s,y*s,0,x*s,y*s,r*s);
       g.addColorStop(0,'rgba(0,0,0,0.95)'); g.addColorStop(0.4,'rgba(0,0,0,0.6)'); g.addColorStop(1,'rgba(0,0,0,0)');
       HDIMC.fillStyle=g; HDIMC.beginPath(); HDIMC.arc(x*s,y*s,r*s,0,TAU); HDIMC.fill(); });
-    b.drawImage(HDIM,0,0,LW,VIEW_H); }
+    b.drawImage(HDIM,0,0,LW,VIEW_H);
+    if(WIDE){ b.fillStyle='rgba(14,16,40,'+dim+')'; b.fillRect(-SCR_W,top,SCR_W,h); b.fillRect(LW,top,SCR_W,h); } }
   /* the warm glow: always round the hearth and stove, the small ones more after dark */
   const night=0.4+dim*1.2;
   lit.forEach(({f,a})=>{ const [x,y]=at(f.fx*pk,f.fy*pk), small=f.kind==='candle'||f.kind==='lamp';

@@ -115,18 +115,18 @@ function drawDrift(ox,oy){
   else if(driftCam) DRIFT=[];
   driftCam={x:ox,y:oy,area:G.area,z:ZV};
   windT-=dt; if(windT<=0){ windT=rnd(5000,11000); gust=1; } gust=Math.max(0,gust-dt/2600);
-  const want=Math.round(K.n*Math.min(1.3,lv)), wind=0.018+gust*0.05;
+  const want=Math.round(K.n*Math.min(1.3,lv)*DRAW_W/360), wind=0.018+gust*0.05;
   const pick=()=>{ const tot=K.pics.reduce((a,q)=>a+q[3],0); let r=rnd(0,tot); return K.pics.find(q=>(r-=q[3])<0)||K.pics[0]; };
   while(DRIFT.length<want){ const q=pick();
-    DRIFT.push({x:rnd(-40,LW),y:rnd(-20,VIEW_H*0.8),vy:rnd(0.008,0.02),s:rnd(K.size[0],K.size[1])*(q[0]==='blossom'?1.15:1),
+    DRIFT.push({x:rnd(-40,DRAW_W),y:rnd(-20,VIEW_H*0.8),vy:rnd(0.008,0.02),s:rnd(K.size[0],K.size[1])*(q[0]==='blossom'?1.15:1),
       pic:driftPic(q[0],q[1],q[2]),ph:rnd(0,TAU),sp:rnd(0.6,1.4),spin:rnd(-0.004,0.004),r:rnd(0,TAU),tilt:rnd(0,TAU),ts:rnd(0.0015,0.004)}); }
   b.save(); b.imageSmoothingEnabled=true;
   DRIFT.forEach(p=>{ p.x+=(wind*p.sp+Math.sin(G.t/600+p.ph)*0.012)*dt; p.y+=(p.vy+Math.cos(G.t/500+p.ph)*0.006)*dt;
     p.r+=p.spin*dt*(1+gust*3); p.tilt+=p.ts*dt*(1+gust*2);
     /* off an edge: back in on the side the wind brings them from (or the one the camera's heading to) */
-    if(p.x>LW+40){ p.x=rnd(-60,-10); p.y=rnd(-20,VIEW_H*0.7); }
-    else if(p.x<-80) p.x+=LW+110;
-    if(p.y>VIEW_H+30){ p.y=rnd(-40,-10); p.x=rnd(-40,LW); }
+    if(p.x>DRAW_W+40){ p.x=rnd(-60,-10); p.y=rnd(-20,VIEW_H*0.7); }
+    else if(p.x<-80) p.x+=DRAW_W+110;
+    if(p.y>VIEW_H+30){ p.y=rnd(-40,-10); p.x=rnd(-40,DRAW_W); }
     else if(p.y<-60) p.y+=VIEW_H+80;
     const fl=Math.cos(p.tilt);                               /* (turning over as it falls: its back a little darker) */
     b.save(); b.translate(p.x,p.y); b.rotate(p.r); b.scale(1,Math.max(0.18,Math.abs(fl)));

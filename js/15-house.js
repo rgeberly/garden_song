@@ -205,16 +205,17 @@ function updateHouse(dt){
 /* the slice of the painting in view: top is the gap above it when the view is taller */
 function houseCam(){
   /* (zoomed in, everything's drawn as at the usual zoom but enlarged, b.scale(z), from x on: the house fills the width at 1) */
-  const z=viewZ=zoomFit(zoomCur), k=houseK(), vh=VIEW_H/k/z, vw=LW/z;
-  return {z, x:clamp(G.player.x*k-vw/2,0,LW-vw), y:clamp(G.player.y-vh/2-10,0,Math.max(0,HOUSE.h-vh)), top:Math.max(0,(VIEW_H/z-HOUSE.h*k)/2)};
+  const z=viewZ=zoomFit(zoomCur), k=houseK(), vh=VIEW_H/k/z, vw=SCR_W/z;
+  return {z, x:camAlong(G.player.x*k-vw/2,LW,vw), y:clamp(G.player.y-vh/2-10,0,Math.max(0,HOUSE.h-vh)), top:Math.max(0,(VIEW_H/z-HOUSE.h*k)/2)};
 }
 function drawHouse(){
   const k=houseK(), cam=houseCam(), P=G.player, im=houseImg();
-  b.save(); b.beginPath(); b.rect(0,0,LW,VIEW_H); b.clip();
-  px(b,0,0,LW,VIEW_H,'#0f1a14');
+  b.save(); b.beginPath(); b.rect(0,0,SCR_W,VIEW_H); b.clip();
+  px(b,0,0,SCR_W,VIEW_H,'#0f1a14');
   b.save(); b.scale(cam.z,cam.z); b.translate(-cam.x,0);
   if(im.complete&&im.naturalWidth){ b.imageSmoothingEnabled=true;
-    b.drawImage(im,0,cam.top-cam.y*k,LW,HOUSE.h*k); }
+    b.drawImage(im,0,cam.top-cam.y*k,LW,HOUSE.h*k);
+    if(cam.x<-0.5) for(const r of [false,true]) b.drawImage(im,r?im.naturalWidth-2:0,0,2,im.naturalHeight,r?LW-0.5:cam.x,cam.top-cam.y*k,0.5-cam.x,HOUSE.h*k); }         /* (its dark surround carried on, on a wide screen) */
   const sx=P.x*k, sy=cam.top+(P.y-cam.y)*k;              /* her feet on screen */
   const kait=()=>{ const cl=typeof changeClip==='function'?changeClip():null;      /* (behind her wardrobe while she changes: only right of its edge) */
     if(cl!==null){ b.save(); b.beginPath(); b.rect(cl*k,sy-400,800,800); b.clip(); }

@@ -289,9 +289,9 @@ function updateWorld(dt){
     if(w.x<-40||w.x>WORLD_W+40) WILD.splice(i,1);
   }
 }
-/* The camera works in world px; the view shows LW/ZV by VIEW_H/ZV of
+/* The camera works in world px; the view shows SCR_W/ZV by VIEW_H/ZV of
    them (VIEW_H grows on tall screens). */
-const viewWW=()=>LW/ZV;
+const viewWW=()=>SCR_W/ZV;
 function camera(){ viewZ=zoomFit(zoomCur); ZV=WORLD_ZOOM*viewZ;
   const vw=viewWW(), vh=VIEW_H/ZV, [W,H]=areaSize(), n=viewZ>1.2?SC:1, at=v=>Math.round(v*n)/n;      /* (zoomed in, in finer steps, so it scrolls smoothly) */
   return {x:camAlong(at(G.player.x-vw/2),W,vw),
@@ -322,7 +322,7 @@ function drawWorld(){
   if(G.area!=='garden'){ drawPlace(); return; }
   if(G.indoors){ drawHouse(); return; }
   const cam=camera();
-  b.save(); b.beginPath(); b.rect(0,0,LW,VIEW_H); b.clip();
+  b.save(); b.beginPath(); b.rect(0,0,SCR_W,VIEW_H); b.clip();
   b.save(); b.scale(ZV,ZV);           /* the zoomed-out garden */
   drawMap(cam);
   drawPoolRipples(cam);                               /* rings and glints on the water (not on ice) */
@@ -401,11 +401,11 @@ function drawWorld(){
   drawCloudShadows(cam,day);
   b.restore();                                         /* back to screen px */
   /* the painting is lit from the upper right — follow it */
-  const sun=b.createLinearGradient(LW,0,0,VIEW_H);
+  const sun=b.createLinearGradient(SCR_W,0,0,VIEW_H);
   sun.addColorStop(0,'rgba(255,244,205,0.13)');
   sun.addColorStop(0.6,'rgba(255,240,190,0.03)');
   sun.addColorStop(1,'rgba(30,50,25,0.10)');
-  b.globalAlpha=day; b.fillStyle=sun; b.fillRect(0,0,LW,VIEW_H); b.globalAlpha=1;
+  b.globalAlpha=day; b.fillStyle=sun; b.fillRect(0,0,SCR_W,VIEW_H); b.globalAlpha=1;
   drawDrift(cam.x*ZV,cam.y*ZV);     /* (petals and leaves on the wind: 31-world.js) */
   nightView(b,cam,'garden');                          /* (the hour's tint, with the night's lights: 27-lights.js) */
   drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV);

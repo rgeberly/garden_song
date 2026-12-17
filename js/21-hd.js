@@ -107,7 +107,7 @@ function hdBackdrop(im,x,y,w,h,T0,T1){
   return cv;
 }
 /* the band a battle will have (BAND_TOP and BAND_BOT as they are during one), from outside it */
-function battleBand(){ const deck=IS_TOUCH&&!deckGone(), off=deck?Math.max(0,(EXTRA-DECK_H)/2):EXTRA/2;
+function battleBand(){ const deck=IS_TOUCH&&!deckGone()&&!WIDE, off=deck?Math.max(0,(EXTRA-DECK_H)/2):EXTRA/2;
   return [-off,(deck?SCREEN_H-DECK_H:SCREEN_H)-off]; }
 /* Make the season's battle backdrops (the garden's, and the mountain's if it has its own)
    with their blur and bloom ahead of time, and the vignette and the light's pictures, so
@@ -145,27 +145,27 @@ function hdLight(dt,k,T0,T1,indoors,ox=0,oy=0){
   /* warm at the top, cool at the bottom */
   b.globalCompositeOperation='soft-light'; b.globalAlpha=Math.min(1,HD_GRADE*gfxK('grade'))*k;
   const g=b.createLinearGradient(0,T0,0,T1); g.addColorStop(0,'#ffcf8a'); g.addColorStop(0.55,'#808080'); g.addColorStop(1,'#4a6aa8');
-  b.fillStyle=g; b.fillRect(-20,T0,LW+40,H);
+  b.fillStyle=g; b.fillRect(-20,T0,DRAW_W+40,H);
   /* sunbeams from the upper left */
   b.globalCompositeOperation='lighter'; const im=hdShaftImg();
   /* (one every HD_BEAM.gap along the ground; a slanting beam moved down the view slides
      along itself, so going up or down it shifts sideways by the slant) */
-  const u=ox-oy*HD_BEAM.slant, n0=Math.floor((u-H*HD_BEAM.slant-60)/HD_BEAM.gap), n1=Math.ceil((u+LW+60)/HD_BEAM.gap);
+  const u=ox-oy*HD_BEAM.slant, n0=Math.floor((u-H*HD_BEAM.slant-60)/HD_BEAM.gap), n1=Math.ceil((u+DRAW_W+60)/HD_BEAM.gap);
   if(!indoors&&day>0.02&&GFX.shafts>0) for(let i=n0;i<=n1;i++){ const sw=Math.sin(G.t/4200+i*1.7), x=-30+i*HD_BEAM.gap-u+sw*10, w=34+(((i*23)%3+3)%3)*16;
     b.globalAlpha=Math.min(1,HD_SHAFTS*gfxK('shafts'))*k*day*wxSun()*(0.55+0.45*Math.sin(G.t/3100+i*2.3));
     b.save(); b.translate(x,T0-10); b.rotate(-0.42+sw*0.025); b.drawImage(im,-w/2,0,w,H*1.15); b.restore(); }
   b.restore();
   /* motes: dust in the light by day, fireflies at night */
   /* (kept on the ground: x, y where they'd be with the view unmoved; new ones fade in) */
-  const nm=Math.round(HD_MOTES*gfxK('motes')*0.85), first=!HD_MOTE.length; if(HD_MOTE.length>nm) HD_MOTE.length=nm;
-  while(HD_MOTE.length<nm) HD_MOTE.push({x:rnd(0,LW)+ox,y:rnd(T0,T0+H*0.8)+oy,t:first?rnd(0,6000):0,life:rnd(4000,8000),
+  const nm=Math.round(HD_MOTES*gfxK('motes')*0.85*DRAW_W/LW), first=!HD_MOTE.length; if(HD_MOTE.length>nm) HD_MOTE.length=nm;
+  while(HD_MOTE.length<nm) HD_MOTE.push({x:rnd(0,DRAW_W)+ox,y:rnd(T0,T0+H*0.8)+oy,t:first?rnd(0,6000):0,life:rnd(4000,8000),
     vx:rnd(-0.004,0.008),vy:rnd(-0.006,0.002),ph:rnd(0,TAU),s:rnd(1.6,3)});
   HD_MOTE.forEach(p=>{ p.t+=dt; p.x+=p.vx*dt+Math.sin(G.t/900+p.ph)*0.02; p.y+=p.vy*dt+Math.cos(G.t/1100+p.ph)*0.015;
     const q=Math.sin(Math.PI*clamp(p.t/p.life,0,1)), x=p.x-ox, y=p.y-oy;
     if(night>0.5){ const blink=Math.max(0,Math.sin(G.t/380+p.ph*3)); glowAt(x,y,p.s*2.6,'#d8ff70',q*k*blink*0.9); }
     else glowAt(x,y,p.s*1.6,'#fff4d0',q*k*(0.25+0.5*day)); });
   for(let i=HD_MOTE.length-1;i>=0;i--){ const p=HD_MOTE[i], x=p.x-ox, y=p.y-oy;
-    if(p.t>p.life||x<-10||x>LW+10||y<T0-10||y>T1+10) HD_MOTE.splice(i,1); }
+    if(p.t>p.life||x<-10||x>DRAW_W+10||y<T0-10||y>T1+10) HD_MOTE.splice(i,1); }
 }
 /* the vignette: worked out once per band, laid over the scene last */
 let HD_VIG={key:null,cv:null};
@@ -183,8 +183,8 @@ function hdVignette(T0,T1){
   if(!GFX.vignette) return;
   const a=HD_VIGNETTE*gfxK('vignette');                  /* (past 1: a second coat, darker still) */
   b.save(); b.imageSmoothingEnabled=true;
-  b.globalAlpha=Math.min(1,a); b.drawImage(HD_VIG.cv,0,T0,LW,H);
-  if(a>1){ b.globalAlpha=Math.min(1,a-1); b.drawImage(HD_VIG.cv,0,T0,LW,H); }
+  b.globalAlpha=Math.min(1,a); b.drawImage(HD_VIG.cv,0,T0,DRAW_W,H);
+  if(a>1){ b.globalAlpha=Math.min(1,a-1); b.drawImage(HD_VIG.cv,0,T0,DRAW_W,H); }
   b.restore();
 }
 
@@ -205,7 +205,7 @@ function hdFieldCanvases(w,h){
 function hdSoften(T0,H,tilt){
   const dk=gfxK('dof'), bk=gfxK('bloom');
   if(!(dk>0||bk>0)) return;
-  const t=b.getTransform(), F=hdFieldCanvases(Math.round(LW*t.a),Math.round(H*t.d));
+  const t=b.getTransform(), F=hdFieldCanvases(Math.round(DRAW_W*t.a),Math.round(H*t.d));
   /* the band, small */
   const s=F.small.getContext('2d'); s.imageSmoothingEnabled=true;
   s.globalCompositeOperation='copy'; s.drawImage(b.canvas,t.e,t.f+T0*t.d,F.w,F.h,0,0,F.small.width,F.small.height);
@@ -220,14 +220,14 @@ function hdSoften(T0,H,tilt){
     g.addColorStop(0,'rgba(0,0,0,'+(top>0?a:0)+')'); g.addColorStop(Math.max(top,0.001),'rgba(0,0,0,0)');
     g.addColorStop(Math.min(1-bot,0.999),'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,'+(bot>0?a*0.85:0)+')');
     m.fillStyle=g; m.fillRect(0,0,F.mask.width,F.mask.height); m.globalCompositeOperation='source-over';
-    b.save(); b.imageSmoothingEnabled=true; b.drawImage(F.mask,0,T0,LW,H); b.restore(); }
+    b.save(); b.imageSmoothingEnabled=true; b.drawImage(F.mask,0,T0,DRAW_W,H); b.restore(); }
   if(bk>0){
     /* bloom: the small copy times itself (three times: only the brightest stays), spread up as light */
     const gc=F.glow.getContext('2d'); gc.globalCompositeOperation='copy'; gc.drawImage(F.small,0,0);
     gc.globalCompositeOperation='multiply'; gc.drawImage(F.small,0,0); gc.drawImage(F.small,0,0); gc.drawImage(F.small,0,0);
     gc.globalCompositeOperation='source-over';
     b.save(); b.globalCompositeOperation='lighter'; b.globalAlpha=Math.min(1,HD_FIELD_BLOOM*bk); b.imageSmoothingEnabled=true;
-    b.drawImage(F.glow,0,T0,LW,H); b.restore(); }
+    b.drawImage(F.glow,0,T0,DRAW_W,H); b.restore(); }
 }
 /* the whole look over the view where she walks; ox, oy: how far the view has moved over
    the ground (view px) */

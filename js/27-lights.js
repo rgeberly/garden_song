@@ -60,17 +60,17 @@ function nightView(c,cam,area){
   const fl=(L,i)=>L.fl?1+0.05*Math.sin(G.t/97+i*2.1)+0.03*Math.sin(G.t/41+i):1;
   const L=lightsHere(area).map((l,i)=>({...l,r:l.r*fl(l,i)}));
   /* the darkness, at half the view's resolution, with soft holes where the lights are */
-  const W=Math.round(LW*SC/2), H=Math.round(VIEW_H*SC/2), s=W/LW;
+  const W=Math.round(SCR_W*SC/2), H=Math.round(VIEW_H*SC/2), s=W/SCR_W;
   if(LM.width!==W||LM.height!==H){ LM.width=W; LM.height=H; }
   LMC.globalCompositeOperation='source-over'; LMC.globalAlpha=1;
   LMC.fillStyle='rgb('+t.rgb.join(',')+')'; LMC.fillRect(0,0,W,H);
   LMC.globalCompositeOperation='destination-out';
   L.forEach(l=>{ const [x,y]=toS(l.x,l.y), r=l.r*z;
-    if(x<-r||y<-r||x>LW+r||y>VIEW_H+r) return;
+    if(x<-r||y<-r||x>SCR_W+r||y>VIEW_H+r) return;
     const g=LMC.createRadialGradient(x*s,y*s,0,x*s,y*s,r*s), a=Math.min(1,l.a*k);
     g.addColorStop(0,'rgba(0,0,0,'+(a*0.92)+')'); g.addColorStop(0.45,'rgba(0,0,0,'+(a*0.6)+')'); g.addColorStop(1,'rgba(0,0,0,0)');
     LMC.fillStyle=g; LMC.beginPath(); LMC.arc(x*s,y*s,r*s,0,TAU); LMC.fill(); });
-  c.save(); c.globalCompositeOperation='multiply'; c.globalAlpha=t.a; c.drawImage(LM,0,0,LW,VIEW_H); c.restore();
+  c.save(); c.globalCompositeOperation='multiply'; c.globalAlpha=t.a; c.drawImage(LM,0,0,SCR_W,VIEW_H); c.restore();
   /* the lights' own colour, laid on as light */
   L.forEach(l=>{ const [x,y]=toS(l.x,l.y+(l.gy||0)), c=l.core===undefined?1:l.core;
     glowAt(x,y,l.r*z*(c>1?1.3:0.95),l.col,Math.min(0.9,0.32*l.a*k*Math.max(1,c*0.75))); glowAt(x,y,l.r*z*(c>1?0.45:0.3),'#fff4d8',Math.min(0.85,0.22*c*l.a*k)); });   /* (a small bright one: a window, a flame) */

@@ -8,6 +8,7 @@ function bar(x,y,w,h,v,max,col,bg){
 /* The HUD is laid out for y 300..480 and pinned to the bottom of the screen; any
    gap between the garden view and it is filled with the HUD's wood colour. */
 function drawHUD(){
+  if(WIDE){ drawHudWide(); return; }
   wipeBuf();
   px(b,0,VIEW_H,LW,SCREEN_H-VIEW_H,'#2b241c');
   b.save(); b.translate(0,hudOff()); m.save(); m.translate(0,hudOff()*SC);
@@ -28,6 +29,18 @@ function drawHUD(){
   if(ma>0){ m.globalAlpha=ma; const L=wrapLines(G.msg,19,MB.w-14).slice(0,2);
     L.forEach((ln,i)=>TS(ln,MB.x+8,MB.y+(L.length>1?13:19)+i*12,19,'#ffffff')); m.globalAlpha=1; }
   b.restore(); m.restore();
+}
+/* the wide screen's: one slim strip along the bottom, the garden and purse at the left, messages after them, the menu button at the end */
+function drawHudWide(){
+  wipeBuf();
+  const y=VIEW_H, by=y+18.5, h=harmony(), hx=h>1.001?TW("Harmony x"+h.toFixed(2),17)+18:0, g="Garden lvl "+G.gardenLv, gw=TW(g,18,true), c=G.coins+"c", cw=TW(c,19,true);
+  px(b,0,y,SCR_W,WIDE_HUD,'#2b241c'); px(b,0,y,SCR_W,2,'#4a3d2e');
+  px(b,SYS.x,SYS.y,SYS.w,SYS.h,'#4a3d2e'); for(let i=0;i<3;i++) px(b,SYS.x+6,SYS.y+4+i*5,15,2.4,'#cdbfa6');
+  const x1=14+gw+20, x2=x1+cw+20, mx=x2+hx, M={x:mx,y:y+3,w:Math.min(460,SYS.x-26-mx),h:WIDE_HUD-5}, ma=G.msgT>0?Math.min(1,G.msgT/400):0;
+  if(ma>0){ b.globalAlpha=ma; rpgWin(M); b.globalAlpha=1; }
+  blit();
+  T(g,14,by,18,'#f0e6d2',null,true); T(c,x1,by,19,'#e8c34a',null,true); if(hx) T("Harmony x"+h.toFixed(2),x2,by,17,'#8fe07a');
+  if(ma>0){ m.globalAlpha=ma; TSfit(G.msg,M.x+10,M.y+14.5,M.w-20,17,'#ffffff',null,false,0.7); m.globalAlpha=1; }
 }
 /* ---------- the pad and the A/B buttons ----------
    Drawn straight onto the screen canvas (crisp at any size) in HUD coordinates: a
@@ -210,9 +223,10 @@ function dim(){ fillScreen(b,'#0d1410',.76); }
 function drawWorldStatic(){
   const cam=camera();
   b.save(); b.setTransform(SC,0,0,SC,0,0);
-  b.save(); b.beginPath(); b.rect(0,0,LW,VIEW_H); b.clip();
+  const cw=DRAW_W; DRAW_W=SCR_W;
+  b.save(); b.beginPath(); b.rect(0,0,SCR_W,VIEW_H); b.clip();
   b.save(); b.scale(ZV,ZV); drawMap(cam); b.restore();
   tintView(b); b.restore();
-  px(b,0,VIEW_H,LW,SCREEN_H-VIEW_H,'#2b241c');
+  px(b,0,VIEW_H,SCR_W,SCREEN_H-VIEW_H,'#2b241c'); DRAW_W=cw;
   b.restore();
 }

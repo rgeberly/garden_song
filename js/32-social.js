@@ -152,8 +152,8 @@ function drawGiftCard(dt){
   const a=Math.min(1,C.t/180,(GIFT_CARD_MS-C.t)/300), k=clamp((C.t-GIFT_FILL.at)/GIFT_FILL.ms,0,1), e=1-Math.pow(1-k,3);
   const pts=C.from+(C.to-C.from)*e, hearts=heartsAt(pts), full=hearts>=HEART_MAX;
   if(C.pop&&!C.popped&&hearts>heartsAt(C.from)){ C.popped=C.t; sfx('level_up'); }
-  const W=272, H=118, X=(LW-W)/2, Y=118, bx=X+22, bw=W-44, by=Y+86;
-  m.save(); m.setTransform(SC,0,0,SC,0,m.getTransform().f); m.globalAlpha=a;      /* (moved down with the scene, like its words: a shop sits lower) */
+  const W=272, H=118, X=(DRAW_W-W)/2, Y=118, bx=X+22, bw=W-44, by=Y+86;
+  m.save(); { const q=m.getTransform(); m.setTransform(SC,0,0,SC,q.e,q.f); } m.globalAlpha=a;      /* (moved down with the scene, like its words: a shop sits lower) */
   m.fillStyle='rgba(14,20,52,.92)'; m.strokeStyle='#e6eaf6'; m.lineWidth=2;
   m.beginPath(); m.roundRect(X,Y,W,H,10); m.fill(); m.stroke();
   m.fillStyle='rgba(0,0,0,.45)'; m.beginPath(); m.roundRect(bx,by,bw,12,6); m.fill();       /* the bar */
@@ -163,9 +163,9 @@ function drawGiftCard(dt){
   m.restore();
   const pop=C.popped?Math.max(0,1-(C.t-C.popped)/500):0;
   m.globalAlpha=a;
-  T(C.head,LW/2,Y+30,22,GIFT_COL[C.w],'center',true);
-  T("the "+C.n,LW/2,Y+50,16,'#aab6e8','center');
-  T("♥".repeat(hearts)+"♡".repeat(HEART_MAX-hearts),LW/2,Y+78+(pop?-pop*4:0),30+pop*8,'#ff9ab8','center',true);
+  T(C.head,DRAW_W/2,Y+30,22,GIFT_COL[C.w],'center',true);
+  T("the "+C.n,DRAW_W/2,Y+50,16,'#aab6e8','center');
+  T("♥".repeat(hearts)+"♡".repeat(HEART_MAX-hearts),DRAW_W/2,Y+78+(pop?-pop*4:0),30+pop*8,'#ff9ab8','center',true);
   const d=C.to-C.from;
   T(full&&d>=0?"best friends":d>0?"+"+d:d<0?String(d):"±0",bx+bw,Y+76,16,C.w==='hate'?'#8a94c4':'#ffe08a','right',true);
   m.globalAlpha=1;

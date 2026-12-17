@@ -51,8 +51,8 @@ function clockText(){
 }
 /* a little window in the bottom-right of the garden view (30% see-through), drawn at CK
    times its first size */
-const CK=1.5, CLOCK={w:84*CK,h:27*CK,x:LW-84*CK-5}, CLOCK_GLASS=0.7;
-const clockY=()=>VIEW_H-CLOCK.h-5;          /* bottom-right corner of the garden view */
+const CK=1.5, CLOCK={w:84*CK,h:27*CK,get x(){ return SCR_W-84*CK-5; }}, CLOCK_GLASS=0.7;
+const clockY=()=>WIDE&&IS_TOUCH&&!deckGone()?5:VIEW_H-CLOCK.h-5;       /* (up top on a wide touch screen: the buttons are at the bottom) */           /* bottom-right corner of the garden view */
 function drawClockBack(){
   const {x,w,h}=CLOCK, y=clockY();
   rpgWin({x,y,w,h},CLOCK_GLASS);
@@ -118,14 +118,14 @@ function tintAt(hour){
 function tintBand(c,y0,y1){
   const t=tintAt(G.clock/60); if(t.a<0.002) return;
   c.save(); c.globalCompositeOperation='multiply'; c.globalAlpha=t.a;
-  c.fillStyle='rgb('+t.rgb.join(',')+')'; c.fillRect(-20,y0-20,LW+40,y1-y0+40); c.restore();
+  c.fillStyle='rgb('+t.rgb.join(',')+')'; c.fillRect(-20,y0-20,DRAW_W+40,y1-y0+40); c.restore();
 }
 /* multiply the garden view by the colour of the hour (call inside the view clip) */
 function tintView(c){
   const t=tintAt(G.clock/60);
   if(t.a<0.002) return;
   c.save(); c.globalCompositeOperation='multiply'; c.globalAlpha=t.a;
-  c.fillStyle='rgb('+t.rgb.join(',')+')'; c.fillRect(0,0,LW,VIEW_H); c.restore();
+  c.fillStyle='rgb('+t.rgb.join(',')+')'; c.fillRect(0,0,DRAW_W,VIEW_H); c.restore();
 }
 
 /* Her shadow, made from her current frame: the silhouette laid along the ground away from
@@ -358,7 +358,7 @@ function askScroll(){
   ask.top=clamp(ask.top,0,Math.max(0,askChoices().length-ASK_FIT));
 }
 /* how far the window is moved down to sit in the middle of a taller garden view */
-const askY=()=>Math.max(0,Math.round(VIEW_H/2-162));
+const askY=()=>WIDE?Math.round((SCREEN_H-askH())/2)-ASK.y:Math.max(0,Math.round(VIEW_H/2-162));
 function askTouch(x,y){
   y-=askY();
   const L=askChoices(), j=Math.floor((y-ASK.y-ASK.top)/askRow()), i=ask.top+j;
@@ -394,7 +394,7 @@ function askAnswer(c){
 function drawAsk(){
   drawWorld();
   wipeBuf();
-  b.globalAlpha=.45; px(b,0,0,LW,VIEW_H,'#0d1410'); b.globalAlpha=1;
+  colOn(); scrim(.45);
   b.save(); b.translate(0,askY()); m.save(); m.translate(0,askY()*SC);
   const L=askChoices(), stand=ask.kind==='stand', tired=stand&&!SONG_TEST&&G.daily.practice===G.day;
   /* a long list glides (glide): rows from the one at the top, ASKF of a row up, clipped to the list (askEach) */
@@ -580,23 +580,23 @@ function sleepTap(){ if(sleep&&sleep.phase==='yawn') sleepNext(); }
 function drawSleep(){
   const ph=sleep.phase;
   if(ph==='night'){
-    m.setTransform(1,0,0,1,0,0); m.fillStyle='#0d1410'; m.fillRect(0,0,LW*SC,SCREEN_H*SC);
+    m.setTransform(1,0,0,1,0,0); m.fillStyle='#0d1410'; m.fillRect(0,0,SCR_W*SC,SCREEN_H*SC);
     const z='Zzz'.slice(0,1+Math.floor(sleep.t/350)%3);
-    T(z,LW/2,SCREEN_H*0.44,48,'#c9d4f0','center',true);
-    T(SEASON_NAME[season()]+' '+dayOfSeason(),LW/2,SCREEN_H*0.44+40,26,'#8a96b8','center');
+    T(z,SCR_W/2,SCREEN_H*0.44,48,'#c9d4f0','center',true);
+    T(SEASON_NAME[season()]+' '+dayOfSeason(),SCR_W/2,SCREEN_H*0.44+40,26,'#8a96b8','center');
     return;
   }
   drawWorld();
   if(ph==='yawn') drawYawn();
   const a=ph==='out'?sleep.t/SLEEP_FADE:ph==='in'?1-sleep.t/SLEEP_FADE:0;
   if(a>0){ m.setTransform(1,0,0,1,0,0); m.globalAlpha=clamp(a,0,1);
-    m.fillStyle='#0d1410'; m.fillRect(0,0,LW*SC,SCREEN_H*SC); m.globalAlpha=1; }
+    m.fillStyle='#0d1410'; m.fillRect(0,0,SCR_W*SC,SCREEN_H*SC); m.globalAlpha=1; }
 }
 /* her portrait and a sleepy line, over the bottom of the garden view */
 function drawYawn(){
   const x=10, y=VIEW_H-124, w=LW-20, h=112;     /* along the bottom of the garden view */
   wipeBuf();
-  b.globalAlpha=.35; px(b,0,0,LW,VIEW_H,'#0d1410'); b.globalAlpha=1;
+  colOn(); scrim(.35);
   panel(x,y,w,h);
   b.fillStyle='rgba(10,15,42,.55)'; b.beginPath(); b.roundRect(x+9,y+9,86,h-18,4); b.fill();
   const PT=kaitImg(IMG_PT,'pt');

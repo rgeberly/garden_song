@@ -9,6 +9,23 @@
 const LW=360, LH=480, SC=3, HUD_Y=300;
 const WORLD_W=720, WORLD_H=720;
 let SCREEN_H=LH, EXTRA=0, VIEW_H=HUD_Y;
+/* ---------- the wide screen (the user, Dec 16, 2026: for a TV; Settings > Screen) ----------
+   SCREEN_MODE: portrait (as ever), landscape, or auto (wide when the window is). Wide (WIDE), the screen is SCR_W x 480: out
+   on the map the view fills it, over a slim HUD (WIDE_HUD); every other scene keeps its 360-wide layout in a column in the
+   middle (SX from the left: sceneX), with the map, or a soft blur of itself, at its sides (drawSides). DRAW_W is the width of
+   what's being drawn now: SCR_W for the map, LW in the column. In portrait SCR_W and DRAW_W are just LW. Full-screen scenes (fullScene)
+   draw the map first, then go into the column for their window (colOn). New map or whole-screen drawing: DRAW_W or SCR_W, never LW. */
+const WIDE_HUD=26, WIDE_AT=1.2, WIDE_MIN=640, WIDE_MAX=1060;
+let SCREEN_MODE=(()=>{ try{ const v=localStorage.getItem('kgs-screen'); return ['landscape','auto'].includes(v)?v:'portrait'; }catch(e){ return 'portrait'; } })();
+let WIDE=false, SCR_W=LW, DRAW_W=LW;
+const sideX=()=>(SCR_W-LW)/2, sceneX=()=>fullScene()?0:sideX();
+function setScreenMode(v){ SCREEN_MODE=v; try{ localStorage.setItem('kgs-screen',v); }catch(e){}
+  try{ const o=screen.orientation, p=o&&o.lock&&o.lock(v==='landscape'?'landscape':v==='auto'?'any':'portrait'); if(p&&p.catch) p.catch(()=>{}); }catch(e){}     /* (a phone with the game installed turns with it, where it can) */
+  fit(); if(typeof hdPrebake==='function'){ clearTimeout(gfxBakeT); gfxBakeT=setTimeout(hdPrebake,250); } }
+/* from a full-screen scene's map into the column in the middle, for its window (until the next frame) */
+function colOn(){ if(!WIDE||DRAW_W===LW) return; DRAW_W=LW; b.translate(sideX(),0); m.translate(sideX()*SC,0); }
+/* the view dimmed behind a window, all the way across, from either */
+function scrim(a,col){ b.globalAlpha=a; px(b,DRAW_W<SCR_W?-sideX():0,0,SCR_W,VIEW_H,col||'#0d1410'); b.globalAlpha=1; }
 const MAX_VIEW_H=560;       /* the whole map height at the garden's zoom (720 x 0.8, less a margin) */
 /* touch screens get on-screen buttons only, no keyboard hints */
 const IS_TOUCH=matchMedia('(pointer: coarse)').matches||'ontouchstart' in window;
@@ -26,28 +43,33 @@ const FX_TEST=/[?&]fxtest\b/.test(location.search), SIDE_W=FX_TEST?380:0;
    very bottom (hudOff: how far down the HUD is drawn). */
 const DECK_H=LH-357;
 const deckGone=()=>typeof GP!=='undefined'&&GP.ui;
-const hudOff=()=>EXTRA+(deckGone()?DECK_H:0);
+const hudOff=()=>WIDE?0:EXTRA+(deckGone()?DECK_H:0);
 const viewW=()=>Math.max(1,innerWidth-SIDE_W);
 function layout(){
-  const want=Math.round(LW*innerHeight/viewW());
-  const h=clamp(want,LH,LH+420);
+  const want=Math.round(LW*innerHeight/viewW()), wide=viewW()/innerHeight;
+  WIDE=!FX_TEST&&(SCREEN_MODE==='landscape'||SCREEN_MODE==='auto'&&wide>=WIDE_AT);
+  SCR_W=WIDE?2*Math.round(clamp(LH*wide,WIDE_MIN,WIDE_MAX)/2):LW; if(!WIDE||DRAW_W!==LW) DRAW_W=SCR_W;
+  const h=WIDE?LH:clamp(want,LH,LH+420);
   /* (playing with a controller the pad and buttons are gone, and the view has their room too) */
-  VIEW_H=deckGone()?HUD_Y+h-LH+DECK_H:Math.min(HUD_Y+h-LH,MAX_VIEW_H);
-  if(h===SCREEN_H&&cv.height===h*SC) return;
+  VIEW_H=WIDE?LH-WIDE_HUD:deckGone()?HUD_Y+h-LH+DECK_H:Math.min(HUD_Y+h-LH,MAX_VIEW_H);
+  if(typeof PAD!=='undefined') placeControls();
+  if(h===SCREEN_H&&cv.height===h*SC&&cv.width===SCR_W*SC) return;
   SCREEN_H=h; EXTRA=h-LH;
-  cv.width=buf.width=LW*SC; cv.height=buf.height=SCREEN_H*SC;   /* resets both contexts */
+  cv.width=buf.width=SCR_W*SC; cv.height=buf.height=SCREEN_H*SC;   /* resets both contexts */
   m.imageSmoothingEnabled=false; b.imageSmoothingEnabled=false;
 }
 function fit(){ layout();
-  const s=Math.min(viewW()/(LW*SC),innerHeight/(SCREEN_H*SC));
+  const s=Math.min(viewW()/(SCR_W*SC),innerHeight/(SCREEN_H*SC));
   if(SIDE_W) document.getElementById('wrap').style.right=SIDE_W+'px';
-  cv.style.width=(LW*SC*s)+'px'; cv.style.height=(SCREEN_H*SC*s)+'px'; }
+  cv.style.width=(SCR_W*SC*s)+'px'; cv.style.height=(SCREEN_H*SC*s)+'px'; }
 addEventListener('resize',fit);
 
 const px=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
 const clamp=(v,a,z)=>v<a?a:v>z?z:v;
 fit();
-const deckShown=()=>IS_TOUCH&&!deckGone()&&G.scene!=='rhythm'&&G.scene!=='fishing';
+/* (ctrlOn: the touch pad and buttons are out, in the deck or, wide, at the sides over everything) */
+const ctrlOn=()=>IS_TOUCH&&!deckGone()&&G.scene!=='rhythm'&&G.scene!=='fishing';
+const deckShown=()=>!WIDE&&ctrlOn();
 /* the garden scenes use the whole screen (their HUD holds the deck) */
 const fullScene=()=>G.scene==='world'||G.scene==='sleep'||G.scene==='ask'||G.scene==='story';
 /* how far down a centred scene's 360x480 layout sits: in the middle of the screen, or
@@ -69,7 +91,7 @@ function wipeBuf(){ b.save(); b.setTransform(1,0,0,1,0,0); b.clearRect(0,0,buf.w
 /* fill the whole screen, whatever the scene's shift */
 function fillScreen(c,col,alpha){
   c.save(); c.setTransform(c===m?1:SC,0,0,c===m?1:SC,0,0); c.globalAlpha=alpha===undefined?1:alpha;
-  c.fillStyle=col; c.fillRect(0,0,c===m?LW*SC:LW,c===m?SCREEN_H*SC:SCREEN_H); c.restore();
+  c.fillStyle=col; c.fillRect(0,0,c===m?SCR_W*SC:SCR_W,c===m?SCREEN_H*SC:SCREEN_H); c.restore();
 }
 const rnd=(a,z)=>a+Math.random()*(z-a);
 const ri=(a,z)=>Math.floor(rnd(a,z+1));
@@ -205,15 +227,16 @@ const WORLD_ZOOM=0.8;
    limits: zoomFit), set with the camera. ZV: view px a place px. Only the drawing uses these: her size and pace keep
    to WORLD_ZOOM. */
 const ZOOM_MIN=0.6, ZOOM_MAX=2;
-let MAP_ZOOM=(()=>{ try{ const v=+localStorage.getItem('kgs-zoom'); return v>=ZOOM_MIN&&v<=ZOOM_MAX?v:1; }catch(e){ return 1; } })(),
+let MAP_ZOOM=(()=>{ try{ const v=+localStorage.getItem('kgs-zoom'); return v>=ZOOM_MIN&&v<=3?v:1; }catch(e){ return 1; } })(),
   zoomCur=MAP_ZOOM, zoomT=0, zoomSave=0, viewZ=1, ZV=WORLD_ZOOM;
 const inHouse=()=>G.area==='garden'&&G.indoors;
 /* (out of doors the map always fills the view both ways, even if that takes a little more than 1 on a tall screen; a room, or the
    house, may be seen whole, its dark surround carried on above and below) */
-function zoomLow(){ if(inHouse()) return 1; const [W,H]=areaSize(), w=LW/WORLD_ZOOM/W, h=VIEW_H/WORLD_ZOOM/H, room=PLACES[G.area]&&PLACES[G.area].room;
-  return Math.max(ZOOM_MIN,w,room?Math.min(1,h):h); }
-const zoomFit=z=>clamp(z,Math.min(zoomLow(),ZOOM_MAX),ZOOM_MAX);
-function setZoom(z){ MAP_ZOOM=clamp(z,ZOOM_MIN,ZOOM_MAX);
+function zoomLow(){ if(inHouse()) return 1; const [W,H]=areaSize(), w=SCR_W/WORLD_ZOOM/W, h=VIEW_H/WORLD_ZOOM/H, fill=Math.max(w,h), room=PLACES[G.area]&&PLACES[G.area].room;
+  return Math.max(ZOOM_MIN,room?Math.min(1,fill):fill); }
+const zoomMax=()=>WIDE?3:ZOOM_MAX;                   /* (wide, the maps start closer, so there's further to go) */
+const zoomFit=z=>{ const lo=zoomLow(); return clamp(z,lo,Math.max(lo,zoomMax())); };
+function setZoom(z){ MAP_ZOOM=clamp(z,ZOOM_MIN,zoomMax());
   clearTimeout(zoomSave); zoomSave=setTimeout(()=>{ try{ localStorage.setItem('kgs-zoom',String(Math.round(MAP_ZOOM*1000)/1000)); }catch(e){} },400); }
 /* closer or further by a factor, from what's on screen (so a place's own limit doesn't have to be wound back) */
 const zoomBy=f=>setZoom(zoomFit(zoomFit(MAP_ZOOM)*f));

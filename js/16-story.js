@@ -77,7 +77,7 @@ function drawStory(){
   if(pic){
     /* the picture fills the screen above the deck, trimmed at the edges to fit */
     bottom=storyArea();
-    fillScreen(b,'#0d1410');
+    fillScreen(b,'#0d1410'); colOn();
     const im=sceneImg(pic);
     if(im){
       /* SCENE_WHOLE pictures (their friend is down by the bottom edge) are shown whole above the
@@ -87,13 +87,13 @@ function drawStory(){
       b.save(); b.beginPath(); b.rect(0,0,LW,bottom); b.clip(); b.imageSmoothingEnabled=true;
       b.drawImage(im,(LW-w)/2,whole?(room-h)/2:(bottom-h)/2,w,h); b.restore(); }
     if(!story.pic){ b.fillStyle='rgba(20,14,30,.62)'; b.fillRect(0,0,LW,bottom); }
-    blit();
-  } else drawWorld();
+    blit(); drawSides();
+  } else { drawWorld(); colOn(); }
   const s=story.steps[story.i];
   if(s&&s.say) drawTalk(s,bottom);
   if(s&&s.popup) drawPopup(s.popup,s.who);
   if(story.fade>0){ m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=story.fade;
-    m.fillStyle='#0d1410'; m.fillRect(0,0,LW*SC,SCREEN_H*SC); m.restore(); }
+    m.fillStyle='#0d1410'; m.fillRect(0,0,SCR_W*SC,SCREEN_H*SC); m.restore(); }
 }
 /* the talk box along the bottom of the view: portrait, name, the line typing out */
 /* The talk box is always the same size (TALK_LINES rows of words), so the portrait in it stays
@@ -140,7 +140,7 @@ function drawTalk(s,bottom){
 function drawPopup(text,who){
   const w=300, h=who?118:76, x=(LW-w)/2, y=Math.round(VIEW_H/2-h/2), ty=y+(who?84:34);
   wipeBuf();
-  b.globalAlpha=.35; px(b,0,0,LW,VIEW_H,'#0d1410'); b.globalAlpha=1;
+  scrim(.35);
   panel(x,y,w,h);
   b.fillStyle='rgba(255,224,138,.7)'; b.fillRect(x+10,y+8,w-20,1.5);
   if(who==='ivy') drawIvyMap(b,LW/2,y+62,64,null,false,false);
