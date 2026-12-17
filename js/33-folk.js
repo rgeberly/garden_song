@@ -655,7 +655,7 @@ function folkLines(who){
   const met=G.story.met||(G.story.met={});
   if(!met[N]){ met[N]=G.day; return typeof T.hello==='function'?T.hello():T.hello; }
   const D=G.daily.folkN&&G.daily.folkN.day===G.day?G.daily.folkN:(G.daily.folkN={day:G.day}), n=D[N]||0, at=N+'@'+G.area, here=D[at]||0; D[N]=n+1;
-  const hearts=heartsOf(N), L=T.lines.map(e=>typeof e==='string'||Array.isArray(e)?{t:e}:e), fits=L.filter(e=>(!e.if||e.if())&&hearts>=(e.hearts||0));
+  const hearts=heartsOf(N), L=T.lines.map(e=>typeof e==='string'||Array.isArray(e)?{t:e}:e), said=G.story.once||(G.story.once={}), fits=L.filter(e=>(!e.if||e.if())&&hearts>=(e.hearts||0)&&!(e.once&&said[e.once]));      /* (once: a line said only the one time) */
   const now=fits.filter(e=>e.now), hl=G.story.hl||(G.story.hl={}); if(hl[N]>hearts) hl[N]=hearts;
   let s=G.day*48271+n*7919; for(const ch of N) s=(s*31+ch.charCodeAt(0))%2147483647;
   let pool=fits.filter(e=>!e.now);
@@ -665,7 +665,7 @@ function folkLines(who){
   else if(here===0&&now.length){ D[at]=1; pick=now[0]; }
   else { const last=D[N+'#']; if(pool.length>1) pool=pool.filter(e=>L.indexOf(e)!==last);                 /* (never the same one twice running) */
     const W=pool.flatMap(e=>Array(e.w||1).fill(e)); pick=W[s%W.length]; }
-  D[N+'#']=L.indexOf(pick);
+  if(pick.once) said[pick.once]=G.day; D[N+'#']=L.indexOf(pick);
   const t=Array.isArray(pick.t)?pick.t:[pick.t];
   return pick.hearts?t.map(x=>typeof x==='string'?{text:x,hearts:pick.hearts}:{...x,hearts:pick.hearts}):t;
 }

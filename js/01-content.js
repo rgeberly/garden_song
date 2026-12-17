@@ -217,7 +217,7 @@ const PESTS={
     {name:"Jab",kind:'hit',pow:1,w:3,fx:'peck'},
     {name:"Spear",kind:'hit',pow:1.4,w:2,pierce:true,fx:'peck'},
     {name:"Stand Still",kind:'guard',w:1,fx:'shell'}]},
-  /* (the rest of the beach's, Dec 16.) dodge: how often a plain hit or a kick misses it; gulp: swallows one
+  /* (the rest of the beach's, Dec 16.) dodge: how often a physical blow misses it (dodged, 12-battle.js); noShadow: too small to cast one; gulp: swallows one
      of the party, who loses a turn and is spat back out; songWeak: how much harder songs hit it; sea: it also
      drifts about in the sea, the one pest that bothers her while she swims (39-sea-pests.js) */
   jelly  :{name:"Moon Jellyfish",hp:60, atk:8, def:3, agi:10, xp:28, coin:11,min:1, col:'#9ab8f0',lv:5,where:'beach',fly:true,dodge:0.2,sea:true,
@@ -235,7 +235,7 @@ const PESTS={
     {name:"Tail Poke",kind:'hit',pow:0.9,w:3,fx:'sting'},
     {name:"Shell Bash",kind:'hit',pow:1.4,w:2,fx:'bash'},
     {name:"Dig In",kind:'guard',w:2,fx:'shell'}]},
-  fleas  :{name:"Sand Flea Swarm",hp:85,atk:12,def:4, agi:17, xp:44, coin:16,min:1, col:'#d8b070',lv:8,where:'beach',songWeak:1.5,
+  fleas  :{name:"Sand Flea Swarm",hp:85,atk:12,def:4, agi:17, xp:44, coin:16,min:1, col:'#d8b070',lv:8,where:'beach',songWeak:1.5,noShadow:true,
           about:"One is nothing. This isn't one. They can't stand a good tune.",skills:[
     {name:"Nibble",kind:'multi',pow:0.4,hits:3,w:3,fx:'bite'},
     {name:"Bite Bite Bite",kind:'multi',pow:0.35,hits:5,w:2,st:'blind',p:0.15,fx:'bite'},
@@ -259,12 +259,12 @@ const PESTS={
     {name:"Circle",kind:'charge',w:1,fx:'fade'}]},
   /* the Deeper Woods' own (where:'deepwoods', Dec 15): Lv.15-17. day: only out by day (night: only after
      dark); lure: harder to run from (FLEE_LURE) */
-  jaguar :{name:"Jaguar",       hp:175,atk:32,def:8, agi:16, xp:130,coin:48,min:1, col:'#d8a040',lv:15,where:'deepwoods',day:true,
+  jaguar :{name:"Jaguar",       hp:175,atk:32,def:8, agi:16, xp:130,coin:48,min:1, col:'#d8a040',lv:15,where:'deepwoods',day:true,dodge:0.25,
           about:"Gold by the creek in the daylight. The spots are there so you don't see it coming.",skills:[
     {name:"Claw",kind:'hit',pow:1.1,w:3,fx:'claw'},
     {name:"Maul",kind:'hit',pow:1.7,w:1,st:'bound',p:0.4,fx:'bite'},
     {name:"Stalk",kind:'guard',w:1,fx:'fade'}]},
-  panther:{name:"Panther",      hp:160,atk:33,def:7, agi:20, xp:130,coin:48,min:1, col:'#2a2a34',lv:15,where:'deepwoods',night:true,
+  panther:{name:"Panther",      hp:160,atk:33,def:7, agi:20, xp:130,coin:48,min:1, col:'#2a2a34',lv:15,where:'deepwoods',night:true,dodge:0.25,
           about:"The jaguar's shadow twin. At night you only see the eyes.",skills:[
     {name:"Claw",kind:'hit',pow:1.1,w:3,fx:'claw'},
     {name:"Pounce",kind:'hit',pow:1.5,w:2,fx:'dive'},
@@ -681,7 +681,7 @@ function drawPestWorld(c,sp,x,y,t,flip,ph,moving,champ){
   const pose=walk?(moving===false?(onFoot?{kind:'walk',f:0}:{kind:'stance',t:t+(ph||0)*1000}):{kind:'walk',t:t+(ph||0)*1000}):null;
   const fly=P.fly&&!onFoot, bob=walk?0:Math.abs(Math.sin(t/180+(ph||0)))*(fly?3:1.5), lift=fly?8:0, s=P.boss?0.72:0.36;
   /* its shadow: cast along the ground, or for a flyer a soft patch below it */
-  groundShadow(c,cc=>{ if(flip) cc.scale(-1,1); drawEnemyArt(cc,sp,0,0,s,pose); },x,y,P.boss?20:9,lift);
+  if(!P.noShadow) groundShadow(c,cc=>{ if(flip) cc.scale(-1,1); drawEnemyArt(cc,sp,0,0,s,pose); },x,y,P.boss?20:9,lift);
   if(champ&&c===b){ champAura(c,x,y-bob-lift-8,14,t);          /* a grumpy one glows, edged in red */
     champOutline(cc=>{ if(flip) cc.scale(-1,1); drawEnemyArt(cc,sp,0,0,s,pose); },x,y-bob-lift,0.65+0.25*Math.sin(t/260)); }
   c.globalAlpha=P.night?.85:1;

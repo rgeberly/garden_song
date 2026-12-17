@@ -590,7 +590,7 @@ function itemActivate(R){
     feed(k,L[0]); return; }
   /* something that helps one person: choose who (if there's a choice); anything else
      is asked about first */
-  if(oneTarget(k)&&G.party.length>1){ sys.pick={k,idx:0}; return; }
+  if(oneTarget(k)&&everyoneUp().length>1){ sys.pick={k,idx:0}; return; }
   if(allTarget(k)){ sys.pick={k,idx:0,all:true}; return; }
   sys.ask={k,idx:0};
 }
@@ -599,10 +599,11 @@ function ownedGearList(){ return GEAR.filter(g=>G.gear[g.id]); }
 function fieldSkill(id,s,to){
   const M=member(id), nm=n=>PARTY_INFO[n].name, no=t=>{ say(t); sfx('cant_do_that'); };
   if(M.lv<s.lv) return no("Not learned yet.");
+  if(isHurt(id)||M.hp<=0) return no(nm(id)+" is in no shape to sing.");
   if(M.mp<s.mp) return no(nm(id)+" doesn't have enough MP.");
   const heal=(n,h)=>{ const T=member(n), was=T.hp; T.hp=Math.min(T.maxhp,T.hp+Math.max(1,Math.round(h))); return T.hp-was; };
   let msg;
-  if(s.mendAll){ const L=G.party.filter(n=>member(n).hp>0&&member(n).hp<member(n).maxhp);
+  if(s.mendAll){ const L=everyoneUp().filter(n=>member(n).hp<member(n).maxhp);
     if(!L.length) return no("Everyone's already at full HP.");
     L.forEach(n=>heal(n,member(n).maxhp*s.mendAll*healMul(id))); msg=s.name+": everyone feels better!"; }
   else if(s.mend){ const T=member(to);
@@ -611,7 +612,8 @@ function fieldSkill(id,s,to){
     msg=s.name+": "+nm(to)+" gets back "+heal(to,T.maxhp*s.mend*healMul(id))+" HP."; }
   else if(s.revive){ const T=member(to);
     if(T.hp>0&&T.hp>=T.maxhp) return no(nm(to)+" is already at full HP.");
-    if(T.hp<=0){ T.hp=0; heal(to,T.maxhp*s.revive*healMul(id)); msg=nm(to)+" is back up!"; }
+    if(isHurt(to)){ backUp(to,s.revive*healMul(id)); msg=nm(to)+" is back up"+(G.party.includes(to)?" and rejoins the team!":"!"); }       /* (resting at home after a fall) */
+    else if(T.hp<=0){ T.hp=0; heal(to,T.maxhp*s.revive*healMul(id)); msg=nm(to)+" is back up!"; }
     else { heal(to,T.maxhp); msg=s.name+": "+nm(to)+" is at full HP!"; } }
   else return no(s.name+" is used in battle.");
   M.mp-=s.mp; sys.pick=null; say(msg);
@@ -633,20 +635,28 @@ function skillActivate(s){
    on that screen to see it, or to sing again; B goes back to the Skills page. */
 const SING_FILL_MS=900, SING_SHOW_MS=1800;
 const singAll=s=>!!s.mendAll;
+/* (the friends at home show too while he sings, in the empty spots: singRows; sys.sing.idx is a place in singList, top
+   to bottom) */
+function singRows(){ const L=partySlots().slice(), home=Object.keys(G.allies).filter(id=>!G.party.includes(id));
+  for(let i=0;i<L.length&&home.length;i++) if(!L[i]) L[i]=home.shift();
+  return L; }
+const singList=()=>singRows().filter(Boolean);
+const homeRows=()=>sys&&sys.sing&&sys.focus==='sing'?singRows():partySlots();       /* (who the main screen's rows show) */
 function openSing(id,s){
-  const tiny=G.party.indexOf(id), down=G.party.findIndex(n=>member(n).hp<=0);
+  const L=singList(), down=L.findIndex(n=>isHurt(n)||member(n).hp<=0);
   sys.sing={by:id,skill:s,idx:s.revive&&down>=0?down:0,fx:{}}; sys.focus='sing';
-  if(tiny>=0&&!s.revive&&G.party.length>1){                   /* (the first who could use it) */
-    const i=G.party.findIndex(n=>member(n).hp>0&&member(n).hp<member(n).maxhp); if(i>=0) sys.sing.idx=i; }
+  if(!s.revive){                                              /* (the first who could use it) */
+    const i=L.findIndex(n=>!isHurt(n)&&member(n).hp>0&&member(n).hp<member(n).maxhp); if(i>=0) sys.sing.idx=i; }
 }
-const singTarget=()=>G.party[clamp(sys.sing.idx,0,G.party.length-1)];
+const singTarget=()=>{ const L=singList(); return L[clamp(sys.sing.idx,0,L.length-1)]; };
 function singNow(){
-  const S=sys.sing, before={}; G.party.forEach(n=>before[n]=member(n).hp);
-  fieldSkill(S.by,S.skill,singAll(S.skill)?null:singTarget());
+  const S=sys.sing, who=singTarget(), before={}; singList().forEach(n=>before[n]=isHurt(n)?0:member(n).hp);
+  fieldSkill(S.by,S.skill,singAll(S.skill)?null:who);
+  if(!singAll(S.skill)) S.idx=Math.max(0,singList().indexOf(who));               /* (one who's just rejoined may have moved to another row) */
   const P=sysPage(), now=Date.now();
-  G.party.forEach(n=>{ const M=member(n); if(M.hp<=before[n]) return;
+  singList().forEach(n=>{ const M=member(n); if(isHurt(n)||M.hp<=before[n]) return;
     S.fx[n]={t:now,from:before[n],to:M.hp};
-    const j=partySlots().indexOf(n); if(j<0) return;
+    const j=singRows().indexOf(n); if(j<0) return;
     const x=P.x+34, y=P.y+HOME.top+j*HOME.row+26;
     glow({x,y:y+4,ring:true,r0:6,r1:34,w:2.5,life:600,col:"#8fe07a"});
     for(let i=0;i<12;i++) glow({x:x+rnd(-20,20),y:y+rnd(-4,22),vy:-rnd(0.03,0.07),size:rnd(2.4,3.8),life:rnd(700,1000),col:i%2?'#8fe07a':'#e8ffd8',fin:true});
@@ -659,7 +669,7 @@ function shownHp(id){
   return k>=1?M.hp:Math.round(f.from+(f.to-f.from)*e);
 }
 function singKey(k){
-  const S=sys.sing, m=G.party.length;
+  const S=sys.sing, m=singList().length;
   if(isBack(k)){ sys.sing=null; sys.focus='list'; return; }
   if(k==='m'){ sys.sing=null; G.scene='world'; return; }
   if(isOk(k)){ singNow(); return; }
@@ -805,11 +815,11 @@ function calCell(P,d){ const per=Math.ceil(DAYS_PER_SEASON/CAL_ROWS), r=Math.flo
   return {x:P.x+12+c*cw+1, y:P.y+HOME.cal+CAL.top+r*(CAL.h+CAL.gap), w:cw-2, cw}; }
 /* the main screen shows the five spots as they stand (G.slots), an empty one left blank;
    friends at home aren't shown (their pages are still a left/right away) */
-const homeRowAt=(P,y)=>{ const j=Math.floor((y-P.y-HOME.top)/HOME.row); return j>=0&&j<PARTY_MAX&&partySlots()[j]?j:-1; };
+const homeRowAt=(P,y)=>{ const j=Math.floor((y-P.y-HOME.top)/HOME.row); return j>=0&&j<PARTY_MAX&&homeRows()[j]?j:-1; };
 const whoInParty=()=>clamp(sys.who,0,G.party.length-1);
 function drawHomeBack(P){
-  partySlots().forEach((id,i)=>{ if(!id) return; const y=P.y+HOME.top+i*HOME.row;
-    const lit=sys.focus==='who'?whoId()===id:sys.focus==='sing'&&(singAll(sys.sing.skill)||singTarget()===id);
+  homeRows().forEach((id,i)=>{ if(!id) return; const y=P.y+HOME.top+i*HOME.row;
+    const lit=sys.focus==='who'?whoId()===id:sys.focus==='sing'&&(singAll(sys.sing.skill)?!isHurt(id):singTarget()===id);
     litBox(P.x+6,y,P.w-12,HOME.row-4,lit,false); memberRowBack(P,id,y); });
   /* the calendar: a card a day (CAL), the day's weather (or festival flag) at its foot; days
      gone faded with a tick, today lifted and lit in gold */
@@ -894,7 +904,7 @@ function seasonIcon(c,s,x,y,r){
 /* the largest size (down to lo) at which t fits in w */
 const fitSize=(t,size,w,bold,lo)=>{ let s=size; while(s>(lo||9)&&TW(t,s,bold)>w) s--; return s; };
 function drawHomeText(P){
-  partySlots().forEach((id,i)=>{ if(id) memberRowText(P,id,P.y+HOME.top+i*HOME.row); });
+  homeRows().forEach((id,i)=>{ if(id) memberRowText(P,id,P.y+HOME.top+i*HOME.row); });
   const today=dayOfSeason();
   for(let d=0;d<DAYS_PER_SEASON;d++){ const C=calCell(P,d), now=d+1===today, gone=d+1<today, mx=C.x+C.w/2, y=C.y-(now?2:0), nm=WEEKDAYS[d];
     if(CAL_ROWS>1) T(nm,mx,y+15,fitSize(nm,10,C.w-4,now,7),now?'#6a3a08':gone?'rgba(190,198,235,.55)':'#3a4478','center',now);   /* (its weekday, on the card) */
@@ -1069,8 +1079,8 @@ function feed(k,id){ sys.pick=null; sys.ask=null; if(isGoodKey(k)) eatGood(k.sli
 function pickWho(id){ const p=sys.pick; if(p.skill) fieldSkill(p.by,p.skill,id); else feed(p.k,p.all?'kaitlyn':id); }
 /* the window's rows start under its title (a song's "for whom?"; an item needs none: its name's on the page) */
 const pickY0=()=>sys.pick&&sys.pick.skill?40:12;
-/* who the pick window offers: the party, or (a revive) the friends resting at home */
-const pickList=()=>sys.pick&&sys.pick.list||G.party;
+/* who the pick window offers: everyone on their feet, at home too, or (a revive) the friends resting at home */
+const pickList=()=>sys.pick&&sys.pick.list||everyoneUp();
 /* a window over the page (who has it, or are you sure) */
 const modal=()=>sys.pick||sys.ask||sys.slotPick;
 /* Save now: into this game's own slot, or a copy into another (to come back to that moment
@@ -1182,8 +1192,8 @@ function sysTouch(x,y){
     return; }
   if(x<P.x||x>P.x+P.w||y<P.y||y>P.y+P.h) return;
   /* the main screen: a tap on someone opens their page (Status, Skills or Equip) */
-  if(sys.focus==='sing'){ const j=homeRowAt(P,y), id=j>=0?partySlots()[j]:null;   /* (a tap on someone sings for them; again, for everyone) */
-    if(!id) return; const i=G.party.indexOf(id);
+  if(sys.focus==='sing'){ const j=homeRowAt(P,y), id=j>=0?singRows()[j]:null;   /* (a tap on someone sings for them; again, for everyone) */
+    if(!id) return; const i=singList().indexOf(id);
     if(singAll(sys.sing.skill)||i===sys.sing.idx) singNow(); else sys.sing.idx=i;
     return; }
   if(onHome()){ const j=homeRowAt(P,y);

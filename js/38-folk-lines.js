@@ -14,15 +14,32 @@
 const inWear=(row,id)=>!!(G.style&&G.style.wear&&G.style.wear[row]===id);
 const blackClothes=()=>!G.suit&&(inWear('flannel','black')||inWear('shirt','black')||inWear('skirt','black')||inWear('boots','black')||inWear('legs','black'));
 
-/* Phil asks her to a game of chess: three answers, all of them no (askChess: the ask window, 14-daytime.js) */
+/* Someone asks her something, with answers to pick from (the ask window, kind 'folk': 14-daytime.js). q: title, sub (the
+   window's words), answers [{name, say: their reply, a step or a list as in a talk}], none: their reply if she backs out */
+function askFolk(who,q){ ask={idx:0,top:0,kind:'folk',q:{...q,who}}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask'; }
+const folkAskChoices=()=>ask.q.answers.map(a=>({id:'folk',name:a.name,say:a.say}));
+function folkAnswer(q,c){ const L=c?c.say:q.none;
+  playStory((Array.isArray(L)?L:[L]).map(t=>typeof t==='string'?{say:'npc',who:q.who,text:t}:t.say?t:{say:'npc',who:q.who,...t})); }
+/* Phil asks her to a game of chess: three answers, all of them no */
 const CHESS_ANSWERS=[{name:"No thanks",say:"*nods slowly* Smart. I'd have had you in nine moves."},
   {name:"Not today",say:"\"Not today.\" That's what Doc said. In spring."},
   {name:"Not really",say:"*sly grin* Most honest answer I've had all week."}];
-let chessWho=null;
-function askChess(who){ chessWho=who; ask={idx:0,top:0,kind:'chess'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask'; }
-const chessChoices=()=>CHESS_ANSWERS.map(a=>({id:'chess',name:a.name,say:a.say}));
-function chessAnswer(c){ const who=chessWho; chessWho=null; if(!who) return;
-  playStory([{say:'npc',who,text:c?c.say:"*shrugs* The board's not going anywhere."}]); }
+const askChess=who=>askFolk(who,{title:"A game of chess?",sub:"Phil already has the board out.",answers:CHESS_ANSWERS,none:"*shrugs* The board's not going anywhere."});
+
+/* Chason, at five hearts, asks what she thinks of Sister Colette. (What she is stays a mystery: these are only guesses.) */
+const kaitSays=text=>({say:'kaitlyn',text});
+const COLETTE_ANSWERS=[
+  {name:"Vampire",say:[kaitSays("Vampire."),"THANK you. She won't go near my garlic bread. My GARLIC BREAD, sis. People cry over that bread.",
+    "...So I took garlic off the menu. All of it. Don't tell anyone why."]},
+  {name:"Witch",say:[kaitSays("Witch."),"See, I wondered. I had one bowl of her soup and deadlifted four hundred pounds.",
+    "There was a frog in it. He looked relaxed. ...I'd have another bowl."]},
+  {name:"Goth chick",say:[kaitSays("Goth chick."),"Right. Yeah. Goth. That's the simple answer.",
+    "So, hypothetically, do goth chicks like protein? Asking for a friend. The friend is also huge."]},
+  {name:"Your future wife(?)",say:[kaitSays("Your future wife...?"),"WHAT? No! Who said that? Did SHE say that? What were her exact words?!",
+    "...Forget it. I've got biscuits burning.",kaitSays("You're not baking anything."),
+    "I have never skipped leg day in my life, sis, and my knees just went."]}];
+const askColette=who=>askFolk(who,{title:"Sister Colette?",sub:"Chason is trying very hard to look casual.",answers:COLETTE_ANSWERS,none:"...Never mind. Forget I asked. Drink some water."});
+const coletteHere=()=>placePeople(curPlace()).some(p=>p.name==='Sister Colette');
 
 /* the Tipsy Toad's green chartreuse: a wonderful bottle at a wonderful price, and always sold out (TOWN_SHOPS.bar) */
 const CHARTREUSE_OUT=["Sold out. I can never find it.","Sold out. I had a guy. He had a guy.","Sold out. I check every week. Every week.",
@@ -159,6 +176,19 @@ const MORE_TALK={
 };
 
 /* ---------- by how well they know her: two or more a heart ---------- */
+/* (once: said the first chance there is, and only once (folkLines); then the same talk may come up again like any other) */
+const COLETTE_ASK=["Sis...what do you think about Sister Colette?",{run:()=>askColette(FOLK_BY_NAME.Chason.obj)}];
+const GOTH_LOOK=["Sis...I see you're changing up your style, but I don't think the goth look really suits you.","There's only one lady who...nevermind."];
+MORE_TALK.Chason=(MORE_TALK.Chason||[]).concat([
+  /* (when she wears something black: the first is the user's own) */
+  {t:GOTH_LOOK,if:blackClothes,now:true,once:'goth'},
+  {t:GOTH_LOOK,if:blackClothes,w:3},
+  {t:["All black again, huh? It's a strong look. On some people.","On one person. I'm not naming names."],if:blackClothes,w:3},
+  {t:["Whoa. Saw the black out of the corner of my eye and stood up REAL straight.","...Oh. It's you. Hey, sis. At ease, shoulders."],if:()=>blackClothes()&&!coletteHere(),w:3},
+  {t:["They say black is slimming. We don't do slimming here, sis. We do BULKING.","Sit down. I'm making you a sandwich."],if:()=>blackClothes()&&atWork('Chason'),w:3},
+  {t:["Where'd you get the black stuff? Asking for no reason.","Do they have it in XXXL? Also for no reason."],if:blackClothes,w:3},
+  {t:COLETTE_ASK,if:()=>!coletteHere(),hearts:5,now:true,once:'colette'},
+  {t:COLETTE_ASK,if:()=>!coletteHere(),hearts:5,w:2}]);
 const HEART_TALK={
   "Lil":{
     1:["I priced a teacup for you. Two coins. For anyone else it's six. Don't make it weird.",

@@ -120,16 +120,15 @@ function useGood(k,id){
   const e=goodEffect(k); id=id||'kaitlyn'; const M=member(id), fight=G.scene==='battle'&&B;
   G.goods[k]--; if(G.goods[k]<=0) delete G.goods[k];
   const mm=memberMaxMp(id);
+  let risen=null;
   if(e.revive){
     if(fight){ if(M.hp<=0){ M.hp=pctOf(M.maxhp,e.revive); if(B.st[id]) Object.keys(B.st[id]).forEach(s=>B.st[id][s]=0); }
       else M.hp=Math.min(M.maxhp,M.hp+pctOf(M.maxhp,e.revive)); }
-    else if(isHurt(id)){ const A=G.allies[id]; A.hurtUntil=0; A.hp=pctOf(M.maxhp,e.revive);
-      if(G.party.length<PARTY_MAX&&!G.party.includes(id)){ G.party.push(id); partySlots(); }       /* (back with her, if there's room) */
-      return PARTY_INFO[id].name+" is back on their feet"; }
+    else if(isHurt(id)){ backUp(id,e.revive/100); risen=PARTY_INFO[id].name+" is back on their feet"; }       /* (back with her, if there's room) */
     else M.hp=Math.min(M.maxhp,M.hp+pctOf(M.maxhp,e.revive)); }
   if(e.hp) M.hp=Math.min(M.maxhp,M.hp+pctOf(M.maxhp,e.hp));
   if(e.mp) M.mp=Math.min(mm,M.mp+pctOf(mm,e.mp));
-  G.party.forEach(p=>{ const N=member(p), nm=memberMaxMp(p); if(fight&&!standing(p)) return;
+  if(e.hpAll||e.mpAll) (fight?B.party.filter(standing):everyoneUp()).forEach(p=>{ const N=member(p), nm=memberMaxMp(p);        /* (out of a fight, the friends at home too) */
     if(e.hpAll) N.hp=Math.min(N.maxhp,N.hp+pctOf(N.maxhp,e.hpAll)); if(e.mpAll) N.mp=Math.min(nm,N.mp+pctOf(nm,e.mpAll)); });
   if(e.coffee) G.coffeeT=Math.max(G.coffeeT,e.coffee);
   if(e.lure){ G.lureT=Math.max(G.lureT,e.lure); G.calmT=0; }
@@ -143,7 +142,7 @@ function useGood(k,id){
     if(e.fire){ B.charged[id]=true; spark(id); }
     if(e.fireAll) up.forEach(m=>{ B.charged[m]=true; spark(m); });
     if(e.cure&&B.st[id]){ const L=e.cure==='all'?Object.keys(STATUS):e.cure; L.forEach(s=>{ if(B.st[id][s]) B.st[id][s]=0; }); spark(id); } }
-  return effText(e);
+  return risen||effText(e);
 }
 function eatGood(k,id){
   const g=GOODS[k], e=goodEffect(k);

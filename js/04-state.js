@@ -105,6 +105,12 @@ function statOf(id,k,lv){ const I=PARTY_INFO[id], at=lv||member(id).lv;
 const maxMp=()=>statOf('kaitlyn','mp');
 const memberMaxMp=id=>statOf(id,'mp');
 /* hurt in battle: home recovering, can't go out until HURT_DAYS later */
+/* everyone on their feet: who's out with her, then the friends waiting at home (not those resting after a fall). What heals
+   the whole party out of a fight reaches them all, and so can anything for one (the user, Dec 16) */
+const everyoneUp=()=>G.party.concat(Object.keys(G.allies).filter(id=>!G.party.includes(id))).filter(id=>!isHurt(id)&&member(id).hp>0);
+/* a friend resting at home is up again with this share of their HP, and back with her if there's room */
+function backUp(id,share){ const A=G.allies[id]; A.hurtUntil=0; A.hp=Math.max(1,Math.min(A.maxhp,Math.round(A.maxhp*share)));
+  if(G.party.length<PARTY_MAX&&!G.party.includes(id)){ G.party.push(id); partySlots(); } }
 const isHurt=id=>id!=='kaitlyn'&&!!G.allies[id]&&G.allies[id].hurtUntil>G.day;
 /* lv: the level they join at; by default two under Kaitlyn's, so a new friend can keep up */
 function joinParty(id,lv){
@@ -233,7 +239,7 @@ function applySave(o){
   /* the Bandit Mask became Tituba's to wear: one in the bag from before is hers now */
   if(G.goods.mask>0&&!G.gear.mask){ G.gear.mask=1; if(!--G.goods.mask) delete G.goods.mask; }
   /* a place whose layout changed since the save: don't leave her stuck in a tree */
-  if(G.area!=='garden'&&placeSolid(P.x,P.y+9)){ const a=PLACES[G.area].arrive.garden; P.x=a.x; P.y=a.y; }
+  if(G.area!=='garden'&&placeSolid(P.x,P.y+9,true)){ const a=PLACES[G.area].arrive.garden; P.x=a.x; P.y=a.y; }
   (o.pl||[]).forEach((v,i)=>{ const p=plots[i]; if(!p)return;
     p.sp=v[0]>=0?SPECIES_ORDER[v[0]]:null; p.dead=v[0]===-2||v[0]<=-10; p.deadSp=v[0]<=-10?SPECIES_ORDER[-10-v[0]]:null; p.stage=v[1]; p.growth=v[2]; p.health=v[3]; p.sungDay=v[4]||0; p.fullDay=v[5]||0; p.deadDay=v[6]||0; });
   buildWorld(); return true;

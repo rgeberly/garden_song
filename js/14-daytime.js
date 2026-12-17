@@ -328,7 +328,7 @@ function standChoices(){
   return knownSongs().map(s=>({id:'song',name:s.name,song:s})).concat([{id:'back',name:"Back"}]);
 }
 const askChoices=()=>ask&&ask.kind==='stand'?standChoices():ask&&ask.kind==='board'?boardChoices():ask&&ask.kind==='fest'?festChoices()
-  :ask&&ask.kind==='cook'?cookChoices():ask&&ask.kind==='wardrobe'?wardrobeChoices():ask&&ask.kind==='gift'?giftChoices():ask&&ask.kind==='tituFish'?tituFishChoices():ask&&ask.kind==='wait'?waitChoices():ask&&ask.kind==='chess'?chessChoices():ask&&ask.kind==='dock'?dockChoices():sleepChoices();   /* (the kitchen and wardrobe: 30-home.js) */
+  :ask&&ask.kind==='cook'?cookChoices():ask&&ask.kind==='wardrobe'?wardrobeChoices():ask&&ask.kind==='gift'?giftChoices():ask&&ask.kind==='tituFish'?tituFishChoices():ask&&ask.kind==='wait'?waitChoices():ask&&ask.kind==='folk'?folkAskChoices():ask&&ask.kind==='dock'?dockChoices():sleepChoices();   /* (the kitchen and wardrobe: 30-home.js) */
 function sleepChoices(){
   const L=[{id:'night',name:"Sleep till morning"}];
   if(G.clock<12*60-30) L.push({id:'nap',name:"Nap till noon",to:12*60});
@@ -376,7 +376,7 @@ function askAnswer(c){
   if(ask&&ask.kind==='wardrobe'&&c&&c.id==='look'){ pickLook(c.look); return; }
   if(ask&&ask.kind==='gift'&&c&&c.id==='gift'){ ask=null; G.scene='world'; giveGift(giftFor,c.x); return; }
   if(ask&&ask.kind==='dock'){ ask=null; G.scene='world'; dockAnswer(c); return; }        /* (what's under the beach's dock: 39-sea-pests.js) */
-  if(ask&&ask.kind==='chess'){ ask=null; G.scene='world'; chessAnswer(c); return; }     /* (Phil: 38-folk-lines.js) */
+  if(ask&&ask.kind==='folk'){ const q=ask.q; ask=null; G.scene='world'; folkAnswer(q,c); return; }     /* (Phil's chess, Chason: 38-folk-lines.js) */
   if(ask&&ask.kind==='tituFish'&&c&&c.id==='fish'){ ask=null; G.scene='world'; tituFishGive(c.k); return; }   /* (Tituba: 20-friends.js) */
   /* the music stand: how she'll play, then which song; B or Back from the songs goes back */
   if(ask&&ask.kind==='stand'&&c&&c.id==='mode'){
@@ -465,9 +465,9 @@ function drawAsk(){
     TS("Something huge is moving down there.",LW/2,ASK.y+56,18,WIN_TXT.body,'center');
     askEach(V,(c,j)=>TS(c.name,LW/2+12,ASK.y+ASK.top+(j-ASKF)*askRow()+23,22,WIN_TXT.title,'center',true));
     b.restore(); m.restore(); return; }
-  if(ask.kind==='chess'){
-    TS("A game of chess?",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
-    TS("Phil already has the board out.",LW/2,ASK.y+56,18,WIN_TXT.body,'center');
+  if(ask.kind==='folk'){
+    TS(ask.q.title,LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
+    TS(ask.q.sub,LW/2,ASK.y+56,18,WIN_TXT.body,'center');
     askEach(V,(c,j)=>TS(c.name,LW/2+12,ASK.y+ASK.top+(j-ASKF)*askRow()+23,22,WIN_TXT.title,'center',true));
     b.restore(); m.restore(); return; }
   const early=G.clock<=EARLY_BED, t=clockText();
@@ -495,7 +495,7 @@ function wakeUp(){
   MIN_BUFFS.forEach(([k])=>{ G[k]=0; });            /* (yesterday's clock, bait and chum have worn off) */
   prebakeBattle();                                 /* (a new season's battle backdrops, a new friend's shadows) */
   /* a night's sleep: everyone rested, and the pests have wandered off */
-  G.party.forEach(id=>{ const M=member(id); M.hp=M.maxhp; M.mp=memberMaxMp(id); });
+  everyoneUp().concat('kaitlyn').forEach(id=>{ const M=member(id); M.hp=M.maxhp; M.mp=memberMaxMp(id); });       /* (the friends at home too) */
   G.pests=[];
   /* friends hurt in battle are back on their feet after HURT_DAYS, and rejoin if there's room */
   const back=[];
@@ -558,7 +558,7 @@ function morningTalk(o){
 /* a nap: the clock moves on, and everyone gets back half of what they're missing */
 function napDone(){
   passTime(sleep.nap-G.clock);
-  G.party.forEach(id=>{ const M=member(id); M.hp+=Math.ceil((M.maxhp-M.hp)/2); M.mp+=Math.ceil((memberMaxMp(id)-M.mp)/2); });
+  everyoneUp().forEach(id=>{ const M=member(id); M.hp+=Math.ceil((M.maxhp-M.hp)/2); M.mp+=Math.ceil((memberMaxMp(id)-M.mp)/2); });
   const t=clockText(); sleep.say="What a nice nap! It's "+t.h+":"+t.mm+" "+t.ap+".";
 }
 const SLEEP_FADE=900, SLEEP_NIGHT=1700, YAWN_WAIT=4200;

@@ -288,7 +288,7 @@ const placeCol=area=>PLACE_COL[area+'_'+season()]||PLACE_COL[area];
       for(let i=0;i<M.length;i++) M[i]=d[i*4]<128?1:0;
       PLACE_COL[key]={w,h,M};
       /* a save from before the walls: don't leave her stuck in a tree */
-      if(G.area===area&&placeSolid(G.player.x,G.player.y+9)){ const a=PLACES[area].arrive.garden; G.player.x=a.x; G.player.y=a.y; } };
+      if(G.area===area&&placeSolid(G.player.x,G.player.y+9,true)){ const a=PLACES[area].arrive.garden; G.player.x=a.x; G.player.y=a.y; } };
     fetchImg(src,im); };
   PLACE_COLS.forEach(area=>{ load(area,'assets/sprites/'+area+'_collision.png',area);
     ((typeof SEASON_WALLS!=='undefined'&&SEASON_WALLS[area])||[]).forEach(s=>load(area+'_'+s,'assets/sprites/'+area+'_collision_'+s+'.png',area)); });
@@ -381,14 +381,14 @@ const nearGardenExit=(f=1)=>GARDEN_EXITS.find(e=>Math.hypot(G.player.x-e.x,G.pla
 function placeSolidIn(area,x,y){ const C=placeCol(area); if(!C) return false;
   const cx=Math.floor(x/PLACE_GRID), cy=Math.floor(y/PLACE_GRID);
   return cx<0||cy<0||cx>=C.w||cy>=C.h||C.M[cy*C.w+cx]===1; }
-function placeSolid(x,y){
+function placeSolid(x,y,alone){                        /* (alone: the walls, without the townsfolk: she may squeeze past those, walkAmong) */
   const P=curPlace();
   if(x<16||y<20||x>placeW(P)-16||y>placeH(P)-14) return true;
   if(G.area==='beach'&&seaOpen(x,y)) return false;     /* (the wet sand and the sea, in her bikini: 37-beach.js) */
   const C=placeCol(G.area);
   if(C){ const cx=Math.floor(x/PLACE_GRID), cy=Math.floor(y/PLACE_GRID);
     if(cx<0||cy<0||cx>=C.w||cy>=C.h||C.M[cy*C.w+cx]===1) return true;
-    return boardSolid(x,y)||boothSolid(x,y)||placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
+    return boardSolid(x,y)||boothSolid(x,y)||!alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
   if(P.cliffs&&y<150) return true;
   if(P.room&&(y<P.wall+14||(P.furn||[]).some(([fx,fy,fw,fh])=>x>fx-8&&x<fx+fw+8&&y>fy-2&&y<fy+fh+8))) return true;
   if(P.fountain&&Math.hypot(x-P.fountain.x,y-P.fountain.y)<P.fountain.r+6) return true;
@@ -396,7 +396,7 @@ function placeSolid(x,y){
   if((P.houses||[]).some(h=>x>h.x-6&&x<h.x+h.w+6&&y>h.y&&y<h.y+h.h+8)) return true;
   if((P.blocks||[]).some(([bx,by,bw,bh])=>x>bx&&x<bx+bw&&y>by&&y<by+bh)) return true;
   if((P.trees||[]).some(([tx,ty])=>Math.hypot(x-tx,y-ty)<16)) return true;
-  return placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10);
+  return !alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10);
 }
 
 /* ---------- pests on the mountain trail ----------
@@ -608,7 +608,7 @@ function updatePlace(dt){
   if(curPlace().room&&!doorOpen({to:G.area})){ closingTime(); return; }
   if(ROAM_MAX[G.area]&&updateMountainPests(dt)) return;
   updateFolk(dt);                                   /* the townsfolk pottering about (33-folk.js) */
-  walk(dt,WALK_SPEED*(curPlace().room?placeKait():1)*(G.swim?SEA_SLOW:1),(x,y)=>placeSolid(x,y+9));     /* (in a room, her pace in step with her size there; slower in the sea) */
+  walkAmong(dt,WALK_SPEED*(curPlace().room?placeKait():1)*(G.swim?SEA_SLOW:1),placePeople(curPlace()),(x,y)=>placeSolid(x,y+9,true));     /* (in a room, her pace in step with her size there; slower in the sea) */
   const [W,H]=areaSize(), P=G.player; P.x=clamp(P.x,21,W-21); P.y=clamp(P.y,24,H-30);
   afterBeachWalk(dt);                               /* (in the sea or not: 37-beach.js) */
   /* the way back to the garden is a path: walking onto it takes her home */

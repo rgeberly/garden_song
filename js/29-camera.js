@@ -58,7 +58,7 @@ const CUTIN_COL={kaitlyn:['#1e4a2a','#3f8a4a','#d8f0a0'],ivy:['#123a1a','#2f7a3a
    whether the Battle camera is on or not, as it's how you know) */
 function startCutin(id,x,kind){
   if(!x) return;
-  const face=id!=='kaitlyn'?id:x&&x.id==='karate'?'kaitlyn-battle-shout':x&&x.id==='moon'?'kaitlyn-determined':kind==='song'?'kaitlyn-incantation':'kaitlyn-determined';
+  const face=id!=='kaitlyn'||suited()?id:x&&x.id==='karate'?'kaitlyn-battle-shout':x&&x.id==='moon'?'kaitlyn-determined':kind==='song'?'kaitlyn-incantation':'kaitlyn-determined';
   B.cutin={id,face,name:x.name,t:0};
 }
 /* which slice of a portrait goes in the band (fractions of the picture): a full painted

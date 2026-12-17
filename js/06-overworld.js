@@ -35,7 +35,7 @@ function interact(){
   const way=!ZONES&&nearGardenExit(); if(way){ goTo(way.to); return; }
   const frog=nearestFrog();
   if(frog){
-    if(G.frogT<=0){ G.party.forEach(id=>member(id).hp=member(id).maxhp); G.frogT=gearOn('charm')?12000:25000;
+    if(G.frogT<=0){ everyoneUp().concat('kaitlyn').forEach(id=>member(id).hp=member(id).maxhp); G.frogT=gearOn('charm')?12000:25000;
       say(G.party.length>1?"A frog croaks a healing chord. Everyone's HP is full!":"A frog croaks a healing chord. HP full!");
       G.croak={t:0,x:frog.x,y:frog.y};
       if(!(sfx('frog_croak')>0)&&AC){flute(2,AC.currentTime,.7,.6);flute(9,AC.currentTime+.05,.8,.5);} }   /* (sfx/frog croak.wav) */
@@ -155,6 +155,22 @@ function wallSlide(P,dx,dy,sp,blocked){
   }
   return false;
 }
+/* Someone in her way (the user, Dec 16: a villager walked onto her and she couldn't move): running into them stops her at
+   first (or she goes round); after THRU_WAIT ms of pushing on she squeezes past at THRU_SLOW of her pace, until she's clear of
+   them. Stepping away from someone is always free. people(): who's about; folkInWay is asked with the walls (updatePlace). */
+const FOLK_R=10, THRU_WAIT=450, THRU_SLOW=0.4;
+const thru={t:0,on:false,hit:false};
+function folkInWay(L,x,y){ if(thru.on) return false; const P=G.player;
+  const hit=L.some(p=>{ const d=Math.hypot(x-p.x,y-p.y); return d<FOLK_R&&d<Math.hypot(P.x-p.x,P.y+9-p.y); });
+  if(hit) thru.hit=true; return hit; }
+function walkAmong(dt,speed,L,walls){
+  const P=G.player, x0=P.x, y0=P.y;
+  if(thru.on&&!L.some(p=>Math.hypot(P.x-p.x,P.y+9-p.y)<FOLK_R+3)){ thru.on=false; thru.t=0; }
+  thru.hit=false;
+  walk(dt,speed*(thru.on?THRU_SLOW:1),(x,y)=>walls(x,y)||folkInWay(L,x,y+9));
+  const held=thru.hit&&P.moving&&Math.hypot(P.x-x0,P.y-y0)<speed*dt*0.3;
+  if(!thru.on){ thru.t=held?thru.t+dt:Math.max(0,thru.t-dt*2); if(thru.t>=THRU_WAIT) thru.on=true; }
+}
 function walk(dt,speed,blocked){
   const P=G.player;
   let dx=0,dy=0;
@@ -220,9 +236,9 @@ function updateWorld(dt){
   G.meterFull=G.swim&&P.hp>=P.maxhp&&P.mp>=maxMp()?(G.meterFull||0)+dt:0;
   /* the water restores everyone's MP a point at a time and HP by a share of it (POOL_HP_TICK) */
   if(G.swim){ G.mpTick+=dt; if(G.mpTick>380){ G.mpTick=0;
-    G.party.forEach(id=>{ const M=member(id); if(M.mp<memberMaxMp(id)) M.mp++;
+    everyoneUp().forEach(id=>{ const M=member(id); if(M.mp<memberMaxMp(id)) M.mp++;
       if(M.hp<M.maxhp) M.hp=Math.min(M.maxhp,M.hp+Math.max(1,Math.round(M.maxhp*POOL_HP_TICK))); });
-    if(!G.party.some(id=>{ const M=member(id); return M.mp<memberMaxMp(id)||M.hp<M.maxhp; })) { if(!G.mpFullSaid) say("HP and MP full!"); G.mpFullSaid=true; } else G.mpFullSaid=false; } }
+    if(!everyoneUp().some(id=>{ const M=member(id); return M.mp<memberMaxMp(id)||M.hp<M.maxhp; })) { if(!G.mpFullSaid) say("HP and MP full!"); G.mpFullSaid=true; } else G.mpFullSaid=false; } }
   updateFrogs(dt);
   for(const k of ['coffeeT','snackT','calmT','lureT']) if(G[k]>0) G[k]=Math.max(0,G[k]-dt);
   /* lantern and lemongrass keep pests away, muscadine draws them in */

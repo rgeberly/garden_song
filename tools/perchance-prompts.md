@@ -55,6 +55,21 @@ lets you), and I'd wire them in by season.
 | `maps/church square/church square (fall).png` | the same place in autumn, orange and red leaves on the trees and the cobbles, pumpkins on the church steps, golden light, no people, no animals, no text |
 | `maps/church square/church square (winter).png` | the same place in winter, snow on the roofs and the square, a wreath on the church door, warm light in the windows, no people, no animals, no text |
 
+## A fight in the water: "Painted Anime", Shape **Portrait**
+
+For fights that start in the sea: Old Amity above all, and the jellyfish while Kaitlyn's swimming. The party stands on the
+dock, at the left; the pests are in the water, at the right. So, unlike the other backdrops, the lower half is split: planks on the
+left half, open water on the right half, and the dock's edge between them running from the bottom middle up to
+about the middle of the picture. The sea and sky fill the upper half. Keep both halves clear, as the fighters stand there.
+
+| Save as | Description |
+|---|---|
+| `backdrops/sea_summer.png` | painted anime style game battle background, the end of a wide weathered wooden dock over the gulf seen from slightly above, flat empty dock planks filling the lower left half, open deep blue-green water with gentle waves filling the lower right half, the edge of the dock running up the middle with a few mooring posts, sunlit sea to the horizon and a bright summer sky with big white clouds in the upper half, no people, no animals, no boats, no text |
+| `backdrops/sea_night.png` (optional) | the same dock and water at night, moonlight on dark waves, stars, a lantern glowing on a dock post |
+
+Once it's made I'll set the game to use it: which fights get it, the pests' places on the water, and ripples under them in place of
+shadows on the sand.
+
 ## The spooky graveyard (after an event, to be decided): backdrop and pests
 
 Its map is done (`maps/graveyard/graveyard_spooky.png`). This is where the higher-level graveyard pests live.

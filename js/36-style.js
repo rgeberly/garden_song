@@ -61,7 +61,7 @@ function styleMade(k){
   if(base&&base.src) styleQueue(k,base); return false;
 }
 /* the sets her changing in or out of her bikini leads to: all made before she's seen in them (updatePoolSeq) */
-const SUIT_SETS={in:['swimin','bikini','bikiniswim','bikinirun','batlbikini'],out:['swimout','anim','run']};
+const SUIT_SETS={in:['swimin','bikini','bikiniswim','bikinirun','batlbikini','ptbikini'],out:['swimout','anim','run']};
 function suitSetsReady(way){
   if(way==='in'){ styleBase('bikinirun'); styleBase('batlbikini'); }      /* (their pictures fetched) */
   return SUIT_SETS[way].map(k=>styleMade(k)).every(Boolean);
