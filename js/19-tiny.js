@@ -261,7 +261,7 @@ function tinyTest(step,lv){
   else if(step==='worms'){ S.tiny='baby'; S.tinyFed=0; G.daily.wormDay=0;
     const L=plots.filter(p=>active(p)&&!p.tree&&!p.raised).slice(0,2);
     L.forEach(p=>Object.assign(p,{sp:null,dead:true,deadSp:'tomato',deadDay:G.day-1,stage:0,growth:0,health:100}));
-    G.area='garden'; G.indoors=false; seasonMap(season()); place(L[0].x+18,L[0].y-4,6); }
+    G.area='garden'; G.indoors=false; placeImg('garden'); place(L[0].x+18,L[0].y-4,6); }
   else if(step==='grown'){ S.tiny='baby'; S.tinyFed=TINY_WORMS; S.tinyFull=G.day-1; inside(TINY_NEST.x,TINY_NEST.y+30); }
   else if(step==='fight'){ S.tiny='joined'; joinParty('tiny'); lv=lv||10;
     const hp=statOf('tiny','hp',lv); Object.assign(G.allies.tiny,{lv,xp:0,next:xpNeed(lv),hp,maxhp:hp,mp:statOf('tiny','mp',lv),hurtUntil:0});

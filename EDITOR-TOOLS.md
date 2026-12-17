@@ -16,7 +16,7 @@ python serve.py
 | Loop tester | http://localhost:8000/tools/loop-test.html | Hear where each music track loops back, nudge the points, or pick "No loop". |
 | Fish jump tester | http://localhost:8000/tools/fish-jump-test.html | See every fish jump sheet in the art folder's `fishing/jumps/` leaping like a hooked fish. |
 | Effect tester | http://localhost:8000/?fxtest | Pick which effect, sound, size and timing each battle move plays, then try the move in a fight no one can lose. |
-| Seasons test | http://localhost:8000/tools/seasons-test.html | Walk the garden in each season and drag the time of day to line up the sun and shadows. |
+| Seasons test | http://localhost:8000/tools/seasons-test.html | Walk the garden (the new one, since Dec 17) in each season and drag the time of day to line up the sun and shadows. |
 | Shadow test | http://localhost:8000/tools/shadow-test.html | Compare Kaitlyn's round shadow with one made from her own picture at different times of day. |
 
 ### Prop editor controls
@@ -44,6 +44,7 @@ python serve.py
 | `?status=radar` | On a wide screen, the Status page beside the cards as a radar chart instead of bars (for choosing between the two; Dec 16). |
 | `?weather=rain` | Forces the day's weather: sunny, cloudy, rain, storm, snow or fog. |
 | `?withered` | The withered garden from the opening. |
+| `?hwstage=1` | The Heartwood in the garden at that stage, 1 (seed) to 6 (ancient), to look at each. |
 | `?duffel` | Kaitlyn with her duffel bag from the opening. |
 | `?faces=portrait` | The townsfolk's portraits in the talk box instead of their standing pictures. |
 | `?oldfx` | The old square-pixel battle effects, to compare. |
@@ -81,6 +82,8 @@ In Settings, **Rhythm timing** calibrates the sound delay of the device you're p
 | `python tools/recolor_preview.py` | Outfit colour previews, saved to `overnight/`. |
 | `python tools/outdoor_props.py [places] --force` | Recuts the outdoor props from the original front layers. Your edits to those props would be replaced, though the old files are backed up first. |
 | `python tools/new_places.py [places] --force` | The first walls and ways in and out for the Deep Forest, Deeper Woods, dune trail and graveyard. It would replace your edits to their walls (backed up first). |
+| `python tools/garden_map.py --write` | The garden's walls, ways in and out and props, traced from its paintings (Dec 17). It keeps anything you saved in the prop editor. `--check DIR` writes pictures to look at instead. |
+| `python tools/build_heartwood.py` | The Heartwood's six stages for the garden, from `maps/garden/heartwood <n> <name>.png`. |
 | `python tools/room_maps.py [places] --write` | Regenerates the rooms', house's and church square's maps. It keeps anything you saved in the prop editor. |
 | `python tools/trace_places.py`, `place_maps.py` | The scripts that first traced the beach's and other places' maps. |
 

@@ -178,7 +178,7 @@ const imgReady=im=>!im||(im.complete&&im.naturalWidth>0);
    ways in and out (a saved game can open on the mountain or in the forest) */
 function areaReady(){
   if(typeof styleReady==='function'&&typeof STYLE_SETS!=='undefined'&&!styleReady(styleFirst())) return false;          /* (her outfit, on the map's and the battle's pictures of her: 36-style.js) */
-  if(G.area==='garden'||!PLACES[G.area]) return G.indoors?imgReady(houseImg())&&propsReady('house'):imgReady(seasonMap(season()))&&propsReady(propKey('garden'));
+  if(G.indoors||!PLACES[G.area]) return imgReady(houseImg())&&propsReady('house');      /* (the house: the garden, indoors) */
   const walls=typeof PLACE_COLS==='undefined'||!PLACE_COLS.includes(G.area)||!!placeCol(G.area);
   const zones=typeof AREA_ZONES==='undefined'||!AREA_ZONES[G.area]||!!AREA_ZONE[G.area];
   return !!placeImg(G.area)&&walls&&zones&&propsReady(propKey(G.area));

@@ -12,12 +12,11 @@
    bright its middle is (core, 1 by default), and its glow drawn gy above where it lights the
    ground (a lamp up on a post) */
 const LIGHTS={
-  garden:[{x:548,y:103,r:22,col:'#ffcf7a',a:1,core:2.4},{x:575,y:134,r:22,col:'#ffcf7a',a:1,core:2.4},   /* the house's windows (as lit in the fall painting) */
-    {x:601,y:149,r:22,col:'#ffcf7a',a:1,core:2.4},{x:638,y:134,r:22,col:'#ffcf7a',a:1,core:2.4},
-    {x:592,y:150,r:66,col:'#ffc878',a:0.6},                                                     /* their light spilling out */
-    {x:536,y:156,r:78,col:'#ffb860',a:1,fl:1},                                                  /* its porch lamp */
-    {x:112,y:350,r:54,col:'#ffbe70',a:0.8,fl:1},                                                /* the stall's lantern */
-    {x:215,y:622,r:78,col:'#6ad8ff',a:0.85},{x:350,y:646,r:84,col:'#6ad8ff',a:0.85},{x:487,y:622,r:78,col:'#6ad8ff',a:0.85}],   /* the pool */
+  garden:[{x:624,y:212,r:18,col:'#ffcf7a',a:1,core:2.4},{x:698,y:222,r:22,col:'#ffcf7a',a:1,core:2.4},   /* the house's windows (the garden repainted, Dec 17) */
+    {x:795,y:190,r:22,col:'#ffcf7a',a:0.9,core:2.2},
+    {x:690,y:270,r:70,col:'#ffc878',a:0.55},                                                    /* their light spilling out */
+    {x:654,y:252,r:64,col:'#ffb860',a:1,fl:1},                                                  /* the porch */
+    {x:300,y:698,r:84,col:'#6ad8ff',a:0.85},{x:432,y:702,r:90,col:'#6ad8ff',a:0.85},{x:565,y:698,r:84,col:'#6ad8ff',a:0.85}],   /* the pool */
   town:[{x:150,y:196,r:70,col:'#ffc070',a:1,fl:1},{x:100,y:176,r:48,col:'#ffd090',a:0.7},     /* the café */
     {x:258,y:196,r:66,col:'#ffc070',a:1,fl:1},{x:300,y:150,r:46,col:'#ffd090',a:0.7},          /* the music shop */
     {x:420,y:110,r:76,col:'#ffa850',a:1.1,fl:1},                                                /* the Tipsy Toad, open at night */
@@ -43,6 +42,7 @@ function nightK(t){
 }
 function lightsHere(area){
   const L=(LIGHTS[area]||[]).slice();
+  if(area==='garden'&&typeof heartwoodLights==='function') L.push(...heartwoodLights());   /* (the Heartwood's glow: 44-trees.js) */
   if(area==='garden'&&yardOn('lantern')){ const [x,y]=DECOR_SPOT.lantern; L.push({x,y:y-4,r:100,col:'#ffcf80',a:1,fl:1,gy:-36,core:0.35},{x,y:y-38,r:13,col:'#ffa848',a:1.1,fl:1,core:2.6}); }   /* (its light round its foot, and the flame in its firebox) */
   if(area==='town'&&typeof festNow==='function'&&festNow()) L.push({x:FEST_BOOTH.x,y:FEST_BOOTH.y,r:70,col:'#ffd080',a:0.9,fl:1});
   return L;

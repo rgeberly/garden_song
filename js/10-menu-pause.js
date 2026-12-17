@@ -190,7 +190,7 @@ function returnHome(){
   if(G.indoors&&G.area==='garden'){ say("You're already home."); sfx('cant_do_that'); return; }
   if(typeof beachSuit==='function'&&beachSuit()){ G.scene='world'; needChange(); return; }     /* (in her bikini at the beach: 37-beach.js) */
   G.scene='world'; G.cast=null; passTime(HOME_COST); if(G.scene!=='world') return;
-  seasonMap(season());
+  placeImg('garden');
   travel(()=>{ G.area='garden'; G.swim=false; enterHouse(); say("Back home. An hour went by."); });
 }
 /* a volume row: 0 (off) to 10, kept in this browser rather than the save (setVolume). Changing

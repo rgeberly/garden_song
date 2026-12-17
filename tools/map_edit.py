@@ -5,7 +5,7 @@ python tools/map_edit.py --set-layer <area> <season|-> <props|walls|front|groups
 AREAS: every place with a painting, its seasons, and for each its layers' files in the art folder's
 maps/ (found wherever they are: trace_places.find_map), the size it's edited at (the front layer's,
 else the painting's), and how the game reads it (`game`: its size in world px, walls cells of `grid`
-world px, tested `foot` world px below her feet, garden `slack`; her height and pace there).
+world px, tested `foot` world px below her feet; her height and pace there).
 Saving writes the file (the old one to backup/ as "<file> (before prop editor, <date time>).png")
 and the game's copy as build_art.py --maps makes it, so the game shows it on a reload."""
 import os, sys, time, shutil
@@ -28,8 +28,9 @@ def _area(**k): return k
 # where find_map looks; a props file is made beside the front layer when there's none yet), `game` and
 # `kait` (PLACE_KAIT; `pace` 1 outdoors, where her pace isn't scaled)
 AREAS = {
-    'garden': _area(name='Garden', seasons=SEASONS, paint=lambda s: s, walls=lambda s: 'garden_%s_collision' % s,
-                    front=lambda s: s + '_front', props=lambda s: s + '_props', game=dict(w=720, h=720, cells=360, foot=-3, slack=2, edge=8), kait=0.8, pace=1),
+    # (the garden, repainted Dec 17, 2026: a place like the others, walls for all year; its withered painting is the opening's)
+    'garden': _area(name='Garden', seasons=SEASONS + ('withered',), paint=lambda s: 'garden_' + s, walls=lambda s: 'garden_collision',
+                    front=lambda s: 'garden_%s_front' % s, props=lambda s: 'garden_%s_props' % s, game=dict(w=864, h=864, grid=4, foot=-3), kait=0.8, pace=1),
     'town': _area(name='Town', seasons=SEASONS, paint=lambda s: 'town_' + s, walls=lambda s: 'town_%s_collision' % s,
                   front=lambda s: 'town_%s_front' % s, props=lambda s: 'town_%s_props' % s, game=dict(w=720, h=720, grid=4, foot=-3), kait=0.8, pace=1),
     'mountain': _area(name='Bramble Peak', seasons=SEASONS, paint=lambda s: 'mountain_' + s, walls=lambda s: 'mountain_%s_collision' % s,
@@ -64,7 +65,7 @@ def files(key, season):
     A = AREAS[key]; s = season if A['seasons'] else None
     f = lambda n: TP.find_map(n) if n else None
     return {'paint': f(A['paint'](s)), 'walls': f(A['walls'](s)), 'front': f(A['front'](s)), 'props': f(A['props'](s)),
-            'ways': f('transitions' if key == 'garden' else key + '_transitions')}
+            'ways': f(key + '_transitions')}
 
 
 def props_path(key, season):
@@ -109,13 +110,13 @@ def load_groups(key, season, W=None, H=None):
 # maps/transitions), a colour per place a patch leads to (build_art.py's ZONE_COLS), painted over a faded
 # copy of the place; read and written as each pixel's place (1 up in ZONE_DESTS, 0: none) ----
 def ways_dests(key):
-    """[[number, name, rgb]] a patch here can lead to (the garden: its four)"""
+    """[[number, name, rgb]] a patch here can lead to"""
     import build_art as BA
     names = dict(garden='Garden', town='Town', mountain='Bramble Peak', house='House', cafe="Big Bro's Bistro", music="Rosa's music shop",
                  fishshop='The Chumgrinder', bar='Tipsy Toad', forest='Deep Forest', beach='Beach', square='Church square', church='Church',
                  clinic='Sunshine Radiology', trail='Dune trail', deepwoods='Deeper Woods', graveyard='Graveyard', boutique="Miss Ruby's boutique")
-    ds = ('town', 'mountain', 'house', 'beach') if key == 'garden' else [d for d in BA.ZONE_DESTS if d != key]
-    return [[BA.ZONE_DESTS.index(d) + 1, names[d] + (' (the beach patch: to the dune trail)' if key == 'garden' and d == 'beach' else ''), list(BA.ZONE_COLS[d])] for d in ds]
+    ds = [d for d in BA.ZONE_DESTS if d != key]
+    return [[BA.ZONE_DESTS.index(d) + 1, names[d], list(BA.ZONE_COLS[d])] for d in ds]
 
 
 def ways_index(key, season, size_=None):
@@ -125,10 +126,7 @@ def ways_index(key, season, size_=None):
     F = files(key, season)
     t = cv2.imread(F['ways'])[..., ::-1].astype(int); h, w = t.shape[:2]
     idx = np.zeros((h, w), np.uint8)
-    if key == 'garden':
-        for d, tol in (('town', 90), ('mountain', 90), ('house', 90), ('beach', 40)):
-            idx[np.abs(t - np.array(BA.ZONE_COLS[d])).sum(2) < tol] = BA.ZONE_DESTS.index(d) + 1
-    else:
+    if True:
         changed = np.ones((h, w), bool)
         o = cv2.imread(F['paint'])
         if o is not None:
@@ -162,12 +160,7 @@ def set_ways(key, season, new):
         if v: t[ch & (new == v)] = BA.ZONE_COLS[BA.ZONE_DESTS[v - 1]][::-1]
     cv2.imwrite(path, t)
     # the game's copy, as build_art.py --maps makes it
-    if key == 'garden':
-        z = np.zeros((h, w, 3), np.uint8)
-        for d, col in (('town', (0, 0, 255)), ('mountain', (0, 255, 255)), ('house', (255, 0, 0)), ('beach', (255, 0, 255))):
-            z[new == BA.ZONE_DESTS.index(d) + 1] = col
-        cv2.imwrite(os.path.join(SPRITES, 'garden_zones.png'), cv2.resize(z, (360, 360), interpolation=cv2.INTER_NEAREST))
-    elif key in BA.AREA_ZONE_SIZE:
+    if key in BA.AREA_ZONE_SIZE:
         Wg, Hg = BA.AREA_ZONE_SIZE[key]
         cv2.imwrite(os.path.join(SPRITES, key + '_zones.png'), cv2.resize(new, (Wg // 4, Hg // 4), interpolation=cv2.INTER_NEAREST))
     print(os.path.basename(path), 'saved:', ', '.join('%s %d' % (BA.ZONE_DESTS[v - 1], int((new == v).sum())) for v in np.unique(new) if v))
@@ -229,10 +222,7 @@ def game_walls(key, season, open_):
     A = AREAS[key]; g = A['game']
     def out(name, w, h, how=cv2.INTER_AREA):
         cv2.imwrite(os.path.join(SPRITES, name), np.where(cv2.resize(open_, (w, h), interpolation=how) > 128, 255, 0).astype(np.uint8))
-    if key == 'garden':
-        out('map_collision_%s.png' % season, g['cells'], g['cells'])
-        if season == 'spring' and not TP.find_map('garden_collision'): out('map_collision.png', g['cells'], g['cells'])
-    elif key == 'house': out('house_collision.png', g['w'], g['h'], cv2.INTER_NEAREST)
+    if key == 'house': out('house_collision.png', g['w'], g['h'], cv2.INTER_NEAREST)
     else:
         open_ = np.where(open_ > 128, 255, 0).astype(np.uint8)       # (a place's are read as open or not first: place_wall)
         gw, gh = g['w'] // 4, g['h'] // 4
@@ -243,7 +233,7 @@ def game_walls(key, season, open_):
 
 
 def game_front(key, season, im):
-    name = ('front_%s.webp' % season) if key == 'garden' else ('front_%s_%s.webp' % (key, season)) if AREAS[key]['seasons'] else 'front_%s.webp' % key
+    name = ('front_%s_%s.webp' % (key, season)) if AREAS[key]['seasons'] else 'front_%s.webp' % key
     cv2.imwrite(os.path.join(SPRITES, name), im, [cv2.IMWRITE_WEBP_QUALITY, 90])
 
 

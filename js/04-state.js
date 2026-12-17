@@ -197,7 +197,7 @@ function saveObj(){
     Math.round(G.player.x),Math.round(G.player.y)],
     c:G.coins,g:[G.gardenLv,G.gardenXp,G.gardenNext,G.harvests],
     s:G.seeds,u:G.unlocked,ge:G.gear,y:G.yard,fl:G.flute,cr:G.crops,t:[G.day,Math.floor(G.clock),G.indoors?1:0,G.area],gd:G.goods,
-    pa:G.party,ps:partySlots(),pp:G.pep,al:G.allies,st:G.story,dl:G.daily,gf:G.gearOff,df:G.diff,lr:G.lore,rd:G.rod,jm:G.runMode,nm:G.names,sh:G.sheets,pw:G.pawn,eq:G.equip,xv:2,tr:G.tree||{},hw:G.hw||{n:{},roots:{}},pt:Math.round((G.play||0)/1000),wx:G.wxSeed,rq:G.req,fs:G.fest,lk:G.look||null,sy:G.style||null,hr:G.hearts||{},hv:2,lf:G.lovesFound||{},hf:G.hatesFound||{},tm:MIN_BUFFS.map(([k])=>Math.round(G[k]||0)),
+    pa:G.party,ps:partySlots(),pp:G.pep,al:G.allies,st:G.story,dl:G.daily,gf:G.gearOff,df:G.diff,lr:G.lore,rd:G.rod,jm:G.runMode,nm:G.names,sh:G.sheets,pw:G.pawn,eq:G.equip,xv:2,gv:GARDEN_V,tr:G.tree||{},hw:G.hw||{n:{},roots:{}},pt:Math.round((G.play||0)/1000),wx:G.wxSeed,rq:G.req,fs:G.fest,lk:G.look||null,sy:G.style||null,hr:G.hearts||{},hv:2,lf:G.lovesFound||{},hf:G.hatesFound||{},tm:MIN_BUFFS.map(([k])=>Math.round(G[k]||0)),
     /* a plot: species index, -1 empty; ruined: -10-index of what it was (-2 if unknown) */
     pl:plots.map(p=>[p.dead?(p.deadSp?-10-SPECIES_ORDER.indexOf(p.deadSp):-2):p.sp?SPECIES_ORDER.indexOf(p.sp):-1,p.stage,Math.round(p.growth),Math.round(p.health),p.sungDay||0,p.fullDay||0,p.deadDay||0])};
 }
@@ -251,6 +251,10 @@ function applySave(o){
   if(G.goods.mask>0&&!G.gear.mask){ G.gear.mask=1; if(!--G.goods.mask) delete G.goods.mask; }
   /* a place whose layout changed since the save: don't leave her stuck in a tree */
   if(G.area!=='garden'&&placeSolid(P.x,P.y+9,true)){ const a=PLACES[G.area].arrive.garden; P.x=a.x; P.y=a.y; }
+  /* saved out in the garden as it was laid out before (gv: GARDEN_V, 02-world.js), or in a wall: she's at the house's door */
+  if(G.area==='garden'&&!G.indoors&&((o.gv||0)<GARDEN_V||solidAt(P.x,P.y+9))){ const z=zoneArrival('garden','house'), a=z?{x:z.x,y:z.y-9}:PLACES.garden.arrive.house; P.x=a.x; P.y=a.y; }
+  /* the plots by index (a save from before Dec 17 has 18; the new ones start empty) */
+  plots.forEach(p=>Object.assign(p,{sp:null,dead:false,deadSp:null,stage:0,growth:0,health:100,sungDay:0,fullDay:0,deadDay:0}));
   (o.pl||[]).forEach((v,i)=>{ const p=plots[i]; if(!p)return;
     p.sp=v[0]>=0?SPECIES_ORDER[v[0]]:null; p.dead=v[0]===-2||v[0]<=-10; p.deadSp=v[0]<=-10?SPECIES_ORDER[-10-v[0]]:null; p.stage=v[1]; p.growth=v[2]; p.health=v[3]; p.sungDay=v[4]||0; p.fullDay=v[5]||0; p.deadDay=v[6]||0; });
   buildWorld(); return true;

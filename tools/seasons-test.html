@@ -64,11 +64,12 @@
 </div>
 
 <script src="../js/assets.js"></script>
+<script src="../js/data/kaitlyn.js"></script>
 <script>
-/* Same world, camera and scale as the game: a 720x720 logical world, a 360x300
+/* Same world, camera and scale as the game: the garden's 864x864 logical world (Dec 17, 2026), a 360x300
    view, SC device px per logical px. Sprite cells are drawn 1:1 in device px with
    cell row AM.foot on her ground point, which is 12px below her position. */
-const SC=3, LW=360, VIEW_H=300, WORLD_W=MAP_META.world, WORLD_H=MAP_META.world;
+const SC=3, LW=360, VIEW_H=300, WORLD_W=864, WORLD_H=864, CELLS=216;     /* (the garden's walls: a cell each 4 px) */
 const AM=ANIM_META, WALK_CYCLE=1400, IDLE_CYCLE=1600, WALK_SPEED=0.072;
 const DIRMAP=[['up',0],['northeast',0],['east',0],['southeast',0],['down',0],['southeast',1],['east',1],['northeast',1]];
 const ROWOF={}; AM.rows.forEach((r,i)=>ROWOF[r.anim+'_'+r.dir]=i);
@@ -80,7 +81,7 @@ const W=cv.width, H=cv.height;
 const sheet=new Image(); sheet.src='../'+ASSET_ANIM;
 const maps={};
 function mapImg(season){
-  if(!maps[season]){ maps[season]=new Image(); maps[season].src='../'+ASSET_MAPS[season]; }
+  if(!maps[season]){ maps[season]=new Image(); maps[season].src='../assets/places/garden_'+season+'.webp'; }
   return maps[season];
 }
 
@@ -88,7 +89,7 @@ function mapImg(season){
 let COL=null; const colView=document.createElement('canvas');
 const colImg=new Image();
 colImg.onload=()=>{
-  const C=MAP_META.cells, cc=document.createElement('canvas'); cc.width=cc.height=C;
+  const C=CELLS, cc=document.createElement('canvas'); cc.width=cc.height=C;
   const g=cc.getContext('2d'); g.drawImage(colImg,0,0,C,C);
   const d=g.getImageData(0,0,C,C).data;
   COL=new Uint8Array(C*C);
@@ -99,11 +100,11 @@ colImg.onload=()=>{
   }
   vg.putImageData(vd,0,0);
 };
-colImg.src='../'+ASSET_MAPCOL;
+colImg.src='../assets/sprites/garden_collision.png';
 function solidAt(x,y){
   if(x<8||y<8||x>WORLD_W-8||y>WORLD_H-8) return true;
   if(!COL) return false;
-  const C=MAP_META.cells, cx=Math.floor(x/WORLD_W*C), cy=Math.floor(y/WORLD_H*C);
+  const C=CELLS, cx=Math.floor(x/WORLD_W*C), cy=Math.floor(y/WORLD_H*C);
   if(cx<0||cy<0||cx>=C||cy>=C) return true;
   return COL[cy*C+cx]===1;
 }
@@ -261,7 +262,7 @@ pick('tintopts',v=>tint=v==='1');
 pick('zoomopts',v=>zoom=+v);
 document.querySelector('#colopts button').onclick=e=>{ showCol=!showCol; e.target.classList.toggle('on',showCol); };
 document.querySelector('#playopts button').onclick=e=>{ playing=!playing; e.target.classList.toggle('on',playing); e.target.textContent=playing?'Pause':'Play day'; };
-Object.keys(ASSET_MAPS).forEach(mapImg);   // start loading every season up front
+['spring','summer','fall','winter'].forEach(mapImg);   // start loading every season up front
 
 let last=performance.now();
 function tick(now){

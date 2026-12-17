@@ -311,7 +311,7 @@ function texTest(step,lv){
   if(!friendTestStart()) return "Open the game with ?partytest first.";
   const S=G.story; delete S.tex; G.party=G.party.filter(id=>id!=='tex');
   G.day=Math.max(G.day,TEX_DAY); G.clock=10*60;
-  if(step==='stuck'){ G.area='garden'; G.indoors=false; seasonMap(season()); const p=texIce(); place(p.x-34,p.y-4,2); }
+  if(step==='stuck'){ G.area='garden'; G.indoors=false; placeImg('garden'); const p=texIce(); place(p.x-34,p.y-4,2); }
   else if(step==='home'){ S.tex='joined'; joinParty('tex'); G.party=G.party.filter(id=>id!=='tex');
     G.area='garden'; G.indoors=true; houseImg(); place(TEX_HEARTH.x,TEX_HEARTH.y+52,0); }
   else if(step==='fight'){ S.tex='joined'; return friendFight('tex',lv); }

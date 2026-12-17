@@ -1,4 +1,4 @@
-const CACHE='kgs-v204';
+const CACHE='kgs-v205';
 const FILES=[
  "./",
  "assets/audio/music_battle.m4a",
@@ -36,7 +36,8 @@ const FILES=[
  "assets/sprites/flutes.png",
  "assets/sprites/flutes_big.png",
  "assets/sprites/frogs.png",
- "assets/sprites/map_collision.png",
+ "assets/sprites/garden_collision.png",
+ "assets/sprites/garden_zones.png",
  "assets/sprites/map_house.jpg",
  "assets/sprites/house_fire.webp",
  "assets/sprites/party.webp",
@@ -57,10 +58,8 @@ const FILES=[
  "assets/scenes/hatch_tiny_one.jpg",
  "assets/scenes/meet_tituba.jpg",
  "assets/scenes/meet_tex.jpg",
- "assets/sprites/map_fall.jpg",
- "assets/sprites/map_spring.jpg",
- "assets/sprites/map_summer.jpg",
- "assets/sprites/map_winter.jpg",
+ "assets/places/garden_spring.webp",
+ "assets/sprites/heartwood.webp",
  "assets/sprites/portrait.png",
  "assets/sprites/pose.png",
  "assets/sprites/shop_items.webp",
@@ -129,6 +128,7 @@ const FILES=[
  "js/data/props.js",
  "js/data/style.js",
  "js/data/battle_bikini.js",
+ "js/data/heartwood.js",
  "manifest.json"
 ];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});

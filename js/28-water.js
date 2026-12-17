@@ -9,7 +9,7 @@
    beach is its own: drawSea, below.
    ================================================================ */
 const WATERS={
-  garden:[{rect:[POOL.x+F(.02),POOL.y+F(.012),POOL.w-F(.04),POOL.h-F(.02)],col:'#5aa8d8'}],
+  garden:[{poly:POOL.water,col:'#5aa8d8'}],
   /* (the mountain's pond and river: not yet, its stored pond doesn't follow the painted water;
      a mask made from the painting's own blues would) */
 };
@@ -17,10 +17,17 @@ const waterK=()=>clamp((GFX.water||0)/GFX_TUNED,0,1.3);
 const REFL_NEAR=130;                 /* (px: how far above the water she can be and still show in it) */
 const WADE_REFL=0.5;                 /* (wading: how strong it is past her feet; over her legs it fades away) */
 const REF=document.createElement('canvas'), REFC=REF.getContext('2d');
-function waterPath(c,w){ c.beginPath(); if(w.rect){ const [x,y,ww,hh]=w.rect; c.rect(x,y,ww,hh); } else { const [x,y,rx,ry]=w.ell; c.ellipse(x,y,rx,ry,0,0,TAU); } }
+function waterPath(c,w){ c.beginPath(); if(w.poly){ w.poly.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y)); c.closePath(); }
+  else if(w.rect){ const [x,y,ww,hh]=w.rect; c.rect(x,y,ww,hh); } else { const [x,y,rx,ry]=w.ell; c.ellipse(x,y,rx,ry,0,0,TAU); } }
+/* its bounds [x0,y0,w,h] (a polygon's worked out once) */
+function waterBox(w){ if(w.rect) return w.rect; if(w.ell) return [w.ell[0]-w.ell[2],w.ell[1]-w.ell[3],w.ell[2]*2,w.ell[3]*2];
+  if(!w.box){ const X=w.poly.map(p=>p[0]), Y=w.poly.map(p=>p[1]); w.box=[Math.min(...X),Math.min(...Y),Math.max(...X)-Math.min(...X),Math.max(...Y)-Math.min(...Y)]; } return w.box; }
 /* the water's top edge below x (for the "near" test) and whether a point is in it */
-function waterTop(w,x){ if(w.rect) return w.rect[1]; const [cx,cy,rx,ry]=w.ell, u=clamp((x-cx)/rx,-1,1); return cy-ry*Math.sqrt(1-u*u); }
-const inWater=(w,x,y)=>w.rect?x>w.rect[0]&&x<w.rect[0]+w.rect[2]&&y>w.rect[1]&&y<w.rect[1]+w.rect[3]:((x-w.ell[0])/w.ell[2])**2+((y-w.ell[1])/w.ell[3])**2<1;
+function waterTop(w,x){ if(w.poly){ let t=1e9; const P=w.poly;          /* (a polygon: its highest edge over x) */
+    for(let i=0,j=P.length-1;i<P.length;j=i++){ const [xi,yi]=P[i],[xj,yj]=P[j]; if((xi<=x)!==(xj<=x)) t=Math.min(t,yi+(yj-yi)*(x-xi)/(xj-xi)); }
+    return t<1e9?t:waterBox(w)[1]; }
+  if(w.rect) return w.rect[1]; const [cx,cy,rx,ry]=w.ell, u=clamp((x-cx)/rx,-1,1); return cy-ry*Math.sqrt(1-u*u); }
+const inWater=(w,x,y)=>w.poly?inPoly(w.poly,x,y):w.rect?x>w.rect[0]&&x<w.rect[0]+w.rect[2]&&y>w.rect[1]&&y<w.rect[1]+w.rect[3]:((x-w.ell[0])/w.ell[2])**2+((y-w.ell[1])/w.ell[3])**2<1;
 /* (c: the view at WORLD_ZOOM; cam: the camera, in the place's px; kz: her size there) */
 function drawWaterFx(cam,area,kz){
   if(area==='beach'){ const k=waterK(); if(k>0) drawSea(cam,k); return; }
@@ -33,7 +40,7 @@ function drawWaterFx(cam,area,kz){
 /* light on the water: two slow bands of light, a scatter of twinkling glints (seeded, so they
    stay put), and at night a moon glint */
 function drawShimmer(w,k){
-  const [x0,y0,W,H]=w.rect||[w.ell[0]-w.ell[2],w.ell[1]-w.ell[3],w.ell[2]*2,w.ell[3]*2], t=G.t/1000;
+  const [x0,y0,W,H]=waterBox(w), t=G.t/1000;
   const night=typeof nightK==='function'&&nightK(tintAt(G.clock/60))>0.2, day=daylight();
   b.save(); b.globalCompositeOperation='lighter';
   const ice=season()==='winter';                                  /* (the pool's frozen: no moving light, just glints) */
@@ -55,7 +62,7 @@ function drawReflection(w,cam,k,kz){
   if(G.swim&&swimStroke()) return;                                   /* (lying in the water: nothing above it to reflect) */
   const fx=P.x, fy=P.y+12, wading=G.swim&&inWater(w,fx,fy-6), ice=season()==='winter', onIce=ice&&inWater(w,fx,fy-6);
   const top=waterTop(w,fx); if(!wading&&!onIce&&(fy>top+4||top-fy>REFL_NEAR)) return;   /* (on the ice: right under her) */
-  if(fx<(w.rect?w.rect[0]:w.ell[0]-w.ell[2])-20||fx>(w.rect?w.rect[0]+w.rect[2]:w.ell[0]+w.ell[2])+20) return;
+  const bx=waterBox(w); if(fx<bx[0]-20||fx>bx[0]+bx[2]+20) return;
   const fade=wading?wadeIn():stepFade(); if(fade<=0.01) return;     /* (on the steps it fades out and in: 06-overworld.js) */
   const sx=fx-cam.x, sy=fy-cam.y;
   /* her frame, flipped about the line it's mirrored on, into REF (the view's own px) */

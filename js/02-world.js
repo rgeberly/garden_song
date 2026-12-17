@@ -2,41 +2,56 @@
    WORLD
    ================================================================ */
 /* ------------------------------------------------------------------
-   The garden is a painted map. Everything below is expressed as a
-   fraction of the map so the numbers survive a change of resolution.
+   The garden's layout (repainted Dec 17, 2026: maps/garden/garden_<season>, 3072 square, GARDEN.w x
+   GARDEN.h garden px; a place like the others since: PLACES.garden, its walls, ways in and out and props
+   from tools/garden_map.py): every spot its own systems use, in garden px, in one table.
+   plots: in save order (a save keeps them by index, never by place: new ones go at the end, and each
+   keeps its kind for good), each {x, y, kind: 'ground'|'raised'|'tree', lock: the yard upgrade that
+   opens it}: the tilled patch's 4 x 3 (rows 1-3, columns A-D), the U-shaped raised bed's 9 (its base
+   U1-U3 across the top, its arms L1-L3 and R1-R3 down either side of the channel she walks up) and the
+   four stone rings in front of the Heartwood's clearing (the inner two first);
+   pool: the water's rect, with its steps (ladder: their x, where she stands at their top and in the water
+   at their foot, how far either side counts), what she can't cross in her clothes (edge: the water and a
+   little round it; steps: the steps down) and the frogs' places in the water (frogSwim); frogs: their
+   spots by the pool; decor and decorSolid: where each yard decoration stands and its solid circles
+   [dx,dy,r]; door: the house's (on its porch); heartwood: where the Heartwood stands; birdhouse: the painted one at
+   the top left, which opens the old market stall's shop for now (the user, Dec 17: until Old Pete's stall in town); wake: where she comes to after losing a fight; ivy: Ivy
+   hurt, and her spot once free; spawn, wander, roam: where pests turn up, amble, and may flee to.
+   (The market stall left the garden on Dec 17: Old Pete's, in town, will sell and buy what it did,
+   openShop in 09-menu-shop.js.)
    ------------------------------------------------------------------ */
-const F=n=>Math.round(n*WORLD_W);
+const GARDEN={w:864, h:864,
+  pool:{x:231,y:646,w:402,h:105, ladder:{x:432,top:591,water:669,half:26},             /* (the painted water's own edges, Dec 17) */
+    edge:{x0:225,x1:639,y0:640,y1:757}, steps:{x0:386,x1:479,y0:604},
+    frogSwim:[[270,680],[598,680],[320,725],[548,725]],
+    /* the painted water's own outline (its far edge narrower, in the painting's perspective, and the nook the steps go down
+       into): the water's light, glints and her reflection keep to it (28-water.js) */
+    water:[[240,643],[384,643],[388,640],[392,616],[472,616],[475,641],[477,643],[623,643],[624,654],[645,751],[217,750],[222,724],[239,650]]},
+  frogs:[[127,610],[742,628],[278,786],[612,784]],
+  decor:{fountain:[360,792],lantern:[751,354],arch:[432,604],bath:[190,240]},     /* (the user, Dec 17: the frog fountain on the deck below the pool, as far left of its middle as the chair is right, the arch over the pool's steps, where she changes, the bird bath by the birdhouse) */
+  decorSolid:{fountain:[[0,-4,24]],lantern:[[0,0,10]],arch:[[-38,0,7],[38,0,7]],bath:[[0,0,9]]},
+  door:{x:634,y:258}, heartwood:{x:434,y:220}, birdhouse:{x:133,y:282},           /* (heartwood: its foot, in the clearing: 44-trees.js) */
+  wake:{x:432,y:585}, ivy:{hurt:{x:532,y:253},free:{x:287,y:253}},
+  spawn:{x0:110,x1:760,y0:240,y1:620}, wander:{x0:110,x1:760,y0:240,y1:620}, roam:{x0:40,x1:824,y0:180,y1:820},
+  /* (placed in the painting's perspective, Dec 17: each grid laid over its soil's corners, so rows close up toward the top) */
+  plots:[[200,425,'ground'],[254,425,'ground'],[134,479,'ground'],[192,479,'ground'],[250,478,'ground'],          /* 0-1: row 1 B C; 2-4: row 2 A B C */
+    [122,539,'ground','bed5'],[183,539,'ground','bed5'],[244,539,'ground','bed5'],                               /* 5-7: row 3 A B C */
+    [561,418,'raised'],[559,459,'raised'],[558,502,'raised'],[557,546,'raised'],                                 /* 8: U1; 9-11: L1-L3 */
+    [621,418,'raised','bed6'],[682,418,'raised','bed6'],[682,459,'raised','bed6'],[686,502,'raised','bed6'],      /* 12-13: U2 U3; 14-15: R1 R2 */
+    [393,320,'tree'],[469,320,'tree'],                                                                          /* 16-17: the inner rings */
+    [145,425,'ground','bed7'],[309,425,'ground','bed7'],[308,478,'ground','bed7'],[307,539,'ground','bed7'],      /* 18: row 1 A; 19-21: column D */
+    [690,546,'raised','bed6'],                                                                                 /* 22: R3 */
+    [329,297,'tree','rings2'],[533,296,'tree','rings2']].map(([x,y,kind,lock])=>({x,y,kind,lock:lock||null}))};   /* 23-24: the outer rings */
+/* the garden's layout version, saved (gv): a save from an older layout puts her at the door (04-state.js) */
+const GARDEN_V=1;
+const POOL=GARDEN.pool;
+const HOUSE_DOOR=GARDEN.door;
+const DECOR_SPOT=GARDEN.decor, DECOR_SOLID=GARDEN.decorSolid;
+const FROGS=GARDEN.frogs.map(([x,y],k)=>({x,y,k}));
 
-const POOL={x:F(.216),y:F(.789),w:F(.539),h:F(.141)};
-const STALL={x:F(.145),y:F(.505)};                 /* where you shop from */
-const STAND_AT={x:F(.121),y:F(.531)};              /* foot of the market stand picture, covering the painted table */
-const HOUSE_DOOR={x:F(.735),y:F(.245)};
-/* yard decorations once bought: fountain below the pool, lantern by the house's
-   south-east corner, arch and bird bath on the lawn north of the stone rings */
-const DECOR_SPOT={fountain:[F(.479),F(.983)],lantern:[F(.906),F(.286)],
-                  arch:[F(.475),F(.322)],bath:[F(.736),F(.364)]};   /* the arch frames the gap between the two bushes */
-/* their solid footprints: [dx,dy,radius] circles around the spot (the arch's two posts) */
-const DECOR_SOLID={fountain:[[0,-4,24]],lantern:[[0,0,10]],arch:[[-38,0,7],[38,0,7]],bath:[[0,0,9]]};
-const FROGS=[{x:F(.20),y:F(.76),k:0},{x:F(.78),y:F(.76),k:1},
-             {x:F(.36),y:F(.95),k:2},{x:F(.62),y:F(.955),k:3}];
-
-/* plots: nine rows in the tilled ground, eight in the raised bed,
-   one tree in each stone ring */
-const plots=[];
-const GROUND_X=[.16,.25,.34], GROUND_Y=[.52,.60,.68];
-GROUND_Y.forEach((gy,ri)=>GROUND_X.forEach((gx,ci)=>{
-  if(ri===0&&ci===0) return;                        /* corner sits off the soil */
-  plots.push({x:F(gx),y:F(gy),tree:false,raised:false,bed:0,
-    sp:null,stage:0,growth:0,health:100, lock: ri===2?'bed5':null});
-}));
-const RAISED_X=[.585,.655,.725,.795], RAISED_Y=[.615,.675];
-RAISED_Y.forEach((gy,ri)=>RAISED_X.forEach(gx=>{
-  plots.push({x:F(gx),y:F(gy),tree:false,raised:true,bed:1,
-    sp:null,stage:0,growth:0,health:100, lock: ri===1?'bed6':null});
-}));
-[[.6055,.473],[.7735,.473]].forEach((c,i)=>plots.push({
-  x:F(c[0]),y:F(c[1]),tree:true,raised:false,bed:2+i,
-  sp:null,stage:0,growth:0,health:100,lock:null}));
+/* the plots, from the layout */
+const plots=GARDEN.plots.map(q=>({x:q.x,y:q.y,tree:q.kind==='tree',raised:q.kind==='raised',
+  sp:null,stage:0,growth:0,health:100,lock:q.lock}));
 
 /* Growth a plant needs to fill its bar (SPECIES grow, less in its best season); the
    bar's thirds are its stages. */
@@ -80,7 +95,7 @@ function spawnWild(){
   if(kinds.length){ let r=Math.random()*kinds.reduce((a,k)=>a+creatureKind(k).weight,0);
     kind=kinds.find(k=>(r-=creatureKind(k).weight)<0)||kinds[0]; }
   const K=creatureKind(kind), fromLeft=Math.random()<0.5;
-  WILD.push({kind,bird:!!K.bird,x:fromLeft?-20:WORLD_W+20,y:rnd(45,WORLD_H-60),
+  WILD.push({kind,bird:!!K.bird,x:fromLeft?-20:GARDEN.w+20,y:rnd(45,GARDEN.h-60),
     vx:(fromLeft?1:-1)*K.speed,vy:rnd(-0.009,0.009),
     t:rnd(0,1000),amp:rnd(6,16),per:rnd(500,1100)});
 }
@@ -125,10 +140,9 @@ function propImg(key){
 }
 const propsReady=key=>typeof PROPS==='undefined'||!PROPS[key]||!!propImg(key);
 /* an area's props key: a place painted by season has its own for the painting shown (placeMapKey:
-   town_fall, forest_spring), the garden garden_<season> (none for the withered garden), a room or
+   town_fall, forest_spring; the garden garden_<season>, or garden_withered in the opening), a room or
    one painted once its name */
 function propKey(area){
-  if(area==='garden') return gardenLook()==='withered'?'none':'garden_'+season();
   const k=placeMapKey(area); return typeof PROPS!=='undefined'&&k&&PROPS[k]?k:area;
 }
 /* each piece as an entity {y, f}: y where it stands in the area's px (aw: the area's width, as
@@ -232,59 +246,24 @@ function drawSungNote(c,p,x,y){
   noteGlyph(c,Math.round(x+3),Math.round(top-14),'#2b1c12',1);
 }
 
-/* the painted map replaces the old procedurally drawn one */
-function buildWorld(){ /* nothing to build — the map is an image */ }
+/* the garden's painting (assets/places/garden_<season>.webp, or the withered garden: placeMapKey), at its size */
+function buildWorld(){ /* nothing to build: the map is an image */ }
 function drawMap(cam){
-  const map=currentMap();                /* this season's painting */
-  if(!map||!map.complete) return;
-  b.save(); b.scale(1/SC,1/SC); b.imageSmoothingEnabled=true;   /* drawn zoomed out */
-  b.drawImage(map,Math.round(-cam.x*SC),Math.round(-cam.y*SC),WORLD_W*SC,WORLD_H*SC);
-  b.restore();
+  const map=placeImg('garden');
+  if(!map){ placeLoading=true; return; }              /* (still on its way: "Loading...", and the clock waits) */
+  b.imageSmoothingEnabled=true; b.drawImage(map,-cam.x,-cam.y,GARDEN.w,GARDEN.h);
 }
-const inPool=(x,y)=> x>POOL.x+F(.02)&&x<POOL.x+POOL.w-F(.02)&&
-                     y>POOL.y+F(.02)&&y<POOL.y+POOL.h-F(.01);
-/* Walk-through zones (maps/transitions, as assets/sprites/garden_zones.png on the walls'
-   grid): 1 the path to town, 2 the trail to the mountain, 3 the house door, 4 the path to the
-   beach, which goes to the dune trail since Dec 14 (magenta, from the art folder's light turquoise). Walking into
-   a path takes her there; the door still waits for A. */
-let ZONES=null, ZONES_RAW=null; const DOOR_REACH=7;   /* ZONES_RAW: as painted (where she arrives) */     /* cells, 2 garden px each */
-(function loadZones(){
-  if(typeof GARDEN_ZONES==='undefined'||!GARDEN_ZONES) return;
-  const im=new Image();
-  im.onload=()=>{ const C=MAP_META.cells, cv=document.createElement('canvas'); cv.width=cv.height=C;
-    const g=cv.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(im,0,0,C,C);
-    const d=g.getImageData(0,0,C,C).data, Z=new Uint8Array(C*C);
-    for(let i=0,j=0;i<Z.length;i++,j+=4){ const r=d[j], gr=d[j+1], bl=d[j+2];
-      Z[i]=r>200&&gr<80&&bl>200?4:r>200&&gr<80?1:r>200&&gr>150?2:bl>200&&r<80?3:0; }
-    /* the door reaches a little further up and to the right (DOOR_REACH cells), so the
-       prompt stays while she walks right up to it */
-    const Z0=Z.slice();
-    for(let y=0;y<C;y++) for(let x=0;x<C;x++) if(Z0[y*C+x]===3)
-      for(let d=1;d<=DOOR_REACH;d++) for(let e=0;e<=DOOR_REACH;e++){
-        const xx=x+e, yy=y-d; if(xx<C&&yy>=0&&!Z[yy*C+xx]) Z[yy*C+xx]=3; }
-    ZONES=Z; ZONES_RAW=Z0; };
-  im.src='assets/sprites/garden_zones.png';
-})();
-function zoneAt(x,y){
-  if(!ZONES) return 0;
-  const C=MAP_META.cells, cx=Math.floor(x/WORLD_W*C), cy=Math.floor(y/WORLD_H*C);
-  return cx<0||cy<0||cx>=C||cy>=C?0:ZONES[cy*C+cx];
-}
-/* the zone under her feet, or a little ahead of her while she's walking (the trail's zone
-   is right at the map's edge, where she can't quite stand) */
-function herZone(reach){
-  const P=G.player, fx=P.x, fy=P.y+9, r=reach||24;
-  return zoneAt(fx,fy)||(P.moving?zoneAt(fx+(P.aimX||0)*r,fy+(P.aimY||0)*r):0);
-}
+const inPool=(x,y)=> x>POOL.x+6&&x<POOL.x+POOL.w-6&&
+                     y>POOL.y+8&&y<POOL.y+POOL.h-4;           /* (her feet in the water) */
+/* The garden's ways in and out are AREA_ZONE.garden's, as every place's (17-places.js: the paths to town, the
+   mountain and the dune trail, walked onto; the house's door, on its porch, with A) */
+/* is x,y blocked in the garden: its edge, a yard decoration, the Heartwood's foot (44-trees.js) or its walls
+   (maps/garden/garden_collision, read as every place's: placeSolidIn) */
 function solidAt(x,y){
-  if(x<8||y<8||x>WORLD_W-8||y>WORLD_H-8) return true;
+  if(x<8||y<8||x>GARDEN.w-8||y>GARDEN.h-8) return true;
   for(const id in DECOR_SOLID){ if(!G.yard[id]) continue;
     const [sx,sy]=DECOR_SPOT[id];
     for(const [dx,dy,r] of DECOR_SOLID[id]) if(Math.hypot(x-sx-dx,y-sy-dy)<r) return true; }
-  const M=GARDEN_COL[season()]||COL;           /* this season's walls (or the first ones) */
-  if(!M) return false;
-  const C=MAP_META.cells;
-  const cx=Math.floor(x/WORLD_W*C), cy=Math.floor(y/WORLD_H*C);
-  if(cx<0||cy<0||cx>=C||cy>=C) return true;
-  return M[cy*C+cx]===1;
+  if(typeof heartwoodSolid==='function'&&heartwoodSolid(x,y)) return true;
+  return placeSolidIn('garden',x,y);
 }

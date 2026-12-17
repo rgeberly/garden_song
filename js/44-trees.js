@@ -488,3 +488,56 @@ function hwKey(k){ const L=hwLay(sysPage()), pts=L.out.filter(o=>!o.emb), cur=hw
 }
 function hwTouch(x,y){ const L=hwLay(sysPage()); let best=null, bd=20; L.out.forEach(o=>{ if(o.emb) return; const d=Math.hypot(o.px-x,o.py-y); if(d<bd){ bd=d; best=o; } });
   if(!best) return; const key=best.goal?best.goal.id+':'+best.B.k:best.root.id; if(sys.hnode===key&&best.root){ if(pruning()) hwPrune(best.root); else hwGrow(best.root); } else sys.hnode=key; }
+
+/* ---------- the Heartwood in the garden (Dec 17, 2026) ----------
+   It grows in the clearing at the top of the garden (GARDEN.heartwood, garden px of its foot), one picture a stage
+   (heartwoodStage, 0-5: the art folder's maps/garden/heartwood <n> <name>, by tools/build_heartwood.py into
+   assets/sprites/heartwood.webp and HEARTWOOD_ART). Drawn in step with everyone by its foot, so she's behind its
+   crown and in front of its trunk; its foot is solid (HW_FOOT: rx, ry a stage, garden px); after dark it glows
+   (heartwoodLights). When it reaches a new stage it shows the next time she's in the garden: the old picture
+   fades into the new one over HW_GROW_MS, with a chime and a word (G.hw.shown: the stage last shown, saved). */
+const IMG_HEARTWOOD=new Image(); let hwImgWanted=false;
+const HW_FOOT=[[20,8],[20,8],[12,5],[15,6],[20,8],[26,10]], HW_GROW_MS=2600;
+let hwGrowAnim=null;                   /* {from, to, t} while it grows */
+/* ?hwstage=1..6 in the address shows that stage, to look at each (nothing grows meanwhile) */
+const HW_TEST=(n=>n>=1&&n<=6?n-1:null)(+new URLSearchParams(location.search).get('hwstage'));
+function heartwoodSolid(x,y){
+  if(typeof HEARTWOOD_ART==='undefined'||!GARDEN.heartwood) return false;
+  const [rx,ry]=HW_FOOT[heartwoodShown()]||HW_FOOT[0], H=GARDEN.heartwood;
+  return ((x-H.x)/rx)**2+((y-H.y)/ry)**2<1;
+}
+/* the stage on show (a new one waits until she's in the garden to grow into it) */
+function heartwoodShown(){ if(HW_TEST!==null) return HW_TEST; const s=heartwoodStage(); if(G.hw&&G.hw.shown===undefined) G.hw.shown=s; return G.hw?G.hw.shown:s; }
+function heartwoodTick(dt){
+  if(!G.hw||HW_TEST!==null||G.area!=='garden'||G.indoors||G.scene!=='world') return;
+  if(hwGrowAnim){ hwGrowAnim.t+=dt; if(hwGrowAnim.t>=HW_GROW_MS) hwGrowAnim=null; return; }
+  const s=heartwoodStage(), was=heartwoodShown();
+  if(s>was&&IMG_HEARTWOOD.complete&&IMG_HEARTWOOD.naturalWidth){
+    hwGrowAnim={from:was,to:s,t:0}; G.hw.shown=s; sfx('get_key_item');
+    say("The Heartwood has grown: "+HW_STAGES[s][1]+"!"); autoSave(); }
+  else if(s<was) G.hw.shown=s;           /* (a save made from a later one: no going back to grow again) */
+}
+function hwDrawStage(i,x,y,a){
+  const A=HEARTWOOD_ART[i]; if(!A) return;
+  const [sx,sy,w,h,fx,fy,k]=A;
+  b.save(); b.globalAlpha*=a; b.imageSmoothingEnabled=true;
+  b.drawImage(IMG_HEARTWOOD,sx,sy,w,h,x-fx*k,y-fy*k,w*k,h*k); b.restore();
+}
+/* its entity for the garden's drawing (06-overworld.js's drawWorld) */
+function heartwoodEnts(cam){
+  if(typeof HEARTWOOD_ART==='undefined'||!GARDEN.heartwood) return [];
+  if(!hwImgWanted){ hwImgWanted=true; fetchImg('assets/sprites/heartwood.webp',IMG_HEARTWOOD); }
+  if(!IMG_HEARTWOOD.complete||!IMG_HEARTWOOD.naturalWidth) return [];
+  const H=GARDEN.heartwood;
+  return [{y:H.y,f:()=>{ const x=H.x-cam.x, y=H.y-cam.y, g=hwGrowAnim;
+    if(g){ const k=clamp(g.t/HW_GROW_MS,0,1), e=k*k*(3-2*k);
+      hwDrawStage(g.from,x,y,1-e); hwDrawStage(g.to,x,y,e);
+      if(FX2) for(let i=0;i<10;i++){ const q=(k*1.6+i/10)%1; glowAt(x+Math.sin(i*2.3+k*4)*(30+i*4),y-q*120-10,2.6,i%2?'#a8ffe8':'#fff4c8',Math.sin(q*Math.PI)*(1-k*0.5)); } }
+    else hwDrawStage(heartwoodShown(),x,y,1); }}];
+}
+/* its glow after dark, growing with it (27-lights.js's lightsHere) */
+function heartwoodLights(){
+  if(!GARDEN.heartwood) return [];
+  const s=heartwoodShown(), H=GARDEN.heartwood, A=typeof HEARTWOOD_ART!=='undefined'&&HEARTWOOD_ART[s], tall=A?A[5]*A[6]:20;
+  return [{x:H.x,y:H.y,r:34+s*16,col:'#8affd8',a:0.45+s*0.08,fl:1,core:0.6},{x:H.x,y:H.y,r:22+s*10,col:'#8affd8',a:0.5+s*0.06,gy:-tall*0.55,core:0.5}];
+}

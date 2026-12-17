@@ -238,6 +238,11 @@ const PLACES={
   /* the beach (maps/beach/), southeast of the garden: the sand, the dock out over the water,
      the boardwalk over the dunes, the changing cabana and the house on its deck (the boutique,
      to come); the path back to the garden at the top left */
+  /* the garden (Dec 17, 2026: repainted, and a place like the others: its walls, ways in and out and props from
+     tools/garden_map.py; its own systems, plots, pool, frogs, pests, are GARDEN's in 02-world.js and its own loop
+     in 06-overworld.js). arrive: where she comes in when its ways in and out haven't loaded (her place, not feet) */
+  garden:{name:"The Garden", noName:true, ground:'#7aa85a', path:'#c8b48a', w:864, h:864, paths:[], trees:[], exits:[], people:[],
+    arrive:{town:{x:52,y:322,dir:2}, mountain:{x:238,y:40,dir:4}, trail:{x:812,y:470,dir:6}, beach:{x:812,y:470,dir:6}, house:{x:634,y:262,dir:4}}},
   beach:{name:"The Beach", ground:'#e8dcb8', path:'#d8c8a0', w:1244, h:700, paths:[], trees:[], exits:[],
     pond:{x:944,y:470,rx:40,ry:30}, sea:true,                     /* (the end of the dock: sea fishing, 18-fishing.js) */
     arrive:{garden:{x:80,y:150,dir:3},trail:{x:80,y:150,dir:3},boutique:{x:690,y:300,dir:4}}, people:[]},
@@ -272,7 +277,7 @@ const peopleScale=()=>placeKait()/WORLD_ZOOM;
 /* a place's size (the mountain is bigger than a garden screen) */
 const placeW=P=>(P&&P.w)||WORLD_W, placeH=P=>(P&&P.h)||WORLD_H;
 /* the size of wherever she is now, for the camera */
-const areaSize=()=>{ const P=G.area!=='garden'&&PLACES[G.area]; return [placeW(P),placeH(P)]; };
+const areaSize=()=>{ const P=PLACES[G.area]; return [placeW(P),placeH(P)]; };
 /* Walls painted for a place (PLACE_COLS, from build_art.py): one cell per PLACE_GRID
    world px, true where it's blocked. A place without them uses its paths, trees, pond and
    houses. */
@@ -288,14 +293,14 @@ const placeCol=area=>PLACE_COL[area+'_'+season()]||PLACE_COL[area];
       for(let i=0;i<M.length;i++) M[i]=d[i*4]<128?1:0;
       PLACE_COL[key]={w,h,M};
       /* a save from before the walls: don't leave her stuck in a tree */
-      if(G.area===area&&placeSolid(G.player.x,G.player.y+9,true)){ const a=PLACES[area].arrive.garden; G.player.x=a.x; G.player.y=a.y; } };
+      if(G.area===area&&!G.indoors&&placeSolid(G.player.x,G.player.y+9,true)){ const a=PLACES[area].arrive.garden||PLACES[area].arrive.house; G.player.x=a.x; G.player.y=a.y; } };
     fetchImg(src,im); };
   PLACE_COLS.forEach(area=>{ load(area,'assets/sprites/'+area+'_collision.png',area);
     ((typeof SEASON_WALLS!=='undefined'&&SEASON_WALLS[area])||[]).forEach(s=>load(area+'_'+s,'assets/sprites/'+area+'_collision_'+s+'.png',area)); });
 })();
 /* ---------- doors and ways in and out ----------
    Painted in the art folder as maps/<area>_transitions (the town, mountain and house; the
-   garden's is maps/transitions, ZONES in 02-world.js): one colour per place a patch leads to,
+   garden's too, since Dec 17): one colour per place a patch leads to,
    built to assets/sprites/<area>_zones.png on a 4-px grid, each cell the number of that place
    in ZONE_DESTS (0: nothing). Paths (to the garden, town or mountain) take her there when she
    walks onto them; doors (the house, the shops) wait for A. She arrives in the middle of the
@@ -342,41 +347,29 @@ function arriveAt(Z,k,blocked,cx0,cy0,inset){
 function zoneArrival(area,from){
   const k=ZONE_DESTS.indexOf(from)+1; if(!k) return null;
   const inset=ZONE_PATHS.includes(from)?PATH_INSET:0;
-  if(area==='garden'){
-    if(!ZONES_RAW) return null;
-    const code={town:1,mountain:2,house:3,beach:4,trail:4}[from]; if(!code) return null;
-    const C=MAP_META.cells;
-    /* inside where she can stand (updateWorld keeps her feet 33..H-21 down, 21..W-21 across) */
-    return arriveAt({w:C,h:C,Z:ZONES_RAW,cell:WORLD_W/C},code,(x,y)=>x<23||x>WORLD_W-23||y<35||y>WORLD_H-23||solidAt(x,y),WORLD_W/2,WORLD_H/2,inset);
-  }
   const Z=AREA_ZONE[area]; if(!Z) return null;
+  if(area==='garden') return arriveAt(Z,from==='beach'?ZONE_DESTS.indexOf('trail')+1:k,(x,y)=>x<23||x>GARDEN.w-23||y<35||y>GARDEN.h-23||solidAt(x,y)||poolWall(x,y),GARDEN.w/2,GARDEN.h/2,from==='beach'?PATH_INSET:inset);   /* (the beach's way: the dune trail's patch) */
   if(area==='house') return arriveAt(Z,k,(x,y)=>houseSolid(x,y),HOUSE.w/2,HOUSE.h/2,inset);
   const P=PLACES[area], W=placeW(P), H=placeH(P);
   return arriveAt(Z,k,(x,y)=>x<23||x>W-23||y<35||y>H-23||placeSolid(x,y),W/2,H/2,inset);
 }
-/* where each place's door back to the garden leaves you in the garden */
-const GARDEN_ARRIVE={town:{x:100,y:104,dir:2}, mountain:{x:306,y:44,dir:4}, beach:{x:650,y:396,dir:6}};
 /* A path out (a garden zone, a place's exit) takes her through once she has stepped off
    it: she arrives standing on one, and shouldn't bounce straight back. */
 let exitArmed=false;
-/* the garden's way out to each place (garden px), with its prompt */
-const GARDEN_EXITS=[{x:214,y:96,r:22,to:'town',label:"Path to town"},{x:288,y:30,r:22,to:'mountain',label:"Trail to the mountain"}];
 
 const curPlace=()=>PLACES[G.area];
 function goTo(area){
-  if(area!=='garden') placeImg(area);           /* start loading its painting during the fade */
-  else seasonMap(season());
+  placeImg(area);                               /* start loading its painting during the fade */
   if(area==='mountain'&&typeof fishImg==='function') fishImg();      /* and the pond, for fishing */
   travel(()=>{
     const from=G.area; G.area=area; G.swim=false;
     const z=zoneArrival(area,from);         /* from the entry/exit maps, feet; else the old spots */
-    const a=z?{x:z.x,y:z.y-9,dir:z.dir}:area==='garden'?GARDEN_ARRIVE[from]||GARDEN_ARRIVE.town:PLACES[area].arrive[from]||PLACES[area].arrive.garden||Object.values(PLACES[area].arrive)[0];
+    const a=z?{x:z.x,y:z.y-9,dir:z.dir}:PLACES[area].arrive[from]||PLACES[area].arrive.garden||Object.values(PLACES[area].arrive)[0];
     G.player.x=a.x; G.player.y=a.y; G.player.dir=a.dir; G.player.moving=false; exitArmed=false;
     if(area==='mountain') gatherToday(); if(area==='forest') forestGatherToday();
   },PLACES[area]&&PLACES[area].room&&area!=='bar'&&!PLACES[area].quiet?'enter_shop'   /* into a shop: its bell (not the church or clinic) */
     :!!(PLACES[area]&&PLACES[area].room||PLACES[G.area]&&PLACES[G.area].room));     /* a shop's door */
 }
-const nearGardenExit=(f=1)=>GARDEN_EXITS.find(e=>Math.hypot(G.player.x-e.x,G.player.y-e.y)<e.r*f);
 /* is x,y blocked by a place's painted walls? */
 function placeSolidIn(area,x,y){ const C=placeCol(area); if(!C) return false;
   const cx=Math.floor(x/PLACE_GRID), cy=Math.floor(y/PLACE_GRID);
@@ -627,11 +620,16 @@ function updatePlace(dt){
 const PLACE_IMG={};
 function placeMapKey(area){
   const L=typeof PLACE_MAPS!=='undefined'&&PLACE_MAPS[area]; if(!L) return null;
+  if(area==='garden'&&gardenLook()==='withered'&&L.includes('withered')) return 'garden_withered';   /* (the opening's) */
   return L.includes(season())?area+'_'+season():L.includes('all')?area:L.length?area+'_'+L[0]:null;
 }
 function placeImg(area){
-  const key=placeMapKey(area); if(!key) return null;
-  if(!PLACE_IMG[key]) PLACE_IMG[key]=fetchImg('assets/places/'+key+'.jpg');
+  const key=placeMapKey(area); return key?placeKeyImg(key,area):null;
+}
+/* a painting by its key: JPEG, but the garden's, kept full size as WebP (PLACE_WEBP) */
+const PLACE_WEBP=['garden'];
+function placeKeyImg(key,area){
+  if(!PLACE_IMG[key]) PLACE_IMG[key]=fetchImg('assets/places/'+key+(PLACE_WEBP.includes(area)?'.webp':'.jpg'));
   return PLACE_IMG[key].complete&&PLACE_IMG[key].naturalWidth?PLACE_IMG[key]:null;
 }
 /* a townsperson: a simple stand-in figure until they have art */

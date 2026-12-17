@@ -14,24 +14,15 @@ const isNight=()=>G.clock>=NIGHT_AT*60;
 const seasonOf=day=>SEASONS[Math.floor((day-1)/DAYS_PER_SEASON)%SEASONS.length];
 const season=()=>seasonOf(G.day);
 
-/* ---------- season maps: spring is the boot-time map, the rest load on demand ---------- */
-const SEASON_IMG={spring:IMG_MAP};
-function seasonMap(s){
-  if(!SEASON_IMG[s]) SEASON_IMG[s]=fetchImg(ASSET_MAPS[s]);
-  return SEASON_IMG[s];
-}
-/* fetch today's and the next season's paintings ahead of time */
-function preloadSeasonMaps(){ seasonMap(season()); seasonMap(seasonOf(G.day+DAYS_PER_SEASON)); }
-/* the painting to draw: today's season, or spring until it has arrived */
-/* the season's painting, or nothing while it loads (black, rather than a flash of spring) */
-/* the garden's painting: the season's, or the withered garden (maps/withered garden) as she finds
-   it in the opening; ?withered in the address shows it now, until the opening is made */
+/* ---------- the garden's paintings (17-places.js: placeImg('garden'), today's season's) ----------
+   today's, and in a season's last two days the next one's too (each is 3072 square: one at a time in
+   memory, but for those days) */
+function preloadSeasonMaps(){ placeImg('garden');
+  if(dayOfSeason()>=DAYS_PER_SEASON-1) placeKeyImg('garden_'+seasonOf(G.day+DAYS_PER_SEASON),'garden'); }
+/* the garden's look: the season's, or the withered garden (maps/garden/garden_withered) as she finds
+   it in the opening; ?withered in the address shows it now, until the opening is made (placeMapKey) */
 const WITHERED_TEST=/[?&]withered\b/.test(location.search);
 const gardenLook=()=>WITHERED_TEST?'withered':season();
-function currentMap(){
-  const im=seasonMap(gardenLook());
-  return im.complete&&im.naturalWidth?im:null;
-}
 
 /* ---------- the clock ---------- */
 function tickClock(dt){
@@ -256,7 +247,7 @@ const CLOUD_WIND=0.006, CLOUD_ROWS=[40,190,330,480,630], CLOUD_SIZES=[210,160,25
 const CLOUD_DARK=0.34;                                    /* how dark they are at their darkest (in full sun) */
 function drawCloudShadows(cam,strength){
   if(strength<=0) return;
-  const span=WORLD_W+800;
+  const span=GARDEN.w+800;
   b.save(); b.imageSmoothingEnabled=true;
   b.globalAlpha=CLOUD_DARK*strength;
   cloudShadowPics().forEach((S,i)=>{

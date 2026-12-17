@@ -2358,7 +2358,7 @@ function endBattle(){
     say((B.boss?PESTS[B.pest.species].outro:"Won!  ")+"+"+w.coins+"c"+(w.bonus?" (lucky!)":"")+"  +"+w.xp+"xp"+(w.seed?"  + a seed":"")); }
   else if(B.over==='lose'){
     G.player.hp=Math.max(4,Math.floor(G.player.maxhp*0.4));
-    G.pests=G.pests.filter(p=>p!==B.pest); roamLists().forEach(k=>G[k]=G[k].filter(p=>p!==B.pest)); G.player.x=338; G.player.y=396; G.indoors=false; G.area='garden';
+    G.pests=G.pests.filter(p=>p!==B.pest); roamLists().forEach(k=>G[k]=G[k].filter(p=>p!==B.pest)); G.player.x=GARDEN.wake.x; G.player.y=GARDEN.wake.y; G.indoors=false; G.area='garden';
     const lost=Math.floor(G.coins*0.5); G.coins-=lost;
     say("A frog nudged you awake by the pool. You dropped "+lost+"c."); }
   else { B.pest.x+=rnd(-60,60); B.pest.y+=rnd(-60,60); say("You slipped away. It'll leave you be for a little while.");

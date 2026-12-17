@@ -168,7 +168,7 @@ function place(x,y,dir){ const P=G.player; P.x=x; P.y=y; P.dir=dir; P.moving=fal
    sleeps at the foot of the bed from 8 PM. G.story.ivy: 'recover' | 'released' |
    'joined' (unset before), G.story.ivyDay: the day she was taken in. */
 const IVY_DAY=5, IVY_SLEEPS=20*60, IVY_W=20;
-const IVY_HURT={x:622,y:198}, IVY_FREE={x:185,y:190};      /* garden px */
+const IVY_HURT=GARDEN.ivy.hurt, IVY_FREE=GARDEN.ivy.free;      /* garden px */
 const IVY_RUG={x:261,y:284}, IVY_BED={x:234,y:314};         /* house px: on the round rug; at the foot of the bed */
 /* where she wanders after being let go (not saved: she starts at IVY_FREE) */
 const BL={x:IVY_FREE.x,y:IVY_FREE.y,tx:0,ty:0,wait:1200,flip:false,moving:false};
@@ -268,7 +268,7 @@ function ivyTest(step){
   if(G.scene==='title'){ newGameState(); startGame(); }
   const S=G.story; G.scene='world'; story=null; G.clock=9*60; G.day=Math.max(G.day,IVY_DAY);
   delete S.ivy; delete S.ivyDay; G.party=G.party.filter(id=>id!=='ivy');
-  const garden=(x,y,dir)=>{ G.area='garden'; G.indoors=false; seasonMap(season()); place(x,y,dir); };
+  const garden=(x,y,dir)=>{ G.area='garden'; G.indoors=false; placeImg('garden'); place(x,y,dir); };
   const inside=()=>{ G.area='garden'; G.indoors=true; houseImg(); place(IVY_RUG.x+60,IVY_RUG.y+10,6); };
   if(step==='hurt') garden(IVY_HURT.x-30,IVY_HURT.y-6,2);
   else if(step==='recover'){ S.ivy='recover'; S.ivyDay=G.day; inside(); }

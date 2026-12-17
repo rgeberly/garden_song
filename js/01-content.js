@@ -511,7 +511,9 @@ function optimizeGear(id){
 const equipStats=k=>{ const s=k&&EQUIP[k].stats||{}; return Object.keys(s).map(st=>(s[st]>0?"+":"")+s[st]+" "+(st==='hp'||st==='mp'?st.toUpperCase():STAT_NAME[st].slice(0,3))).join("  "); };
 const YARD=[
   {id:'bed5',    name:"Till the Back Row", cost:680, desc:"+3 spots in the ground plot"},
-  {id:'bed6',    name:"Second Bed Row",    cost:840, desc:"+4 spots in the raised bed"},
+  {id:'bed6',    name:"Second Bed Row",    cost:840, desc:"+5 spots in the raised bed"},          /* (finishes the U-shaped bed: 02-world.js's GARDEN.plots) */
+  {id:'bed7',    name:"Till the Far Rows", cost:1100,desc:"+4 spots in the ground plot"},
+  {id:'rings2',  name:"Two More Rings",    cost:1300,desc:"+2 stone rings for fruit trees"},
   {id:'fountain',name:"Frog Fountain",    cost:520, desc:"+0.2 harmony"},
   {id:'lantern', name:"Stone Lantern",    cost:360, desc:"pests arrive 40% slower"},
   {id:'arch',    name:"Flower Arch",      cost:440, desc:"+15% harvest coins"},

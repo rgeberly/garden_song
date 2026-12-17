@@ -1,5 +1,12 @@
 # Rebuilding the garden map: the plan (Dec 17, 2026; decisions in)
 
+> **Status, Dec 17 (evening).** Built, not committed. Phases 0, 1, 2+4 (done together on the new paintings,
+> since they were ready), 5 and 6 are in. Phase 3 (one update and draw loop for the garden and the places) is
+> left for later: the garden uses the shared walls, ways, painting, props and front layer, but keeps its own
+> `updateWorld`/`drawWorld` for its own systems. The tracer is `tools/garden_map.py` (scene_maps.py's way), not
+> a new_places spec. The market stall is gone from the garden, so nothing opens the shop until Old Pete's
+> town stall is added.
+
 The plan, with the user's decisions of Dec 17 (end of section 4). No game code has changed yet. Line numbers are from the code as of commit `702c9f0`.
 
 The garden was the first map, built before the shared places system. Every newer area (town, beach,
@@ -15,7 +22,7 @@ forest, rooms) is a `PLACES` entry (`js/17-places.js`). It gets its walls from `
 **Main recommendation.** Keep the area key `'garden'`, because saves, `ZONE_DESTS[0]` and every
 place's `arrive.garden` use it. Make the garden a `PLACES.garden` entry and move it onto the shared
 plumbing (walls, ways, size, props, front layer, painting). Keep its own systems (plots, pool, frogs,
-stall, yard decorations, crop-eating pests) as garden-only hooks hung off that entry. Do the plumbing
+yard decorations, crop-eating pests) as garden-only hooks hung off that entry. Do the plumbing
 first, **on the old painting**, so the new painting arrives into a pipeline that's already been tested.
 Leave the house as "garden + `G.indoors`" for now: `G.indoors` has 60 uses in 19 files, and the house
 doesn't need to change for any of this.
@@ -59,7 +66,7 @@ scattered across files.
 |---|---|---|---|
 | `updateWorld` | `js/06-overworld.js:208-292` | The garden's own loop: walking, exits, swimming, frogs, pest spawn and AI, creatures, timers. Places go to `updatePlace`. | `updatePlace` for everyone. The garden adds `PLACES.garden.update(dt)`: the pool and swim state, frogs, `G.pests` spawn and AI, creatures. |
 | `drawWorld` | `js/06-overworld.js:321-432` | The garden's own scene: painting, pool ripples, rain ground, entities (plots, decorations, frogs, pests, creatures, Ivy, friends, stall, Kaitlyn's pool drawing), props, front, cast and croak effects, glow, cloud shadows, sunlight gradient, night view, weather, HD, prompt labels | `drawPlace` for everyone. The garden adds `PLACES.garden.ents(cam)` (its entities), `.under(cam)` (pool ripples, glow under), `.over(cam)` (croak, drips, cloud shadows, sun gradient) and `.drawHer(sx,sy)` (pool states; the beach already has `drawBeachKait`). The two copies of the Kaitlyn-drawing code merge. |
-| `interact` | `js/06-overworld.js:23-55` | The garden's A button: pool steps, Ivy, friends, stall, door, exits, frogs, plots | `placeInteract` for everyone, with `PLACES.garden.interact()` going first (ladder, Ivy, Tex, stall, frogs, plots). |
+| `interact` | `js/06-overworld.js:23-55` | The garden's A button: pool steps, Ivy, friends, stall, door, exits, frogs, plots | `placeInteract` for everyone, with `PLACES.garden.interact()` going first (ladder, Ivy, Tex, frogs, plots). |
 | Prompt labels | `js/06-overworld.js:417-431` | Own label chain | Hook in `placeLabel` (`js/17-places.js:573`). |
 | Place name at top left | `js/17-places.js:738` | Places draw `P.name`; the garden draws none | Decide: keep none for the garden (`P.noName`), or show "Garden". |
 | Sunlight gradient "lit from the upper right" | `js/06-overworld.js:403-408` | Garden only | Hook for now; could become a per-place `sun` setting later. |
@@ -73,7 +80,7 @@ scattered across files.
 | Plots: `plots`, `GROUND_X/Y`, `RAISED_X/Y`, tree rings | `js/02-world.js:23-38` | 18 plots made in code from fractions. Ground 0-7 (row 1 has 2, the corner skipped), raised 8-15, trees 16-17. `lock` `bed5` on 5-7, `bed6` on 12-15. | Data: `GARDEN.plots = [{x,y,kind,lock}]`, **in the same index order**, with 18-24 appended: 25 in all (3b). |
 | Saving plots | `js/04-state.js:202` (save `pl`), `js/04-state.js:254` (load) | By array index | Unchanged format. Plus a garden layout version (`gv`) for moving her, see 2. |
 | Plot users | `js/08-menu-seed.js:33`, `js/10-menu-pause.js:35,42,74`, `js/11-rhythm.js:348`, `js/22-weather.js:53`, `js/19-tiny.js:196-203,262`, `js/04-state.js:60` | Use `plots`, `active`, `plotArea` | No change (they don't use positions). `G.daily.wormed` stores plot indices, which stay stable. |
-| Stall `STALL`, `STAND_AT`, `nearStall`, stand drawing | `js/02-world.js:11-12`, `js/06-overworld.js:20,357-363`; `openShop` `js/09-menu-shop.js:41` | A market-stand picture (`CROP_ART.stand`) drawn over a table painted into the map | Data and hook. The stall is now painted into the map and cut as a prop (3c); the stand picture goes. |
+| Stall `STALL`, `STAND_AT`, `nearStall`, stand drawing | `js/02-world.js:11-12`, `js/06-overworld.js:20,357-363`; `openShop` `js/09-menu-shop.js:41` | A market-stand picture (`CROP_ART.stand`) drawn over a table painted into the map | **Leaves the garden** (the user, Dec 17): Old Pete will keep a stall at the southwest end of town that sells and buys the same things, added in the main session later. The shop itself stays exactly as it is: `openShop`, its Seeds, Yard and Sell tabs (`TABS`, `shopItems`, `js/09-menu-shop.js:8-75`), `YARD` (`js/01-content.js:512`, the new `bed7` and `rings2` too) and `sellPrice`. Only the garden's way in goes: `STALL`, `STAND_AT`, `nearStall`, the stand drawing, the "Shop" label and `openShop` in `interact` (`js/06-overworld.js:33`). Kept working through phases 1-3 (the old painting has it), removed in phase 4. |
 | Yard decorations `DECOR_SPOT`, `DECOR_SOLID`, `DECOR_SHADOW_W`, `drawDecor` | `js/02-world.js:16-19`, `js/06-overworld.js:305,340-343`, `js/01-content.js:512-520,822-830` | Fixed spots; solid circles in `solidAt` | Data (`GARDEN.decor`): new spots on the new painting, their circles in the garden's `solid` hook. |
 | Pool: `POOL`, `inPool`, `LADDER`, `POOL_EDGE`, `STEPS_EDGE`, `onPoolEdge`, `poolWall`, `STEP_WET_Y`, `WATER_UP`, `POOL_LINE` | `js/02-world.js:10,244`; `js/06-overworld.js:446-560` | Rectangle and box numbers tuned to the old painting | Data (`GARDEN.pool`: rect, ladder, edge, steps) plus the swim code as it is. The new pool should stay an axis-aligned rectangle with steps centred on its top edge, so `inPool` and the step logic still work unchanged (see 3c). |
 | Swim state, bikini, drips, swim meter | `js/06-overworld.js:223-243,365-386` | Garden loop and draw | Hook (`update`, `drawHer`), as it is. `suited()` (`js/00-core.js:395`) unchanged. |
@@ -82,7 +89,7 @@ scattered across files.
 | Pests `G.pests`, `pestPool`, `spawnPest`, `wanderSpot`, flee clamps, `pestsLeave`, `keepTestPest` | `js/06-overworld.js:78-117,245-282,641-648` | Own list that targets plots. Spawn and wander in `F(.12..)` rectangles, flee clamped to `F(.06..)`, leave by `WORLD_W` edges. | Kept separate on purpose: they eat crops, which the roam lists don't. Spawn and wander points come from a shared `openSpot(area)` that picks open cells from the walls. Edges and clamps use the area's size. `pestsHere` (`js/10-menu-pause.js:13`) is unchanged. |
 | Lose a fight: woken "by the pool" at (338, 396) | `js/12-battle.js:2361` | A fixed garden spot | Data: `GARDEN.wake`. |
 | "flees the garden!" | `js/12-battle.js:2311` | Wording only | No change. |
-| Night lights `LIGHTS.garden`, Stone Lantern | `js/27-lights.js:14-21,44-47` | Windows, porch lamp, stall lantern, pool lights measured off the old fall painting | Data: re-measure on the new paintings. Add the Heartwood's glow by stage in `lightsHere`. |
+| Night lights `LIGHTS.garden`, Stone Lantern | `js/27-lights.js:14-21,44-47` | Windows, porch lamp, stall lantern, pool lights measured off the old fall painting | Data: re-measure on the new paintings (no stall lantern there). Add the Heartwood's glow by stage in `lightsHere`. |
 | Water `WATERS.garden` | `js/28-water.js:11-12` | From `POOL` | Unchanged; it follows `GARDEN.pool`. |
 | Ivy's spots `IVY_HURT`, `IVY_FREE` | `js/16-story.js:171`, used to `:256`, `:271` (memory replays) | Garden px | Data: new spots. `IVY_FREE` must be open lawn. |
 | Tex on the ice `texIce()` | `js/20-friends.js:28,314` | From `POOL` | Unchanged; it follows the pool. |
@@ -117,7 +124,7 @@ four seasons with `G.day`). Each could be a commit. Phases 1-3 change no art.
 
 **Phase 1: one layout table (no behaviour change).**
 - Gather every garden coordinate into `GARDEN` (in `js/02-world.js` or a new `js/45-garden.js` loaded
-  after `17-places.js`): `w,h`, `pool` (rect, ladder, edge, steps), `stall`, `stand`, `decor` and
+  after `17-places.js`): `w,h`, `pool` (rect, ladder, edge, steps), `stall` and `stand` (until phase 4), `decor` and
   `decorSolid`, `frogs`, `frogSwim`, `plots`, `wake`, `ivy` (hurt and free), `lights`, `heartwood`
   (empty for now), and pest spawn and wander areas.
 - Convert from `F()` to absolute px at 720, so the numbers come out identical.
@@ -151,11 +158,13 @@ four seasons with `G.day`). Each could be a commit. Phases 1-3 change no art.
 **Phase 4: the new painting.**
 - The user paints the four seasons and the withered garden (prompts in `tools/perchance-prompts.md`).
 - Trace walls and ways (a `scene_maps.py`/`trail_map.py`-style spec for the garden: `open` paths and
-  lawn, `foot` boxes for the house, stall, rings, the U bed's cells and the Heartwood clearing), cut props and groups, an
+  lawn, `foot` boxes for the house, rings, the U bed's cells and the Heartwood clearing), cut props and groups, an
   empty-ish front layer (the woods along the bottom edge).
 - The user touches it up in the prop editor.
+- Take the stall's way in out of the garden (1c). Old Pete's town stall should open the same shop by
+  the time this ships, so there's always somewhere to buy seeds and upgrades and sell crops.
 - Measure the new `GARDEN` numbers on the spring painting: pool rect and ladder, plot spots, frogs,
-  decor spots, stall, lights, `wake`, Ivy's spots. Then check them on the other three seasons.
+  decor spots, lights, `wake`, Ivy's spots. Then check them on the other three seasons.
 - Set `PLACES.garden.w/h` to 864, the 25 plots (3b), `bed7` and `rings2` in `YARD`, the raised plots' reach.
 
 **Phase 5: the Heartwood on the map.** (3e)
@@ -287,7 +296,7 @@ Upgrade changes in `YARD` (`js/01-content.js:512`):
 y 0  +-----[MTN]-----hedge------+  ___________ +
  .10 [TOWN    :     ( clearing )  |  HOUSE    |
      path     :     (   for    )  |___________|
- .25 | STALL  : O    Heartwood  O   door/porch |  (lantern .95,.32)
+ .25 |  \     : O    Heartwood  O   door/porch |  (lantern .95,.32)
      |  \     :   I           I       |        |
  .42 |   +----+-------(arch)----------+        |
      | A  B  C  D            [U1 U2 U3]        |
@@ -308,13 +317,12 @@ y 0  +-----[MTN]-----hedge------+  ___________ +
 | Tilled ground patch | x 0.06-0.40, y 0.45-0.70 | 4 × 3 plots | One patch of bare dark tilled soil (the game draws each plot's soil mound on it). |
 | U-shaped raised bed | x 0.62-0.86, y 0.44-0.71 | 3 cells × 4, open at the bottom | Stone-edged, knee-high, bare soil, a narrow grass channel down the middle. |
 | House | x 0.74-0.98, y 0.02-0.26; door (0.84, 0.25) | ~0.24 wide | Cozy wooden cottage, door facing down onto a small porch with steps, windows that can glow. |
-| **Market stall** (painted in) | (0.13, 0.28) | ~0.11 wide | Small wooden stall, striped awning, an empty counter, facing down onto the path. Cut as a prop; `CROP_ART.stand` is no longer drawn. |
 | Pool | rect x 0.22-0.78, y 0.77-0.92 | ~0.56 × 0.15 | **Axis-aligned rectangle**, pale stone rim, steps centred on the top edge, clear water, nothing in it. Lawn ~0.04 all round. |
 | Frog spots | the pool's four outside corners | | Open grass. |
-| Path to town | leaves the **left edge** at y 0.06-0.16 | ~0.07 wide | Stone path past the stall: town lies northwest. |
+| Path to town | leaves the **left edge** at y 0.06-0.16 | ~0.07 wide | Stone path, flower beds along it at the upper left: town lies northwest. |
 | Trail to the mountain | leaves the **top edge** at x ~0.22 | ~0.06 wide | Dirt trail between trees, left of the clearing. |
 | Path to the dune trail | leaves the **right edge** at y ~0.73 | ~0.07 wide | Sandy path, between the U bed and the pool: the coast is southeast. |
-| Inner paths | | ~0.05 wide | Stone or gravel, gentle curves: door → arch → clearing; town path → stall → the ground patch; branches to the U's opening, the pool steps and the dune path. |
+| Inner paths | | ~0.05 wide | Stone or gravel, gentle curves: door → arch → clearing; town path → the ground patch; branches to the U's opening, the pool steps and the dune path. |
 | Yard decoration spots (drawn by the game) | arch (0.50, 0.42), bird bath (0.52, 0.58), lantern (0.95, 0.32), fountain (0.10, 0.85) | small clear patches | Plain lawn. |
 | Border | all four edges | | Trees, hedges and flower borders, except where the three paths leave. The bottom woods can be the front layer. |
 
@@ -328,7 +336,7 @@ y 0  +-----[MTN]-----hedge------+  ___________ +
 - **The same layout in every season**, to within a few pixels: plot spots are one table for all
   seasons (the walls may still differ by season). If a season drifts, the fallback is a per-season
   plot table with the same indices.
-- **The stall is part of the painting.**
+- **No market stall**: it moves to town (Old Pete's). The upper left is lawn and flower beds along the town path.
 - No people, animals, text or watermark. (Perchance's corner star is cropped, or covered by the
   bottom-right woods.)
 
@@ -385,6 +393,7 @@ painting is in (the other seasons can follow).
 | Prop editor and `map_edit.py` have garden special cases that must change in step with the game | Medium / medium | Change them in phase 2's commit; test opening, saving and the ways layer on the garden. |
 | The Heartwood at Ancient covers too much or blocks a path | Medium / medium | The empty clearing with low hedges behind; check all six stages' feet and crowns on the spring painting first. |
 | Other sessions editing the same files | Medium / medium | Today another session has uncommitted changes in `js/17-places.js`, `js/10-menu-pause.js`, `js/44-trees.js` and others. Phase 1 mostly touches `js/02-world.js` and `js/06-overworld.js`; phase 2 waits until `js/17-places.js` is committed. One commit per phase. |
+| Nowhere to buy seeds or yard upgrades, or sell crops, once the garden's stall is gone | Medium / high | The garden keeps its stall through phases 1-3; phase 4 removes it only once Old Pete's town stall opens `openShop` (or, until then, a temporary way in from the pause menu). |
 | Story scenes and test helpers with hard-coded garden spots (`ivyTest`, `tituTest`, `texTest`, `tinyTest`, Lore > Memories replays) | Medium / low | All are in the audit. After phase 4, run each test helper once. |
 | The house door's arrival, and the house's way out, depend on the zone patch | Low / medium | The patch is generic (`zoneArrival('garden','house')`); test going in and out by day and at night. |
 | Wide screen and zoom | Low / low | On a 16:9 TV the 864 garden is shown at ≥ ~123% (`zoomLow`); check Landscape and Auto at every zoom. |
@@ -392,7 +401,7 @@ painting is in (the other seasons can follow).
 ### Decided (Dec 17)
 
 1. Garden **864 × 864 garden px**, painting **3072 × 3072** WebP (3a).
-2. The stall is **painted in** (in every season's prompt).
+2. **No market stall in the garden.** Its Seeds, Yard and Sell tabs move to Old Pete's stall at the southwest end of town, added later in the main session; the rebuild keeps the shop's code and items as they are.
 3. Plots: **12 ground, 9 raised in a U, 4 trees**, indices as in 3b; new upgrades `bed7` and
    `rings2`, and `bed6` becomes +5.
 4. All prompts are in `tools/perchance-prompts.md` before phase 1 starts; you paint while I rebuild.
