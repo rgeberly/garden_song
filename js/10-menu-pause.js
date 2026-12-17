@@ -1318,7 +1318,8 @@ function drawSysInfoText(I){
 }
 function drawSys(){
   if(sys.share){ drawShareCard(); return; }
-  if(!(sysTab()==='Heartwood'&&sys.focus==='list')) sys.hwT=0;      /* (the Heartwood's fade starts afresh each time it's opened: 44-trees.js) */
+  if(!(sysTab()==='Heartwood'&&sys.focus==='list')) sys.hwT=0;
+  if(!(sysTab()==='Skill Tree'&&sys.focus==='list')) sys.trCam=0;     /* (so does a friend's tree's camera) */      /* (the Heartwood's fade starts afresh each time it's opened: 44-trees.js) */
   if(WIDE){ leafWatch(); if(cardMode()&&sysTab()==='Status'&&!modal()){ drawStatusPanel(); return; } }   /* (43-cards.js) */
   if(sysTab()==='Skill Tree'&&!onHome()&&!modal()){ drawTreePage(); return; }               /* (the trees: 44-trees.js) */
   if(sysTab()==='Heartwood'&&sys.focus==='list'&&!modal()){ drawHeartwoodPage(); return; }

@@ -173,7 +173,7 @@ function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors,alpha){
    canvas px per sheet px around their feet x,y, softened the same way, with the same patch
    under them where there's no sun. FSIL/FSOFT: scratch canvases of their own, grown to fit. */
 const FSIL=document.createElement('canvas'), FSILG=FSIL.getContext('2d'), FSOFT=document.createElement('canvas'), FSOFTG=FSOFT.getContext('2d');
-function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors){
+function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors,dark){          /* (dark: how much darker than hers, the Heartwood's) */
   const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, s=sunAt(G.clock/60);
   c.save(); c.translate(x,y); c.scale(k,k);
   const patch=indoors?1:1-s.strength;
@@ -191,7 +191,7 @@ function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors){
     const sw=Math.ceil(w/3), sh=Math.ceil(h/3);
     FSOFTG.clearRect(0,0,FSOFT.width,FSOFT.height); FSOFTG.imageSmoothingEnabled=true; FSOFTG.drawImage(FSIL,0,0,w,h,0,0,sw,sh);
     const {gx,gy,len}=s;
-    c.globalAlpha=0.30*s.strength*wxShade(); c.imageSmoothingEnabled=true;
+    c.globalAlpha=Math.min(1,0.30*(dark||1))*s.strength*wxShade(); c.imageSmoothingEnabled=true;
     c.transform(gy,-gx,-len*gx,-len*gy*GROUND_TILT,0,0);
     c.drawImage(FSOFT,0,0,sw,sh,ox,oy,w,h); }
   c.restore();

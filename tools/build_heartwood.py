@@ -2,16 +2,96 @@
 Its six stages, the art folder's maps/garden/heartwood <n> <name>.png (on white), cut out, trimmed and packed into
 assets/sprites/heartwood.webp, with js/data/heartwood.js: HEARTWOOD_ART, one [x, y, w, h, fx, fy, k] a stage (its
 place in the sheet; where its foot is in it, the trunk's base, which it's sorted by and stands on; k: garden px a
-sheet px). STAGES: how tall each is drawn in the garden (garden px; the mounds by their width), and how far up
+sheet px). Also heartwood_line.webp (an outline round its trunk and canopy) and heartwood_parts.png (its parts).
+STAGES: how tall each is drawn in the garden (garden px; the mounds by their width), and how far up
 from its bottom its foot is (a share of its height: the root plate's middle)."""
 import glob, json, os, sys
 import cv2
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_art as BA
+import outline
 
 STAGES = [('seed', 'w', 54, 0.48), ('sprout', 'w', 56, 0.3), ('sapling', 'h', 92, 0.07), ('young', 'h', 150, 0.08),
-          ('great', 'h', 196, 0.1), ('ancient', 'h', 226, 0.1)]
+          ('great', 'h', 196, 0.1), ('ancient', 'h', 292, 0.1)]     # (the ancient one's root plate filling the clearing's ring of stones: the user, Dec 17)
+# From the young tree on (GROWN), the user, Dec 17: the white left between the branches and the pale haze round the
+# crown taken out wherever it is, not only where it reaches the edge (unwhite: how white a pixel is, by its lightness
+# and greyness, becomes see-through, the white taken out of its colour so no pale fringe is left), and the leaves'
+# teal turned toward the garden's own yellow-greens (greener: GREEN_HUE, by GREEN_K), its glowing veins and sparkles
+# left cyan.
+GROWN, GREEN_HUE, GREEN_K = 3, 46, 0.72
+
+
+def unwhite(a):
+    c = a[..., :3].astype(np.float32); hsv = cv2.cvtColor(a[..., :3], cv2.COLOR_BGR2HSV).astype(np.float32)
+    w = np.clip((c.min(2) - 200) / 45, 0, 1) * np.clip((50 - hsv[..., 1]) / 35, 0, 1)
+    keep = np.clip(1 - w, 0, 1)
+    f = (c - 255 * w[..., None]) / np.maximum(keep, 0.05)[..., None]
+    out = a.copy(); out[..., :3] = np.clip(np.where(keep[..., None] > 0.05, f, c), 0, 255).astype(np.uint8)
+    al = a[..., 3].astype(np.float32) * keep; al[al < 24] = 0
+    # the haze: pale, greenish patches reached from what's already see-through (so the bark's own light parts, ringed by
+    # darker bark, stay), see-through by how pale they are
+    pale = (c.min(2) > 180) & (hsv[..., 1] >= 16) & (hsv[..., 1] < 70) & (hsv[..., 0] >= 35) & (hsv[..., 0] <= 100) & (al > 0)      # (tinted green: the bark's own light grey isn't)
+    lum = c.mean(2); m1 = cv2.blur(lum, (7, 7)); rough = np.sqrt(np.maximum(cv2.blur(lum * lum, (7, 7)) - m1 * m1, 0))
+    pale &= rough < 7                    # (and smooth, a wash: not the veins' thin lines against dark bark)
+    seen = (al < 128).astype(np.uint8); k3 = np.ones((3, 3), np.uint8)
+    for _ in range(400):
+        grown = cv2.dilate(seen, k3) & (seen | pale.astype(np.uint8))
+        if (grown == seen).all(): break
+        seen = grown
+    haze = (seen > 0) & pale
+    hz = np.clip((c.min(2) - 165) / 50, 0, 1) * np.clip((80 - hsv[..., 1]) / 50, 0, 1)
+    al = np.where(haze, al * (1 - hz), al); al[al < 24] = 0
+    out[..., 3] = al.astype(np.uint8); return out
+
+
+def greener(a):
+    hsv = cv2.cvtColor(a[..., :3], cv2.COLOR_BGR2HSV).astype(np.float32); h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    leaf = (h >= 66) & (h <= 110) & (s > 30) & ~((v > 225) & (s > 80))
+    hsv[..., 0] = np.where(leaf, h - GREEN_K * (h - GREEN_HUE), h)
+    out = a.copy(); out[..., :3] = cv2.cvtColor(np.clip(hsv, 0, 255).astype(np.uint8), cv2.COLOR_HSV2BGR); return out
+
+
+# A second sheet with a thin dark line round each stage, heartwood_line.webp, laid out the same (each picture padded by
+# PAD first), for the user to try against the plain one (?hwline=1 in the address: js/44-trees.js). LINE: how thick, in
+# sheet px.
+PAD, LINE = 4, 2.2
+# Its parts (the user, Dec 17: base, trunk and canopy as layers, for its shadows and outline): heartwood_parts.png, laid
+# out as the sheet, each pixel's part times PART_STEP (1 base: its roots and the ground round them; 2 trunk: the bark and
+# branches; 3 canopy: the leaves). PLATE: each stage's root plate as an oval round its foot, garden px (rx, ry, its middle
+# below the foot, and how wide the trunk is either side, which is trunk even inside the oval); None: all of it base (the
+# seed). Below the oval's middle is base too. Leaves by colour (green to teal, strong); the moss and bark the trunk.
+PART_STEP = 80
+PLATE = [None, (28, 12, 0, 2), (23, 9, -4, 3), (37, 13, -5, 8), (78, 22, -9, 24), (95, 26, -6, 30)]
+
+
+def parts_of(a, i, fx, fy, kk):
+    h, w = a.shape[:2]; on = a[..., 3] > 40
+    lab = np.zeros((h, w), np.uint8)
+    if PLATE[i] is None: lab[on] = 1; return lab
+    rx, ry, cy, th = PLATE[i]
+    hsv = cv2.cvtColor(a[..., :3], cv2.COLOR_BGR2HSV); H, S, V = hsv[..., 0].astype(int), hsv[..., 1].astype(int), hsv[..., 2].astype(int)
+    yy, xx = np.mgrid[0:h, 0:w]; dx = (xx - fx) * kk; dy = (yy - fy) * kk
+    plate = ((dx / rx) ** 2 + ((dy - cy) / ry) ** 2 < 1) | (dy > cy)
+    leaf = (H >= 25) & (H <= 110) & (S > 45) & (V > 35)
+    column = (np.abs(dx) < th) & (S < 60) & (dy < cy + ry * 0.5)
+    lab[on & plate] = 1; lab[on & plate & column] = 2
+    lab[on & ~plate] = 2; lab[on & ~plate & leaf] = 3
+    return lab
+
+
+# The outline: round its trunk and canopy only, none where they meet its base, so the base melts into the ground.
+def line_of(a, lab):
+    up = a.copy(); up[..., 3] = np.where(lab >= 2, a[..., 3], 0)
+    ln = outline.even_line(up, LINE, own_dark=True)
+    near_base = cv2.dilate((lab == 1).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    pix = (up[..., 3] == 0) & (ln[..., 3] > 0) & ~near_base & (a[..., 3] < 40)
+    out = a.copy(); out[pix] = ln[pix]
+    can = cv2.dilate((lab == 3).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    lab = lab.copy(); lab[pix] = np.where(can[pix], 3, 2)
+    return out, lab
+
+
 DENSITY = 3.2           # (sheet px a garden px: as sharp as the garden's painting, 3.56)
 
 
@@ -21,21 +101,29 @@ def main():
         f = glob.glob(os.path.join(BA.SRC, 'maps', 'garden', 'heartwood %d *' % (i + 1)))
         if not f: raise SystemExit('no heartwood %d' % (i + 1))
         a = BA.remove_white(BA.load(f[0]))
-        if i >= 4:                       # (the great and ancient ones' pale aura, left white between the branches: see-through as it pales)
-            hsv = cv2.cvtColor(a[..., :3], cv2.COLOR_BGR2HSV).astype(np.float32)
-            pale = np.clip((a[..., :3].min(2).astype(np.float32) - 196) / 50, 0, 1) * np.clip((40 - hsv[..., 1]) / 25, 0, 1)
-            a[..., 3] = (a[..., 3] * (1 - pale)).astype(np.uint8)
+        if i >= GROWN:
+            a = unwhite(a)
+            a = greener(a)
         a = BA.trim(a)
         h, w = a.shape[:2]; k = size / (w if by == 'w' else h)       # (garden px a picture px)
         s = min(1.0, k * DENSITY); a = BA.shrink(a, s) if s < 1 else a
-        items.append((str(i), a)); meta[i] = (k / s, foot)
+        h0 = a.shape[0]; a = cv2.copyMakeBorder(a, PAD, PAD, PAD, PAD, cv2.BORDER_CONSTANT)
+        items.append((str(i), a)); meta[i] = (k / s, PAD + h0 * (1 - foot))
         print('heartwood', i + 1, name, a.shape[1], 'x', a.shape[0])
     sheet, pos = BA.pack(items, 2048)
     cv2.imwrite(os.path.join(BA.ROOT, 'assets', 'sprites', 'heartwood.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, 90])
+    lined = np.zeros_like(sheet); parts = np.zeros(sheet.shape[:2], np.uint8)
+    for key, a in items:
+        i = int(key); x, y, w, h = pos[key]; kk, fy = meta[i]
+        lab = parts_of(a, i, w / 2, fy, kk)
+        lined[y:y + h, x:x + w], lab = line_of(a, lab)
+        parts[y:y + h, x:x + w] = lab * PART_STEP
+    cv2.imwrite(os.path.join(BA.ROOT, 'assets', 'sprites', 'heartwood_line.webp'), lined, [cv2.IMWRITE_WEBP_QUALITY, 90])
+    cv2.imwrite(os.path.join(BA.ROOT, 'assets', 'sprites', 'heartwood_parts.png'), parts, [cv2.IMWRITE_PNG_COMPRESSION, 9])
     art = []
     for i in range(len(STAGES)):
-        x, y, w, h = pos[str(i)]; k, foot = meta[i]
-        art.append([x, y, w, h, round(w / 2, 1), round(h * (1 - foot), 1), round(k, 5)])
+        x, y, w, h = pos[str(i)]; k, fy = meta[i]
+        art.append([x, y, w, h, round(w / 2, 1), round(fy, 1), round(k, 5)])
     with open(os.path.join(BA.ROOT, 'js', 'data', 'heartwood.js'), 'w', encoding='utf-8') as fh:
         fh.write('/* written by tools/build_heartwood.py */\nconst HEARTWOOD_ART=' + json.dumps(art, separators=(',', ':')) + ';\n')
     print('heartwood.webp', sheet.shape[1], 'x', sheet.shape[0])

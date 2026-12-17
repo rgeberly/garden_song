@@ -85,13 +85,19 @@ function treeNodes(id){ if(TREE_NODES[id]) return TREE_NODES[id]; const T=TREES[
 const treeOf=id=>{ const A=G.tree||(G.tree={}); return A[id]||(A[id]={}); };
 const nodeCost=x=>x.kind==='fruit'?2:1;
 const grownOn=(id,line)=>treeNodes(id).filter(x=>x.line===line&&treeOf(id)[x.id]).length;
+/* how many branch nodes her roots hold up: TREE_FREE, one a root node, and one more for each root grown all the way
+   (so all her roots hold all her branches); without: a root node left out (would cutting it leave too little?) */
+function branchRoom(id,without){ const T=treeOf(id), on=x=>T[x.id]&&x.id!==without, R=treeNodes(id).filter(x=>x.line==='r');
+  const lines=[...new Set(R.map(x=>x.li))], full=lines.filter(li=>R.filter(x=>x.li===li).every(on)).length;
+  return TREE_FREE+R.filter(on).length+full; }
+const NEED_ROOTS="Your tree needs stronger roots to hold more branches.";
 function sproutsOf(id){ const M=member(id); if(!M||!TREES[id]) return 0;
   return Math.max(0,M.lv-1)+Math.round(hwPerk('sprout'))-treeNodes(id).filter(x=>treeOf(id)[x.id]).reduce((a,x)=>a+nodeCost(x),0); }
 /* can it grow? null if so, else why not, in words */
 function whyNot(id,x){
   const T=treeOf(id); if(T[x.id]) return "Already grown.";
   if(x.i>0&&!T[x.id.replace(/n\d+$/,'n'+(x.i-1))]) return "Grow the "+(x.line==='r'?"root":"branch")+" before it first.";
-  if(x.line==='b'&&grownOn(id,'b')>=grownOn(id,'r')+TREE_FREE) return "Its roots must grow first: a tree can't grow taller than its roots hold up.";
+  if(x.line==='b'&&grownOn(id,'b')>=branchRoom(id)) return NEED_ROOTS;
   if(sproutsOf(id)<nodeCost(x)) return "Needs "+nodeCost(x)+" Sprout"+(nodeCost(x)>1?"s":"")+". "+PARTY_INFO[id].name+" earns one every level.";
   return null; }
 let TREE_V=0;                      /* (bumped on any change: treeFx keeps its sums till then) */
@@ -106,7 +112,7 @@ const grownCount=id=>treeNodes(id).filter(x=>treeOf(id)[x.id]).length;
 const pruning=()=>!!(sys&&sys.prune);
 function pruneWhy(id,x){ const T=treeOf(id); if(!T[x.id]) return "Nothing grown here to cut.";
   if(T[x.id.replace(/n\d+$/,'n'+(x.i+1))]) return "Cut the one past it first.";
-  if(x.line==='r'&&grownOn(id,'b')>grownOn(id,'r')-1+TREE_FREE) return "The branches are leaning on this root. Cut a branch first.";
+  if(x.line==='r'&&grownOn(id,'b')>branchRoom(id,x.id)) return "The branches are leaning on this root. Cut a branch first.";
   if(G.coins<PRUNE_COST) return "Pruning costs "+PRUNE_COST+"c.";
   return null; }
 function pruneNode(id,x){ const w=pruneWhy(id,x); if(w){ say(w); sfx('cant_do_that'); return false; }
@@ -195,9 +201,11 @@ const HW_ROOTS=[
   {name:"Seasons",col:'#a8e0ff',nodes:[hr("Spring Rain",2,{grow:0.1}),hr("Forager's Fortune",3,{gather:0.15}),hr("Warm Welcome",4,{hearts:0.2})]},
   {name:"Starlight",col:'#d8b8ff',nodes:[hr("Night Bloom",3,{hpPct:0.04,mpPct:0.04}),hr("Falling Star",4,{xp:0.08,coin:0.08}),hr("The Old Light",7,{hpPct:0.06,mpPct:0.06,rare:0.15},"What the stars remember.")]},
 ];
+/* all the Starloam every root takes (the test modes are given it) */
+const hwAllCost=()=>HW_ROOTS.reduce((a,R)=>a+R.nodes.reduce((b2,x)=>b2+x.cost,0),0);
 const hwRoots=()=>{ const H=G.hw||(G.hw={n:{},roots:{}}); return H.roots||(H.roots={}); };
 const hwRootNodes=()=>HW_ROOTS.reduce((a,R,li)=>a.concat(R.nodes.map((x,i)=>({...x,id:'h'+li+'n'+i,li,i,col:R.col,branch:"Root of "+R.name}))),[]);
-const starloam=()=>hwGoals().filter(goalDone).reduce((a,x)=>a+x.loam,0)-hwRootNodes().filter(x=>hwRoots()[x.id]).reduce((a,x)=>a+x.cost,0);
+const starloam=()=>((G.hw&&G.hw.gift)||0)+hwGoals().filter(goalDone).reduce((a,x)=>a+x.loam,0)-hwRootNodes().filter(x=>hwRoots()[x.id]).reduce((a,x)=>a+x.cost,0);
 function hwWhyNot(x){ const R=hwRoots(); if(R[x.id]) return "Already grown.";
   if(x.i>0&&!R['h'+x.li+'n'+(x.i-1)]) return "Grow the root before it first.";
   if(starloam()<x.cost) return "Needs "+x.cost+" Starloam. Reach the Heartwood's goals to gather more.";
@@ -208,8 +216,10 @@ let HW_V=0, HW_SUM=null;
 function hwPerk(k){ if(!HW_SUM||HW_SUM.v!==HW_V){ HW_SUM={v:HW_V,p:{}}; hwRootNodes().forEach(x=>{ if(hwRoots()[x.id]) for(const q in x.fx) HW_SUM.p[q]=(HW_SUM.p[q]||0)+x.fx[q]; }); }
   return HW_SUM.p[k]||0; }
 /* its stage, from how many goals are reached (for the story, and the garden's own Heartwood, to come) */
-const HW_STAGES=[[0,"Seed"],[3,"Sprout"],[8,"Sapling"],[15,"Young Heartwood"],[24,"Great Heartwood"],[34,"Ancient Heartwood"]];
-const heartwoodStage=()=>{ const d=hwDone(); let s=0; HW_STAGES.forEach(([at],i)=>{ if(d>=at) s=i; }); return s; };
+/* its stages, by how many of its roots are grown (the last: all of them) */
+const HW_STAGES=[[0,"Seed"],[1,"Sprout"],[3,"Sapling"],[6,"Young Heartwood"],[10,"Great Heartwood"],[15,"Ancient Heartwood"]];
+const hwGrownN=()=>{ const R=(G.hw&&G.hw.roots)||{}; return HW_ROOTS.reduce((a,Rt,li)=>a+Rt.nodes.filter((x,i)=>R['h'+li+'n'+i]).length,0); };
+const heartwoodStage=()=>{ const d=hwGrownN(); let s=0; HW_STAGES.forEach(([at],i)=>{ if(d>=at) s=i; }); return s; };
 
 /* ---------- drawing: the night, its glow ---------- */
 const TREE_SEASON={spring:{a:'#ffb8e0',b:'#a8f0c0',sky:'#20123a'},summer:{a:'#fff0a0',b:'#8ff0a0',sky:'#0e1a3a'},fall:{a:'#ffc070',b:'#ff9a60',sky:'#22142a'},winter:{a:'#c8eaff',b:'#e8f6ff',sky:'#0c1430'}};
@@ -236,7 +246,14 @@ function nightPage(R,soil){
 function motes(R,n,col){ const t=performance.now()/1000; for(let i=0;i<n;i++){ const p=((t*0.06*(0.6+(i%5)*0.15))+i*0.137)%1, x=R.x+R.w*(((i*0.618)%1)*0.9+0.05)+Math.sin(t*0.8+i)*6, y=R.y+R.h*(1-p);
   lite(x,y,3+(i%3),col,0.55*Math.sin(Math.PI*p)); } }
 /* a curve, as a branch: the dark wood, a living vein of light down its middle (lit: how much light) */
-function cubicAt(P,u){ const v=1-u; return [v*v*v*P[0][0]+3*v*v*u*P[1][0]+3*v*u*u*P[2][0]+u*u*u*P[3][0], v*v*v*P[0][1]+3*v*v*u*P[1][1]+3*v*u*u*P[2][1]+u*u*u*P[3][1]]; }
+/* a traced path (path: true; any number of points): the point u of the way along it, by its length, smoothed through
+   its points (Catmull-Rom) */
+function pathAt(P,u){ const n=P.length; if(!P.len){ let s=0; P.len=[0]; for(let i=1;i<n;i++){ s+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); P.len.push(s); } }
+  const L=P.len, d=clamp(u,0,1)*L[n-1]; let i=0; while(i<n-2&&L[i+1]<d) i++;
+  const k=(d-L[i])/((L[i+1]-L[i])||1), p0=P[Math.max(0,i-1)], p1=P[i], p2=P[i+1], p3=P[Math.min(n-1,i+2)], k2=k*k, k3=k2*k;
+  const f=j=>0.5*((2*p1[j])+(-p0[j]+p2[j])*k+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*k2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*k3); return [f(0),f(1)]; }
+const asPath=P=>{ P.path=true; return P; };
+function cubicAt(P,u){ if(P.path) return pathAt(P,u); const v=1-u; return [v*v*v*P[0][0]+3*v*v*u*P[1][0]+3*v*u*u*P[2][0]+u*u*u*P[3][0], v*v*v*P[0][1]+3*v*v*u*P[1][1]+3*v*u*u*P[2][1]+u*u*u*P[3][1]]; }
 function bough(P,w0,w1,vein,lit){
   const N=18; for(let pass=0;pass<3;pass++){ b.beginPath(); for(let i=0;i<=N;i++){ const [x,y]=cubicAt(P,i/N); i?b.lineTo(x,y):b.moveTo(x,y); } }
   for(let i=0;i<N;i++){ const [x0,y0]=cubicAt(P,i/N), [x1,y1]=cubicAt(P,(i+1)/N), w=w0+(w1-w0)*i/N; b.lineCap='round';
@@ -258,10 +275,12 @@ function canopy(curves,sz=1){ const C=CANOPY[season()]||CANOPY.spring, t=perform
 /* light running along a curve (down: from its end to its start) */
 function pulses(P,col,n,speed,down,a=1){ const t=performance.now()/1000; for(let i=0;i<n;i++){ let u=((t*speed)+i/n)%1; if(down) u=1-u; const [x,y]=cubicAt(P,u); lite(x,y,5,col,0.8*a*Math.sin(Math.PI*u)+0.15*a); } }
 /* a node: an orb, its glyph by kind; st: 'got' | 'open' | 'shut' */
+/* how solid a node's orb is (the user, Dec 17: see-through, the glow shows them) */
+const ORB_SEE={got:0.72,open:0.62,shut:0.5};
 function orb(x,y,kind,st,col,sel,sz=1){
   const t=performance.now()/1000, got=st==='got', open=st==='open', r=(kind==='fruit'?11:kind==='emblem'?15:8.5)*sz;
-  if(got) lite(x,y,r*3.2,col,0.75); else if(open) lite(x,y,r*2.4,col,0.25+0.2*Math.sin(t*3));
-  b.save(); b.translate(x,y);
+  if(got) lite(x,y,r*3.2,col,0.75); else if(open) lite(x,y,r*2.4,col,0.25+0.2*Math.sin(t*3)); else lite(x,y,r*1.9,col,0.22);      /* (even a shut one glows a little, in its line's colour) */
+  b.save(); b.translate(x,y); b.globalAlpha*=got?ORB_SEE.got:open?ORB_SEE.open:ORB_SEE.shut;
   const gr=b.createRadialGradient(-r*0.3,-r*0.35,r*0.1,0,0,r); gr.addColorStop(0,got?'#ffffff':open?'#5a6aa0':'#262c48'); gr.addColorStop(0.5,got?col:open?'#34407a':'#1a1f38'); gr.addColorStop(1,got?'#3a2a50':'#0e1124');
   b.fillStyle=gr; b.beginPath(); b.arc(0,0,r,0,TAU); b.fill(); b.lineWidth=1.4*sz; b.strokeStyle=got?'rgba(255,255,255,.9)':open?col:'rgba(140,150,200,.45)'; b.stroke();
   if(open){ b.setLineDash([2.5*sz,2.5*sz]); b.lineDashOffset=-t*8; b.strokeStyle='rgba(255,240,180,.85)'; b.beginPath(); b.arc(0,0,r+4*sz,0,TAU); b.stroke(); b.setLineDash([]); }
@@ -276,33 +295,85 @@ function treeBurst(x){ TREE_BURST={id:x.id,t:performance.now()}; }
 function burstAt(x,y,col,id){ if(!TREE_BURST||TREE_BURST.id!==id) return; const k=(performance.now()-TREE_BURST.t)/700; if(k>1){ TREE_BURST=null; return; }
   lite(x,y,20+80*k,col,1-k); b.save(); b.strokeStyle=col; b.globalAlpha=1-k; b.lineWidth=2; b.beginPath(); b.arc(x,y,10+50*k,0,TAU); b.stroke(); b.restore(); }
 
+/* ---------- the paintings behind the trees (the user's, Dec 17; tools/build_menus.py) ----------
+   Each: its size; the part that must always show (box: x0,y0,x1,y1, fractions of the painting); where its ground is
+   (soil); and where its lines run, traced by hand along its own branches and roots (a new painting needs them traced
+   again). A friend's tree: b and r as cubic curves; the Heartwood: its fork, each branch's end and each root's end,
+   spread over however many there are (`along`). */
+const TREE_ART={
+  tree:{key:'skill_tree',W:1536,H:1536,box:[0.17,0.05,0.83,0.97],soil:0.705,
+    trunk:[[0.5,0.70],[0.49,0.62],[0.51,0.53],[0.5,0.45]],
+    b:[[[0.48,0.45],[0.40,0.40],[0.30,0.37],[0.21,0.29]],[[0.50,0.44],[0.48,0.33],[0.52,0.21],[0.50,0.08]],[[0.53,0.46],[0.62,0.42],[0.70,0.37],[0.78,0.29]]],
+    r:[[[0.47,0.73],[0.40,0.79],[0.32,0.86],[0.23,0.94]],[[0.50,0.73],[0.50,0.82],[0.49,0.90],[0.50,0.97]],[[0.53,0.73],[0.61,0.79],[0.70,0.87],[0.78,0.94]]]},
+  hw:{key:'heartwood',W:2048,H:1152,box:[0.2,0.04,0.8,0.97],soil:0.705,fork:[0.5,0.44],
+    ends:[[0.23,0.48],[0.26,0.30],[0.34,0.16],[0.44,0.09],[0.56,0.09],[0.66,0.16],[0.74,0.30],[0.77,0.48]],
+    roots:[[[0.46,0.725],[0.41,0.755],[0.35,0.795],[0.30,0.84],[0.235,0.93]],[[0.47,0.73],[0.436,0.75],[0.404,0.80],[0.377,0.878],[0.351,0.954]],
+      [[0.50,0.73],[0.497,0.80],[0.50,0.88],[0.50,0.965]],[[0.532,0.736],[0.575,0.80],[0.617,0.878],[0.649,0.954]],[[0.553,0.727],[0.607,0.765],[0.67,0.812],[0.735,0.869],[0.783,0.935]]]},
+  hwp:{key:'heartwood_portrait',W:1152,H:1536,box:[0.02,0.05,0.98,0.97],soil:0.70,fork:[0.5,0.40],
+    ends:[[0.08,0.47],[0.13,0.30],[0.25,0.17],[0.42,0.10],[0.58,0.10],[0.75,0.17],[0.87,0.30],[0.92,0.47]],
+    roots:[[[0.45,0.725],[0.36,0.755],[0.25,0.782],[0.14,0.808],[0.05,0.842]],[[0.465,0.73],[0.40,0.766],[0.333,0.81],[0.258,0.866],[0.17,0.95]],
+      [[0.49,0.73],[0.49,0.80],[0.495,0.88],[0.50,0.965]],[[0.54,0.73],[0.583,0.748],[0.658,0.813],[0.725,0.86],[0.783,0.91],[0.825,0.948]],[[0.555,0.725],[0.667,0.766],[0.80,0.795],[0.917,0.827],[0.985,0.858]]]}};
+const along=(L,u)=>{ const f=u*(L.length-1), i=Math.min(L.length-2,Math.floor(f)), k=f-i; return [L[i][0]+(L[i+1][0]-L[i][0])*k,L[i][1]+(L[i+1][1]-L[i][1])*k]; };
+/* fetched at start-up, so a page never opens without its painting (a, the painting; s, a tiny copy that fills round it;
+   f, the painting with its sides faded, made the first time the page is wider than it) */
+const ART_IMG={};
+function artImg(key){ if(!ART_IMG[key]){ const a=new Image(), s=new Image(); a.src='assets/menus/'+key+'.webp'; s.src='assets/menus/'+key+'_blur.webp'; ART_IMG[key]={a,s,f:null}; } return ART_IMG[key]; }
+Object.values(TREE_ART).forEach(S=>artImg(S.key));
+const artOk=im=>im&&im.complete&&im.naturalWidth>0;
+/* where a painting goes in an area: as big as lets its box show whole, the box in the middle, kept covering the area
+   where it's big enough to */
+function artFit(S,A){ const [x0,y0,x1,y1]=S.box, s=Math.min(A.w/((x1-x0)*S.W),A.h/((y1-y0)*S.H)), w=S.W*s, h=S.H*s;
+  let ox=A.x+A.w/2-(x0+x1)/2*w, oy=A.y+A.h/2-(y0+y1)/2*h;
+  if(w>=A.w) ox=clamp(ox,A.x+A.w-w,A.x); if(h>=A.h) oy=clamp(oy,A.y+A.h-h,A.y);
+  return {S,A,s,w,h,ox,oy,soilY:oy+S.soil*h,at:(u,v)=>[ox+u*w,oy+v*h]}; }
+function artFaded(I){ if(I.f) return I.f; const c=document.createElement('canvas'); c.width=I.a.naturalWidth; c.height=I.a.naturalHeight; const x=c.getContext('2d');
+  x.drawImage(I.a,0,0); x.globalCompositeOperation='destination-in'; const g=x.createLinearGradient(0,0,c.width,0);
+  g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(0.08,'#000'); g.addColorStop(0.92,'#000'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,c.width,c.height); return I.f=c; }
+/* the painting, and round it (if the page is wider) its tiny copy blown up, darker, its ground in line; false if not here yet */
+function drawArt(F){ const I=artImg(F.S.key), A=F.A; if(!artOk(I.a)) return false;
+  b.save(); b.beginPath(); b.roundRect(A.x,A.y,A.w,A.h,6); b.clip(); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high';
+  const wide=F.w<A.w-1||F.h<A.h-1;
+  if(wide&&artOk(I.s)){ const sb=Math.max(A.w/F.S.W,A.h/F.S.H), wb=F.S.W*sb, hb=F.S.H*sb, oyb=clamp(F.soilY-F.S.soil*hb,A.y+A.h-hb,A.y);
+    b.drawImage(I.s,A.x+A.w/2-wb/2,oyb,wb,hb); b.fillStyle='rgba(4,6,20,.3)'; b.fillRect(A.x,A.y,A.w,A.h); }
+  b.drawImage(F.w<A.w-1?artFaded(I):I.a,F.ox,F.oy,F.w,F.h);
+  b.restore(); return true; }
+/* light along a grown line: a thin glowing vein over the painted wood */
+function vein(P,col,a,w=2.2){ const N=18; b.save(); b.globalCompositeOperation='lighter'; b.lineCap='round'; b.strokeStyle=col;
+  for(const [lw,al] of [[w*3,0.18],[w,0.7]]){ b.globalAlpha=a*al; b.lineWidth=lw; b.beginPath(); for(let i=0;i<=N;i++){ const [x,y]=cubicAt(P,i/N); i?b.lineTo(x,y):b.moveTo(x,y); } b.stroke(); }
+  b.restore(); }
+/* leaves (in the season's colours; frost in winter) round a grown branch node: the bare tree leafs out as it's grown */
+function leafTuft(x,y,i,sz){ const C=CANOPY[season()]||CANOPY.spring, t=performance.now()/1000, wint=season()==='winter';
+  lite(x,y,24*sz,C[i%2],wint?0.08:0.16);
+  for(let j=0;j<11;j++){ const a=j*0.62+i*1.3, d=(10+(j*5)%10)*sz, lx=x+Math.cos(a)*d, ly=y+Math.sin(a)*d*0.8;
+    if(wint){ b.fillStyle='rgba(230,245,255,'+(0.4+0.35*Math.abs(Math.sin(t*2+j+i)))+')'; b.fillRect(lx,ly,1.5,1.5); continue; }
+    b.save(); b.fillStyle=C[(i+j)%3]; b.globalAlpha=0.75; b.translate(lx,ly); b.rotate(a+Math.sin(t*1.3+j+i)*0.25); b.beginPath(); b.ellipse(0,0,4.6*sz,2.4*sz,0,0,TAU); b.fill(); b.restore(); } }
+
 /* ---------- a friend's tree on the page ---------- */
-/* where each line runs, in the tree's area (0..1 across and down; the soil at SOIL) */
-const SOIL=0.6;
-const TREE_LINES={b:[[[0.5,0.47],[0.34,0.45],[0.2,0.32],[0.12,0.08]],[[0.5,0.36],[0.46,0.26],[0.54,0.16],[0.5,0.03]],[[0.5,0.47],[0.66,0.45],[0.8,0.32],[0.88,0.08]]],
-  r:[[[0.5,0.62],[0.4,0.7],[0.22,0.78],[0.1,0.96]],[[0.5,0.62],[0.48,0.74],[0.52,0.86],[0.5,0.98]],[[0.5,0.62],[0.6,0.7],[0.78,0.78],[0.9,0.96]]]};
 const TREE_T={b:[0.3,0.53,0.76,1],r:[0.38,0.68,0.98]};
 const treeArea=P=>({x:P.x+8,y:P.y+(cardMode()?66:92),w:P.w-16,h:P.h-(cardMode()?66:92)-82});
-const curveIn=(A,L)=>L.map(([u,v])=>[A.x+u*A.w,A.y+v*A.h]);
-function treeLay(P,id){ const A=treeArea(P);
-  return treeNodes(id).map(x=>{ const C=curveIn(A,TREE_LINES[x.line][x.li]), [px,py]=cubicAt(C,TREE_T[x.line][x.i]); return {x,px,py}; }); }
+const treeFit=P=>artFit(TREE_ART.tree,treeArea(P));
+function treeLay(P,id,F0){ const F=F0||camView(treeFit(P),TCAM), S=F.S;
+  return treeNodes(id).map(x=>{ const C=S[x.line][x.li].map(([u,v])=>F.at(u,v)), [px,py]=cubicAt(C,TREE_T[x.line][x.i]); return {x,px,py}; }); }
 const treeSel=id=>{ const L=treeNodes(id); let s=L.find(x=>x.id===sys.tnode); if(!s){ s=(pruning()?L.find(x=>!pruneWhy(id,x)):L.find(x=>!whyNot(id,x)))||L[0]; sys.tnode=s&&s.id; } return s; };
 function drawTreePage(){
-  const card=cardMode(), P=sysPage(), T=SYSW.tab, I=SYSW.info, id=whoId(), A=treeArea(P), s=TREE_SEASON[season()]||TREE_SEASON.spring, sel=treeSel(id), lay=treeLay(P,id);
+  const card=cardMode(), P=sysPage(), T=SYSW.tab, I=SYSW.info, id=whoId(), A=treeArea(P), s=TREE_SEASON[season()]||TREE_SEASON.spring, sel=treeSel(id); let lay=treeLay(P,id);
   if(card) drawCards(b);
   rpgWin(P); { const B0=sysBackBtn(), J=B0?{...I,h:B0.y-6-I.y}:I; rpgWin(J); if(B0) rpgWin(B0); drawSysTabs(T); drawSysInfo(J); }
   if(!card) portraitBox(id,P.x+12,P.y+10,64,76);
-  nightPage({x:A.x,y:A.y,w:A.w,h:A.h},SOIL);
-  const tree=treeOf(id), C=L=>curveIn(A,L);
-  /* the roots, the trunk, the branches; light rises from the roots through all that's grown */
-  TREE_LINES.r.forEach((L,li)=>{ const k=treeNodes(id).filter(x=>x.line==='r'&&x.li===li&&tree[x.id]).length; bough(C(L),9,3,'#ffd8a0',k?0.4+0.2*k:0.05); if(k) pulses(C(L),'#ffd8a0',2,0.22,true,0.6); });
-  canopy(TREE_LINES.b.map(C),card?1:0.7);
-  const trunk=C([[0.5,0.63],[0.47,0.52],[0.53,0.44],[0.5,0.34]]); bough(trunk,card?28:20,card?15:11,s.b.slice(0,7),0.6); pulses(trunk,s.b.slice(0,7),3,0.18,false,0.8);
-  [[-1],[1]].forEach(([d])=>bough(C([[0.5,0.57],[0.5+d*0.02,0.6],[0.5+d*0.04,0.63],[0.5+d*0.07,0.68]]),card?13:9,3,'#ffd8a0',0.2));        /* (where it flares down into the soil) */
-  TREE_LINES.b.forEach((L,li)=>{ const k=treeNodes(id).filter(x=>x.line==='b'&&x.li===li&&tree[x.id]).length, col=TREES[id].branches[li].col; bough(C(L),card?17:11,3,col,k?0.35+0.17*k:0.05); if(k) pulses(C(L),col,2,0.25,false,0.7); });
+  if(!sys.trCam){ camReset(TCAM); sys.trCam=1; } treeCamTick(P,id);
+  const Fa=camView(treeFit(P),TCAM), S=Fa.S, C=L=>L.map(([u,v])=>Fa.at(u,v)), soilY=Fa.soilY, tree=treeOf(id);
+  if(!drawArt(Fa)) nightPage(A,(soilY-A.y)/A.h);
+  lay=treeLay(P,id);
+  b.save(); b.beginPath(); b.roundRect(A.x,A.y,A.w,A.h,6); b.clip();                    /* (zoomed in, what's past the page's edge stays there) */
+  /* light rises from the roots through all that's grown, and the tree leafs out where it's grown */
+  S.r.forEach((L,li)=>{ const k=treeNodes(id).filter(x=>x.line==='r'&&x.li===li&&tree[x.id]).length; if(k){ vein(C(L),'#ffd8a0',0.3+0.15*k); pulses(C(L),'#ffd8a0',2,0.22,true,0.6); } });
+  const trunk=C(S.trunk); vein(trunk,s.b.slice(0,7),0.3); pulses(trunk,s.b.slice(0,7),3,0.18,false,0.8);
+  S.b.forEach((L,li)=>{ const k=treeNodes(id).filter(x=>x.line==='b'&&x.li===li&&tree[x.id]).length, col=TREES[id].branches[li].col; if(k){ vein(C(L),col,0.25+0.15*k); pulses(C(L),col,2,0.25,false,0.7); } });
+  lay.forEach(({x,px,py},i)=>{ if(x.line==='b'&&tree[x.id]) leafTuft(px,py,i,card?1:0.8); });
   motes(A,22,s.a.slice(0,7));
   const pr=pruning();
   lay.forEach(({x,px,py})=>{ const st=tree[x.id]?'got':pr||whyNot(id,x)?'shut':'open'; orb(px,py,x.kind,st,x.col,x===sel,card?1:0.8); if(pr&&!pruneWhy(id,x)) pruneRing(px,py,(x.kind==='fruit'?15:12.5)*(card?1:0.8)); burstAt(px,py,x.col,x.id); });
+  b.restore();
   drawTreeCursor();
   /* the chosen one, in words, below */
   const F={x:P.x+6,y:P.y+P.h-78,w:P.w-12,h:74}; nightWin(F); const why=sel&&(pr?pruneWhy(id,sel):whyNot(id,sel)), BT={x:F.x+F.w-100,y:F.y+F.h-28,w:90,h:21};
@@ -315,9 +386,7 @@ function drawTreePage(){
     if(many) WS(HT("◀  ▶  or tap the cards","◀  ▶"),P.x+P.w-14,P.y+30,13,'#c8d4ff','right',true); }
   else { WS(PARTY_INFO[id].name,P.x+86,P.y+30,20*k,'#f4f6ff','left',true); WS("Skill Tree"+(many?"   ◀ ▶":""),P.x+86,P.y+52,13*k,'#ffe08a'); }
   WS("🌱 "+sp+" Sprout"+(sp===1?"":"s"),P.x+P.w-16,P.y+(card?58:74),14*k,'#b8f0a0','right',true);
-  WS("Branches "+bg+" of "+(rg+TREE_FREE),A.x+8,A.y+A.h*SOIL-7,11.5*k,'#c8f0c8','left');
-  WS("Roots "+rg,A.x+8,A.y+A.h*SOIL+16,11.5*k,'#ffd8a0','left');
-  lay.forEach(({x,px,py})=>T_(GLYPH[x.kind]||"",px,py+4*k,10*k,tree[x.id]?'#2a1a30':'rgba(200,210,255,.55)'));
+  lay.forEach(({x,px,py})=>inRect(A,px,py)&&T_(GLYPH[x.kind]||"",px,py+4*k,10*k,tree[x.id]?'rgba(42,26,48,.7)':'rgba(200,210,255,.4)'));
   if(sel){ const tw=TW(sel.branch,wpx(14.5*k),true); WSfit(sel.name,F.x+12,F.y+22,F.w-36-tw,15*k,'#f4f6ff','left',true); WS(sel.branch,F.x+F.w-12,F.y+22,14.5*k,sel.col,'right',true);
     const DL=wideLines((sel.say?sel.say+"  ":"")+fxWords(sel.fx),12.5*k,F.w-130), first=sel.say?wideLines(sel.say,12.5*k,F.w-130).length:0;
     treeRoll('t:'+id+':'+sel.id,DL,2,F.x+12,F.y+42,F.w-130,16,(ln,y)=>WS(ln,F.x+12,y,12.5*k,'#c8d4ff'));
@@ -325,7 +394,7 @@ function drawTreePage(){
     if(pr) WSfit(why?"":(padOn()?PADCH.cross:IS_TOUCH?"Tap":"J")+": cut · "+PRUNE_COST+"c",bx,by,BT.w-6,11*k,'#ffb0a0','center',true);
     else WSfit(tree[sel.id]?"Grown":why?nodeCost(sel)+" Sprout"+(nodeCost(sel)>1?"s":""):(padOn()?PADCH.cross:IS_TOUCH?"Tap":"J")+": grow · "+nodeCost(sel),bx,by,BT.w-6,11*k,tree[sel.id]?'#b8f0a0':why?'#7c84b0':'#ffe08a','center',true); }
   if(G.msgT>0) WSfit(G.msg,A.x+A.w/2,A.y+16,A.w-20,12.5*k,'#ffe08a','center');
-  else if(pr) WS((padOn()?PADCH.square:"O")+": the Heartwood  ·  "+(padOn()?PADCH.circle:"H")+": done",A.x+A.w-8,A.y+A.h*SOIL+16,11*k,'#ffc0b0','right');
+  else if(pr) WS((padOn()?PADCH.square:"O")+": the Heartwood  ·  "+(padOn()?PADCH.circle:"H")+": done",A.x+A.w-8,soilY+16,11*k,'#ffc0b0','right');
 }
 /* The left stick's cursor (the user, Dec 17): it moves freely over the tree (TCUR_SPEED page px a ms at full tilt), and the
    nearest node within TCUR_SNAP is picked; shown while it's in use (TCUR_SHOW after the last move), gone once the D-pad
@@ -338,7 +407,7 @@ function treeStick(sx,sy,amp,dt){
   if(!TCUR.on){ const c=pts.find(o=>o.key===(hw?sys.hnode:sys.tnode))||pts[0]; TCUR.x=c?c.px:A.x+A.w/2; TCUR.y=c?c.py:A.y+A.h/2; TCUR.on=true; }
   const m=Math.hypot(sx,sy)||1; TCUR.x=clamp(TCUR.x+sx/m*amp*TCUR_SPEED*dt,A.x+4,A.x+A.w-4); TCUR.y=clamp(TCUR.y+sy/m*amp*TCUR_SPEED*dt,A.y+4,A.y+A.h-4); TCUR.t=performance.now();
   let best=null, bd=TCUR_SNAP; pts.forEach(o=>{ const d=Math.hypot(o.px-TCUR.x,o.py-TCUR.y); if(d<bd){ bd=d; best=o; } });
-  if(best){ if(hw) sys.hnode=best.key; else sys.tnode=best.key; }
+  if(best){ if(hw){ if(sys.hnode!==best.key) HWV.want=true; sys.hnode=best.key; } else { if(sys.tnode!==best.key) TCAM.want=true; sys.tnode=best.key; } }
 }
 function drawTreeCursor(){
   if(!TCUR.on) return; const age=performance.now()-TCUR.t; if(age>TCUR_SHOW){ TCUR.on=false; return; }
@@ -387,7 +456,8 @@ function treeStepNode(id,x,k){
 function treeKey(k){
   const id=whoId(), L=treeLay(sysPage(),id), cur=L.find(o=>o.x.id===sys.tnode)||L[0];
   if(isUp(k)||isDown(k)||isLeft(k)||isRight(k)){ TCUR.on=false; const nx=treeStepNode(id,cur.x,k);
-    if(nx) sys.tnode=nx.id; return; }
+    if(nx){ sys.tnode=nx.id; TCAM.want=true; } return; }
+  if(isBack(k)&&TCAM.want){ TCAM.want=false; return; }                 /* (back: first the whole tree again) */
   if(isOk(k)){ if(pruning()) pruneNode(id,cur.x); else growNode(id,cur.x); return; }
   if(k==='q'||k==='e'){ stepWho(k==='q'?-1:1); return; }
   if(k==='o'){ if(pruning()) pruneSwap(); else say(PRUNER+" in town can prune "+PARTY_INFO[id].name+"'s tree: Sprouts back, "+PRUNE_COST+"c a cut."); return; }
@@ -396,52 +466,76 @@ function treeKey(k){
 }
 function treeTouch(x,y){ const id=whoId(), P=sysPage(), L=treeLay(P,id);
   if(!cardMode()&&y<P.y+90){ stepWho(x<P.x+P.w/2?-1:1); return; }
-  let best=null, bd=22; L.forEach(o=>{ const d=Math.hypot(o.px-x,o.py-y); if(d<bd){ bd=d; best=o; } });
+  let best=null, bd=22; L.forEach(o=>{ if(!inRect(treeArea(P),o.px,o.py)) return; const d=Math.hypot(o.px-x,o.py-y); if(d<bd){ bd=d; best=o; } });
   const act=x0=>pruning()?pruneNode(id,x0):growNode(id,x0);
-  if(best){ if(sys.tnode===best.x.id) act(best.x); else sys.tnode=best.x.id; return; }
+  if(best){ if(sys.tnode===best.x.id) act(best.x); else { sys.tnode=best.x.id; TCAM.want=true; } return; }
   const F={x:P.x+P.w-132,y:P.y+P.h-50,w:120,h:40}; if(inRect(F,x,y)){ const s=treeSel(id); if(s) act(s); } }
 
 /* ---------- the Heartwood's page ---------- */
 const hwArea=P=>({x:P.x+8,y:P.y+62,w:P.w-16,h:P.h-62-82});
-const HW_SOIL=0.64;
-/* where each branch and root runs: branches fan out from the trunk's crown, roots spread below */
-function hwLay(P){ const A=hwArea(P), n=HW_BRANCHES.length, cx=A.x+A.w/2, top=A.y+A.h*0.36, out=[], lines=[];
-  HW_BRANCHES.forEach((B,i)=>{ const a=Math.PI*(1.08+0.84*i/(n-1)), ex=cx+Math.cos(a)*A.w*0.47, ey=top+Math.sin(a)*A.h*0.34;
-    const C=[[cx+(i-(n-1)/2)*3,top+8],[cx+(ex-cx)*0.25,top-A.h*0.05],[cx+(ex-cx)*0.7,ey+A.h*0.12],[ex,ey]]; lines.push({kind:'b',B,C,i});
-    out.push({emb:true,B,px:ex,py:ey});
-    B.goals.forEach((x,j)=>{ const [px,py]=cubicAt(C,0.24+0.62*j/Math.max(1,B.goals.length-1)); out.push({goal:x,B,px,py}); }); });
-  const roots=hwRootNodes(), m=HW_ROOTS.length, sy=A.y+A.h*HW_SOIL;
-  HW_ROOTS.forEach((R,li)=>{ const u=m>1?li/(m-1):0.5, ex=A.x+A.w*(0.08+0.84*u), ey=A.y+A.h*(0.95+(Math.abs(u-0.5)<0.2?0.04:0));
-    const C=[[cx,sy+2],[cx+(ex-cx)*0.2,sy+A.h*0.1],[cx+(ex-cx)*0.75,sy+A.h*0.12],[ex,ey]]; lines.push({kind:'r',R,C,li});
-    roots.filter(x=>x.li===li).forEach(x=>{ const [px,py]=cubicAt(C,[0.38,0.68,0.98][x.i]); out.push({root:x,px,py}); }); });
-  return {A,out,lines,cx,top,sy}; }
+/* the painting by the page's shape: the wide one, or the tall one on a phone held upright */
+const hwFit=P=>{ const A=hwArea(P); return artFit(A.w/A.h>1.15?TREE_ART.hw:TREE_ART.hwp,A); };
+/* where each branch and root runs: branches fan out from the fork through the crown, roots spread below */
+/* The trees' camera (the user, Dec 17): a page opens on the whole tree; the first move to another node (keys, stick or
+   tap) eases in (its zoom) and from then follows the node picked, the painting kept filling the page; back eases out
+   again before leaving. The nodes stay their size, so they're smaller against the tree. A camera's u,v: where it
+   looks, in fractions of the painting; z: how close. */
+const TREE_ZOOM=1.8, HW_ZOOM=2.6, CAM_MS=240;
+const HWV={z:1,u:0.5,v:0.5,want:false,t:0,zoom:HW_ZOOM}, TCAM={z:1,u:0.5,v:0.5,want:false,t:0,zoom:TREE_ZOOM};
+function camReset(V){ V.z=1; V.want=false; V.t=0; }
+const hwCamReset=()=>camReset(HWV);
+function camView(F0,V){ const z=V.z; if(z<1.001) return F0;
+  const A=F0.A, S=F0.S, w=F0.w*z, h=F0.h*z, k=Math.min(1,(z-1)/(V.zoom-1));
+  let ox=A.x+A.w/2-V.u*w, oy=A.y+A.h/2-V.v*h;
+  ox=w>=A.w?clamp(ox,A.x+A.w-w,A.x):A.x+(A.w-w)/2; oy=h>=A.h?clamp(oy,A.y+A.h-h,A.y):A.y+(A.h-h)/2;
+  ox=F0.ox+(ox-F0.ox)*k; oy=F0.oy+(oy-F0.oy)*k;
+  return {...F0,s:F0.s*z,w,h,ox,oy,soilY:oy+S.soil*h,at:(u,v)=>[ox+u*w,oy+v*h]}; }
+const hwView=F0=>camView(F0,HWV);
+/* once a frame, from the page: ease toward the node picked (sel: its place with the whole tree in view); the stick's
+   cursor rides along with the painting */
+function camTick(V,F0,sel){ const now=performance.now(), dt=V.t?Math.min(60,now-V.t):0; V.t=now; const before=camView(F0,V), e=1-Math.exp(-dt/CAM_MS);
+  if(sel){ const u=(sel[0]-F0.ox)/F0.w, v=(sel[1]-F0.oy)/F0.h; if(V.z<1.01){ V.u=u; V.v=v; } else { V.u+=(u-V.u)*e; V.v+=(v-V.v)*e; } }
+  V.z+=((V.want?V.zoom:1)-V.z)*e; if(Math.abs(V.z-1)<0.002&&!V.want) V.z=1;
+  const after=camView(F0,V);
+  if(TCUR.on){ TCUR.x=after.ox+(TCUR.x-before.ox)/before.w*after.w; TCUR.y=after.oy+(TCUR.y-before.oy)/before.h*after.h; } }
+function hwCamTick(P){ const F0=hwFit(P), s=hwSelOf(hwLay(P,F0)); camTick(HWV,F0,s&&[s.px,s.py]); }
+function treeCamTick(P,id){ const F0=treeFit(P), s=treeLay(P,id,F0).find(o=>o.x.id===sys.tnode); camTick(TCAM,F0,s&&[s.px,s.py]); }
+function hwLay(P,F0){ const F=F0||hwView(hwFit(P)), S=F.S, A=F.A, n=HW_BRANCHES.length, [fx,fy]=S.fork, out=[], lines=[], at=([u,v])=>F.at(u,v);
+  HW_BRANCHES.forEach((B,i)=>{ const [ex,ey]=along(S.ends,n>1?i/(n-1):0.5), sx=fx+(i-(n-1)/2)*0.008, sy=fy+0.01;
+    const C=[[sx,sy],[sx+(ex-sx)*0.2,sy-(sy-ey)*0.6],[sx+(ex-sx)*0.65,ey+(sy-ey)*0.12],[ex,ey]].map(at); lines.push({kind:'b',B,C,i});
+    out.push({emb:true,B,px:C[3][0],py:C[3][1]});
+    B.goals.forEach((x,j)=>{ const [px,py]=cubicAt(C,0.3+0.56*j/Math.max(1,B.goals.length-1)); out.push({goal:x,B,px,py}); }); });
+  const roots=hwRootNodes(), m=HW_ROOTS.length;
+  HW_ROOTS.forEach((R,li)=>{ const C=asPath(S.roots[Math.round((m>1?li/(m-1):0.5)*(S.roots.length-1))].map(at)); lines.push({kind:'r',R,C,li});      /* (a root of its own each, as traced; more roots than traced share) */
+    roots.filter(x=>x.li===li).forEach(x=>{ const [px,py]=cubicAt(C,[0.4,0.7,0.98][x.i]); out.push({root:x,px,py}); }); });
+  const [cx,top]=F.at(fx,fy); return {A,F,out,lines,cx,top,sy:F.soilY}; }
 const hwSelOf=L=>L.out.find(o=>(o.goal?o.goal.id+':'+o.B.k:o.root?o.root.id:'')===sys.hnode);
 /* opening it: a slow fade out of the dark (HW_FADE), a sound of its own (sfx/heartwood.wav once it's recorded; till then a
    rising shimmer on the flute), and no ordinary melt (the user, Dec 17) */
 const HW_FADE=1000;
-function hwOpened(){ if(typeof melt!=='undefined') melt=null; sys.hwT=performance.now();
+function hwOpened(){ if(typeof melt!=='undefined') melt=null; sys.hwT=performance.now(); hwCamReset();
   if(!(sfx('heartwood')>0)&&AC){ const t0=AC.currentTime; [9,13,16,21,25,28].forEach((n,i)=>flute(n,t0+i*0.13,1.4-i*0.12,0.35)); } }
 function hwFadeOver(){ const k=(performance.now()-(sys.hwT||0))/HW_FADE; if(k>=1) return; m.save(); m.setTransform(1,0,0,1,0,0); m.fillStyle='rgba(2,3,10,'+(1-k*k*(3-2*k))+')'; m.fillRect(0,0,cv.width,cv.height); m.restore(); }
 function drawHeartwoodPage(){
-  if(!sys.hwT) hwOpened();
+  if(!sys.hwT) hwOpened(); hwCamTick(sysPage());
   const P=sysPage(), T=SYSW.tab, I=SYSW.info, L=hwLay(P), A=L.A, s=TREE_SEASON[season()]||TREE_SEASON.spring, stage=heartwoodStage();
   const pr=pruning();
   let sel=hwSelOf(L); if(!sel){ sel=(pr&&L.out.find(o=>o.root&&!hwPruneWhy(o.root)))||L.out.find(o=>o.root&&!hwWhyNot(o.root))||L.out.find(o=>o.goal&&!goalDone(o.goal))||L.out.find(o=>!o.emb); sys.hnode=sel&&(sel.goal?sel.goal.id+':'+sel.B.k:sel.root.id); }
   rpgWin(P); { const B0=sysBackBtn(), J=B0?{...I,h:B0.y-6-I.y}:I; rpgWin(J); if(B0) rpgWin(B0); drawSysTabs(T); drawSysInfo(J); }
-  nightPage(A,HW_SOIL);
-  /* an aura behind the crown, brighter as it grows */
-  lite(L.cx,L.top,A.w*(0.3+0.06*stage),'#8affd8',0.12+0.035*stage); lite(L.cx,L.top,A.w*0.16,'#fff4c8',0.06+0.025*stage);
-  /* the roots (lit where grown), the trunk, the branches; light runs down every branch that's flourishing, down the trunk, out to the roots */
-  L.lines.filter(l=>l.kind==='r').forEach(l=>{ const k=hwRootNodes().filter(x=>x.li===l.li&&hwRoots()[x.id]).length; bough(l.C,9,3,l.R.col,0.25+0.25*k); pulses(l.C,l.R.col,2,0.2,false,0.3+0.25*k); });
-  canopy(L.lines.filter(l=>l.kind==='b').map(l=>l.C),WIDE?1.1:0.75);
-  const trunk=[[L.cx,L.sy+4],[L.cx-8,L.sy-A.h*0.1],[L.cx+8,L.top+A.h*0.12],[L.cx,L.top+6]]; bough(trunk,WIDE?40:26,WIDE?22:15,'#a8ffe8',0.5+0.08*stage);
-  [[-1],[1]].forEach(([d])=>bough([[L.cx,L.sy-10],[L.cx+d*8,L.sy-2],[L.cx+d*16,L.sy+8],[L.cx+d*30,L.sy+22]],18,4,'#c8fff0',0.3)); pulses(trunk,'#c8fff0',4,0.25,true,0.9);
-  L.lines.filter(l=>l.kind==='b').forEach(l=>{ const d=l.B.goals.filter(goalDone).length, f=d/l.B.goals.length; bough(l.C,WIDE?14:10,3,l.B.col,0.15+0.7*f); if(d) pulses(l.C,l.B.col,1+d,0.22,true,0.4+0.6*f); });
+  if(!drawArt(L.F)) nightPage(A,(L.sy-A.y)/A.h);
+  b.save(); b.beginPath(); b.roundRect(A.x,A.y,A.w,A.h,6); b.clip();                    /* (zoomed in, what's past the page's edge stays there) */
+  /* an aura in the crown, brighter as it grows; light runs down every branch that's flourishing, down the trunk, out to the roots */
+  lite(L.cx,L.top,A.w*(0.18+0.04*stage),'#8affd8',0.06+0.025*stage);
+  L.lines.filter(l=>l.kind==='r').forEach(l=>{ const k=hwRootNodes().filter(x=>x.li===l.li&&hwRoots()[x.id]).length; if(k){ vein(l.C,l.R.col,0.25+0.15*k); pulses(l.C,l.R.col,2,0.2,false,0.3+0.25*k); } });
+  const trunk=[[L.cx,L.sy+4],[L.cx-4,L.sy-(L.sy-L.top)*0.35],[L.cx+4,L.top+(L.sy-L.top)*0.3],[L.cx,L.top]]; pulses(trunk,'#c8fff0',4,0.25,true,0.5+0.08*stage);
+  L.lines.filter(l=>l.kind==='b').forEach(l=>{ const d=l.B.goals.filter(goalDone).length, f=d/l.B.goals.length; if(d){ vein(l.C,l.B.col,0.15+0.5*f); pulses(l.C,l.B.col,1+d,0.22,true,0.4+0.6*f); } });
   motes(A,30,s.a.slice(0,7));
   L.out.forEach(o=>{ const on=o===sel;
-    if(o.emb){ const d=o.B.goals.filter(goalDone).length; orb(o.px,o.py,'emblem',d===o.B.goals.length?'got':d?'open':'shut',o.B.col,false,WIDE?1:0.75); return; }
-    if(o.goal){ orb(o.px,o.py,'bloom',goalDone(o.goal)?'got':'shut',o.B.col,on,WIDE?0.9:0.7); return; }
-    orb(o.px,o.py,'leaf',hwRoots()[o.root.id]?'got':pr||hwWhyNot(o.root)?'shut':'open',o.root.col,on,WIDE?0.9:0.7); if(pr&&!hwPruneWhy(o.root)) pruneRing(o.px,o.py,12*(WIDE?0.9:0.7)); burstAt(o.px,o.py,o.root.col,o.root.id); });
+    /* (what's not reached yet is small and faint, so the painting shows through) */
+    if(o.emb){ const d=o.B.goals.filter(goalDone).length, all=d===o.B.goals.length; b.save(); orb(o.px,o.py,'emblem',all?'got':d?'open':'shut',o.B.col,false,WIDE?0.7:0.55); b.restore(); return; }
+    if(o.goal){ const got=goalDone(o.goal); b.save(); orb(o.px,o.py,'bloom',got?'got':'shut',o.B.col,on,(WIDE?0.8:0.62)*(got||on?1:0.85)); b.restore(); return; }
+    { const st=hwRoots()[o.root.id]?'got':pr||hwWhyNot(o.root)?'shut':'open'; b.save(); orb(o.px,o.py,'leaf',st,o.root.col,on,(WIDE?0.85:0.68)*(st==='shut'&&!on?0.85:1)); b.restore(); } if(pr&&!hwPruneWhy(o.root)) pruneRing(o.px,o.py,12*(WIDE?0.9:0.7)); burstAt(o.px,o.py,o.root.col,o.root.id); });
+  b.restore();
   drawTreeCursor();
   const F={x:P.x+6,y:P.y+P.h-78,w:P.w-12,h:74}; nightWin(F); const BT={x:F.x+F.w-100,y:F.y+F.h-28,w:90,h:21};
   if(sel&&sel.goal){ const x=sel.goal, h=Math.min(goalHave(x),goalNeed(x)); gauge(F.x+12,F.y+40,F.w-160,6,h,goalNeed(x),'#f0c84a','#fff0b0'); }
@@ -450,10 +544,12 @@ function drawHeartwoodPage(){
   TAB_WORDS(T)(); drawSysInfoText(sysBackBtn()?{...I,h:sysBackBtn().y-6-I.y}:I);
   const k=WIDE?1:0.82;
   WS(pr?"Old Pete's Pruning":"The Heartwood",P.x+16,P.y+32,22*k,pr?'#ffc0b0':'#f4f6ff','left',true); WS(HW_STAGES[stage][1],P.x+16,P.y+54,13*k,'#a8ffe8');
+  if(stage<HW_STAGES.length-1){ const left=HW_STAGES[stage+1][0]-hwGrownN(), x0=P.x+22+TW(HW_STAGES[stage][1],wpx(13*k));      /* (how far to the next: a few dim words) */
+    WS("·  "+left+" more root"+(left===1?"":"s")+" to grow",x0,P.y+54,11.5*k,'rgba(225,255,245,.72)'); }
   WS("✦ "+starloam()+" Starloam",P.x+P.w-16,P.y+(WIDE?32:54),15*k,'#e8d0ff','right',true);
-  L.out.forEach(o=>{ if(o.emb) T_(GLYPH[o.B.glyph]||"✦",o.px,o.py+5*k,13*k,'#1a1030'); });
-  if(pr){ WS("The Heartwood's roots  ·  "+PRUNE_COST*PRUNE_HW+"c a cut",A.x+8,A.y+A.h*HW_SOIL+16,11.5*k,'#ffc0b0','left');
-    WS((padOn()?PADCH.square:"O")+": friends' trees  ·  "+(padOn()?PADCH.circle:"H")+": done",A.x+A.w-8,A.y+A.h*HW_SOIL+16,11*k,'#ffc0b0','right'); }
+  L.out.forEach(o=>{ if(o.emb&&inRect(A,o.px,o.py)){ const all=o.B.goals.every(goalDone); T_(GLYPH[o.B.glyph]||"✦",o.px,o.py+3.5*k,9.5*k,all?'rgba(26,16,48,.7)':'rgba(200,210,255,.45)'); } });
+  if(pr){ WS("The Heartwood's roots  ·  "+PRUNE_COST*PRUNE_HW+"c a cut",A.x+8,L.sy+16,11.5*k,'#ffc0b0','left');
+    WS((padOn()?PADCH.square:"O")+": friends' trees  ·  "+(padOn()?PADCH.circle:"H")+": done",A.x+A.w-8,L.sy+16,11*k,'#ffc0b0','right'); }
   const label=(name,br,col)=>{ const tw=TW(br,wpx(14.5*k),true); WSfit(name,F.x+12,F.y+22,F.w-36-tw,15*k,'#f4f6ff','left',true); WS(br,F.x+F.w-12,F.y+22,14.5*k,col,'right',true); };
   if(sel&&sel.goal){ const x=sel.goal, done=goalDone(x);
     label(x.name,"Branch of "+sel.B.name,sel.B.col);
@@ -480,31 +576,54 @@ function hwStepNode(L,cur,k){
   const l2=li+(isLeft(k)?-1:1); return l2>=0&&l2<nR?root(l2,Math.min(i,HW_ROOTS[l2].nodes.length-1)):root(li,i+1);
 }
 function hwKey(k){ const L=hwLay(sysPage()), pts=L.out.filter(o=>!o.emb), cur=hwSelOf(L)||pts[0];
-  if(isUp(k)||isDown(k)||isLeft(k)||isRight(k)){ TCUR.on=false; const nx=hwStepNode(L,cur,k); if(nx) sys.hnode=hwKeyOf(nx); return; }
+  if(isUp(k)||isDown(k)||isLeft(k)||isRight(k)){ TCUR.on=false; const nx=hwStepNode(L,cur,k); if(nx){ sys.hnode=hwKeyOf(nx); HWV.want=true; } return; }
+  if(isBack(k)&&HWV.want){ HWV.want=false; return; }                 /* (back: first the whole tree again) */
   if(k==='o'&&pruning()){ pruneSwap(); return; }
   if(pruning()&&(isBack(k)||k==='m')){ pruneClose(); return; }
   if(isOk(k)){ if(cur.root){ if(pruning()) hwPrune(cur.root); else hwGrow(cur.root); } else say(goalDone(cur.goal)?"Reached: its light runs down to the roots.":"Not yet: "+Math.min(goalHave(cur.goal),goalNeed(cur.goal))+" of "+goalNeed(cur.goal)+"."); return; }
   if(isBack(k)) sys.focus='tabs'; else if(k==='m') G.scene='world';
 }
-function hwTouch(x,y){ const L=hwLay(sysPage()); let best=null, bd=20; L.out.forEach(o=>{ if(o.emb) return; const d=Math.hypot(o.px-x,o.py-y); if(d<bd){ bd=d; best=o; } });
-  if(!best) return; const key=best.goal?best.goal.id+':'+best.B.k:best.root.id; if(sys.hnode===key&&best.root){ if(pruning()) hwPrune(best.root); else hwGrow(best.root); } else sys.hnode=key; }
+function hwTouch(x,y){ const L=hwLay(sysPage()); let best=null, bd=20; L.out.forEach(o=>{ if(o.emb||!inRect(L.A,o.px,o.py)) return; const d=Math.hypot(o.px-x,o.py-y); if(d<bd){ bd=d; best=o; } });
+  if(!best) return; const key=best.goal?best.goal.id+':'+best.B.k:best.root.id; if(sys.hnode===key&&best.root){ if(pruning()) hwPrune(best.root); else hwGrow(best.root); } else { sys.hnode=key; HWV.want=true; } }
 
 /* ---------- the Heartwood in the garden (Dec 17, 2026) ----------
    It grows in the clearing at the top of the garden (GARDEN.heartwood, garden px of its foot), one picture a stage
    (heartwoodStage, 0-5: the art folder's maps/garden/heartwood <n> <name>, by tools/build_heartwood.py into
    assets/sprites/heartwood.webp and HEARTWOOD_ART). Drawn in step with everyone by its foot, so she's behind its
-   crown and in front of its trunk; its foot is solid (HW_FOOT: rx, ry a stage, garden px); after dark it glows
+   crown and in front of its trunk; round its trunk is solid (HW_FOOT); after dark it glows
    (heartwoodLights). When it reaches a new stage it shows the next time she's in the garden: the old picture
    fades into the new one over HW_GROW_MS, with a chime and a word (G.hw.shown: the stage last shown, saved). */
-const IMG_HEARTWOOD=new Image(); let hwImgWanted=false;
-const HW_FOOT=[[20,8],[20,8],[12,5],[15,6],[20,8],[26,10]], HW_GROW_MS=2600;
+const IMG_HEARTWOOD=new Image(), IMG_HW_PARTS=new Image(); let hwImgWanted=false;
+/* HW_FOOT: what's solid a stage, an oval round its trunk's base and its roots (rx, ry, and dy: how far its middle is below the foot, above it if less than 0;
+   garden px; the user, Dec 17: the bigger trees' trunks stand behind their foot, on their root plate) */
+const HW_FOOT=[[20,8,0],[20,8,0],[18,7,-4],[33,12,-4],[72,21,-8],[88,27,-4]], HW_GROW_MS=2600;      /* (its whole root plate, nearly: she doesn't walk on its roots, the user, Dec 17) */
+/* the plain tree or one with a thin dark line round its trunk and leaves (the user's to try: Settings > Special Effects >
+   Heartwood outline, kept in this browser, kgs-hwline) */
+let HW_LINE=(()=>{ try{ return localStorage.getItem('kgs-hwline')!=='0'; }catch(e){ return true; } })();      /* (on unless turned off: the user's pick, Dec 17) */
+const hwSheet=()=>'assets/sprites/heartwood'+(HW_LINE?'_line':'')+'.webp';
+function setHwLine(on){ HW_LINE=!!on; try{ localStorage.setItem('kgs-hwline',HW_LINE?'1':'0'); }catch(e){} if(hwImgWanted) fetchImg(hwSheet(),IMG_HEARTWOOD); }
 let hwGrowAnim=null;                   /* {from, to, t} while it grows */
 /* ?hwstage=1..6 in the address shows that stage, to look at each (nothing grows meanwhile) */
 const HW_TEST=(n=>n>=1&&n<=6?n-1:null)(+new URLSearchParams(location.search).get('hwstage'));
+/* what's solid, from its parts (the user, Dec 17: she's never on its roots or its own ground): every garden px its base
+   covers in its picture, and its trunk's foot below the top of its base, grown by HW_ROOM (her feet's room: across,
+   behind, in front); until its parts have loaded, the oval (HW_FOOT) */
+const HW_ROOM=[6,4,4], HWSOLID={};
+function hwSolidGrid(i){ if(HWSOLID[i]!==undefined) return HWSOLID[i]; if(!hwReady(IMG_HW_PARTS)) return null;
+  const [sx,sy,w,h,fx,fy,k]=HEARTWOOD_ART[i], c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d');
+  g.drawImage(IMG_HW_PARTS,sx,sy,w,h,0,0,w,h); const d=g.getImageData(0,0,w,h).data, lab=p=>Math.round(d[p*4]/80);
+  let top=h; for(let p=0;p<w*h;p++) if(lab(p)===1){ top=Math.floor(p/w); break; }
+  const [ax,ab,af]=HW_ROOM, x0=-Math.ceil(fx*k)-ax, y0=-Math.ceil(fy*k)-ab, GW=Math.ceil(w*k)+ax*2+2, GH=Math.ceil(h*k)+ab+af+2, on=new Uint8Array(GW*GH);
+  for(let y=top;y<h;y++) for(let x=0;x<w;x++){ const v=lab(y*w+x); if(v!==1&&v!==2) continue;
+    const gx=Math.floor((x-fx)*k)-x0, gy=Math.floor((y-fy)*k)-y0;
+    for(let j=-ab;j<=af;j++) for(let q=-ax;q<=ax;q++){ const X=gx+q, Y=gy+j; if(X>=0&&Y>=0&&X<GW&&Y<GH) on[Y*GW+X]=1; } }
+  return HWSOLID[i]={x0,y0,GW,GH,on}; }
 function heartwoodSolid(x,y){
   if(typeof HEARTWOOD_ART==='undefined'||!GARDEN.heartwood) return false;
-  const [rx,ry]=HW_FOOT[heartwoodShown()]||HW_FOOT[0], H=GARDEN.heartwood;
-  return ((x-H.x)/rx)**2+((y-H.y)/ry)**2<1;
+  const S=hwSolidGrid(heartwoodShown());
+  if(S){ const X=Math.floor(x-GARDEN.heartwood.x)-S.x0, Y=Math.floor(y-GARDEN.heartwood.y)-S.y0; return X>=0&&Y>=0&&X<S.GW&&Y<S.GH&&S.on[Y*S.GW+X]===1; }
+  const [rx,ry,dy]=HW_FOOT[heartwoodShown()]||HW_FOOT[0], H=GARDEN.heartwood;
+  return ((x-H.x)/rx)**2+((y-H.y-(dy||0))/ry)**2<1;
 }
 /* the stage on show (a new one waits until she's in the garden to grow into it) */
 function heartwoodShown(){ if(HW_TEST!==null) return HW_TEST; const s=heartwoodStage(); if(G.hw&&G.hw.shown===undefined) G.hw.shown=s; return G.hw?G.hw.shown:s; }
@@ -517,19 +636,66 @@ function heartwoodTick(dt){
     say("The Heartwood has grown: "+HW_STAGES[s][1]+"!"); autoSave(); }
   else if(s<was) G.hw.shown=s;           /* (a save made from a later one: no going back to grow again) */
 }
+/* Its layers (the user, Dec 17): its base (roots and the ground round them), its trunk (bark and branches) and its canopy
+   (the leaves), from heartwood_parts.png (build_heartwood.py), made once a stage (hwLayers). Only the trunk and canopy cast
+   a shadow (cast: soft, of all of them above its foot): on the ground (hwShadow, under everyone) and on its base, laid
+   over the roots; and the canopy shades the trunk below it, further down when the sun's high and to the side when it's
+   low (HW_CANOPY_DROP garden px, HW_CANOPY_SHADE). They're put together into one picture (hwComposite), again only
+   when the sun has moved enough to show. */
+const HW_CANOPY_DROP=18, HW_CANOPY_SHADE=0.42, HWL={};
+const hwReady=im=>im.complete&&im.naturalWidth>0;
+function hwSun(){ const s=sunAt(G.clock/60); return {str:s.strength*wxShade(),gx:s.gx,gy:s.gy,len:s.len}; }
+function hwLayers(i){ const C=HWL[i]; if(C&&C.src===IMG_HEARTWOOD.src&&C.season===season()) return C;
+  if(!hwReady(IMG_HEARTWOOD)||!hwReady(IMG_HW_PARTS)) return null;
+  Object.keys(HWL).forEach(j=>{ if(+j!==i&&!(hwGrowAnim&&(+j===hwGrowAnim.from||+j===hwGrowAnim.to))) delete HWL[j]; });   /* (only what's shown kept: they're big) */
+  const [sx,sy,w,h,fx,fy]=HEARTWOOD_ART[i], mk=(cw,ch)=>{ const c=document.createElement('canvas'); c.width=cw||w; c.height=ch||h; return c; };
+  const pc=mk(), pg=pc.getContext('2d'); pg.drawImage(IMG_HW_PARTS,sx,sy,w,h,0,0,w,h); const pd=pg.getImageData(0,0,w,h).data;
+  const L={src:IMG_HEARTWOOD.src,season:season(),key:''};
+  ['base','trunk','canopy'].forEach((nm,j)=>{ const m=mk(), g=m.getContext('2d'), id=g.createImageData(w,h);
+    for(let p=0;p<w*h;p++) if(Math.round(pd[p*4]/80)===j+1) id.data[p*4+3]=255;
+    g.putImageData(id,0,0); g.globalCompositeOperation='source-in'; g.drawImage(IMG_HEARTWOOD,sx,sy,w,h,0,0,w,h); L[nm]=m; });
+  const [r,g2,bl]=SHADOW_RGB[season()];
+  const soft=names=>{ const tc=mk(), tg=tc.getContext('2d'); names.forEach(nm=>tg.drawImage(L[nm],0,0));
+    tg.globalCompositeOperation='source-in'; tg.fillStyle='rgb('+r+','+g2+','+bl+')'; tg.fillRect(0,0,w,h);
+    tg.globalCompositeOperation='destination-out'; tg.fillRect(0,Math.round(fy),w,h);
+    const s=mk(Math.ceil(w/3),Math.ceil(h/3)), sg=s.getContext('2d'); sg.imageSmoothingEnabled=true; sg.drawImage(tc,0,0,s.width,s.height); return s; };
+  L.cast=soft(['trunk','canopy']); L.canSoft=soft(['canopy']); L.comp=mk(); L.tmp=mk();
+  return HWL[i]=L; }
+/* the ground's shadow, laid along it away from the sun as hers is (spriteShadow's way), in the stage's own px round its foot */
+function hwCastOn(c,L,S,fx,fy,w,h){ c.transform(S.gy,-S.gx,-S.len*S.gx,-S.len*S.gy*GROUND_TILT,0,0); c.drawImage(L.cast,-fx,-fy,w,h); }
+function hwComposite(i){ const L=hwLayers(i); if(!L) return null; const S=hwSun(), q=v=>Math.round(v*40)/40;
+  const key=[q(S.str),q(S.gx),q(S.gy),q(S.len)].join(); if(L.key===key) return L.comp; L.key=key;
+  const [sx,sy,w,h,fx,fy,k]=HEARTWOOD_ART[i], c=L.comp.getContext('2d'), t=L.tmp.getContext('2d'), sun=S.str>0.01;
+  c.setTransform(1,0,0,1,0,0); c.globalAlpha=1; c.globalCompositeOperation='source-over'; c.clearRect(0,0,w,h); c.drawImage(L.base,0,0);
+  if(sun){ c.save(); c.globalCompositeOperation='source-atop'; c.globalAlpha=Math.min(1,0.3*HW_SHADE)*S.str; c.imageSmoothingEnabled=true; c.translate(fx,fy); hwCastOn(c,L,S,fx,fy,w,h); c.restore(); }
+  t.setTransform(1,0,0,1,0,0); t.globalAlpha=1; t.globalCompositeOperation='source-over'; t.clearRect(0,0,w,h); t.drawImage(L.trunk,0,0);
+  if(sun){ const D=HW_CANOPY_DROP/k, ln=Math.min(S.len,1.2); t.globalCompositeOperation='source-atop'; t.globalAlpha=HW_CANOPY_SHADE*S.str; t.imageSmoothingEnabled=true;
+    t.drawImage(L.canSoft,S.gx*D*0.7*ln,D*(1.1-0.5*Math.min(ln,1)),w,h); t.globalCompositeOperation='source-over'; t.globalAlpha=1; }
+  c.drawImage(L.tmp,0,0); c.drawImage(L.canopy,0,0); return L.comp; }
 function hwDrawStage(i,x,y,a){
   const A=HEARTWOOD_ART[i]; if(!A) return;
-  const [sx,sy,w,h,fx,fy,k]=A;
+  const [sx,sy,w,h,fx,fy,k]=A, comp=hwComposite(i);
   b.save(); b.globalAlpha*=a; b.imageSmoothingEnabled=true;
-  b.drawImage(IMG_HEARTWOOD,sx,sy,w,h,x-fx*k,y-fy*k,w*k,h*k); b.restore();
+  if(comp) b.drawImage(comp,0,0,w,h,x-fx*k,y-fy*k,w*k,h*k); else b.drawImage(IMG_HEARTWOOD,sx,sy,w,h,x-fx*k,y-fy*k,w*k,h*k);
+  b.restore();
 }
+/* its shadow on the ground (the user, Dec 17: it blends it in): a soft shade on the grass round its root plate, whatever
+   the sun, and the one the sun casts from its trunk and canopy (hwLayers' cast), laid along the ground as hers is */
+const HW_SHADE=1.7;                     /* (its cast shadow this much darker than hers: a big tree's shade is deep) */
+function hwShadow(i,x,y){ const A=HEARTWOOD_ART[i]; if(!A) return; const [sx,sy,w,h,fx,fy,k]=A, F=HW_FOOT[i]||HW_FOOT[0];
+  const [r,g,bl]=SHADOW_RGB[season()], rx=F[0]*1.25+8, ry=F[1]*1.5+5, rgb='rgba('+r+','+g+','+bl+',';
+  b.save(); b.translate(x,y+(F[2]||0)); b.scale(1,ry/rx); const gr=b.createRadialGradient(0,0,rx*0.35,0,0,rx);
+  gr.addColorStop(0,rgb+'.34)'); gr.addColorStop(0.7,rgb+'.18)'); gr.addColorStop(1,rgb+'0)'); b.fillStyle=gr; b.beginPath(); b.arc(0,0,rx,0,TAU); b.fill(); b.restore();
+  const L=hwLayers(i), S=hwSun();
+  if(L&&S.str>0.01){ b.save(); b.translate(x,y); b.scale(k,k); b.globalAlpha=Math.min(1,0.3*HW_SHADE)*S.str; b.imageSmoothingEnabled=true; hwCastOn(b,L,S,fx,fy,w,h); b.restore(); } }
 /* its entity for the garden's drawing (06-overworld.js's drawWorld) */
 function heartwoodEnts(cam){
   if(typeof HEARTWOOD_ART==='undefined'||!GARDEN.heartwood) return [];
-  if(!hwImgWanted){ hwImgWanted=true; fetchImg('assets/sprites/heartwood.webp',IMG_HEARTWOOD); }
+  if(!hwImgWanted){ hwImgWanted=true; fetchImg(hwSheet(),IMG_HEARTWOOD); fetchImg('assets/sprites/heartwood_parts.png',IMG_HW_PARTS); }
   if(!IMG_HEARTWOOD.complete||!IMG_HEARTWOOD.naturalWidth) return [];
   const H=GARDEN.heartwood;
-  return [{y:H.y,f:()=>{ const x=H.x-cam.x, y=H.y-cam.y, g=hwGrowAnim;
+  return [{y:-1e9,f:()=>hwShadow(hwGrowAnim?hwGrowAnim.to:heartwoodShown(),H.x-cam.x,H.y-cam.y)},       /* (its shadow first, under everyone) */
+    {y:H.y,f:()=>{ const x=H.x-cam.x, y=H.y-cam.y, g=hwGrowAnim;
     if(g){ const k=clamp(g.t/HW_GROW_MS,0,1), e=k*k*(3-2*k);
       hwDrawStage(g.from,x,y,1-e); hwDrawStage(g.to,x,y,e);
       if(FX2) for(let i=0;i<10;i++){ const q=(k*1.6+i/10)%1; glowAt(x+Math.sin(i*2.3+k*4)*(30+i*4),y-q*120-10,2.6,i%2?'#a8ffe8':'#fff4c8',Math.sin(q*Math.PI)*(1-k*0.5)); } }

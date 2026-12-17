@@ -41,8 +41,8 @@ Where everything goes (fractions of the picture across and down):
 
 I'll make the ways-out picture, the walls, the front layer and the props from them (touch-ups in the prop editor).
 
-**The Heartwood in the garden**: it stands in the clearing and grows through six stages as the Heartwood's goals are
-reached (`heartwoodStage`). The game cuts each one out and sizes it, so what matters is: the same angle and light
+**The Heartwood in the garden**: it stands in the clearing and grows through six stages as the Heartwood's roots are grown
+(`heartwoodStage`). The game cuts each one out and sizes it, so what matters is: the same angle and light
 as the garden (from above at three-quarters, lit from the upper right), the whole tree in frame with white space all
 round, and the foot of its trunk near the bottom middle. Perchance's Shape for each is given.
 
@@ -171,7 +171,7 @@ style. Pixel art with an outline may stand out there, so they're left as they ar
 
 ## The Skill Trees and the Heartwood (Dec 17): "Painted Anime"
 
-For now the trees are drawn by the game. Paintings make them truly beautiful: an ethereal, mystical night
+Done Dec 17 and in the game (`python tools/build_menus.py`; the nodes are traced onto them in `TREE_ART`, js/44-trees.js, so a repaint needs them traced again). Paintings make them truly beautiful: an ethereal, mystical night
 (think of the Mana Tree), with the game's glowing nodes, light and leaves laid over them. Leave the trees
 bare of glowing dots and text: the game puts those on. The game will need the paintings' trees roughly where
 its own are (trunk in the middle, crown in the upper part, roots in the lower part); I'll line the nodes up
