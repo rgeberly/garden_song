@@ -19,12 +19,23 @@ const buf=document.createElement('canvas');
 const b=buf.getContext('2d');
 /* ?fxtest (the effect tester, js/25-fxtest.js): its panel takes SIDE_W px down the right */
 const FX_TEST=/[?&]fxtest\b/.test(location.search), SIDE_W=FX_TEST?380:0;
+/* On touch screens the pad and the A/B buttons stay in a deck along the bottom of the
+   screen in every scene but the rhythm game, where they would be in the way. The deck
+   is the HUD's lower part (y 357..480 of its layout) wherever it is drawn. With a controller in
+   her hands (padOn, 40-gamepad.js) it's gone everywhere, and the HUD's upper part sits at the
+   very bottom (hudOff: how far down the HUD is drawn). */
+const DECK_H=LH-357;
+const deckGone=()=>typeof GP!=='undefined'&&GP.ui;
+const hudOff=()=>EXTRA+(deckGone()?DECK_H:0);
 const viewW=()=>Math.max(1,innerWidth-SIDE_W);
 function layout(){
   const want=Math.round(LW*innerHeight/viewW());
   const h=clamp(want,LH,LH+420);
+  /* (playing with a controller the pad and buttons are gone, and the view has their room too: a map shorter than that
+     gets its edges carried on, drawPlaceEdges) */
+  VIEW_H=deckGone()?HUD_Y+h-LH+DECK_H:Math.min(HUD_Y+h-LH,MAX_VIEW_H);
   if(h===SCREEN_H&&cv.height===h*SC) return;
-  SCREEN_H=h; EXTRA=h-LH; VIEW_H=Math.min(HUD_Y+EXTRA,MAX_VIEW_H);
+  SCREEN_H=h; EXTRA=h-LH;
   cv.width=buf.width=LW*SC; cv.height=buf.height=SCREEN_H*SC;   /* resets both contexts */
   m.imageSmoothingEnabled=false; b.imageSmoothingEnabled=false;
 }
@@ -37,11 +48,7 @@ addEventListener('resize',fit);
 const px=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
 const clamp=(v,a,z)=>v<a?a:v>z?z:v;
 fit();
-/* On touch screens the pad and the A/B buttons stay in a deck along the bottom of the
-   screen in every scene but the rhythm game, where they would be in the way. The deck
-   is the HUD's lower part (y 357..480 of its layout) wherever it is drawn. */
-const DECK_H=LH-357;
-const deckShown=()=>IS_TOUCH&&G.scene!=='rhythm'&&G.scene!=='fishing';
+const deckShown=()=>IS_TOUCH&&!deckGone()&&G.scene!=='rhythm'&&G.scene!=='fishing';
 /* the garden scenes use the whole screen (their HUD holds the deck) */
 const fullScene=()=>G.scene==='world'||G.scene==='sleep'||G.scene==='ask'||G.scene==='story';
 /* how far down a centred scene's 360x480 layout sits: in the middle of the screen, or
@@ -76,14 +83,17 @@ const TEXT_SIZES={normal:0,large:0.4,larger:0.6}, TEXT_TOP=36;
 let TEXT_SIZE=(()=>{ try{ const v=localStorage.getItem('kgs-text'); return TEXT_SIZES[v]!==undefined?v:'large'; }catch(e){ return 'large'; } })();
 function setTextSize(v){ TEXT_SIZE=v; try{ localStorage.setItem('kgs-text',v); }catch(e){} }
 const fontPx=s=>{ const up=TEXT_SIZES[TEXT_SIZE]||0; return s>=TEXT_TOP?s:Math.round(s*(1+up*Math.min(1,(TEXT_TOP-s)/(TEXT_TOP-14)))*2)/2; };
+/* a controller's buttons in a string: one character each, drawn as a badge (padText, 40-gamepad.js) */
+const PADCH={cross:'\uE010',circle:'\uE011',square:'\uE012',triangle:'\uE013',l1:'\uE014',r1:'\uE015',l2:'\uE016',r2:'\uE017',rs:'\uE018'}, PADCH_RE=/([\uE010-\uE018])/, hasPadCh=t=>typeof t==='string'&&PADCH_RE.test(t);
 function T(t,x,y,size,col,align,bold){
   m.font=(bold?'bold ':'')+fontPx(size)+'px '+FONT; m.fillStyle=col;
+  if(hasPadCh(t)){ padText(t,x*SC,y*SC,fontPx(size),align); return; }
   m.textAlign=align||'left'; m.fillText(t,x*SC,y*SC);
 }
 /* words with dots after them that come and go ("Loading..."): the words stay put, the dots appear after them */
 function TDots(word,n,x,y,size,col,bold){ T(word+'.'.repeat(n),x-TW(word+'...',size,bold)/2,y,size,col,'left',bold); }
 function TW(t,size,bold){ m.font=(bold?'bold ':'')+fontPx(size)+'px '+FONT;
-  return m.measureText(t).width/SC; }
+  return (hasPadCh(t)?padTextW(t,fontPx(size)):m.measureText(t).width)/SC; }
 /* text that must fit in w: drawn a little smaller if it has to (down to min of its size), then
    cut short with "…" (fitText gives the size and words to draw) */
 function fitText(t,w,size,bold,min){
@@ -414,6 +424,14 @@ function batlRow(name){
   const R=BATL_META.rows[BROW[name]]; return R?{R,img:kaitImg(IMG_BATL,'batl'),bikini:false}:null;
 }
 const batlN=name=>{ const r=batlRow(name); return r?r.R.n:0; };
+/* her flute row ms into a song: drawn out once and played to the end, then just the playing goes round (in her bikini
+   the row starts with her getting the flute out, frames 0 to 7; FLUTE_LOOP: the frames whose end runs smoothly
+   into their start, a little slower). per: ms a frame */
+const FLUTE_LOOP=[19,24], FLUTE_LOOP_SLOW=1.35;
+function fluteFrame(ms,per){
+  const r=batlRow('flute'), n=r?r.R.n:1, i=Math.floor(Math.max(0,ms)/per); if(!r||!r.bikini) return i%n;
+  return i<n?i:FLUTE_LOOP[0]+Math.floor((ms-n*per)/(per*FLUTE_LOOP_SLOW))%(FLUTE_LOOP[1]-FLUTE_LOOP[0]+1);
+}
 /* a pest from enemies.webp (made at its battle size), standing on cx,footY; s scales it
    (1 in battle, smaller on the garden map) */
 /* pose (for a pest with animations, ENEMY_ANIM): {kind:'stance'|'walk'|'attack', t: ms into

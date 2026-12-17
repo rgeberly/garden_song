@@ -659,8 +659,8 @@ function drawGatherSpot(c,x,y,k){
 /* A place shorter than the view (camAlong, 06-overworld.js: a tall phone) sits in the middle of it:
    what's above and below is a room's dark surround carried on (its painting's edge, stretched), or,
    out of doors, the painting's edge mirrored, darkening away. */
-function drawPlaceEdges(pim,cam,P){
-  const W=placeW(P), H=placeH(P), vh=VIEW_H/WORLD_ZOOM, g=(vh-H)/2; if(g<=0.5) return;
+function drawPlaceEdges(pim,cam,P,W=placeW(P),H=placeH(P)){
+  const vh=VIEW_H/WORLD_ZOOM, g=(vh-H)/2; if(g<=0.5) return;
   const iw=pim.naturalWidth, ih=pim.naturalHeight, n=P.room?2:g*ih/H, top=-cam.y, x=-cam.x;
   for(const up of [true,false]){
     b.save(); b.translate(0,up?top:top+H);
@@ -713,7 +713,7 @@ function drawPlace(){
     if(!G.swim&&!(atBeach()&&kaitlynSpecial())) drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving,!!(PLACES[G.area]&&PLACES[G.area].room));   /* (in a shop or the bar: no sun, just the patch; none in the sea) */
     if(drawBeachKait(sx,sy)){}                       /* (changing at the cabana, or in the sea: 37-beach.js) */
     else if(typeof drawChangePose==='function'&&drawChangePose(b,sx,sy)){}   /* (her pose out of the boutique's curtain: 35-boutique.js) */
-    else if(G.cast){ const n=batlN('flute')||1; drawBattleRow(b,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); }
+    else if(G.cast){ drawBattleRow(b,'flute',fluteFrame(G.cast.t,90),sx,sy,1/(BATL_META.grow||1)); }
     else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,K);
       propShadeHer(c=>drawKaitlyn(c,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving),sx,sy); }   /* (for the props' shadow on her) */
     b.restore(); if(bc!==null) b.restore(); }});
@@ -733,7 +733,7 @@ function drawPlace(){
     if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();
   if(!P.room){ drawDrift(cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);nightView(b,cam,G.area); drawWeather(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM); }   /* lamps are lit indoors */
-  hdField(!!P.room,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);   /* the HD look (Settings > Graphics) */
+  hdField(!!P.room,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);   /* the HD look (Settings > Special Effects) */
   b.restore();
   drawClockBack(); drawBuffsBack(); if(G.changing) drawChangingBar(false);
   blit();

@@ -1,5 +1,5 @@
 /* ================================================================
-   THE BATTLE CAMERA (Settings > Graphics > Battle camera)
+   THE BATTLE CAMERA (Settings > Special Effects > Battle camera)
    - A camera over the battle scene (not its windows): it drifts a little all the time, and
      for a big move (a skill, a song, Karate Kick or Harvest Moon, a pest's special) it pushes
      in, on whoever's moving while the move's name shows, then between them and their target

@@ -17,10 +17,10 @@ addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); keys[k]=false; if(k==
   if(G.scene==='rhythm'&&k in KEYLANE) laneUp(KEYLANE[k]); });
 const touches={};
 /* pointer position in the scene's own coordinates (see sceneOff), plus hy: where it is
-   in the HUD/deck layout, which sits EXTRA lower than its 300..480 coordinates */
+   in the HUD/deck layout, which sits hudOff() lower than its 300..480 coordinates */
 function cpos(e){ const r=cv.getBoundingClientRect();
   const y=(e.clientY-r.top)/r.height*SCREEN_H;
-  return {x:(e.clientX-r.left)/r.width*LW, y:y-sceneOff(), hy:y-EXTRA}; }
+  return {x:(e.clientX-r.left)/r.width*LW, y:y-sceneOff(), hy:y-hudOff()}; }
 cv.addEventListener('pointerdown',e=>{ e.preventDefault(); initAudio();
   if(AC&&AC.state==='suspended')AC.resume();
   const p=cpos(e); touches[e.pointerId]=p;
@@ -40,6 +40,7 @@ let padVec={x:0,y:0}, padId=null, btnHeld=false, btnBHeld=false;
    touch. Outside the garden the rest of the deck is dead space, so a tap there can't
    reach a menu row hidden under it. */
 function deckTouch(x,hy,id){
+  if(deckGone()) return false;
   if(!deckShown()&&G.scene!=='world') return false;     /* the garden HUD's pad works with a mouse too */
   if(Math.hypot(x-PAD.cx,hy-PAD.cy)<PAD.r+26){ padId=id; setPad(x,hy); return true; }
   if(Math.hypot(x-BTNB.cx,hy-BTNB.cy)<BTNB.r+8){ btnBHeld=true; onPress('escape'); return true; }

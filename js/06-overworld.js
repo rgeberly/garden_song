@@ -324,6 +324,7 @@ function drawWorld(){
   b.save(); b.beginPath(); b.rect(0,0,LW,VIEW_H); b.clip();
   b.save(); b.scale(WORLD_ZOOM,WORLD_ZOOM);           /* the zoomed-out garden */
   drawMap(cam);
+  { const gp=currentMap(); if(gp&&gp.complete&&gp.naturalWidth) drawPlaceEdges(gp,cam,{room:false},WORLD_W,WORLD_H); }       /* (a view taller than the garden: with a controller on a tall phone) */
   drawPoolRipples(cam);                               /* rings and glints on the water (not on ice) */
   b.save(); b.scale(1/WORLD_ZOOM,1/WORLD_ZOOM); drawRainGround(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM); b.restore();   /* (under everyone) */
   const ents=[];
@@ -408,7 +409,7 @@ function drawWorld(){
   drawDrift(cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);     /* (petals and leaves on the wind: 31-world.js) */
   nightView(b,cam,'garden');                          /* (the hour's tint, with the night's lights: 27-lights.js) */
   drawWeather(b,0,VIEW_H,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);
-  hdField(false,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);   /* the HD look (Settings > Graphics) */
+  hdField(false,cam.x*WORLD_ZOOM,cam.y*WORLD_ZOOM);   /* the HD look (Settings > Special Effects) */
   b.restore();
   drawClockBack(); drawBuffsBack();
   blit();
@@ -656,7 +657,7 @@ function kaitlynSpecial(){ const ch=G.poolSeq&&G.poolSeq.steps[G.poolSeq.i]; ret
 function drawKaitlynNow(c,sx,sy){
   const ch=G.poolSeq&&G.poolSeq.steps[G.poolSeq.i], P=G.player;
   if(ch&&ch.change&&drawSwimChange(c,ch.change,Math.min(1,G.poolSeq.t/SWIM_CHANGE_MS),sx,sy)) return;
-  if(G.cast){ const n=batlN('flute')||1; drawBattleRow(c,'flute',Math.floor(G.cast.t/90)%n,sx,sy,1/(BATL_META.grow||1)); return; }
+  if(G.cast){ drawBattleRow(c,'flute',fluteFrame(G.cast.t,90),sx,sy,1/(BATL_META.grow||1)); return; }
   drawKaitlyn(c,sx,sy,P.dir,P.animT||0,!!G.swim,P.moving);
 }
 let UW_CV=null;

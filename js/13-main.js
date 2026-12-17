@@ -89,8 +89,8 @@ function drawTitle(){
     TO("Garden Song",180,cy+40,54,'#ffcf3a','center',true,2); }
   m.globalAlpha=1;
   if(titleWoken) drawTitleMenuWords(bot);
-  else if(Math.floor(G.t/500)%2===0) TS("♪  TAP TO START  ♪",180,bot-36,28,'#f7f0dc','center',true);
-  TS(IS_TOUCH?"move: stick    act: A    back: B":"move: stick / WASD    act: A / J / space    back: H / esc",
+  else if(Math.floor(G.t/500)%2===0) TS(padOn()?"♪  PRESS "+PADCH.cross+" TO START  ♪":"♪  TAP TO START  ♪",180,bot-36,28,'#f7f0dc','center',true);
+  TS(padOn()?(AC&&AC.state==="running"?TITLE_PAD():"For sound, tap the screen or press any key once"):IS_TOUCH?"move: stick    act: A    back: B":"move: stick / WASD    act: A / J / space    back: H / esc",
     180,bot-16,20,'#b8d0b0','center');
 }
 /* ---------- the title's menu ----------
@@ -243,18 +243,29 @@ const AREA_SCENES=['world','sys','shop','menu','ask','fishing','story','levelup'
 let last=performance.now();
 /* how fast the game runs (1; the effect tester's slow motion: playSpeed) */
 let playSpeed=1;
+/* frames a second, small in the top right corner (Settings > Show FPS, kept on this device: kgs-fps) */
+let SHOW_FPS=(()=>{ try{ return localStorage.getItem('kgs-fps')==='1'; }catch(e){ return false; } })();
+function setShowFps(on){ SHOW_FPS=on; try{ localStorage.setItem('kgs-fps',on?'1':'0'); }catch(e){} }
+const fps={n:0,t0:0,shown:0};
+function fpsTick(now){
+  fps.n++; if(now-fps.t0>=500){ if(fps.t0&&now-fps.t0<3000) fps.shown=Math.round(fps.n*1000/(now-fps.t0)); fps.n=0; fps.t0=now; }
+  if(!SHOW_FPS||!fps.shown) return;
+  m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=0.6; m.font=(8*SC)+'px '+FONT; m.textAlign='right';
+  m.fillStyle='#0a0f2a'; m.fillText(fps.shown,(LW-3.4)*SC,10.6*SC); m.fillStyle='#e8f0ff'; m.fillText(fps.shown,(LW-4)*SC,10*SC); m.restore();
+}
 /* one frame; an error in it is logged and the game carries on (it used to stop the loop for
    good, freezing the screen): the canvases are reset, as it may have left a clip or a
    transform behind */
 let loopErrs=0;
 function loop(now){
-  try{ frame(now); }
+  try{ frame(now); fpsTick(now); }
   catch(e){ if(loopErrs++<5) console.error(e);
     [m,b].forEach(c=>{ if(c.reset) c.reset(); c.imageSmoothingEnabled=false; }); }
   requestAnimationFrame(loop);
 }
 function frame(now){
-  const dt=Math.max(0,Math.min(50,now-last))*playSpeed; last=now; G.t+=dt;
+  const dt=Math.max(0,Math.min(50,now-last))*playSpeed*paceK(); last=now; G.t+=dt;
+  gpPoll(now);                                           /* (a controller's sticks and buttons: 40-gamepad.js) */
   if(G.scene!=='title') G.play=(G.play||0)+dt;          /* play time (the menu shows it) */
   if(G.scene==='world') updateWorld(dt);
   else { if(sfxKey) stopSfx();

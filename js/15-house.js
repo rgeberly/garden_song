@@ -236,7 +236,7 @@ function drawHouse(){
   propShadeReset(); ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
   const fr=frontImg('house'); if(fr) b.drawImage(fr,0,cam.top-cam.y*k,LW,HOUSE.h*k);   /* what she walks behind */
   drawFiresOver(at,k,pk,cam.top-cam.y*k,HOUSE.h*k);   /* the evening's dimming round them, and their glow */
-  hdField(true,0,cam.y*k-cam.top);                     /* the HD look (Settings > Graphics) */
+  hdField(true,0,cam.y*k-cam.top);                     /* the HD look (Settings > Special Effects) */
   b.restore();
   if(G.changing&&typeof drawChangingBar==='function') drawChangingBar(false);   /* (changing behind her wardrobe: 35-boutique.js) */
   drawClockBack(); drawBuffsBack();

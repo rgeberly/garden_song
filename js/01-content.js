@@ -250,8 +250,8 @@ const PESTS={
     {name:"Sideways Slam",kind:'all',pow:0.7,w:2,fx:'bash'},
     {name:"Hunker Down",kind:'guard',w:1,fx:'shell'}]},
   /* the shark of Summer 4, the only day it comes in (sharkTick, 39-sea-pests.js); trophy: always leaves its rare find */
-  shark  :{name:"Old Amity",proper:true,     hp:3600,acts:2,atk:112,def:16,agi:18,xp:1500,coin:700,min:1, col:'#4a5a70',lv:30,where:'beach',boss:true,size:1.35,trophy:true,
-          intro:"The water goes quiet. Then Old Amity comes up!",noFlee:"Old Amity is between you and the shore!",outro:"Old Amity slips away, until next summer! ",
+  shark  :{name:"Chumgrinder",proper:true,     hp:3600,acts:2,atk:112,def:16,agi:18,xp:1500,coin:700,min:1, col:'#4a5a70',lv:30,where:'beach',boss:true,size:1.35,trophy:true,
+          intro:"The water goes quiet. Then Chumgrinder comes up!",noFlee:"Chumgrinder is between you and the shore!",outro:"Chumgrinder slips away, until next summer! ",
           about:"Comes in once a year, on the busiest beach day of the summer. The mayor says the water's fine.",skills:[
     {name:"Bite",kind:'hit',pow:1,w:3,fx:'bite'},
     {name:"Bigger Bite",kind:'hit',pow:1.5,w:2,st:'bound',p:0.35,fx:'bite'},
@@ -420,7 +420,7 @@ const EQUIP={
   sunglasses:{name:"Lost Sunglasses",slot:'acc',who:['kaitlyn'],desc:"Somebody's white-framed shades. +4 Luck, and she can't be Blinded.",own:()=>!!G.gear.sunglasses,stats:{luk:4},perks:{immune:['blind']}},
   carapace:{name:"Ancient Carapace",slot:'clothes',who:['tex'],desc:"Horseshoe crab armor, half a billion years in the making. +6 Defense, +10 max HP.",own:()=>!!G.gear.carapace,stats:{def:6,hp:10}},
   crabcrown:{name:"Crab King's Crown",slot:'acc',desc:"A little gold crown with pincer points. +5 Strength, +4 Defense, and whoever wears it can't be Bound.",own:()=>!!G.gear.crabcrown,stats:{str:5,def:4},perks:{immune:['bound']}},
-  sharktooth:{name:"Shark Tooth",slot:'acc',desc:"Old Amity's own, black as night. +10 Strength, +6 Luck.",own:()=>!!G.gear.sharktooth,stats:{str:10,luk:6}},
+  sharktooth:{name:"Shark Tooth",slot:'acc',desc:"Chumgrinder's own, black as night. +10 Strength, +6 Luck.",own:()=>!!G.gear.sharktooth,stats:{str:10,luk:6}},
   sunrosette:{name:"Sun Rosette",slot:'acc',desc:"A gold medallion stamped with a jaguar's rosette. +6 Agility, +4 Luck.",own:()=>!!G.gear.sunrosette,stats:{agi:6,luk:4}},
   shadowclaw:{name:"Shadow Claw",slot:'weapon',who:['tituba'],desc:"A black claw wrapped in shadow. +10 Strength, +3 Agility.",own:()=>!!G.gear.shadowclaw,stats:{str:10,agi:3}},
   copperheadfang:{name:"Copperhead Fang",slot:'weapon',who:['ivy'],desc:"Her rival's fang, fitted for Ivy. +8 Strength, and her venom does 50% more.",own:()=>!!G.gear.copperheadfang,stats:{str:8},perks:{venom:0.5}},

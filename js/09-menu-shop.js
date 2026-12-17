@@ -312,8 +312,8 @@ function drawShop(){
     TS(sel.btn||(ok?"Buy  ·  "+sel.cost+"c":"Need "+sel.cost+"c"),BUY.x+BUY.w/2,BUY.y+16.5,18,ok?WIN_TXT.gold:WIN_TXT.off,'center',true);
   }
   if(all.length>PER_PAGE){
-    TS(IS_TOUCH?"▲ prev":"▲ prev  Q",55,432,18,WIN_TXT.title,'center',true);
-    TS(IS_TOUCH?"next ▼":"E  next ▼",304,432,18,WIN_TXT.title,'center',true);
+    TS(HT("▲ prev","▲ prev  Q"),55,432,18,WIN_TXT.title,'center',true);
+    TS(HT("next ▼","E  next ▼"),304,432,18,WIN_TXT.title,'center',true);
     TS((shop.top+1)+"-"+Math.min(all.length,shop.top+PER_PAGE)+" of "+all.length,180,432,17,WIN_TXT.note,'center');
   }
   keyHint("W/S choose  ·  A/D tabs  ·  J "+(sel&&sel.sell?"sell":"buy")+"  ·  H leave  (or tap here)",180,456,

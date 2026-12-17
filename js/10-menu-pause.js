@@ -141,25 +141,33 @@ function openSys(){ if(G.cast) return; G.code=exportCode();
 /* the Settings page: each row a choice that A (or left/right) steps through */
 const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY[v].name,
   about:v=>DIFFICULTY[v].about,get:()=>G.diff,set:v=>{ G.diff=v; }},
-  {id:'run',name:"Running",opts:RUN_ORDER,label:v=>RUN_MODES[v],
-   about:v=>(gearOn('boots')?"":"Needs the Sturdy Boots. ")+{hold:"Hold B to run, let go to walk.",walk:"Run all the time; hold B to slow to a walk.",toggle:"Press B to switch between running and walking."}[v],
+  {id:'run',name:"Running",opts:RUN_ORDER,label:v=>HB(RUN_MODES[v]),
+   about:v=>(gearOn('boots')?"":"Needs the Sturdy Boots. ")+HB({hold:"Hold B to run, let go to walk.",walk:"Run all the time; hold B to slow to a walk.",toggle:"Press B to switch between running and walking."}[v]),
    get:()=>G.runMode,set:v=>{ G.runMode=v; G.runOn=false; }},
   /* opens the Sound window (soundRows); left/right mutes and unmutes everything at once */
   {id:'sound',name:"Sound",opens:'sound',opts:['on','muted'],label:v=>v==='muted'?"Muted":"On",
-   about:v=>(v==='muted'?"Everything is silent for now. ":"Music and sounds, each kind on its own. ")+(IS_TOUCH?"Tap again to set each one.":"J to set each one."),
+   about:v=>(v==='muted'?"Everything is silent for now. ":"Music and sounds, each kind on its own. ")+(HT("Tap again to set each one.","J to set each one.")),
    get:()=>VOL.mute?'muted':'on',set:v=>setVolume('mute',v==='muted'?1:0)},
-  /* opens the Graphics window (gfxRows in 21-hd.js); left/right steps through its presets */
-  {id:'gfx',name:"Graphics",opens:'gfx',opts:['low','medium','high'],label:v=>GFX_PRESET_NAME[v],
-   about:v=>"Depth blur, bloom, sunbeams and more. "+(IS_TOUCH?"Tap again to set each one.":"J to set each one."),
+  /* opens the Special Effects window (gfxRows in 21-hd.js); left/right steps through its presets */
+  {id:'gfx',name:"Special Effects",opens:'gfx',get opts(){ return GFX_ORDER; },label:v=>GFX_PRESET_NAME[v],
+   about:v=>"Depth blur, bloom, sunbeams and more. "+(HT("Tap again to set each one.","J to set each one.")),
    get:()=>gfxPreset(),set:v=>gfxApplyPreset(v)},
   /* how big the words are (fontPx, 00-core.js; kept on this device, not in the save) */
   {id:'text',name:"Text size",opts:['normal','large','larger'],label:v=>({normal:"Normal",large:"Large",larger:"Larger"})[v],
    about:v=>v==='normal'?"The words at their first size.":v==='large'?"Smaller words drawn bigger, easier to read on a phone.":"Bigger still. A few long lines may squeeze.",
    get:()=>TEXT_SIZE,set:v=>setTextSize(v)},
+  /* how fast fights run (BATTLE_PACE, 12-battle.js; the button in a fight too) */
+  {id:'pace',name:"Battle speed",get opts(){ return PACES; },label:v=>v+"x",
+   about:v=>(v===1?"Fights at their usual speed.":"Fights run "+v+" times as fast.")+" There's a button for it in a fight too.",
+   get:()=>BATTLE_PACE,set:v=>setPace(v)},
+  /* which symbols the controller hints show (40-gamepad.js) */
+  {id:'pad',name:"Controller",opts:['ps','xbox'],label:v=>v==='ps'?"PlayStation":"Xbox",
+   about:v=>(padFound()?"Connected. ":"Connect one and press a button. ")+"The button symbols shown while you play with it.",get:()=>PAD_STYLE,set:v=>setPadStyle(v)},
+  {id:'fps',name:"Show FPS",opts:['off','on'],label:v=>v==='on'?"On":"Off",about:()=>"Frames a second, a small number in the corner.",get:()=>SHOW_FPS?'on':'off',set:v=>setShowFps(v==='on')},
   /* how late this device plays sound (RHYTHM_LAG, 11-rhythm.js): left/right nudge it, A tap along to set it */
   {id:'lag',name:"Rhythm timing",calib:true,level:true,opts:Array.from({length:61},(_,i)=>-100+i*5),
    label:v=>(v>0?"+":"")+v+" ms",
-   about:v=>"For the rhythm game, if notes feel early or late. "+(IS_TOUCH?"Tap the name":"J")+" to tap along and set it.",
+   about:v=>"For the rhythm game, if notes feel early or late. "+(HT("Tap the name","J"))+" to tap along and set it.",
    get:()=>clamp(Math.round(RHYTHM_LAG/5)*5,-100,200),set:v=>setLag(v)},
   /* act: A asks, then does it (no choices to step through) */
   {id:'home',name:"Return to Home",act:true,opts:[],label:()=>"",get:()=>null,set:()=>{},
@@ -775,7 +783,7 @@ function drawPartyText(P){
   TS("Send home",P.x+14+res.length*L.step+L.size/2,P.y+PTY.resY+24+L.size+13,fitSize("Send home",13,L.step+4,false,9),'#ffe08a','center');
   const R=partyRows(), h=sys.held!=null&&R[sys.held];
   const hint=h?(h.home?"Now pick who goes home.":h.res||h.id?"Now pick where "+PARTY_INFO[h.res||h.id].name+" goes (or Home).":"Now pick who goes in this spot."):
-    sys.focus!=='list'?"":IS_TOUCH?"Tap someone or a spot, then where it goes.":"J: pick someone or a spot, then where it goes.";
+    sys.focus!=='list'?"":HT("Tap someone or a spot, then where it goes.","J: pick someone or a spot, then where it goes.");
   if(hint&&!(G.msgT>0)) TS(hint,P.x+P.w/2,P.y+P.h-12,14,h?'#ffe08a':'#8a94c4','center');
 }
 /* ---------- a member's row (the main screen and the Party page) ----------
@@ -916,10 +924,10 @@ function drawHomeText(P){
   TS(weekday()+", "+SEASON_NAME[season()]+" "+dayOfSeason()+"  ·  "+(festNow()?festNow().name:wx().name)+(songday()?"  ·  songs +"+Math.round((SONGDAY_MUL-1)*100)+"%":""),P.x+14,sy+22,15,'#c8d4ff');
   TS(SEASON_NAME[season()],P.x+P.w-48,sy+8,17,(SEASON_COL[season()]||SEASON_COL.spring)[1],'right',true);
   const t=sysTab(), sg=sys.sing&&sys.focus==='sing'?sys.sing.skill:null;
-  if(sg){ if(!(G.msgT>0)) TS(singAll(sg)?(IS_TOUCH?"Tap to sing "+sg.name+" for everyone":sg.name+" for everyone  ·  J: sing · H: back")
-    :(IS_TOUCH?"Tap who to sing "+sg.name+" for":sg.name+": for whom?  J: sing · H: back"),P.x+P.w/2,P.y+P.h-14,14,'#ffe08a','center'); return; }
-  const hint=sys.focus==='who'?(IS_TOUCH?"Tap whose "+t+" to see":"Whose "+t+"?  J: pick · H: back")
-    :IS_TOUCH?"Tap "+t+" again to open it":"J: open "+t+" · H: close";
+  if(sg){ if(!(G.msgT>0)) TS(singAll(sg)?HT("Tap to sing "+sg.name+" for everyone",sg.name+" for everyone  ·  J: sing · H: back")
+    :HT("Tap who to sing "+sg.name+" for",sg.name+": for whom?  J: sing · H: back"),P.x+P.w/2,P.y+P.h-14,14,'#ffe08a','center'); return; }
+  const hint=sys.focus==='who'?HT("Tap whose "+t+" to see","Whose "+t+"?  J: pick · H: back")
+    :HT("Tap "+t+" again to open it","J: open "+t+" · H: close");
   if(!(G.msgT>0)) TS(hint,P.x+P.w/2,P.y+P.h-14,14,sys.focus==='who'?'#ffe08a':'#8a94c4','center');
 }
 /* a chance as a percent, to a tenth where it isn't whole */
@@ -995,7 +1003,7 @@ function drawEquipText(P){
   const k=E?E.list[E.idx]:equipOf(id)[eqSlotNow()];
   TS(k?EQUIP[k].name:E?"Nothing":"Empty",F.x+64,F.y+22,17,'#f4f6ff',null,true);
   const desc=k?equipDesc(k):E?"Take off what's in this slot.":"Nothing in this slot yet.";
-  const hint=E?(IS_TOUCH?"Tap again to wear it.":"J: wear · H: back"):(IS_TOUCH?"Tap the slot again to change it.":"J: change · ◀ ▶: who");
+  const hint=E?(HT("Tap again to wear it.","J: wear · H: back")):(HT("Tap the slot again to change it.","J: change · ◀ ▶: who"));
   const lines=wrapLines(desc,13,F.w-76).slice(0,3);
   lines.forEach((ln,i)=>TS(ln,F.x+64,F.y+38+i*13,13,'#c8d4ff'));
   if(G.msgT>0) TS(G.msg,F.x+F.w-10,F.y+F.h-8,13,'#ffe08a','right',true);      /* (what just happened, in place of the hint) */
@@ -1030,7 +1038,7 @@ const footH=()=>{ const t=sysTab();
   return ['Status','Skills','Settings'].includes(t)||(t==='Lore'&&sys.lore&&!sys.loreSel)?78:0; };
 const rowsFit=()=>{ const R=sysRows(); return Math.max(1,Math.floor((SYSW.page.h-pageRowsY()-footH()-8)/R.h)-(twoCol()?1:0)); };   /* (two columns: a line kept for the message) */
 function sysSee(i){ const n=rowsFit(); if(twoCol()) i=Math.floor(i/2); if(i<sys.top) sys.top=i; if(i>=sys.top+n) sys.top=i-n+1; }
-/* the Graphics or Sound window (sys.gfx: 'gfx' or 'sound'), opened from Settings, and B back out of it */
+/* the Special Effects or Sound window (sys.gfx: 'gfx' or 'sound'), opened from Settings, and B back out of it */
 function gfxOpen(w){ sys.gfx=w||'gfx'; sys.idx=0; sys.top=0; sfx('menu_confirm'); }
 function gfxBack(){ if(!sys.gfx) return false; const w=sys.gfx; sys.gfx=false; sys.idx=SETTINGS.findIndex(S=>S.opens===w); sys.top=0; sysSee(sys.idx); return true; }
 function sysSetTab(t){ sys.tab=(t+SYSTABS.length)%SYSTABS.length; sys.idx=0; sys.top=0; sys.lore=null; sys.gfx=false; sys.loreSel=null; sys.held=null; sys.eq=null; sys.cat=null; }
@@ -1242,17 +1250,17 @@ function sysTouch(x,y){
 /* what the highlighted row means, for the footer */
 function sysFoot(){
   const R=sysRows().rows[sys.idx], t=sysTab(); if(!R) return null;
-  if(t==='Status'&&R.rename) return ["Rename",IS_TOUCH?"Tap again to give "+PARTY_INFO[whoId()].name+" a new name.":"Press J to give "+PARTY_INFO[whoId()].name+" a new name."];
+  if(t==='Status'&&R.rename) return ["Rename",HT("Tap again to give "+PARTY_INFO[whoId()].name+" a new name.","Press J to give "+PARTY_INFO[whoId()].name+" a new name.")];
   if(t==='Status'&&R.crit) return ["Crit rate","The chance a hit is critical (x"+CRIT_MUL+" damage). Luck raises it, and so does some gear"+(PARTY_INFO[whoId()].crit?"; her claws find the soft spots too.":".")];
   if(t==='Status') return [STAT_NAME[R.stat],{hp:"Health. At 0 you're out of the fight.",mp:"Music Points, spent on songs and skills.",
     str:"Power of plain attacks.",agi:"Who moves first in battle.",def:"Softens the hits you take.",
     int:"Power of songs, spells and special moves.",luk:"Better odds of seeds and bonus coins."}[R.stat]];
   if(t==='Skills'){ const s=R.skill, known=member(whoId()).lv>=s.lv;
-    return known?[s.name+(s.mp?"  ·  "+s.mp+" MP":""),s.desc+(s.field?(fieldUsable(s)?"  (A to play)":"  (spent today)"):s.fieldUse?"  (A to sing it now)":"")]
+    return known?[s.name+(s.mp?"  ·  "+s.mp+" MP":""),s.desc+(s.field?(fieldUsable(s)?HB("  (A to play)"):"  (spent today)"):s.fieldUse?HB("  (A to sing it now)"):"")]
                 :["????","Learned at level "+s.lv+"."]; }
   if(t==='Lore') return loreFoot(R);
-  if(t==='Settings'&&R.set.act) return [R.set.name,R.set.about()+(IS_TOUCH?"  Tap again to go.":"  J to go.")];
-  if(t==='Settings'){ const S=R.set; return [S.name+":  "+S.label(S.get()),S.about(S.get())+(S.opens==='gfx'?"  ◀ ▶ for a preset.":S.opens==='sound'?"  ◀ ▶ to mute or unmute.":S.level?(IS_TOUCH?"  Tap ◀ or ▶ to change.":"  ◀ ▶ to change."):IS_TOUCH?"  Tap again to change.":"  ◀ ▶ or J to change.")]; }
+  if(t==='Settings'&&R.set.act) return [R.set.name,R.set.about()+(HT("  Tap again to go.","  J to go."))];
+  if(t==='Settings'){ const S=R.set; return [S.name+":  "+S.label(S.get()),S.about(S.get())+(S.opens==='gfx'?"  ◀\u00a0▶ for a preset.":S.opens==='sound'?"  ◀\u00a0▶ to mute or unmute.":S.level?(HT("  Tap ◀ or ▶ to change.","  ◀ ▶ to change.")):HT("  Tap again to change.","  ◀ ▶ or J to change."))]; }
   return null;
 }
 function drawSysTabs(T){
@@ -1339,7 +1347,7 @@ function drawSys(){
     if(sys.lore==='songs'&&!sys.loreSel){ TS("Flute Mastery",P.x+14,P.y+54,17,'#c8d4ff');
       TS(fluteMastery().toLocaleString(),P.x+14+TW("Flute Mastery ",17),P.y+54,20,'#ffe08a',null,true);
       const tn=masteryTitle().name; TS(tn,P.x+P.w-12,P.y+54,fitSize(tn,16,P.w-170,true),'#ffe08a','right',true); } }
-  else if(t==='Settings'&&sys.gfx){ TS(sys.gfx==='sound'?"Sound":"Graphics",P.x+14,P.y+26,24,'#f4f6ff',null,true); TS("◀ back",P.x+P.w-12,P.y+26,15,'#8a94c4','right'); }
+  else if(t==='Settings'&&sys.gfx){ TS(sys.gfx==='sound'?"Sound":"Special Effects",P.x+14,P.y+26,24,'#f4f6ff',null,true); TS("◀ back",P.x+P.w-12,P.y+26,15,'#8a94c4','right'); }
   else if(t==='Items'&&sys.cat){ TS(catNow().name,P.x+14,P.y+26,24,'#f4f6ff',null,true); TS("◀  ▶",P.x+P.w-14,P.y+26,20,'#c8d4ff','right',true); }
   else TS(t,P.x+14,P.y+26,24,'#f4f6ff',null,true);
   if(t==='Party') drawPartyText(P);
@@ -1390,7 +1398,7 @@ function drawSys(){
     else { const f=sys.focus==='list'?sysFoot():null;
       if(f){ TS(f[0],P.x+16,fy+22,18,'#f4f6ff',null,true);
         wrapLines(f[1],15,P.w-36).slice(0,3).forEach((ln,i)=>TS(ln,P.x+16,fy+41+i*15,15,'#c8d4ff')); }
-      else TS(IS_TOUCH?"Tap a row to see it; tap again to use it.":"Press J to look closer.",P.x+P.w/2,fy+44,15,'#8a94c4','center'); } }
+      else TS(HT("Tap a row to see it; tap again to use it.","Press J to look closer."),P.x+P.w/2,fy+44,15,'#8a94c4','center'); } }
   if(G.msgT>0&&t!=='Equip') TS(G.msg,P.x+P.w/2,P.y+P.h-(footH()?footH()+14:12),15,'#ffe08a','center');
 }
 /* the words of the window over the page */

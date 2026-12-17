@@ -1,5 +1,5 @@
 /* ================================================================
-   WATER (Settings > Graphics > Water)
+   WATER (Settings > Special Effects > Water)
    The garden pool (the mountain's water to come): Kaitlyn's reflection in them when she's near (her
    frame flipped about her feet on the bank, or about the waterline when she's wading, tinted
    with the water's colour and rippling in thin strips: drawReflection), and the water's own

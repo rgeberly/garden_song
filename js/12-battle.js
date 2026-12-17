@@ -789,7 +789,16 @@ function sfxFor(name,sp){
   return k?sfxNorm(FX_USE[k].sfx):null;
 }
 /* game time to real time: timers run slower with the fight (the effect tester's slow motion) */
-const gameMs=ms=>(ms||0)/(typeof playSpeed==='number'&&playSpeed>0?playSpeed:1);
+/* Battle speed (the user, Dec 16): 1x, 1.5x or 2x, from the button at the top right of a fight, F, a controller's square or
+   the Settings; kept on this device (kgs-pace). It quickens the fight's clock (paceK in the main loop and gameMs); the rhythm
+   game keeps its own time, and long sounds fade out as their move ends (sfx). The effect tester has a speed of its own. */
+const PACES=[1,1.5,2];
+let BATTLE_PACE=(()=>{ try{ const v=+localStorage.getItem('kgs-pace'); return PACES.includes(v)?v:1; }catch(e){ return 1; } })();
+function setPace(v){ BATTLE_PACE=v; try{ localStorage.setItem('kgs-pace',String(v)); }catch(e){} }
+function stepPace(){ setPace(PACES[(PACES.indexOf(BATTLE_PACE)+1)%PACES.length]); sfx('menu_toggle'); }
+const paceK=()=>B&&G.scene==='battle'&&!FX_TEST?BATTLE_PACE:1;
+const paceBtn=()=>({x:LW-50,y:BAND_TOP()+(B&&B.log&&!B.over?msgWin(battleWins()).h:42)+14,w:42,h:20});
+const gameMs=ms=>(ms||0)/((typeof playSpeed==='number'&&playSpeed>0?playSpeed:1)*paceK());
 /* a timer for this fight only: it does nothing if the fight has ended or another has begun */
 function bLater(fn,ms){ const me=B; return setTimeout(()=>{ if(B===me) fn(); },gameMs(ms)); }
 /* a move's own sound, which its settings don't silence or scale */
@@ -1386,6 +1395,7 @@ function openSub(kind){ B.menu=kind; B.sub=0; B.top=0; sfx('menu_confirm'); }
 function battleKey(k){
   if(!B)return;
   if(B.over){ if(!winSkip()&&!winGuard()) endBattle(); return; }
+  if(k==='f'){ stepPace(); return; }
   if(B.inspect){ B.inspect=null; return; }
   if(B.turn!=='player')return;
   if(B.menu==='target'){
@@ -1415,6 +1425,7 @@ const inRect=(r,x,y)=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
 function battleTouch(x,y){
   if(!B)return;
   if(B.over){ if(!winSkip()&&!winGuard()) endBattle(); return; }
+  { const p=paceBtn(); if(inRect({x:p.x-5,y:p.y-5,w:p.w+10,h:p.h+10},x,y)){ stepPace(); return; } }
   if(B.inspect){ B.inspect=null; return; }
   const W=battleWins(), who=whoAt(x,y);
   if(B.turn==='player'&&B.menu==='target'){
@@ -2394,7 +2405,7 @@ function drawMemberAt(c,id,x,y,k){
     if(B.over==='lose'||!standing(id)){ if(batlBikini()){ c.globalAlpha=.45; drawStance(c,id,x,y); c.globalAlpha=1; } else drawPose(c,1,x,y); return; }   /* (no fallen pose in her bikini yet: her stance, faint) */
     if(B.over==='win'){ const n=batlN('victory')||1; drawBattleRow(c,'victory',Math.floor(G.t/85)%n,x,y); return; }
     if(kind==='kick'){ const v=B.kickVar||'kick', n=batlN(v)||1; drawBattleRow(c,v,Math.floor(k*n),x,y); return; }
-    if(SONG_FX.includes(kind)){ const n=batlN('flute')||1; drawBattleRow(c,'flute',Math.floor(k*n),x,y); return; }
+    if(SONG_FX.includes(kind)){ const n=batlN('flute')||1, A=B.anim; drawBattleRow(c,'flute',A.loopMs?fluteFrame(A.t,A.loopMs/n):Math.floor(k*n),x,y); return; }
   }
   if(!standing(id)){ c.globalAlpha=.45; drawStance(c,id,x,y); c.globalAlpha=1; return; }
   /* a win: their victory loop, or until they have one, a happy bounce on their spell's
@@ -2781,7 +2792,7 @@ function drawBattleBackdrop(dt,part){
   if(im){
     const [x,y,w,h]=backPlace(im,backdropKey(),T0,T1);
     b.save(); b.imageSmoothingEnabled=true;
-    /* with depth of field and bloom (Settings > Graphics; made ahead, hdPrebake) */
+    /* with depth of field and bloom (Settings > Special Effects; made ahead, hdPrebake) */
     if(GFX.dof||GFX.bloom) b.drawImage(hdBackdrop(im,x,y,w,h,T0,T1),0,T0,LW,T1-T0);
     else drawBackPic(b,im,x,y,w,h,T1); b.restore();
   } else { b.fillStyle='#000'; b.fillRect(0,T0,LW,T1-T0); }      /* its painting is still loading */
@@ -3115,6 +3126,7 @@ function drawBattleScene(dt){
     if(B.log!==B.logSeen){ B.logSeen=B.log; B.logT=0; } else B.logT+=dt;
     msgA=B.log?clamp(((B.log===B.bigLog?BIG_MS:MSG_MS)-B.logT)/250,0,1):0;
     if(msgA>0){ b.globalAlpha=msgA; rpgWin(msgWin(W)); b.globalAlpha=1; }
+    { const p=paceBtn(), on=BATTLE_PACE>1; b.globalAlpha=on?0.95:0.6; rpgWin(p); if(on){ b.fillStyle='rgba(255,214,110,.3)'; b.beginPath(); b.roundRect(p.x+2,p.y+2,p.w-4,p.h-4,4); b.fill(); } b.globalAlpha=1; }
     if(FW){ rpgWin(FW); gauge(FW.x+10,FW.y+22,FW.w-20,5,tg.hp,tg.maxhp,'#e8604a','#ffb09a'); }
     if(list){
       rpgWin(W.list); rpgWin(W.linfo);
@@ -3155,6 +3167,7 @@ function drawBattleScene(dt){
     if(msgA>0){ m.globalAlpha=msgA; const M=msgWin(W);
       msgLines(W).forEach((ln,i,a)=>TS(ln,M.x+M.w/2,M.y+(a.length>1?23:28)+i*20,MSG_FONT,'#f4f6ff','center'));
       m.globalAlpha=1; }
+    { const p=paceBtn(), on=BATTLE_PACE>1; TS((padOn()?PADCH.square+" ":"")+BATTLE_PACE+"x",p.x+p.w/2,p.y+14,14,on?'#ffe08a':'#c8d4ff','center',true); }
     if(FW){ const f=tg, y=FW.y+17;
       TS(f.name+(f.boss?"  ★":""),FW.x+10,y,23,f.boss?'#ffd870':'#f4f6ff',null,true);
       TS("Lv."+f.lv,FW.x+FW.w-10,y,20,'#c8d4ff','right',true); }
@@ -3225,7 +3238,7 @@ function drawBattleScene(dt){
     TS(I.title,X,IY+22,23,I.col,null,true);
     TS("Lv."+I.lv,INSPECT.x+INSPECT.w-INSPECT.pad,IY+22,20,'#c8d4ff','right',true);
     rows.forEach((r,i)=>TS(r.t,X,IY+42+i*15,r.size,r.col,null,r.bold));
-    TS(IS_TOUCH?"tap to close":"any key to close",INSPECT.x+INSPECT.w-INSPECT.pad,IY+insp.h-8,15,'#8a94c4','right');
+    TS(HT("tap to close","any key to close"),INSPECT.x+INSPECT.w-INSPECT.pad,IY+insp.h-8,15,'#8a94c4','right');
   }
   if(won&&B.win.t>=POSE_MS){ drawResultsWords(); return; }
   if(won){
@@ -3239,7 +3252,7 @@ function drawBattleScene(dt){
   if(B.over){
     if(B.over==='lose'&&!B.loseSnd){ B.loseSnd=true; sfxOwn('fail_level'); }   /* (whatever the move that did it silences) */
     TS(B.over==='lose'?"Defeated...":"Got away!",180,334+dn,30,'#f4f6ff','center',true);
-    TS(IS_TOUCH?"tap or press A to continue":"J / tap to continue",180,364+dn,17,'#c8d4ff','center');
+    TS(HT("tap or press A to continue","J / tap to continue"),180,364+dn,17,'#c8d4ff','center');
   }
 }
 
@@ -3311,7 +3324,7 @@ function drawResultsWords(){
     while(t.length>3&&TW(t,fs,true)>colW-34) t=t.slice(0,-2)+"…";
     TS(t,p.x+28,p.y+6,fs,rare?'#ffb0ff':g?'#f4f6ff':'#b8f0a0',null,true); });
   if(LY.more){ const p=foundAt(LY,shown); TS("+"+LY.more+" more",p.x+28,p.y+6,fs,'#aab6e8',null,true); }
-  if(!winGuard()&&xs.k>=1) TS(IS_TOUCH?"tap to continue":"J to continue",180,R.y+R.h-14,16,'#8a94c4','center');
+  if(!winGuard()&&xs.k>=1) TS(HT("tap to continue","J to continue"),180,R.y+R.h-14,16,'#8a94c4','center');
   m.globalAlpha=1;
 }
 /* ---------------- level up ----------------
@@ -3351,7 +3364,7 @@ function drawLevelUp(dt){
   let y=W.y+128+STATS.length*21+6;
   if(U.learned.length) U.learned.forEach(n=>{ TS("Learned "+n+"!",180,y,21,'#b8f0a0','center',true); y+=20; });
   if(LV_UPS.length>1) TS("("+(LV_UPS.length-1)+" more)",W.x+W.w-12,W.y+W.h-10,15,'#8a94c4','right');
-  if(lvT>400&&Math.floor(G.t/500)%2===0) TS(IS_TOUCH?"tap or press A to continue":"J / tap to continue",180,W.y+W.h+22,17,'#c8d4ff','center');
+  if(lvT>400&&Math.floor(G.t/500)%2===0) TS(HT("tap or press A to continue","J / tap to continue"),180,W.y+W.h+22,17,'#c8d4ff','center');
 }
 
 /* ---------- the party test ----------

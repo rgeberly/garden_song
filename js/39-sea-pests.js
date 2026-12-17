@@ -8,7 +8,7 @@
      the dock's end the first time she feels it move and is asked whether to look (the ask window, kind
      'dock'; not again that day if she backs off). Always Lv.10 that time. Once he's been beaten he
      turns up now and then on summer nights, at the party's level (crabNight), gone by morning.
-   - Old Amity, the great white, on Summer 4 only: its fin (shop items/Shark Fin) goes up and down out in
+   - Chumgrinder, the great white, on Summer 4 only: its fin (shop items/Shark Fin) goes up and down out in
      the deep water. Swimming into it starts the fight, and very rarely (SHARK_HUNT a second she's
      swimming) it comes for her; out of the water she's safe. Beaten, it's gone till next summer
      (G.story.shark: the day it was). */
@@ -75,7 +75,7 @@ function dockAnswer(c){
   if(c&&c.id==='look') enterBattle({species:'cancer',lv:CANCER_LV,x:G.player.x,y:G.player.y,hp:pestStats('cancer',CANCER_LV).hp});
   else say("Maybe another day. With a bigger boot.");
 }
-/* ---------- Old Amity ---------- */
+/* ---------- Chumgrinder ---------- */
 const sharkDay=()=>G.area==='beach'&&!G.indoors&&season()==='summer'&&dayOfSeason()===SHARK_DAY&&G.story.shark!==G.day;
 const sharkSea=(x,y)=>{ const d=seaDepth(x,y+9); return d>=SHARK_DEEP[0]&&d<=SHARK_DEEP[1]; };
 function sharkTick(dt){

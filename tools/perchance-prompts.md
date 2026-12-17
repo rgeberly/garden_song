@@ -57,7 +57,7 @@ lets you), and I'd wire them in by season.
 
 ## A fight in the water: "Painted Anime", Shape **Portrait**
 
-For fights that start in the sea: Old Amity above all, and the jellyfish while Kaitlyn's swimming. The party stands on the
+For fights that start in the sea: Chumgrinder above all, and the jellyfish while Kaitlyn's swimming. The party stands on the
 dock, at the left; the pests are in the water, at the right. So, unlike the other backdrops, the lower half is split: planks on the
 left half, open water on the right half, and the dock's edge between them running from the bottom middle up to
 about the middle of the picture. The sea and sky fill the upper half. Keep both halves clear, as the fighters stand there.

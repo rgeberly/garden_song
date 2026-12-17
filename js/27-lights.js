@@ -1,5 +1,5 @@
 /* ================================================================
-   NIGHT LIGHTS (Settings > Graphics > Night lights)
+   NIGHT LIGHTS (Settings > Special Effects > Night lights)
    After dark the hour's tint isn't laid over everything alike: it's cut away round each light
    (LIGHTS: windows, doors, lamps, the pool's underwater lights; the yard's Stone Lantern when
    it's out; a little moonlight round Kaitlyn herself), so the ground there keeps its colour,

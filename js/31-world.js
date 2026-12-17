@@ -6,7 +6,7 @@
      PRINT_MS (footPrint, from footstep; drawPrints under everyone).
    - Drifting petals and leaves: blossom petals in spring, leaves in fall, carried across the
      view by a wind that gusts now and then (drawDrift, over everyone and under the hour's
-     tint). How many: Settings > Graphics > Floating motes.
+     tint). How many: Settings > Special Effects > Floating motes.
    ================================================================ */
 const PRINT_MS=24000, PRINT_MAX=70;
 let PRINTS=[], printSide=1;

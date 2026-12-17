@@ -1,4 +1,4 @@
-/* ---------- the HD look (Settings > Graphics: in battles and everywhere she walks) ----------
+/* ---------- the HD look (Settings > Special Effects: in battles and everywhere she walks) ----------
    Camera-like touches over the painted scene, in the spirit of "HD-2D" games, without
    touching the art:
    - depth of field: the far top of the backdrop and its very bottom edge go soft, the
@@ -17,7 +17,7 @@
    moves; the depth blur is a tilt-shift blur of the top and bottom of the view, and the
    bloom is worked out each frame from a small copy of the view (cheap: hdSoften). Fishing
    gets the same, its pond blurred at the far top only. */
-/* Graphics settings: each effect 0 (off) to 10, kept in this browser like the volume
+/* Special Effects settings (called Graphics until Dec 16, 2026): each effect 0 (off) to 10, kept in this browser like the volume
    (kgs-gfx), not in the save. Level GFX_TUNED is the strength the numbers below were
    tuned at; 10 goes a bit past it. The presets set them all at once. */
 const GFX_ITEMS=[['dof',"Depth blur","The far edges of the scene go soft (top and bottom); the middle stays sharp."],
@@ -29,7 +29,7 @@ const GFX_ITEMS=[['dof',"Depth blur","The far edges of the scene go soft (top an
   ['lights',"Night lights","Windows, lamps and the pool light up after dark, and light falls on Kaitlyn."],
   ['water',"Water","Reflections and shimmering light on the water."],
   ['camera',"Battle camera","The view pushes in on big moves, with cut-ins and a slow-motion finishing blow."]];
-const GFX_PRESETS={low:0,medium:5,high:8}, GFX_TUNED=7, GFX_DEFAULT='medium';
+const GFX_PRESETS={off:0,low:3,medium:5,high:8,max:10}, GFX_ORDER=Object.keys(GFX_PRESETS), GFX_TUNED=7, GFX_DEFAULT='medium';
 const GFX={};
 GFX_ITEMS.forEach(([k])=>GFX[k]=GFX_PRESETS[GFX_DEFAULT]);
 try{ const v=JSON.parse(localStorage.getItem('kgs-gfx')||'{}'); for(const k in GFX) if(v[k]>=0&&v[k]<=10) GFX[k]=Math.round(v[k]); }catch(e){}
@@ -41,12 +41,12 @@ function setGfx(k,v){ GFX[k]=clamp(Math.round(v),0,10); try{ localStorage.setIte
   clearTimeout(gfxBakeT); gfxBakeT=setTimeout(hdPrebake,250); }        /* (once the presses settle) */
 const gfxPreset=()=>{ for(const p in GFX_PRESETS) if(GFX_ITEMS.every(([k])=>GFX[k]===GFX_PRESETS[p])) return p; return 'custom'; };
 function gfxApplyPreset(p){ GFX_ITEMS.forEach(([k])=>setGfx(k,GFX_PRESETS[p])); }
-const GFX_PRESET_NAME={low:"Low",medium:"Medium",high:"High",custom:"Custom"};
-const GFX_PRESET_ABOUT={low:"All the effects off: the plain painted look, and the fastest.",medium:"A touch of everything.",
-  high:"The full look. Older phones may slow down.",custom:"Set one by one below."};
-/* the rows of the Graphics window (Settings rows, see SETTINGS in 10-menu-pause.js) */
+const GFX_PRESET_NAME={off:"Off",low:"Low",medium:"Medium",high:"High",max:"Max",custom:"Custom"};
+const GFX_PRESET_ABOUT={off:"All the effects off: the plain painted look, and the fastest.",low:"Just a hint of each.",medium:"A touch of everything.",
+  high:"The full look. Older phones may slow down.",max:"Everything turned all the way up.",custom:"Set one by one below."};
+/* the rows of the Special Effects window (Settings rows, see SETTINGS in 10-menu-pause.js) */
 function gfxRows(){
-  return [{id:'gpreset',name:"Preset",opts:['low','medium','high'],label:v=>GFX_PRESET_NAME[v],about:v=>GFX_PRESET_ABOUT[v],
+  return [{id:'gpreset',name:"Preset",opts:GFX_ORDER,label:v=>GFX_PRESET_NAME[v],about:v=>GFX_PRESET_ABOUT[v],
     get:()=>gfxPreset(),set:v=>gfxApplyPreset(v)}]
     .concat(GFX_ITEMS.map(([k,name,what])=>({id:'g'+k,name,level:true,opts:[0,1,2,3,4,5,6,7,8,9,10],label:v=>v?String(v):"Off",
       about:v=>what+(v?"":" Off for now."),get:()=>GFX[k],set:v=>setGfx(k,v)})));
@@ -107,8 +107,8 @@ function hdBackdrop(im,x,y,w,h,T0,T1){
   return cv;
 }
 /* the band a battle will have (BAND_TOP and BAND_BOT as they are during one), from outside it */
-function battleBand(){ const off=IS_TOUCH?Math.max(0,(EXTRA-DECK_H)/2):EXTRA/2;
-  return [-off,(IS_TOUCH?SCREEN_H-DECK_H:SCREEN_H)-off]; }
+function battleBand(){ const deck=IS_TOUCH&&!deckGone(), off=deck?Math.max(0,(EXTRA-DECK_H)/2):EXTRA/2;
+  return [-off,(deck?SCREEN_H-DECK_H:SCREEN_H)-off]; }
 /* Make the season's battle backdrops (the garden's, and the mountain's if it has its own)
    with their blur and bloom ahead of time, and the vignette and the light's pictures, so
    nothing is worked out when a fight starts. A picture still loading is done when it

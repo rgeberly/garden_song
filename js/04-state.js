@@ -43,7 +43,7 @@ const DIFFICULTY={
 const DIFF_ORDER=['easy','normal','hard'];
 /* Running (with the Sturdy Boots on, twice walking speed): hold B to run, hold B to walk, or B switches */
 const RUN_MODES={hold:"Hold B to run",walk:"Hold B to walk",toggle:"B switches"}, RUN_ORDER=['hold','walk','toggle'];
-const runWanted=()=>{ const held=btnBHeld||keys['h']||keys['escape']||keys['shift'];
+const runWanted=()=>{ const held=btnBHeld||GP.run||keys['h']||keys['escape']||keys['shift'];
   return G.runMode==='walk'?!held:G.runMode==='toggle'?G.runOn:held; };
 const running=()=>gearOn('boots')&&(!G.swim||!!G.suit)&&runWanted();   /* (in the pool: swimming) */
 const diff=()=>DIFFICULTY[G.diff]||DIFFICULTY.normal;

@@ -148,7 +148,7 @@ function drawPopup(text,who){
   if(who==='tituba'||who==='tex') drawFriendMap(b,who,LW/2,y+76,who==='tex'?0.5:0.75);
   blit();
   wrapLines(text,24,w-28).forEach((ln,i)=>TS(ln,LW/2,ty+i*18,24,WIN_TXT.title,'center',true));
-  if(story.t>450&&Math.floor(G.t/500)%2===0) TS(IS_TOUCH?"tap or press A":"press J",LW/2,y+h-6,16,WIN_TXT.dim,'center');
+  if(story.t>450&&Math.floor(G.t/500)%2===0) TS(HT("tap or press A","press J"),LW/2,y+h-6,16,WIN_TXT.dim,'center');
 }
 /* going from one place to another: footsteps over a fade to black and back (~2 s) */
 const TRAVEL_MS=1000;

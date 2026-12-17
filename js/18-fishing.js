@@ -582,18 +582,18 @@ function drawFishing(dt){
   blit();
   TS("Stop",FSTOP.x+FSTOP.w/2,FSTOP.y+T0+18,18,'#f4f6ff','center',true);
   const say2=(t,y,sz,col)=>TS(t,180,y,sz,col||'#f4f6ff','center',true);
-  if(FS.phase==='ready') say2(IS_TOUCH?"Swipe up to cast!":"Hold J, let go to cast!",T0+40,24,'#ffe08a');
+  if(FS.phase==='ready') say2(HT("Swipe up to cast!","Hold J, let go to cast!"),T0+40,24,'#ffe08a');
   else if(FS.phase==='cast') say2("Casting...",T0+40,24);
   else if(FS.phase==='wait') say2("Waiting for a bite...",T0+40,22);
-  else if(FS.phase==='bite'){ TO("!",fx,fy-18,64,'#ffe04a','center',true,2); say2(IS_TOUCH?"Swipe up — pull the rod!":"W / ↑ — pull the rod!",T0+40,24,'#ffe08a'); }
+  else if(FS.phase==='bite'){ TO("!",fx,fy-18,64,'#ffe04a','center',true,2); say2(HT("Swipe up — pull the rod!","W / ↑ — pull the rod!"),T0+40,24,'#ffe08a'); }
   else if(FS.phase==='reel'){
-    TS("Line",LINE_METER.x+LINE_METER.w/2,LINE_METER.y-18,15,'#f4f6ff','center',true); TS("Reel it in!",180,T0+48,20,'#f4f6ff','center',true);
+    TS("Line",LINE_METER.x+LINE_METER.w/2,LINE_METER.y-18,15,'#f4f6ff','center',true); TS(padOn()?"Spin "+PADCH.rs+" to reel it in!":"Reel it in!",180,T0+48,20,'#f4f6ff','center',true);
     TS("in",64,T0+67,13,'#c8d4ff','right'); TS("away",296,T0+67,13,'#c8d4ff');
-    if(FS.over) say2(IS_TOUCH?"Too tight — lower the rod!":"Too tight — ease off! (S / ↓)",T0+90,20,'#ff8a7a');
-    else if(FS.under) say2(IS_TOUCH?"Too slack — raise the rod!":"Too slack — raise the rod! (W / ↑)",T0+90,20,'#ffe08a'); }
+    if(FS.over) say2(HT("Too tight — lower the rod!","Too tight — ease off! (S / ↓)"),T0+90,20,'#ff8a7a');
+    else if(FS.under) say2(HT("Too slack — raise the rod!","Too slack — raise the rod! (W / ↑)"),T0+90,20,'#ffe08a'); }
   else if(FS.phase==='caught'){ const g=GOODS[FS.fish];
     say2("You caught a "+g.name+"!",190,24,'#ffe08a'); say2(inchText(FS.size,FS.fish)+" · sells for "+goodsPrice(FS.fish)+"c",222,18,'#c8d4ff');
     if(FS.lunker) say2("That's a \"REEL\" lunker!",246,20,'#ffb04a');
-    if(FS.t>500) say2(IS_TOUCH?"tap to continue":"J to continue",268,16,'#8a94c4'); }
-  else if(FS.phase==='lost'){ say2(FS.msg,190,20); if(FS.t>500) say2(IS_TOUCH?"tap to continue":"J to continue",222,16,'#8a94c4'); }
+    if(FS.t>500) say2(HT("tap to continue","J to continue"),268,16,'#8a94c4'); }
+  else if(FS.phase==='lost'){ say2(FS.msg,190,20); if(FS.t>500) say2(HT("tap to continue","J to continue"),222,16,'#8a94c4'); }
 }

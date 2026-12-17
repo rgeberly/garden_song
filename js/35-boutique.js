@@ -326,7 +326,8 @@ function rowOpts(R){
 const rowPick=R=>R.k==='_outfit'?dollOutfit().k:styleOptOf(R.k,boutique.sel).id;
 const styleRowsMost=()=>Math.max(MAKEOVER_ROWS.length,...DOLL_OUTFITS.map(o=>1+WARDROBE_ROWS.filter(r=>r.outfit===o.k).length));
 const BQ={x:8,y:22,w:344,rowY:168,rowH:25,list:182};          /* (rows on the right, from rowY; the doll on the left) */
-const BQ_ROWS=()=>styleRows().length+2;
+const BQ_ROWS=()=>styleRows().length+3;                        /* (Wear this, Default look, Leave) */
+const BQ_BTN={x:BQ.x+12,w:104,step:108};
 const BQ_BUY_Y=()=>BQ.rowY+styleRowsMost()*BQ.rowH+8;         /* (the buttons, under the most rows) */
 /* open a screen: mode 'wardrobe' or 'makeover', where 'boutique' or 'home' */
 function openBoutique(mode,where){
@@ -356,12 +357,21 @@ function boutiqueStep(r,d){
   else boutique.sel[R.k]=L[i].id;
   DOLL.dirty=true; sfx('menu_move');
 }
+/* Default look: what's on this screen back to how she started (the clothes of the outfit shown, or in the Makeover her own hair,
+   eyes, skin and freckles). Only tried on, like any other: Wear this (or Buy) puts it on. */
+const DEFAULT_ROWS=()=>styleRows().filter(r=>r.k!=='_outfit').concat(boutique.mode==='makeover'||dollOutfit().k!=='everyday'?[]:[styleRowOf('legLen')]);
+function boutiqueDefault(){
+  const B=boutique, was=JSON.stringify(B.sel); DEFAULT_ROWS().forEach(r=>{ delete B.sel[r.k]; });
+  if(JSON.stringify(B.sel)===was){ B.msg="That's already her default look."; B.msgT=2200; sfx('cant_do_that'); return; }
+  DOLL.dirty=true; sfx('menu_toggle');
+}
 function boutiqueKey(k){
-  const B=boutique, rows=styleRows(), btn=B.row>=rows.length;      /* (the two buttons side by side: left and right between them) */
+  const B=boutique, rows=styleRows(), n=rows.length, btn=B.row>=n;      /* (the three buttons side by side: left and right between them) */
   if(isUp(k)) B.row=btn?Math.max(0,rows.length-1):B.row?B.row-1:rows.length;
   else if(isDown(k)) B.row=btn?0:B.row+1;
-  else if(isLeft(k)||isRight(k)){ if(btn) B.row=B.row===rows.length?rows.length+1:rows.length; else boutiqueStep(B.row,isLeft(k)?-1:1); }
-  else if(isOk(k)){ if(B.row===rows.length) boutiqueBuy(); else if(B.row===rows.length+1) closeBoutique(); else boutiqueStep(B.row,1); }
+  else if(isLeft(k)||isRight(k)){ if(btn) B.row=n+(B.row-n+(isLeft(k)?2:1))%3; else boutiqueStep(B.row,isLeft(k)?-1:1); }
+  else if(isOk(k)){ if(B.row===rows.length) boutiqueBuy(); else if(B.row===n+1) boutiqueDefault(); else if(B.row===n+2) closeBoutique(); else boutiqueStep(B.row,1); }
+  else if(k==='r') boutiqueDefault();
   else if(isBack(k)) closeBoutique();
 }
 function boutiqueTouch(x,y){
@@ -369,7 +379,7 @@ function boutiqueTouch(x,y){
   for(let i=0;i<rows.length;i++){ const ry=BQ.rowY+i*BQ.rowH;
     if(y>=ry-4&&y<ry+BQ.rowH-4&&x>=rx-4){ B.row=i; boutiqueStep(i,x<rx+(BQ.w-BQ.list)/2?-1:1); return; } }
   const by=BQ_BUY_Y();
-  if(y>=by&&y<by+30){ if(x<LW/2){ B.row=rows.length; boutiqueBuy(); } else closeBoutique(); }
+  if(y>=by&&y<by+30){ const j=clamp(Math.floor((x-BQ_BTN.x+3)/BQ_BTN.step),0,2); B.row=rows.length+j; [boutiqueBuy,boutiqueDefault,closeBoutique][j](); }
 }
 function closeBoutique(){ boutique=null; G.scene='world'; }
 function drawBoutique(dt){
@@ -401,15 +411,16 @@ function drawBoutique(dt){
     if(sw){ b.fillStyle='rgb('+sw.join(',')+')'; b.beginPath(); b.arc(rx+rw-8,ry+8,6,0,TAU); b.fill(); b.strokeStyle='rgba(255,255,255,.6)'; b.lineWidth=1; b.stroke();
       if(v&&(v.cols||v.fg)){ b.fillStyle='rgb('+(v.fg||v.cols[v.cols.length>3?1:2]).join(',')+')'; b.beginPath(); b.arc(rx+rw-10,ry+6,2.2,0,TAU); b.arc(rx+rw-6,ry+10,1.8,0,TAU); b.fill(); } } });
   const cost=boutiqueCost();
-  [[BQ.x+14,rows.length],[LW/2+6,rows.length+1]].forEach(([x,i])=>{ b.fillStyle=B.row===i?'rgba(255,224,138,.35)':'rgba(200,212,255,.12)'; b.beginPath(); b.roundRect(x,by,LW/2-26,28,8); b.fill(); });
+  [0,1,2].forEach(j=>{ b.fillStyle=B.row===rows.length+j?'rgba(255,224,138,.35)':'rgba(200,212,255,.12)'; b.beginPath(); b.roundRect(BQ_BTN.x+j*BQ_BTN.step,by,BQ_BTN.w,28,8); b.fill(); });
   blit();
   TS(boutiqueTitle(),LW/2,BQ.y+22,18,WIN_TXT.title,'center',true);
   rows.forEach((r,i)=>{ const ry=BQ.rowY+i*BQ.rowH, L=rowOpts(r), o=L.find(o=>o.id===rowPick(r))||L[0];
     TS(r.name,rx,ry+6,11,WIN_TXT.note,'left');
     TSfit((L.length>1?"◀ ":"")+(o?o.name:"")+(L.length>1?" ▶":""),rx,ry+18,rw-18,13,WIN_TXT.body,'left',B.row===i); });
-  const mk=B.mode==='makeover';
-  TS(mk?(cost?"Buy  ·  "+cost+"c":"No changes"):"Wear this",BQ.x+14+(LW/2-26)/2,by+19,14,G.coins>=cost?WIN_TXT.gold:WIN_TXT.bad,'center',true);
-  TS("Leave",LW/2+6+(LW/2-26)/2,by+19,14,WIN_TXT.body,'center',true);
+  const mk=B.mode==='makeover', btnX=j=>BQ_BTN.x+j*BQ_BTN.step+BQ_BTN.w/2;
+  TS(mk?(cost?"Buy  ·  "+cost+"c":"No changes"):"Wear this",btnX(0),by+19,13,G.coins>=cost?WIN_TXT.gold:WIN_TXT.bad,'center',true);
+  TS((padOn()?PADCH.square+" ":"")+"Default look",btnX(1),by+19,padOn()?11:13,WIN_TXT.body,'center',true);
+  TS("Leave",btnX(2),by+19,13,WIN_TXT.body,'center',true);
   TS(B.msgT>0?B.msg:mk?MAKEOVER_COST+"c a change  ·  You have "+G.coins+"c":B.where==='home'?"Ruby's boutique sells more clothes":"Free: wear anything in your wardrobe",LW/2,by+44,12,B.msgT>0?WIN_TXT.good:WIN_TXT.note,'center');
 }
 /* ---- changing (the user, Dec 14-15): she walks to a changing spot and out of sight behind it (the boutique's

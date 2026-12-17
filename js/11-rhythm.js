@@ -573,11 +573,12 @@ function drawRhythm(){
   T("Combo "+R_.combo+"    Max "+R_.maxcombo+"    P"+R_.perfect+" G"+R_.good+" M"+R_.miss,
     9,T0+37,20,'#e8c34a');
   T(FLUTE_INFO[G.flute||'recorder'].name,LW-52,T0+44,15,'#9fb2c6','center');
+  if(!R_.done&&padOn()) ['square','cross','triangle','circle'].forEach((n,i)=>padSym(m,n,(LANE_X0+i*LANE_W+LANE_W/2)*SC,(HITLINE+30)*SC,24*SC/3*1.6));      /* (which button plays which lane) */
   if(!R_.done) TS("✕  Stop",CANCEL.x+CANCEL.w/2,CANCEL.y+T0+18,18,WIN_TXT.title,'center',true);
   /* the count-in, and which key plays which lane until the first note arrives */
   const cb=countBeat();
   if(!R_.done&&cb<COUNT_BEATS){
-    if(!IS_TOUCH) "HJKL".split('').forEach((ch,i)=>T(ch,LANE_X0+i*LANE_W+LANE_W/2-2,HITLINE+34,26,'#f7f0dc','center',true));
+    if(!IS_TOUCH&&!padOn()) "HJKL".split('').forEach((ch,i)=>T(ch,LANE_X0+i*LANE_W+LANE_W/2-2,HITLINE+34,26,'#f7f0dc','center',true));
     if(cb<0) T("Get ready...",LW/2,210,34,'#f7f0dc','center',true);
     else {
       const f=(R_.time-R_.count.start)/R_.count.beat-cb;          /* 0..1 through this beat */
@@ -700,9 +701,9 @@ function drawCalib(){
     const lead=now<C.beats[CAL_LEAD]-0.2;
     TS("Tap along with the clicks.",cx,Y+70,20,WIN_TXT.body,'center');
     TS("Listen rather than watch: tap when you hear each click.",cx,Y+94,15,WIN_TXT.note,'center');
-    TS(IS_TOUCH?"Tap anywhere.":"Any key (B to stop).",cx,Y+114,15,WIN_TXT.note,'center');
+    TS(HT("Tap anywhere.","Any key (B to stop)."),cx,Y+114,15,WIN_TXT.note,'center');
     TS(lead?"Get ready...":C.taps.length+" / "+counted,cx,Y+146,18,WIN_TXT.mp,'center',true);
-    TS(IS_TOUCH?"TAP":"TAP",cx,cy+8,24,WIN_TXT.title,'center',true);
+    TS(HT("TAP","TAP"),cx,cy+8,24,WIN_TXT.title,'center',true);
   } else if(!C.result.ok){
     TS("Not enough taps to tell.",cx,Y+76,20,WIN_TXT.bad,'center',true);
     TS("Try again, tapping on every click.",cx,Y+100,16,WIN_TXT.note,'center');
@@ -711,9 +712,9 @@ function drawCalib(){
     TS("Saved: "+(ms>0?"+":"")+ms+" ms",cx,Y+76,24,WIN_TXT.good,'center',true);
     TS(ms>=25?"Sound reaches you a little late here; notes now wait for it.":ms<=-25?"You tap a little early; notes now come sooner.":"Right on time.",cx,Y+102,15,WIN_TXT.body,'center');
     TS("Steadiness: "+(C.result.spread<25?"very steady":C.result.spread<50?"steady":"a bit uneven (try again?)"),cx,Y+124,15,WIN_TXT.note,'center');
-    TS(IS_TOUCH?"":"◀ ▶ to nudge it by 5 ms",cx,Y+146,15,WIN_TXT.note,'center');
+    TS(HT("","◀ ▶ to nudge it by 5 ms"),cx,Y+146,15,WIN_TXT.note,'center');
     TS((ms>0?"+":"")+ms,cx,cy+9,26,WIN_TXT.title,'center',true);
   }
   TS("Done",CAL_BTN.done.x+CAL_BTN.done.w/2,CAL_BTN.done.y+26,19,WIN_TXT.title,'center',true);
-  if(C.result) TS(IS_TOUCH?"Again":"Again (A)",CAL_BTN.again.x+CAL_BTN.again.w/2,CAL_BTN.again.y+26,19,WIN_TXT.title,'center',true);
+  if(C.result) TS(HT("Again","Again (A)"),CAL_BTN.again.x+CAL_BTN.again.w/2,CAL_BTN.again.y+26,19,WIN_TXT.title,'center',true);
 }

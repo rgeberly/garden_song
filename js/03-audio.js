@@ -166,7 +166,7 @@ const soundKey=name=>name.toLowerCase().replace(/[\s\-]+/g,'_');
 const MUSIC_DUCK=0.12;
 let duckUntil=0;
 function duckMusic(sec){
-  const a=TRACKS[curTrack], k=curTrack; if(!a||!(sec>0)) return;
+  const a=TRACKS[curTrack], k=curTrack; if(!a||!(sec>0)) return; sec/=paceK();
   duckUntil=performance.now()+sec*1000;
   fadeTo(a,trackVol(k)*MUSIC_DUCK);
   setTimeout(()=>{ if(performance.now()>=duckUntil-20&&curTrack===k) fadeTo(a,trackVol(k)); },sec*1000);
@@ -200,7 +200,9 @@ function sfx(key,vol=1,cat){
   const B=SND_BUF[file], src=AC.createBufferSource(), g=AC.createGain();
   src.buffer=B.buf; g.gain.value=(SOUND_VOL[key]||0.6)*vol;
   src.connect(g); g.connect(catOut(cat||sndCat(key))); src.start(AC.currentTime,B.off);
-  return B.buf.duration-B.off;
+  /* (a fight at 1.5x or 2x: a song or voice fades out as its move ends) */
+  const len=B.buf.duration-B.off, pk=paceK(); if(pk>1&&len>0.9){ const t=AC.currentTime+len/pk, v=g.gain.value; g.gain.setValueAtTime(v,t-0.15); g.gain.linearRampToValueAtTime(0.0001,t); try{ src.stop(t+0.02); }catch(e){} }
+  return len;
 }
 /* how long a sound lasts (s), without playing it: its takes once loaded, else its listed length */
 function soundDur(key){

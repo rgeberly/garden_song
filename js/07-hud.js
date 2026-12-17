@@ -10,7 +10,7 @@ function bar(x,y,w,h,v,max,col,bg){
 function drawHUD(){
   wipeBuf();
   px(b,0,VIEW_H,LW,SCREEN_H-VIEW_H,'#2b241c');
-  b.save(); b.translate(0,EXTRA); m.save(); m.translate(0,EXTRA*SC);
+  b.save(); b.translate(0,hudOff()); m.save(); m.translate(0,hudOff()*SC);
   px(b,0,HUD_Y,LW,LH-HUD_Y,'#2b241c'); px(b,0,HUD_Y,LW,3,'#4a3d2e');
   px(b,0,357,LW,2,'#4a3d2e');
   px(b,SYS.x,SYS.y,SYS.w,SYS.h,'#4a3d2e');
@@ -19,7 +19,7 @@ function drawHUD(){
   const MB={x:6,y:HUD_Y+5,w:SYS.x-12,h:30}, ma=G.msgT>0?Math.min(1,G.msgT/400):0;
   if(ma>0){ b.globalAlpha=ma; rpgWin(MB); b.globalAlpha=1; }
   blit();
-  drawControls();
+  if(!deckGone()) drawControls();
   /* party HP, MP and EXP live in the menu; out here just the garden and the purse */
   T("Garden lvl "+G.gardenLv,14,HUD_Y+51,24,'#f0e6d2',null,true);
   T(G.coins+"c",150,HUD_Y+51,26,'#e8c34a',null,true);
@@ -204,7 +204,7 @@ function drawBuffsText(){
 }
 /* small key reminder along the bottom of a menu */
 /* keyboard hints show on computers only; touch screens get touchTxt, if any */
-function keyHint(txt,x,y,touchTxt){ const t=IS_TOUCH?touchTxt:txt; if(t) TS(t,x,y,15,WIN_TXT.dim,'center'); }
+function keyHint(txt,x,y,touchTxt){ const t=padOn()?padWords(txt):IS_TOUCH?touchTxt:txt; if(t) TS(t,x,y,15,WIN_TXT.dim,'center'); }
 function dim(){ fillScreen(b,'#0d1410',.76); }
 /* the garden (no one in it) filling the screen behind a menu */
 function drawWorldStatic(){
