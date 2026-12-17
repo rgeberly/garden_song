@@ -19,7 +19,7 @@ const blackClothes=()=>!G.suit&&(inWear('flannel','black')||inWear('shirt','blac
 function askFolk(who,q){ ask={idx:0,top:0,kind:'folk',q:{...q,who}}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask'; }
 const folkAskChoices=()=>ask.q.answers.map(a=>({id:'folk',name:a.name,say:a.say}));
 function folkAnswer(q,c){ const L=c?c.say:q.none;
-  playStory((Array.isArray(L)?L:[L]).map(t=>typeof t==='string'?{say:'npc',who:q.who,text:t}:t.say?t:{say:'npc',who:q.who,...t})); }
+  playStory((Array.isArray(L)?L:[L]).map(t=>typeof t==='string'?{say:'npc',who:q.who,text:t}:t.say||t.run?t:{say:'npc',who:q.who,...t})); }   /* (a step: {run}) */
 /* Phil asks her to a game of chess: three answers, all of them no */
 const CHESS_ANSWERS=[{name:"No thanks",say:"*nods slowly* Smart. I'd have had you in nine moves."},
   {name:"Not today",say:"\"Not today.\" That's what Doc said. In spring."},

@@ -71,7 +71,7 @@ const FOLK_INFO={
     about:"Lillian Raisin runs the junk shop like her own yard sale, and every bit of it is sorted to her system. Sunny to start with, quick to boil over. Loves gardening, and throws a party every fall.",
     hint:"Coffee by day, a drink at the Toad by night, and anything for her dog Bella (who looks a lot like Tricky Woo, but is very well behaved, she says). She's mad about muscadines.",
     hate:"Anything too sweet. And bare feet on her floor."},
-  'Old Pete':{role:"Old gardener",where:"On the plaza by day; the Tipsy Toad in the evening",
+  'Old Pete':{role:"Old gardener · prunes skill trees",where:"On the plaza by day; the Tipsy Toad in the evening",
     about:"Willowbrook's oldest gardener. Full of advice, some of it true.",
     hint:"He knows every mushroom on the mountain, and how to cook it.",
     hate:"Nothing newfangled. He likes his crops the way they grew in his day."},
@@ -105,6 +105,7 @@ function heartsUpgrade(H){ for(const n in H){ const p=Math.max(0,Math.min(50,H[n
 const heartText=n=>"♥".repeat(heartsOf(n))+"♡".repeat(HEART_MAX-heartsOf(n));
 function befriend(name,pts,why){
   if(!hasHearts(name)) return;
+  if(pts>0) pts=Math.round(pts*(1+hwPerk('hearts')));            /* (the Heartwood's Warm Welcome) */
   const H=G.hearts||(G.hearts={}), was=heartsOf(name);
   H[name]=clamp((H[name]||0)+pts,HEART_AT[was],HEART_TOP);   /* (a dislike takes points, but never a heart) */
   if(heartsOf(name)>was&&why!=='gift') setTimeout(()=>{ say(name+" likes you more!  "+heartText(name)); sfx('level_up'); },why==='talk'?0:1400);   /* (a gift's card shows it: drawGiftCard) */
@@ -125,7 +126,7 @@ function giftWorth(name,x){ const k=giftKey(x); if((LOVES[name]||[]).includes(k)
 function giveGift(name,x){
   if(giftedToday(name)){ say(name+" already got a gift today."); sfx('cant_do_that'); return false; }
   const k=giftKey(x), bag=x.crop?G.crops:G.goods; if(!(bag[k]>0)) return false;
-  bag[k]--; if(bag[k]<=0) delete bag[k];
+  bag[k]--; if(bag[k]<=0) delete bag[k]; hwAdd('gift');
   const D=G.daily.gifts&&G.daily.gifts.day===G.day?G.daily.gifts:(G.daily.gifts={day:G.day}); D[name]=1;
   const w=giftWorth(name,x);
   if(w==='love'){ const F=G.lovesFound||(G.lovesFound={}); (F[name]||(F[name]=[])).includes(k)||F[name].push(k); }
@@ -232,7 +233,7 @@ function craftRows(){
       btn:craftOk(C)?"Craft  ·  "+C.fee+"c":"Not enough yet",
       buy:()=>{ if(!craftOk(C)){ say("Not enough to make "+aOrAn(g.name)+" yet."); sfx('cant_do_that'); return false; }
         C.needs.forEach(([k,n])=>{ G.goods[k]-=n; if(G.goods[k]<=0) delete G.goods[k]; });
-        gainDrop(C.make); return true; },done:"Sister Colette made "+aOrAn(g.name)+" for you."}; });
+        gainDrop(C.make); hwAdd('craft'); hwAdd('craft_'+C.make); return true; },done:"Sister Colette made "+aOrAn(g.name)+" for you."}; });
 }
 
 /* ---------- Scooter's rumors ----------

@@ -114,6 +114,40 @@ style. Pixel art with an outline may stand out there, so they're left as they ar
 - The plants growing in the beds: `crops/Sprout`, `Baby <crop>`, `Mature <crop>` and `Damaged plant`
   (31 pictures).
 
+## The Skill Trees and the Heartwood (Dec 17): "Painted Anime"
+
+For now the trees are drawn by the game. Paintings make them truly beautiful: an ethereal, mystical night
+(think of the Mana Tree), with the game's glowing nodes, light and leaves laid over them. Leave the trees
+bare of glowing dots and text: the game puts those on. The game will need the paintings' trees roughly where
+its own are (trunk in the middle, crown in the upper part, roots in the lower part); I'll line the nodes up
+with whatever comes back.
+
+| Save as | Shape | Description |
+|---|---|---|
+| `menus/heartwood.png` | **Landscape** | an ancient colossal mystical tree at night seen from the front, a thick silvery trunk with faint glowing veins of pale cyan light, a wide spreading crown of many long arching branches fanning out to both sides, great roots spreading through dark earth in the lower third with a soft glow where they meet the ground, a deep starry indigo sky with a faint green and violet aurora, drifting motes of light, ethereal and serene, painted anime style, no leaves glowing, no people, no animals, no text |
+| `menus/heartwood portrait.png` | **Portrait** | the same ancient mystical tree at night in a tall frame, the crown of arching branches in the upper half, the trunk in the middle, the glowing roots spreading through dark earth in the lower third, a deep starry indigo sky with a faint aurora, drifting motes of light, painted anime style, no people, no text |
+| `menus/skill tree.png` | **Square** | a young mystical tree at night on a small grassy hill, a slender trunk dividing into three graceful main branches (one to the left, one straight up, one to the right), three slender roots reaching down through dark earth below the hill, faint glowing veins of soft light in the bark, a deep starry indigo sky, drifting motes of light, ethereal and calm, painted anime style, bare branches, no people, no text |
+
+**The Heartwood in the garden** (to stand on the garden's map once it's redrawn; the same painted style as
+the garden, seen from above at the garden's angle, on a plain white background so it can be cut out):
+
+| Save as | Description |
+|---|---|
+| `maps/garden/heartwood 1 seed.png` | a single glowing seed half-buried in a small mound of dark soil, a faint ring of pale cyan light around it, top-down painted garden style, on a plain white background |
+| `maps/garden/heartwood 2 sprout.png` | a tiny luminous sprout with two leaves growing from a mound of dark soil, faint pale cyan glow, top-down painted garden style, on a plain white background |
+| `maps/garden/heartwood 3 sapling.png` | a slender sapling with silvery bark and a few softly glowing leaves, faint motes of light around it, top-down painted garden style, on a plain white background |
+| `maps/garden/heartwood 4 young.png` | a young tree with a silvery trunk and a small round crown of leaves edged with soft light, glowing roots showing at its foot, top-down painted garden style, on a plain white background |
+| `maps/garden/heartwood 5 great.png` | a great tree with a broad silvery trunk, a wide crown of leaves glowing faintly at their edges, luminous roots spreading over the grass, motes of light drifting, top-down painted garden style, on a plain white background |
+| `maps/garden/heartwood 6 ancient.png` | a colossal ancient tree, a massive silvery trunk with glowing veins of pale cyan light, an enormous crown, great luminous roots spreading wide over the grass, motes of light and a soft aura around it, top-down painted garden style, on a plain white background |
+
+**Icons** (AutoSprite or Perchance, like the shop pictures: high quality pixel art, thin black outline,
+isolated on pure white background, centered):
+
+| Save as | Description |
+|---|---|
+| `shop items/Sprout.png` | a tiny green seedling with two round leaves sprouting from a pinch of soil |
+| `shop items/Starloam.png` | a small handful of dark violet soil sparkling with tiny golden stars |
+
 ## Optional: more
 
 - More garden wildlife (`creatures/<Name>-spritesheet.png`, like the bluebird, monarch, bumblebee and

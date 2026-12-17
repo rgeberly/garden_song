@@ -107,7 +107,7 @@ function pickFish(){
 function startFishing(){
   if(season()==='winter'&&!atSea()){ say("The pond is frozen solid. Come back in spring!"); return; }     /* (the sea doesn't freeze) */
   passTime(fishMinutes()); if(G.scene!=='world') return;          /* it might have got late */
-  FS={phase:'ready',t:0,wait:rnd(1800,5200)/wxBite()/(G.potentMin>0?3:G.chumMin>0?2:1),fish:null,dist:1,tension:0.15,pull:0,burst:0,charge:0,sw:null,lunker:false,inT:0,
+  FS={phase:'ready',t:0,wait:rnd(1800,5200)/wxBite()/(1+hwPerk('bite'))/(G.potentMin>0?3:G.chumMin>0?2:1),fish:null,dist:1,tension:0.15,pull:0,burst:0,charge:0,sw:null,lunker:false,inT:0,
      snapT:0,slackT:0,reel:0,ang:0,reelId:null,lastA:null,spin:0,size:0,splash:[],
      lift:0,liftWant:0,rodId:null,rodY0:0,
      side:rnd(-0.3,0.3),sideTo:0,drops:[],rings:[],leap:null};

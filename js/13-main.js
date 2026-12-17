@@ -354,7 +354,7 @@ function frame(now){
   else if(G.scene==='world') drawWorld();
   else if(G.scene==='menu') drawMenu();
   else if(G.scene==='shop') drawShop();
-  else if(G.scene==='sys') drawSys();
+  else if(G.scene==='sys'){ drawSys(); cardsAfter(); }        /* (the cards' moves over it: 43-cards.js) */
   else if(G.scene==='calendar') drawCalendar();                /* (the wide screen's calendar: 42-wide-menus.js) */
   else if(G.scene==='calib'){ updateCalib(dt); drawCalib(); }
   else if(G.scene==='boutique') drawBoutique(dt);              /* (the beach boutique's dress-up doll: 35-boutique.js) */

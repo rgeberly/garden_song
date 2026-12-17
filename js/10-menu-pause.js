@@ -129,7 +129,7 @@ function eatCrop(sp,id){
    the next member, in party order. B steps back a level at a time, and from the tabs
    closes the menu. */
 let sys={tab:0,idx:0,focus:'tabs',who:0,top:0};
-const SYSTABS=['Items','Skills','Equip','Status','Party','Lore','Settings','Save'];
+const SYSTABS=['Items','Skills','Equip','Status','Skill Tree','Heartwood','Party','Lore','Settings','Save'];   /* (Skill Tree and Heartwood: 44-trees.js) */
 const SAVE_ACTIONS=["Copy save code","Paste a save code","Save now","Quit to title"];
 const SYSW={page:{x:8,y:8,w:256,h:464}, tab:{x:270,y:8,w:84,h:35,step:39}, info:{x:270,y:322,w:84,h:150}};
 const sysTab=()=>SYSTABS[sys.tab];
@@ -324,7 +324,7 @@ const LORE_PIC={y:58,h:124};          /* the picture on a fish's page: top and h
    (loreMovePlay). */
 const SYSW_WIDE={x:8,y:8,w:346,h:464};
 const loreWide=()=>sysTab()==='Lore'&&!!sys.loreSel&&sys.loreSel.kind==='beast';
-const sysPage=()=>loreWide()?SYSW_WIDE:SYSW.page;
+const sysPage=()=>loreWide()?SYSW_WIDE:typeof cardMode==='function'&&cardMode()?cardPanel():SYSW.page;     /* (beside the deck of cards: 43-cards.js) */
 const BEAST_BOX={w:176,y:40,h:236,pad:12};     /* (page px: its width, top and height; room left round the pest) */
 /* its words beside the picture start this far down the box (the same on every page; higher
    only if they'd run past its bottom), and the stats and drops under it are this much bigger */
@@ -364,7 +364,7 @@ function beastLayout(P,fs){
   const sp=sys.loreSel.k, Pe=PESTS[sp], x0=P.x+18, ops=[], hits=[], Bx=lorePicBox(), w=Bx.x-28;
   let lh=fs+3;
   const put=(t,x,yy,col,bold,align,size)=>ops.push({t,x,y:yy,col,bold,align,size});
-  const tags=[Pe.boss&&"Boss",Pe.acts>1&&"acts "+(Pe.acts===2?"twice":Pe.acts+" times")+" a round",
+  const tags=[Pe.boss&&"Boss",Pe.acts>1&&"acts "+(Pe.acts===2?"twice":Pe.acts+" times")+" a round"+(Pe.furyActs?" ("+Pe.furyActs+" when furious)":""),
     Pe.night&&"comes out at night",Pe.fly&&"flies"].filter(Boolean);
   /* the words, the moves and the level each start in the same place on every page: the
      words and the moves get as many lines as the longest any pest has (beastRoom) */
@@ -381,7 +381,8 @@ function beastLayout(P,fs){
     hits.push({i,x:x-4,y:y-fs-1,w:TW(sk.name,fs,true)+8,h:lh+2,u:sys.loreMove===i});
     x+=tw+TW(" ",fs); });
   y=y2;
-  para("Level "+Pe.lv+"-"+(Pe.lv+PEST_LV_REACH),'#ffe08a',true);
+  para((Pe.trophy?"Level "+Pe.lv:"Level "+Pe.lv+"-"+(Pe.lv+PEST_LV_REACH)),       /* (Chumgrinder is always Lv.30) */
+   '#ffe08a',true);
   if(tags.length) para(tags.join("  ·  "),'#ffe08a');
   /* under the picture (or the words, if they run longer) */
   y=Math.max(y-lh+12,P.y+Bx.y+Bx.h+10);
@@ -951,7 +952,9 @@ const critText=c=>{ const v=Math.round(c*1000)/10; return v+"%"; };
    what wearing the highlighted one would change. */
 /* optY: the Optimize button, under the slots (a row of its own, the fifth) */
 const EQP={slotY:96,slotH:34,slotW:126,statX:140,statY:107,statH:16.5,optY:234,optH:19,listY:274,row:20,foot:82};
-const EQ_STATS=STATS.concat(['crit']);
+const EQ_STATS=STATS.concat(['crit']), EQP_BASE={...EQP};
+/* (beside the deck of cards the page's words are bigger, sized by wpx: ez(its size here, its size there)) */
+const ez=(n,l)=>typeof cardMode==='function'&&cardMode()?wpx(l):n;
 const eqFit=()=>Math.floor((SYSW.page.h-EQP.listY-EQP.foot-8)/EQP.row);
 function openEquipPick(id,slot){
   const L=equipChoices(id,slot);
@@ -973,7 +976,7 @@ function drawEquipBack(P){
   const id=whoId();
   EQUIP_SLOTS.forEach(([slot],i)=>{ const y=P.y+EQP.slotY+i*EQP.slotH, k=equipOf(id)[slot];
     litBox(P.x+6,y,EQP.slotW,EQP.slotH-3,sys.focus==='list'&&sys.idx===i&&!sys.eq,sys.eq&&sys.eq.slot===slot);
-    if(k) drawShopPic(equipPic(k),P.x+26,y+EQP.slotH/2-1,26,26); });
+    if(k) drawShopPic(equipPic(k),P.x+26,y+EQP.slotH/2-1,EQP.slotH-8,EQP.slotH-8); });
   b.fillStyle='rgba(10,15,42,.3)'; b.beginPath(); b.roundRect(P.x+EQP.statX-4,P.y+EQP.slotY,P.w-EQP.statX-6,EQP.slotH*4-3,5); b.fill();
   winButton(P.x+6,P.y+EQP.optY,P.w-12,EQP.optH,sys.focus==='list'&&sys.idx===4&&!sys.eq,!!sys.eq);
   b.fillStyle='rgba(200,212,255,.3)'; b.fillRect(P.x+12,P.y+EQP.listY-18,P.w-24,1);
@@ -990,48 +993,49 @@ function drawEquipBack(P){
 function drawEquipText(P){
   const id=whoId(), E=sys.eq;
   EQUIP_SLOTS.forEach(([slot,name],i)=>{ const y=P.y+EQP.slotY+i*EQP.slotH, k=equipOf(id)[slot], nm=k?EQUIP[k].name:"—";
-    TS(name,P.x+46,y+12,12,'#8a94c4');
-    TS(nm,P.x+46,y+26,fitSize(nm,16,EQP.slotW-44),k?'#f4f6ff':'#7c84b0',null,sys.idx===i); });
-  TS((padOn()?PADCH.square+" ":"★ ")+"Optimize",P.x+P.w/2,P.y+EQP.optY+13.5,15,E?'#8a94c4':'#ffe08a','center',true);
+    TS(name,P.x+46,y+EQP.slotH*0.35,ez(12,10.5),'#8a94c4');
+    TS(nm,P.x+46,y+EQP.slotH*0.78,fitSize(nm,ez(16,14),EQP.slotW-44),k?'#f4f6ff':'#7c84b0',null,sys.idx===i); });
+  TS((padOn()?PADCH.square+" ":"★ ")+"Optimize",P.x+P.w/2,P.y+EQP.optY+EQP.optH*0.71,ez(15,13.5),E?'#8a94c4':'#ffe08a','center',true);
   /* the stats, and what the highlighted choice would change */
   const now={}; STATS.forEach(s=>now[s]=statOf(id,s)); now.crit=critBase(id);
   const then=E?statsWith(id,E.slot,E.list[E.idx]):null, M=member(id);
   EQ_STATS.forEach((s,i)=>{ const y=P.y+EQP.statY+i*EQP.statH, v=then?then[s]:now[s], d=then?then[s]-now[s]:0, cr=s==='crit';
     const dd=cr?Math.round(d*1000)/10:d;
-    TS(cr?"Crit rate":STAT_NAME[s],P.x+EQP.statX,y,13,cr?'#ffd0a0':'#c8d4ff');
+    TS(cr?"Crit rate":STAT_NAME[s],P.x+EQP.statX,y,ez(13,12.5),cr?'#ffd0a0':'#c8d4ff');
     const vt=cr?critText(v):s==='hp'?Math.min(M.hp,v)+"/"+v:s==='mp'?Math.min(M.mp,v)+"/"+v:String(v);
-    TS(vt,P.x+P.w-36,y,15,dd>0?'#b8f0a0':dd<0?'#ff9a8a':'#ffffff','right',true);
-    if(dd) TS((dd>0?"+":"")+dd+(cr?"%":""),P.x+P.w-12,y,12,dd>0?'#b8f0a0':'#ff9a8a','right',true);
-    else if(!then&&!cr&&equipBonus(id,s)) TS("+"+equipBonus(id,s),P.x+P.w-12,y,12,'#8fc88a','right'); });
+    TS(vt,P.x+P.w-ez(36,54),y,ez(15,13.5),dd>0?'#b8f0a0':dd<0?'#ff9a8a':'#ffffff','right',true);
+    if(dd) TS((dd>0?"+":"")+dd+(cr?"%":""),P.x+P.w-12,y,ez(12,11.5),dd>0?'#b8f0a0':'#ff9a8a','right',true);
+    else if(!then&&!cr&&equipBonus(id,s)) TS("+"+equipBonus(id,s),P.x+P.w-12,y,ez(12,11.5),'#8fc88a','right'); });
   /* the choices for the highlighted slot */
   const L=eqShown(), cur=equipOf(id)[E?E.slot:eqSlotNow()]||null, n=eqFit();
-  TS(E?"Choose for "+EQUIP_SLOTS.find(s=>s[0]===E.slot)[1]:"For "+EQUIP_SLOTS.find(s=>s[0]===eqSlotNow())[1]+":",P.x+14,P.y+EQP.listY-6,13,E?'#ffe08a':'#8a94c4');
+  TS(E?"Choose for "+EQUIP_SLOTS.find(s=>s[0]===E.slot)[1]:"For "+EQUIP_SLOTS.find(s=>s[0]===eqSlotNow())[1]+":",P.x+14,P.y+EQP.listY-6,ez(13,12),E?'#ffe08a':'#8a94c4');
   const et=glide(sys,'eq',L.top,whoId()+':'+eqSlotNow()+':'+!!E), e0=Math.floor(et);
   clipTo(m,P.x,P.y+EQP.listY-1,P.w,n*EQP.row+1);
-  L.list.slice(e0,e0+n+1).forEach((k,j)=>{ const i=e0+j, y=P.y+EQP.listY+(i-et)*EQP.row+14;
-    const r=k===cur?"worn":equipStats(k), rw=TW(r,12)+8;
-    TSfit(k?EQUIP[k].name:"Nothing",P.x+48,y,P.w-62-rw,15,!E?'#aab6e8':k?'#f4f6ff':'#aab6e8',null,E&&i===L.idx);
-    TS(r,P.x+P.w-14,y,12,k===cur?'#b8f0a0':'#ffe08a','right'); });
+  L.list.slice(e0,e0+n+1).forEach((k,j)=>{ const i=e0+j, y=P.y+EQP.listY+(i-et)*EQP.row+EQP.row*0.68;
+    const r=k===cur?"worn":equipStats(k), rw=TW(r,ez(12,12))+8;
+    TSfit(k?EQUIP[k].name:"Nothing",P.x+48,y,P.w-62-rw,ez(15,14),!E?'#aab6e8':k?'#f4f6ff':'#aab6e8',null,E&&i===L.idx);
+    TS(r,P.x+P.w-14,y,ez(12,12),k===cur?'#b8f0a0':'#ffe08a','right'); });
   unclip(m);
   if(L.top>0) TS("▲",P.x+P.w-20,P.y+EQP.listY-2,12,'#c8d4ff','center');
   if(L.top+n<L.list.length) TS("▼",P.x+P.w-20,P.y+EQP.listY+n*EQP.row+4,12,'#c8d4ff','center');
   const F={x:P.x+6,y:P.y+P.h-EQP.foot-4,w:P.w-12,h:EQP.foot};
   const opt=!E&&sys.focus==='list'&&sys.idx===4, k=opt?null:E?E.list[E.idx]:equipOf(id)[eqSlotNow()];
-  TS(opt?"Optimize":k?EQUIP[k].name:E?"Nothing":"Empty",F.x+64,F.y+22,17,'#f4f6ff',null,true);
+  TS(opt?"Optimize":k?EQUIP[k].name:E?"Nothing":"Empty",F.x+64,F.y+22,ez(17,15),'#f4f6ff',null,true);
   const desc=opt?"Puts on a good set from whatever nobody else is wearing.":k?equipDesc(k):E?"Take off what's in this slot.":"Nothing in this slot yet.";
   const hint=E?(HT("Tap again to wear it.","J: wear · H: back")):opt?HT("Tap the button to do it.","J: optimize · ◀ ▶: who"):(HT("Tap the slot again to change it.","J: change · ◀ ▶: who"));
-  const lines=wrapLines(desc,wideUp(13,4),F.w-76).slice(0,WIDE?2:3);
-  lines.forEach((ln,i)=>TS(ln,F.x+64,F.y+38+wideUp(0,3)+i*(WIDE?18:13),wideUp(13,4),'#c8d4ff'));
-  if(G.msgT>0) TS(G.msg,F.x+F.w-10,F.y+F.h-8,13,'#ffe08a','right',true);      /* (what just happened, in place of the hint) */
-  else TS(hint,F.x+F.w-10,F.y+F.h-8,12,'#8a94c4','right');
+  const ds=ez(wideUp(13,4),12.5), lines=wrapLines(desc,ds,F.w-76).slice(0,WIDE?2:3);
+  lines.forEach((ln,i)=>TS(ln,F.x+64,F.y+38+wideUp(0,3)+i*(WIDE?17:13),ds,'#c8d4ff'));
+  if(G.msgT>0) TS(G.msg,F.x+F.w-10,F.y+F.h-8,ez(13,12),'#ffe08a','right',true);      /* (what just happened, in place of the hint) */
+  else TS(hint,F.x+F.w-10,F.y+F.h-8,ez(12,11),'#8a94c4','right');
 }
 /* ---------- the pages' rows ---------- */
 /* the rows of the open page: [{label,...}] plus how tall each is */
 function sysRows(){
   const t=sysTab();
   if(t==='Party') return {h:PTY.row,rows:partyRows()};        /* (its own page: drawPartyBack) */
+  if(t==='Skill Tree'||t==='Heartwood') return {h:20,rows:[]};             /* (their pages are drawn as trees: 44-trees.js) */
   if(t==='Status') return {h:STATUS_ROW,rows:STATS.map(k=>({stat:k})).concat([{crit:true},{rename:true}])};
-  if(t==='Skills') return {h:24,rows:skillBook(whoId()).map(s=>({skill:s}))};
+  if(t==='Skills') return {h:typeof cardMode==='function'&&cardMode()?29:24,rows:skillBook(whoId()).map(s=>({skill:s}))};
   if(t==='Items') return sys.cat?{h:22,rows:itemRows(sys.cat)}:{h:44,rows:ITEM_CATS.map(c=>({cat:c}))};
   if(t==='Equip') return {h:EQP.slotH,rows:EQUIP_SLOTS.map(([slot])=>({slot})).concat([{opt:true}])};
   if(t==='Settings') return {h:44,rows:(sys.gfx==='gfx'?gfxRows():sys.gfx==='sound'?soundRows():SETTINGS).map(S=>({set:S}))};
@@ -1087,7 +1091,7 @@ function sysActivate(i){
     else { autoSave(); toTitle(); }
   }
 }
-const pagesWho=()=>['Status','Skills','Equip'].includes(sysTab());
+const pagesWho=()=>['Status','Skills','Equip','Skill Tree'].includes(sysTab());
 /* does this crop or good ('g:'+key) help just one person (and so need a choice of who)? */
 function oneTarget(k){
   const e=isGoodKey(k)?goodEffect(k.slice(2)):EAT[k];
@@ -1177,8 +1181,11 @@ function sysKey(k){
     else if(k==='m') G.scene='world';
     return;
   }
+  if(t==='Skill Tree'){ treeKey(k); return; }
+  if(t==='Heartwood'){ hwKey(k); return; }
   if(t==='Party'){ partyKey(k); return; }
   if(t==='Equip'&&k==='o'){ sys.idx=4; optimizeGear(whoId()); return; }
+  if(t==='Status'&&(k==='o'||k==='r')&&cardMode()){ statusFlip(); return; }   /* (the radar look, and back: 43-cards.js) */
   if(isUp(k)&&n) sysStep(-1);
   else if(isDown(k)&&n) sysStep(1);
   else if((isLeft(k)||isRight(k))&&pagesWho()) stepWho(isLeft(k)?-1:1);
@@ -1217,6 +1224,10 @@ function sysTouch(x,y){
     if(i===sys.tab&&sys.focus==='tabs') sysOpenTab();
     else { sysSetTab(i); sys.focus='tabs'; }
     return; }
+  if(sysTab()==='Skill Tree'&&sys.focus==='list'){ if(!cardMode()||!deckTouch(x,y)) treeTouch(x,y); return; }
+  if(sysTab()==='Heartwood'&&sys.focus==='list'){ hwTouch(x,y); return; }
+  if(cardMode()){ if(deckTouch(x,y)) return;                 /* (the deck, and Status beside it: 43-cards.js) */
+    if(sysTab()==='Status'&&inRect(P,x,y)){ if(y<P.y+SROW.top-4) stepWho(x<P.x+P.w/2?-1:1); else statusTouch(x,y); return; } }
   if(x<P.x||x>P.x+P.w||y<P.y||y>P.y+P.h) return;
   /* the main screen: a tap on someone opens their page (Status, Skills or Equip) */
   if(sys.focus==='sing'){ const j=homeRowAt(P,y,x), id=j>=0?singRows()[j]:null;   /* (a tap on someone sings for them; again, for everyone) */
@@ -1295,21 +1306,25 @@ function drawSysInfo(I){
 }
 function drawSysInfoText(I){
   if(WIDE){ const ct=clockText(), y0=I.y+52, B0=sysBackBtn(); if(B0){ I={...I,h:B0.y-6-I.y}; WS("◀ Back",B0.x+B0.w/2,B0.y+B0.h/2+5.5,15,'#f4f6ff','center',true); } WS(ct.h+":"+ct.mm+" "+ct.ap,I.x+I.w/2,I.y+23.5,15.5,'#f4f6ff','center',true);
-    [["Garden","Lv."+G.gardenLv],["Harvests",String(G.harvests)],["Play time",playText()]].slice(0,B0?1:3).forEach(([a,v],i)=>{ WS(a,I.x+9,y0+i*23,12.5,'#aab6e8'); WSfit(v,I.x+I.w-9,y0+i*23,I.w-18-TW(a,wpx(12.5))-6,13.5,'#f4f6ff','right',true); });
+    [["Garden","Lv."+G.gardenLv],["Harvests",String(G.harvests)],["Play time",playText()]].slice(0,Math.max(1,Math.min(B0?1:3,Math.floor((I.h-74)/23)))).forEach(([a,v],i)=>{ WS(a,I.x+9,y0+i*23,12.5,'#aab6e8'); WSfit(v,I.x+I.w-9,y0+i*23,I.w-18-TW(a,wpx(12.5))-6,13.5,'#f4f6ff','right',true); });
     WS("Coins",I.x+10,I.y+I.h-12.5,12,'#c8d4ff'); WSfit(G.coins.toLocaleString()+"c",I.x+I.w-10,I.y+I.h-12,I.w-20-TW("Coins",wpx(12))-5,15,'#ffe08a','right',true); return; }
   const ct=clockText(); TS(ct.h+":"+ct.mm+" "+ct.ap,I.x+I.w/2,I.y+23,16,'#f4f6ff','center',true);
-  [["Day",String(G.day)],["Garden","Lv."+G.gardenLv],["Harvests",String(G.harvests)],["Play time",playText()]].forEach(([a,v],i)=>{
+  [["Day",String(G.day)],["Garden","Lv."+G.gardenLv],["Harvests",String(G.harvests)],["Play time",playText()]].slice(0,Math.max(1,Math.floor((I.h-62)/20))).forEach(([a,v],i)=>{
     const y=I.y+48+i*20; TS(a,I.x+8,y,14,'#aab6e8'); TS(v,I.x+I.w-8,y,15,'#f4f6ff','right',true); });
   TS("Coins",I.x+9,I.y+I.h-13,14,'#c8d4ff');
   const c=G.coins+"c"; TS(c,I.x+I.w-9,I.y+I.h-12,fitSize(c,19,I.w-50,true),'#ffe08a','right',true);
 }
 function drawSys(){
   if(sys.share){ drawShareCard(); return; }
+  if(WIDE){ leafWatch(); if(cardMode()&&sysTab()==='Status'&&!modal()){ drawStatusPanel(); return; } }   /* (43-cards.js) */
+  if(sysTab()==='Skill Tree'&&!onHome()&&!modal()){ drawTreePage(); return; }               /* (the trees: 44-trees.js) */
+  if(sysTab()==='Heartwood'&&sys.focus==='list'&&!modal()){ drawHeartwoodPage(); return; }
   loreKeepSheet();
   const P=sysPage(), T=SYSW.tab, I=SYSW.info, t=sysTab(), home=onHome(), wide=loreWide();
   /* deep blue backdrop over the whole screen */
   if(!WIDE){ const g=b.createLinearGradient(0,BAND_TOP(),0,BAND_BOT()); g.addColorStop(0,'#141c4a'); g.addColorStop(1,'#070b22');       /* (wide: the map shows, drawMenuBack) */
     b.fillStyle=g; b.fillRect(0,BAND_TOP(),LW,BAND_BOT()-BAND_TOP()); }
+  if(cardMode()) drawCards(b);
   if(!(home&&WIDE)) rpgWin(P); if(!wide){ const B0=sysBackBtn(), J=B0?{...I,h:B0.y-6-I.y}:I; rpgWin(J); if(B0) rpgWin(B0); drawSysTabs(T); drawSysInfo(J); }      /* (a pest's page covers the tabs) */
   const R=home?{h:1,rows:[]}:sysRows(), fit=home?0:rowsFit();
   /* a long list glides to where it scrolls (glide), its rows clipped to the list (listClip) */
@@ -1321,7 +1336,7 @@ function drawSys(){
   if(home){ drawHomeBack(P); const now=Date.now(); drawSceneGlow(Math.min(50,now-(sys.glowT||now))); sys.glowT=now; }
   else {
     /* Status, Skills and Equip: whose page it is, with their portrait */
-    if(pagesWho()) portraitBox(whoId(),P.x+12,P.y+10,64,76);
+    if(pagesWho()&&!cardMode()) portraitBox(whoId(),P.x+12,P.y+10,64,76);
     if(t==='Party') drawPartyBack(P);
     else if(t==='Equip') drawEquipBack(P);
     listClip(b);
@@ -1360,7 +1375,8 @@ function drawSys(){
     drawSysInfoText(I); }
   if(home){ drawHomeText(P); if(G.msgT>0&&!WIDE) TS(G.msg,P.x+P.w/2,P.y+P.h-14,15,'#ffe08a','center'); return; }
   /* the page's title (and who, for Status, Skills and Equip) */
-  if(pagesWho()){ const id=whoId(), many=memberOrder().length>1, M=member(id);
+  if(pagesWho()&&cardMode()) cardHeader(P,t);
+  else if(pagesWho()){ const id=whoId(), many=memberOrder().length>1, M=member(id);
     TS(PARTY_INFO[id].name,P.x+88,P.y+30,26,'#f4f6ff',null,true);
     TS("Lv."+M.lv+"   "+(MEMBER_CLASS[id]||""),P.x+88,P.y+50,17,'#ffe08a',null,true);
     if(many) TS("◀  ▶",P.x+P.w-14,P.y+30,22,'#c8d4ff','right',true);
@@ -1386,9 +1402,9 @@ function drawSys(){
       TS(r.stat==='hp'?member(id).hp+"/"+v:r.stat==='mp'?member(id).mp+"/"+v:String(v),P.x+142,y+15,17,'#ffffff','right',true);
       if(eb) TS("+"+eb,P.x+P.w-12,y+15,14,'#b8f0a0','right'); }
     else if(t==='Skills'){ const s=r.skill, known=member(whoId()).lv>=s.lv;
-      TS(known?s.name:"????",P.x+44,y+16,18,known?(s.field||s.fieldUse?'#b8f0a0':'#f4f6ff'):'#7c84b0',null,sel);
-      if(!known) TS("Lv."+s.lv,P.x+P.w-12,y+16,14,'#8a94c4','right');
-      else if(s.mp) TS(s.mp+" MP",P.x+P.w-12,y+16,15,'#a8d8ff','right'); }
+      TS(known?s.name:"????",P.x+44,y+R.h*0.68,ez(18,14.5),known?(s.field||s.fieldUse?'#b8f0a0':'#f4f6ff'):'#7c84b0',null,sel);
+      if(!known) TS("Lv."+s.lv,P.x+P.w-12,y+R.h*0.68,ez(14,12.5),'#8a94c4','right');
+      else if(s.mp) TS(s.mp+" MP",P.x+P.w-12,y+R.h*0.68,ez(15,13),'#a8d8ff','right'); }
     else if(t==='Items'&&r.cat){ const c=catCount(r.cat.id);
       TS(r.cat.name,P.x+44,y+19,20,c?'#f4f6ff':'#8a94c4',null,sel); TS(r.cat.about,P.x+44,y+35+wideUp(0,1),wideUp(13),'#aab6e8');
       TS(c?String(c):"—",P.x+P.w-14,y+26,16,c?'#ffe08a':'#7c84b0','right',true); }
@@ -1421,8 +1437,8 @@ function drawSys(){
       if(r){ const I2=itemInfo(r); TS(I2.name+(I2.n?"  x"+I2.n:""),P.x+84,fy+22,17,'#f4f6ff',null,true);
         wrapLines(I2.desc,wideUp(13,4),P.w-100).slice(0,WIDE?3:5).forEach((ln,i)=>TS(ln,P.x+84,fy+38+wideUp(0,4)+i*(WIDE?18:13),wideUp(13,4),'#c8d4ff')); } }
     else { const f=sys.focus==='list'?sysFoot():null;
-      if(f){ TS(f[0],P.x+16,fy+22,18,'#f4f6ff',null,true);
-        wrapLines(f[1],wideUp(15),P.w-36).slice(0,WIDE?2:3).forEach((ln,i)=>TS(ln,P.x+16,fy+41+wideUp(0,2)+i*(WIDE?19:15),wideUp(15),'#c8d4ff')); }
+      if(f){ TS(f[0],P.x+16,fy+22,ez(18,15),'#f4f6ff',null,true);
+        wrapLines(f[1],ez(wideUp(15),13),P.w-36).slice(0,WIDE?2:3).forEach((ln,i)=>TS(ln,P.x+16,fy+41+wideUp(0,2)+i*(WIDE?19:15),ez(wideUp(15),13),'#c8d4ff')); }
       else TS(HT("Tap a row to see it; tap again to use it.","Press J to look closer."),P.x+P.w/2,fy+44,15,'#8a94c4','center'); } }
   if(G.msgT>0&&t!=='Equip') TS(G.msg,P.x+P.w/2,P.y+P.h-(footH()?footH()+14:12),15,'#ffe08a','center');
 }

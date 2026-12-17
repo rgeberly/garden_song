@@ -177,10 +177,10 @@ function throwInBattle(x,f){
    stacks: coin, xp, rarefish (rare fish bite that share more often: pickFish), rare (shares more: 0.15 is +15%; the party's, added up over everyone
    standing: partyPerk), steal (points), song, venom (shares more), bind (a plain hit's chance
    to Bind), twin (the Genji Gloves), immune (troubles they can't get: immuneTo). */
-function perkOf(id,k){ const E=G.equip[id]; if(!E) return 0; let n=0;
-  for(const [s] of EQUIP_SLOTS){ const it=EQUIP[E[s]], v=it&&it.perks&&it.perks[k]; if(typeof v==='number') n+=v; } return n; }
-const partyPerk=k=>(B&&G.scene==='battle'?B.party.filter(standing):G.party).reduce((a,id)=>a+perkOf(id,k),0);
-const immuneTo=(id,s)=>EQUIP_SLOTS.some(([sl])=>{ const it=EQUIP[(G.equip[id]||{})[sl]]; return !!(it&&it.perks&&it.perks.immune&&it.perks.immune.includes(s)); });
+function perkOf(id,k){ const E=G.equip[id]||{}; let n=0;
+  for(const [s] of EQUIP_SLOTS){ const it=EQUIP[E[s]], v=it&&it.perks&&it.perks[k]; if(typeof v==='number') n+=v; } return n+(typeof treePerk==='function'?treePerk(id,k):0); }   /* (and their skill tree's: 44-trees.js) */
+const partyPerk=k=>(B&&G.scene==='battle'?B.party.filter(standing):G.party).reduce((a,id)=>a+perkOf(id,k),0)+(typeof hwPerk==='function'?hwPerk(k):0);   /* (and the Heartwood's roots, once) */
+const immuneTo=(id,s)=>EQUIP_SLOTS.some(([sl])=>{ const it=EQUIP[(G.equip[id]||{})[sl]]; return !!(it&&it.perks&&it.perks.immune&&it.perks.immune.includes(s)); })||(typeof treeImmune==='function'&&treeImmune(id,s));
 /* (the Rotten Egg was briefly kept as 'egg', Tiny One's egg's key: a save holding eggs with Tiny One past
    the egg stage gets them back as Rotten Eggs) */
 function rottenEggFix(){ if(G.goods.egg>0&&G.story&&G.story.tiny&&G.story.tiny!=='egg'&&G.story.tiny!=='lost'){ G.goods.rottenegg=(G.goods.rottenegg||0)+G.goods.egg; delete G.goods.egg; } }
@@ -209,6 +209,7 @@ function memberEffects(id){
   if(perkOf(id,'rarefish')) add("Rare fish x"+(1+perkOf(id,'rarefish')));
   if(perkOf(id,'bind')) add("Plain hits may Bind ("+pct(perkOf(id,'bind'))+")");
   EQUIP_SLOTS.forEach(([s])=>{ const k=(G.equip[id]||{})[s]; if(k&&WEAR_EFFECTS[k]) add(WEAR_EFFECTS[k]); });
+  ['crit','dodge','kick','heal','regen','guard','focus','pep'].forEach(k=>{ const v=typeof treePerk==='function'?treePerk(id,k):0; if(v) add(FXW[k](v)); });   /* (their skill tree's) */
   EQUIP_SLOTS.forEach(([s])=>{ const it=EQUIP[(G.equip[id]||{})[s]]; (it&&it.perks&&it.perks.immune||[]).forEach(t=>add("Can't be "+STATUS[t].name)); });
   if(coin) add("Coins +"+pct(coin),true); if(xp) add("EXP +"+pct(xp),true); if(rare) add("Rare finds +"+pct(rare),true);
   return L.filter((e,i)=>L.findIndex(x=>x.t===e.t)===i);

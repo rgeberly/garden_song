@@ -12,8 +12,10 @@ function placeMenus(){
   const W=WIDE, full=Math.min(SCR_W-24,832), mid=(want)=>{ const w=Math.min(full,want); return {x:LW/2-w/2,w}; };
   /* the pause menu: its page, the tabs down the right, the info box under them; a pest's page across it all */
   const M=mid(832), tw=W?clamp(Math.round(M.w*0.163),112,136):84, px0=W?M.x:8, pw=W?M.w-tw-8:256;
+  { const n=SYSTABS.length, st=Math.min(39,Math.floor(340/n)); Object.assign(SYSW.tab,{y:8,step:st,h:st-4}); Object.assign(SYSW.info,{y:8+n*st+2,h:472-(8+n*st+2)}); }   /* (the tabs fit however many there are: the info box below takes what's left) */
   Object.assign(SYSW.page,{x:px0,w:pw}); Object.assign(SYSW.tab,{x:px0+pw+(W?8:6),w:tw}); Object.assign(SYSW.info,{x:SYSW.tab.x,w:tw});
   Object.assign(SYSW_WIDE,W?{x:M.x,w:M.w}:{x:8,w:346}); BEAST_BOX.w=W?Math.round(M.w*0.44):176;
+  if(typeof EQP_BASE!=='undefined') Object.assign(EQP,EQP_BASE);
   Object.assign(EQP,W?{slotW:Math.round(pw*0.46),statX:Math.round(pw*0.46)+18}:{slotW:126,statX:140});
   Object.assign(PICK,W?mid(420):{x:40,w:280});
   /* the lists that ask something, the talk box, the seeds, a level gained */

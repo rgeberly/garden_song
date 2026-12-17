@@ -34,13 +34,17 @@ const G={
   req:null,                              /* the town's request board (23-requests.js) */
   fest:null,                             /* how she placed at each festival (24-festivals.js) */
 };
-/* Difficulty: spawn scales how often pests turn up on the map, hp and atk their HP and
-   attack in battle. */
+/* Difficulty (the user, Dec 16: casual players a good time, RPG veterans a challenge): spawn scales how often pests
+   turn up on the map, hp and atk their HP and attack in battle, xp what a fight's worth; focus is how often a pest goes
+   for whoever's worst off (FOCUS_WEAK on Normal), champ how often one's grumpy (x CHAMP_P), smart how much more
+   it picks its special moves over its plain one, bossActs extra turns a round for a boss. */
 const DIFFICULTY={
-  easy:  {name:"Easy",  spawn:0.75,hp:1,  atk:0.75,about:"Pests turn up a quarter less often and hit a quarter softer."},
-  normal:{name:"Normal",spawn:1,   hp:1,  atk:1,   about:"The garden as it was meant to be."},
-  hard:  {name:"Hard",  spawn:1,   hp:1.5,atk:1.5, about:"Pests have half again as much HP and hit half again as hard."}};
-const DIFF_ORDER=['easy','normal','hard'];
+  story:  {name:"Story",  spawn:0.6, hp:0.7, atk:0.5, xp:1.25,focus:0.15,champ:0.4,smart:0.6, bossActs:0,about:"For the story and the garden: pests are few, soft and gentle, and fights are worth a quarter more EXP."},
+  easy:   {name:"Easy",   spawn:0.8, hp:0.85,atk:0.75,xp:1.1, focus:0.3, champ:0.7,smart:0.85,bossActs:0,about:"Pests turn up less often, have less HP and hit a quarter softer."},
+  normal: {name:"Normal", spawn:1,   hp:1,   atk:1,   xp:1,   focus:0.4, champ:1,  smart:1,   bossActs:0,about:"The garden as it was meant to be."},
+  hard:   {name:"Hard",   spawn:1.1, hp:1.3, atk:1.35,xp:1,   focus:0.55,champ:1.6,smart:1.3, bossActs:0,about:"Tougher pests that hit harder, go for the weakest more and use their special moves more often."},
+  extreme:{name:"Extreme",spawn:1.2, hp:1.6, atk:1.75,xp:1,   focus:0.7, champ:2.5,smart:1.6, bossActs:1,about:"For RPG veterans: pests are much tougher and smarter, more are grumpy, and bosses act once more a round."}};
+const DIFF_ORDER=['story','easy','normal','hard','extreme'];
 /* Running (with the Sturdy Boots on, twice walking speed): hold B to run, hold B to walk, or B switches */
 const RUN_MODES={hold:"Hold B to run",walk:"Hold B to walk",toggle:"B switches"}, RUN_ORDER=['hold','walk','toggle'];
 const runWanted=()=>{ const held=btnBHeld||GP.run||keys['h']||keys['escape']||keys['shift'];
@@ -101,7 +105,8 @@ const member=id=>id==='kaitlyn'?G.player:G.allies[id];
 /* a member's stat: from their level, plus what they have equipped (not when asking about a
    given level: that's for level-up gains) */
 function statOf(id,k,lv){ const I=PARTY_INFO[id], at=lv||member(id).lv;
-  return Math.floor(I.base[k]+I.grow[k]*(at-1)+1e-9)+(lv?0:equipBonus(id,k)); }
+  const v=Math.floor(I.base[k]+I.grow[k]*(at-1)+1e-9)+(lv?0:equipBonus(id,k)+(typeof treeStat==='function'?treeStat(id,k):0));   /* (and their skill tree, and the Heartwood's roots: 44-trees.js) */
+  if(lv||typeof hwPerk!=='function') return v; return k==='hp'?Math.round(v*(1+hwPerk('hpPct'))):k==='mp'?Math.round(v*(1+hwPerk('mpPct'))):v; }
 const maxMp=()=>statOf('kaitlyn','mp');
 const memberMaxMp=id=>statOf(id,'mp');
 /* hurt in battle: home recovering, can't go out until HURT_DAYS later */
@@ -140,8 +145,14 @@ function partySlots(){
   G.slots=S; G.party=S.filter(Boolean);
   return S;
 }
-/* EXP needed to go from level lv to the next */
-const xpNeed=lv=>Math.round(60*Math.pow(1.45,lv-1));
+/* EXP needed to go from level lv to the next (Dec 16): about as many pests as the level, give or take, at what a pest at
+   that level is worth (PEST_ATK_CURVE, as pestStats' xp); it was 60 x 1.45^(lv-1), which climbed away from what the
+   pests give (Lv.14 took 70 fights). The first levels are much as they were. A save from before keeps how far along
+   each level it was (xpRecurve, save key xv). */
+const xpNeed=lv=>Math.round(20*PEST_ATK_CURVE(lv)/PEST_ATK_CURVE(2)*(2.2+1.05*lv)/5)*5;
+const xpNeedOld=lv=>Math.round(60*Math.pow(1.45,lv-1));
+function xpRecurve(){ for(const id of ['kaitlyn'].concat(Object.keys(G.allies||{}))){ const M=member(id); if(!M) continue;
+  const k=clamp((M.xp||0)/xpNeedOld(M.lv),0,0.999); M.next=xpNeed(M.lv); M.xp=Math.floor(k*M.next); } }
 /* what a member learns on reaching a level (names) */
 function learnedAt(id,lv){
   return skillBook(id).filter(s=>s.lv===lv).map(s=>s.name);
@@ -186,7 +197,7 @@ function saveObj(){
     Math.round(G.player.x),Math.round(G.player.y)],
     c:G.coins,g:[G.gardenLv,G.gardenXp,G.gardenNext,G.harvests],
     s:G.seeds,u:G.unlocked,ge:G.gear,y:G.yard,fl:G.flute,cr:G.crops,t:[G.day,Math.floor(G.clock),G.indoors?1:0,G.area],gd:G.goods,
-    pa:G.party,ps:partySlots(),pp:G.pep,al:G.allies,st:G.story,dl:G.daily,gf:G.gearOff,df:G.diff,lr:G.lore,rd:G.rod,jm:G.runMode,nm:G.names,sh:G.sheets,pw:G.pawn,eq:G.equip,pt:Math.round((G.play||0)/1000),wx:G.wxSeed,rq:G.req,fs:G.fest,lk:G.look||null,sy:G.style||null,hr:G.hearts||{},hv:2,lf:G.lovesFound||{},hf:G.hatesFound||{},tm:MIN_BUFFS.map(([k])=>Math.round(G[k]||0)),
+    pa:G.party,ps:partySlots(),pp:G.pep,al:G.allies,st:G.story,dl:G.daily,gf:G.gearOff,df:G.diff,lr:G.lore,rd:G.rod,jm:G.runMode,nm:G.names,sh:G.sheets,pw:G.pawn,eq:G.equip,xv:2,tr:G.tree||{},hw:G.hw||{n:{},roots:{}},pt:Math.round((G.play||0)/1000),wx:G.wxSeed,rq:G.req,fs:G.fest,lk:G.look||null,sy:G.style||null,hr:G.hearts||{},hv:2,lf:G.lovesFound||{},hf:G.hatesFound||{},tm:MIN_BUFFS.map(([k])=>Math.round(G[k]||0)),
     /* a plot: species index, -1 empty; ruined: -10-index of what it was (-2 if unknown) */
     pl:plots.map(p=>[p.dead?(p.deadSp?-10-SPECIES_ORDER.indexOf(p.deadSp):-2):p.sp?SPECIES_ORDER.indexOf(p.sp):-1,p.stage,Math.round(p.growth),Math.round(p.health),p.sungDay||0,p.fullDay||0,p.deadDay||0])};
 }
@@ -221,7 +232,7 @@ function applySave(o){
   G.fest=o.fs||null; G.look=o.lk||null; G.style=o.sy||null;   /* (G.style: the boutique's colours, owned and worn: 35-boutique.js) */ G.hearts=o.hr||{}; G.lovesFound=o.lf||{}; G.hatesFound=o.hf||{};   /* (her look, from the wardrobe: 30-home.js; friendship: 32-social.js) */
   MIN_BUFFS.forEach(([k],i)=>{ G[k]=(o.tm&&o.tm[i])||0; });     /* (the clock, bait and chum timers, in game minutes: 26-items.js) */                                 /* (festival placings, 24-festivals.js) */
   G.story=o.st||{}; G.daily=o.dl||{};
-  for(const M of [G.hearts,G.lovesFound,G.hatesFound,G.story.met]) if(M&&M.Jason!==undefined){ M.Chason=M.Jason; delete M.Jason; }   /* (Jason is Chason now) */ if(o.hv!==2) heartsUpgrade(G.hearts);   /* (friendship's points from before hearts grew: 32-social.js) */ G.gearOff=o.gf||{}; G.diff=DIFFICULTY[o.df]?o.df:'normal';
+  for(const M of [G.hearts,G.lovesFound,G.hatesFound,G.story.met]) if(M&&M.Jason!==undefined){ M.Chason=M.Jason; delete M.Jason; }   /* (Jason is Chason now) */ G.tree=o.tr||{}; G.hw=o.hw||{n:{},roots:{}}; if(typeof TREE_V!=='undefined'){ TREE_V++; HW_V++; }   /* (skill trees and the Heartwood: 44-trees.js) */ if(o.xv!==2) xpRecurve(); if(o.hv!==2) heartsUpgrade(G.hearts);   /* (friendship's points from before hearts grew: 32-social.js) */ G.gearOff=o.gf||{}; G.diff=DIFFICULTY[o.df]?o.df:'normal';
   if(o.t){ [G.day,G.clock]=o.t; G.indoors=!!o.t[2]; G.area=PLACES[o.t[3]]?o.t[3]:'garden'; preloadSeasonMaps(); }
   G.goods=o.gd||{}; dropsToGear(); rottenEggFix();          /* (finds that can be worn now: 26-items.js) */
   G.lore=o.lr||{beat:{},fish:{},inch:1};

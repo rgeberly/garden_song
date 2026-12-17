@@ -41,6 +41,7 @@ python serve.py
 | `&pest=raccoon` | With `?alltest` or `?partytest`: keeps one of that pest in the garden beside her. |
 | `?songtest` | Every recorded song at the music stand, playing by itself, with no EXP or time passing. |
 | `?fxtest` | The effect tester (above). |
+| `?status=radar` | On a wide screen, the Status page beside the cards as a radar chart instead of bars (for choosing between the two; Dec 16). |
 | `?weather=rain` | Forces the day's weather: sunny, cloudy, rain, storm, snow or fog. |
 | `?withered` | The withered garden from the opening. |
 | `?duffel` | Kaitlyn with her duffel bag from the opening. |

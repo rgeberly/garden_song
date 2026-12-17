@@ -540,6 +540,7 @@ function talkPerson(who){
   folkTalked(who.name);                                      /* (friendship: 32-social.js) */
   if(lines.some(s=>s.run)){}                                 /* (Phil's chess: its own window comes last: 38-folk-lines.js) */
   else if(who.shop) lines.push({run:()=>openTownShop(who.shop,who)});
+  else if(who.name===PRUNER&&Object.keys(TREES).some(id=>member(id)&&grownCount(id)>0)) lines.push({run:()=>askPrune(who)});   /* (Old Pete prunes skill trees: 44-trees.js) */
   else if(hasHearts(who.name)&&!giftedToday(who.name)&&giftable().length) lines.push({run:()=>askGift(who.name)});
   playStory(lines);
 }

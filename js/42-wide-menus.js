@@ -37,15 +37,15 @@ function portBox(id,im){
     for(let y=0;y<h;y+=2) for(let x=0;x<w;x+=2) if(d[(y*w+x)*4+3]>40){ if(x<x0) x0=x; if(x>x1) x1=x; if(y<y0) y0=y; if(y>y1) y1=y; } }catch(e){}
   return PORT_BOX[key]=x1>x0?[x0,y0,x1-x0+1,y1-y0+1]:[0,0,w,h];
 }
-function portFill(id,x,y,w,h,{z=1,cover=id==='kaitlyn'||!PORT_COL[id],top=false,r=5}={}){
+function portFill(id,x,y,w,h,{z=1,cover=id==='kaitlyn'||!PORT_COL[id],top=false,r=5}={},c=b){
   const C=PORT_COL[id]||['#c8b8e8','#3a2a58'], im=portraitImg(id);
-  b.save(); b.beginPath(); b.roundRect(x,y,w,h,r); b.clip();
-  const g=b.createLinearGradient(0,y,0,y+h); g.addColorStop(0,C[0]); g.addColorStop(1,C[1]); b.fillStyle=g; b.fillRect(x,y,w,h);
+  c.save(); c.beginPath(); c.roundRect(x,y,w,h,r); c.clip();
+  const g=c.createLinearGradient(0,y,0,y+h); g.addColorStop(0,C[0]); g.addColorStop(1,C[1]); c.fillStyle=g; c.fillRect(x,y,w,h);
   if(im){ const [bx,by,bw,bh]=portBox(id,im), s=(cover?Math.max(w/bw,h/bh):Math.min(w/bw,h*0.97/bh))*z;
-    b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high';
-    b.drawImage(im,bx,by,bw,bh,x+w/2-bw*s/2,top?y+2:y+h-bh*s,bw*s,bh*s); }
-  b.restore();
-  b.strokeStyle='rgba(230,234,246,.8)'; b.lineWidth=1.3; b.beginPath(); b.roundRect(x,y,w,h,r); b.stroke();
+    c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high';
+    c.drawImage(im,bx,by,bw,bh,x+w/2-bw*s/2,top?y+2:y+h-bh*s,bw*s,bh*s); }
+  c.restore();
+  c.strokeStyle='rgba(230,234,246,.8)'; c.lineWidth=1.3; c.beginPath(); c.roundRect(x,y,w,h,r); c.stroke();
 }
 
 /* ---------- the main screen's cards ---------- */
@@ -56,32 +56,13 @@ const homeStrip=()=>{ const P=SYSW.page; return {x:P.x,y:P.y+P.h-CARD.foot,w:P.w
 function homeCardAt(x,y){ for(let i=0;i<PARTY_MAX;i++) if(homeRows()[i]&&inRect(homeCard(i),x,y)) return i; return -1; }
 const stripSky=F=>F.x+F.w*0.36;                 /* (where the day's weather stands on the strip) */
 function drawHomeCards(){
-  homeRows().forEach((id,i)=>{ const C=homeCard(i);
-    if(!id){ b.save(); b.fillStyle='rgba(10,15,42,.35)'; b.strokeStyle='rgba(200,212,255,.3)'; b.lineWidth=1.2; b.setLineDash([5,5]);
-      b.beginPath(); b.roundRect(C.x+1,C.y+1,C.w-2,C.h-2,6); b.fill(); b.stroke(); b.restore(); return; }
-    const M=member(id), away=!G.party.includes(id),
-      lit=sys.focus==='who'?whoId()===id:sys.focus==='sing'&&(singAll(sys.sing.skill)?!isHurt(id):singTarget()===id);
-    if(lit){ b.save(); b.shadowColor='rgba(255,214,110,.9)'; b.shadowBlur=14*SC; b.fillStyle='#ffe08a'; b.beginPath(); b.roundRect(C.x,C.y,C.w,C.h,6); b.fill(); b.restore(); }
-    rpgWin(C,lit?1:0.95);
-    if(lit){ b.strokeStyle='#ffe08a'; b.lineWidth=2.4; b.beginPath(); b.roundRect(C.x+1,C.y+1,C.w-2,C.h-2,6); b.stroke(); }
-    portFill(id,C.x+7,C.y+7,C.w-14,CARD.port,{z:PORT_Z[id]||1});
-    if(away){ b.fillStyle=isHurt(id)?'rgba(60,10,20,.5)':'rgba(10,15,42,.45)'; b.beginPath(); b.roundRect(C.x+7,C.y+7,C.w-14,CARD.port,5); b.fill(); }
-    gauge(C.x+12,C.y+303,C.w-24,4,shownHp(id),M.maxhp,'#e8504a','#ffa8a0');
-    gauge(C.x+12,C.y+335,C.w-24,4,M.mp,memberMaxMp(id),'#4aa8f0','#b0e0ff'); });
+  drawCards(b);                                              /* (each a picture, so they can fly: 43-cards.js) */
   const F=homeStrip(), my=F.y+F.h/2, fest=festNow();
   rpgWin(F); seasonBadge(b,season(),F.x+29,my,16);
   if(fest) festFlag(b,stripSky(F),my,9,fest.icon); else weatherIcon(b,wxKey(),stripSky(F),my,10,false);
 }
 function drawHomeCardWords(){
-  homeRows().forEach((id,i)=>{ if(!id) return;
-    const C=homeCard(i), M=member(id), cx=C.x+C.w/2, away=!G.party.includes(id), inner=C.w-24;
-    WSfit(PARTY_INFO[id].name,cx,C.y+224,C.w-12,20,away?'#aab6e8':'#f4f6ff','center',true);
-    WSfit(MEMBER_CLASS[id]||"",cx,C.y+243,C.w-12,13,'#ffe08a','center',false,0.6);
-    if(away) WS(isHurt(id)?"hurt "+(G.allies[id].hurtUntil-G.day)+"d":"at home",cx,C.y+267,15,isHurt(id)?'#ffb0a8':'#aab6e8','center');
-    else WS("Lv."+M.lv,cx,C.y+268,17,'#f4f6ff','center',true);
-    [["HP",shownHp(id)+"/"+M.maxhp,C.y+298,'#ffb0a8'],["MP",M.mp+"/"+memberMaxMp(id),C.y+330,'#a8d8ff']].forEach(([lab,v,y,col])=>{
-      WS(lab,C.x+12,y,12,col,'left',true); WSfit(v,C.x+C.w-12,y,inner-TW(lab,wpx(12),true)-5,15,'#f4f6ff','right'); });
-    WSfit("Next "+Math.max(0,M.next-M.xp),cx,C.y+358,inner,11.5,'#9aa6d8','center');
+  homeRows().forEach((id,i)=>{ if(!id) return; const C=homeCard(i), cx=C.x+C.w/2;
     const f=sys.sing&&sys.sing.fx[id], ago=f?Date.now()-f.t:1e9;
     if(ago<SING_SHOW_MS){ m.save(); m.globalAlpha=Math.min(1,(SING_SHOW_MS-ago)/400);      /* what the song gave back, floating up */
       TO("+"+(f.to-f.from),cx,C.y+120-Math.min(1,ago/700)*34,wpx(24),'#b8f0a0','center',true); m.restore(); } });

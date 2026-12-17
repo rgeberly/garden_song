@@ -197,7 +197,7 @@ function pop(txt,x,y,col,size){ B.pops.push({txt,x,y,t:1100,col,size,fx2:FX2}); 
 /* (Tituba's claws add PARTY_INFO crit, and some skills B.critUp for their own hits) */
 /* critBase: from Luck, her own sharpness and gear (shown in the menu); a skill's own boost on top in battle */
 const CRIT_MUL=1.75, CRIT_KEEP=0.75, critBase=id=>(0.03+statOf(id,'luk')*0.004+((PARTY_INFO[id]&&PARTY_INFO[id].crit)||0)
-  +(wears(id,'clawtips')?0.06:0))*CRIT_KEEP;   /* (Tituba's Silver Claw Tips; CRIT_KEEP: a quarter less, as inspired skills crit too) */
+  +(wears(id,'clawtips')?0.06:0)+perkOf(id,'crit'))*CRIT_KEEP;   /* (Tituba's Silver Claw Tips; CRIT_KEEP: a quarter less, as inspired skills crit too) */
 const critChance=id=>critBase(id)+((B&&B.critUp)||0);
 /* Inspired: now and then (INSPIRE_P) a skill or song gets the cut-in (29-camera.js), and then
    it's at its best: every hit critical, its chances certain (Hypnosis, Constrict's hold,
@@ -1198,6 +1198,8 @@ function startActions(){
 /* Tex's guarding moves (Shell Up, Cover, Slow and Steady, VitaShell) go before anyone else's,
    so they're seen to take hold first */
 const firstMove=P=>{ const x=P&&P.x; return !!(x&&(x.shell||x.cover||x.coverAll||x.guardAll)); };
+/* how many turns a pest has a round: its acts (furious: its furyActs), and on Extreme a boss one more */
+const foeActs=f=>{ const P=PESTS[f.sp]; return (f.mad&&P.furyActs||P.acts||1)+(f.boss?diff().bossActs||0:0); };
 function newRound(){
   B.roundN=(B.roundN||0)+1;                /* (a pest that acts more than once a round counts its troubles once: foeTurn) */
   const L=B.party.filter(standing).map(id=>({id,a:statOf(id,'agi')+rnd(0,4)+(firstMove(B.plan[id])?1000:0)}));
@@ -1205,7 +1207,7 @@ function newRound(){
   B.order=L.sort((x,y)=>y.a-x.a).map(o=>o.id);
   /* a pest with acts gets that many turns a round: the extra ones fall anywhere in it */
   const n0=L.filter(o=>o.a>=1000).length;
-  B.foes.forEach((f,i)=>{ if(f.hp>0) for(let k=1;k<(PESTS[f.sp].acts||1);k++) B.order.splice(ri(n0,B.order.length),0,i); });
+  B.foes.forEach((f,i)=>{ if(f.hp>0) for(let k=1;k<foeActs(f);k++) B.order.splice(ri(n0,B.order.length),0,i); });
 }
 /* whoever is next acts: a party member does what they picked, a pest (by number) takes
    its turn; when everyone has, a new round */
@@ -1271,7 +1273,7 @@ function memberTicks(id){
   B.guard[id]=false;                    /* Meditate's or Focus's bracing lasts until now */
   B.shell[id]=false; if(B.cover&&B.cover.by===id) B.cover=null;     /* and Shell Up's and Cover's */
   const R=B.regen[id]; if(R&&R.n>0){ R.n--; mendMember(id,M.maxhp*R.share); }   /* A True Bird's Nest */
-  if(wears(id,'sunstone')&&M.hp<M.maxhp) mendMember(id,M.maxhp*0.05);           /* Tex's Sun-Warmed Stone */
+  { const rg=(wears(id,'sunstone')?0.05:0)+perkOf(id,'regen'); if(rg>0&&M.hp<M.maxhp) mendMember(id,M.maxhp*rg); }   /* (and a skill tree's mending)           /* Tex's Sun-Warmed Stone */
   let why=null;
   if(S.poison>0&&B.shieldAll) S.poison--;            /* (Safe and Sound keeps even poison off) */
   else if(S.poison>0){ const d=Math.max(1,Math.round(M.maxhp*0.07)); M.hp=Math.max(0,M.hp-d); S.poison--;
@@ -1555,10 +1557,10 @@ function missed(id,f){ if(dodged(f)){ if(B.anim&&!tally().hits) B.anim.missed=tr
   if(B.anim) B.anim.missed=true; return true; } return false; }      /* (its own sounds from then on don't play: moveSounds) */
 /* how hard a member hits: Weak takes 40% off; the Moonlit Feather adds 25% at night */
 const weakMul=id=>(has(id,'weak')?0.6:1)*(wears(id,'moonfeather')&&isNight()?1.25:1);
-const kickPower=pow=>statOf('kaitlyn','str')*1.5*pow*weakMul('kaitlyn')*(wears('kaitlyn','kickers')?1.25:1);
+const kickPower=pow=>statOf('kaitlyn','str')*1.5*pow*weakMul('kaitlyn')*(wears('kaitlyn','kickers')?1.25:1)*(1+perkOf('kaitlyn','kick'));
 /* Kaitlyn's kicks: the battle row (battle.png) plays, the hit lands partway through */
 /* Focus: a member's next hit (every hit of that one move) is twice as hard; this uses it up */
-function useCharge(id){ const m=B.charged[id]?(wears(id,'catnip')?2.5:2):1; B.charged[id]=false; return m; }   /* (x2.5 with Tituba's Catnip Sachet) */
+function useCharge(id){ const m=B.charged[id]?(wears(id,'catnip')?2.5:2)+perkOf(id,'focus'):1; B.charged[id]=false; return m; }   /* (x2.5 with Tituba's Catnip Sachet) */
 const KICK_SHOUT=0.25;               /* how often a kick comes with a shout */
 /* Each kick's battle row (battle.png), how long it plays (ms) and how far through it lands:
    Quick Kick's foot meets the pest on frame 9 of 20, Karate Kick's on 10 (its flash), and
@@ -1661,7 +1663,7 @@ function useKarate(mv,f){
 }
 const songPower=()=>statOf('kaitlyn','int')*1.3*(wears('kaitlyn','polish')?1.3:1)*(1+perkOf('kaitlyn','song'))*weakMul('kaitlyn')*songMul();   /* (Songday: stronger) */
 /* Tiny One's healing, with the Silver Bell on */
-const healMul=id=>(wears(id,'bell')?1.2:1)*(id==='tiny'?songMul():1);     /* (Tiny One's heals are songs) */
+const healMul=id=>(wears(id,'bell')?1.2:1)*(id==='tiny'?songMul():1)*(1+perkOf(id,'heal'));     /* (Tiny One's heals are songs) */
 /* Kaitlyn's songs play out on their own like anyone's skill (no rhythm game): as strong
    as a song played at SONG_ACC */
 const SONG_ACC=0.82;
@@ -1896,7 +1898,7 @@ function rallyLands(s,acc){
 const PEP_HIT=3, PEP_HURT=8;
 function pepFill(id,dmg){
   if(!pepKnown()||dmg<=0) return;
-  const was=G.pep||0; G.pep=Math.min(PEP_MAX,was+PEP_HIT+Math.round(PEP_HURT*dmg/Math.max(1,member(id).maxhp)));
+  const was=G.pep||0; G.pep=Math.min(PEP_MAX,was+Math.round((PEP_HIT+PEP_HURT*dmg/Math.max(1,member(id).maxhp))*(1+perkOf(id,'pep'))));
   if(was<PEP_MAX&&G.pep>=PEP_MAX) B.pepFlash=1200;
 }
 /* A move of n quick hits, a moment apart: each lands on someone still standing, or, once
@@ -2161,13 +2163,16 @@ function foeTurn(f,force){
     pop("Furious!",EX,EY-34,'#ff7a50'); burst(EX,EY,'#ff7050',10,0.12); }
   const charged=F.charge; F.charge=0;
   /* a charged-up pest always lets loose with its strongest hit */
-  const sk=force||(charged?P.skills.filter(s=>s.kind==='hit').sort((a,z)=>z.pow-a.pow)[0]:pickFoeSkill(f));
+  let sk=force||(charged?P.skills.filter(s=>s.kind==='hit').sort((a,z)=>z.pow-a.pow)[0]:pickFoeSkill(f));
+  f.turns=(f.turns||0)+1; f.lastSk=sk.kind;
   const out=B.party.filter(id=>standing(id)&&!has(id,'gulped')), live=out.length?out:B.party.filter(standing);      /* (not whoever's in a pelican's pouch) */
   let targets=sk.kind==='all'?live:sk.kind==='multi'?Array.from({length:sk.hits},()=>live[ri(0,live.length-1)])
-               :sk.kind==='hit'||sk.kind==='steal'?[pickFoeTarget(live)]:[];
+               :sk.kind==='hit'||sk.kind==='steal'?[pickFoeTarget(live)]
+               :sk.kind==='doom'?[live.filter(id=>id!=='kaitlyn')].map(L=>L[ri(0,L.length-1)]).filter(Boolean):[];
+  if(sk.kind==='doom'&&!targets.length){ sk=P.skills.filter(s=>s.kind==='hit').sort((a,z)=>z.pow-a.pow)[0]; targets=[pickFoeTarget(live)]; }   /* (no friend to strike: its biggest bite) */
   /* Tex's Cover: what's aimed at the one he covers (or anyone, with VitaShell) hits him
      (not a hit on everyone) */
-  const C=B.cover, moved=t=>!!(C&&sk.kind!=='all'&&standing(C.by)&&t!==C.by&&(C.all||t===C.to));
+  const C=B.cover, moved=t=>!!(C&&sk.kind!=='all'&&sk.kind!=='doom'&&standing(C.by)&&t!==C.by&&(C.all||t===C.to));
   const savedFrom=[...new Set(targets.filter(moved))];
   if(savedFrom.length) targets=targets.map(t=>moved(t)?C.by:t);
   const cover=savedFrom.length?{by:C.by,to:savedFrom}:null;
@@ -2190,7 +2195,8 @@ function foeTurn(f,force){
 const FURY_AT=0.3, FURY_ATK=1.25;
 function pickFoeSkill(f){
   const P=PESTS[f.sp], r=f.hp/f.maxhp;
-  const w=P.skills.map(s=>s.gulp&&!canGulp()?0:s.kind==='heal'||s.kind==='hide'?(r>0.7?0:r<0.35?s.w*4:s.w):s.kind==='guard'&&r<0.35?s.w*2:s.w);
+  const D=diff(), doomOk=(f.turns||0)>=2&&B.party.some(id=>id!=='kaitlyn'&&standing(id)&&!has(id,'gulped'))&&f.lastSk!=='doom';
+  const w=P.skills.map((s,i)=>(i?D.smart||1:1)*(s.kind==='doom'&&!doomOk?0:s.gulp&&!canGulp()?0:s.kind==='heal'||s.kind==='hide'?(r>0.7?0:r<0.35?s.w*4:s.w):s.kind==='guard'&&r<0.35?s.w*2:s.w));
   let t=w.reduce((a,v)=>a+v,0)*Math.random();
   for(let i=0;i<w.length;i++){ t-=w[i]; if(t<=0&&w[i]>0) return P.skills[i]; }
   return P.skills[0];
@@ -2200,7 +2206,7 @@ const FOCUS_WEAK=0.4, DENTURE_DRAW=0.35;
 function pickFoeTarget(live){
   const bait=live.find(id=>wears(id,'dentures'));                      /* (Tex's Wooden Dentures draw them) */
   if(bait&&Math.random()<DENTURE_DRAW) return bait;
-  if(Math.random()<FOCUS_WEAK){ const r=id=>member(id).hp/member(id).maxhp, low=Math.min(...live.map(r));
+  if(Math.random()<(diff().focus??FOCUS_WEAK)){ const r=id=>member(id).hp/member(id).maxhp, low=Math.min(...live.map(r));
     const worst=live.filter(id=>r(id)<=low+0.001); return worst[ri(0,worst.length-1)]; }   /* (any of those tied for worst off) */
   return live[ri(0,live.length-1)];
 }
@@ -2219,6 +2225,11 @@ function foeHits(f,sk,targets,charged,cover,sheet){
   if(sk.kind==='hide'){ F.guard=1; }                 /* (Camera Shy: braces as it heals) */
   if(sk.kind==='heal'||sk.kind==='hide'){ const h=Math.round(f.maxhp*sk.heal); f.hp=Math.min(f.maxhp,f.hp+h);
     pop("+"+h,EX,EY-10,'#8fe07a'); B.log=""; return; }
+  if(sk.kind==='doom'){ const id=targets[0], s=slotOf(id), name=PARTY_INFO[id].name;     /* Blood and Thunder: one of her friends, down at once */
+    if(!standing(id)) return; member(id).hp=0; pop("KO!",s.x,headOf(id),'#ff5050',26);
+    if(FX2){ impactFx(s.x+8*s.s,(s.y+headOf(id))/2,true,'hurt'); B.stopT=Math.max(B.stopT||0,160); quake(6,520); } else burst(s.x,s.y-80,'#ff5050',14);
+    if(typeof thunder==='function') thunder(); if(typeof WX!=='undefined') WX.flash=1;
+    B.log=big(name+" is struck down!"); return; }
   if(sk.kind==='steal'){
     const id=targets[0], luck=statOf(id,'luk');
     if(F.blind>0&&Math.random()<0.5){ B.log="It grabs at thin air!"; return; }
@@ -2234,14 +2245,14 @@ function foeHits(f,sk,targets,charged,cover,sheet){
     const name=PARTY_INFO[id].name, s=slotOf(id), M=member(id);
     if(sk.miss&&Math.random()<sk.miss){ pop("miss",s.x,headOf(id),'#e8eef8'); snd.miss=true; return; }
     if(F.blind>0&&Math.random()<0.5){ pop("miss",s.x,headOf(id),'#e8eef8'); snd.miss=true; return; }
-    if(sk.pow>0&&wears(id,'moonstone')&&Math.random()<0.1){ pop("dodge",s.x,headOf(id),'#e8eef8'); snd.miss=true; if(!lines.includes(smoothly(name))) lines.push(smoothly(name)); return; }   /* (Tituba's Moonstone Collar) */
+    if(sk.pow>0&&Math.random()<(wears(id,'moonstone')?0.1:0)+perkOf(id,'dodge')){ pop("dodge",s.x,headOf(id),'#e8eef8'); snd.miss=true; if(!lines.includes(smoothly(name))) lines.push(smoothly(name)); return; }   /* (Tituba's Moonstone Collar) */
     if(sk.pow>0&&B.shieldAll){          /* Safe and Sound: nothing gets through this round */
       pop("0",s.x,headOf(id),'#bfe8ff'); snd.block=true; if(FX2) impactFx(s.x+8*s.s,(s.y+headOf(id))/2,false,'shield'); else burst(s.x,s.y-80,'#bfe8ff',8);
       if(!lines.includes("Nothing gets through!")) lines.push("Nothing gets through!"); }
     else if(sk.pow>0){
       const braced=B.guard[id];         /* braced: half damage until their next turn (a quarter in a shell) */
       const pack=1+(PESTS[f.sp].packBonus||0)*B.foes.filter(g=>g!==f&&g.sp===f.sp&&g.hp>0).length;   /* (packmates standing) */
-      const polish=cover&&cover.by===id&&wears(id,'shellpolish')?0.7:1;      /* (Tex's Shell Polish, while covering) */
+      const polish=cover&&cover.by===id?(wears(id,'shellpolish')?0.7:1)*(1-perkOf(id,'guard')):1;      /* (Tex's Shell Polish, while covering) */
       const raw=f.atk*sk.pow*rnd(0.8,1.2)*(F.weak>0?0.6:1)*(charged?2:1)*pack*polish*(sk.pierce?1:B.shell[id]?0.25:braced?0.5:1);   /* (pierce: the heron's Spear goes through) */
       const dmg=soften(raw,statOf(id,'def'));
       M.hp=Math.max(0,M.hp-dmg); pepFill(id,dmg); dealt+=dmg; hits++; snd.hit=true; if(B.shell[id]) snd.block=true;
@@ -2307,7 +2318,7 @@ function winRewards(){
   const seed=Math.random()<SEED_LOOT+luck*0.004&&G.unlocked.length?G.unlocked[ri(0,G.unlocked.length-1)]:null;
   const bonus=Math.random()<luck*0.015;
   /* (gear perks: the party's EXP, coins and rare finds, added up over everyone standing) */
-  const xp=Math.round(B.foes.reduce((a,f)=>a+f.xp,0)*(1+partyPerk('xp')));
+  const xp=Math.round(B.foes.reduce((a,f)=>a+f.xp,0)*(1+partyPerk('xp'))*(diff().xp||1));
   const coins=Math.round(B.foes.reduce((a,f)=>a+f.coin,0)*(bonus?1.5:1)*(1+partyPerk('coin')));
   const from={}; up.forEach(id=>{ const M=member(id); from[id]={lv:M.lv,xp:M.xp,next:M.next}; });
   /* drops: each pest may leave an ordinary thing, or (rarely) a special one */

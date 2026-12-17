@@ -192,14 +192,14 @@ const PESTS={
     {name:"Antler Charge",kind:'hit',pow:1.4,w:2,st:'bound',p:0.3,fx:'zoom'},
     {name:"Stomp",kind:'all',pow:0.6,w:2,st:'weak',p:0.3,fx:'bash'},
     {name:"Bellow",kind:'charge',w:1,fx:'megaphone'}]},
-  bigfoot:{name:"Bigfoot",proper:true,      hp:1150,acts:2,atk:42,def:10,agi:9,  xp:400,coin:150,min:1,col:'#6a4a30',lv:16,where:'forest',boss:true,size:1.5,
+  bigfoot:{name:"Bigfoot",proper:true,      hp:1150,acts:2,atk:58,def:10,agi:9,  xp:1500,coin:150,min:1,col:'#6a4a30',lv:16,where:'forest',boss:true,size:1.5,
           intro:"Bigfoot crashes out of the trees!",noFlee:"Bigfoot blocks the trail!",outro:"Bigfoot vanishes into the trees! ",
           about:"Real. Known as \"Meter\" in Europe.",skills:[
     {name:"Big Slap",kind:'hit',pow:1,w:3,fx:'bash'},
     {name:"Boulder Toss",kind:'hit',pow:1.5,w:2,fx:'bash'},
     {name:"Ground Pound",kind:'all',pow:0.8,w:2,st:'weak',p:0.4,fx:'bash'},
     {name:"Camera Shy",kind:'hide',heal:0.15,w:1,fx:'fade'}]},
-  hoa    :{name:"HOA President",intro:"The HOA President demands a word!",noFlee:"The HOA President blocks the gate!",outro:"The HOA President retreats! ",hp:760,acts:2,atk:26,def:6, agi:6,  xp:120,coin:60,min:5, col:'#c9b48a',boss:true,size:1.4,lv:12,
+  hoa    :{name:"HOA President",intro:"The HOA President demands a word!",noFlee:"The HOA President blocks the gate!",outro:"The HOA President retreats! ",hp:760,acts:2,atk:36,def:6, agi:6,  xp:800,coin:60,min:5, col:'#c9b48a',boss:true,size:1.4,lv:12,
           about:"Clipboard in hand and a bylaw for everything. Even your gnomes.",skills:[
     {name:"Citation",kind:'hit',pow:1.2,w:3,fx:'paper'},
     {name:"Noise Complaint",kind:'all',pow:0.8,w:2,fx:'megaphone'},
@@ -242,7 +242,7 @@ const PESTS={
     {name:"Scatter",kind:'guard',w:1,fx:'fade'}]},
   /* Cancer: under the dock the first time, always Lv.10 (dockTick, 39-sea-pests.js), then now and then on summer
      nights, at the party's level */
-  cancer :{name:"Cancer",proper:true,        hp:640,acts:2,atk:21,def:9, agi:8,  xp:150,coin:90,min:1, col:'#3a6ab0',lv:10,where:'beach',boss:true,size:1.25,night:true,
+  cancer :{name:"Cancer",proper:true,        hp:640,acts:2,atk:29,def:9, agi:8,  xp:600,coin:90,min:1, col:'#3a6ab0',lv:10,where:'beach',boss:true,size:1.25,night:true,
           intro:"Cancer, king of the dock, rises from the deep!",noFlee:"Cancer's claws block the way!",outro:"Cancer sinks back into the dark! ",
           about:"A blue crab the size of a truck, in armor it took from something bigger.",skills:[
     {name:"Big Pinch",kind:'hit',pow:1,w:3,fx:'pinch'},
@@ -250,12 +250,18 @@ const PESTS={
     {name:"Sideways Slam",kind:'all',pow:0.7,w:2,fx:'bash'},
     {name:"Hunker Down",kind:'guard',w:1,fx:'shell'}]},
   /* the shark of Summer 4, the only day it comes in (sharkTick, 39-sea-pests.js); trophy: always leaves its rare find */
-  shark  :{name:"Chumgrinder",proper:true,     hp:3600,acts:2,atk:112,def:16,agi:18,xp:1500,coin:700,min:1, col:'#4a5a70',lv:30,where:'beach',boss:true,size:1.35,trophy:true,
+  shark  :{name:"Chumgrinder",proper:true,     hp:4800,acts:2,furyActs:3,atk:125,def:16,agi:18,xp:6000,coin:1500,min:1, col:'#4a5a70',lv:30,where:'beach',boss:true,size:1.35,trophy:true,
           intro:"The water goes quiet. Then Chumgrinder comes up!",noFlee:"Chumgrinder is between you and the shore!",outro:"Chumgrinder slips away, until next summer! ",
           about:"Comes in once a year, on the busiest beach day of the summer. The mayor says the water's fine.",skills:[
     {name:"Bite",kind:'hit',pow:1,w:3,fx:'bite'},
     {name:"Bigger Bite",kind:'hit',pow:1.5,w:2,st:'bound',p:0.35,fx:'bite'},
     {name:"Breach",kind:'all',pow:0.75,w:2,st:'scared',p:0.35,fx:'dive'},
+    /* (the user, Dec 16: truly wicked moves) Devour swallows one whole, through any shell or bracing, like the
+       pelican's Gulp; Amity Calamity thrashes at random; Blood and Thunder takes one of her friends out at once,
+       rarely, never in the first round and never Kaitlyn herself (kind 'doom': foeTurn) */
+    {name:"Devour",kind:'hit',pow:1.5,pierce:true,gulp:true,w:2,fx:'bite'},
+    {name:"Amity Calamity",kind:'multi',hits:6,pow:0.6,w:1.5,fx:'bite'},
+    {name:"Blood and Thunder",kind:'doom',w:0.6,fx:'dive'},
     {name:"Circle",kind:'charge',w:1,fx:'fade'}]},
   /* the Deeper Woods' own (where:'deepwoods', Dec 15): Lv.15-17. day: only out by day (night: only after
      dark); lure: harder to run from (FLEE_LURE) */
@@ -295,9 +301,14 @@ const PESTS={
    (a straight line), its attack faster (the party's defence and HP both grow, so a hit must
    grow with both to hurt as much: PEST_ATK_CURVE). Its reward grows with its attack. */
 const PEST_ATK_CURVE=L=>(4+L)*(18+1.4*L);
+/* Past the first levels pests hit harder and last a little longer (PEST_LATE_ATK, PEST_LATE_HP a level from PEST_LATE),
+   as the party's gear, skills and friends make it far stronger than its levels alone (the user, Dec 16: too easy
+   later on). Bosses are set by hand. */
+const PEST_LATE=6, PEST_LATE_ATK=0.05, PEST_LATE_HP=0.03;
 function pestStats(sp,lv){
   const P=PESTS[sp], b=P.lv, L=Math.max(b,lv||b), d=L-b, kh=(L+2)/(b+2), ka=PEST_ATK_CURVE(L)/PEST_ATK_CURVE(b);
-  return {hp:Math.round(P.hp*kh),atk:P.atk*ka,def:P.def*(1+0.06*d),agi:P.agi+d*0.5,xp:Math.round(P.xp*ka),coin:Math.round(P.coin*kh)};
+  const late=P.boss?0:Math.max(0,L-PEST_LATE), la=1+PEST_LATE_ATK*late, lh=1+PEST_LATE_HP*Math.max(0,late-2);
+  return {hp:Math.round(P.hp*kh*lh),atk:P.atk*ka*la,def:P.def*(1+0.06*d),agi:P.agi+d*0.5,xp:Math.round(P.xp*ka),coin:Math.round(P.coin*kh)};
 }
 /* the party's level: the average of who's out */
 const partyLevel=()=>{ const L=(G.party||[]).map(id=>member(id)&&member(id).lv).filter(Boolean); return L.length?L.reduce((a,v)=>a+v,0)/L.length:1; };
@@ -313,7 +324,7 @@ function pestLevel(sp){
    tougher (CHAMP) and worth more, with a better chance of its rare drop (CHAMP_RARE x RARE_P,
    and always its ordinary one) */
 const CHAMP_P=0.06, CHAMP={hp:1.8,atk:1.3,def:1.2,reward:2.5}, CHAMP_RARE=4;
-const rollChamp=sp=>!PESTS[sp].boss&&Math.random()<CHAMP_P;
+const rollChamp=sp=>!PESTS[sp].boss&&Math.random()<CHAMP_P*(diff().champ||1);
 /* what each pest may leave behind when it's beaten: [ordinary, rare] (GOODS keys), and
    the chances of each */
 const PEST_DROPS={wolf:['wolffur','silverfang'],turkey:['turkeyfeather','wishbone'],toadstool:['puffball','morel'],badger:['badgerbristle','clawcharm'],

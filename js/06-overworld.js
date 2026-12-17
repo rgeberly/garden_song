@@ -58,7 +58,7 @@ function interact(){
 function harvestOne(plot){
   const S=SPECIES[plot.sp];
   G.crops[plot.sp]=(G.crops[plot.sp]||0)+1;
-  addXp(S.xp); addGardenXp(Math.round(S.xp*1.2)); G.harvests++;
+  addXp(S.xp); addGardenXp(Math.round(S.xp*1.2)); G.harvests++; hwAdd('crop_'+plot.sp);   /* (the Heartwood's garden goals) */
   if(Math.random()<SEED_DROP) G.seeds[plot.sp]=(G.seeds[plot.sp]||0)+1;   /* seeds are mostly bought */
   Object.assign(plot,{sp:null,stage:0,growth:0,health:100,sungDay:0,fullDay:0});
   return S.xp;
