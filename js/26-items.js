@@ -209,7 +209,7 @@ function memberEffects(id){
   if(perkOf(id,'rarefish')) add("Rare fish x"+(1+perkOf(id,'rarefish')));
   if(perkOf(id,'bind')) add("Plain hits may Bind ("+pct(perkOf(id,'bind'))+")");
   EQUIP_SLOTS.forEach(([s])=>{ const k=(G.equip[id]||{})[s]; if(k&&WEAR_EFFECTS[k]) add(WEAR_EFFECTS[k]); });
-  ['crit','dodge','kick','heal','regen','guard','focus','pep'].forEach(k=>{ const v=typeof treePerk==='function'?treePerk(id,k):0; if(v) add(FXW[k](v)); });   /* (their skill tree's) */
+  ['crit','dodge','kick','heal','regen','guard','focus','pep','venomTurns'].forEach(k=>{ const v=typeof treePerk==='function'?treePerk(id,k):0; if(v) add(FXW[k](v)); });   /* (their skill tree's) */
   EQUIP_SLOTS.forEach(([s])=>{ const it=EQUIP[(G.equip[id]||{})[s]]; (it&&it.perks&&it.perks.immune||[]).forEach(t=>add("Can't be "+STATUS[t].name)); });
   if(coin) add("Coins +"+pct(coin),true); if(xp) add("EXP +"+pct(xp),true); if(rare) add("Rare finds +"+pct(rare),true);
   return L.filter((e,i)=>L.findIndex(x=>x.t===e.t)===i);

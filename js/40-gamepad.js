@@ -62,7 +62,9 @@ function gpPoll(now){
       if(v){ padId='gp'; padVec=v; padAmp=amp; }
       else if(padId==='gp'){ padId=null; padVec={x:0,y:0}; } } }
   else { if(padId==='gp'){ padId=null; padVec={x:0,y:0}; }
-    if(G.scene!=='rhythm'&&!GP.lock) gpArrows(v&&(dpad||mag>0.5)?v:null,now); else GP.dir=null; }
+    const tree=typeof treePageNow==='function'&&treePageNow();                 /* (on the tree pages the stick moves a cursor, the D-pad steps: 44-trees.js) */
+    if(tree&&stick&&!dpad&&!GP.lock) treeStick(R.x,R.y,amp,rdt);
+    if(G.scene!=='rhythm'&&!GP.lock) gpArrows(v&&(dpad||mag>0.5&&!tree)?v:null,now); else GP.dir=null; }
   if(G.scene==='fishing'){ gpReel(R.rx,R.ry); gpFishKeys(R.b[0]&&!!FS&&FS.phase==='ready',v&&Math.abs(v.y)>0.4?Math.sign(v.y):0); }
   /* the buttons, as each goes down or up */
   const was=GP.was; GP.was=R.b;
@@ -123,6 +125,7 @@ function gpShoulder(d,big){
   else if(S==='menu') menuClick(null,()=>{ menu.idx=clamp(menu.idx+d*seedFit(),0,menu.items.length-1); seedSee(); });
 }
 function sysShoulder(d,big){
+  if(sys.prune){ if(!big) pruneSwap(); else if(sysTab()==='Skill Tree') stepWho(d); return; }   /* (Old Pete's pruning: the two trees, and whose) */
   if(modal()||sys.share||sys.eq||sys.focus==='sing') return;
   if(sys.loreSel){ loreFlip(d); return; }
   const list=sys.focus==='list', t=sysTab();

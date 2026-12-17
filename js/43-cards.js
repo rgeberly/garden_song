@@ -148,6 +148,7 @@ function drawCards(c){
    it), with a shadow along the fold; closing, the page as it was folds back into the deck */
 function cardsAfter(){
   if(!WIDE||G.scene!=='sys'||!leaf) return;
+  if(!cardMode()&&!onHome()){ leaf=null; return; }                  /* (a page with no cards, the Heartwood's: nothing of theirs to finish) */
   const Q=cardPanel(), k=unfoldK(), t=leafT(), T=m.getTransform();
   const cover=(x0,x1,draw)=>{ m.save(); m.beginPath(); m.rect(x0*SC,(Q.y-6)*SC,(x1-x0)*SC,(Q.h+12)*SC); m.clip(); drawMenuBack(); draw&&draw(); m.save(); m.scale(SC,SC); drawCards(m); m.restore(); m.restore(); };
   if(leaf.kind==='flip'){                                     /* the page folds to the deck, the other look unfolds */
@@ -230,7 +231,7 @@ function cbar(c,x,y,w,h,v,max,gear,col,hi){
   if(gear>0){ const a=clamp((v-gear)/max,0,1), z=clamp(v/max,0,1); if(z>a){ c.fillStyle='#8fe07a'; c.beginPath(); c.roundRect(x+w*a,y,w*(z-a),h,[0,h/2,h/2,0]); c.fill(); } }
 }
 /* the tabs' words (drawSys's, for this page drawn on its own) */
-const TAB_WORDS=T=>()=>SYSTABS.forEach((n,i)=>TS(n,T.x+T.w/2,T.y+i*T.step+T.h/2+5.5,wpx(16),i===sys.tab?'#ffe08a':'#e4e8ff','center',i===sys.tab));
+const TAB_WORDS=T=>()=>SYSTABS.forEach((n,i)=>TS(n,T.x+T.w/2,T.y+i*T.step+T.h/2+5.5,wpx(16),i===sys.tab?'#ffe08a':sys.prune&&!['Skill Tree','Heartwood'].includes(n)?'#6a7090':'#e4e8ff','center',i===sys.tab));
 
 /* ---------- the radar look: Strength, Agility, Defense, Intelligence and Luck as a shape ---------- */
 const RADAR_K=['str','agi','def','int','luk'];

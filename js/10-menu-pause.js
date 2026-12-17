@@ -137,7 +137,7 @@ const onHome=()=>sys.focus==='tabs'||sys.focus==='who'||sys.focus==='sing';
 /* rows start this far down the page (Status, Skills and Equip have a portrait above them) */
 const pageRowsY=()=>pagesWho()?92:sysTab()==='Party'?44:sysTab()==='Lore'&&sys.lore==='songs'&&!sys.loreSel?68:48;   /* (Song Scores: room for Flute Mastery) */
 function openSys(){ if(G.cast) return; G.code=exportCode();
-  sys={tab:0,idx:0,focus:'tabs',who:Math.max(0,memberOrder().indexOf('kaitlyn')),top:0}; G.scene='sys'; }
+  sys={prune:false,tab:0,idx:0,focus:'tabs',who:Math.max(0,memberOrder().indexOf('kaitlyn')),top:0}; G.scene='sys'; }
 /* the Settings page: each row a choice that A (or left/right) steps through */
 const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY[v].name,
   about:v=>DIFFICULTY[v].about,get:()=>G.diff,set:v=>{ G.diff=v; }},
@@ -1061,7 +1061,8 @@ function sysSee(i){ const n=rowsFit(); if(twoCol()) i=Math.floor(i/2); if(i<sys.
 /* the Special Effects or Sound window (sys.gfx: 'gfx' or 'sound'), opened from Settings, and B back out of it */
 function gfxOpen(w){ sys.gfx=w||'gfx'; sys.idx=0; sys.top=0; sfx('menu_confirm'); }
 function gfxBack(){ if(!sys.gfx) return false; const w=sys.gfx; sys.gfx=false; sys.idx=SETTINGS.findIndex(S=>S.opens===w); sys.top=0; sysSee(sys.idx); return true; }
-function sysSetTab(t){ sys.tab=(t+SYSTABS.length)%SYSTABS.length; sys.idx=0; sys.top=0; sys.lore=null; sys.gfx=false; sys.loreSel=null; sys.held=null; sys.eq=null; sys.cat=null; }
+function sysSetTab(t){ if(sys.prune&&!['Skill Tree','Heartwood'].includes(SYSTABS[(t+SYSTABS.length)%SYSTABS.length])) return;   /* (Old Pete's pruning: just the trees) */
+  sys.tab=(t+SYSTABS.length)%SYSTABS.length; sys.idx=0; sys.top=0; sys.lore=null; sys.gfx=false; sys.loreSel=null; sys.held=null; sys.eq=null; sys.cat=null; }
 /* A on a tab: Status, Skills and Equip ask who first; the others open */
 function sysOpenTab(){
   const t=sysTab();
@@ -1221,6 +1222,7 @@ function sysTouch(x,y){
   { const B0=sysBackBtn(); if(B0&&!loreWide()&&inRect(B0,x,y)){ sysKey('escape'); return; } }
   /* a tab: the first tap shows the main screen with it highlighted, a second opens it */
   if(!loreWide()&&x>=T.x&&x<=T.x+T.w&&y>=T.y&&y<T.y+SYSTABS.length*T.step){ const i=Math.floor((y-T.y)/T.step);
+    if(sys.prune){ if(['Skill Tree','Heartwood'].includes(SYSTABS[i])&&SYSTABS[i]!==sysTab()) pruneSwap(); return; }   /* (Old Pete's pruning: just the two trees) */
     if(i===sys.tab&&sys.focus==='tabs') sysOpenTab();
     else { sysSetTab(i); sys.focus='tabs'; }
     return; }
@@ -1295,7 +1297,7 @@ function sysFoot(){
   return null;
 }
 function drawSysTabs(T){
-  SYSTABS.forEach((n,i)=>{ const y=T.y+i*T.step, on=i===sys.tab; rpgWin({x:T.x,y,w:T.w,h:T.h});
+  SYSTABS.forEach((n,i)=>{ const y=T.y+i*T.step, on=i===sys.tab; b.globalAlpha=sys.prune&&!['Skill Tree','Heartwood'].includes(n)?0.35:1; rpgWin({x:T.x,y,w:T.w,h:T.h}); b.globalAlpha=1;   /* (Old Pete's pruning: the other tabs dim) */
     if(on){ b.fillStyle=sys.focus==='tabs'?'rgba(255,214,110,.35)':'rgba(150,180,255,.25)'; b.beginPath(); b.roundRect(T.x+3,y+3,T.w-6,T.h-6,4); b.fill(); } });
 }
 /* with a finger on a wide screen, a Back button under the info box, as the B button isn't out (TAP_SCENES, 00-core.js) */
@@ -1316,6 +1318,7 @@ function drawSysInfoText(I){
 }
 function drawSys(){
   if(sys.share){ drawShareCard(); return; }
+  if(!(sysTab()==='Heartwood'&&sys.focus==='list')) sys.hwT=0;      /* (the Heartwood's fade starts afresh each time it's opened: 44-trees.js) */
   if(WIDE){ leafWatch(); if(cardMode()&&sysTab()==='Status'&&!modal()){ drawStatusPanel(); return; } }   /* (43-cards.js) */
   if(sysTab()==='Skill Tree'&&!onHome()&&!modal()){ drawTreePage(); return; }               /* (the trees: 44-trees.js) */
   if(sysTab()==='Heartwood'&&sys.focus==='list'&&!modal()){ drawHeartwoodPage(); return; }

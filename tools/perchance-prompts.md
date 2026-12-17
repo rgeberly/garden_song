@@ -7,6 +7,62 @@ Most art is made in AutoSprite (see the notes under each list); Perchance's gene
 art folder (`kaitlyns-garden-song-art`), and I'll run the builds and wire them in. JPEG is fine too:
 `Badger.jpeg` works just like `Badger.png`.
 
+## The garden, repainted (for the Heartwood): "painted anime style", Shape **Square**
+
+The garden is being rebuilt to work like the other maps, with room for the Heartwood to grow (the plan:
+`drafts/garden-rebuild-plan.md`). The same top-down three-quarter view as the town and the graveyard.
+
+- **The same layout in all four seasons**, to within a few pixels: the plots are one table for every season. Start with
+  spring and use it as the reference for the others if your method allows. I'll check each one against spring.
+- **Upscale each to 3072 x 3072** (the 1024 render, 3x). The game keeps them at that size.
+- Keep the beds, the stone rings and the round clearing **empty**: the game draws the crops, the fruit trees and the
+  Heartwood. The pool must be a plain **rectangle** with straight edges and its steps in the middle of its top edge. The
+  market stall is part of the painting.
+- New names, so the old paintings (`maps/garden/spring.jpg` and the rest) stay until the switch. Save them in `maps/garden/`.
+
+Where everything goes (fractions of the picture across and down):
+- **Heartwood clearing**: top middle (0.50, 0.18), about a fifth of the width, with only low hedges and lawn behind it.
+- **Four stone rings**: an arc in front of the clearing.
+- **Market stall**: upper left (0.13, 0.28).
+- **Tilled soil patch**: left (x 0.06-0.40, y 0.45-0.70), for 12 plots.
+- **U-shaped raised bed**: right (x 0.62-0.86, y 0.44-0.71), open at the bottom, with a grass channel she can walk
+  down, for 9 plots.
+- **Cottage**: top right, door facing down at (0.84, 0.25).
+- **Pool**: low across the middle (x 0.22-0.78, y 0.77-0.92).
+- **Paths out**: to town at the left edge near the top, to the mountain at the top edge left of the clearing, and to
+  the dune trail at the right edge between the raised bed and the pool.
+
+| Save as | Description |
+|---|---|
+| `maps/garden/garden_spring.png` | painted anime style video game map, top-down three-quarter view of a cozy cottage garden enclosed by trees and flowering hedges, a small wooden cottage with a shingled roof in the top right corner, its front door and a little porch with steps facing down, an empty round clearing of short soft grass ringed with small pale stones at the top middle with only low hedges behind it, four empty round stone rings of bare soil in a gentle arc in front of the clearing, a small wooden market stall with a striped canvas awning and an empty wooden counter at the upper left beside a stone path that leaves the garden at the left edge near the top, a dirt trail leaving through the trees at the top edge left of the clearing, a large rectangular patch of bare dark tilled soil on the left side, a U-shaped raised garden bed edged with stone on the right side, open at the bottom, with a narrow grass path down its middle and bare soil in it, a sandy path leaving at the right edge below the raised bed, a long rectangular swimming pool with straight edges, a pale stone rim and steps in the middle of its top edge near the bottom, open green lawn between everything, gentle curving stone paths joining the cottage door, the clearing, the stall, the beds and the pool, cherry blossoms, tulips and daffodils in the borders, soft spring afternoon light from the upper right, nothing planted in the beds or rings, no people, no animals, no text |
+| `maps/garden/garden_summer.png` | the same cottage garden in summer, exactly the same layout: the cottage in the top right, the empty round stone-ringed clearing at the top middle with low hedges behind it, the four empty stone rings in an arc in front of it, the wooden market stall with its striped awning at the upper left, the bare tilled soil patch on the left, the empty U-shaped stone raised bed on the right open at the bottom, the rectangular swimming pool with steps near the bottom, the paths leaving at the left edge near the top, the top edge and the right edge, lush deep green lawn and trees, roses, sunflowers and lavender in the borders, bright warm sunlight from the upper right, nothing planted in the beds or rings, no people, no animals, no text |
+| `maps/garden/garden_fall.png` | the same cottage garden in autumn, exactly the same layout: the cottage in the top right with warm light in its windows, the empty round stone-ringed clearing at the top middle with low hedges behind it, the four empty stone rings in an arc in front of it, the wooden market stall with its striped awning at the upper left with a few pumpkins beside it, the bare tilled soil patch on the left, the empty U-shaped stone raised bed on the right open at the bottom, the rectangular swimming pool with steps near the bottom, the paths leaving at the left edge near the top, the top edge and the right edge, orange, red and gold trees, fallen leaves on the lawn and paths, chrysanthemums in the borders, golden late afternoon light from the upper right, nothing planted in the beds or rings, no people, no animals, no text |
+| `maps/garden/garden_winter.png` | the same cottage garden in winter, exactly the same layout: the cottage in the top right with snow on its roof and warm light in its windows, the round stone-ringed clearing at the top middle under smooth snow with low hedges behind it, the four empty stone rings in an arc in front of it, the wooden market stall at the upper left with snow on its striped awning, the tilled soil patch on the left and the U-shaped stone raised bed on the right dusted with snow, the rectangular swimming pool near the bottom frozen over with pale blue ice, the paths trodden through the snow leaving at the left edge near the top, the top edge and the right edge, snow on the evergreens and bare branches, holly with red berries, a pale cold light from the upper right, nothing planted in the beds or rings, no people, no animals, no text |
+| `maps/garden/garden_withered.png` | the same cottage garden long neglected, exactly the same layout as the spring garden: the cottage in the top right with dusty windows and a sagging porch, the round stone-ringed clearing at the top middle bare and dry, the four stone rings empty and overgrown, the wooden market stall at the upper left weathered with a torn faded awning, the tilled patch on the left and the U-shaped raised bed on the right cracked and full of dead weeds, the rectangular swimming pool near the bottom drained and stained, dead leaves in it, overgrown paths, brown patchy lawn, bare and drooping trees, a grey overcast light, no people, no animals, no text |
+
+I'll make the ways-out picture, the walls, the front layer and the props from them (touch-ups in the prop editor).
+
+**The Heartwood in the garden**: it stands in the clearing and grows through six stages as the Heartwood's goals are
+reached (`heartwoodStage`). The game cuts each one out and sizes it, so what matters is: the same angle and light
+as the garden (from above at three-quarters, lit from the upper right), the whole tree in frame with white space all
+round, and the foot of its trunk near the bottom middle. Perchance's Shape for each is given.
+
+| Save as | Shape | Description |
+|---|---|---|
+| `maps/garden/heartwood 1 seed.png` | **Square** | a single glowing seed half-buried in a small round mound of dark soil, a faint ring of pale cyan light on the soil around it, seen from above at a three-quarter angle like a top-down video game map, lit from the upper right, painted anime style, small in the middle of the frame, on a plain white background, no text |
+| `maps/garden/heartwood 2 sprout.png` | **Square** | a tiny luminous sprout with two leaves growing from a small round mound of dark soil, a faint pale cyan glow, seen from above at a three-quarter angle like a top-down video game map, lit from the upper right, painted anime style, small in the middle of the frame, on a plain white background, no text |
+| `maps/garden/heartwood 3 sapling.png` | **Square** | a slender young sapling with silvery bark and a few softly glowing leaves, faint motes of light around it, seen from above at a three-quarter angle like a top-down video game map, lit from the upper right, painted anime style, the whole sapling in frame with its foot near the bottom middle, on a plain white background, no text |
+| `maps/garden/heartwood 4 young.png` | **Portrait** | a young mystical tree with a silvery trunk and a small round crown of leaves edged with soft light, glowing roots showing at its foot, seen from above at a three-quarter angle like a top-down video game map, lit from the upper right, painted anime style, the whole tree in frame with white space all round and its foot near the bottom middle, on a plain white background, no text |
+| `maps/garden/heartwood 5 great.png` | **Portrait** | a great mystical tree with a broad silvery trunk and a wide crown of leaves glowing faintly at their edges, luminous roots spreading over a little grass at its foot, motes of light drifting, seen from above at a three-quarter angle like a top-down video game map, lit from the upper right, painted anime style, the whole tree in frame with white space all round and its foot near the bottom middle, on a plain white background, no text |
+| `maps/garden/heartwood 6 ancient.png` | **Portrait** | a colossal ancient mystical tree, a massive silvery trunk with glowing veins of pale cyan light, an enormous spreading crown, great luminous roots spreading wide at its foot, motes of light and a soft aura around it, seen from above at a three-quarter angle like a top-down video game map, lit from the upper right, painted anime style, the whole tree in frame with white space all round and its foot near the bottom middle, on a plain white background, no text |
+
+**Icons for the two new garden upgrades** (AutoSprite or Perchance, like the shop pictures):
+
+| Save as | Description |
+|---|---|
+| `shop items/Till the Far Rows.png` | a garden pitchfork stuck upright in a mound of fresh dark tilled soil, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Two More Rings.png` | a ring of round grey garden stones around a small mound of soil with a tiny fruit tree sapling, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
 ## Panama, the traveling merchant
 
 Like the other villagers, in Kaitlyn's style (clean cel shading, dark outline, on grey), then walk and idle
@@ -128,17 +184,7 @@ with whatever comes back.
 | `menus/heartwood portrait.png` | **Portrait** | the same ancient mystical tree at night in a tall frame, the crown of arching branches in the upper half, the trunk in the middle, the glowing roots spreading through dark earth in the lower third, a deep starry indigo sky with a faint aurora, drifting motes of light, painted anime style, no people, no text |
 | `menus/skill tree.png` | **Square** | a young mystical tree at night on a small grassy hill, a slender trunk dividing into three graceful main branches (one to the left, one straight up, one to the right), three slender roots reaching down through dark earth below the hill, faint glowing veins of soft light in the bark, a deep starry indigo sky, drifting motes of light, ethereal and calm, painted anime style, bare branches, no people, no text |
 
-**The Heartwood in the garden** (to stand on the garden's map once it's redrawn; the same painted style as
-the garden, seen from above at the garden's angle, on a plain white background so it can be cut out):
-
-| Save as | Description |
-|---|---|
-| `maps/garden/heartwood 1 seed.png` | a single glowing seed half-buried in a small mound of dark soil, a faint ring of pale cyan light around it, top-down painted garden style, on a plain white background |
-| `maps/garden/heartwood 2 sprout.png` | a tiny luminous sprout with two leaves growing from a mound of dark soil, faint pale cyan glow, top-down painted garden style, on a plain white background |
-| `maps/garden/heartwood 3 sapling.png` | a slender sapling with silvery bark and a few softly glowing leaves, faint motes of light around it, top-down painted garden style, on a plain white background |
-| `maps/garden/heartwood 4 young.png` | a young tree with a silvery trunk and a small round crown of leaves edged with soft light, glowing roots showing at its foot, top-down painted garden style, on a plain white background |
-| `maps/garden/heartwood 5 great.png` | a great tree with a broad silvery trunk, a wide crown of leaves glowing faintly at their edges, luminous roots spreading over the grass, motes of light drifting, top-down painted garden style, on a plain white background |
-| `maps/garden/heartwood 6 ancient.png` | a colossal ancient tree, a massive silvery trunk with glowing veins of pale cyan light, an enormous crown, great luminous roots spreading wide over the grass, motes of light and a soft aura around it, top-down painted garden style, on a plain white background |
+The Heartwood that grows in the garden itself is under "The garden, repainted", at the top.
 
 **Icons** (AutoSprite or Perchance, like the shop pictures: high quality pixel art, thin black outline,
 isolated on pure white background, centered):

@@ -1112,7 +1112,7 @@ const hitSound=(k,vol)=>sfx(k,vol)>0||silenced(k);
 const has=(id,s)=>B.st[id]&&B.st[id][s]>0;
 function addStatus(id,s){ if(immuneTo(id,s)){ const p=slotOf(id); pop("immune",p.x,headOf(id),'#e8eef8',16); return; } if(!B.st[id]) B.st[id]={}; B.st[id][s]=STATUS[s].turns+(s==='sleep'?ri(0,1):0); troubleFx(id,s); }
 /* a trouble on a pest: turns left, or for Venom {n turns left, dmg each turn} */
-function foeStatus(f,s,dmg){ if(s==='venom') f.st.venom={n:STATUS.venom.turns,dmg}; else f.st[s]=STATUS[s].turns+(s==='sleep'?ri(0,1):0); troubleFx(f,s); }
+function foeStatus(f,s,dmg,by){ if(s==='venom') f.st.venom={n:STATUS.venom.turns+(by?Math.round(perkOf(by,'venomTurns')):0),dmg};   /* (by: whose venom: Ivy's Lingering Venom lasts longer) */ else f.st[s]=STATUS[s].turns+(s==='sleep'?ri(0,1):0); troubleFx(f,s); }
 const venomDmg=id=>Math.round((2+statOf(id,'int')*0.5)*(1+perkOf(id,'venom')));
 /* Blind and Weak count down once the turn they hampered is over (B.wane: whose they are),
    so they last all their turns */
@@ -1605,7 +1605,7 @@ function doAttack(f){
     hitFoe(f,dmg,I.name+"'s "+I.attack+" hits for "+dmg+"!"+(cm>1?"  A focused blow!":"")); B.log=tallyText()||B.log;
     if(f.hp>0&&Math.random()<perkOf(id,'bind')) foeStatus(f,'bound');            /* (the Gavel) */
     if(f.hp<=0||!I.venom) return;
-    foeStatus(f,'venom',venomDmg(id));
+    foeStatus(f,'venom',venomDmg(id),id);
     burst(EX,EY+10,'#5ab06a',12,0.12);
     if(!f.boss&&Math.random()<KILL_CHANCE){ f.hp=0; B.log=big(PARTY_INFO.ivy.name+"'s venom finishes it!"); }
   },{tgt:f});
@@ -2042,7 +2042,7 @@ function useSkill(sk,f,to){
         /* Snakespit: a separate chance of each */
         if(sk.spit){
           if(lucky(sk.spit)){ foeStatus(t,'poison'); by.Poisoned.push(t); }
-          if(lucky(sk.spit)){ foeStatus(t,'venom',venomDmg(id)); by.Envenomed.push(t); }
+          if(lucky(sk.spit)){ foeStatus(t,'venom',venomDmg(id),id); by.Envenomed.push(t); }
           if(lucky(sk.spit)){ foeStatus(t,'blind'); by.Blinded.push(t); } } });
       B.critUp=0;
       B.log=[tallyText(),moon>1?"The moon makes it stronger!":""].filter(Boolean).join("  ");

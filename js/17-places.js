@@ -540,7 +540,7 @@ function talkPerson(who){
   folkTalked(who.name);                                      /* (friendship: 32-social.js) */
   if(lines.some(s=>s.run)){}                                 /* (Phil's chess: its own window comes last: 38-folk-lines.js) */
   else if(who.shop) lines.push({run:()=>openTownShop(who.shop,who)});
-  else if(who.name===PRUNER&&Object.keys(TREES).some(id=>member(id)&&grownCount(id)>0)) lines.push({run:()=>askPrune(who)});   /* (Old Pete prunes skill trees: 44-trees.js) */
+  else if(who.name===PRUNER&&prunable()) lines.push({run:()=>askPrune(who)});   /* (Old Pete prunes skill trees: 44-trees.js) */
   else if(hasHearts(who.name)&&!giftedToday(who.name)&&giftable().length) lines.push({run:()=>askGift(who.name)});
   playStory(lines);
 }
@@ -565,8 +565,8 @@ function placeInteract(){
   if(nearSummit()){ const k=summitBloom(); (G.daily.picked||(G.daily.picked=[])).push('summit'); G.goods[k]=(G.goods[k]||0)+1;
     const nm=GOODS[k].name; say("Found "+(/^[aeiou]/i.test(nm)?"an ":"a ")+nm+"! A rare flower from the top of the mountain."); sfx('get_key_item'); passTime(5); autoSave(); return; }
   const g=nearGather();
-  if(g>=0){ const k=gatherAt(g); gatherPicked().push(g); G.goods[k]=(G.goods[k]||0)+1;
-    say("Found "+GOODS[k].name+"!"+tinyFoundText(k)); sfx('pickup'); passTime(5); autoSave(); return; }
+  if(g>=0){ const k=gatherAt(g), two=Math.random()<hwPerk('gather'); gatherPicked().push(g); G.goods[k]=(G.goods[k]||0)+(two?2:1);   /* (two: the Heartwood's Forager's Fortune) */
+    say((two?"Found two of "+GOODS[k].name+"!":"Found "+GOODS[k].name+"!")+tinyFoundText(k)); sfx('pickup'); passTime(5); autoSave(); return; }
   if(nearPond()){ if(!G.rod) say("You'll need a rod and reel. Cap'n Dolph sells them in town."); else startFishing(); return; }
   say(G.area==='town'?"Willowbrook is bustling today.":G.area==='beach'?"The sea breeze is lovely.":"The mountain air is lovely.");
 }

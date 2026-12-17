@@ -20,14 +20,18 @@
 /* ---------- what an effect is, in words ---------- */
 const P100=v=>Math.round(v*100)+"%";
 const FXW={hp:v=>"+"+v+" max HP",mp:v=>"+"+v+" max MP",str:v=>"+"+v+" Strength",agi:v=>"+"+v+" Agility",def:v=>"+"+v+" Defense",int:v=>"+"+v+" Intelligence",luk:v=>"+"+v+" Luck",
-  crit:v=>"+"+P100(v)+" critical hits",dodge:v=>P100(v)+" chance to dodge a hit",kick:v=>"Kicks hit "+P100(v)+" harder",heal:v=>"Heals "+P100(v)+" more",
-  regen:v=>"Mends "+P100(v)+" of max HP each turn",guard:v=>"Takes "+P100(v)+" less while covering",focus:v=>"Focus charges "+v+"x more",pep:v=>"Fills the Pep meter "+P100(v)+" faster",
-  song:v=>"Songs hit "+P100(v)+" harder",venom:v=>"Venom does "+P100(v)+" more",steal:v=>"Steals work more often (+"+v+")",bind:v=>P100(v)+" chance a plain hit Binds",
-  coin:v=>"The party finds "+P100(v)+" more coins",xp:v=>"The party gets "+P100(v)+" more EXP",rare:v=>"Rare finds "+P100(v)+" more often",
+  crit:v=>"+"+P100(v)+" critical hit chance",dodge:v=>"+"+P100(v)+" chance to dodge",kick:v=>"+"+P100(v)+" kick damage",heal:v=>"+"+P100(v)+" healing",
+  regen:v=>"Mends +"+P100(v)+" of max HP each turn",guard:v=>"-"+P100(v)+" damage while covering",focus:v=>"+"+v+"x Focus charge",pep:v=>"+"+P100(v)+" Pep gain",
+  song:v=>"+"+P100(v)+" song damage",venom:v=>"+"+P100(v)+" venom damage",venomTurns:v=>"Venom lasts +"+v+" turn"+(v>1?"s":""),steal:v=>"+"+v+" steal chance",bind:v=>"+"+P100(v)+" chance plain hits Bind",
+  coin:v=>"+"+P100(v)+" coins",xp:v=>"+"+P100(v)+" EXP",rare:v=>"+"+P100(v)+" rare drop rate",
   immune:v=>"Can't be "+v.map(s=>STATUS[s].name).join(" or "),
-  hpPct:v=>"Everyone has "+P100(v)+" more max HP",mpPct:v=>"Everyone has "+P100(v)+" more max MP",grow:v=>"Crops grow "+P100(v)+" more for each song",
-  hearts:v=>"Friendship grows "+P100(v)+" faster",bite:v=>"Fish bite "+P100(v)+" sooner",sprout:v=>"Every friend gets "+v+" more Sprout"+(v>1?"s":"")};
-const fxWords=fx=>Object.keys(fx).map(k=>FXW[k]?FXW[k](fx[k]):k).join(".  ")+".";
+  hpPct:v=>"+"+P100(v)+" max HP for all",mpPct:v=>"+"+P100(v)+" max MP for all",grow:v=>"+"+P100(v)+" crop growth from songs",
+  hearts:v=>"+"+P100(v)+" friendship gain",gather:v=>"+"+P100(v)+" chance a gathering spot gives two",bite:v=>"Fish bite "+P100(v)+" sooner",sprout:v=>"+"+v+" Sprout"+(v>1?"s":"")+" for every friend"};
+/* (what two effects share, said once: "+6% max HP/MP for all", "+8% EXP and coins") */
+function fxWords(fx){ const o={...fx}, L=[];
+  if(o.hpPct&&o.hpPct===o.mpPct){ L.push("+"+P100(o.hpPct)+" max HP/MP for all"); delete o.hpPct; delete o.mpPct; }
+  if(o.xp&&o.xp===o.coin){ L.push("+"+P100(o.xp)+" EXP and coins"); delete o.xp; delete o.coin; }
+  return L.concat(Object.keys(o).map(k=>FXW[k]?FXW[k](o[k]):k)).join(". ")+"."; }
 const TREE_STAT_KEYS=['hp','mp','str','agi','def','int','luk'];
 
 /* ---------- each friend's tree ----------
@@ -43,9 +47,9 @@ const TREES={
       {name:"Spirit",nodes:[tn("Quiet Mind",{mp:6}),tn("Clear Head",{int:2}),tn("Wellspring",{mp:8})]},
       {name:"Footing",nodes:[tn("Sure Feet",{agi:2}),tn("Lucky Charm",{luk:2}),tn("Nimble",{dodge:0.04})]}]},
   ivy:{branches:[
-    {name:"Venom",col:'#b8f080',nodes:[tn("Bitter Fang",{str:2}),tn("Lingering Venom",{venom:0.25},'bloom',"It keeps working long after she's gone."),tn("Cold Blood",{int:3}),tn("Viper's Kiss",{venom:0.4,crit:0.05},'fruit',"One bite is plenty.")]},
+    {name:"Venom",col:'#b8f080',nodes:[tn("Bitter Fang",{str:2}),tn("Lingering Venom",{venom:0.25,venomTurns:1},'bloom',"It keeps working long after she's gone."),tn("Cold Blood",{int:3}),tn("Viper's Kiss",{venom:0.4,crit:0.05},'fruit',"One bite is plenty.")]},
     {name:"Coil",col:'#f0c070',nodes:[tn("Strong Coils",{str:3}),tn("Constrictor",{bind:0.1},'bloom',"Once she has you, she has you."),tn("Patience",{def:2}),tn("Strangle",{bind:0.15,str:4},'fruit',"No one wriggles free.")]},
-    {name:"Shadow",col:'#c0a8ff',nodes:[tn("Slither",{agi:3}),tn("Gone",{dodge:0.06},'bloom',"Was she ever there?"),tn("Keen Eyes",{luk:3}),tn("Ghost Scales",{dodge:0.08,immune:['blind']},'fruit',"Light slides right off her.")]}],
+    {name:"Slither",col:'#c0a8ff',nodes:[tn("Smooth Scales",{agi:3}),tn("Gone",{dodge:0.06},'bloom',"Was she ever there?"),tn("Keen Eyes",{luk:3}),tn("Ghost Scales",{dodge:0.08,immune:['bound']},'fruit',"Nothing can hold her.")]}],
     roots:[{name:"Grit",nodes:[tn("Sturdy Roots",{hp:6}),tn("Thick Scales",{def:2}),tn("Deep Breath",{hp:8})]},
       {name:"Spirit",nodes:[tn("Quiet Mind",{mp:5}),tn("Clear Head",{int:2}),tn("Wellspring",{mp:6})]},
       {name:"Footing",nodes:[tn("Low to the Ground",{agi:2}),tn("Lucky Charm",{luk:2}),tn("Nimble",{dodge:0.04})]}]},
@@ -75,8 +79,8 @@ const TREE_FREE=1;                 /* (branch nodes she may grow beyond her root
 /* every node of a friend's tree: {id, line 'b' or 'r', li (which line), i (its place on it), name, kind, fx, say} */
 const TREE_NODES={};
 function treeNodes(id){ if(TREE_NODES[id]) return TREE_NODES[id]; const T=TREES[id]; if(!T) return [];
-  const L=[]; T.branches.forEach((B,li)=>B.nodes.forEach((x,i)=>L.push({...x,id:'b'+li+'n'+i,line:'b',li,i,col:B.col,branch:B.name})));
-  T.roots.forEach((R,li)=>R.nodes.forEach((x,i)=>L.push({...x,id:'r'+li+'n'+i,line:'r',li,i,col:'#e8c8a0',branch:R.name+" (root)"})));
+  const L=[]; T.branches.forEach((B,li)=>B.nodes.forEach((x,i)=>L.push({...x,id:'b'+li+'n'+i,line:'b',li,i,col:B.col,branch:"Branch of "+B.name})));
+  T.roots.forEach((R,li)=>R.nodes.forEach((x,i)=>L.push({...x,id:'r'+li+'n'+i,line:'r',li,i,col:'#e8c8a0',branch:"Root of "+R.name})));
   return TREE_NODES[id]=L; }
 const treeOf=id=>{ const A=G.tree||(G.tree={}); return A[id]||(A[id]={}); };
 const nodeCost=x=>x.kind==='fruit'?2:1;
@@ -93,12 +97,41 @@ function whyNot(id,x){
 let TREE_V=0;                      /* (bumped on any change: treeFx keeps its sums till then) */
 function growNode(id,x){ const w=whyNot(id,x); if(w){ say(w); sfx('cant_do_that'); return false; }
   treeOf(id)[x.id]=1; TREE_V++; refitMember(id); treeBurst(x); sfx('level_up')>0||sfx('menu_confirm'); say(x.name+" grows! "+fxWords(x.fx)); autoSave(); return true; }
-/* pruning gives back every Sprout, for a few coins a node: Old Pete's job (the user, Dec 17: askPrune, when she talks to him) */
-const PRUNE_COST=50, PRUNER="Old Pete";
+/* Pruning is Old Pete's job (the user, Dec 17): talking to him opens the tree screens in his pruning mode (sys.prune,
+   openPrune), where she picks the nodes to cut back, one at a time, for PRUNE_COST each (a Heartwood root twice that:
+   PRUNE_HW), and gets its Sprouts or Starloam back. Only the last grown node of a line can go; a root not while the
+   branches lean on it (the roots rule), nor a Kinship root whose Sprouts a friend has spent. */
+const PRUNE_COST=50, PRUNE_HW=2, PRUNER="Old Pete";
 const grownCount=id=>treeNodes(id).filter(x=>treeOf(id)[x.id]).length;
-function pruneTree(id){ const k=grownCount(id); if(!k){ say("Nothing's grown yet."); sfx('cant_do_that'); return; }
-  const c=k*PRUNE_COST; if(G.coins<c){ say("Pruning "+PARTY_INFO[id].name+"'s tree costs "+c+"c."); sfx('cant_do_that'); return; }
-  G.coins-=c; G.tree[id]={}; TREE_V++; refitMember(id); say(PARTY_INFO[id].name+"'s tree is pruned back: "+k+" nodes, for "+c+"c. Every Sprout is theirs to spend again."); sfx('menu_cancel'); autoSave(); }
+const pruning=()=>!!(sys&&sys.prune);
+function pruneWhy(id,x){ const T=treeOf(id); if(!T[x.id]) return "Nothing grown here to cut.";
+  if(T[x.id.replace(/n\d+$/,'n'+(x.i+1))]) return "Cut the one past it first.";
+  if(x.line==='r'&&grownOn(id,'b')>grownOn(id,'r')-1+TREE_FREE) return "The branches are leaning on this root. Cut a branch first.";
+  if(G.coins<PRUNE_COST) return "Pruning costs "+PRUNE_COST+"c.";
+  return null; }
+function pruneNode(id,x){ const w=pruneWhy(id,x); if(w){ say(w); sfx('cant_do_that'); return false; }
+  G.coins-=PRUNE_COST; delete treeOf(id)[x.id]; TREE_V++; refitMember(id); treeBurst(x); sfx('menu_cancel');
+  say("Snip! "+x.name+" is cut back: "+nodeCost(x)+" Sprout"+(nodeCost(x)>1?"s":"")+" back for "+PARTY_INFO[id].name+"."); autoSave(); return true; }
+function hwPruneWhy(x){ const R=hwRoots(); if(!R[x.id]) return "Nothing grown here to cut.";
+  if(R['h'+x.li+'n'+(x.i+1)]) return "Cut the one past it first.";
+  if(x.fx.sprout){ const short=memberOrder().filter(id=>TREES[id]&&sproutsOf(id)<x.fx.sprout); if(short.length) return listAnd(short.map(id=>PARTY_INFO[id].name))+" spent those Sprouts. Cut back their trees first."; }
+  if(G.coins<PRUNE_COST*PRUNE_HW) return "Pruning the Heartwood costs "+PRUNE_COST*PRUNE_HW+"c a root.";
+  return null; }
+function hwPrune(x){ const w=hwPruneWhy(x); if(w){ say(w); sfx('cant_do_that'); return false; }
+  G.coins-=PRUNE_COST*PRUNE_HW; delete hwRoots()[x.id]; HW_V++; G.party.concat(Object.keys(G.allies||{})).forEach(id=>refitMember(id)); treeBurst(x); sfx('menu_cancel');
+  say("Snip! "+x.name+" is cut back: "+x.cost+" Starloam back."); autoSave(); return true; }
+/* Old Pete's pruning: the tree screens, his way (page: 'Skill Tree' or 'Heartwood') */
+function openPrune(page){
+  openSys(); sys.prune=true; sysSetTab(SYSTABS.indexOf(page)); sys.focus='list';
+  if(page==='Skill Tree'){ const L=memberOrder(), i=L.findIndex(id=>TREES[id]&&grownCount(id)>0); sys.who=Math.max(0,i); }
+  sys.tnode=null; sys.hnode=null;
+  if(typeof leafWas!=='undefined') leafWas={cards:'home',who:whoId(),tab:sys.tab,t:performance.now()};    /* (the cards leaf together as it opens) */
+}
+const prunePage=()=>sysTab()==='Skill Tree'?'Heartwood':'Skill Tree';
+function pruneSwap(){ const w=whoId(); sysSetTab(SYSTABS.indexOf(prunePage())); sys.focus='list'; sys.who=memberOrder().indexOf(w); sys.tnode=null; sys.hnode=null; }
+const pruneClose=()=>{ sys.prune=false; G.scene='world'; say("Old Pete wipes his shears. \"Come back any time.\""); };
+/* a grown node he could cut: a ring of little dashes in red */
+function pruneRing(x,y,r){ const t=performance.now()/1000; b.save(); b.strokeStyle='rgba(255,140,120,.95)'; b.lineWidth=1.6; b.setLineDash([3,2.5]); b.lineDashOffset=t*10; b.beginPath(); b.arc(x,y,r,0,TAU); b.stroke(); b.restore(); }
 /* what a friend's tree adds up to (kept till TREE_V changes) */
 const TREE_SUM={};
 function treeFx(id){ const S=TREE_SUM[id]; if(S&&S.v===TREE_V) return S;
@@ -121,31 +154,32 @@ const beatN=k=>(G.lore&&G.lore.beat&&G.lore.beat[k])||0, beastKinds=()=>Object.k
 const songsAt=p=>Object.values((G.lore&&G.lore.songs)||{}).filter(s=>(s.best||s.acc||0)>=p).length;
 const treesGrown=()=>Object.keys(G.tree||{}).reduce((a,id)=>a+Object.keys(G.tree[id]).length,0);
 const hg=(id,name,need,have,loam)=>({id,name,need,have,loam:loam||1});
+const cropKinds=()=>Object.keys(SPECIES).length, fishAll=()=>Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish').length;
+const craftKinds=()=>Object.keys((G.hw&&G.hw.n)||{}).filter(k=>/^craft_/.test(k)).length;
 const HW_BRANCHES=[
-  {k:'garden',name:"Garden",col:'#9af07a',glyph:'leaf',goals:[
-    hg('harv10',"Harvest 10 crops",10,()=>G.harvests),hg('glv3',"Reach garden level 3",3,()=>G.gardenLv),hg('straw30',"Grow 30 strawberries",30,()=>hwN('crop_strawberry')),
-    hg('harv100',"Harvest 100 crops",100,()=>G.harvests,2),hg('kinds8',"Grow 8 kinds of crop",8,()=>Object.keys((G.hw&&G.hw.n)||{}).filter(k=>/^crop_/.test(k)).length),hg('glv8',"Reach garden level 8",8,()=>G.gardenLv,2)]},
-  {k:'folk',name:"Townsfolk",col:'#ff9ac8',glyph:'heart',goals:[
+  {k:'garden',name:"Growth",col:'#9af07a',glyph:'leaf',goals:[
+    hg('harv20',"Harvest 20 crops",20,()=>G.harvests),hg('glv5',"Reach garden level 5",5,()=>G.gardenLv),hg('straw30',"Harvest 30 strawberries",30,()=>hwN('crop_strawberry')),
+    hg('harv100',"Harvest 100 crops",100,()=>G.harvests,2),hg('kindsall',"Grow every kind of crop",cropKinds,()=>Object.keys((G.hw&&G.hw.n)||{}).filter(k=>/^crop_/.test(k)).length),hg('glv10',"Reach garden level 10",10,()=>G.gardenLv,2)]},
+  {k:'folk',name:"Community",col:'#ff9ac8',glyph:'heart',goals:[
     hg('meet5',"Meet 5 townsfolk",5,()=>Object.keys((G.story&&G.story.met)||{}).length),hg('gift10',"Give 10 gifts",10,()=>hwN('gift')),hg('req5',"Finish 5 requests",5,()=>sumOf(G.req&&G.req.done)),
     hg('h3x3',"Two hearts with 3 friends",3,()=>heartsAtLeast(2)),hg('req20',"Finish 20 requests",20,()=>sumOf(G.req&&G.req.done),2),hg('h5',"Five hearts with someone",1,()=>heartsAtLeast(5),2)]},
-  {k:'party',name:"Fellowship",col:'#ffd890',glyph:'paw',goals:[
+  {k:'party',name:"Friendship",col:'#ffd890',glyph:'paw',goals:[
     hg('join2',"Two friends join you",2,()=>Object.keys(G.allies||{}).length),hg('nodes10',"Grow 10 skill tree nodes",10,treesGrown),hg('win50',"Win 50 fights",50,()=>sumOf(G.lore&&G.lore.beat)),
-    hg('join4',"All four friends join you",4,()=>Object.keys(G.allies||{}).length,2),hg('lv15',"A friend reaches Lv.15",15,()=>Math.max(1,...Object.values(G.allies||{}).map(A=>A.lv))),hg('nodes40',"Grow 40 skill tree nodes",40,treesGrown,2)]},
+    hg('join4',"Four friends join you",4,()=>Object.keys(G.allies||{}).length,2),hg('lv15',"A friend reaches Lv.15",15,()=>Math.max(1,...Object.values(G.allies||{}).map(A=>A.lv))),hg('nodes40',"Grow 40 skill tree nodes",40,treesGrown,2)]},
   {k:'water',name:"Waters",col:'#8ad8ff',glyph:'fish',goals:[
     hg('fish10',"Catch 10 fish",10,fishCaught),hg('kinds8',"Catch 8 kinds of fish",8,fishKinds),hg('fish50',"Catch 50 fish",50,fishCaught),
-    hg('kinds16',"Catch 16 kinds of fish",16,fishKinds,2),hg('sea',"Land a fish from the sea",1,()=>Object.keys((G.lore&&G.lore.fish)||{}).filter(k=>GOODS[k]&&GOODS[k].where==='sea').length),hg('fish150',"Catch 150 fish",150,fishCaught,2)]},
-  {k:'legend',name:"Legend",col:'#ffb070',glyph:'star',goals:[
-    hg('beasts10',"Meet 10 kinds of pest",10,beastKinds),hg('hoa',"Overrule the HOA President",1,()=>beatN('hoa'),2),hg('cancer',"Beat Cancer",1,()=>beatN('cancer'),2),
-    hg('bigfoot',"Find Bigfoot",1,()=>beatN('bigfoot'),2),hg('beasts25',"Meet 25 kinds of pest",25,beastKinds),hg('shark',"Survive Chumgrinder",1,()=>beatN('shark'),3)]},
-  {k:'song',name:"Melody",col:'#e0b0ff',glyph:'note',goals:[
+    hg('kinds16',"Catch 16 kinds of fish",16,fishKinds),hg('fish150',"Catch 150 fish",150,fishCaught,2),hg('fishall',"Catch every kind of fish",fishAll,fishKinds,2)]},
+  {k:'legend',name:"the Legend",col:'#ffb070',glyph:'star',goals:[
+    hg('beasts10',"Defeat 10 kinds of pest",10,beastKinds),hg('hoa',"Overrule the HOA President",1,()=>beatN('hoa'),2),hg('cancer',"Beat Cancer",1,()=>beatN('cancer'),2),
+    hg('bigfoot',"Find Bigfoot",1,()=>beatN('bigfoot'),2),hg('beasts25',"Defeat 25 kinds of pest",25,beastKinds),hg('shark',"Survive Chumgrinder",1,()=>beatN('shark'),3)]},
+  {k:'song',name:"Melodies",col:'#e0b0ff',glyph:'note',goals:[
     hg('m200',"Flute Mastery 200",200,()=>fluteMastery()),hg('s90',"Score 90% on 3 songs",3,()=>songsAt(0.9)),hg('m1000',"Flute Mastery 1,000",1000,()=>fluteMastery()),
     hg('s95',"Score 95% on 8 songs",8,()=>songsAt(0.95),2),hg('m3000',"Flute Mastery 3,000",3000,()=>fluteMastery(),2)]},
-  {k:'hearth',name:"Hearth",col:'#ffc080',glyph:'bowl',goals:[
+  {k:'hearth',name:"the Hearth",col:'#ffc080',glyph:'bowl',goals:[
     hg('cook5',"Cook 5 dishes",5,()=>sumOf(G.lore&&G.lore.cooked)),hg('recipes4',"Cook 4 different dishes",4,()=>Object.keys((G.lore&&G.lore.cooked)||{}).length),
     hg('cook25',"Cook 25 dishes",25,()=>sumOf(G.lore&&G.lore.cooked),2),hg('recipes',"Cook every dish",()=>RECIPES.length,()=>Object.keys((G.lore&&G.lore.cooked)||{}).length,2)]},
-  {k:'craft',name:"Craft",col:'#c8d0e0',glyph:'hammer',goals:[
-    hg('craft3',"Have Sister Colette craft 3 things",3,()=>hwN('craft')),hg('craftk5',"5 different crafts",5,()=>Object.keys((G.hw&&G.hw.n)||{}).filter(k=>/^craft_/.test(k)).length),
-    hg('craft15',"15 crafts",15,()=>hwN('craft'),2)]},
+  {k:'craft',name:"Craftsmanship",col:'#c8d0e0',glyph:'hammer',goals:[
+    hg('craftk3',"Craft 3 different items",3,craftKinds),hg('craftk7',"Craft 7 different items",7,craftKinds),hg('craftk15',"Craft 15 different items",15,craftKinds,2)]},
 ];
 const goalNeed=x=>typeof x.need==='function'?x.need():x.need;
 const goalHave=x=>{ try{ return Math.max(0,x.have()||0); }catch(e){ return 0; } };
@@ -158,11 +192,11 @@ const HW_ROOTS=[
   {name:"Vitality",col:'#ff9aa8',nodes:[hr("Strong Sap",2,{hpPct:0.05}),hr("Deep Water",3,{mpPct:0.06}),hr("Heartbeat",5,{hpPct:0.08})]},
   {name:"Bounty",col:'#ffe08a',nodes:[hr("Golden Loam",2,{coin:0.1}),hr("Learning Rings",3,{xp:0.1}),hr("Buried Treasure",5,{rare:0.25})]},
   {name:"Kinship",col:'#b8f0a0',nodes:[hr("Shared Roots",3,{sprout:1},"The tree feeds every friend's."),hr("Grafting",4,{sprout:1}),hr("One Forest",6,{sprout:2})]},
-  {name:"Season",col:'#a8e0ff',nodes:[hr("Spring Rain",2,{grow:0.1}),hr("Still Water",3,{bite:0.15}),hr("Warm Welcome",4,{hearts:0.2})]},
+  {name:"Seasons",col:'#a8e0ff',nodes:[hr("Spring Rain",2,{grow:0.1}),hr("Forager's Fortune",3,{gather:0.15}),hr("Warm Welcome",4,{hearts:0.2})]},
   {name:"Starlight",col:'#d8b8ff',nodes:[hr("Night Bloom",3,{hpPct:0.04,mpPct:0.04}),hr("Falling Star",4,{xp:0.08,coin:0.08}),hr("The Old Light",7,{hpPct:0.06,mpPct:0.06,rare:0.15},"What the stars remember.")]},
 ];
 const hwRoots=()=>{ const H=G.hw||(G.hw={n:{},roots:{}}); return H.roots||(H.roots={}); };
-const hwRootNodes=()=>HW_ROOTS.reduce((a,R,li)=>a.concat(R.nodes.map((x,i)=>({...x,id:'h'+li+'n'+i,li,i,col:R.col,branch:R.name}))),[]);
+const hwRootNodes=()=>HW_ROOTS.reduce((a,R,li)=>a.concat(R.nodes.map((x,i)=>({...x,id:'h'+li+'n'+i,li,i,col:R.col,branch:"Root of "+R.name}))),[]);
 const starloam=()=>hwGoals().filter(goalDone).reduce((a,x)=>a+x.loam,0)-hwRootNodes().filter(x=>hwRoots()[x.id]).reduce((a,x)=>a+x.cost,0);
 function hwWhyNot(x){ const R=hwRoots(); if(R[x.id]) return "Already grown.";
   if(x.i>0&&!R['h'+x.li+'n'+(x.i-1)]) return "Grow the root before it first.";
@@ -252,7 +286,7 @@ const treeArea=P=>({x:P.x+8,y:P.y+(cardMode()?66:92),w:P.w-16,h:P.h-(cardMode()?
 const curveIn=(A,L)=>L.map(([u,v])=>[A.x+u*A.w,A.y+v*A.h]);
 function treeLay(P,id){ const A=treeArea(P);
   return treeNodes(id).map(x=>{ const C=curveIn(A,TREE_LINES[x.line][x.li]), [px,py]=cubicAt(C,TREE_T[x.line][x.i]); return {x,px,py}; }); }
-const treeSel=id=>{ const L=treeNodes(id); let s=L.find(x=>x.id===sys.tnode); if(!s){ s=L.find(x=>!whyNot(id,x))||L[0]; sys.tnode=s&&s.id; } return s; };
+const treeSel=id=>{ const L=treeNodes(id); let s=L.find(x=>x.id===sys.tnode); if(!s){ s=(pruning()?L.find(x=>!pruneWhy(id,x)):L.find(x=>!whyNot(id,x)))||L[0]; sys.tnode=s&&s.id; } return s; };
 function drawTreePage(){
   const card=cardMode(), P=sysPage(), T=SYSW.tab, I=SYSW.info, id=whoId(), A=treeArea(P), s=TREE_SEASON[season()]||TREE_SEASON.spring, sel=treeSel(id), lay=treeLay(P,id);
   if(card) drawCards(b);
@@ -267,55 +301,105 @@ function drawTreePage(){
   [[-1],[1]].forEach(([d])=>bough(C([[0.5,0.57],[0.5+d*0.02,0.6],[0.5+d*0.04,0.63],[0.5+d*0.07,0.68]]),card?13:9,3,'#ffd8a0',0.2));        /* (where it flares down into the soil) */
   TREE_LINES.b.forEach((L,li)=>{ const k=treeNodes(id).filter(x=>x.line==='b'&&x.li===li&&tree[x.id]).length, col=TREES[id].branches[li].col; bough(C(L),card?17:11,3,col,k?0.35+0.17*k:0.05); if(k) pulses(C(L),col,2,0.25,false,0.7); });
   motes(A,22,s.a.slice(0,7));
-  lay.forEach(({x,px,py})=>{ const st=tree[x.id]?'got':whyNot(id,x)?'shut':'open'; orb(px,py,x.kind,st,x.col,x===sel,card?1:0.8); burstAt(px,py,x.col,x.id); });
+  const pr=pruning();
+  lay.forEach(({x,px,py})=>{ const st=tree[x.id]?'got':pr||whyNot(id,x)?'shut':'open'; orb(px,py,x.kind,st,x.col,x===sel,card?1:0.8); if(pr&&!pruneWhy(id,x)) pruneRing(px,py,(x.kind==='fruit'?15:12.5)*(card?1:0.8)); burstAt(px,py,x.col,x.id); });
+  drawTreeCursor();
   /* the chosen one, in words, below */
-  const F={x:P.x+6,y:P.y+P.h-78,w:P.w-12,h:74}; rpgWin(F); const why=sel&&whyNot(id,sel);
-  if(sel){ b.fillStyle=tree[sel.id]?'rgba(143,224,122,.22)':why?'rgba(10,15,42,.4)':'rgba(255,214,110,.25)'; b.beginPath(); b.roundRect(F.x+F.w-126,F.y+30,116,36,6); b.fill(); }
+  const F={x:P.x+6,y:P.y+P.h-78,w:P.w-12,h:74}; nightWin(F); const why=sel&&(pr?pruneWhy(id,sel):whyNot(id,sel)), BT={x:F.x+F.w-100,y:F.y+F.h-28,w:90,h:21};
+  if(sel){ b.fillStyle=pr?(why?'rgba(10,15,42,.5)':'rgba(255,140,120,.28)'):tree[sel.id]?'rgba(143,224,122,.2)':why?'rgba(10,15,42,.5)':'rgba(255,214,110,.25)'; b.beginPath(); b.roundRect(BT.x,BT.y,BT.w,BT.h,5); b.fill(); }
   blit();
   TAB_WORDS(T)(); drawSysInfoText(sysBackBtn()?{...I,h:sysBackBtn().y-6-I.y}:I);
   const k=card?1:0.82;
   const sp=sproutsOf(id), rg=grownOn(id,'r'), bg=grownOn(id,'b'), many=memberOrder().length>1;
-  if(card){ WS("Skill Tree",P.x+16,P.y+34,22,'#f4f6ff','left',true); WS(PARTY_INFO[id].name+"'s tree  ·  "+SEASON_NAME[season()],P.x+16,P.y+58,13.5,'#ffe08a');
+  if(card){ WS(pr?"Old Pete's Pruning":"Skill Tree",P.x+16,P.y+34,22,pr?'#ffc0b0':'#f4f6ff','left',true); WS(pr?PARTY_INFO[id].name+"'s tree  ·  "+PRUNE_COST+"c a cut":PARTY_INFO[id].name+"'s tree  ·  "+SEASON_NAME[season()],P.x+16,P.y+58,13.5,'#ffe08a');
     if(many) WS(HT("◀  ▶  or tap the cards","◀  ▶"),P.x+P.w-14,P.y+30,13,'#c8d4ff','right',true); }
   else { WS(PARTY_INFO[id].name,P.x+86,P.y+30,20*k,'#f4f6ff','left',true); WS("Skill Tree"+(many?"   ◀ ▶":""),P.x+86,P.y+52,13*k,'#ffe08a'); }
   WS("🌱 "+sp+" Sprout"+(sp===1?"":"s"),P.x+P.w-16,P.y+(card?58:74),14*k,'#b8f0a0','right',true);
-  WS("Roots "+rg+"  ·  Branches "+bg+" of "+(rg+TREE_FREE),A.x+8,A.y+A.h*SOIL+16,11.5*k,'#ffd8a0','left');
-  TREES[id].branches.forEach((B,li)=>{ const [ex,ey]=cubicAt(C(TREE_LINES.b[li]),1); WSfit(B.name,li===1?ex+16:ex+(li===0?-6:6),li===1?ey+5:ey-14,90,12.5*k,B.col,li===2?'right':'left',true); });
+  WS("Branches "+bg+" of "+(rg+TREE_FREE),A.x+8,A.y+A.h*SOIL-7,11.5*k,'#c8f0c8','left');
+  WS("Roots "+rg,A.x+8,A.y+A.h*SOIL+16,11.5*k,'#ffd8a0','left');
   lay.forEach(({x,px,py})=>T_(GLYPH[x.kind]||"",px,py+4*k,10*k,tree[x.id]?'#2a1a30':'rgba(200,210,255,.55)'));
-  if(sel){ WSfit(sel.name,F.x+12,F.y+22,F.w-150,15*k,'#f4f6ff','left',true); WS(sel.branch+" · "+({leaf:"leaf",bloom:"blossom",fruit:"fruit"})[sel.kind],F.x+F.w-12,F.y+22,11.5*k,sel.col,'right',true);
-    const L=wideLines((sel.say?sel.say+"  ":"")+fxWords(sel.fx),12.5*k,F.w-150); L.slice(0,why&&!tree[sel.id]?1:2).forEach((ln,i)=>WS(ln,F.x+12,F.y+42+i*16,12.5*k,i===0&&sel.say?'#ffe8b8':'#c8d4ff'));
-    WSfit(tree[sel.id]?"Grown":why?(sp<nodeCost(sel)&&!/first|roots/.test(why)?nodeCost(sel)+" Sprout"+(nodeCost(sel)>1?"s":""):"Not yet"):(padOn()?PADCH.cross:IS_TOUCH?"Tap":"J")+": grow · "+nodeCost(sel),F.x+F.w-68,F.y+53,108,12.5*k,tree[sel.id]?'#b8f0a0':why?'#8a94c4':'#ffe08a','center',true);
-    if(why&&!tree[sel.id]) WSfit(why,F.x+12,F.y+F.h-8,F.w-150,11*k,'#ffb0a8','left'); }
+  if(sel){ const tw=TW(sel.branch,wpx(14.5*k),true); WSfit(sel.name,F.x+12,F.y+22,F.w-36-tw,15*k,'#f4f6ff','left',true); WS(sel.branch,F.x+F.w-12,F.y+22,14.5*k,sel.col,'right',true);
+    const DL=wideLines((sel.say?sel.say+"  ":"")+fxWords(sel.fx),12.5*k,F.w-130), first=sel.say?wideLines(sel.say,12.5*k,F.w-130).length:0;
+    treeRoll('t:'+id+':'+sel.id,DL,2,F.x+12,F.y+42,F.w-130,16,(ln,y)=>WS(ln,F.x+12,y,12.5*k,'#c8d4ff'));
+    const bx=BT.x+BT.w/2, by=BT.y+BT.h/2+4.5;
+    if(pr) WSfit(why?"":(padOn()?PADCH.cross:IS_TOUCH?"Tap":"J")+": cut · "+PRUNE_COST+"c",bx,by,BT.w-6,11*k,'#ffb0a0','center',true);
+    else WSfit(tree[sel.id]?"Grown":why?nodeCost(sel)+" Sprout"+(nodeCost(sel)>1?"s":""):(padOn()?PADCH.cross:IS_TOUCH?"Tap":"J")+": grow · "+nodeCost(sel),bx,by,BT.w-6,11*k,tree[sel.id]?'#b8f0a0':why?'#7c84b0':'#ffe08a','center',true); }
   if(G.msgT>0) WSfit(G.msg,A.x+A.w/2,A.y+16,A.w-20,12.5*k,'#ffe08a','center');
-  else WS(PRUNER+" prunes trees in town",A.x+A.w-8,A.y+A.h*SOIL+16,11*k,'#8a94c4','right');
+  else if(pr) WS((padOn()?PADCH.square:"O")+": the Heartwood  ·  "+(padOn()?PADCH.circle:"H")+": done",A.x+A.w-8,A.y+A.h*SOIL+16,11*k,'#ffc0b0','right');
+}
+/* The left stick's cursor (the user, Dec 17): it moves freely over the tree (TCUR_SPEED page px a ms at full tilt), and the
+   nearest node within TCUR_SNAP is picked; shown while it's in use (TCUR_SHOW after the last move), gone once the D-pad
+   or a key moves the pick. */
+const TCUR={on:false,x:0,y:0,t:0}, TCUR_SPEED=0.32, TCUR_SNAP=30, TCUR_SHOW=3000;
+const treePageNow=()=>G.scene==='sys'&&!!sys&&sys.focus==='list'&&['Skill Tree','Heartwood'].includes(sysTab())&&!modal();
+function treeStick(sx,sy,amp,dt){
+  const P=sysPage(), hw=sysTab()==='Heartwood', A=hw?hwArea(P):treeArea(P);
+  const pts=hw?hwLay(P).out.filter(o=>!o.emb).map(o=>({key:hwKeyOf(o),px:o.px,py:o.py})):treeLay(P,whoId()).map(o=>({key:o.x.id,px:o.px,py:o.py}));
+  if(!TCUR.on){ const c=pts.find(o=>o.key===(hw?sys.hnode:sys.tnode))||pts[0]; TCUR.x=c?c.px:A.x+A.w/2; TCUR.y=c?c.py:A.y+A.h/2; TCUR.on=true; }
+  const m=Math.hypot(sx,sy)||1; TCUR.x=clamp(TCUR.x+sx/m*amp*TCUR_SPEED*dt,A.x+4,A.x+A.w-4); TCUR.y=clamp(TCUR.y+sy/m*amp*TCUR_SPEED*dt,A.y+4,A.y+A.h-4); TCUR.t=performance.now();
+  let best=null, bd=TCUR_SNAP; pts.forEach(o=>{ const d=Math.hypot(o.px-TCUR.x,o.py-TCUR.y); if(d<bd){ bd=d; best=o; } });
+  if(best){ if(hw) sys.hnode=best.key; else sys.tnode=best.key; }
+}
+function drawTreeCursor(){
+  if(!TCUR.on) return; const age=performance.now()-TCUR.t; if(age>TCUR_SHOW){ TCUR.on=false; return; }
+  const a=Math.min(1,(TCUR_SHOW-age)/500), x=TCUR.x, y=TCUR.y, t=performance.now()/1000;
+  lite(x,y,16,'#fff4c8',0.5*a); b.save(); b.globalAlpha=a; b.strokeStyle='#ffe08a'; b.lineWidth=1.8; b.beginPath(); b.arc(x,y,7+Math.sin(t*6)*0.8,0,TAU); b.stroke();
+  b.restore();
+}
+/* the window under a tree, in the night's colours (not the menus' blue) */
+function nightWin(F){ b.save(); const g=b.createLinearGradient(0,F.y,0,F.y+F.h); g.addColorStop(0,'#141c48'); g.addColorStop(0.6,'#0c1830'); g.addColorStop(1,'#0a2a2c');
+  b.fillStyle=g; b.beginPath(); b.roundRect(F.x+1,F.y+1,F.w-2,F.h-2,6); b.fill(); b.lineWidth=1.6; b.strokeStyle='rgba(150,235,215,.6)'; b.stroke();
+  b.lineWidth=1; b.strokeStyle='#05060f'; b.beginPath(); b.roundRect(F.x-0.5,F.y-0.5,F.w+1,F.h+1,7); b.stroke(); b.restore();
+  lite(F.x+F.w*0.3,F.y,F.w*0.3,'#3affc8',0.08); }
+/* lines that don't all fit: the rest roll up after a moment, as in a fight (SCROLL_WAIT, SCROLL_LINE) */
+const TROLL={key:null,t0:0};
+function treeRoll(key,lines,vis,x,y,w,lh,draw){
+  if(lines.length<=vis){ lines.forEach((ln,i)=>draw(ln,y+i*lh)); return; }
+  if(TROLL.key!==key){ TROLL.key=key; TROLL.t0=performance.now(); }
+  const n=lines.length-vis, span=SCROLL_WAIT*2+n*SCROLL_LINE, t=(performance.now()-TROLL.t0)%span;
+  const k=clamp((t-SCROLL_WAIT)/SCROLL_LINE,0,n), i0=Math.floor(k), f=k-i0, e=i0+f*f*(3-2*f);
+  clipTo(m,x,y-lh+2,w,lh*vis+3); m.globalAlpha=Math.min(1,0.15+t/250,(span-t)/250+0.15);
+  lines.forEach((ln,i)=>{ if(i>e-1&&i<e+vis) draw(ln,y+(i-e)*lh); }); m.globalAlpha=1; unclip(m);
 }
 /* a glyph in the middle of a node (T, but on its own as the words of a node) */
 const T_=(t,x,y,s,col)=>T(t,x,y,wpx(s),col,'center',true);
 /* moving about the tree: to the nearest node that way */
 function nearestFrom(L,cur,dx,dy){ let best=null, bd=1e9;
   L.forEach(o=>{ if(o===cur) return; const vx=o.px-cur.px, vy=o.py-cur.py, along=vx*dx+vy*dy; if(along<=4) return; const side=Math.abs(vx*dy-vy*dx), d=along+side*2.2; if(d<bd){ bd=d; best=o; } }); return best; }
-let PRUNE_ASK=0;
-/* Old Pete offers to prune any tree with something grown on it */
+/* Old Pete offers to prune, once anything's grown */
+const prunable=()=>Object.keys(TREES).some(id=>member(id)&&grownCount(id)>0)||Object.keys(hwRoots()).length>0;
 function askPrune(who){
-  const L=memberOrder().filter(id=>TREES[id]&&grownCount(id)>0);
-  askFolk(who,{title:"Prune a tree?",sub:"\"Cut it back and it grows back right.\" "+PRUNE_COST+"c a node",
-    answers:L.map(id=>({name:PARTY_INFO[id].name+"  ("+grownCount(id)+", "+grownCount(id)*PRUNE_COST+"c)",
-      say:["Hold still now. Snip, snip...",{run:()=>pruneTree(id)}]})).concat([{name:"Not today",say:"Suit yourself. A good tree knows when it's ready."}]),
+  askFolk(who,{title:"Some pruning?",sub:"\"Cut it back and it grows back right.\"",
+    answers:[{name:"A friend's tree ("+PRUNE_COST+"c a cut)",say:["Let's have a look at it, then.",{run:()=>openPrune('Skill Tree')}]},
+      {name:"The Heartwood ("+PRUNE_COST*PRUNE_HW+"c a cut)",say:["The old tree? Careful work, that. Costs a bit more.",{run:()=>openPrune('Heartwood')}]},
+      {name:"Not today",say:"Suit yourself. A good tree knows when it's ready."}],
     none:"Suit yourself. A good tree knows when it's ready."}); }
+/* The arrows and D-pad (the user, Dec 17): up and down go along the line it's on, toward a branch's tip or a root's end,
+   down from a branch's first node to the first node of the root below it and back up again; left and right go to the
+   line beside it at the same place (past the last, the next friend). The left stick moves a cursor instead (treeStick). */
+function treeStepNode(id,x,k){
+  const N=treeNodes(id), at=(line,li,i)=>N.find(q=>q.line===line&&q.li===li&&q.i===i), lines=line=>line==='b'?TREES[id].branches.length:TREES[id].roots.length;
+  if(isUp(k)) return x.line==='b'?at('b',x.li,x.i+1):x.i>0?at('r',x.li,x.i-1):at('b',x.li,0);
+  if(isDown(k)) return x.line==='b'?(x.i>0?at('b',x.li,x.i-1):at('r',x.li,0)):at('r',x.li,x.i+1);
+  const d=isLeft(k)?-1:1, li=x.li+d; if(li<0||li>=lines(x.line)) return at(x.line,x.li,x.i+1);     /* (past the outermost line: on along it) */
+  const len=N.filter(q=>q.line===x.line&&q.li===li).length; return at(x.line,li,Math.min(x.i,len-1));
+}
 function treeKey(k){
   const id=whoId(), L=treeLay(sysPage(),id), cur=L.find(o=>o.x.id===sys.tnode)||L[0];
-  const dir=isUp(k)?[0,-1]:isDown(k)?[0,1]:isLeft(k)?[-1,0]:isRight(k)?[1,0]:null;
-  if(dir){ const nx=nearestFrom(L,cur,dir[0],dir[1]); if(nx) sys.tnode=nx.x.id; else if(dir[0]) stepWho(dir[0]); return; }
-  if(isOk(k)){ growNode(id,cur.x); return; }
+  if(isUp(k)||isDown(k)||isLeft(k)||isRight(k)){ TCUR.on=false; const nx=treeStepNode(id,cur.x,k);
+    if(nx) sys.tnode=nx.id; return; }
+  if(isOk(k)){ if(pruning()) pruneNode(id,cur.x); else growNode(id,cur.x); return; }
   if(k==='q'||k==='e'){ stepWho(k==='q'?-1:1); return; }
-  if(k==='o'){ say(PRUNER+" in town can prune "+PARTY_INFO[id].name+"'s tree: every Sprout back, "+PRUNE_COST+"c a node."); return; }
+  if(k==='o'){ if(pruning()) pruneSwap(); else say(PRUNER+" in town can prune "+PARTY_INFO[id].name+"'s tree: Sprouts back, "+PRUNE_COST+"c a cut."); return; }
+  if(pruning()&&(isBack(k)||k==='m')){ pruneClose(); return; }
   if(isBack(k)) sys.focus='who'; else if(k==='m') G.scene='world';
 }
 function treeTouch(x,y){ const id=whoId(), P=sysPage(), L=treeLay(P,id);
   if(!cardMode()&&y<P.y+90){ stepWho(x<P.x+P.w/2?-1:1); return; }
   let best=null, bd=22; L.forEach(o=>{ const d=Math.hypot(o.px-x,o.py-y); if(d<bd){ bd=d; best=o; } });
-  if(best){ if(sys.tnode===best.x.id) growNode(id,best.x); else sys.tnode=best.x.id; return; }
-  const F={x:P.x+P.w-132,y:P.y+P.h-50,w:120,h:40}; if(inRect(F,x,y)){ const s=treeSel(id); if(s) growNode(id,s); } }
+  const act=x0=>pruning()?pruneNode(id,x0):growNode(id,x0);
+  if(best){ if(sys.tnode===best.x.id) act(best.x); else sys.tnode=best.x.id; return; }
+  const F={x:P.x+P.w-132,y:P.y+P.h-50,w:120,h:40}; if(inRect(F,x,y)){ const s=treeSel(id); if(s) act(s); } }
 
 /* ---------- the Heartwood's page ---------- */
 const hwArea=P=>({x:P.x+8,y:P.y+62,w:P.w-16,h:P.h-62-82});
@@ -332,9 +416,17 @@ function hwLay(P){ const A=hwArea(P), n=HW_BRANCHES.length, cx=A.x+A.w/2, top=A.
     roots.filter(x=>x.li===li).forEach(x=>{ const [px,py]=cubicAt(C,[0.38,0.68,0.98][x.i]); out.push({root:x,px,py}); }); });
   return {A,out,lines,cx,top,sy}; }
 const hwSelOf=L=>L.out.find(o=>(o.goal?o.goal.id+':'+o.B.k:o.root?o.root.id:'')===sys.hnode);
+/* opening it: a slow fade out of the dark (HW_FADE), a sound of its own (sfx/heartwood.wav once it's recorded; till then a
+   rising shimmer on the flute), and no ordinary melt (the user, Dec 17) */
+const HW_FADE=1000;
+function hwOpened(){ if(typeof melt!=='undefined') melt=null; sys.hwT=performance.now();
+  if(!(sfx('heartwood')>0)&&AC){ const t0=AC.currentTime; [9,13,16,21,25,28].forEach((n,i)=>flute(n,t0+i*0.13,1.4-i*0.12,0.35)); } }
+function hwFadeOver(){ const k=(performance.now()-(sys.hwT||0))/HW_FADE; if(k>=1) return; m.save(); m.setTransform(1,0,0,1,0,0); m.fillStyle='rgba(2,3,10,'+(1-k*k*(3-2*k))+')'; m.fillRect(0,0,cv.width,cv.height); m.restore(); }
 function drawHeartwoodPage(){
+  if(!sys.hwT) hwOpened();
   const P=sysPage(), T=SYSW.tab, I=SYSW.info, L=hwLay(P), A=L.A, s=TREE_SEASON[season()]||TREE_SEASON.spring, stage=heartwoodStage();
-  let sel=hwSelOf(L); if(!sel){ sel=L.out.find(o=>o.root&&!hwWhyNot(o.root))||L.out.find(o=>o.goal&&!goalDone(o.goal))||L.out.find(o=>!o.emb); sys.hnode=sel&&(sel.goal?sel.goal.id+':'+sel.B.k:sel.root.id); }
+  const pr=pruning();
+  let sel=hwSelOf(L); if(!sel){ sel=(pr&&L.out.find(o=>o.root&&!hwPruneWhy(o.root)))||L.out.find(o=>o.root&&!hwWhyNot(o.root))||L.out.find(o=>o.goal&&!goalDone(o.goal))||L.out.find(o=>!o.emb); sys.hnode=sel&&(sel.goal?sel.goal.id+':'+sel.B.k:sel.root.id); }
   rpgWin(P); { const B0=sysBackBtn(), J=B0?{...I,h:B0.y-6-I.y}:I; rpgWin(J); if(B0) rpgWin(B0); drawSysTabs(T); drawSysInfo(J); }
   nightPage(A,HW_SOIL);
   /* an aura behind the crown, brighter as it grows */
@@ -349,33 +441,50 @@ function drawHeartwoodPage(){
   L.out.forEach(o=>{ const on=o===sel;
     if(o.emb){ const d=o.B.goals.filter(goalDone).length; orb(o.px,o.py,'emblem',d===o.B.goals.length?'got':d?'open':'shut',o.B.col,false,WIDE?1:0.75); return; }
     if(o.goal){ orb(o.px,o.py,'bloom',goalDone(o.goal)?'got':'shut',o.B.col,on,WIDE?0.9:0.7); return; }
-    orb(o.px,o.py,'leaf',hwRoots()[o.root.id]?'got':hwWhyNot(o.root)?'shut':'open',o.root.col,on,WIDE?0.9:0.7); burstAt(o.px,o.py,o.root.col,o.root.id); });
-  const F={x:P.x+6,y:P.y+P.h-78,w:P.w-12,h:74}; rpgWin(F);
+    orb(o.px,o.py,'leaf',hwRoots()[o.root.id]?'got':pr||hwWhyNot(o.root)?'shut':'open',o.root.col,on,WIDE?0.9:0.7); if(pr&&!hwPruneWhy(o.root)) pruneRing(o.px,o.py,12*(WIDE?0.9:0.7)); burstAt(o.px,o.py,o.root.col,o.root.id); });
+  drawTreeCursor();
+  const F={x:P.x+6,y:P.y+P.h-78,w:P.w-12,h:74}; nightWin(F); const BT={x:F.x+F.w-100,y:F.y+F.h-28,w:90,h:21};
   if(sel&&sel.goal){ const x=sel.goal, h=Math.min(goalHave(x),goalNeed(x)); gauge(F.x+12,F.y+40,F.w-160,6,h,goalNeed(x),'#f0c84a','#fff0b0'); }
+  if(sel&&sel.root){ const got=hwRoots()[sel.root.id], why=pr?hwPruneWhy(sel.root):hwWhyNot(sel.root); b.fillStyle=pr?(why?'rgba(10,15,42,.5)':'rgba(255,140,120,.28)'):got?'rgba(143,224,122,.2)':why?'rgba(10,15,42,.5)':'rgba(255,214,110,.25)'; b.beginPath(); b.roundRect(BT.x,BT.y,BT.w,BT.h,5); b.fill(); }
   blit();
   TAB_WORDS(T)(); drawSysInfoText(sysBackBtn()?{...I,h:sysBackBtn().y-6-I.y}:I);
   const k=WIDE?1:0.82;
-  WS("The Heartwood",P.x+16,P.y+32,22*k,'#f4f6ff','left',true); WS(HW_STAGES[stage][1]+"  ·  goals "+hwDone()+" of "+hwGoals().length,P.x+16,P.y+54,13*k,'#a8ffe8');
+  WS(pr?"Old Pete's Pruning":"The Heartwood",P.x+16,P.y+32,22*k,pr?'#ffc0b0':'#f4f6ff','left',true); WS(HW_STAGES[stage][1],P.x+16,P.y+54,13*k,'#a8ffe8');
   WS("✦ "+starloam()+" Starloam",P.x+P.w-16,P.y+(WIDE?32:54),15*k,'#e8d0ff','right',true);
-  L.out.forEach(o=>{ if(o.emb){ T_(GLYPH[o.B.glyph]||"✦",o.px,o.py+5*k,13*k,'#1a1030'); const i=HW_BRANCHES.indexOf(o.B), end=i===0||i===HW_BRANCHES.length-1, side=o.px<L.cx?-1:1;          /* (the outermost: under their emblem; the rest beside it, outward) */
-    if(end) WSfit(o.B.name,o.px,o.py+34*k,90,11.5*k,o.B.col,'center',true); else { const lx=o.px+side*20*k, al=side<0?'right':'left', room=al==='right'?lx-A.x-4:A.x+A.w-4-lx; WSfit(o.B.name,lx,o.py+5,Math.max(30,Math.min(90,room)),11.5*k,o.B.col,al,true); } } });
-  WS("Roots: the whole party's",A.x+8,A.y+A.h*HW_SOIL+16,11.5*k,'#e8d0ff','left');
+  L.out.forEach(o=>{ if(o.emb) T_(GLYPH[o.B.glyph]||"✦",o.px,o.py+5*k,13*k,'#1a1030'); });
+  if(pr){ WS("The Heartwood's roots  ·  "+PRUNE_COST*PRUNE_HW+"c a cut",A.x+8,A.y+A.h*HW_SOIL+16,11.5*k,'#ffc0b0','left');
+    WS((padOn()?PADCH.square:"O")+": friends' trees  ·  "+(padOn()?PADCH.circle:"H")+": done",A.x+A.w-8,A.y+A.h*HW_SOIL+16,11*k,'#ffc0b0','right'); }
+  const label=(name,br,col)=>{ const tw=TW(br,wpx(14.5*k),true); WSfit(name,F.x+12,F.y+22,F.w-36-tw,15*k,'#f4f6ff','left',true); WS(br,F.x+F.w-12,F.y+22,14.5*k,col,'right',true); };
   if(sel&&sel.goal){ const x=sel.goal, done=goalDone(x);
-    WSfit(x.name,F.x+12,F.y+24,F.w-150,15*k,'#f4f6ff','left',true); WS(sel.B.name+" branch",F.x+F.w-12,F.y+24,11.5*k,sel.B.col,'right',true);
+    label(x.name,"Branch of "+sel.B.name,sel.B.col);
     WS(done?"Reached!":Math.min(goalHave(x),goalNeed(x)).toLocaleString()+" / "+goalNeed(x).toLocaleString(),F.x+F.w-140,F.y+46,12.5*k,done?'#b8f0a0':'#f4f6ff','left',true);
-    WS("+"+x.loam+" Starloam"+(done?" gathered":" when reached"),F.x+12,F.y+64,12*k,'#e8d0ff'); }
-  else if(sel&&sel.root){ const x=sel.root, got=hwRoots()[x.id], why=hwWhyNot(x);
-    WSfit(x.name,F.x+12,F.y+24,F.w-150,15*k,'#f4f6ff','left',true); WS(x.branch+" root",F.x+F.w-12,F.y+24,11.5*k,x.col,'right',true);
-    wideLines((x.say?x.say+"  ":"")+fxWords(x.fx),12.5*k,F.w-150).slice(0,why&&!got?1:2).forEach((ln,i)=>WS(ln,F.x+12,F.y+42+i*16,12.5*k,'#c8d4ff'));
-    WSfit(got?"Grown":why?x.cost+" Starloam":(padOn()?PADCH.cross:IS_TOUCH?"Tap":"J")+": grow · "+x.cost+" ✦",F.x+F.w-68,F.y+53,116,12.5*k,got?'#b8f0a0':why?'#8a94c4':'#ffe08a','center',true);
-    if(why&&!got) WSfit(why,F.x+12,F.y+F.h-8,F.w-150,11*k,'#ffb0a8','left'); }
+    WS("+"+x.loam+" Starloam",F.x+12,F.y+64,12*k,'#e8d0ff'); }
+  else if(sel&&sel.root){ const x=sel.root, got=hwRoots()[x.id], why=pr?hwPruneWhy(x):hwWhyNot(x), bx=BT.x+BT.w/2, by=BT.y+BT.h/2+4.5;
+    label(x.name,x.branch,x.col);
+    treeRoll('h:'+x.id,wideLines((x.say?x.say+"  ":"")+fxWords(x.fx),12.5*k,F.w-130),2,F.x+12,F.y+42,F.w-130,16,(ln,y)=>WS(ln,F.x+12,y,12.5*k,'#c8d4ff'));
+    if(pr) WSfit(why?"":(padOn()?PADCH.cross:IS_TOUCH?"Tap":"J")+": cut · "+PRUNE_COST*PRUNE_HW+"c",bx,by,BT.w-6,11*k,'#ffb0a0','center',true);
+    else WSfit(got?"Grown":why?x.cost+" Starloam":(padOn()?PADCH.cross:IS_TOUCH?"Tap":"J")+": grow · "+x.cost+" ✦",bx,by,BT.w-6,11*k,got?'#b8f0a0':why?'#7c84b0':'#ffe08a','center',true); }
   if(G.msgT>0) WSfit(G.msg,A.x+A.w/2,A.y+14,A.w-20,12.5*k,'#ffe08a','center');
+  hwFadeOver();
+}
+/* the Heartwood's the same: up toward a branch's emblem or down a root, down from a branch's first goal into the root
+   below it, left and right to the branch or root beside it */
+const hwKeyOf=o=>o.goal?o.goal.id+':'+o.B.k:o.root.id;
+function hwStepNode(L,cur,k){
+  const nB=HW_BRANCHES.length, nR=HW_ROOTS.length, goal=(bi,j)=>{ const B=HW_BRANCHES[bi]; return B&&B.goals[j]&&L.out.find(o=>o.goal===B.goals[j]); }, root=(li,i)=>L.out.find(o=>o.root&&o.root.li===li&&o.root.i===i);
+  if(cur.goal){ const bi=HW_BRANCHES.indexOf(cur.B), j=cur.B.goals.indexOf(cur.goal);
+    if(isUp(k)) return goal(bi,j+1); if(isDown(k)) return j>0?goal(bi,j-1):root(Math.round(bi*(nR-1)/Math.max(1,nB-1)),0);
+    const b2=bi+(isLeft(k)?-1:1); return b2>=0&&b2<nB?goal(b2,Math.min(j,HW_BRANCHES[b2].goals.length-1)):goal(bi,j+1); }
+  const li=cur.root.li, i=cur.root.i;
+  if(isDown(k)) return root(li,i+1); if(isUp(k)) return i>0?root(li,i-1):goal(Math.round(li*(nB-1)/Math.max(1,nR-1)),0);
+  const l2=li+(isLeft(k)?-1:1); return l2>=0&&l2<nR?root(l2,Math.min(i,HW_ROOTS[l2].nodes.length-1)):root(li,i+1);
 }
 function hwKey(k){ const L=hwLay(sysPage()), pts=L.out.filter(o=>!o.emb), cur=hwSelOf(L)||pts[0];
-  const dir=isUp(k)?[0,-1]:isDown(k)?[0,1]:isLeft(k)?[-1,0]:isRight(k)?[1,0]:null;
-  if(dir){ const nx=nearestFrom(pts,cur,dir[0],dir[1]); if(nx) sys.hnode=nx.goal?nx.goal.id+':'+nx.B.k:nx.root.id; return; }
-  if(isOk(k)){ if(cur.root) hwGrow(cur.root); else say(goalDone(cur.goal)?"Reached: its light runs down to the roots.":"Not yet: "+Math.min(goalHave(cur.goal),goalNeed(cur.goal))+" of "+goalNeed(cur.goal)+"."); return; }
+  if(isUp(k)||isDown(k)||isLeft(k)||isRight(k)){ TCUR.on=false; const nx=hwStepNode(L,cur,k); if(nx) sys.hnode=hwKeyOf(nx); return; }
+  if(k==='o'&&pruning()){ pruneSwap(); return; }
+  if(pruning()&&(isBack(k)||k==='m')){ pruneClose(); return; }
+  if(isOk(k)){ if(cur.root){ if(pruning()) hwPrune(cur.root); else hwGrow(cur.root); } else say(goalDone(cur.goal)?"Reached: its light runs down to the roots.":"Not yet: "+Math.min(goalHave(cur.goal),goalNeed(cur.goal))+" of "+goalNeed(cur.goal)+"."); return; }
   if(isBack(k)) sys.focus='tabs'; else if(k==='m') G.scene='world';
 }
 function hwTouch(x,y){ const L=hwLay(sysPage()); let best=null, bd=20; L.out.forEach(o=>{ if(o.emb) return; const d=Math.hypot(o.px-x,o.py-y); if(d<bd){ bd=d; best=o; } });
-  if(!best) return; const key=best.goal?best.goal.id+':'+best.B.k:best.root.id; if(sys.hnode===key&&best.root) hwGrow(best.root); else sys.hnode=key; }
+  if(!best) return; const key=best.goal?best.goal.id+':'+best.B.k:best.root.id; if(sys.hnode===key&&best.root){ if(pruning()) hwPrune(best.root); else hwGrow(best.root); } else sys.hnode=key; }
