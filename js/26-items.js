@@ -72,6 +72,8 @@ Object.assign(GOODS,{
   chum:      {name:"Chum Bucket",        value:0, kind:'supply', col:'#a84a4a', use:{chum:120}, full:true, flavor:"A bucket of frozen ground shad. Shortens the time needed to fish to 15 minutes. Lasts 2 hours."},
   /* stronger: a trip takes 10 minutes (potentMin, fishMinutes in 18-fishing.js) */
   potentchum:{name:"Potent Chum",        value:0, kind:'supply', col:'#6a5a2a', use:{potent:120}, full:true, flavor:"A bucket of chum that Cap'n accidentally stepped in, increasing potency. Shortens the time needed to fish to 10 minutes. Lasts 2 hours."},
+  /* the sand fleas' rare find */
+  sunscreen: {name:"Sunscreen",          value:0, kind:'supply', col:'#f0c060', use:{hpAll:20,guardAll:1}, flavor:"SPF 30. Blocks a shocking amount."},
   /* the Deep Forest's forage (where: gathered there, not on the mountain) */
   fiddlehead:{name:"Fiddleheads",        value:18, kind:'forage', where:'forest', season:'spring', col:'#7ab84a', eat:{hp:15}, flavor:"Curled-up baby ferns. Pick them before they unroll."},
   ramps:     {name:"Wild Ramps",         value:24, kind:'forage', where:'forest', season:'spring', col:'#8ac86a', flavor:"Like garlic and onion had a very strong baby."},

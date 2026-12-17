@@ -120,7 +120,7 @@ function startBattle(pest,kinds,quiet){
     const pk=PESTS[pest.species].pack; if(pk) for(let i=ri(pk[0],pk[1]);i>0;i--) kinds.push(pest.species);   /* (a pack comes together) */
     const more=boss?0:party.length===5?pickWeighted(FULL_PARTY_FOES).n-1
       :Array.from({length:party.length-1}).filter(()=>Math.random()<EXTRA_FOE).length;
-    for(let i=0;i<more&&kinds.length<5;i++){ const pool=(G.area==='trail'?areaPool(pest.y):pestPool()).filter(k=>!(PESTS[k].one&&kinds.includes(k)));   /* (only one moose) */
+    for(let i=0;i<more&&kinds.length<(pest.sea?3:5);i++){ const pool=(pest.sea?['jelly']:G.area==='trail'?areaPool(pest.y):pestPool()).filter(k=>!(PESTS[k].one&&kinds.includes(k)));   /* (only one moose) */
       if(pool.length) kinds.push(pool[ri(0,pool.length-1)]); } }
   const D=diff();                      /* the Settings tab's difficulty */
   const foes=kinds.map((sp,i)=>{ const lv=enc?enc[i].lv:i?pestLevel(sp):(pest.lv||PESTS[sp].lv), S=pestStats(sp,lv);
@@ -1128,7 +1128,10 @@ function trySteal(id,f){
   focus(f); pop(GOODS[k].name+"!",EX,EY-34,'#ffe08a',20); burst(EX,EY,'#ffe08a',10,0.12);
   return {k};
 }
+/* "The Garden Rat", but plain "Bigfoot" (a name of its own: PESTS' proper) */
+const theFoe=f=>(PESTS[f.sp].proper?"":"The ")+f.name;
 const foeDef=f=>f.def;
+const songWeak=f=>PESTS[f.sp].songWeak||1;      /* (the sand fleas: songs hit them half as hard again) */
 /* A move that hits every foe hits each one a little softer the more there are: x1 for one,
    0.9 for two, down to 0.6 for five (so the total still grows a little with each one) */
 const spreadMul=n=>1-0.1*(clamp(n,1,5)-1);
@@ -1144,7 +1147,7 @@ function beginRound(){
   if(!B||B.over) return;
   if(allDown()){ winFight(); return; }
   B.plan={}; B.pepPick=null; B.shieldAll=false; B.skipParty=false; B.forceCrit=false; B.forceTwin=false; B.inspire=false;
-  B.inputs=topDown(B.party).filter(id=>standing(id)&&!(B.st[id].sleep>0));
+  B.inputs=topDown(B.party).filter(id=>standing(id)&&!(B.st[id].sleep>0)&&!(B.st[id].bound>0)&&!(B.st[id].gulped>0));
   B.inputAt=0;
   if(B.inputs.length) askInput(); else startActions();
 }
@@ -1163,7 +1166,7 @@ function unplan(){
   if(!B.inputAt) return false;
   B.inputAt--; delete B.plan[B.inputs[B.inputAt]]; askInput(); sfx('menu_cancel'); return true;
 }
-const pepReady=()=>pepKnown()&&(G.pep||0)>=PEP_MAX&&standing('kaitlyn')&&!(B.st.kaitlyn&&B.st.kaitlyn.sleep>0)&&pepSongs().length>0;
+const pepReady=()=>pepKnown()&&(G.pep||0)>=PEP_MAX&&standing('kaitlyn')&&!(B.st.kaitlyn&&(B.st.kaitlyn.sleep>0||B.st.kaitlyn.bound>0||B.st.kaitlyn.gulped>0))&&pepSongs().length>0;
 /* the moves are picked: guards go up, the order is set, a Pep Rally plays, and away */
 function startActions(){
   B.turn='busy'; B.menu='cmd'; B.tgt=null;
@@ -1196,6 +1199,7 @@ function newRound(){
 function nextActor(){
   if(!B||B.over) return;
   if(B.wane){ wane(B.wane); B.wane=null; }
+  if(B.gulped&&(B.gulped.f.hp<=0||!standing(B.gulped.id)||!has(B.gulped.id,'gulped'))) freeGulped();
   if(allDown()){ winFight(); return; }
   if(!B.order.length){ beginRound(); return; }
   const id=B.order.shift();
@@ -1259,10 +1263,17 @@ function memberTicks(id){
   if(S.poison>0&&B.shieldAll) S.poison--;            /* (Safe and Sound keeps even poison off) */
   else if(S.poison>0){ const d=Math.max(1,Math.round(M.maxhp*0.07)); M.hp=Math.max(0,M.hp-d); S.poison--;
     pop("-"+d,s.x,headOf(id),'#c88ae0'); why=name+" takes "+d+" from poison."; if(!standing(id)){ downed(id); return why; } }
+  if(S.gulped>0){ freeGulped(); return name+" is spat back out, soggy but fine!"; }
+  if(S.bound>0){ S.bound=0; return name+" is held fast and can't move!"; }     /* (until Dec 16, 2026 being Bound did nothing to the party) */
   if(S.sleep>0){ S.sleep--; return name+" is fast asleep..."; }
   if(S.scared>0){ S.scared--; if(Math.random()<0.5) return name+" is too scared to move!"; }
   return why&&!standing(id)?why:null;
 }
+/* The pelican's Gulp: one of the party in its pouch (B.gulped: {id, f the pelican}), not drawn and out of everyone's
+   reach; spat back out on their own turn, which they lose, or at once if the pelican's beaten */
+function freeGulped(){ const g=B.gulped; if(!g) return; B.gulped=null; if(B.st[g.id]) B.st[g.id].gulped=0;
+  const s=slotOf(g.id); pop("Ptoo!",s.x,headOf(g.id),'#ffe0b0',20); burst(s.x,s.y-30,'#bfe8ff',12,0.12); if(!hitSound('splash',0.4)) blip(240,0.12,0.18); }
+const canGulp=()=>!B.gulped&&B.party.filter(standing).length>1;
 /* a party member at 0 HP: Kaitlyn losing ends the fight */
 function downed(id){
   if(id==='kaitlyn'){ B.over='lose'; B.log="Kaitlyn is worn out..."; return; }
@@ -1502,7 +1513,9 @@ function hitFoe(f,dmg,label){
   return dmg;                                       /* (what it took: after a critical or a guard) */
 }
 /* Blind members miss half their attacks */
-function missed(id){ if(has(id,'blind')&&Math.random()<0.5){ B.log=PARTY_INFO[id].name+" misses!"; hitSound('miss');
+function missed(id,f){ if(f&&PESTS[f.sp]&&PESTS[f.sp].dodge&&!B.forceCrit&&!B.inspire&&!(f.st.sleep>0)&&!(f.st.bound>0)&&Math.random()<PESTS[f.sp].dodge){   /* (the jellyfish drifts out of reach) */
+    focus(f); pop("dodge",EX,EY-10,'#e8eef8'); B.log=theFoe(f)+" drifts out of reach!"; hitSound('miss'); if(B.anim) B.anim.missed=true; return true; }
+  if(has(id,'blind')&&Math.random()<0.5){ B.log=PARTY_INFO[id].name+" misses!"; hitSound('miss');
   if(B.anim) B.anim.missed=true; return true; } return false; }      /* (its own sounds from then on don't play: moveSounds) */
 /* how hard a member hits: Weak takes 40% off; the Moonlit Feather adds 25% at night */
 const weakMul=id=>(has(id,'weak')?0.6:1)*(wears(id,'moonfeather')&&isNight()?1.25:1);
@@ -1526,7 +1539,7 @@ function kick(f,pow,name,row,shouts,shout){
   B.kickVar=BROW[row]!==undefined?row:'kick';
   const sheet=sheetFor(name); B.sheetMove=moveFx(name,null,sheet,T,'kaitlyn');
   anim('kick',K.dur,()=>{
-    if(missed('kaitlyn')) return;
+    if(missed('kaitlyn',f)) return;
     const L=T().filter(t=>t.hp>0); if(!L.length) return;
     focus(L[0]); if(sheet) playMoveSheet(sheet,L,'kaitlyn');
     const cm=useCharge('kaitlyn'), sp=spreadMul(L.length); let got=0;
@@ -1546,7 +1559,7 @@ function doAttack(f){
   const sheet=sheetFor(I.attack); B.sheetMove=moveFx(I.attack,null,sheet,()=>[f],id);
   hitSound('whoosh',0.6);                        /* (after its settings are in place, so they cover it) */
   anim('lunge',900,()=>{
-    if(missed(id)) return;
+    if(missed(id,f)) return;
     focus(f); if(sheet) playMoveSheet(sheet,[f],id); const cm=useCharge(id), power=statOf(id,'str')*1.5*I.pow*weakMul(id)*cm*(wears(id,'fangpolish')?1.5:1);
     const dmg=soften(power*rnd(0.85,1.15),foeDef(f));
     if(FX2&&ATTACK_MARK[id]) markFoe(ATTACK_MARK[id],f); else burst(EX-20,EY+20,'#ffe6a0',14,0.17);
@@ -1597,7 +1610,7 @@ function confusedTurn(id){
 }
 function foeConfused(f){
   const L=liveFoes(), t=L[ri(0,L.length-1)], sk=PESTS[f.sp].skills.find(s=>s.pow>0)||{pow:1,fx:'bash'};
-  B.log="The "+f.name+" is confused!"; troubleFx(f,'confuse');
+  B.log=theFoe(f)+" is confused!"; troubleFx(f,'confuse');
   bLater(()=>{ if(!B||B.over) return; B.log=""; hitSound('whoosh',0.6);
     anim('enemy',900,()=>{ focus(t); const dmg=soften(f.atk*sk.pow*rnd(0.8,1.2)*(f.st.weak>0?0.6:1),foeDef(t));
       B.hitSnd=hitSound(FOE_HIT_SOUND[sk.fx]||'heavy_hit'); hitFoe(t,dmg,""); },{fx:sk.fx,targets:[],self:true,foe:f}); },1100);
@@ -1631,7 +1644,7 @@ function useSong(mv,f){
       /* healing songs reach the whole party: a share of each one's max HP */
       if(mv.heal) B.party.filter(standing).forEach(id=>mendMember(id,member(id).maxhp*mv.heal*songMul()));
       const pc="", healed=mv.heal?"  Everyone heals!":"";
-      const songHit=(t,cm)=>soften(songPower()*mv.pow*(0.35+acc*1.1)*cm,foeDef(t),true);
+      const songHit=(t,cm)=>soften(songPower()*mv.pow*(0.35+acc*1.1)*cm*songWeak(t),foeDef(t),true);
       if(mv.pow>0&&mv.hits){
         /* hits at whoever's still there, a moment apart (every one lands: see flurry) */
         const cm=useCharge('kaitlyn'), got=[]; let hitN=0;
@@ -1832,7 +1845,7 @@ function rallyLands(s,acc){
      cures and heals) */
   const said=[];
   playMoveSheet(sheetFor(s.name),s.pow||s.bindAll?liveFoes():up,'kaitlyn');
-  if(s.pow){ const T=liveFoes(), sp=spreadMul(T.length); let all=0; T.forEach(t=>all+=hitFoe(t,soften(songPower()*s.pow*sp*(0.35+acc*1.1),foeDef(t),true),""));
+  if(s.pow){ const T=liveFoes(), sp=spreadMul(T.length); let all=0; T.forEach(t=>all+=hitFoe(t,soften(songPower()*s.pow*sp*(0.35+acc*1.1)*songWeak(t),foeDef(t),true),""));
     if(T.length>1) said.push(all+" damage in all!"); }
   if(s.bindAll){ const got=liveFoes().filter(t=>Math.random()<0.4+0.6*acc); got.forEach(t=>{ foeStatus(t,'bound'); focus(t); burst(EX,EY+10,'#8a6a3a',10,0.1); });
     if(!got.length) said.push("The pests wriggle free."); }
@@ -1940,7 +1953,7 @@ function useSkill(sk,f,to){
     /* Ivy's Ssssss: one foe is scared */
     if(sk.scare){
       if(lucky(sk.scare)){ foeStatus(f,'scared'); B.log=""; }
-      else B.log="The "+f.name+" isn't scared.";
+      else B.log=theFoe(f)+" isn't scared.";
       return; }
     /* Tituba's Snitch */
     if(sk.steal&&!sk.pecks){ const r=trySteal(id,f);
@@ -1999,7 +2012,7 @@ function useSkill(sk,f,to){
     }
     if(sk.sleep){      /* Hypnosis: the foe nods off for a few turns (a boss shrugs it off more often) */
       if(lucky(sk.sleep*(f.boss?0.5:1))){ f.st.sleep=2+ri(0,1); troubleFx(f,'sleep'); B.log=""; }
-      else B.log="The "+f.name+" shakes it off.";
+      else B.log=theFoe(f)+" shakes it off.";
       return;
     }
     if(sk.heal){
@@ -2013,7 +2026,7 @@ function useSkill(sk,f,to){
        a hard hit */
     if(sk.deathroll){ const cm=useCharge(id), asleep=f.st.sleep>0;
       if(FX2) markFoe('roll',f);
-      if(asleep&&!f.boss){ hitFoe(f,f.hp,""); B.log="The "+f.name+" never woke up."; }
+      if(asleep&&!f.boss){ hitFoe(f,f.hp,""); B.log=theFoe(f)+" never woke up."; }
       else { const dmg=soften(statOf(id,st)*1.5*sk.pow*(asleep?6:1)*cm*weakMul(id)*rnd(0.9,1.1),foeDef(f),magic);
         hitFoe(f,dmg,""); B.log=asleep?"A crushing roll! (x6)":""; }
       if(asleep) mendMember(id,M.maxhp*sk.rollHeal);
@@ -2099,12 +2112,12 @@ function foeTurn(f,force){
     f.hp=Math.max(0,f.hp-d); pop("-"+d,EX,EY-10,'#c88ae0'); burst(EX,EY+10,ven?'#5ab06a':'#b06ae0',8,0.1);
     B.log="";
     if(f.hp<=0){ bLater(()=>{ if(!B||B.over) return; if(allDown()) winFight(); else nextActor(); },900); return; } }
-  if(F.bound>0){ F.bound--; B.log="The "+f.name+" can't move!"; bLater(nextActor,1400); return; }
+  if(F.bound>0){ F.bound--; B.log=theFoe(f)+" can't move!"; bLater(nextActor,1400); return; }
   /* (its later turns that round go as its first did: F.was) */
   if(first) F.was={sleep:F.sleep>0,scared:F.scared>0,confuse:F.confuse>0};
   const on=k=>first?F[k]>0:!!(F.was&&F.was[k]);
-  if(on('sleep')){ if(first) F.sleep--; B.log="The "+f.name+" is asleep."; bLater(nextActor,1400); return; }
-  if(on('scared')){ if(first) F.scared--; if(Math.random()<0.5){ B.log="The "+f.name+" is too scared to move!"; bLater(nextActor,1400); return; } }
+  if(on('sleep')){ if(first) F.sleep--; B.log=theFoe(f)+" is asleep."; bLater(nextActor,1400); return; }
+  if(on('scared')){ if(first) F.scared--; if(Math.random()<0.5){ B.log=theFoe(f)+" is too scared to move!"; bLater(nextActor,1400); return; } }
   if(on('confuse')){ if(first) F.confuse--; if(Math.random()<0.5){ foeConfused(f); return; } }
   /* badly hurt (FURY_AT of its HP; half for a boss), it gets furious, once: hits harder from now on */
   if(!f.mad&&f.hp<f.maxhp*(f.boss?0.5:P.furyAt||FURY_AT)){ f.mad=true; f.atk*=FURY_ATK;
@@ -2112,7 +2125,7 @@ function foeTurn(f,force){
   const charged=F.charge; F.charge=0;
   /* a charged-up pest always lets loose with its strongest hit */
   const sk=force||(charged?P.skills.filter(s=>s.kind==='hit').sort((a,z)=>z.pow-a.pow)[0]:pickFoeSkill(f));
-  const live=B.party.filter(standing);
+  const out=B.party.filter(id=>standing(id)&&!has(id,'gulped')), live=out.length?out:B.party.filter(standing);      /* (not whoever's in a pelican's pouch) */
   let targets=sk.kind==='all'?live:sk.kind==='multi'?Array.from({length:sk.hits},()=>live[ri(0,live.length-1)])
                :sk.kind==='hit'||sk.kind==='steal'?[pickFoeTarget(live)]:[];
   /* Tex's Cover: what's aimed at the one he covers (or anyone, with VitaShell) hits him
@@ -2140,7 +2153,7 @@ function foeTurn(f,force){
 const FURY_AT=0.3, FURY_ATK=1.25;
 function pickFoeSkill(f){
   const P=PESTS[f.sp], r=f.hp/f.maxhp;
-  const w=P.skills.map(s=>s.kind==='heal'||s.kind==='hide'?(r>0.7?0:r<0.35?s.w*4:s.w):s.kind==='guard'&&r<0.35?s.w*2:s.w);
+  const w=P.skills.map(s=>s.gulp&&!canGulp()?0:s.kind==='heal'||s.kind==='hide'?(r>0.7?0:r<0.35?s.w*4:s.w):s.kind==='guard'&&r<0.35?s.w*2:s.w);
   let t=w.reduce((a,v)=>a+v,0)*Math.random();
   for(let i=0;i<w.length;i++){ t-=w[i]; if(t<=0&&w[i]>0) return P.skills[i]; }
   return P.skills[0];
@@ -2164,8 +2177,8 @@ function foeHits(f,sk,targets,charged,cover,sheet){
     if(sk.kind==='guard') glow({x:cx,y:cy,ring:true,r0:r.w*0.7,r1:r.w*0.45,w:3,life:600,col:'#9ad4ff'});
     else for(let i=0;i<12;i++) glow({x:cx+rnd(-r.w/2,r.w/2),y:r.y+r.h-rnd(0,8),vy:-rnd(0.03,0.07),size:rnd(2.5,4),life:rnd(600,900),
       col:sk.kind==='charge'?(i%2?'#ff7050':'#ffc070'):(i%2?'#8fe07a':'#e8ffd8'),fin:true}); }
-  if(sk.kind==='guard'){ F.guard=1; B.log="The "+f.name+" is guarding."; return; }
-  if(sk.kind==='charge'){ F.charge=1; B.log="The "+f.name+" is powering up!"; return; }
+  if(sk.kind==='guard'){ F.guard=1; B.log=theFoe(f)+" is guarding."; return; }
+  if(sk.kind==='charge'){ F.charge=1; B.log=theFoe(f)+" is powering up!"; return; }
   if(sk.kind==='hide'){ F.guard=1; }                 /* (Camera Shy: braces as it heals) */
   if(sk.kind==='heal'||sk.kind==='hide'){ const h=Math.round(f.maxhp*sk.heal); f.hp=Math.min(f.maxhp,f.hp+h);
     pop("+"+h,EX,EY-10,'#8fe07a'); B.log=""; return; }
@@ -2175,7 +2188,7 @@ function foeHits(f,sk,targets,charged,cover,sheet){
     if(Math.random()<luck*0.02){ B.log=PARTY_INFO[id].name+" keeps a tight grip on the coin purse!"; return; }
     const n=Math.min(G.coins,Math.round(f.atk*1.5+ri(0,6))); G.coins-=n;
     const s=slotOf(id); pop("-"+n+"c",s.x,headOf(id),'#ffd24a');
-    B.log="The "+f.name+" makes off with "+n+"c!"; return;
+    B.log=theFoe(f)+" makes off with "+n+"c!"; return;
   }
   /* one blow at member id (snd: what to hear; dealt: the damage it's done, for the total) */
   const lines=[]; let dealt=0, hits=0;
@@ -2207,6 +2220,7 @@ function foeHits(f,sk,targets,charged,cover,sheet){
       if(charged&&!lines.includes("A huge blow!")) lines.push("A huge blow!");
     }
     if(standing(id)&&sk.st&&Math.random()<sk.p) addStatus(id,sk.st);
+    if(standing(id)&&sk.gulp&&canGulp()){ B.gulped={id,f}; (B.st[id]||(B.st[id]={})).gulped=1; pop("Gulp!",s.x,headOf(id)-14,'#ffe0b0',22); }
     if(!standing(id)){ lines.push(name+" is down!"); if(id==='kaitlyn'){ B.over='lose'; } }
   };
   /* its blow's own sound (FOE_HIT_SOUND), a block, a miss */
@@ -2226,7 +2240,7 @@ function foeHits(f,sk,targets,charged,cover,sheet){
     if(S&&S.list) S.list.filter(x=>x.each).forEach(x=>{
       for(let i=0;i<n;i++) bLater(()=>playSfxUse(x,true),Math.max(0,i*FLURRY_GAP+x.delay)); });
     targets.forEach((id,i)=>bLater(()=>{ B.pending--; if(B.over) return;
-      if(!standing(id)){ const up=B.party.filter(standing); if(!up.length) return; id=up[ri(0,up.length-1)]; }   /* (whoever's still up) */
+      if(!standing(id)){ const up=B.party.filter(m=>standing(m)&&!has(m,'gulped')); if(!up.length) return; id=up[ri(0,up.length-1)]; }   /* (whoever's still up) */
       withMove(A,()=>withFxd(D,EX,EY,'hit',()=>{ if(sheet) sheetHitOn(sheet,id,i,n,f);
         const snd={}; one(id,snd); sounds(snd); say(); })); },i*FLURRY_GAP));
     return; }
@@ -2245,7 +2259,8 @@ const VW={top:32,step:38,foot:30};
 const vwHeight=n=>VW.top+n*VW.step+VW.foot;
 function winFight(){
   if(B.over) return;
-  B.over='win'; B.log=B.foes.length>1?"The pests flee the garden!":"The "+B.foes[0].name+" flees the garden!";
+  if(B.gulped) freeGulped();
+  const where=G.area==='garden'?" the garden!":"!"; B.over='win'; B.log=B.foes.length>1?"The pests flee"+where:theFoe(B.foes[0])+" flees"+where;
   setMusic('victory'); winRewards();
 }
 /* Luck (the luckiest one standing) helps find seeds and sometimes bonus coins */
@@ -2261,7 +2276,7 @@ function winRewards(){
   /* drops: each pest may leave an ordinary thing, or (rarely) a special one */
   const drops=B.stolen.slice();            /* what Tituba snitched is already in the basket */
   B.foes.forEach(f=>{ const D=PEST_DROPS[f.sp]; if(!D) return;
-    const k=Math.random()<RARE_P*(f.champ?CHAMP_RARE:1)*(1+partyPerk('rare'))?D[1]:f.champ||Math.random()<DROP_P?D[0]:null;
+    const k=PESTS[f.sp].trophy||Math.random()<RARE_P*(f.champ?CHAMP_RARE:1)*(1+partyPerk('rare'))?D[1]:f.champ||Math.random()<DROP_P?D[0]:null;
     if(k){ gainDrop(k); drops.push(k); } });   /* (gear: the first one found is kept to wear) */
   B.win={xp,coins,bonus,seed,from,who:up,t:0,drops,tick:0};
   G.coins+=coins; if(seed) G.seeds[seed]=(G.seeds[seed]||0)+1;
@@ -2350,6 +2365,7 @@ const SONG_FX=['sprout','lull','waltz','req','thorn','hymn'];
 /* a member at their size for where they stand (see depthScale), around their feet */
 const MEMBER_SIZE={tiny:0.75};               /* drawn smaller (or bigger) in battle than their art */
 function drawMember(c,id,x,y,k){
+  if(B.gulped&&B.gulped.id===id&&!B.over) return;          /* (in the pelican's pouch) */
   const s=slotOf(id).s*(MEMBER_SIZE[id]||1);
   if(s===1){ drawMemberAt(c,id,x,y,k); return; }
   c.save(); c.translate(x,y); c.scale(s,s); drawMemberAt(c,id,0,0,k); c.restore();
@@ -2866,7 +2882,7 @@ function drawStatusTags(){
   const column=(x,y,list)=>{ b.globalAlpha=ICON_ALPHA; b.imageSmoothingEnabled=true;
     list.forEach((k,i)=>b.drawImage(iconPic(k),x-ICON_BOX/2,y+i*9.5-ICON_BOX/2,ICON_BOX,ICON_BOX)); b.globalAlpha=1; };
   if(B.over==='win'||B.turn!=='player') return;
-  B.party.forEach(id=>{ if(!standing(id)) return; const s=slotOf(id), L=memberIcons(id), big=id==='kaitlyn';
+  B.party.forEach(id=>{ if(!standing(id)||has(id,'gulped')) return; const s=slotOf(id), L=memberIcons(id), big=id==='kaitlyn';
     if(L.length) column(s.x-(big?21:20)*s.s,s.y-(big?88:24)*s.s,L); });      /* Kaitlyn's by her shoulder */
   if(!B.over) liveFoes().forEach(f=>{ const L=foeIcons(f), r=foeBox(f); if(L.length) column(r.x+r.w+1,r.y+r.h*0.3,L); });
 }
@@ -2874,7 +2890,7 @@ function drawStatusTags(){
    troubles does */
 const ST_DESC={poison:"loses 7% of max HP every turn",blind:"attacks miss half the time",
   sleep:"can't act (a hit may wake them)",weak:"hits do 40% less damage",scared:"half the time too scared to move",
-  bound:"held fast: loses a turn",guard:"braced: hits on it are halved until its next turn",charge:"its next hit is twice as hard",
+  bound:"held fast: loses a turn",gulped:"in a pelican's pouch: loses a turn",guard:"braced: hits on it are halved until its next turn",charge:"its next hit is twice as hard",
   braced:"hits on them are halved until their next turn", charged:"their next hit is twice as hard",
   hush:"can't use songs or skills",confuse:"half the time hits a teammate or themself instead"};
 function inspectInfo(x){

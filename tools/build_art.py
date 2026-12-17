@@ -167,6 +167,7 @@ PORTRAIT_HOLES = {'kaitlyn': [(100, 798), (881, 764)]}
 # kinds at the scale that makes the battle stance's first frame the enemy's battle height. They
 # face left like the still pictures; ENEMY_ANIM_FLIP lists sheets drawn facing right.
 ENEMY_ANIM_KINDS = ('stance', 'walk', 'attack', 'attack2')
+ENEMY_ANIM_KEEP = 0.7     # (build_enemies: how much of its height in a fight a pest made in 512 px cells keeps in its sheet)
 ENEMY_ANIM_FLIP = {('hoa', 'walk'),       # (the HOA President's walk was made facing right)
                    ('snapper', 'attack'), ('nightjar', 'attack')}   # (their second tries, the user's picks, Dec 15)
 # a flash drawn into a sheet, taken out (as the raccoon's slash was): the wisp's bursts of light (Dec 15)
@@ -221,6 +222,9 @@ ENEMIES = {'dung beetle': ('beetle', 190), 'paper wasp': ('wasp', 220), 'garden 
            'honey badger': ('badger', 180), 'great horned owl': ('owl', 250), 'bull moose': ('moose', 520), 'bigfoot': ('bigfoot', 380),
            # the beach's (Dec 15)
            'ghost crab': ('ghostcrab', 200), 'heron': ('heron', 340),
+           # (Dec 16: the rest of the beach's, Cancer the giant blue crab and the Summer 4 shark)
+           'moon jellyfish': ('jelly', 250), 'pelican': ('pelican', 290), 'horseshoe crab': ('horseshoe', 170),
+           'sand fleas': ('fleas', 210), 'cancer': ('cancer', 330), 'great white': ('shark', 360),
            # the Deeper Woods' (Dec 15)
            'jaguar': ('jaguar', 250), 'panther': ('panther', 250), 'copperhead': ('copperhead', 210),
            'snapping turtle': ('snapper', 220), "chuck will's widow": ('nightjar', 210), 'wisp': ('willo', 260)}
@@ -1138,6 +1142,10 @@ def build_enemies():
         if 'stance' not in sheets: continue
         A, aframes = {}, []
         x0, y0, x1, y1 = bbox(grid_frames(sheets['stance'], anim_cell(sheets['stance']))[0])
+        # (a stance made in 512 px cells, as the beach's of Dec 16 are, is kept at ENEMY_ANIM_KEEP of its height in a
+        # fight: sharper than the 256 px ones, but no more than a phone can hold)
+        fit = min(1.0, ENEMY_ANIM_KEEP * h / (y1 - y0)) if anim_cell(sheets['stance']) != 256 else 1.0
+        y1 = y0 + (y1 - y0) * fit
         line = float(np.clip(2 * (y1 - y0) / h, 0.95, 1.7)); P = LINE_PAD                      # (its thin black line: about 2 px of the screen's in a fight)
         for ak, p in sheets.items():
             C = anim_cell(p); fr = grid_frames(p, C)
@@ -1145,7 +1153,7 @@ def build_enemies():
                 # a sheet made bigger and padded (the pest made smaller in its frame, so a lunge stays in
                 # it): scaled so its first frame, its battle stance, is as tall as the stance sheet's
                 fx0, fy0, fx1, fy1 = bbox(fr[0]); k = (y1 - y0) / (fy1 - fy0)
-                fr = [cv2.resize(f, (max(1, round(f.shape[1] * k)), max(1, round(f.shape[0] * k))), interpolation=cv2.INTER_AREA) for f in fr]
+                fr = [shrink(f, k) if fit < 1 else cv2.resize(f, (max(1, round(f.shape[1] * k)), max(1, round(f.shape[0] * k))), interpolation=cv2.INTER_AREA) for f in fr]
             if (key, ak) in ENEMY_ANIM_TRIM: fr = [trim_glow()(f) for f in fr]
             if (key, ak) in ENEMY_ANIM_FLIP: fr = [np.ascontiguousarray(f[:, ::-1]) for f in fr]
             ax, ay = foot(fr[0])

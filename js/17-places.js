@@ -85,6 +85,16 @@ const GOODS={
   ghostlyclaw: {name:"Ghostly Claw",     value:160, kind:'drop', col:'#d8e8f0', flavor:"A ghost crab's claw, pale and light as a breath. Tituba keeps batting at it."},
   heronplume:  {name:"Heron Plume",      value:16,  kind:'drop', col:'#8a9ab8', flavor:"A long, wispy blue-grey plume."},
   stillwater:  {name:"Stillwater Charm", value:170, kind:'drop', col:'#a08060', flavor:"A heron standing on one leg, carved in wood. Fish seem to like it."},
+  jellyblob:   {name:"Jelly Blob",       value:16,  kind:'drop', col:'#a8c8f0', flavor:"Wobbles when you walk. Wobbles when you don't."},
+  jellycharm:  {name:"Moon Jelly Charm", value:180, kind:'drop', col:'#a8b8f0', flavor:"A tiny moon jellyfish in glass. It glows a little in the dark."},
+  pelicanpouch:{name:"Pelican Pouch",    value:20,  kind:'drop', col:'#c8925a', flavor:"Leathery, stretchy and tied with string. Holds a surprising amount of fish."},
+  sunglasses:  {name:"Lost Sunglasses",  value:170, kind:'drop', col:'#2a2a3a', flavor:"Good ones, too. Somebody's squinting all the way home."},
+  moltedshell: {name:"Molted Shell",     value:22,  kind:'drop', col:'#a87848', flavor:"A whole horseshoe crab, minus the horseshoe crab."},
+  carapace:    {name:"Ancient Carapace", value:230, kind:'drop', col:'#6a4a28', flavor:"Heavy, bronze-dark and older than trees. Tex wants to try it on."},
+  toenail:     {name:"Captain's Toenail",value:1,   kind:'drop', col:'#e0d080', flavor:"Huge, yellow and still sharp. There's only one man this could belong to."},
+  giantclaw:   {name:"Giant Claw",       value:120, kind:'drop', col:'#3a6ab0', flavor:"A blue claw as long as your arm. It twitched. It definitely twitched."},
+  crabcrown:   {name:"Crab King's Crown",value:320, kind:'drop', col:'#e8c050', flavor:"A gold crown shaped like a crab's shell. Heavy is the head."},
+  sharktooth:  {name:"Shark Tooth",      value:600, kind:'drop', col:'#2a2a30', flavor:"As big as your hand. There were a lot more where this came from."},
   sunrosette:  {name:"Sun Rosette",      value:260, kind:'drop', col:'#e8c050', flavor:"A gold medallion stamped with a jaguar's rosette."},
   pantherwhisker:{name:"Panther Whisker",value:34,  kind:'drop', col:'#f0f0f0', flavor:"A long white whisker. It still twitches when something's near."},
   shadowclaw:  {name:"Shadow Claw",      value:260, kind:'drop', col:'#2a2a3a', flavor:"A black claw that seems to drink the light. Tituba wants it badly."},
@@ -395,7 +405,7 @@ function placeSolid(x,y){
 const MTN_MAX=4, MTN_ALSO=['crow','raccoon','seagull','wasp','rat'];
 /* The Deep Forest has its own (where:'forest'), a few more at once, and now and then Bigfoot
    himself (one at a time, BIGFOOT_P of new ones). Each area keeps its own list. */
-const ROAM_MAX={mountain:MTN_MAX,forest:5,deepwoods:5,beach:4,trail:4}, BIGFOOT_P=0.06;
+const ROAM_MAX={mountain:MTN_MAX,forest:5,deepwoods:5,beach:5,trail:4}, BIGFOOT_P=0.06;
 /* (Dec 15: the Deeper Woods and the beach have pests of their own too, each area's list kept apart) */
 const ROAM_KEY={forest:'fstPests',deepwoods:'dwPests',beach:'bchPests',trail:'trlPests'}, BEACH_ALSO=['crab','seagull'];
 /* the dune trail's (the user, Dec 16), by the ground they like: under the pines at the garden's end, or on the
@@ -428,7 +438,7 @@ function mtnPool(){
     return P.where==='mountain'?P.lv<=lv+3:MTN_ALSO.includes(k)&&(!P.night||isNight()); });
 }
 function spawnMtnPest(){
-  const P=G.player, pool=G.area==='forest'?forestPool():G.area==='mountain'?mtnPool():areaPool(), M=curPlace(); if(!pool.length) return;
+  const P=G.player, pool=crabNight()?['cancer']:G.area==='forest'?forestPool():G.area==='mountain'?mtnPool():areaPool(), M=curPlace(); if(!pool.length) return;
   for(let i=0;i<30;i++){ const x=rnd(40,placeW(M)-40), y=rnd(160,placeH(M)-60);
     if(placeSolid(x,y+9)||inSea(x,y+9)||onBoardwalk(x,y)||Math.hypot(x-P.x,y-P.y)<180) continue;
     const here=G.area==='trail'?areaPool(y):pool, sp=here[ri(0,here.length-1)], lv=pestLevel(sp);
@@ -443,8 +453,9 @@ function updateMountainPests(dt){
   if(G.area==='mountain'&&PLACE_COL.mountain&&(!G.daily.spots||G.daily.gatherDay!==G.day)) gatherToday();   /* a new day, or the walls just loaded */
   if(G.area==='forest'&&placeCol('forest')&&(!G.daily.fspots||G.daily.fday!==G.day)) forestGatherToday();
   G.mtnT=(G.mtnT===undefined?3000:G.mtnT)-dt;
-  if(G.mtnT<=0){ G.mtnT=rnd(9000,15000)/(diff().spawn*wxSpawn()); if(roamList().length<ROAM_MAX[G.area]) spawnMtnPest(); }
-  for(const p of roamList()){
+  if(G.mtnT<=0){ G.mtnT=rnd(9000,15000)/(diff().spawn*wxSpawn()); if(roamList().filter(p=>!p.sea).length<ROAM_MAX[G.area]) spawnMtnPest(); }
+  if(G.area==='beach'&&seaPestTick(dt)) return true;        /* (the jellyfish in the sea, what's under the dock, and Summer 4's fin: 39-sea-pests.js) */
+  for(const p of roamList()){ if(p.sea) continue;
     const near=Math.hypot(p.x-P.x,p.y-(P.y+6));
     const calm=pestCalm(p)||G.area==='beach'&&!!G.swim;      /* (one she just ran from leaves her be; and at the beach, while she's in the sea) */
     if(near<20&&!calm){ enterBattle(p); return true; }
@@ -689,8 +700,10 @@ function drawPlace(){
     for(let i=0;i<3;i++){ const q=(G.t/900+i/3)%1; glowAt(x+Math.sin(i*2.1+G.t/500)*12,y-8-q*22,2.2,'#ffffff',Math.sin(q*Math.PI)); } }});
   /* the pests, scaled like her here (shadow and all), around their feet */
   if(ROAM_MAX[G.area]) roamList().forEach(p=>ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait();
+    if(p.sea){ drawSeaPest(p,x,y,s); return; }
     b.save(); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
     drawPestWorld(b,p.species,x,y,G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ); b.restore(); }}));
+  ents.push(...sharkEnts(cam));                 /* (the fin of Summer 4: 39-sea-pests.js) */
   if(!(typeof kaitInBooth==='function'&&kaitInBooth())) ents.push({y:G.player.y+9,f:()=>{
     const sx=G.player.x-cam.x, sy=G.player.y+12-cam.y;
     const K=placeKait()/WORLD_ZOOM;                 /* her size here, around her feet */

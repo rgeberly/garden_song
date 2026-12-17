@@ -602,3 +602,17 @@ Pests (AutoSprite, the same prompt as above):
 The jaguar and the panther are twins: the same big cat, one golden and spotted (by day), one black (by night).
 Their drops and the other Deeper Woods drops are made (Dec 15, in `shop items/`).
 
+## The rest of the beach's pests, and Phil's bottle (Dec 16, in the game)
+
+AutoSprite: the base image shrunk onto plain grey with room to lunge (a pose, uploaded), the same pose pinned as the first
+and last frame of the stance, walk and attack, 512 px cells, 25 frames, Turbo.
+
+| Save as | Description |
+|---|---|
+| `enemies/moon jellyfish/` | a translucent moon jellyfish, a pale blue bell with four pink rings, trailing stinging tentacles, floating |
+| `enemies/pelican/` | a big brown pelican with a huge saggy throat pouch, a grumpy look |
+| `enemies/horseshoe crab/` | a big brown horseshoe crab with a domed armoured shell and a long spiked tail |
+| `enemies/sand fleas/` | a swarm of tiny jumping sand fleas, a little cloud of them hopping together over a sandy patch |
+| `enemies/cancer/` | the boss: a giant blue crab, armoured and battle-scarred, huge pincers raised, barnacles on its shell |
+| `enemies/great white/` | the superboss on Summer 4 only (about Lv.30): an enormous great white shark bursting up out of the water, its jaws wide open |
+| `shop items/Green Chartreuse.png` | a tall slim dark green glass bottle of bright yellow-green herbal liqueur, a cream paper label with a small cross, a red wax seal on the cork, high quality pixel art, thin black outline, isolated on pure white background, centered (Phil's, always sold out; the wine bottle in green till then) |

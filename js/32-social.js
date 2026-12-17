@@ -21,7 +21,8 @@ const TALK_PTS=1, REQ_PTS=4;
 /* who has hearts and takes gifts: the townsfolk, and Lil's dog Bella (PETS: no requests or festivals) */
 const PETS=['Bella'], hasHearts=n=>FOLK.includes(n)||PETS.includes(n);
 const LOVES={Chason:['flounder','salmon','squash','avocado','satsuma'],Phil:['truffle','porcini','chanterelle','morel','risotto','wine','mead'],
-  Rosa:['violet','mtnlily','gentian','frostrose','edelweiss','sorbet'],"Cap'n":['dolphin','tarpon','stolenfry','catfish'],
+  Rosa:['violet','mtnlily','gentian','frostrose','edelweiss','sorbet'],"Cap'n":['toenail','dolphin','tarpon','stolenfry','catfish'],   /* (the Captain's Toenail: it's his, he loves getting them back: the user, Dec 12) */
+ 
   Lil:['coffee','cider','toddy','mead','wine','collar','chewball','muscadine'],'Old Pete':['chanterelle','porcini','morel','pumpkinsoup','risotto'],
   Scooter:['courage','mead','cider','steakeggs','toadhole','potpie'],Doc:['koi','satsuma','avocado','blueberry','tonic','antidote'],
   'Sister Colette':['blackfeather','locket','moonfeather','velvetantler','silverfang','wisp','ecto','sampler','whitewhale'],
@@ -30,7 +31,7 @@ const LOVES={Chason:['flounder','salmon','squash','avocado','satsuma'],Phil:['tr
 const PET_LIKES={Bella:['potpie','toadhole','sampler','feast','grilledfish','chowder','cheese','stolenfry','pretzel','salmon','catfish','trout',
   'pumpkinsoup','carrot','pumpkin','blueberry','strawberry','melon','wildberry','honeycomb']};
 /* what they can't stand (a gift of one gets them nothing, and is remembered: G.hatesFound, save key hf) */
-const DISLIKES={Chason:['shad','minnow','stolenfry','wine','mead','courage'],Rosa:['puffball','dungball','rottenegg'],
+const DISLIKES={Chason:['shad','minnow','stolenfry','wine','mead','courage'],Rosa:['puffball','dungball','rottenegg','toenail'],
   "Cap'n":['daisy','violet','mtnlily','edelweiss','gentian','frostrose','latte','truffle'],Lil:['bun','cake','chocolate','royaljelly'],
   'Old Pete':['avocado','satsuma','lemongrass'],Scooter:['gavel','citation'],
   'Sister Colette':['cake','lemonade','sorbet','ribbon','collar','daisy','irishell','latte'],

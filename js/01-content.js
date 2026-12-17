@@ -192,7 +192,7 @@ const PESTS={
     {name:"Antler Charge",kind:'hit',pow:1.4,w:2,st:'bound',p:0.3,fx:'zoom'},
     {name:"Stomp",kind:'all',pow:0.6,w:2,st:'weak',p:0.3,fx:'bash'},
     {name:"Bellow",kind:'charge',w:1,fx:'megaphone'}]},
-  bigfoot:{name:"Bigfoot",      hp:1150,acts:2,atk:42,def:10,agi:9,  xp:400,coin:150,min:1,col:'#6a4a30',lv:16,where:'forest',boss:true,size:1.5,
+  bigfoot:{name:"Bigfoot",proper:true,      hp:1150,acts:2,atk:42,def:10,agi:9,  xp:400,coin:150,min:1,col:'#6a4a30',lv:16,where:'forest',boss:true,size:1.5,
           intro:"Bigfoot crashes out of the trees!",noFlee:"Bigfoot blocks the trail!",outro:"Bigfoot vanishes into the trees! ",
           about:"Real. Known as \"Meter\" in Europe.",skills:[
     {name:"Big Slap",kind:'hit',pow:1,w:3,fx:'bash'},
@@ -217,6 +217,46 @@ const PESTS={
     {name:"Jab",kind:'hit',pow:1,w:3,fx:'peck'},
     {name:"Spear",kind:'hit',pow:1.4,w:2,pierce:true,fx:'peck'},
     {name:"Stand Still",kind:'guard',w:1,fx:'shell'}]},
+  /* (the rest of the beach's, Dec 16.) dodge: how often a plain hit or a kick misses it; gulp: swallows one
+     of the party, who loses a turn and is spat back out; songWeak: how much harder songs hit it; sea: it also
+     drifts about in the sea, the one pest that bothers her while she swims (39-sea-pests.js) */
+  jelly  :{name:"Moon Jellyfish",hp:60, atk:8, def:3, agi:10, xp:28, coin:11,min:1, col:'#9ab8f0',lv:5,where:'beach',fly:true,dodge:0.2,sea:true,
+          about:"No brain, no heart, no bones. Somehow still rude.",skills:[
+    {name:"Sting",kind:'hit',pow:0.9,w:3,st:'poison',p:0.5,fx:'sting'},
+    {name:"Tentacle Tangle",kind:'multi',pow:0.5,hits:3,w:2,st:'poison',p:0.15,fx:'sting'},
+    {name:"Drift",kind:'guard',w:1,fx:'fade'}]},
+  pelican:{name:"Brown Pelican", hp:105,atk:9, def:4, agi:4,  xp:36, coin:14,min:1, col:'#8a6a4a',lv:6,where:'beach',
+          about:"Its beak can hold more than its belly can. It's willing to test that on you.",skills:[
+    {name:"Beak Bonk",kind:'hit',pow:1,w:3,fx:'peck'},
+    {name:"Gulp",kind:'hit',pow:0.6,w:2,gulp:true,fx:'bite'},
+    {name:"Belly Flop",kind:'all',pow:0.6,w:1,fx:'bash'}]},
+  horseshoe:{name:"Horseshoe Crab",hp:90,atk:10,def:15,agi:4,  xp:40, coin:15,min:1, col:'#8a5a30',lv:7,where:'beach',
+          about:"Older than the dinosaurs, and it has seen off worse than you.",skills:[
+    {name:"Tail Poke",kind:'hit',pow:0.9,w:3,fx:'sting'},
+    {name:"Shell Bash",kind:'hit',pow:1.4,w:2,fx:'bash'},
+    {name:"Dig In",kind:'guard',w:2,fx:'shell'}]},
+  fleas  :{name:"Sand Flea Swarm",hp:85,atk:12,def:4, agi:17, xp:44, coin:16,min:1, col:'#d8b070',lv:8,where:'beach',songWeak:1.5,
+          about:"One is nothing. This isn't one. They can't stand a good tune.",skills:[
+    {name:"Nibble",kind:'multi',pow:0.4,hits:3,w:3,fx:'bite'},
+    {name:"Bite Bite Bite",kind:'multi',pow:0.35,hits:5,w:2,st:'blind',p:0.15,fx:'bite'},
+    {name:"Scatter",kind:'guard',w:1,fx:'fade'}]},
+  /* Cancer: under the dock the first time, always Lv.10 (dockTick, 39-sea-pests.js), then now and then on summer
+     nights, at the party's level */
+  cancer :{name:"Cancer",proper:true,        hp:640,acts:2,atk:21,def:9, agi:8,  xp:150,coin:90,min:1, col:'#3a6ab0',lv:10,where:'beach',boss:true,size:1.25,night:true,
+          intro:"Cancer, king of the dock, rises from the deep!",noFlee:"Cancer's claws block the way!",outro:"Cancer sinks back into the dark! ",
+          about:"A blue crab the size of a truck, in armor it took from something bigger.",skills:[
+    {name:"Big Pinch",kind:'hit',pow:1,w:3,fx:'pinch'},
+    {name:"Don't Let Go",kind:'hit',pow:0.9,w:2,st:'bound',p:0.6,fx:'pinch'},
+    {name:"Sideways Slam",kind:'all',pow:0.7,w:2,fx:'bash'},
+    {name:"Hunker Down",kind:'guard',w:1,fx:'shell'}]},
+  /* the shark of Summer 4, the only day it comes in (sharkTick, 39-sea-pests.js); trophy: always leaves its rare find */
+  shark  :{name:"Old Amity",proper:true,     hp:3600,acts:2,atk:112,def:16,agi:18,xp:1500,coin:700,min:1, col:'#4a5a70',lv:30,where:'beach',boss:true,size:1.35,trophy:true,
+          intro:"The water goes quiet. Then Old Amity comes up!",noFlee:"Old Amity is between you and the shore!",outro:"Old Amity slips away, until next summer! ",
+          about:"Comes in once a year, on the busiest beach day of the summer. The mayor says the water's fine.",skills:[
+    {name:"Bite",kind:'hit',pow:1,w:3,fx:'bite'},
+    {name:"Bigger Bite",kind:'hit',pow:1.5,w:2,st:'bound',p:0.35,fx:'bite'},
+    {name:"Breach",kind:'all',pow:0.75,w:2,st:'scared',p:0.35,fx:'dive'},
+    {name:"Circle",kind:'charge',w:1,fx:'fade'}]},
   /* the Deeper Woods' own (where:'deepwoods', Dec 15): Lv.15-17. day: only out by day (night: only after
      dark); lure: harder to run from (FLEE_LURE) */
   jaguar :{name:"Jaguar",       hp:175,atk:32,def:8, agi:16, xp:130,coin:48,min:1, col:'#d8a040',lv:15,where:'deepwoods',day:true,
@@ -278,7 +318,8 @@ const rollChamp=sp=>!PESTS[sp].boss&&Math.random()<CHAMP_P;
    the chances of each */
 const PEST_DROPS={wolf:['wolffur','silverfang'],turkey:['turkeyfeather','wishbone'],toadstool:['puffball','morel'],badger:['badgerbristle','clawcharm'],
   owl:['owlfeather','moonfeather'],moose:['shedantler','velvetantler'],bigfoot:['footprint','blurryphoto'],beetle:['dungball','irishell'],wasp:['paperscrap','royaljelly'],rat:['button','lostring'],saddleback:['bristle','cocoon'],seagull:['gullfeather','stolenfry'],ghost:['ecto','locket'],crab:['shellshard','pearl'],crow:['blackfeather','spoon'],raccoon:['trinket','mask'],woo:['chewball','collar'],vghost:['wisp','ribbon'],goat:['goathair','bell'],boar:['tusk','truffle'],bear:['honeycomb','stickypaws'],hoa:['citation','gavel'],
-  ghostcrab:['sanddollar','ghostlyclaw'],heron:['heronplume','stillwater'],jaguar:['jaguarpelt','sunrosette'],panther:['pantherwhisker','shadowclaw'],
+  ghostcrab:['sanddollar','ghostlyclaw'],heron:['heronplume','stillwater'],jelly:['jellyblob','jellycharm'],pelican:['pelicanpouch','sunglasses'],horseshoe:['moltedshell','carapace'],
+  fleas:['toenail','sunscreen'],cancer:['giantclaw','crabcrown'],shark:['sunglasses','sharktooth'],jaguar:['jaguarpelt','sunrosette'],panther:['pantherwhisker','shadowclaw'],
   copperhead:['shedskin','copperheadfang'],snapper:['turtlescute','oldsnapper'],nightjar:['featherjar','chuckswill'],willo:['wisplight','lanterncharm']};
 const DROP_P=0.45, RARE_P=0.06;
 /* the troubles anyone can be in, with how long they last (turns) and a tag colour */
@@ -286,6 +327,7 @@ const STATUS={poison:{name:"Poison",tag:"PSN",col:'#a05ad8',turns:3}, blind:{nam
   sleep:{name:"Asleep",tag:"SLP",col:'#5a8ad8',turns:2}, weak:{name:"Weak",tag:"WK",col:'#d88a3a',turns:3},
   hush:{name:"Hushed",tag:"HSH",col:'#8a9ab0',turns:2},      /* no songs or skills (the owl's Hoot) */
   scared:{name:"Scared",tag:"SCR",col:'#6a4aa8',turns:2}, bound:{name:"Bound",tag:"BND",col:'#8a6a3a',turns:1},
+  gulped:{name:"Gulped",tag:"GLP",col:'#c8925a',turns:1},     /* in the pelican's pouch (B.gulped): out of sight and reach, loses a turn */
   /* half the time they hit a teammate or themself instead (12-battle.js: confusedTurn) */
   confuse:{name:"Confused",tag:"CNF",col:'#e07ac8',turns:3},
   /* Ivy's venom: only pests get it (a fixed amount each turn, from her Intelligence) */
@@ -374,6 +416,11 @@ const EQUIP={
   /* the beach's and the Deeper Woods' finds (Dec 15) */
   ghostlyclaw:{name:"Ghostly Claw",slot:'weapon',who:['tituba'],desc:"A ghost crab's pale claw, light and quick. +4 Strength, +5 Agility.",own:()=>!!G.gear.ghostlyclaw,stats:{str:4,agi:5}},
   stillwater:{name:"Stillwater Charm",pic:'stillwater charm',slot:'acc',who:['kaitlyn'],desc:"A heron standing on one leg, in carved wood. +3 Luck, and rare fish bite more often.",own:()=>!!G.gear.stillwater,stats:{luk:3},perks:{rarefish:0.5}},
+  jellycharm:{name:"Moon Jelly Charm",slot:'acc',desc:"A moon jellyfish in glass, on a silver chain. +3 Intelligence, and whoever wears it can't be Poisoned.",own:()=>!!G.gear.jellycharm,stats:{int:3},perks:{immune:['poison']}},
+  sunglasses:{name:"Lost Sunglasses",slot:'acc',who:['kaitlyn'],desc:"Somebody's white-framed shades. +4 Luck, and she can't be Blinded.",own:()=>!!G.gear.sunglasses,stats:{luk:4},perks:{immune:['blind']}},
+  carapace:{name:"Ancient Carapace",slot:'clothes',who:['tex'],desc:"Horseshoe crab armor, half a billion years in the making. +6 Defense, +10 max HP.",own:()=>!!G.gear.carapace,stats:{def:6,hp:10}},
+  crabcrown:{name:"Crab King's Crown",slot:'acc',desc:"A little gold crown with pincer points. +5 Strength, +4 Defense, and whoever wears it can't be Bound.",own:()=>!!G.gear.crabcrown,stats:{str:5,def:4},perks:{immune:['bound']}},
+  sharktooth:{name:"Shark Tooth",slot:'acc',desc:"Old Amity's own, black as night. +10 Strength, +6 Luck.",own:()=>!!G.gear.sharktooth,stats:{str:10,luk:6}},
   sunrosette:{name:"Sun Rosette",slot:'acc',desc:"A gold medallion stamped with a jaguar's rosette. +6 Agility, +4 Luck.",own:()=>!!G.gear.sunrosette,stats:{agi:6,luk:4}},
   shadowclaw:{name:"Shadow Claw",slot:'weapon',who:['tituba'],desc:"A black claw wrapped in shadow. +10 Strength, +3 Agility.",own:()=>!!G.gear.shadowclaw,stats:{str:10,agi:3}},
   copperheadfang:{name:"Copperhead Fang",slot:'weapon',who:['ivy'],desc:"Her rival's fang, fitted for Ivy. +8 Strength, and her venom does 50% more.",own:()=>!!G.gear.copperheadfang,stats:{str:8},perks:{venom:0.5}},

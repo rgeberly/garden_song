@@ -7,27 +7,6 @@ Most art is made in AutoSprite (see the notes under each list); Perchance's gene
 art folder (`kaitlyns-garden-song-art`), and I'll run the builds and wire them in. JPEG is fine too:
 `Badger.jpeg` works just like `Badger.png`.
 
-## The Beach's pests: AutoSprite
-
-The same way as the forest's: a base image, then walk, stance and attack. Make the stance first and save its
-first frame as a pose, then pin that pose as the attack's first and last frame, so the attack starts and ends
-in the stance; a pest that lunges far needs padding (smaller in its frame) so it stays in the frame. Ghost crab
-and heron are done (Dec 15). Prompt: "high quality pixel
-art, a <description>, facing toward the left side of the screen. RPG enemy sprite, thin black outline,
-plain empty background, no shadow". Folder names are the pest's name.
-
-| Save as | Description |
-|---|---|
-| `enemies/moon jellyfish/` | a translucent moon jellyfish, a pale blue bell with four pink rings, trailing stinging tentacles, floating |
-| `enemies/pelican/` | a big brown pelican with a huge saggy throat pouch, a grumpy look |
-| `enemies/horseshoe crab/` | a big brown horseshoe crab with a domed armoured shell and a long spiked tail |
-| `enemies/sand fleas/` | a swarm of tiny jumping sand fleas, a little cloud of them hopping together over a sandy patch |
-| `enemies/cancer/` | the boss: a giant blue crab, armoured and battle-scarred, huge pincers raised, barnacles on its shell |
-| `enemies/great white/` | the superboss on Summer 4 only (about Lv.30): an enormous great white shark bursting up out of the water, its jaws wide open |
-
-The shark's name is a placeholder; choose your own. It can nod to the famous shark film, but keep its name
-and look your own.
-
 ## Panama, the traveling merchant
 
 Like the other villagers, in Kaitlyn's style (clean cel shading, dark outline, on grey), then walk and idle
@@ -36,7 +15,6 @@ sheets in AutoSprite. Saved as `people/Panama/`.
 | Save as | Description |
 |---|---|
 | `people/Panama/panama.png` | a cheerful traveling merchant, standing, full body, a straw panama hat, a colourful striped poncho, big dark sunglasses, a big smile under a dark mustache, sandals, clean cel shading, thin dark outline, on a plain grey background |
-| `shop items/Green Chartreuse.png` | a tall slim dark green glass bottle of bright yellow-green herbal liqueur, a cream paper label with a small cross, a red wax seal on the cork, high quality pixel art, thin black outline, isolated on pure white background, centered (Phil's, always sold out; the wine bottle in green till then) |
 | `shop items/Panama Icon.png` | his calendar icon: a little pineapple wearing a tiny straw panama hat, high quality pixel art, thin black outline, isolated on pure white background, centered |
 
 A curious sea turtle to swim near her in the water (the frogs' role at the pool) is a creature sheet like

@@ -328,7 +328,7 @@ function standChoices(){
   return knownSongs().map(s=>({id:'song',name:s.name,song:s})).concat([{id:'back',name:"Back"}]);
 }
 const askChoices=()=>ask&&ask.kind==='stand'?standChoices():ask&&ask.kind==='board'?boardChoices():ask&&ask.kind==='fest'?festChoices()
-  :ask&&ask.kind==='cook'?cookChoices():ask&&ask.kind==='wardrobe'?wardrobeChoices():ask&&ask.kind==='gift'?giftChoices():ask&&ask.kind==='tituFish'?tituFishChoices():ask&&ask.kind==='wait'?waitChoices():ask&&ask.kind==='chess'?chessChoices():sleepChoices();   /* (the kitchen and wardrobe: 30-home.js) */
+  :ask&&ask.kind==='cook'?cookChoices():ask&&ask.kind==='wardrobe'?wardrobeChoices():ask&&ask.kind==='gift'?giftChoices():ask&&ask.kind==='tituFish'?tituFishChoices():ask&&ask.kind==='wait'?waitChoices():ask&&ask.kind==='chess'?chessChoices():ask&&ask.kind==='dock'?dockChoices():sleepChoices();   /* (the kitchen and wardrobe: 30-home.js) */
 function sleepChoices(){
   const L=[{id:'night',name:"Sleep till morning"}];
   if(G.clock<12*60-30) L.push({id:'nap',name:"Nap till noon",to:12*60});
@@ -375,6 +375,7 @@ function askAnswer(c){
   if(ask&&ask.kind==='cook'&&c&&c.id==='cook'){ cook(c.R); return; }                    /* (it stays open, to cook more) */
   if(ask&&ask.kind==='wardrobe'&&c&&c.id==='look'){ pickLook(c.look); return; }
   if(ask&&ask.kind==='gift'&&c&&c.id==='gift'){ ask=null; G.scene='world'; giveGift(giftFor,c.x); return; }
+  if(ask&&ask.kind==='dock'){ ask=null; G.scene='world'; dockAnswer(c); return; }        /* (what's under the beach's dock: 39-sea-pests.js) */
   if(ask&&ask.kind==='chess'){ ask=null; G.scene='world'; chessAnswer(c); return; }     /* (Phil: 38-folk-lines.js) */
   if(ask&&ask.kind==='tituFish'&&c&&c.id==='fish'){ ask=null; G.scene='world'; tituFishGive(c.k); return; }   /* (Tituba: 20-friends.js) */
   /* the music stand: how she'll play, then which song; B or Back from the songs goes back */
@@ -458,6 +459,11 @@ function drawAsk(){
       const at=(G.clock+c.h*60)%MIDNIGHT, hh=Math.floor(at/60), mm=String(Math.floor(at)%60).padStart(2,'0');
       TS(c.name,ASK.x+50,y,21,WIN_TXT.title,'left',true);
       TS("till "+(((hh+11)%12)+1)+":"+mm+" "+(hh<12?"AM":"PM"),ASK.x+ASK.w-30,y,18,WIN_TXT.mp,'right'); });
+    b.restore(); m.restore(); return; }
+  if(ask.kind==='dock'){
+    TS("Under the dock...",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
+    TS("Something huge is moving down there.",LW/2,ASK.y+56,18,WIN_TXT.body,'center');
+    askEach(V,(c,j)=>TS(c.name,LW/2+12,ASK.y+ASK.top+(j-ASKF)*askRow()+23,22,WIN_TXT.title,'center',true));
     b.restore(); m.restore(); return; }
   if(ask.kind==='chess'){
     TS("A game of chess?",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
