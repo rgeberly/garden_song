@@ -64,35 +64,36 @@ function menuMove(x,y,id){
 function menuUp(id){
   const D=menu.drag; if(!D||D.id!==id) return; menu.drag=null;
   if(D.moved) return;
-  const i=seedRowAt(D.y); if(i>=0&&i<menu.items.length&&D.x>39&&D.x<321) menuChoose(i);
+  const i=seedRowAt(D.y); if(i>=0&&i<menu.items.length&&D.x>SEED_BOX.x+15&&D.x<SEED_BOX.x+SEED_BOX.w-15) menuChoose(i);
 }
 function drawMenu(){
-  drawWorldStatic(); dim();
+  if(!WIDE){ drawWorldStatic(); dim(); }
+  const X0=SEED_BOX.x, XW=SEED_BOX.w;
   const F=seedFit(), top=menu.top||0, st=glide(menu,'top',top,menu.plot), t0=Math.floor(st), shown=menu.items.slice(t0,t0+F+1);   /* (gliding: glide) */
   const h=48+F*SEED_ROW+42;
-  panel(24,87,312,h);
-  clipTo(b,24,SEED_TOP-2,312,F*SEED_ROW+1);
+  panel(X0,87,XW,h);
+  clipTo(b,X0,SEED_TOP-2,XW,F*SEED_ROW+1);
   shown.forEach((s,j)=>{ const i=t0+j, S=SPECIES[s], y=SEED_TOP+(i-st)*SEED_ROW;
-    menuRow(39,y,282,33,i===menu.idx);
+    menuRow(X0+15,y,XW-30,33,i===menu.idx);
     /* its seed packet or sapling (shop items/<Crop> seed or <Tree> sapling) */
-    if(!drawShopPic(seedName(s).toLowerCase(),39+ROW_PAD+6,y+16.5,20,30)){
-      px(b,39+ROW_PAD,y+11,12,12,S.fruit); px(b,39+ROW_PAD,y+11,6,6,S.dk); } });
+    if(!drawShopPic(seedName(s).toLowerCase(),X0+15+ROW_PAD+6,y+16.5,20,30)){
+      px(b,X0+15+ROW_PAD,y+11,12,12,S.fruit); px(b,X0+15+ROW_PAD,y+11,6,6,S.dk); } });
   unclip(b);
   blit();
   TS(menu.plot.tree?"Plant a sapling":(menu.plot.raised?"Raised bed  ·  +30% growth":"Plant a seed"),
     180,117,26,WIN_TXT.title,'center',true);
   TS(gearOn('apron')?"Seed Apron fills this part of the garden":"value shown per harvest",180,133,16,WIN_TXT.note,'center');
-  clipTo(m,24,SEED_TOP-2,312,F*SEED_ROW+1);
-  shown.forEach((s,j)=>{ const i=t0+j, S=SPECIES[s], y=SEED_TOP+(i-st)*SEED_ROW, x=39+ROW_PAD+18;
-    TSfit(S.name,x,y+16,279-x-TW(S.value+"c",20,true)-6,22,WIN_TXT.title,null,i===menu.idx);
+  clipTo(m,X0,SEED_TOP-2,XW,F*SEED_ROW+1);
+  shown.forEach((s,j)=>{ const i=t0+j, S=SPECIES[s], y=SEED_TOP+(i-st)*SEED_ROW, x=X0+15+ROW_PAD+18, vx=X0+XW-57;
+    TSfit(S.name,x,y+16,vx-x-TW(S.value+"c",20,true)-6,22,WIN_TXT.title,null,i===menu.idx);
     TS(S.notes+"-note song",x,y+29,16,WIN_TXT.note);
-    TS(S.value+"c",279,y+16,20,WIN_TXT.gold,'right',true);
-    TS(S.xp+" xp",279,y+29,16,WIN_TXT.good,'right');
-    TS("x"+G.seeds[s],316,y+23,19,WIN_TXT.body,'right'); });
+    TS(S.value+"c",vx,y+16,20,WIN_TXT.gold,'right',true);
+    TS(S.xp+" xp",vx,y+29,16,WIN_TXT.good,'right');
+    TS("x"+G.seeds[s],X0+XW-20,y+23,19,WIN_TXT.body,'right'); });
   unclip(m);
   /* more above or below */
-  if(top>0) TS("▲",330,SEED_TOP+4,13,WIN_TXT.body,'right');
-  if(top+F<menu.items.length) TS("▼",330,SEED_TOP+F*SEED_ROW-4,13,WIN_TXT.body,'right');
+  if(top>0) TS("▲",X0+XW-6,SEED_TOP+4,13,WIN_TXT.body,'right');
+  if(top+F<menu.items.length) TS("▼",X0+XW-6,SEED_TOP+F*SEED_ROW-4,13,WIN_TXT.body,'right');
   keyHint("W/S choose  ·  J plant  ·  H cancel  (or tap below)",180,SEED_TOP+F*SEED_ROW+24,
     menu.items.length>F?"tap a seed to plant it  ·  drag to scroll  ·  tap below to cancel":"tap a seed to plant it  ·  tap below to cancel");
 }

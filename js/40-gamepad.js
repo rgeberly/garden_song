@@ -3,8 +3,9 @@
    Any gamepad the browser knows (the Gamepad API: PC, Android and iPhone, by cable or Bluetooth), read
    once a frame (gpPoll, from the main loop). Its buttons press the game's own keys, so every screen
    that works with a keyboard works with it:
-   - cross: J (accept, act), circle: H / Esc (back; held, run), triangle or Options: the menu,
-     square: the fight's speed, the wardrobe's Default look; Create / Share: wait a while (T)
+   - cross: J (accept, act), circle: H / Esc (back; held, run), triangle or Options: the menu
+     (in a fight, triangle: I, anyone's info),
+     square: the fight's speed, the wardrobe's Default look, the Equip page's Optimize; Create / Share: wait a while (T)
    - the left stick walks like the touch pad (padVec, padAmp: boots and coffee quicken with how far
      it's pushed), the d-pad walks at full tilt; in menus either is the arrows, repeating while held
    - R1 also runs; L1 / R1 change tabs, L2 / R2 turn pages (gpShoulder)
@@ -101,8 +102,9 @@ function gpDown(i){
   if(i>=12) return;                                        /* (the d-pad: gpPoll) */
   if(i===0){ if(S==='world') btnHeld=true; onPress('enter'); }
   else if(i===1){ if(S==='world') btnBHeld=true; onPress('escape'); }
-  else if(i===2){ if(S==='battle') onPress('f'); else if(S==='boutique') onPress('r'); else if(S==='calib') onPress('enter'); }
-  else if(i===3||i===9){ if(S==='world'||S==='sys') onPress('m'); else if(S==='title'||S==='calib') onPress('enter'); }
+  else if(i===2){ if(S==='battle') onPress('f'); else if(S==='boutique') onPress('r'); else if(S==='sys') onPress('o'); else if(S==='calib') onPress('enter'); }
+  else if(i===9&&WIDE&&(S==='world'||S==='sys'&&onHome()&&sys.focus==='tabs')) onPress('c');   /* (Options: the calendar, 42-wide-menus.js) */
+  else if(i===3||i===9){ if(S==='calendar') onPress('m'); else if(S==='world'||S==='sys') onPress('m'); else if(S==='battle'&&i===3) onPress('i'); else if(S==='title'||S==='calib') onPress('enter'); }
   else if(i===8){ if(S==='world') onPress('t'); }
   else if(i>=4&&i<=7){ if(S==='world'){ if(i===5&&G.runMode==='toggle') onPress('escape'); } else gpShoulder(i%2?1:-1,i>=6); }
 }
@@ -113,7 +115,8 @@ function gpUp(i){
 /* L1 / R1 (tabs) and L2 / R2 (big: pages); d: -1 back, 1 on */
 function gpShoulder(d,big){
   const S=G.scene;
-  if(S==='shop'){ if(!shop.confirm) onPress(big?(d<0?'q':'e'):(d<0?'arrowleft':'arrowright')); }
+  if(S==='shop'&&WIDE){ if(!shop.confirm){ if(big) menuClick(null,()=>shelfPage(d)); else onPress(d<0?'q':'e'); } }
+  else if(S==='shop'){ if(!shop.confirm) onPress(big?(d<0?'q':'e'):(d<0?'arrowleft':'arrowright')); }
   else if(S==='sys') menuClick(null,()=>sysShoulder(d,big));
   else if(S==='battle'&&B&&B.turn==='player'&&!B.over&&['skills','items','pep'].includes(B.menu)) menuClick(null,()=>{ const n=subList().length; if(n) setSub(clamp(B.sub+d*SUB_ROWS,0,n-1)); });
   else if(S==='ask'&&ask) menuClick(null,()=>{ ask.idx=clamp(ask.idx+d*ASK_FIT,0,askChoices().length-1); askScroll(); });
@@ -154,8 +157,8 @@ const HT=(touch,key)=>padOn()?padWords(key):IS_TOUCH?touch:key;
 const HB=t=>padOn()?padWords(t):t;
 const TITLE_PAD=()=>"move: stick    act: "+PADCH.cross+"    back: "+PADCH.circle+"    menu: "+PADCH.triangle;
 /* ---------- the symbols ---------- */
-const PAD_LOOK={ps:{cross:['#8ab4ff'],circle:['#ff8a8a'],square:['#f0a0dc'],triangle:['#7ae0b8'],l1:['L1'],r1:['R1'],l2:['L2'],r2:['R2'],rs:['#e8eeff','R'],dl:['#e8eeff'],dr:['#e8eeff']},
-  xbox:{cross:['#7ee08a','A'],circle:['#ff8a7a','B'],square:['#7ab0ff','X'],triangle:['#ffd860','Y'],l1:['LB'],r1:['RB'],l2:['LT'],r2:['RT'],rs:['#e8eeff','R'],dl:['#e8eeff'],dr:['#e8eeff']}};
+const PAD_LOOK={ps:{cross:['#8ab4ff'],circle:['#ff8a8a'],square:['#f0a0dc'],triangle:['#7ae0b8'],l1:['L1'],r1:['R1'],l2:['L2'],r2:['R2'],rs:['#e8eeff','R'],opt:['#e8eeff','≡'],dl:['#e8eeff'],dr:['#e8eeff']},
+  xbox:{cross:['#7ee08a','A'],circle:['#ff8a7a','B'],square:['#7ab0ff','X'],triangle:['#ffd860','Y'],l1:['LB'],r1:['RB'],l2:['LT'],r2:['RT'],rs:['#e8eeff','R'],opt:['#e8eeff','≡'],dl:['#e8eeff'],dr:['#e8eeff']}};
 const PADCH_NAME={}; for(const k in PADCH) PADCH_NAME[PADCH[k]]=k;
 const padWide=(n,px)=>(/^[lr]\d/.test(n)?1.75:1.12)*px;
 /* one symbol, its middle at x,y in c's px, px the words' size; bare: without its badge (the deck's own buttons) */

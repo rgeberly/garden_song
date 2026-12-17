@@ -676,7 +676,7 @@ function drawPlace(){
   if(pim){ b.drawImage(pim,-cam.x,-cam.y,placeW(P),placeH(P)); drawPlaceEdges(pim,cam,P); }
   else placeLoading=true;                                  /* (still on its way: drawPlace says so, over the black) */
   if(G.changing&&typeof drawBoothCurtain==='function') drawBoothCurtain(pim,cam,P);     /* (the boutique's curtain opening on her new look) */
-  if(!P.room){ b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV); b.restore(); }   /* (under everyone) */
+  if(!P.room){ b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); b.restore(); }   /* (under everyone) */
   const ents=[];
   const ps=Math.max(1,peopleScale());
   placePeople(P).forEach(p=>ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
@@ -728,7 +728,7 @@ function drawPlace(){
   placePeople(P).forEach(p=>{ const ny=p.y-cam.y-(p.art?folkTall(p)*placeKait()/WORLD_ZOOM+4:p.pet?18*placeKait():36*ps)-4;
     if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();
-  if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV); }   /* lamps are lit indoors */
+  if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); }   /* lamps are lit indoors */
   hdField(!!P.room,cam.x*ZV,cam.y*ZV);   /* the HD look (Settings > Special Effects) */
   b.restore();
   drawClockBack(); drawBuffsBack(); if(G.changing) drawChangingBar(false);
@@ -809,7 +809,7 @@ const buyBackPrice=k=>Math.ceil(goodsPrice(k)*1.5);
 function gearRows(keys){
   return keys.filter(k=>!G.gear[k]).map(k=>{ const E=EQUIP[k], g=GEAR.find(x=>x.id===k), it=E||g;
     const who=E&&E.who?(E.who.length>1?" For "+E.who.map(id=>PARTY_INFO[id].name).join(" and ")+".":""):E?" For anyone.":"";
-    return {name:it.name,cost:it.cost,art:E?{shop:equipPic(k)}:undefined,desc:E?equipDesc(k)+who:cap(it.desc)+(/\.$/.test(it.desc)?"":".")+" Garden gear.",
+    return {name:it.name,cost:it.cost,art:E?{shop:equipPic(k)}:undefined,eq:E?k:undefined,desc:E?equipDesc(k)+who:cap(it.desc)+(/\.$/.test(it.desc)?"":".")+" Garden gear.",
       buy:()=>{ G.gear[k]=1;
         /* a better flute goes straight into her hands */
         const r=FLUTE_RANK.indexOf(k);

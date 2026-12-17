@@ -414,7 +414,7 @@ function beastRoom(fs,w){ const key=fs+'|'+w;
       moves:Math.max(...L.map(Pe=>moveLines(Pe,fs,w)))+BEAST_SPARE}; }
   return BEAST_ROOM[key]; }
 function beastLayoutFit(P){
-  for(const fs of [15,14,13]){ const L=beastLayout(P,fs); if(L.bottom<=P.y+P.h-8) return L; }
+  for(const fs of WIDE?[19,18,17,16,15,14,13]:[15,14,13]){ const L=beastLayout(P,fs); if(L.bottom<=P.y+P.h-8) return L; }
   return beastLayout(P,12);
 }
 /* playing one of its moves on its page: its attack (either, if it has two), a lunge, and the
@@ -466,7 +466,7 @@ function loreDetailBack(P){
 const LORE_STEP=40;
 function loreTextBox(P){ const Bx=lorePicBox(), y0=P.y+Bx.y+Bx.h+6; return {y0,y1:P.y+P.h-8}; }
 function loreTextLines(P){ const out=[]; let y=20;
-  loreLines().forEach(l=>{ wrapLines(l.t,l.size,P.w-46,l.bold).forEach(ln=>{ out.push({t:ln,y,l}); y+=l.size>16?19:17; }); y+=6; });   /* (room on the right for ▲/▼) */
+  loreLines().forEach(l0=>{ const l={...l0,size:wideUp(l0.size)}; wrapLines(l.t,l.size,P.w-46,l.bold).forEach(ln=>{ out.push({t:ln,y,l}); y+=l0.size>16?wideUp(19,2):wideUp(17,2); }); y+=6; });   /* (room on the right for ▲/▼) */
   return {out,h:y-6}; }
 function loreScrollMax(P){ const B=loreTextBox(P); return Math.max(0,loreTextLines(P).h-(B.y1-B.y0)+4); }
 function loreScrollBy(d){ const P=sysPage(), S=sys.loreSel; if(!S||S.kind==='beast') return false;
@@ -495,7 +495,7 @@ function loreRowPic(r,P,y,h){
   if(r.fish&&knowFish(r.fish)) drawGoodIcon(b,r.fish,P.x+46,y+h/2-1,24);
 }
 function loreRowText(r,P,y,h,sel){
-  if(r.lore){ TS(r.lore.name,P.x+40,y+24,21,'#f4f6ff',null,sel); TS(r.lore.about,P.x+40,y+42,15,'#aab6e8');
+  if(r.lore){ TS(r.lore.name,P.x+40,y+24,21,'#f4f6ff',null,sel); TS(r.lore.about,P.x+40,y+42+wideUp(0,1),wideUp(15,2),'#aab6e8');
     if(r.lore.id==='songs'){ TS(fluteMastery().toLocaleString(),P.x+P.w-14,y+26,20,'#ffe08a','right',true); TS(masteryTitle().name,P.x+P.w-14,y+42,12,'#aab6e8','right'); }
     return; }
   if(r.share){ TS("Share my Flute Mastery",P.x+20,y+h/2+6,18,'#ffe08a',null,sel); TS("▶",P.x+P.w-14,y+h/2+6,15,'#ffe08a','right'); return; }
@@ -676,10 +676,10 @@ function singNow(){
   singList().forEach(n=>{ const M=member(n); if(isHurt(n)||M.hp<=before[n]) return;
     S.fx[n]={t:now,from:before[n],to:M.hp};
     const j=singRows().indexOf(n); if(j<0) return;
-    const x=P.x+34, y=P.y+HOME.top+j*HOME.row+26;
-    glow({x,y:y+4,ring:true,r0:6,r1:34,w:2.5,life:600,col:"#8fe07a"});
-    for(let i=0;i<12;i++) glow({x:x+rnd(-20,20),y:y+rnd(-4,22),vy:-rnd(0.03,0.07),size:rnd(2.4,3.8),life:rnd(700,1000),col:i%2?'#8fe07a':'#e8ffd8',fin:true});
-    for(let i=0;i<6;i++) glow({x:P.x+186+rnd(0,P.w-198),y:y-1,vy:-rnd(0.01,0.03),size:rnd(2,3),life:rnd(500,800),col:'#c8ffb0',fin:true}); });
+    const C=WIDE&&homeCard(j), x=C?C.x+C.w/2:P.x+34, y=C?C.y+110:P.y+HOME.top+j*HOME.row+26, k=C?3:1;          /* (wide: over their card's portrait) */
+    glow({x,y:y+4,ring:true,r0:6*k,r1:C?C.w*0.6:34,w:2.5,life:600,col:"#8fe07a"});
+    for(let i=0;i<12;i++) glow({x:x+rnd(-20,20)*(C?2.4:1),y:y+rnd(-4,22)*k,vy:-rnd(0.03,0.07),size:rnd(2.4,3.8),life:rnd(700,1000),col:i%2?'#8fe07a':'#e8ffd8',fin:true});
+    for(let i=0;i<6;i++) glow({x:C?C.x+12+rnd(0,C.w-24):P.x+186+rnd(0,P.w-198),y:C?C.y+304:y-1,vy:-rnd(0.01,0.03),size:rnd(2,3),life:rnd(500,800),col:'#c8ffb0',fin:true}); });
 }
 /* the HP a row shows: while a song's healing fills it, on its way from what it was */
 function shownHp(id){
@@ -692,7 +692,7 @@ function singKey(k){
   if(isBack(k)){ sys.sing=null; sys.focus='list'; return; }
   if(k==='m'){ sys.sing=null; G.scene='world'; return; }
   if(isOk(k)){ singNow(); return; }
-  if(!singAll(S.skill)&&(isUp(k)||isDown(k))) S.idx=(S.idx+(isUp(k)?m-1:1))%m;
+  if(!singAll(S.skill)&&(isUp(k)||isDown(k)||WIDE&&(isLeft(k)||isRight(k)))) S.idx=(S.idx+(isUp(k)||isLeft(k)?m-1:1))%m;
 }
 /* ---------- the Party page ----------
    The active team's five spots, top to bottom as they stand in battle (G.slots; Kaitlyn
@@ -834,9 +834,10 @@ function calCell(P,d){ const per=Math.ceil(DAYS_PER_SEASON/CAL_ROWS), r=Math.flo
   return {x:P.x+12+c*cw+1, y:P.y+HOME.cal+CAL.top+r*(CAL.h+CAL.gap), w:cw-2, cw}; }
 /* the main screen shows the five spots as they stand (G.slots), an empty one left blank;
    friends at home aren't shown (their pages are still a left/right away) */
-const homeRowAt=(P,y)=>{ const j=Math.floor((y-P.y-HOME.top)/HOME.row); return j>=0&&j<PARTY_MAX&&homeRows()[j]?j:-1; };
+const homeRowAt=(P,y,x)=>{ if(WIDE) return homeCardAt(x,y); const j=Math.floor((y-P.y-HOME.top)/HOME.row); return j>=0&&j<PARTY_MAX&&homeRows()[j]?j:-1; };
 const whoInParty=()=>clamp(sys.who,0,G.party.length-1);
 function drawHomeBack(P){
+  if(WIDE){ drawHomeCards(); return; }                      /* (tall cards: 42-wide-menus.js) */
   homeRows().forEach((id,i)=>{ if(!id) return; const y=P.y+HOME.top+i*HOME.row;
     const lit=sys.focus==='who'?whoId()===id:sys.focus==='sing'&&(singAll(sys.sing.skill)?!isHurt(id):singTarget()===id);
     litBox(P.x+6,y,P.w-12,HOME.row-4,lit,false); memberRowBack(P,id,y); });
@@ -923,6 +924,7 @@ function seasonIcon(c,s,x,y,r){
 /* the largest size (down to lo) at which t fits in w */
 const fitSize=(t,size,w,bold,lo)=>{ let s=size; while(s>(lo||9)&&TW(t,s,bold)>w) s--; return s; };
 function drawHomeText(P){
+  if(WIDE){ drawHomeCardWords(); return; }
   homeRows().forEach((id,i)=>{ if(id) memberRowText(P,id,P.y+HOME.top+i*HOME.row); });
   const today=dayOfSeason();
   for(let d=0;d<DAYS_PER_SEASON;d++){ const C=calCell(P,d), now=d+1===today, gone=d+1<today, mx=C.x+C.w/2, y=C.y-(now?2:0), nm=WEEKDAYS[d];
@@ -947,7 +949,8 @@ const critText=c=>{ const v=Math.round(c*1000)/10; return v+"%"; };
    Her four slots down the left, her stats on the right. The highlighted slot's choices
    are listed below; A on a slot moves the cursor into them (sys.eq), and the stats show
    what wearing the highlighted one would change. */
-const EQP={slotY:96,slotH:38,slotW:126,statX:140,statY:108,statH:18,listY:268,row:20,foot:82};
+/* optY: the Optimize button, under the slots (a row of its own, the fifth) */
+const EQP={slotY:96,slotH:34,slotW:126,statX:140,statY:107,statH:16.5,optY:234,optH:19,listY:274,row:20,foot:82};
 const EQ_STATS=STATS.concat(['crit']);
 const eqFit=()=>Math.floor((SYSW.page.h-EQP.listY-EQP.foot-8)/EQP.row);
 function openEquipPick(id,slot){
@@ -972,22 +975,24 @@ function drawEquipBack(P){
     litBox(P.x+6,y,EQP.slotW,EQP.slotH-3,sys.focus==='list'&&sys.idx===i&&!sys.eq,sys.eq&&sys.eq.slot===slot);
     if(k) drawShopPic(equipPic(k),P.x+26,y+EQP.slotH/2-1,26,26); });
   b.fillStyle='rgba(10,15,42,.3)'; b.beginPath(); b.roundRect(P.x+EQP.statX-4,P.y+EQP.slotY,P.w-EQP.statX-6,EQP.slotH*4-3,5); b.fill();
-  b.fillStyle='rgba(200,212,255,.3)'; b.fillRect(P.x+12,P.y+EQP.listY-20,P.w-24,1);
+  winButton(P.x+6,P.y+EQP.optY,P.w-12,EQP.optH,sys.focus==='list'&&sys.idx===4&&!sys.eq,!!sys.eq);
+  b.fillStyle='rgba(200,212,255,.3)'; b.fillRect(P.x+12,P.y+EQP.listY-18,P.w-24,1);
   const L=eqShown(), et=glide(sys,'eq',L.top,whoId()+':'+eqSlotNow()+':'+!!sys.eq);           /* (gliding, like the other lists) */
   clipTo(b,P.x,P.y+EQP.listY-1,P.w,eqFit()*EQP.row+1);
   if(sys.eq&&L.idx>=0) winCursor(P.x+6,P.y+EQP.listY+(L.idx-et)*EQP.row,P.w-12,EQP.row-1);
   unclip(b);
   /* the footer: the picture of what's highlighted */
   const F={x:P.x+6,y:P.y+P.h-EQP.foot-4,w:P.w-12,h:EQP.foot}; rpgWin(F);
-  const k=sys.eq?sys.eq.list[sys.eq.idx]:equipOf(id)[eqSlotNow()];
+  const k=sys.eq?sys.eq.list[sys.eq.idx]:sys.focus==='list'&&sys.idx===4?null:equipOf(id)[eqSlotNow()];
   b.fillStyle='rgba(10,15,42,.4)'; b.beginPath(); b.roundRect(F.x+8,F.y+10,48,48,5); b.fill();
   if(k) drawShopPic(equipPic(k),F.x+32,F.y+34,42,42);
 }
 function drawEquipText(P){
   const id=whoId(), E=sys.eq;
   EQUIP_SLOTS.forEach(([slot,name],i)=>{ const y=P.y+EQP.slotY+i*EQP.slotH, k=equipOf(id)[slot], nm=k?EQUIP[k].name:"—";
-    TS(name,P.x+46,y+13,12,'#8a94c4');
-    TS(nm,P.x+46,y+28,fitSize(nm,16,EQP.slotW-44),k?'#f4f6ff':'#7c84b0',null,sys.idx===i); });
+    TS(name,P.x+46,y+12,12,'#8a94c4');
+    TS(nm,P.x+46,y+26,fitSize(nm,16,EQP.slotW-44),k?'#f4f6ff':'#7c84b0',null,sys.idx===i); });
+  TS((padOn()?PADCH.square+" ":"★ ")+"Optimize",P.x+P.w/2,P.y+EQP.optY+13.5,15,E?'#8a94c4':'#ffe08a','center',true);
   /* the stats, and what the highlighted choice would change */
   const now={}; STATS.forEach(s=>now[s]=statOf(id,s)); now.crit=critBase(id);
   const then=E?statsWith(id,E.slot,E.list[E.idx]):null, M=member(id);
@@ -1011,12 +1016,12 @@ function drawEquipText(P){
   if(L.top>0) TS("▲",P.x+P.w-20,P.y+EQP.listY-2,12,'#c8d4ff','center');
   if(L.top+n<L.list.length) TS("▼",P.x+P.w-20,P.y+EQP.listY+n*EQP.row+4,12,'#c8d4ff','center');
   const F={x:P.x+6,y:P.y+P.h-EQP.foot-4,w:P.w-12,h:EQP.foot};
-  const k=E?E.list[E.idx]:equipOf(id)[eqSlotNow()];
-  TS(k?EQUIP[k].name:E?"Nothing":"Empty",F.x+64,F.y+22,17,'#f4f6ff',null,true);
-  const desc=k?equipDesc(k):E?"Take off what's in this slot.":"Nothing in this slot yet.";
-  const hint=E?(HT("Tap again to wear it.","J: wear · H: back")):(HT("Tap the slot again to change it.","J: change · ◀ ▶: who"));
-  const lines=wrapLines(desc,13,F.w-76).slice(0,3);
-  lines.forEach((ln,i)=>TS(ln,F.x+64,F.y+38+i*13,13,'#c8d4ff'));
+  const opt=!E&&sys.focus==='list'&&sys.idx===4, k=opt?null:E?E.list[E.idx]:equipOf(id)[eqSlotNow()];
+  TS(opt?"Optimize":k?EQUIP[k].name:E?"Nothing":"Empty",F.x+64,F.y+22,17,'#f4f6ff',null,true);
+  const desc=opt?"Puts on a good set from whatever nobody else is wearing.":k?equipDesc(k):E?"Take off what's in this slot.":"Nothing in this slot yet.";
+  const hint=E?(HT("Tap again to wear it.","J: wear · H: back")):opt?HT("Tap the button to do it.","J: optimize · ◀ ▶: who"):(HT("Tap the slot again to change it.","J: change · ◀ ▶: who"));
+  const lines=wrapLines(desc,wideUp(13,4),F.w-76).slice(0,WIDE?2:3);
+  lines.forEach((ln,i)=>TS(ln,F.x+64,F.y+38+wideUp(0,3)+i*(WIDE?18:13),wideUp(13,4),'#c8d4ff'));
   if(G.msgT>0) TS(G.msg,F.x+F.w-10,F.y+F.h-8,13,'#ffe08a','right',true);      /* (what just happened, in place of the hint) */
   else TS(hint,F.x+F.w-10,F.y+F.h-8,12,'#8a94c4','right');
 }
@@ -1028,7 +1033,7 @@ function sysRows(){
   if(t==='Status') return {h:STATUS_ROW,rows:STATS.map(k=>({stat:k})).concat([{crit:true},{rename:true}])};
   if(t==='Skills') return {h:24,rows:skillBook(whoId()).map(s=>({skill:s}))};
   if(t==='Items') return sys.cat?{h:22,rows:itemRows(sys.cat)}:{h:44,rows:ITEM_CATS.map(c=>({cat:c}))};
-  if(t==='Equip') return {h:EQP.slotH,rows:EQUIP_SLOTS.map(([slot])=>({slot}))};
+  if(t==='Equip') return {h:EQP.slotH,rows:EQUIP_SLOTS.map(([slot])=>({slot})).concat([{opt:true}])};
   if(t==='Settings') return {h:44,rows:(sys.gfx==='gfx'?gfxRows():sys.gfx==='sound'?soundRows():SETTINGS).map(S=>({set:S}))};
   if(t==='Lore') return loreRows();
   return {h:44,rows:SAVE_ACTIONS.map((a,i)=>({save:i}))};
@@ -1070,7 +1075,7 @@ function sysActivate(i){
   else if(t==='Items') itemActivate(R);
   else if(t==='Settings'){ if(R.set.act) sys.ask={home:true,idx:1}; else if(R.set.opens) gfxOpen(R.set.opens); else if(R.set.calib) calibOpen(); else stepSetting(R.set,1); }
   else if(t==='Lore') loreActivate(R);
-  else if(t==='Equip') openEquipPick(whoId(),R.slot);
+  else if(t==='Equip'){ if(R.opt) optimizeGear(whoId()); else openEquipPick(whoId(),R.slot); }
   else if(t==='Save'){
     if(i===0){ const code=G.code; G.scene='world';      /* (says so only once it has been; where it can't be, shown to copy by hand) */
       (navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject())
@@ -1158,20 +1163,22 @@ function sysKey(k){
   if(sys.focus==='tabs'){
     if(isUp(k)) sysSetTab(sys.tab-1);
     else if(isDown(k)) sysSetTab(sys.tab+1);
-    else if(isOk(k)||isRight(k)) sysOpenTab();
+    else if(isOk(k)||isRight(k)||WIDE&&isLeft(k)) sysOpenTab();
+    else if(k==='c') openCalendar();
     else if(isBack(k)||k==='m') G.scene='world';
     return;
   }
   if(sys.focus==='sing'){ singKey(k); return; }
   if(sys.focus==='who'){ const m=G.party.length;     /* (up and down the team, top to bottom) */
-    if(isUp(k)) sys.who=(sys.who+m-1)%m;
-    else if(isDown(k)) sys.who=(sys.who+1)%m;
+    if(isUp(k)||WIDE&&isLeft(k)) sys.who=(sys.who+m-1)%m;                                  /* (the wide screen's cards: side to side) */
+    else if(isDown(k)||WIDE&&isRight(k)) sys.who=(sys.who+1)%m;
     else if(isOk(k)||isRight(k)) sysOpenWho(sys.who);
     else if(isBack(k)||isLeft(k)) sys.focus='tabs';
     else if(k==='m') G.scene='world';
     return;
   }
   if(t==='Party'){ partyKey(k); return; }
+  if(t==='Equip'&&k==='o'){ sys.idx=4; optimizeGear(whoId()); return; }
   if(isUp(k)&&n) sysStep(-1);
   else if(isDown(k)&&n) sysStep(1);
   else if((isLeft(k)||isRight(k))&&pagesWho()) stepWho(isLeft(k)?-1:1);
@@ -1204,6 +1211,7 @@ function sysTouch(x,y){
     if(x>PICK.x&&x<PICK.x+PICK.w&&j>=0&&j<SAVE_SLOTS){ if(sys.slotPick.idx===j) slotSave(j+1); else { sys.slotPick.idx=j; sys.slotPick.sure=false; } }
     else sys.slotPick=null;
     return; }
+  { const B0=sysBackBtn(); if(B0&&!loreWide()&&inRect(B0,x,y)){ sysKey('escape'); return; } }
   /* a tab: the first tap shows the main screen with it highlighted, a second opens it */
   if(!loreWide()&&x>=T.x&&x<=T.x+T.w&&y>=T.y&&y<T.y+SYSTABS.length*T.step){ const i=Math.floor((y-T.y)/T.step);
     if(i===sys.tab&&sys.focus==='tabs') sysOpenTab();
@@ -1211,11 +1219,11 @@ function sysTouch(x,y){
     return; }
   if(x<P.x||x>P.x+P.w||y<P.y||y>P.y+P.h) return;
   /* the main screen: a tap on someone opens their page (Status, Skills or Equip) */
-  if(sys.focus==='sing'){ const j=homeRowAt(P,y), id=j>=0?singRows()[j]:null;   /* (a tap on someone sings for them; again, for everyone) */
+  if(sys.focus==='sing'){ const j=homeRowAt(P,y,x), id=j>=0?singRows()[j]:null;   /* (a tap on someone sings for them; again, for everyone) */
     if(!id) return; const i=singList().indexOf(id);
     if(singAll(sys.sing.skill)||i===sys.sing.idx) singNow(); else sys.sing.idx=i;
     return; }
-  if(onHome()){ const j=homeRowAt(P,y);
+  if(onHome()){ const j=homeRowAt(P,y,x); if(WIDE&&inRect(homeStrip(),x,y)){ openCalendar(); return; }
     if(j>=0&&pagesWho()) sysOpenWho(memberOrder().indexOf(partySlots()[j]));
     return; }
   /* Party: a tap picks someone (or a spot), the next tap where it goes */
@@ -1236,6 +1244,7 @@ function sysTouch(x,y){
   if(pagesWho()&&y<P.y+pageRowsY()-6){ stepWho(x<P.x+P.w/2?-1:1); return; }
   /* Equip: a slot (tap again to change it), or one of the choices below (tap again to wear it) */
   if(t==='Equip'){
+    if(y>P.y+EQP.optY-2&&y<P.y+EQP.optY+EQP.optH+2){ if(sys.eq) sys.eq=null; else { sys.focus='list'; sys.idx=4; optimizeGear(whoId()); } return; }
     const si=Math.floor((y-P.y-EQP.slotY)/EQP.slotH);
     if(x<P.x+6+EQP.slotW&&si>=0&&si<EQUIP_SLOTS.length){
       if(sys.eq&&sys.eq.slot===EQUIP_SLOTS[si][0]){ sys.eq=null; return; }
@@ -1278,11 +1287,16 @@ function drawSysTabs(T){
   SYSTABS.forEach((n,i)=>{ const y=T.y+i*T.step, on=i===sys.tab; rpgWin({x:T.x,y,w:T.w,h:T.h});
     if(on){ b.fillStyle=sys.focus==='tabs'?'rgba(255,214,110,.35)':'rgba(150,180,255,.25)'; b.beginPath(); b.roundRect(T.x+3,y+3,T.w-6,T.h-6,4); b.fill(); } });
 }
+/* with a finger on a wide screen, a Back button under the info box, as the B button isn't out (TAP_SCENES, 00-core.js) */
+const sysBackBtn=()=>WIDE&&IS_TOUCH&&!deckGone()?{x:SYSW.info.x,y:SYSW.info.y+SYSW.info.h-40,w:SYSW.info.w,h:40}:null;
 function drawSysInfo(I){
   b.fillStyle='rgba(10,15,42,.5)'; b.beginPath(); b.roundRect(I.x+7,I.y+8,I.w-14,20,4); b.fill();
   b.fillStyle='rgba(255,214,110,.18)'; b.beginPath(); b.roundRect(I.x+5,I.y+I.h-29,I.w-10,23,4); b.fill();
 }
 function drawSysInfoText(I){
+  if(WIDE){ const ct=clockText(), y0=I.y+52, B0=sysBackBtn(); if(B0){ I={...I,h:B0.y-6-I.y}; WS("◀ Back",B0.x+B0.w/2,B0.y+B0.h/2+5.5,15,'#f4f6ff','center',true); } WS(ct.h+":"+ct.mm+" "+ct.ap,I.x+I.w/2,I.y+23.5,15.5,'#f4f6ff','center',true);
+    [["Garden","Lv."+G.gardenLv],["Harvests",String(G.harvests)],["Play time",playText()]].slice(0,B0?1:3).forEach(([a,v],i)=>{ WS(a,I.x+9,y0+i*23,12.5,'#aab6e8'); WSfit(v,I.x+I.w-9,y0+i*23,I.w-18-TW(a,wpx(12.5))-6,13.5,'#f4f6ff','right',true); });
+    WS("Coins",I.x+10,I.y+I.h-12.5,12,'#c8d4ff'); WSfit(G.coins.toLocaleString()+"c",I.x+I.w-10,I.y+I.h-12,I.w-20-TW("Coins",wpx(12))-5,15,'#ffe08a','right',true); return; }
   const ct=clockText(); TS(ct.h+":"+ct.mm+" "+ct.ap,I.x+I.w/2,I.y+23,16,'#f4f6ff','center',true);
   [["Day",String(G.day)],["Garden","Lv."+G.gardenLv],["Harvests",String(G.harvests)],["Play time",playText()]].forEach(([a,v],i)=>{
     const y=I.y+48+i*20; TS(a,I.x+8,y,14,'#aab6e8'); TS(v,I.x+I.w-8,y,15,'#f4f6ff','right',true); });
@@ -1294,9 +1308,9 @@ function drawSys(){
   loreKeepSheet();
   const P=sysPage(), T=SYSW.tab, I=SYSW.info, t=sysTab(), home=onHome(), wide=loreWide();
   /* deep blue backdrop over the whole screen */
-  const g=b.createLinearGradient(0,BAND_TOP(),0,BAND_BOT()); g.addColorStop(0,'#141c4a'); g.addColorStop(1,'#070b22');
-  b.fillStyle=g; b.fillRect(0,BAND_TOP(),LW,BAND_BOT()-BAND_TOP());
-  rpgWin(P); if(!wide){ rpgWin(I); drawSysTabs(T); drawSysInfo(I); }      /* (a pest's page covers the tabs) */
+  if(!WIDE){ const g=b.createLinearGradient(0,BAND_TOP(),0,BAND_BOT()); g.addColorStop(0,'#141c4a'); g.addColorStop(1,'#070b22');       /* (wide: the map shows, drawMenuBack) */
+    b.fillStyle=g; b.fillRect(0,BAND_TOP(),LW,BAND_BOT()-BAND_TOP()); }
+  if(!(home&&WIDE)) rpgWin(P); if(!wide){ const B0=sysBackBtn(), J=B0?{...I,h:B0.y-6-I.y}:I; rpgWin(J); if(B0) rpgWin(B0); drawSysTabs(T); drawSysInfo(J); }      /* (a pest's page covers the tabs) */
   const R=home?{h:1,rows:[]}:sysRows(), fit=home?0:rowsFit();
   /* a long list glides to where it scrolls (glide), its rows clipped to the list (listClip) */
   const two=!home&&twoCol(), st=sys.vtop=glide(sys,'top',sys.top,[t,sys.cat,sys.lore,sys.gfx,sys.who,sys.focus==='list'].join(':')), s0=Math.floor(st);
@@ -1315,8 +1329,8 @@ function drawSys(){
     else if(two) cells.forEach(({i})=>{ const C=itemCell(i); litBox(C.x,C.y,C.w,C.h,sys.focus==='list'&&i===sys.idx,false); });
     else if(sys.focus==='list'&&R.rows.length) winCursor(P.x+6,rowY(sys.idx),P.w-12,R.h-2);
     vis.forEach(({r,i})=>{ const y=rowY(i);
-      if(t==='Status'&&r.stat){ const v=statOf(whoId(),r.stat), mx={hp:300,mp:120}[r.stat]||80; gauge(P.x+150,y+8,90,4,v,mx,'#f0c84a','#fff0b0'); }
-      if(t==='Status'&&r.crit) gauge(P.x+150,y+8,90,4,critBase(whoId()),0.4,'#ff9a3a','#ffd0a0');
+      if(t==='Status'&&r.stat){ const v=statOf(whoId(),r.stat), mx={hp:300,mp:120}[r.stat]||80; gauge(P.x+150,y+8,WIDE?P.w-220:90,4,v,mx,'#f0c84a','#fff0b0'); }
+      if(t==='Status'&&r.crit) gauge(P.x+150,y+8,WIDE?P.w-220:90,4,critBase(whoId()),0.4,'#ff9a3a','#ffd0a0');
       if(t==='Lore') loreRowPic(r,P,y,R.h); });
     unclip(b);
     if(t==='Status'){ const id=whoId(), M=member(id), E=statusFx(P,R);
@@ -1330,7 +1344,7 @@ function drawSys(){
         itemInfo(r).pic()(P.x+44,fy+40,52); } }
   }
   /* a window over the page: the page dims behind it, and its words are left out below */
-  if(modal()){ b.fillStyle='rgba(4,6,20,.6)'; b.fillRect(0,BAND_TOP(),LW,BAND_BOT()-BAND_TOP()); }
+  if(modal()){ b.fillStyle='rgba(4,6,20,.6)'; fillAcross(BAND_TOP(),BAND_BOT()); }
   if(sys.slotPick){ rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h:48+SAVE_SLOTS*PICK.row+22});
     winCursor(PICK.x+6,PICK.y+40+sys.slotPick.idx*PICK.row,PICK.w-12,PICK.row-2); }
   if(sys.ask){ rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h:48+2*PICK.row+22});
@@ -1338,20 +1352,20 @@ function drawSys(){
   if(sys.pick){ const y0=pickY0(), h=y0+8+pickList().length*PICK.row; rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h});
     pickList().forEach((id,i)=>{ if(sys.pick.all||i===sys.pick.idx) winCursor(PICK.x+6,PICK.y+y0+i*PICK.row,PICK.w-12,PICK.row-2); });
     pickList().forEach((id,i)=>{ const M=member(id), y=PICK.y+y0+i*PICK.row;
-      gauge(PICK.x+150,y+12,110,5,M.hp,M.maxhp,'#e8504a','#ffa8a0'); gauge(PICK.x+150,y+26,110,5,M.mp,memberMaxMp(id),'#4aa8f0','#b0e0ff'); }); }
+      gauge(PICK.x+150,y+12,PICK.w-170,5,M.hp,M.maxhp,'#e8504a','#ffa8a0'); gauge(PICK.x+150,y+26,PICK.w-170,5,M.mp,memberMaxMp(id),'#4aa8f0','#b0e0ff'); }); }
   blit();
   if(modal()){ drawModalWords(); return; }      /* the dimmed page's words stay hidden */
   /* words */
-  if(!wide){ SYSTABS.forEach((n,i)=>TS(n,T.x+T.w/2,T.y+i*T.step+T.h/2+4,23,i===sys.tab?'#ffe08a':'#e4e8ff','center',i===sys.tab));
+  if(!wide){ SYSTABS.forEach((n,i)=>TS(n,T.x+T.w/2,T.y+i*T.step+T.h/2+(WIDE?5.5:4),WIDE?wpx(16):23,i===sys.tab?'#ffe08a':'#e4e8ff','center',i===sys.tab));
     drawSysInfoText(I); }
-  if(home){ drawHomeText(P); if(G.msgT>0) TS(G.msg,P.x+P.w/2,P.y+P.h-14,15,'#ffe08a','center'); return; }
+  if(home){ drawHomeText(P); if(G.msgT>0&&!WIDE) TS(G.msg,P.x+P.w/2,P.y+P.h-14,15,'#ffe08a','center'); return; }
   /* the page's title (and who, for Status, Skills and Equip) */
   if(pagesWho()){ const id=whoId(), many=memberOrder().length>1, M=member(id);
     TS(PARTY_INFO[id].name,P.x+88,P.y+30,26,'#f4f6ff',null,true);
     TS("Lv."+M.lv+"   "+(MEMBER_CLASS[id]||""),P.x+88,P.y+50,17,'#ffe08a',null,true);
     if(many) TS("◀  ▶",P.x+P.w-14,P.y+30,22,'#c8d4ff','right',true);
     if(t==='Status') TS("EXP "+M.xp+" / "+M.next+"  to Lv."+(M.lv+1),P.x+88,P.y+76,13,'#ffe08a');
-    else wrapLines(PARTY_INFO[id].role,13,P.w-100).slice(0,2).forEach((ln,i)=>TS(ln,P.x+88,P.y+66+i*12,13,'#aab6e8')); }
+    else wrapLines(PARTY_INFO[id].role,wideUp(13),P.w-100).slice(0,WIDE?1:2).forEach((ln,i)=>TS(ln,P.x+88,P.y+66+wideUp(0,4)+i*12,wideUp(13),'#aab6e8')); }
   else if(t==='Party') TS("Active team  "+G.party.length+"/"+PARTY_MAX,P.x+14,P.y+26,24,'#f4f6ff',null,true);
   else if(t==='Lore'){ TS(loreTitle(),P.x+14,P.y+26,sys.loreSel?22:24,'#f4f6ff',null,true);
     if(sys.lore&&!sys.loreSel) TS("◀ back",P.x+P.w-12,P.y+26,15,'#8a94c4','right');
@@ -1376,7 +1390,7 @@ function drawSys(){
       if(!known) TS("Lv."+s.lv,P.x+P.w-12,y+16,14,'#8a94c4','right');
       else if(s.mp) TS(s.mp+" MP",P.x+P.w-12,y+16,15,'#a8d8ff','right'); }
     else if(t==='Items'&&r.cat){ const c=catCount(r.cat.id);
-      TS(r.cat.name,P.x+44,y+19,20,c?'#f4f6ff':'#8a94c4',null,sel); TS(r.cat.about,P.x+44,y+35,13,'#aab6e8');
+      TS(r.cat.name,P.x+44,y+19,20,c?'#f4f6ff':'#8a94c4',null,sel); TS(r.cat.about,P.x+44,y+35+wideUp(0,1),wideUp(13),'#aab6e8');
       TS(c?String(c):"—",P.x+P.w-14,y+26,16,c?'#ffe08a':'#7c84b0','right',true); }
 
     else if(t==='Lore') loreRowText(r,P,y,R.h,sel);
@@ -1387,7 +1401,7 @@ function drawSys(){
   });
   cells.forEach(({r,i})=>{ const C=itemCell(i), I2=itemInfo(r), sel=sys.focus==='list'&&i===sys.idx;
     const right=r.gear?(I2.on?"on":"off"):I2.n!==undefined?"x"+I2.n:"", rw=right?TW(right,13,true)+4:0;
-    TS(I2.name,C.x+7,C.y+15,fitSize(I2.name,14,C.w-12-rw,sel,10),r.gear&&!I2.on?'#8a94c4':'#f4f6ff',null,sel);
+    TS(I2.name,C.x+7,C.y+15,fitSize(I2.name,WIDE?16:14,C.w-12-rw,sel,10),r.gear&&!I2.on?'#8a94c4':'#f4f6ff',null,sel);
     if(right) TS(right,C.x+C.w-5,C.y+15,13,r.gear?(I2.on?'#b8f0a0':'#ff9a8a'):'#ffe08a','right',true); });
   unclip(m);
   if(t==='Lore'&&sys.loreSel) loreDetailText(P);
@@ -1405,10 +1419,10 @@ function drawSys(){
   if(footH()){ const fy=P.y+P.h-footH()-4;
     if(t==='Items'){ const r=sys.focus==='list'&&R.rows[sys.idx];
       if(r){ const I2=itemInfo(r); TS(I2.name+(I2.n?"  x"+I2.n:""),P.x+84,fy+22,17,'#f4f6ff',null,true);
-        wrapLines(I2.desc,13,P.w-100).slice(0,5).forEach((ln,i)=>TS(ln,P.x+84,fy+38+i*13,13,'#c8d4ff')); } }
+        wrapLines(I2.desc,wideUp(13,4),P.w-100).slice(0,WIDE?3:5).forEach((ln,i)=>TS(ln,P.x+84,fy+38+wideUp(0,4)+i*(WIDE?18:13),wideUp(13,4),'#c8d4ff')); } }
     else { const f=sys.focus==='list'?sysFoot():null;
       if(f){ TS(f[0],P.x+16,fy+22,18,'#f4f6ff',null,true);
-        wrapLines(f[1],15,P.w-36).slice(0,3).forEach((ln,i)=>TS(ln,P.x+16,fy+41+i*15,15,'#c8d4ff')); }
+        wrapLines(f[1],wideUp(15),P.w-36).slice(0,WIDE?2:3).forEach((ln,i)=>TS(ln,P.x+16,fy+41+wideUp(0,2)+i*(WIDE?19:15),wideUp(15),'#c8d4ff')); }
       else TS(HT("Tap a row to see it; tap again to use it.","Press J to look closer."),P.x+P.w/2,fy+44,15,'#8a94c4','center'); } }
   if(G.msgT>0&&t!=='Equip') TS(G.msg,P.x+P.w/2,P.y+P.h-(footH()?footH()+14:12),15,'#ffe08a','center');
 }

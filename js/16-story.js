@@ -100,7 +100,7 @@ function drawStory(){
    the same size too: a longer line is split into pages before the story plays (talkPages), each
    a step of its own, turned with A like the next line (a recorded meow or tweet goes with the
    first page only) */
-const TALK_LINES=3, TALK_FONT=23, TALK_W=()=>LW-20-120;
+const TALK_LINES=3, TALK_FONT=23, TALK_W=()=>TALK_BOX.w-120;
 function talkPages(steps){
   const out=[];
   steps.forEach(s=>{
@@ -114,7 +114,7 @@ function talkPages(steps){
   return out;
 }
 function drawTalk(s,bottom){
-  const x=10, w=LW-20, L=wrapLines(s.text,TALK_FONT,TALK_W()).slice(0,TALK_LINES), h=112, y=bottom-h-12, who=s.who?{name:s.who.name,col:'#c8b8ff'}:SPEAKER[s.say];   /* (always this size: talkPages) */
+  const {x,w}=TALK_BOX, L=wrapLines(s.text,TALK_FONT,TALK_W()).slice(0,TALK_LINES), h=112, y=bottom-h-12, who=s.who?{name:s.who.name,col:'#c8b8ff'}:SPEAKER[s.say];   /* (always this size: talkPages) */
   wipeBuf();
   panel(x,y,w,h);
   b.fillStyle='rgba(10,15,42,.55)'; b.beginPath(); b.roundRect(x+9,y+9,86,h-18,4); b.fill();
@@ -138,7 +138,7 @@ function drawTalk(s,bottom){
 }
 /* a window in the middle of the view, e.g. someone joining the party (who: shown in it) */
 function drawPopup(text,who){
-  const w=300, h=who?118:76, x=(LW-w)/2, y=Math.round(VIEW_H/2-h/2), ty=y+(who?84:34);
+  const w=WIDE?400:300, h=who?118:76, x=(LW-w)/2, y=Math.round(VIEW_H/2-h/2), ty=y+(who?84:34);
   wipeBuf();
   scrim(.35);
   panel(x,y,w,h);

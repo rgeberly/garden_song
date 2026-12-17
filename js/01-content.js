@@ -467,6 +467,35 @@ function wearEquip(id,slot,k){
   if(!(sfx('equip')>0)) sfx('menu_confirm');            /* (sfx/equip.wav, once it's recorded) */
   autoSave();
 }
+/* ---------- Optimize (the user, Dec 16): the Equip page's button puts on a sensible set from what's free ----------
+   Never what someone else has on. Each piece is scored for its wearer: its stats by how much they use them (OPT_STATS), its
+   perks (OPT_PERKS), and what a few do that isn't in their numbers (OPT_EXTRA). A suggestion, not a science: many
+   accessories are just different. */
+const OPT_STATS={kaitlyn:{int:1.6,str:0.9,def:1,agi:0.6,luk:0.4,mp:0.3,hp:0.25},ivy:{str:1.6,int:0.3,def:1,agi:0.7,luk:0.4,mp:0.25,hp:0.3},
+  tiny:{int:1.5,str:0.1,def:1,agi:0.8,luk:0.4,mp:0.4,hp:0.35},tituba:{str:1.6,int:0.2,def:0.9,agi:0.8,luk:0.6,mp:0.25,hp:0.3},tex:{str:1.1,int:0.2,def:1.5,agi:0.3,luk:0.3,mp:0.2,hp:0.35}};
+const OPT_PERKS={song:60,venom:10,steal:0.35,bind:14,xp:18,coin:8,rare:3,rarefish:1}, OPT_IMMUNE=2,
+  OPT_EXTRA={polish:13,kickers:6,fangpolish:9,bell:12,catnip:4,moonstone:5,sunstone:9,shellpolish:5,moonfeather:5,clawtips:3,mask:4,stickypaws:6},
+  OPT_TWIN={kaitlyn:10,ivy:13,tiny:4,tituba:16,tex:12};
+function gearScore(id,k){
+  const E=EQUIP[k], W=OPT_STATS[id]||OPT_STATS.kaitlyn; let n=0.1;
+  for(const s in E.stats||{}) n+=E.stats[s]*(W[s]||0.3);
+  for(const p in E.perks||{}){ const v=E.perks[p]; n+=p==='immune'?v.length*OPT_IMMUNE:p==='twin'?(OPT_TWIN[id]||8):typeof v==='number'?v*(OPT_PERKS[p]||0):0; }
+  return n+(OPT_EXTRA[k]||0)*(k==='moonfeather'&&id==='tiny'?0.4:1);
+}
+function optimizeGear(id){
+  const E=equipOf(id), other=new Set(); for(const m in G.equip) if(m!==id) for(const s in G.equip[m]) if(G.equip[m][s]) other.add(G.equip[m][s]);
+  const mine=EQUIP_SLOTS.map(([s])=>E[s]).filter(Boolean);
+  const best=kind=>Object.keys(EQUIP).filter(k=>{ const q=EQUIP[k]; return q.slot===kind&&(!q.who||q.who.includes(id))&&(!q.own||q.own())&&!other.has(k); })
+    .map(k=>[k,gearScore(id,k)+(mine.includes(k)?0.05:0)]).sort((a,z)=>z[1]-a[1]).map(x=>x[0]);          /* (a tie: what they've on already) */
+  const acc=best('acc').slice(0,2), want={weapon:best('weapon')[0]||null,clothes:best('clothes')[0]||null};
+  /* (an accessory kept stays in its slot) */
+  want.acc1=acc.includes(E.acc1)?E.acc1:null; want.acc2=acc.includes(E.acc2)?E.acc2:null;
+  acc.filter(k=>k!==want.acc1&&k!==want.acc2).forEach(k=>{ if(!want.acc1) want.acc1=k; else if(!want.acc2) want.acc2=k; });
+  const n=EQUIP_SLOTS.filter(([s])=>(E[s]||null)!==want[s]).length, nm=PARTY_INFO[id].name;
+  if(!n){ say(nm+" already has the best of what's free."); sfx('cant_do_that'); return; }
+  EQUIP_SLOTS.forEach(([s])=>{ E[s]=want[s]; }); refitMember(id);
+  say(nm+"'s gear is optimized: "+n+" change"+(n===1?"":"s")+"."); if(!(sfx('equip')>0)) sfx('menu_confirm'); autoSave();
+}
 /* what a piece of equipment adds, in short: "+3 Int  +4 MP" */
 const equipStats=k=>{ const s=k&&EQUIP[k].stats||{}; return Object.keys(s).map(st=>(s[st]>0?"+":"")+s[st]+" "+(st==='hp'||st==='mp'?st.toUpperCase():STAT_NAME[st].slice(0,3))).join("  "); };
 const YARD=[

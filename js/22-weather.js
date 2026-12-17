@@ -82,7 +82,10 @@ function wxFogImg(){
   const r=g.createRadialGradient(64,64,0,64,64,64); r.addColorStop(0,'rgba(235,240,248,1)'); r.addColorStop(0.5,'rgba(235,240,248,.55)'); r.addColorStop(1,'rgba(235,240,248,0)');
   g.fillStyle=r; g.fillRect(0,0,128,128); return WX_FOG_IMG=cv;
 }
-function drawWeather(c,y0,y1,ox=0,oy=0){
+/* (z: how big it all is, the map's zoom; what's falling keeps its place over the ground as that changes) */
+function wxScale(z){ const r=z/(WX.z||1); WX.z=z; if(r===1) return; for(const L of [WX.drops,WX.flakes,WX.splash]) L.forEach(d=>{ d.wx*=r; d.wy*=r; }); WX.fog.forEach(f=>{ f.x*=r; }); }
+function drawWeather(c,y0,y1,ox=0,oy=0,z=1){
+  wxScale(z);
   const w=wx(), now=performance.now(), dt=Math.min(50,now-(WX.last||now)); WX.last=now;
   const H=y1-y0, night=1-daylight();
   c.save(); c.beginPath(); c.rect(-20,y0,DRAW_W+40,H); c.clip();
@@ -92,28 +95,28 @@ function drawWeather(c,y0,y1,ox=0,oy=0){
   /* fog: soft drifting banks, kept on the ground */
   const fk=wxFogK();
   if(fk>0){ const im=wxFogImg();
-    while(WX.fog.length<18*DRAW_W/LW) WX.fog.push({x:rnd(-60,DRAW_W+60)+ox,y:rnd(0,1),s:rnd(110,200),v:rnd(0.004,0.012),ph:rnd(0,TAU)});
+    while(WX.fog.length<18*DRAW_W/LW/z) WX.fog.push({x:rnd(-60,DRAW_W+60)+ox,y:rnd(0,1),s:rnd(110,200),v:rnd(0.004,0.012),ph:rnd(0,TAU)});
     c.globalAlpha=0.2*fk*(1-night*0.4); c.fillStyle='#e6ecf4'; c.fillRect(-20,y0,DRAW_W+40,H);
     WX.fog.forEach(f=>{ f.x+=f.v*dt; let x=f.x-ox; const span=DRAW_W+260;
       if(x>DRAW_W+130){ f.x-=span; x-=span; } if(x<-130){ f.x+=span; x+=span; }
       c.globalAlpha=0.5*fk*(0.7+0.3*Math.sin(G.t/2600+f.ph));
-      c.drawImage(im,x-f.s/2,y0+f.y*H-f.s*0.3-(oy%H)*0.2,f.s,f.s*0.6); });
+      const s=f.s*z; c.drawImage(im,x-s/2,y0+f.y*H-s*0.3-(oy%H)*0.2,s,s*0.6); });
     c.globalAlpha=1; }
   /* rain: slanting streaks falling over the ground (each keeps its place on it as the view
      moves: wx, wy are where it'd be with the view unmoved); where they land is drawRainGround */
-  if(w.rain){ const n=Math.round(120*w.rain*DRAW_W/LW), len=w.thunder?24:19;
+  if(w.rain){ const n=Math.round(120*w.rain*DRAW_W/LW/z), len=(w.thunder?24:19)*z;
     while(WX.drops.length<n) WX.drops.push({wx:rnd(-40,DRAW_W+40)+ox,wy:rnd(y0-H,y1)+oy,v:rnd(0.55,0.8)*(w.thunder?1.25:1),l:rnd(0.7,1.2)});
     if(WX.drops.length>n) WX.drops.length=n;
-    c.strokeStyle='rgba(215,232,255,.5)'; c.lineWidth=0.9; c.beginPath();
-    WX.drops.forEach(d=>{ d.wy+=d.v*dt; d.wx+=d.v*dt*0.22; wxKeepIn(d,ox,oy,y0,y1,40);
+    c.strokeStyle='rgba(215,232,255,.5)'; c.lineWidth=0.9*Math.sqrt(z); c.beginPath();
+    WX.drops.forEach(d=>{ d.wy+=d.v*z*dt; d.wx+=d.v*z*dt*0.22; wxKeepIn(d,ox,oy,y0,y1,40);
       const x=d.wx-ox, y=d.wy-oy; c.moveTo(x,y); c.lineTo(x-len*d.l*0.22,y-len*d.l); });
     c.stroke(); }
   /* snow: flakes drifting down, swaying */
-  if(w.snow){ const n=Math.round(110*w.snow*DRAW_W/LW);
+  if(w.snow){ const n=Math.round(110*w.snow*DRAW_W/LW/z); if(WX.flakes.length>n) WX.flakes.length=n;
     while(WX.flakes.length<n) WX.flakes.push({wx:rnd(-20,DRAW_W+20)+ox,wy:rnd(y0-H,y1)+oy,v:rnd(0.012,0.03),s:rnd(1,3),ph:rnd(0,TAU)});
     c.fillStyle='#ffffff';
-    WX.flakes.forEach(f=>{ f.wy+=f.v*dt*(1+f.s*0.3); f.wx+=Math.sin(G.t/900+f.ph)*0.15+0.004*dt; wxKeepIn(f,ox,oy,y0,y1,10);
-      c.globalAlpha=0.55+0.35*(f.s/3); c.beginPath(); c.arc(f.wx-ox,f.wy-oy,f.s,0,TAU); c.fill(); });
+    WX.flakes.forEach(f=>{ f.wy+=f.v*z*dt*(1+f.s*0.3); f.wx+=(Math.sin(G.t/900+f.ph)*0.15+0.004*dt)*z; wxKeepIn(f,ox,oy,y0,y1,10);
+      c.globalAlpha=0.55+0.35*(f.s/3); c.beginPath(); c.arc(f.wx-ox,f.wy-oy,f.s*z,0,TAU); c.fill(); });
     c.globalAlpha=1; }
   /* lightning: now and then a flicker of light over everything, the thunder after it */
   if(w.thunder){
@@ -135,14 +138,15 @@ function wxKeepIn(d,ox,oy,y0,y1,m){
 }
 /* where the rain lands: little rings on the ground, drawn under everyone standing on it
    (call it after the ground, before the people and plants), kept in place as the view moves */
-function drawRainGround(c,y0,y1,ox=0,oy=0){
+function drawRainGround(c,y0,y1,ox=0,oy=0,z=1){
+  wxScale(z);
   const w=wx(); if(!w.rain){ WX.splash.length=0; return; }
   const now=performance.now(), dt=Math.min(50,now-(WX.lastG||now)); WX.lastG=now;
-  let k=dt*0.05*w.rain*DRAW_W/LW; while(k>0){ if(Math.random()<k) WX.splash.push({wx:rnd(-10,DRAW_W+10)+ox,wy:rnd(y0,y1)+oy,t:0}); k-=1; }
+  let k=dt*0.05*w.rain*DRAW_W/LW/z; while(k>0){ if(Math.random()<k) WX.splash.push({wx:rnd(-10,DRAW_W+10)+ox,wy:rnd(y0,y1)+oy,t:0}); k-=1; }
   WX.splash=WX.splash.filter(s=>(s.t+=dt)<340);
   c.save(); c.strokeStyle='rgba(220,236,255,.7)'; c.lineWidth=0.8;
   WX.splash.forEach(s=>{ const q=s.t/340, x=s.wx-ox, y=s.wy-oy; if(y<y0-6||y>y1+6) return;
-    c.globalAlpha=(1-q)*0.9; c.beginPath(); c.ellipse(x,y,1+q*4.5,0.5+q*1.7,0,0,TAU); c.stroke(); });
+    c.globalAlpha=(1-q)*0.9; c.beginPath(); c.ellipse(x,y,(1+q*4.5)*z,(0.5+q*1.7)*z,0,0,TAU); c.stroke(); });
   c.restore();
 }
 /* thunder: a recording if there is one (sfx/thunder.wav), else a made-up rumble */
@@ -213,7 +217,7 @@ function dayNightMix(hr){
 function ambienceWanted(){
   const want={};
   if(G.scene==='title'||G.area==null) return want;
-  const sc=G.scene, k=sc==='world'||sc==='story'?1:sc==='fishing'?0.8:['sys','shop','menu','ask','levelup'].includes(sc)?0.5:0;
+  const sc=G.scene, k=sc==='world'||sc==='story'?1:sc==='fishing'?0.8:['sys','calendar','shop','menu','ask','levelup'].includes(sc)?0.5:0;
   if(!k) return want;
   const inside=G.indoors||!!(PLACES[G.area]&&PLACES[G.area].room), v=k*(inside?0.3:1);
   const hr=G.clock/60, w=wxKey(), mix=dayNightMix(hr), winter=season()==='winter';

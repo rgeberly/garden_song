@@ -10,7 +10,7 @@ const TAB_W=104, TAB_STEP=106;
 /* when the tabs don't all fit (TABS_X0 to TABS_X1), the row slides over to keep the one picked
    in view, smoothly (shop.tabOff eases to shop.tabWant: tabScroll), with an arrow on the side
    that has more */
-const TABS_X0=21, TABS_X1=339, TAB_SLIDE_MS=140;
+let TABS_X0=21, TABS_X1=339; const TAB_SLIDE_MS=140;          /* (set with the shop's window: placeMenus, 41-wide.js) */
 function tabScroll(){
   const n=shopTabs().length, max=Math.max(0,TABS_X0+(n-1)*TAB_STEP+TAB_W-TABS_X1), x=TABS_X0+shop.tab*TAB_STEP;
   let w=shop.tabWant||0;
@@ -86,6 +86,7 @@ function coinChime(){ sfx('sell'); }
    highlight is kept in view (shopSee); prev/next (Q/E, or the buttons) scroll by a whole
    page, round to the other end from the last one. */
 function shopSee(){
+  if(WIDE){ shelfSee(); return; }
   const n=shopItems().length;
   if(shop.idx<shop.top) shop.top=shop.idx;
   if(shop.idx>=shop.top+PER_PAGE) shop.top=shop.idx-PER_PAGE+1;
@@ -154,6 +155,7 @@ function shopKey(k){
     if(isBack(k)){ if(digit) shop.cIdx=1; else shop.confirm=null; }      /* (on a digit, back only steps down to the buttons) */
     return;
   }
+  if(WIDE){ shelfKey(k); return; }
   const n=shopItems().length||1;
   if(isUp(k)){ shop.idx=(shop.idx+n-1)%n; shopSee(); }
   if(isDown(k)){ shop.idx=(shop.idx+1)%n; shopSee(); }
@@ -174,7 +176,7 @@ const qtyBoxX=pos=>pos===2?SHOP_QTY.x-SHOP_QTY.gap/2-SHOP_QTY.w:SHOP_QTY.x+SHOP_
 const confirmLay=many=>many?{py:150,ph:256,title:184,name:210,have:228,cost:334,btn:356,hint:424}
                            :{py:180,ph:180,title:216,name:256,have:0,cost:282,btn:306,hint:375};
 function shopTouch(x,y){
-  if(shop.confirm){
+  if(shop.confirm){ [x,y]=confirmTap(x,y);                 /* (it's bigger on a wide screen: 42-wide-menus.js) */
     const Q=SHOP_QTY, many=qtyMax(shop.confirm)>1, Ly=confirmLay(many);
     if(many) for(const pos of [2,3]){ const bx=qtyBoxX(pos);
       if(x>bx-6&&x<bx+Q.w+6&&y>Q.y-Q.ar&&y<Q.y+Q.h+Q.ar){
@@ -182,11 +184,12 @@ function shopTouch(x,y){
     if(y>Ly.btn&&y<Ly.btn+42){ if(x<180) doBuy(); else shop.confirm=null; }
     return;
   }
+  if(WIDE){ shelfTouch(x,y); return; }
   if(y>444){ G.scene='world'; autoSave(); return; }
   if(y>162&&y<189){ if(x<TABS_X0-4||x>TABS_X1+4) return; shopSetTab(clamp(Math.floor((x-TABS_X0+(shop.tabOff||0))/TAB_STEP),0,shopTabs().length-1)); return; }
   if(y>414&&y<440){
-    if(x<90){ shopPage(-1); return; }
-    if(x>270){ shopPage(1); return; }
+    if(x<SHOP_BOX.x+78){ shopPage(-1); return; }
+    if(x>SHOP_BOX.x+SHOP_BOX.w-78){ shopPage(1); return; }
     return;
   }
   const BUY=SHOP_BUY;
@@ -214,13 +217,43 @@ function drawShopArt(it,cx,y,bw,bh){
   /* no picture: a plain crate */
   px(b,cx-18,y+bh/2-14,36,28,'#8a6a2e'); px(b,cx-18,y+bh/2-14,36,4,'#a8865a');
 }
+/* the confirm window, over the shop: its boxes, then (once they're drawn) its words */
+function shopConfirmBack(){ const Q=SHOP_QTY, many=qtyMax(shop.confirm)>1, Ly=confirmLay(many);
+    b.globalAlpha=.6; px(b,WIDE?acrossX():0,0,SCR_W,LH,'#0d1410'); b.globalAlpha=1;
+    panel(30,Ly.py,300,Ly.ph);
+    if(many) [2,3].forEach(pos=>{ const x=qtyBoxX(pos), cx=x+Q.w/2, on=shop.cIdx===pos;
+      winButton(x,Q.y,Q.w,Q.h,on);
+      b.fillStyle=on?'#ffd870':'rgba(200,212,255,.55)';            /* the arrows above and below */
+      b.beginPath(); b.moveTo(cx-8,Q.y-5); b.lineTo(cx+8,Q.y-5); b.lineTo(cx,Q.y-15); b.fill();
+      b.beginPath(); b.moveTo(cx-8,Q.y+Q.h+5); b.lineTo(cx+8,Q.y+Q.h+5); b.lineTo(cx,Q.y+Q.h+15); b.fill(); });
+    [51,192].forEach((bx,i)=>{ const on=shop.cIdx===i;
+      winButton(bx,Ly.btn,117,42,on); if(on) fluteCursor(bx+33,Ly.btn+21); });
+}
+function shopConfirmWords(){
+    const C=shop.confirm, sellAllAsk=C.type==='sellall'||!!C.all, Q=SHOP_QTY, many=qtyMax(C)>1, n=many?shop.qty:1, Ly=confirmLay(many);
+    TS(sellAllAsk?"Sell everything?":"Confirm purchase",180,Ly.title,26,WIN_TXT.title,'center',true);
+    TS(sellAllAsk?C.desc:C.name,180,Ly.name,sellAllAsk?19:22,WIN_TXT.body,'center',true);
+    if(many){
+      if(C.have!==undefined) TS("you have "+C.have,180,Ly.have,16,WIN_TXT.note,'center');
+      const my=Q.y+Q.h/2+9, ds=String(n).padStart(2,'0');
+      TS("x",qtyBoxX(2)-14,my,24,WIN_TXT.title,'center',true);
+      [2,3].forEach((pos,i)=>TS(ds[i],qtyBoxX(pos)+Q.w/2,my,28,WIN_TXT.title,'center',true)); }
+    TS((sellAllAsk?"You get ":"Cost ")+C.cost*n+"c",180,Ly.cost,20,WIN_TXT.gold,'center',true);
+    TS("your coins: "+G.coins+"c",180,Ly.cost+16,16,WIN_TXT.note,'center');
+    TS(sellAllAsk?"Sell":"Buy",118,Ly.btn+27,24,WIN_TXT.title,'center',true);
+    TS("Cancel",259,Ly.btn+27,24,WIN_TXT.title,'center',true);
+    keyHint(many?"A/D pick a digit or button  ·  W/S change it  ·  J confirm  ·  H back":"A/D choose  ·  J confirm  ·  H back",180,Ly.hint,
+      many?"tap the arrows to change how many":undefined);
+}
 function drawShop(){
+  if(WIDE){ drawShelf(); return; }                         /* (a shelf of pictures: 42-wide-menus.js) */
   if(shop.town){ const g=b.createLinearGradient(0,BAND_TOP(),0,BAND_BOT()); g.addColorStop(0,'#141c4a'); g.addColorStop(1,'#070b22');
     b.fillStyle=g; b.fillRect(0,BAND_TOP(),LW,BAND_BOT()-BAND_TOP()); }
   else { drawWorldStatic(); dim(); }
-  panel(12,30,336,432);
+  const BX=SHOP_BOX, hx=228, nx=BX.x+BX.w-78;          /* (hx: the middle of the heading beside the portrait; nx: the next button) */
+  panel(BX.x,30,BX.w,432);
   /* Kaitlyn at her stall; in town, the shopkeeper */
-  if(shop.town&&shop.who) portraitBox(shop.who.name.toLowerCase(),24,42,100,104); else portrait(b,24,42,1);
+  if(shop.town&&shop.who) portraitBox(shop.who.name.toLowerCase(),BX.x+12,42,100,104); else portrait(b,BX.x+12,42,1);
   const TSC=tabScroll(), toff=TSC.off;
   b.save(); b.beginPath(); b.rect(TABS_X0-3,158,TABS_X1-TABS_X0+6,34); b.clip();
   shopTabs().forEach((t,i)=>tabPill(TABS_X0+i*TAB_STEP-toff,162,TAB_W,27,i===shop.tab));
@@ -247,40 +280,14 @@ function drawShop(){
     const ok=can(sel), BUY=SHOP_BUY;
     winButton(BUY.x,BUY.y,BUY.w,BUY.h,ok,!ok);
   }
-  if(all.length>PER_PAGE){ winButton(21,414,69,26,false); winButton(270,414,69,26,false); }
-  if(shop.confirm){ const Q=SHOP_QTY, many=qtyMax(shop.confirm)>1, Ly=confirmLay(many);
-    b.globalAlpha=.6; px(b,0,0,LW,LH,'#0d1410'); b.globalAlpha=1;
-    panel(30,Ly.py,300,Ly.ph);
-    if(many) [2,3].forEach(pos=>{ const x=qtyBoxX(pos), cx=x+Q.w/2, on=shop.cIdx===pos;
-      winButton(x,Q.y,Q.w,Q.h,on);
-      b.fillStyle=on?'#ffd870':'rgba(200,212,255,.55)';            /* the arrows above and below */
-      b.beginPath(); b.moveTo(cx-8,Q.y-5); b.lineTo(cx+8,Q.y-5); b.lineTo(cx,Q.y-15); b.fill();
-      b.beginPath(); b.moveTo(cx-8,Q.y+Q.h+5); b.lineTo(cx+8,Q.y+Q.h+5); b.lineTo(cx,Q.y+Q.h+15); b.fill(); });
-    [51,192].forEach((bx,i)=>{ const on=shop.cIdx===i;
-      winButton(bx,Ly.btn,117,42,on); if(on) fluteCursor(bx+33,Ly.btn+21); });
-  }
+  if(all.length>PER_PAGE){ winButton(BX.x+9,414,69,26,false); winButton(nx,414,69,26,false); }
+  if(shop.confirm) shopConfirmBack();
   blit();
-  if(shop.confirm){
-    const C=shop.confirm, sellAllAsk=C.type==='sellall'||!!C.all, Q=SHOP_QTY, many=qtyMax(C)>1, n=many?shop.qty:1, Ly=confirmLay(many);
-    TS(sellAllAsk?"Sell everything?":"Confirm purchase",180,Ly.title,26,WIN_TXT.title,'center',true);
-    TS(sellAllAsk?C.desc:C.name,180,Ly.name,sellAllAsk?19:22,WIN_TXT.body,'center',true);
-    if(many){
-      if(C.have!==undefined) TS("you have "+C.have,180,Ly.have,16,WIN_TXT.note,'center');
-      const my=Q.y+Q.h/2+9, ds=String(n).padStart(2,'0');
-      TS("x",qtyBoxX(2)-14,my,24,WIN_TXT.title,'center',true);
-      [2,3].forEach((pos,i)=>TS(ds[i],qtyBoxX(pos)+Q.w/2,my,28,WIN_TXT.title,'center',true)); }
-    TS((sellAllAsk?"You get ":"Cost ")+C.cost*n+"c",180,Ly.cost,20,WIN_TXT.gold,'center',true);
-    TS("your coins: "+G.coins+"c",180,Ly.cost+16,16,WIN_TXT.note,'center');
-    TS(sellAllAsk?"Sell":"Buy",118,Ly.btn+27,24,WIN_TXT.title,'center',true);
-    TS("Cancel",259,Ly.btn+27,24,WIN_TXT.title,'center',true);
-    keyHint(many?"A/D pick a digit or button  ·  W/S change it  ·  J confirm  ·  H back":"A/D choose  ·  J confirm  ·  H back",180,Ly.hint,
-      many?"tap the arrows to change how many":undefined);
-    return;
-  }
+  if(shop.confirm){ shopConfirmWords(); return; }
   const title=shop.town?TOWN_SHOPS[shop.town].title:"Garden Stall";
-  TS(title,228,78,TW(title,28,true)>212?22:28,WIN_TXT.title,'center',true);
-  TS("you have",228,104,17,WIN_TXT.note,'center');
-  TS(G.coins+"c",228,134,30,WIN_TXT.gold,'center',true);
+  TS(title,hx,78,TW(title,28,true)>BX.w-124?22:28,WIN_TXT.title,'center',true);
+  TS("you have",hx,104,17,WIN_TXT.note,'center');
+  TS(G.coins+"c",hx,134,30,WIN_TXT.gold,'center',true);
   m.save(); m.beginPath(); m.rect((TABS_X0-3)*SC,158*SC,(TABS_X1-TABS_X0+6)*SC,34*SC); m.clip();
   shopTabs().forEach((t,i)=>TS(t,TABS_X0+i*TAB_STEP-(shop.tabOff||0)+TAB_W/2,181,TW(t,20)>TAB_W-10?17:20,i===shop.tab?WIN_TXT.gold:WIN_TXT.body,'center',i===shop.tab));
   m.restore();
@@ -296,14 +303,14 @@ function drawShop(){
     TS(price,x+L.w-6,y+17,18,it.sell?WIN_TXT.good:afford?WIN_TXT.gold:WIN_TXT.off,'right',true); });
   unclip(m);
   if(!items.length&&shop.town&&!giftCard) wrapLines((e=>typeof e==='function'?e():e)(shopTab().empty)||"Sold out!",18,300).forEach((ln,i)=>TS(ln,180,230+i*18,18,WIN_TXT.note,'center'));
-  else if(!items.length) TS(shop.tab===TAB_SELL?"Nothing to sell yet.":"Sold out — you have it all!",104,230,20,WIN_TXT.note,'center');
-  if(!items.length&&!shop.town&&shop.tab===TAB_SELL) TS("Harvest crops to sell them here.",104,248,17,WIN_TXT.dim,'center');
+  else if(!items.length) TS(shop.tab===TAB_SELL?"Nothing to sell yet.":"Sold out — you have it all!",L.x+L.w/2,230,20,WIN_TXT.note,'center');
+  if(!items.length&&!shop.town&&shop.tab===TAB_SELL) TS("Harvest crops to sell them here.",L.x+L.w/2,248,17,WIN_TXT.dim,'center');
   if(sel){
     const cx=C.x+C.w/2;
     wrapLines(sel.name,20,C.w-14).slice(0,2).forEach((ln,i)=>TS(ln,cx,C.y+114+i*15,20,WIN_TXT.title,'center',true));
     const top=C.y+114+(TW(sel.name,20,true)>C.w-14?30:16);
     /* a long one (five lines) a little smaller and closer, so it all shows above the button */
-    let fs=16, lh=13, y0=top, DL=wrapLines(sel.desc,16,C.w-16);
+    let fs=16, lh=13, y0=top, DL=wrapLines(sel.desc,fs,C.w-16);
     if(DL.length>4){ fs=15; lh=10.5; y0=top-2; DL=wrapLines(sel.desc,fs,C.w-16); if(DL.length>5){ fs=14; DL=wrapLines(sel.desc,fs,C.w-16); } }
     DL.slice(0,5).forEach((ln,i)=>TS(ln,cx,y0+i*lh,fs,WIN_TXT.body,'center'));
     const note=sel.note||(sel.have!==undefined?"you have x"+sel.have:"");
@@ -312,8 +319,8 @@ function drawShop(){
     TS(sel.btn||(ok?"Buy  ·  "+sel.cost+"c":"Need "+sel.cost+"c"),BUY.x+BUY.w/2,BUY.y+16.5,18,ok?WIN_TXT.gold:WIN_TXT.off,'center',true);
   }
   if(all.length>PER_PAGE){
-    TS(HT("▲ prev","▲ prev  Q"),55,432,18,WIN_TXT.title,'center',true);
-    TS(HT("next ▼","E  next ▼"),304,432,18,WIN_TXT.title,'center',true);
+    TS(HT("▲ prev","▲ prev  Q"),BX.x+43.5,432,18,WIN_TXT.title,'center',true);
+    TS(HT("next ▼","E  next ▼"),nx+34.5,432,18,WIN_TXT.title,'center',true);
     TS((shop.top+1)+"-"+Math.min(all.length,shop.top+PER_PAGE)+" of "+all.length,180,432,17,WIN_TXT.note,'center');
   }
   keyHint("W/S choose  ·  A/D tabs  ·  J "+(sel&&sel.sell?"sell":"buy")+"  ·  H leave  (or tap here)",180,456,

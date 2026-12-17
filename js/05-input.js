@@ -75,7 +75,7 @@ function padRepeat(dt){
    Each key or tap is looked at before and after. If it played no sound of its own but
    changed a menu's tab, opened or closed something, or moved the cursor, the matching
    click plays (menu_tab, menu_confirm, menu_cancel, menu_move). */
-const MENU_SCENES=['title','menu','shop','sys','battle','ask','levelup'];
+const MENU_SCENES=['title','menu','shop','sys','battle','ask','levelup','calendar'];
 function menuState(){
   const s=G.scene, J=JSON.stringify; let tab='',cur='',depth=0,step=0;     /* step: a battle's member picking */
   if(s==='sys'){ const picking=sys.focus==='who';
@@ -94,6 +94,8 @@ function menuClick(k,run){
   const b=menuState(), menuish=s=>MENU_SCENES.includes(s);
   if(a.scene!==b.scene){
     if(a.scene==='title') sfx('menu_confirm');                /* into the game */
+    else if(b.scene==='calendar') sfx('menu_confirm');
+    else if(a.scene==='calendar') sfx('menu_cancel');
     else if(a.scene==='world'&&(b.scene==='sys'||b.scene==='shop'||b.scene==='menu')) sfx('menu_confirm');
     else if(b.scene==='world'&&(a.scene==='sys'||a.scene==='shop'||a.scene==='menu'||a.scene==='ask')) sfx(k&&isOk(k)?'menu_confirm':'menu_cancel');
     return; }
@@ -113,6 +115,7 @@ function touchAt(x,y,id,hy){
   if(G.scene==='menu'){ menuTouch(x,y,id); return; }
   if(G.scene==='shop'){ shopTouch(x,y); return; }
   if(G.scene==='sys'){ sysTouch(x,y); return; }
+  if(G.scene==='calendar'){ calendarClose(); return; }
   if(G.scene==='calib'){ calibTouch(x,y); return; }
   if(G.scene==='boutique'){ boutiqueTouch(x,y); return; }
   if(G.scene==='sleep'){ sleepTap(); return; }
@@ -158,6 +161,7 @@ function pressKey(k){
   else if(G.scene==='world'&&(isOk(k)||k==='e')) interact();
   else if(G.scene==='world'&&k==='m') openSys();
   else if(G.scene==='world'&&k==='t') askWait();
+  else if(G.scene==='world'&&k==='c') openCalendar();
   else if(G.scene==='world'&&(k==='='||k==='+')) zoomBy(1.1);
   else if(G.scene==='world'&&(k==='-'||k==='_')) zoomBy(1/1.1);
   else if(G.scene==='world'&&k==='0') setZoom(1);
@@ -165,6 +169,7 @@ function pressKey(k){
   else if(G.scene==='menu') menuKey(k);
   else if(G.scene==='shop') shopKey(k);
   else if(G.scene==='sys') sysKey(k);
+  else if(G.scene==='calendar') calendarKey(k);
   else if(G.scene==='calib') calibKey(k);
   else if(G.scene==='boutique') boutiqueKey(k);
   else if(G.scene==='battle') battleKey(k);

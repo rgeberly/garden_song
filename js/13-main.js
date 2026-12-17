@@ -239,7 +239,7 @@ function drawTitleMenuWords(bot){
   TS("Back",TSLOT.x+40,Y+TSLOT.top+SAVE_SLOTS*TSLOT.row+28,21,'#c8d4ff',null,TM.idx===SAVE_SLOTS);
   if(TM.err) TS(TM.err,180,Y-10,17,'#ff9a8a','center');
 }
-const AREA_SCENES=['world','sys','shop','menu','ask','fishing','story','levelup'];
+const AREA_SCENES=['world','sys','calendar','shop','menu','ask','fishing','story','levelup'];
 let last=performance.now();
 /* how fast the game runs (1; the effect tester's slow motion: playSpeed) */
 let playSpeed=1;
@@ -257,24 +257,48 @@ function fpsTick(now){
 /* one frame; an error in it is logged and the game carries on (it used to stop the loop for
    good, freezing the screen): the canvases are reset, as it may have left a clip or a
    transform behind */
-/* ---------- the sides of the column, on a wide screen ----------
-   Beside the menus: the map as it last was, soft and dark (kept small as a menu opens: sidesKeep). Beside a fight, the pond,
-   the rhythm game, the title or a story picture: its own picture, blurred out to the edges. The garden's stall and
-   seed list draw the garden behind themselves, right across. */
-const SIDE_SCENES=['sys','shop','levelup','boutique','calib','title','battle','fishing','rhythm'], SIDE_MAP=['sys','shop','levelup','boutique','calib'];
+/* ---------- a soft change of screen (the user, Dec 16) ----------
+   Going between the map, the menus, the shops, the wardrobe, a talk and the like, the screen as it was melts into the new one
+   over MELT_MS (a page of the pause menu over MELT_PAGE): its last frame is kept as the change comes (meltKeep, at the
+   start of a frame, before it's wiped) and laid over the new one, fading (drawMelt). Nothing waits for it. Going into a
+   fight, a place, the pond or a saved game has its own. */
+const MELT_MS=200, MELT_PAGE=120, MELT_SCENES=['world','sys','calendar','shop','menu','boutique','calib','levelup','ask','story','rhythm'];
+const MELT_CV=document.createElement('canvas'); let melt=null, meltWas=null, meltPage='';
+const pageKey=()=>G.scene==='sys'?[onHome()?'home':sys.tab,sys.cat,sys.lore,sys.loreSel&&sys.loreSel.k,sys.gfx,modal()?1:0,!!sys.share].join('|'):'';
+function meltKeep(now){
+  const a=meltWas, z=G.scene, k=pageKey(), pg=a==='sys'&&z==='sys'&&k!==meltPage; meltWas=z; meltPage=k;
+  if(a===z&&!pg||!pg&&!(MELT_SCENES.includes(z)&&(MELT_SCENES.includes(a)||a==='battle'&&z!=='rhythm'))) return;
+  if(MELT_CV.width!==cv.width||MELT_CV.height!==cv.height){ MELT_CV.width=cv.width; MELT_CV.height=cv.height; }
+  const g=MELT_CV.getContext('2d'); g.globalCompositeOperation='copy'; g.drawImage(cv,0,0); melt={t0:now,ms:pg?MELT_PAGE:MELT_MS,w:cv.width,h:cv.height}; }
+function drawMelt(now){
+  if(!melt) return; const k=(now-melt.t0)/melt.ms; if(k>=1||melt.w!==cv.width||melt.h!==cv.height){ melt=null; return; }
+  m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=1-k*k*(3-2*k); m.globalCompositeOperation='source-over'; m.drawImage(MELT_CV,0,0); m.restore(); }
+/* ---------- behind and beside the column, on a wide screen ----------
+   Behind the menus: the screen as it last was out on the map, HUD and all, just where it was, blurred and dark (kept as
+   a menu opens: sidesKeep), so nothing jumps. Beside a fight, the pond, the rhythm game, the title or a story picture:
+   its own picture, blurred out to the edges (drawSides). */
+const SIDE_SCENES=['title','battle','fishing','rhythm'], MENU_SCENES_BACK=['sys','calendar','shop','menu','boutique','calib'];
 const SIDE_CV=document.createElement('canvas'), SIDE_G=SIDE_CV.getContext('2d'), GLOW_CV=document.createElement('canvas'), GLOW_G=GLOW_CV.getContext('2d');
 let sideWas=null, sideMap=false;
 function sidesKeep(){
-  if(WIDE&&sideWas==='world'&&G.scene!=='world'){ const w=Math.round(SCR_W/5), h=Math.round(VIEW_H/5); SIDE_CV.width=w; SIDE_CV.height=h;
-    SIDE_G.imageSmoothingEnabled=true; SIDE_G.drawImage(cv,0,0,SCR_W*SC,VIEW_H*SC,0,0,w,h); sideMap=true; }
+  if(WIDE&&sideWas==='world'&&G.scene!=='world'){ const w=Math.round(SCR_W), h=SCREEN_H; SIDE_CV.width=w; SIDE_CV.height=h;
+    SIDE_G.imageSmoothingEnabled=true; SIDE_G.imageSmoothingQuality='high';
+    if(HD_FILTER){ SIDE_G.filter='blur(4px)'; SIDE_G.drawImage(cv,0,0,w,h); SIDE_G.filter='none'; }
+    else { const q=document.createElement('canvas'); q.width=Math.round(w/6); q.height=Math.round(h/6); q.getContext('2d').drawImage(cv,0,0,q.width,q.height); SIDE_G.drawImage(q,0,0,w,h); }
+    sideMap=true; }
   sideWas=G.scene; }
+function drawMenuBack(){
+  m.save(); m.setTransform(1,0,0,1,0,0); const W=SCR_W*SC, H=SCREEN_H*SC;
+  if(sideMap){ m.imageSmoothingEnabled=true; m.drawImage(SIDE_CV,0,0,W,H); m.fillStyle='rgba(8,12,30,.5)'; m.fillRect(0,0,W,H); }
+  else { const g=m.createLinearGradient(0,0,0,H); g.addColorStop(0,'#141c4a'); g.addColorStop(1,'#070b22'); m.fillStyle=g; m.fillRect(0,0,W,H); }
+  m.restore();
+}
 function drawSides(){
-  if(!WIDE||G.scene==='shop'&&!shop.town) return; const s=sideX()*SC, W=SCR_W*SC, H=SCREEN_H*SC, c0=LW*SC;
+  if(!WIDE) return; const s=sideX()*SC, W=SCR_W*SC, H=SCREEN_H*SC, c0=LW*SC, w=12, h=16;
   m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=1; m.globalCompositeOperation='source-over'; m.imageSmoothingEnabled=true; m.imageSmoothingQuality='high';
-  const both=f=>{ for(const x of [0,s+c0]){ m.save(); m.beginPath(); m.rect(x,0,s,H); m.clip(); f(x); m.restore(); } };
-  if(sideMap&&SIDE_MAP.includes(G.scene)) both(()=>{ m.drawImage(SIDE_CV,0,0,W,H); m.fillStyle='rgba(8,12,30,.6)'; m.fillRect(0,0,W,H); });
-  else { const w=12, h=16; if(GLOW_CV.width!==w){ GLOW_CV.width=w; GLOW_CV.height=h; } GLOW_G.imageSmoothingEnabled=true; GLOW_G.imageSmoothingQuality='high'; GLOW_G.drawImage(cv,s,0,c0,H,0,0,w,h);
-    both(()=>{ m.drawImage(GLOW_CV,0,1,w,h-2,-W*0.05,-H*0.05,W*1.1,H*1.1); m.fillStyle='rgba(6,8,18,.42)'; m.fillRect(0,0,W,H); }); }
+  if(GLOW_CV.width!==w){ GLOW_CV.width=w; GLOW_CV.height=h; } GLOW_G.imageSmoothingEnabled=true; GLOW_G.imageSmoothingQuality='high'; GLOW_G.drawImage(cv,s,0,c0,H,0,0,w,h);
+  for(const x of [0,s+c0]){ m.save(); m.beginPath(); m.rect(x,0,s,H); m.clip();
+    m.drawImage(GLOW_CV,0,1,w,h-2,-W*0.05,-H*0.05,W*1.1,H*1.1); m.fillStyle='rgba(6,8,18,.42)'; m.fillRect(0,0,W,H); m.restore(); }
   /* the column's edges: a soft shadow out from it */
   for(const r of [false,true]){ const x=r?s+c0:s, g=m.createLinearGradient(x,0,x+(r?1:-1)*26*SC,0); g.addColorStop(0,'rgba(4,6,14,.6)'); g.addColorStop(1,'rgba(4,6,14,0)'); m.fillStyle=g; m.fillRect(r?x:x-26*SC,0,26*SC,H); }
   m.restore();
@@ -319,17 +343,19 @@ function frame(now){
   if(musicOn&&AREA_SCENES.includes(G.scene)){ setMusic(areaMusic()); updateNightMusic(); }   /* (fading out late at night outdoors) */
   /* the garden scenes use the whole screen; the others sit centred in it */
   const off=sceneOff(); zoomTick(now);
-  sidesKeep();
+  meltKeep(now); sidesKeep();
   m.setTransform(1,0,0,1,0,0); m.fillStyle='#141c14'; m.fillRect(0,0,SCR_W*SC,SCREEN_H*SC);
   const sx=sceneX(); DRAW_W=fullScene()?SCR_W:LW;                       /* (wide: the map across it all, the rest in the column) */
   m.setTransform(1,0,0,1,sx*SC,off*SC);
   b.setTransform(SC,0,0,SC,sx*SC,off*SC);
   wipeBuf();
+  if(WIDE&&MENU_SCENES_BACK.includes(G.scene)) drawMenuBack();
   if(G.scene==='title') drawTitle();
   else if(G.scene==='world') drawWorld();
   else if(G.scene==='menu') drawMenu();
   else if(G.scene==='shop') drawShop();
   else if(G.scene==='sys') drawSys();
+  else if(G.scene==='calendar') drawCalendar();                /* (the wide screen's calendar: 42-wide-menus.js) */
   else if(G.scene==='calib'){ updateCalib(dt); drawCalib(); }
   else if(G.scene==='boutique') drawBoutique(dt);              /* (the beach boutique's dress-up doll: 35-boutique.js) */
   else if(G.scene==='rhythm') drawRhythm();
@@ -342,6 +368,7 @@ function frame(now){
   /* the garden's HUD draws the deck itself; everywhere else it goes on top */
   if(deckShown()&&G.scene!=='world'&&G.scene!=='ask'&&G.scene!=='battleIn'&&G.scene!=='fade') drawDeck();
   if(WIDE){ if(SIDE_SCENES.includes(G.scene)) drawSides(); if(ctrlOn()&&!['ask','battleIn','fade'].includes(G.scene)) drawSideControls(); }
+  drawMelt(now);
   drawFade(dt);
   drawGiftCard(dt);                       /* how much a gift meant (32-social.js) */
   /* going into a battle: over everything */

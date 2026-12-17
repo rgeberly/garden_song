@@ -680,7 +680,7 @@ function calibTouch(x,y){
 function drawCalib(){
   const C=calib; if(!C) return;
   drawSys(); wipeBuf();
-  b.fillStyle='rgba(6,10,26,.72)'; b.fillRect(0,-20,LW,SCREEN_H+40);
+  b.fillStyle='rgba(6,10,26,.72)'; fillAcross(-20,SCREEN_H+20);
   const X=CAL_WIN.x,Y=CAL_WIN.y,W=CAL_WIN.w,H=CAL_WIN.h;
   panel(X,Y,W,H);
   const cx=LW/2, cy=Y+258, now=AC?AC.currentTime:0;

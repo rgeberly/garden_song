@@ -205,7 +205,7 @@ function updateHouse(dt){
 /* the slice of the painting in view: top is the gap above it when the view is taller */
 function houseCam(){
   /* (zoomed in, everything's drawn as at the usual zoom but enlarged, b.scale(z), from x on: the house fills the width at 1) */
-  const z=viewZ=zoomFit(zoomCur), k=houseK(), vh=VIEW_H/k/z, vw=SCR_W/z;
+  const z=viewZ=zoomView(zoomCur), k=houseK(), vh=VIEW_H/k/z, vw=SCR_W/z;
   return {z, x:camAlong(G.player.x*k-vw/2,LW,vw), y:clamp(G.player.y-vh/2-10,0,Math.max(0,HOUSE.h-vh)), top:Math.max(0,(VIEW_H/z-HOUSE.h*k)/2)};
 }
 function drawHouse(){

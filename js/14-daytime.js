@@ -594,7 +594,7 @@ function drawSleep(){
 }
 /* her portrait and a sleepy line, over the bottom of the garden view */
 function drawYawn(){
-  const x=10, y=VIEW_H-124, w=LW-20, h=112;     /* along the bottom of the garden view */
+  const {x,w}=TALK_BOX, y=VIEW_H-124, h=112;     /* along the bottom of the garden view */
   wipeBuf();
   colOn(); scrim(.35);
   panel(x,y,w,h);

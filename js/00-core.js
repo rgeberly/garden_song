@@ -24,8 +24,10 @@ function setScreenMode(v){ SCREEN_MODE=v; try{ localStorage.setItem('kgs-screen'
   fit(); if(typeof hdPrebake==='function'){ clearTimeout(gfxBakeT); gfxBakeT=setTimeout(hdPrebake,250); } }
 /* from a full-screen scene's map into the column in the middle, for its window (until the next frame) */
 function colOn(){ if(!WIDE||DRAW_W===LW) return; DRAW_W=LW; b.translate(sideX(),0); m.translate(sideX()*SC,0); }
+/* a fill right across the screen, whichever scene's coordinates are on (y0 to y1) */
+const acrossX=()=>DRAW_W<SCR_W?-sideX():0, fillAcross=(y0,y1)=>b.fillRect(acrossX(),y0,SCR_W,y1-y0);
 /* the view dimmed behind a window, all the way across, from either */
-function scrim(a,col){ b.globalAlpha=a; px(b,DRAW_W<SCR_W?-sideX():0,0,SCR_W,VIEW_H,col||'#0d1410'); b.globalAlpha=1; }
+function scrim(a,col){ b.globalAlpha=a; px(b,acrossX(),0,SCR_W,VIEW_H,col||'#0d1410'); b.globalAlpha=1; }
 const MAX_VIEW_H=560;       /* the whole map height at the garden's zoom (720 x 0.8, less a margin) */
 /* touch screens get on-screen buttons only, no keyboard hints */
 const IS_TOUCH=matchMedia('(pointer: coarse)').matches||'ontouchstart' in window;
@@ -52,7 +54,7 @@ function layout(){
   const h=WIDE?LH:clamp(want,LH,LH+420);
   /* (playing with a controller the pad and buttons are gone, and the view has their room too) */
   VIEW_H=WIDE?LH-WIDE_HUD:deckGone()?HUD_Y+h-LH+DECK_H:Math.min(HUD_Y+h-LH,MAX_VIEW_H);
-  if(typeof PAD!=='undefined') placeControls();
+  if(typeof PAD!=='undefined') placeControls(); if(typeof placeMenus==='function') placeMenus();          /* (05-input.js, 41-wide.js) */
   if(h===SCREEN_H&&cv.height===h*SC&&cv.width===SCR_W*SC) return;
   SCREEN_H=h; EXTRA=h-LH;
   cv.width=buf.width=SCR_W*SC; cv.height=buf.height=SCREEN_H*SC;   /* resets both contexts */
@@ -68,7 +70,8 @@ const px=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
 const clamp=(v,a,z)=>v<a?a:v>z?z:v;
 fit();
 /* (ctrlOn: the touch pad and buttons are out, in the deck or, wide, at the sides over everything) */
-const ctrlOn=()=>IS_TOUCH&&!deckGone()&&G.scene!=='rhythm'&&G.scene!=='fishing';
+const ctrlOn=()=>IS_TOUCH&&!deckGone()&&G.scene!=='rhythm'&&G.scene!=='fishing'&&!(WIDE&&TAP_SCENES.includes(G.scene));
+const TAP_SCENES=['sys','shop','calendar'];             /* (wide, these fill the screen and all of them can be tapped: the buttons would be in the way) */
 const deckShown=()=>!WIDE&&ctrlOn();
 /* the garden scenes use the whole screen (their HUD holds the deck) */
 const fullScene=()=>G.scene==='world'||G.scene==='sleep'||G.scene==='ask'||G.scene==='story';
@@ -105,7 +108,7 @@ let TEXT_SIZE=(()=>{ try{ const v=localStorage.getItem('kgs-text'); return TEXT_
 function setTextSize(v){ TEXT_SIZE=v; try{ localStorage.setItem('kgs-text',v); }catch(e){} }
 const fontPx=s=>{ const up=TEXT_SIZES[TEXT_SIZE]||0; return s>=TEXT_TOP?s:Math.round(s*(1+up*Math.min(1,(TEXT_TOP-s)/(TEXT_TOP-14)))*2)/2; };
 /* a controller's buttons in a string: one character each, drawn as a badge (padText, 40-gamepad.js) */
-const PADCH={cross:'\uE010',circle:'\uE011',square:'\uE012',triangle:'\uE013',l1:'\uE014',r1:'\uE015',l2:'\uE016',r2:'\uE017',rs:'\uE018'}, PADCH_RE=/([\uE010-\uE018])/, hasPadCh=t=>typeof t==='string'&&PADCH_RE.test(t);
+const PADCH={cross:'\uE010',circle:'\uE011',square:'\uE012',triangle:'\uE013',l1:'\uE014',r1:'\uE015',l2:'\uE016',r2:'\uE017',rs:'\uE018',opt:'\uE019'}, PADCH_RE=/([\uE010-\uE019])/, hasPadCh=t=>typeof t==='string'&&PADCH_RE.test(t);
 function T(t,x,y,size,col,align,bold){
   m.font=(bold?'bold ':'')+fontPx(size)+'px '+FONT; m.fillStyle=col;
   if(hasPadCh(t)){ padText(t,x*SC,y*SC,fontPx(size),align); return; }
@@ -234,12 +237,14 @@ const inHouse=()=>G.area==='garden'&&G.indoors;
    house, may be seen whole, its dark surround carried on above and below) */
 function zoomLow(){ if(inHouse()) return 1; const [W,H]=areaSize(), w=SCR_W/WORLD_ZOOM/W, h=VIEW_H/WORLD_ZOOM/H, fill=Math.max(w,h), room=PLACES[G.area]&&PLACES[G.area].room;
   return Math.max(ZOOM_MIN,room?Math.min(1,fill):fill); }
+/* on a wide screen the house and the rooms start closer, as the maps outside do (the user, Dec 16): what 1 means there */
+const zoomBase=()=>!WIDE?1:inHouse()?1.6:PLACES[G.area]&&PLACES[G.area].room?1.45:1, zoomView=z=>zoomFit(z*zoomBase());
 const zoomMax=()=>WIDE?3:ZOOM_MAX;                   /* (wide, the maps start closer, so there's further to go) */
 const zoomFit=z=>{ const lo=zoomLow(); return clamp(z,lo,Math.max(lo,zoomMax())); };
 function setZoom(z){ MAP_ZOOM=clamp(z,ZOOM_MIN,zoomMax());
   clearTimeout(zoomSave); zoomSave=setTimeout(()=>{ try{ localStorage.setItem('kgs-zoom',String(Math.round(MAP_ZOOM*1000)/1000)); }catch(e){} },400); }
 /* closer or further by a factor, from what's on screen (so a place's own limit doesn't have to be wound back) */
-const zoomBy=f=>setZoom(zoomFit(zoomFit(MAP_ZOOM)*f));
+const zoomBy=f=>setZoom(zoomFit(zoomView(MAP_ZOOM)*f)/zoomBase());
 function zoomTick(now){ const dt=Math.min(60,now-(zoomT||now)); zoomT=now; zoomCur+=(MAP_ZOOM-zoomCur)*(1-Math.exp(-dt/70)); if(Math.abs(MAP_ZOOM-zoomCur)<0.002) zoomCur=MAP_ZOOM; }
 const WALK_CYCLE=700, IDLE_FRAME_MS=100, WALK_SPEED=0.072/WORLD_ZOOM;   // world px per ms
 /* game dir 0 N,1 NE,2 E,3 SE,4 S,5 SW,6 W,7 NW  ->  one of five facings + horizontal flip,

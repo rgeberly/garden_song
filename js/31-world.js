@@ -108,20 +108,21 @@ function drawDrift(ox,oy){
   const now=performance.now(), dt=Math.min(50,now-(drawDrift.last||now)); drawDrift.last=now;   /* (its own clock: the same speed at any frame rate) */
   const K=DRIFT_KIND[season()], lv=typeof GFX!=='undefined'?(GFX.motes||0)/GFX_TUNED:1;
   if(!K||G.indoors||lv<=0||(PLACES[G.area]&&PLACES[G.area].room)||NO_DRIFT.includes(G.area)||(season()==='spring'&&NO_BLOSSOM.includes(G.area))||['rain','storm','snow'].includes(typeof wxKey==='function'?wxKey():'')){ DRIFT=[]; driftCam=null; return; }
-  /* the camera moved: they stay where they were over the ground (a jump, to another place, starts afresh) */
-  ox=ox||0; oy=oy||0;
-  if(driftCam&&driftCam.z!==ZV&&driftCam.area===G.area){}                            /* (zooming: they just keep falling) */
-  else if(driftCam&&driftCam.area===G.area&&Math.hypot(ox-driftCam.x,oy-driftCam.y)<120) DRIFT.forEach(p=>{ p.x-=ox-driftCam.x; p.y-=oy-driftCam.y; });
+  /* the camera moved, or zoomed: they stay where they were over the ground, and grow and shrink with it (a jump, to another
+     place, starts afresh). z: the map's zoom, 1 the usual */
+  ox=ox||0; oy=oy||0; const z=viewZ;
+  if(driftCam&&driftCam.area===G.area){ const r=z/driftCam.z; if(r!==1||Math.hypot(ox-driftCam.x,oy-driftCam.y)<120) DRIFT.forEach(p=>{ p.x=(p.x+driftCam.x)*r-ox; p.y=(p.y+driftCam.y)*r-oy; }); else DRIFT=[]; }
   else if(driftCam) DRIFT=[];
-  driftCam={x:ox,y:oy,area:G.area,z:ZV};
+  driftCam={x:ox,y:oy,area:G.area,z};
   windT-=dt; if(windT<=0){ windT=rnd(5000,11000); gust=1; } gust=Math.max(0,gust-dt/2600);
-  const want=Math.round(K.n*Math.min(1.3,lv)*DRAW_W/360), wind=0.018+gust*0.05;
+  const want=Math.round(K.n*Math.min(1.3,lv)*DRAW_W/360/z), wind=(0.018+gust*0.05)*z;             /* (fewer in view the closer it is) */
+  if(DRIFT.length>want+4) DRIFT.length=want+4;
   const pick=()=>{ const tot=K.pics.reduce((a,q)=>a+q[3],0); let r=rnd(0,tot); return K.pics.find(q=>(r-=q[3])<0)||K.pics[0]; };
   while(DRIFT.length<want){ const q=pick();
     DRIFT.push({x:rnd(-40,DRAW_W),y:rnd(-20,VIEW_H*0.8),vy:rnd(0.008,0.02),s:rnd(K.size[0],K.size[1])*(q[0]==='blossom'?1.15:1),
       pic:driftPic(q[0],q[1],q[2]),ph:rnd(0,TAU),sp:rnd(0.6,1.4),spin:rnd(-0.004,0.004),r:rnd(0,TAU),tilt:rnd(0,TAU),ts:rnd(0.0015,0.004)}); }
   b.save(); b.imageSmoothingEnabled=true;
-  DRIFT.forEach(p=>{ p.x+=(wind*p.sp+Math.sin(G.t/600+p.ph)*0.012)*dt; p.y+=(p.vy+Math.cos(G.t/500+p.ph)*0.006)*dt;
+  DRIFT.forEach(p=>{ p.x+=(wind*p.sp+Math.sin(G.t/600+p.ph)*0.012*z)*dt; p.y+=(p.vy+Math.cos(G.t/500+p.ph)*0.006)*z*dt;
     p.r+=p.spin*dt*(1+gust*3); p.tilt+=p.ts*dt*(1+gust*2);
     /* off an edge: back in on the side the wind brings them from (or the one the camera's heading to) */
     if(p.x>DRAW_W+40){ p.x=rnd(-60,-10); p.y=rnd(-20,VIEW_H*0.7); }
@@ -130,7 +131,7 @@ function drawDrift(ox,oy){
     else if(p.y<-60) p.y+=VIEW_H+80;
     const fl=Math.cos(p.tilt);                               /* (turning over as it falls: its back a little darker) */
     b.save(); b.translate(p.x,p.y); b.rotate(p.r); b.scale(1,Math.max(0.18,Math.abs(fl)));
-    b.globalAlpha=fl<0?0.78:0.92; const w=p.s*2.2;
+    b.globalAlpha=fl<0?0.78:0.92; const w=p.s*2.2*z;
     b.drawImage(p.pic,-w/2,-w/2,w,w);
     b.restore(); });
   b.restore();

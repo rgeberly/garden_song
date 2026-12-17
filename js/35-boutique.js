@@ -386,7 +386,7 @@ function drawBoutique(dt){
   const B=boutique; if(!B) return; const rows=styleRows();
   if(DOLL.ready&&(DOLL.dirty||DOLL.inBikini!==dollInBikini())) dollRedraw();
   if(B.msgT>0) B.msgT-=dt;
-  b.fillStyle='#1a1830'; b.fillRect(0,-20,LW,SCREEN_H+40);
+  if(!WIDE){ b.fillStyle='#1a1830'; b.fillRect(0,-20,LW,SCREEN_H+40); }
   const by=BQ_BUY_Y(), H=by+58-BQ.y;
   panel(BQ.x,BQ.y,BQ.w,H);
   /* the doll: her figure, on a little round stage, and her face close up */
@@ -398,7 +398,7 @@ function drawBoutique(dt){
     const bc=DOLL_CV.body, s=Math.min((dh-14)/bc.height,1.4), bw=bc.width*s, bh=bc.height*s;
     b.imageSmoothingEnabled=bc.height>400;
     b.drawImage(bc,dx+(dw-bw)/2,dy+dh-8-bh,bw,bh); b.imageSmoothingEnabled=true;
-    const pt=DOLL.inBikini&&DOLL.pt, fc=pt||DOLL_CV.face, fw=BQ.w-BQ.list-14, fh=fw*fc.height/fc.width, fx=BQ.x+BQ.list, fy=BQ.y+30, bh2=BQ.rowY-fy-12;
+    const pt=DOLL.inBikini&&DOLL.pt, fc=pt||DOLL_CV.face, fw0=BQ.w-BQ.list-14, fw=Math.min(fw0,162), fh=fw*fc.height/fc.width, fx=BQ.x+BQ.list+(fw0-fw)/2, fy=BQ.y+30, bh2=BQ.rowY-fy-12;
     b.save(); b.beginPath(); b.roundRect(fx,fy,fw,Math.min(fh,bh2),8); b.clip();
     b.fillStyle='rgba(255,220,240,.12)'; b.fillRect(fx,fy,fw,fh);
     b.drawImage(fc,fx,pt?fy-Math.max(0,fh-bh2)*PT_BIKINI_UP:fy,fw,fh); b.restore(); }
@@ -415,8 +415,8 @@ function drawBoutique(dt){
   blit();
   TS(boutiqueTitle(),LW/2,BQ.y+22,18,WIN_TXT.title,'center',true);
   rows.forEach((r,i)=>{ const ry=BQ.rowY+i*BQ.rowH, L=rowOpts(r), o=L.find(o=>o.id===rowPick(r))||L[0];
-    TS(r.name,rx,ry+6,11,WIN_TXT.note,'left');
-    TSfit((L.length>1?"◀ ":"")+(o?o.name:"")+(L.length>1?" ▶":""),rx,ry+18,rw-18,13,WIN_TXT.body,'left',B.row===i); });
+    TS(r.name,rx,ry+6,wideUp(11,1),WIN_TXT.note,'left');
+    TSfit((L.length>1?"◀ ":"")+(o?o.name:"")+(L.length>1?" ▶":""),rx,ry+18+wideUp(0,1),rw-18,wideUp(13,2),WIN_TXT.body,'left',B.row===i); });
   const mk=B.mode==='makeover', btnX=j=>BQ_BTN.x+j*BQ_BTN.step+BQ_BTN.w/2;
   TS(mk?(cost?"Buy  ·  "+cost+"c":"No changes"):"Wear this",btnX(0),by+19,13,G.coins>=cost?WIN_TXT.gold:WIN_TXT.bad,'center',true);
   TS((padOn()?PADCH.square+" ":"")+"Default look",btnX(1),by+19,padOn()?11:13,WIN_TXT.body,'center',true);

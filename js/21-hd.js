@@ -137,8 +137,9 @@ function hdShaftImg(){
    while the Pep Rally's dark stage is up). ox, oy: how far the view has moved over the
    ground (view px), so the beams and motes stay where they are on it as she walks. */
 const HD_MOTE=[], HD_BEAM={gap:78, slant:Math.tan(0.42)};
-function hdLight(dt,k,T0,T1,indoors,ox=0,oy=0){
+function hdLight(dt,k,T0,T1,indoors,ox=0,oy=0,z=1){           /* (z: the map's zoom: the beams and motes are as big as it) */
   if(k<=0) return;
+  if(HD_MOTE.z!==z){ const r=z/(HD_MOTE.z||1); HD_MOTE.z=z; HD_MOTE.forEach(p=>{ p.x*=r; p.y*=r; }); }
   if(T0===undefined){ T0=BAND_TOP(); T1=BAND_BOT(); }
   const H=T1-T0, day=indoors?0.6:daylight(), night=indoors?0:1-Math.min(1,day*1.5);
   b.save();
@@ -150,20 +151,20 @@ function hdLight(dt,k,T0,T1,indoors,ox=0,oy=0){
   b.globalCompositeOperation='lighter'; const im=hdShaftImg();
   /* (one every HD_BEAM.gap along the ground; a slanting beam moved down the view slides
      along itself, so going up or down it shifts sideways by the slant) */
-  const u=ox-oy*HD_BEAM.slant, n0=Math.floor((u-H*HD_BEAM.slant-60)/HD_BEAM.gap), n1=Math.ceil((u+DRAW_W+60)/HD_BEAM.gap);
-  if(!indoors&&day>0.02&&GFX.shafts>0) for(let i=n0;i<=n1;i++){ const sw=Math.sin(G.t/4200+i*1.7), x=-30+i*HD_BEAM.gap-u+sw*10, w=34+(((i*23)%3+3)%3)*16;
+  const gap=HD_BEAM.gap*z, u=ox-oy*HD_BEAM.slant, n0=Math.floor((u-H*HD_BEAM.slant-60*z)/gap), n1=Math.ceil((u+DRAW_W+60*z)/gap);
+  if(!indoors&&day>0.02&&GFX.shafts>0) for(let i=n0;i<=n1;i++){ const sw=Math.sin(G.t/4200+i*1.7), x=-30*z+i*gap-u+sw*10*z, w=(34+(((i*23)%3+3)%3)*16)*z;
     b.globalAlpha=Math.min(1,HD_SHAFTS*gfxK('shafts'))*k*day*wxSun()*(0.55+0.45*Math.sin(G.t/3100+i*2.3));
     b.save(); b.translate(x,T0-10); b.rotate(-0.42+sw*0.025); b.drawImage(im,-w/2,0,w,H*1.15); b.restore(); }
   b.restore();
   /* motes: dust in the light by day, fireflies at night */
   /* (kept on the ground: x, y where they'd be with the view unmoved; new ones fade in) */
-  const nm=Math.round(HD_MOTES*gfxK('motes')*0.85*DRAW_W/LW), first=!HD_MOTE.length; if(HD_MOTE.length>nm) HD_MOTE.length=nm;
+  const nm=Math.round(HD_MOTES*gfxK('motes')*0.85*DRAW_W/LW/z), first=!HD_MOTE.length; if(HD_MOTE.length>nm) HD_MOTE.length=nm;
   while(HD_MOTE.length<nm) HD_MOTE.push({x:rnd(0,DRAW_W)+ox,y:rnd(T0,T0+H*0.8)+oy,t:first?rnd(0,6000):0,life:rnd(4000,8000),
     vx:rnd(-0.004,0.008),vy:rnd(-0.006,0.002),ph:rnd(0,TAU),s:rnd(1.6,3)});
-  HD_MOTE.forEach(p=>{ p.t+=dt; p.x+=p.vx*dt+Math.sin(G.t/900+p.ph)*0.02; p.y+=p.vy*dt+Math.cos(G.t/1100+p.ph)*0.015;
+  HD_MOTE.forEach(p=>{ p.t+=dt; p.x+=(p.vx*dt+Math.sin(G.t/900+p.ph)*0.02)*z; p.y+=(p.vy*dt+Math.cos(G.t/1100+p.ph)*0.015)*z;
     const q=Math.sin(Math.PI*clamp(p.t/p.life,0,1)), x=p.x-ox, y=p.y-oy;
-    if(night>0.5){ const blink=Math.max(0,Math.sin(G.t/380+p.ph*3)); glowAt(x,y,p.s*2.6,'#d8ff70',q*k*blink*0.9); }
-    else glowAt(x,y,p.s*1.6,'#fff4d0',q*k*(0.25+0.5*day)); });
+    if(night>0.5){ const blink=Math.max(0,Math.sin(G.t/380+p.ph*3)); glowAt(x,y,p.s*2.6*z,'#d8ff70',q*k*blink*0.9); }
+    else glowAt(x,y,p.s*1.6*z,'#fff4d0',q*k*(0.25+0.5*day)); });
   for(let i=HD_MOTE.length-1;i>=0;i--){ const p=HD_MOTE[i], x=p.x-ox, y=p.y-oy;
     if(p.t>p.life||x<-10||x>DRAW_W+10||y<T0-10||y>T1+10) HD_MOTE.splice(i,1); }
 }
@@ -236,6 +237,6 @@ function hdField(indoors,ox,oy){
   const now=performance.now(), dt=Math.min(50,now-(hdField.last||now)); hdField.last=now;   /* (its own frame time, for the motes) */
   const H=VIEW_H, soft=indoors?HD_TILT.indoors:1;
   hdSoften(0,H,{top:soft,bot:soft});
-  hdLight(dt,1,0,H,indoors,ox,oy);
+  hdLight(dt,1,0,H,indoors,ox,oy,viewZ);
   hdVignette(0,H);
 }

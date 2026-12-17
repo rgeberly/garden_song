@@ -292,7 +292,7 @@ function updateWorld(dt){
 /* The camera works in world px; the view shows SCR_W/ZV by VIEW_H/ZV of
    them (VIEW_H grows on tall screens). */
 const viewWW=()=>SCR_W/ZV;
-function camera(){ viewZ=zoomFit(zoomCur); ZV=WORLD_ZOOM*viewZ;
+function camera(){ viewZ=zoomView(zoomCur); ZV=WORLD_ZOOM*viewZ;
   const vw=viewWW(), vh=VIEW_H/ZV, [W,H]=areaSize(), n=viewZ>1.2?SC:1, at=v=>Math.round(v*n)/n;      /* (zoomed in, in finer steps, so it scrolls smoothly) */
   return {x:camAlong(at(G.player.x-vw/2),W,vw),
           y:camAlong(at(G.player.y-vh/2+15),H,vh)}; }
@@ -326,7 +326,7 @@ function drawWorld(){
   b.save(); b.scale(ZV,ZV);           /* the zoomed-out garden */
   drawMap(cam);
   drawPoolRipples(cam);                               /* rings and glints on the water (not on ice) */
-  b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV); b.restore();   /* (under everyone) */
+  b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); b.restore();   /* (under everyone) */
   const ents=[];
   plots.forEach(p=>{ if(!active(p))return;
     ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
@@ -408,7 +408,7 @@ function drawWorld(){
   b.globalAlpha=day; b.fillStyle=sun; b.fillRect(0,0,SCR_W,VIEW_H); b.globalAlpha=1;
   drawDrift(cam.x*ZV,cam.y*ZV);     /* (petals and leaves on the wind: 31-world.js) */
   nightView(b,cam,'garden');                          /* (the hour's tint, with the night's lights: 27-lights.js) */
-  drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV);
+  drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ);
   hdField(false,cam.x*ZV,cam.y*ZV);   /* the HD look (Settings > Special Effects) */
   b.restore();
   drawClockBack(); drawBuffsBack();
