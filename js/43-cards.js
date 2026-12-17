@@ -170,7 +170,7 @@ function cardsAfter(){
   leafDone();
 }
 /* a tap on the deck deals the next card to the top */
-function deckTouch(x,y){ const D=deckAt(0); if(cardMode()&&x>=D.x-8&&x<=D.x+D.w&&y>=D.y&&y<=D.y+D.h){ stepWho(1); return true; } return false; }
+function cardDeckTouch(x,y){ const D=deckAt(0); if(cardMode()&&x>=D.x-8&&x<=D.x+D.w&&y>=D.y&&y<=D.y+D.h){ stepWho(1); return true; } return false; }
 
 /* ---------- the page's heading, beside the deck ---------- */
 function cardHeader(P,t){

@@ -1226,9 +1226,9 @@ function sysTouch(x,y){
     if(i===sys.tab&&sys.focus==='tabs') sysOpenTab();
     else { sysSetTab(i); sys.focus='tabs'; }
     return; }
-  if(sysTab()==='Skill Tree'&&sys.focus==='list'){ if(!cardMode()||!deckTouch(x,y)) treeTouch(x,y); return; }
+  if(sysTab()==='Skill Tree'&&sys.focus==='list'){ if(!cardMode()||!cardDeckTouch(x,y)) treeTouch(x,y); return; }
   if(sysTab()==='Heartwood'&&sys.focus==='list'){ hwTouch(x,y); return; }
-  if(cardMode()){ if(deckTouch(x,y)) return;                 /* (the deck, and Status beside it: 43-cards.js) */
+  if(cardMode()){ if(cardDeckTouch(x,y)) return;                 /* (the deck, and Status beside it: 43-cards.js) */
     if(sysTab()==='Status'&&inRect(P,x,y)){ if(y<P.y+SROW.top-4) stepWho(x<P.x+P.w/2?-1:1); else statusTouch(x,y); return; } }
   if(x<P.x||x>P.x+P.w||y<P.y||y>P.y+P.h) return;
   /* the main screen: a tap on someone opens their page (Status, Skills or Equip) */
