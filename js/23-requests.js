@@ -1,6 +1,6 @@
 /* ================================================================
    THE REQUEST BOARD
-   A notice board on the town plaza (BOARD) where the townsfolk pin up little jobs: bring
+   A notice board by the village's road in (BOARD) where the townsfolk pin up little jobs: bring
    so many of something (a crop, a fish, something foraged or a pest's find) for coins and
    sometimes a small gift. Up to REQ_MAX at a time; each morning one more goes up if
    there's room, and one left REQ_DAYS days comes down. Each asks only for what she could
@@ -102,7 +102,7 @@ function boardMorning(){
 function boardFill(){ const S=reqState(); S.list=S.list.filter(r=>r.until>G.day); while(S.list.length<2&&newRequest()); }
 const boardNew=()=>{ const S=reqState(); return !S.seen||S.list.some(r=>r.posted>S.seen); };   /* (never read yet counts too) */
 const nearBoard=(f=1)=>G.area==='town'&&Math.hypot(G.player.x-BOARD.x,G.player.y-BOARD.y-14)<26*f;
-const boardSolid=(x,y)=>G.area==='town'&&Math.abs(x-BOARD.x)<17&&y>BOARD.y-6&&y<BOARD.y+4;
+const boardSolid=(x,y)=>G.area==='town'&&Math.abs(x-BOARD.x)<17&&y>BOARD.y-12&&y<BOARD.y+4;   /* (back to the low wall behind it: no slipping in between) */
 
 /* reading it: the ask window, one row a request */
 function openBoard(){

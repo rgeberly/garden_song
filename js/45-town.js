@@ -44,6 +44,16 @@ const TOWN_LIGHTS=[{x:156,y:262,r:70,col:'#ffc070',a:1,fl:1},{x:127,y:170,r:48,c
   {x:174,y:422,r:26,col:'#ffd890',a:1,core:2.2,fl:1},{x:545,y:429,r:26,col:'#ffd890',a:1,core:2.2,fl:1},   /* the lamps */
   {x:441,y:211,r:24,col:'#ffd890',a:1,core:2.2,fl:1},{x:262,y:72,r:24,col:'#ffd890',a:1,core:2.2,fl:1},
   {x:360,y:394,r:64,col:'#9ad8ff',a:0.6}];                                                           /* the fountain */
+/* Where they stand and walk in it (Dec 18, 2026, once its walls were traced properly): the spots at each door, and every
+   walk between two of them laid out over open ground, clear of walls, furniture and the request board in every season.
+   A walk is used either way round. The morning run goes round the fountain, Phil on the inside (RUN_LAPS). */
+const TOWN_AT={road:[633,675],stall:[633,415],cafe:[160,306],fish:[497,305],bar:[425,199],doc:[127,555],music:[287,274],plaza:[309,485],busk:[360,467],west:[22,332]},
+  TOWN_BY_STALL=[570,388], TOWN_STRETCH=[182,318], TOWN_BOARD=[357,573];   /* (the board: on the grass before the low wall, near the road in: the user, Dec 18) */
+const TOWN_WALKS={'road stall':[[518,514],[554,478]],'stall bar':[[582,414],[478,310],[422,298]],'cafe bar':[[202,318],[230,330],[334,290]],
+  'bar road':[[422,366],[446,402],[538,546]],'road fish':[[518,514],[502,318]],'fish bar':[[426,302],[418,254]],'west bar':[[178,354],[342,282]],
+  'road cafe':[[434,534],[278,426],[266,386],[190,314]],'cafe music':[[202,318],[230,330],[266,318]],'music fish':[[458,306]],'fish byStall':[[566,390]],
+  'byStall bar':[[538,366],[478,310],[422,298]],'road plaza':[[434,534]],'busk bar':[[430,438],[446,410],[418,266]],'cafe west':[[198,318],[198,338],[130,354]]};
+const RUN_LAPS=r=>{ const L=[]; for(let i=0;i<=3*16+8;i++){ const a=i/16*Math.PI*2; L.push([368+Math.cos(a)*r,407+Math.sin(a)*r*0.82]); } return L; };
 (function moveTown(){
   const done=new WeakSet();
   const pt=p=>{ if(!Array.isArray(p)||typeof p[0]!=='number'||done.has(p)) return; const [x,y]=townMovePt(p[0],p[1]); p[0]=x; p[1]=y; done.add(p); };
@@ -55,6 +65,18 @@ const TOWN_LIGHTS=[{x:156,y:262,r:70,col:'#ffc070',a:1,fl:1},{x:127,y:170,r:48,c
   BUNTING.forEach(L=>L.forEach(pt));
   const T=PLACES.town; T.doors.forEach(obj); Object.values(T.arrive).forEach(obj); obj(T.fountain); obj(T.plaza);
   T.exits.forEach(obj); T.people.forEach(obj); T.blocks=[];
+  /* the spots and walks of its own, over the moved ones */
+  const at=Object.assign({byStall:TOWN_BY_STALL},TOWN_AT);
+  const near=q=>Object.keys(at).reduce((m,k)=>Math.hypot(at[k][0]-q[0],at[k][1]-q[1])<Math.hypot(at[m][0]-q[0],at[m][1]-q[1])?k:m);
+  for(const P of FOLK_PEOPLE) for(const e of P.sched||[]) if(e.place==='town'){
+    if(e.run) e.route=P.name==='Phil'?[at.road,[518,514]].concat(RUN_LAPS(88),[[194,314],TOWN_STRETCH]):[at.road,[518,514]].concat(RUN_LAPS(104),[[266,382],[190,314],at.cafe]);
+    else if(e.route){ const f=near(e.route[0]), t=near(e.route[e.route.length-1]), w=TOWN_WALKS[f+' '+t], v=TOWN_WALKS[t+' '+f];
+      if(w||v) e.route=[at[f],...(w||v.slice().reverse()),at[t]]; }
+    else if(e.stretch&&P.name==='Phil') e.at=TOWN_STRETCH;
+    else if(P.name==='Phil') e.at=TOWN_BY_STALL; }
+  Object.keys(TOWN_AT).forEach(k=>{ TOWN_SPOTS[k][0]=TOWN_AT[k][0]; TOWN_SPOTS[k][1]=TOWN_AT[k][1]; });
+  [BOARD.x,BOARD.y]=TOWN_BOARD;
+  BELLA_PATH.splice(0,BELLA_PATH.length,[TITU_TOWN.x,TITU_TOWN.y],[662,242],[BELLA_HIDE.x,BELLA_HIDE.y]);      /* (behind the Chumgrinder) */
   if(typeof LIGHTS!=='undefined') LIGHTS.town=TOWN_LIGHTS;
 })();
 
