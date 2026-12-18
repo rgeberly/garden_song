@@ -1,11 +1,11 @@
 /* ================================================================
    WATER (Settings > Special Effects > Water)
-   The garden pool (the mountain's water to come): Kaitlyn's reflection in them when she's near (her
+   The garden pool (the mountain's, woods', den's, swamp's and trail's water, and the Chumgrinder's tanks: drawCalm): Kaitlyn's reflection in them when she's near (her
    frame flipped about her feet on the bank, or about the waterline when she's wading, tinted
    with the water's colour and rippling in thin strips: drawReflection), and the water's own
    light: soft bands of light drifting across, glints that twinkle, and at night a moon glint
    (drawShimmer). Drawn over the ground and under everyone (drawWaterFx, from drawWorld and
-   drawPlace). WATERS: each place's water, in its px: a rectangle or an ellipse. The sea at the
+   drawPlace). Falling water: drawFalls. WATERS: each place's water, in its px: a rectangle or an ellipse. The sea at the
    beach is its own: drawSea, below.
    ================================================================ */
 const WATERS={
@@ -31,11 +31,178 @@ const inWater=(w,x,y)=>w.poly?inPoly(w.poly,x,y):w.rect?x>w.rect[0]&&x<w.rect[0]
 /* (c: the view at WORLD_ZOOM; cam: the camera, in the place's px; kz: her size there) */
 function drawWaterFx(cam,area,kz){
   if(area==='beach'){ const k=waterK(); if(k>0) drawSea(cam,k); return; }
+  if(area==='mountain'){ drawCalm(cam,area); drawFalls(cam,area); }
+  else if(!STILL_ENT[area]) drawCalm(cam,area);                 /* (the Deeper Woods' stream, the den's, swamp's and trail's ponds) */
   const k=waterK(), L=WATERS[area]; if(k<=0||!L) return;
   b.save(); b.translate(-cam.x,-cam.y);
   L.forEach(w=>{ b.save(); waterPath(b,w); b.clip(); drawShimmer(w,k); b.restore(); });
   b.restore();
   L.forEach(w=>drawReflection(w,cam,k,kz||1/WORLD_ZOOM));
+}
+/* ---------- falling water (Dec 18, 2026): Mount Smoky's cascades and the village's fountain,
+   each a seamless loop baked from the painting (tools/build_falls.py: assets/sprites/falls_<painting>.webp,
+   FALLS in js/data/falls.js), drawn over it: the creek's on the ground, under everyone; the fountain's
+   right after the fountain itself (fallsEnts), so it's over her when she's behind it. No loop for the
+   fountain in winter: it's frozen. Off with Special Effects > Water at 0. */
+const FALLS_IMG={};
+function fallsImg(key){
+  if(typeof FALLS==='undefined'||!FALLS[key]) return null;
+  const im=FALLS_IMG[key]||(FALLS_IMG[key]=fetchImg('assets/sprites/falls_'+key+'.webp'));
+  return im.complete&&im.naturalWidth?im:null;
+}
+/* (a place waits for its own, so the water doesn't start late; not for one that can't be had) */
+const fallsReady=area=>{ const k=placeMapKey(area), got=im=>(im.complete&&im.naturalWidth)||im._n>=2; if(typeof FALLS==='undefined'||waterK()<=0) return true;
+  return (!FALLS[k]||!!fallsImg(k)||got(FALLS_IMG[k]))&&(!calmOf(k)||calmImgs(k).every(got)); };
+function drawFalls(cam,area){
+  const key=placeMapKey(area), im=waterK()>0&&fallsImg(key); if(!im) return;
+  const F=FALLS[key], f=placeW(PLACES[area])/F.w, n=Math.floor(G.t/1000/FALLS_LOOP*FALLS_N)%FALLS_N, cx=n%F.cols*F.cell[0], cy=Math.floor(n/F.cols)*F.cell[1];
+  b.imageSmoothingEnabled=true;
+  F.list.forEach(([sx,sy,w,h,x,y])=>{ const X=x*f-cam.x, Y=y*f-cam.y;
+    if(X>SCR_W/ZV||Y>VIEW_H/ZV||X+w*f<0||Y+h*f<0) return; b.drawImage(im,cx+sx,cy+sy,w,h,X,Y,w*f,h*f); });
+}
+/* the calm water between the cascades, and the pond below them (Dec 18; the user: subtler than the falls):
+   the painting's own water (rocks filled in: calm_<painting>.webp) rippling in place, with thin strokes of
+   light running down it, cut to where the water shows (_mask). Nothing slides the painting itself, and every
+   ripple is short (under 45 px): drifting it and fading it back, or a long wave, made the whole body of water
+   seem to breathe up and down (the user). The light's two tiles (calm_light.webp) scroll on forever at
+   different speeds, the strokes showing only through the patches, twice: fast and bright down the middle of the
+   stream, slow and faint right across it, and everything fades toward the banks, where a stream hardly moves
+   (the user; the lower half of _mask: how near the middle). Speeds and ripples in px of the built painting. */
+const CALM={wave:[1.3,0.8], haze:[4.2,1.9], up:1.5,       /* (how far it bends sideways and up and down, in the stream, and in the pond, like the air over a hot road (the user); up: the pond, column by column) */
+  runs:[[1.3,0.55,1],[0.45,0.2,0]],                      /* (the light's two layers: its speed, how bright, only down the middle?) */
+  refl:{drop:14, tint:'#4f7f88', a:0.78},                /* (her reflection: how far below her feet it starts, world px, as banks and boardwalks stand above the water; its tint and strength) */
+  v:17, pond:9, glint:0.5, every:32,          /* (how fast the light runs, in the stream and the pond; the glints; ms between redraws) */
+  slow:1, fr:1, k:1, light:1, asp:0.4, thick:0.011,                         /* (the ripples' pace, and how close together; px a px of the points below; the light's brightness; how flat a ring looks from here, and how thick its strokes are for its size) */
+  a:document.createElement('canvas'), b:document.createElement('canvas'), c:document.createElement('canvas'), pat:null, got:null};
+/* the other waters (tools/build_waters.py, STILLS): how each differs from Mount Smoky's. The swamp's and the dune trail's
+   hardly stir (the user): a slow small ripple, and now and then a ring where something touches the water (touch: seconds
+   between them); drip: the den's stalactites (the tip, the water under it, seconds between drops, the first one's);
+   pour, bubbles: the Chumgrinder's tanks */
+const CALM_STYLE={
+  deepwoods_spring:{refl:{drop:6, tint:'#27505a', a:0.78}, wave:[1.7,0.9], v:15, light:1},
+  den:{refl:{drop:10, tint:'#2c4c58', a:0.74}, haze:[2.2,1.1], up:0.9, slow:0.6, pond:2.5, light:0.35, asp:0.36, drip:[{x:318,y0:1543,x1:322,y1:1728,every:3.4,at:0,r:210},{x:235,y0:1616,x1:238,y1:1718,every:5.3,at:2.1,r:120}]},
+  swamp:{refl:{drop:46, tint:'#3a5a58', a:0.78}, haze:[2.4,1.2], up:1, slow:0.5, pond:3, light:0.45, touch:2.6, ring:80, thick:0.018},
+  trail:{refl:{drop:42, tint:'#5f8494', a:0.82}, haze:[1.3,0.7], up:0.6, slow:0.5, pond:2, light:0.5, touch:3.4, ring:40, thick:0.022},
+  fishshop:{k:3, thick:0.028, fr:0.5, haze:[2.6,1.6], up:1.5, slow:0.9, pond:2, light:0.25, asp:0.5, glint:0.35,
+    refl:{drop:-46, tint:'#7fb4bc', a:0.6},
+    pour:[[[284,541],[288,546],[292,554],[294,561]]], lands:[[294,562,26],[308,530,20]], bubbles:[[[287,648],[289,606]],[[331,640],[328,606]],[[402,534],[405,490]],[[430,532],[428,490]],[[424,588],[426,555]]]},
+  church:{refl:{drop:-97, tint:'#7d939c', a:0.6}, k:3, thick:0.035, fr:0.6, haze:[1.4,0.9], up:0.7, slow:0.5, light:0, glint:0.25, asp:0.5, touch:6.5, at:[350.5,745,19]}};      /* (the holy water: a ring now and then) */
+const calmOf=key=>(typeof FALLS!=='undefined'&&FALLS[key]&&FALLS[key].calm)||(typeof STILLS!=='undefined'&&STILLS[key]&&STILLS[key].calm)||null;
+/* (in a room the water stands on something she can be behind: drawn just after it, its foot in the room's px) */
+const STILL_ENT={fishshop:664*600/1024+0.01, church:818*600/1024+0.01};
+const stillEnts=cam=>STILL_ENT[G.area]?[{y:STILL_ENT[G.area],f:()=>drawCalm(cam,G.area)}]:[];
+const CALM_IMG={};
+function calmImgs(key){ return CALM_IMG[key]||(CALM_IMG[key]=[key,key+'_mask','light'].map(s=>fetchImg('assets/sprites/calm_'+s+'.webp'))); }
+function drawCalm(cam,area){
+  const key=placeMapKey(area), k=waterK(), D=calmOf(key); if(!D||k<=0) return;
+  const F=FALLS[key]||STILLS[key], S=CALM_STYLE[key]?Object.assign({},CALM,CALM_STYLE[key]):CALM;
+  const imgs=calmImgs(key), mask=imgs[1]; if(!imgs.every(i=>i.complete&&i.naturalWidth)) return;
+  /* the part of it in view, px of its own picture */
+  const f=placeW(PLACES[area])/F.w, K=Math.min(1,k), x0=Math.max(0,Math.floor(cam.x/f-D.x)), y0=Math.max(0,Math.floor(cam.y/f-D.y)),
+    x1=Math.min(D.w,Math.ceil((cam.x+SCR_W/ZV)/f-D.x)), y1=Math.min(D.h,Math.ceil((cam.y+VIEW_H/ZV)/f-D.y));
+  if(x1<=x0||y1<=y0) return;
+  const g=CALM.got, now=G.t; if(!g||g.key!==key||g.K!==K||now<g.t||now-g.t>=CALM.every||x0<g.x0||y0<g.y0||x1>g.x1||y1>g.y1)
+    calmMake(key,D,S,imgs,K,Math.max(0,x0-40),Math.max(0,y0-40),Math.min(D.w,x1+40),Math.min(D.h,y1+40));      /* (a little round it, as she walks) */
+  b.save(); b.translate(-cam.x,-cam.y); b.imageSmoothingEnabled=true;
+  b.drawImage(CALM.a,x0,y0,x1-x0,y1-y0,(D.x+x0)*f,(D.y+y0)*f,(x1-x0)*f,(y1-y0)*f);
+  const R=S.refl; calmReflect(cam,R.drop,R.tint,R.a*Math.min(1,0.4+0.6*k),mask,D.refl?2*D.h:0,D.w,D.h,D.x*f,D.y*f,D.w*f,D.h*f);
+  /* a few glints, twinkling */
+  const t=G.t/1000, night=typeof nightK==='function'&&nightK(tintAt(G.clock/60))>0.2; b.globalCompositeOperation='lighter';
+  D.glints.forEach(([x,y],i)=>{ const tw=Math.sin(t*(0.9+(i%7)*0.17)+i*2.4); if(tw<0.86) return; glowAt(x*f,y*f,1.2+(i%3)*0.4,'#eefaff',(tw-0.86)*7*S.glint*K*(night?0.5:1)); });
+  b.restore();
+}
+/* the water as it is now, in CALM.a (its own picture's px), between x0,y0 and x1,y1 */
+function calmMake(key,D,S,[im,mask,light],K,x0,y0,x1,y1){
+  const A=CALM.a, B=CALM.b, C=CALM.c, real=G.t/1000, t=real*S.slow, o=S.fr, w=x1-x0, h=y1-y0, sin=Math.sin;
+  [A,B,C].forEach(c=>{ if(c.width!==D.w||c.height!==D.h){ c.width=D.w; c.height=D.h; } });
+  const [ga,gb,gc]=[A,B,C].map(c=>{ const g=c.getContext('2d'); g.globalCompositeOperation='source-over'; g.globalAlpha=1; g.imageSmoothingEnabled=true; return g; });
+  const q0=clamp(Math.round(D.pond-20-D.y),y0,y1);                 /* (where the pond's part starts) */
+  ga.clearRect(x0,y0,w,h);
+  /* row by row, short waves running down it. The stream's straight into A; the pond's into B */
+  for(let y=y0;y<y1;y+=2){ const pond=y>=q0, g=pond?gb:ga, py=y+D.y, u=clamp((py-D.pond)/50,0,1), X=(S.wave[0]*(1-u)+S.haze[0]*u)*K, Y=(S.wave[1]*(1-u)+S.haze[1]*u)*K;
+    const dx=X*(0.45*sin(py*0.29*o-t*3.6)+0.35*sin(py*0.17*o-t*2.4+1)+0.2*sin(py*0.43*o-t*5.1+2)), dy=Y*(0.6*sin(py*0.23*o-t*2.9+4)+0.4*sin(py*0.37*o-t*4.3));
+    g.drawImage(im,0,clamp(y-dy,0,D.h-2),D.w,2,dx,y,D.w,2); }
+  /* the pond, column by column, up and down */
+  if(q0<y1){ const z=S.up*K, hh=y1-q0; ga.drawImage(B,x0,q0,w,hh,x0,q0,w,hh); ga.save(); ga.beginPath(); ga.rect(x0,q0,w,hh); ga.clip();
+    for(let x=x0;x<x1;x+=2) ga.drawImage(B,x,q0,2,hh,x,q0+z*(0.5*sin(x*0.23*o-t*3.1+1)+0.3*sin(x*0.155*o+t*2.3)+0.2*sin(x*0.36*o-t*4.4)),2,hh);
+    ga.restore(); }
+  /* the light running down it: each stretch the way it goes */
+  if(!CALM.pat&&light&&light.naturalWidth) CALM.pat=[0,1].map(i=>{ const c=document.createElement('canvas'); c.width=c.height=256; c.getContext('2d').drawImage(light,0,i*256,256,256,0,0,256,256); return gc.createPattern(c,'repeat'); });
+  if(CALM.pat) CALM.runs.forEach(([fast,bright,middle],L)=>{ gc.setTransform(1,0,0,1,0,0); gc.globalCompositeOperation='source-over'; gc.clearRect(x0,y0,w,h); let top=0;
+    D.run.forEach(([end,slope,down],i)=>{ const last=i===D.run.length-1, a=Math.max(y0,top), z=Math.min(y1,last?D.h:Math.round(end-D.y)); top=last?D.h:Math.round(end-D.y); if(z<=a) return;
+      const v=down===undefined?(last?S.pond:S.v*(0.6+0.4*clamp(a/(D.pond-D.y),0,1))):D.flow?S.v:S.pond; gc.save(); gc.beginPath(); gc.rect(x0,a,w,z-a); gc.clip();
+      CALM.pat.forEach((p,n)=>{ const sp=v*fast*(n?0.55:1), ox=(sp*slope*(down===undefined?0.7:1)*real+i*91+n*37+L*120)%256, oy=(sp*(down===undefined?1:down)*real+i*53+L*140)%256; gc.globalCompositeOperation=n?'destination-in':'source-over';
+        gc.setTransform(1,0,0,1,ox,oy); gc.fillStyle=p; gc.fillRect(x0-ox,a-oy,w,z-a); });
+      gc.restore(); });
+    const f0=D.pond+60-D.y, gr=gc.createLinearGradient(0,f0,0,f0+190); gr.addColorStop(0,'#000'); gr.addColorStop(1,'rgba(0,0,0,0.12)');      /* (dying away across the pond) */
+    gc.save(); gc.globalCompositeOperation='destination-in'; gc.beginPath(); gc.rect(x0,y0,w,h); gc.clip(); if(FALLS[key]){ gc.fillStyle=gr; gc.fillRect(x0,y0,w,h); } if(middle) gc.drawImage(mask,0,D.h,D.w,D.h,0,0,D.w,D.h); gc.restore();
+    ga.globalAlpha=bright*S.light*K; ga.drawImage(C,x0,y0,w,h,x0,y0,w,h); ga.globalAlpha=1; });
+  ga.save(); ga.translate(-D.x,-D.y); ga.scale(S.k,S.k); calmExtras(ga,D,S,real); ga.restore();
+  ga.globalCompositeOperation='destination-in'; ga.save(); ga.beginPath(); ga.rect(x0,y0,w,h); ga.clip(); ga.drawImage(mask,0,0,D.w,D.h,0,0,D.w,D.h); ga.restore();
+  CALM.got={key,K,t:G.t,x0,y0,x1,y1};
+}
+/* her reflection in all these waters (Dec 18; the user: as in her swimming pool): whatever she shows, flipped below her feet
+   (drop further down: a boardwalk stands above its water; before a tank or a bowl, whose water is up at its rim, it's drawn up
+   to show her head and shoulders leaning over it), tinted, rippling, cut to where the water shows (the mask's part from sy) and
+   laid on faintly. x,y,w,h: the mask's place in world px. Only when some of it can show: she's above the water, over it */
+const REFL_A=document.createElement('canvas'), REFL_B=document.createElement('canvas');
+function calmReflect(cam,drop,tint,a,mask,sy,sw,sh,x,y,w,h){
+  const P=G.player; if(G.indoors||!animReady||G.swim||a<=0) return;
+  const kz=placeKait()/WORLD_ZOOM, tall=100*kz, fx=P.x, fy=P.y+12, half=46*kz; if(fx+half<x||fx-half>x+w||fy+drop>y+h||fy+drop+tall<y) return;
+  const T=b.getTransform(), s=T.a, W=Math.ceil(2*half*s), H=Math.ceil(tall*s); if(W<2||H<2) return;       /* (b is moved by the camera already: world px) */
+  [REFL_A,REFL_B].forEach(c=>{ if(c.width<W||c.height<H){ c.width=Math.max(c.width,W); c.height=Math.max(c.height,H); } });
+  const ga=REFL_A.getContext('2d'), gb=REFL_B.getContext('2d');
+  ga.setTransform(1,0,0,1,0,0); ga.globalAlpha=1; ga.globalCompositeOperation='source-over'; ga.clearRect(0,0,REFL_A.width,REFL_A.height); ga.imageSmoothingEnabled=true;
+  ga.setTransform(s*kz,0,0,-s*kz,half*s,0); drawKaitlynNow(ga,0,0);
+  ga.setTransform(1,0,0,1,0,0); ga.globalCompositeOperation='source-atop'; ga.globalAlpha=0.45; ga.fillStyle=tint; ga.fillRect(0,0,W,H);
+  gb.setTransform(1,0,0,1,0,0); gb.globalAlpha=1; gb.globalCompositeOperation='source-over'; gb.clearRect(0,0,REFL_B.width,REFL_B.height);
+  const t=G.t/1000, n=Math.max(2,Math.round(1.2*s)), u=s*kz; for(let r=0;r<H;r+=n){ const q=r/H, v=r/s; gb.drawImage(REFL_A,0,r,W,n,(Math.sin(v*0.55-t*2.6)*0.9+Math.sin(v*0.23-t*1.5)*0.7)*(0.5+q)*u*0.8,r,W,n); }
+  gb.globalCompositeOperation='destination-in'; gb.setTransform(s,0,0,s,-(fx-half)*s,-(fy+drop)*s); gb.drawImage(mask,0,sy,sw,sh,x,y,w,h);
+  b.save(); b.globalAlpha=a; b.imageSmoothingEnabled=true; b.drawImage(REFL_B,0,0,W,H,fx-half,fy+drop,W/s,H/s); b.restore();
+}
+/* (the fountain's basin: refl_town.webp; fainter and still under the ice) */
+let BASIN_IMG=null;
+function basinReflect(cam){ if(typeof BASIN==='undefined'||waterK()<=0) return; if(!BASIN_IMG) BASIN_IMG=fetchImg('assets/sprites/refl_town.webp'); if(!imgOk(BASIN_IMG)) return;
+  const f=placeW(PLACES.town)/BASIN.paint; b.save(); b.translate(-cam.x,-cam.y); calmReflect(cam,-24,'#6f9aa8',season()==='winter'?0.3:0.62,BASIN_IMG,0,BASIN.w,BASIN.h,BASIN.x*f,BASIN.y*f,BASIN.w*f,BASIN.h*f); b.restore(); }
+/* what lands in the water, in the painting's px: rings spreading from drops and touches, the den's drips, the tanks'
+   pouring and bubbles (all cut to the water by its mask) */
+const RING_COL='225,244,244';
+function ringAt(g,S,x,y,age,life,r,a){ if(age<0||age>life) return; const u=age/life; g.lineCap='round';
+  for(let i=0;i<3;i++){ const q=u-i*0.14; if(q<=0) continue; const R=r*(1-Math.pow(1-q,1.7)), al=a*(1-q)*(1-q)*[1,0.7,0.45][i]; if(al<0.02||R<0.6) continue;
+    /* a faint whole ring, its dark side, and over it broken strokes, as the painting's rings are */
+    const ring=(dy,k)=>{ g.beginPath(); g.ellipse(x,y+dy,R*k,R*k*S.asp,0,0,TAU); g.stroke(); }, lw=r*S.thick*(1.5-u), turn=(x*13+y*7+i*41)%97/97*TAU;
+    g.lineWidth=lw*1.6; g.strokeStyle='rgba(16,34,44,'+(al*0.4).toFixed(3)+')'; ring(lw*1.6,0.98);
+    g.lineWidth=lw; g.strokeStyle='rgba('+RING_COL+','+(al*0.35).toFixed(3)+')'; ring(0,1);
+    g.strokeStyle='rgba('+RING_COL+','+al.toFixed(3)+')';
+    for(const [a0,len,w] of RING_STROKES){ g.lineWidth=lw*w; g.beginPath(); g.ellipse(x,y,R*(1+0.02*Math.sin(a0*5+i)),R*S.asp,0,turn+a0,turn+a0+len); g.stroke(); } } }
+const RING_STROKES=[[0,0.9,1.5],[1.15,0.35,1],[1.75,1.25,1.8],[3.2,0.5,1.1],[3.95,0.95,1.6],[5.15,0.7,1.2]];      /* (from, how far round, how thick) */
+function calmExtras(g,D,S,t){
+  /* a touch now and then: an insect, a fish's lip, a falling leaf */
+  if(S.at) for(let i=Math.floor(t/S.touch)-1;i<=Math.floor(t/S.touch);i++) ringAt(g,S,S.at[0],S.at[1],t-i*S.touch,3.4,S.at[2],1);
+  else if(S.touch) for(let i=Math.floor(t/S.touch)-2;i<=Math.floor(t/S.touch);i++){ const h=Math.abs(Math.sin(i*127.1+3.3)*43758.5)%1, p=D.glints[Math.floor(h*D.glints.length)], late=((h*97)%1)*S.touch*0.6;
+    ringAt(g,S,p[0],p[1],t-i*S.touch-late,4.2,S.ring*(0.6+0.6*((h*31)%1)),0.8); }
+  (S.drip||[]).forEach(d=>{ const FALL=0.5, u=t+d.at, n=u%d.every;
+    if(n>d.every-1.3){ const q=(n-d.every+1.3)/1.3; g.fillStyle='rgba(225,246,250,'+(0.35+0.55*q)+')'; g.beginPath(); g.ellipse(d.x,d.y0+1+2.5*q,2+1.8*q,2+3.8*q,0,0,TAU); g.fill(); }      /* (swelling on the tip) */
+    if(n<FALL){ const q=n/FALL, y=d.y0+(d.y1-d.y0)*q*q, x=d.x+(d.x1-d.x)*q, l=8+24*q; const gr=g.createLinearGradient(0,y-l,0,y+4); gr.addColorStop(0,'rgba(225,246,250,0)'); gr.addColorStop(1,'rgba(235,250,252,0.95)');
+      g.fillStyle=gr; g.beginPath(); g.ellipse(x,y-l/2+2,2.9,l/2+3,0,0,TAU); g.fill(); }
+    const land=n-FALL; [land,land+d.every].forEach(a=>ringAt(g,S,d.x1,d.y1,a,4.4,d.r,0.85));
+    if(land>0&&land<0.42){ const q=land/0.42; g.fillStyle='rgba(238,250,252,'+(0.95*(1-q*q)).toFixed(3)+')';                    /* (and its little crown) */
+      for(let i=0;i<6;i++){ const a=(i-2.5)/2.5; g.beginPath(); g.arc(d.x1+a*(6+20*q),d.y1-(26-9*Math.abs(a))*4*q*(1-q)*(i%2?1:0.72),2.2*(1-q*0.6),0,TAU); g.fill(); } } });
+  (S.lands||[]).forEach(([x,y,r],i)=>{ for(let j=0;j<3;j++) ringAt(g,S,x,y,(t+i*0.31+j*0.5)%1.5,1.5,r,1.1);
+    const fr=0.8+0.2*Math.sin(t*17+i*2); g.fillStyle='rgba(248,254,254,0.5)'; g.beginPath(); g.ellipse(x,y,3.4*fr,1.8*fr,0,0,TAU); g.fill();
+    for(let j=0;j<5;j++){ const q=(t*2.1+j*0.2+i*0.37)%1, a=((j*7+i*3)%5-2)/2; g.fillStyle='rgba(245,253,253,'+(0.85*(1-q)).toFixed(3)+')'; g.beginPath(); g.arc(x+a*6*(0.4+q),y-9*q*(1-q)*(1+(j%2)),0.95*(1-q*0.5),0,TAU); g.fill(); } });
+  (S.pour||[]).forEach(P=>{ g.lineCap='round'; g.lineJoin='round'; const path=()=>{ g.beginPath(); P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); };
+    path(); g.strokeStyle='rgba(196,226,230,0.9)'; g.lineWidth=4.2; g.stroke(); g.save(); g.setLineDash([5,4]); g.lineDashOffset=-(t*46)%9; path(); g.strokeStyle='rgba(250,255,255,0.95)'; g.lineWidth=2.2; g.stroke(); g.restore(); });
+  (S.bubbles||[]).forEach(([[x0,y0],[x1,y1]],i)=>{ for(let j=0;j<4;j++){ const q=(t*(0.30+0.05*(i%3))+j*0.25+i*0.17)%1, x=x0+(x1-x0)*q+Math.sin(q*13+i*2+j)*1.4, y=y0+(y1-y0)*q, r=0.6+0.7*q*(0.7+0.3*(j%2)), a=0.8*Math.min(1,q*6,(1-q)*8);
+    g.strokeStyle='rgba(236,252,250,'+a.toFixed(3)+')'; g.lineWidth=0.5; g.beginPath(); g.arc(x,y,r,0,TAU); g.stroke(); g.fillStyle='rgba(245,255,255,'+(a*0.45).toFixed(3)+')'; g.fill(); } });
+}
+/* the fountain's, as an entity just after the fountain's own piece (wherever its foot is set) */
+const FOUNTAIN=[1533,1640,1715];                                  /* (its middle and foot, px of the 3072 painting) */
+function fallsEnts(cam){
+  if(G.area!=='town'||typeof FALLS==='undefined') return [];
+  const P=typeof PROPS!=='undefined'&&PROPS[propKey('town')], W=placeW(PLACES.town), q=P?P.w/3072:1; let y=FOUNTAIN[2]*W/3072;
+  if(P){ const L=P.list.filter(l=>l[4]<FOUNTAIN[0]*q&&l[4]+l[2]>FOUNTAIN[0]*q&&l[5]<FOUNTAIN[1]*q&&l[5]+l[3]>FOUNTAIN[1]*q); if(L.length) y=Math.max(...L.map(l=>l[6]))*W/P.w; }
+  return [{y:y+0.01,f:()=>{ drawFalls(cam,'town'); basinReflect(cam); }}];
 }
 /* light on the water: two slow bands of light, a scatter of twinkling glints (seeded, so they
    stay put), and at night a moon glint */

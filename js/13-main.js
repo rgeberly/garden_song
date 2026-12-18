@@ -181,7 +181,7 @@ function areaReady(){
   if(G.indoors||!PLACES[G.area]) return imgReady(houseImg())&&propsReady('house');      /* (the house: the garden, indoors) */
   const walls=typeof PLACE_COLS==='undefined'||!PLACE_COLS.includes(G.area)||!!placeCol(G.area);
   const zones=typeof AREA_ZONES==='undefined'||!AREA_ZONES[G.area]||!!AREA_ZONE[G.area];
-  return !!placeImg(G.area)&&walls&&zones&&propsReady(propKey(G.area));
+  return !!placeImg(G.area)&&walls&&zones&&propsReady(propKey(G.area))&&fallsReady(G.area);
 }
 function worldReady(){ return assetsReady>=IMG_TOTAL&&areaReady(); }
 /* a slot for a new game, or for a pasted code */

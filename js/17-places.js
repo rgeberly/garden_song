@@ -784,6 +784,8 @@ function drawPlace(){
       propShadeHer(c=>drawKaitlyn(c,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving),sx,sy); }   /* (for the props' shadow on her) */
     b.restore(); if(bc!==null) b.restore(); }});
   ents.push(...propEnts(propKey(G.area),placeW(P),(x,y)=>[x-cam.x,y-cam.y],1));     /* a room's tables and counter, a place's trees, houses and rails, in step with everyone */
+  ents.push(...fallsEnts(cam),...stillEnts(cam));                 /* (the fountain's moving water, the Chumgrinder's tanks: 28-water.js) */
+  const fire=roomFire(G.area), ff=fire&&placeW(P)/fire.w, fireAt=fire&&[G.area,(x,y)=>[x*ff-cam.x,y*ff-cam.y],ff]; if(fire) drawRoomFire(...fireAt);      /* (the Bistro's oven, the Tipsy Toad's hearth: 34-hearth.js) */
   if(!P.room){ drawWaterFx(cam,G.area,placeKait()/WORLD_ZOOM); drawPrints(cam); }     /* (the pond's reflections and light: 28-water.js; footprints: 31-world.js) */
   const now=performance.now(), gdt=Math.min(50,now-(drawPlace.last||now)); drawPlace.last=now;
   if(atBeach()){ b.save(); b.translate(-cam.x,-cam.y); drawSceneGlowUnder(gdt); b.restore(); }   /* (her rings in the sea, under her: 37-beach.js) */
@@ -791,6 +793,7 @@ function drawPlace(){
   if(atBeach()){ b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(gdt); drawDrips(gdt); b.restore(); }   /* (splashes and drips) */
   /* what she walks behind (maps/<place>_<season>_front: tree tops and the like) goes over everyone */
   const fr=frontImg(placeMapKey(G.area)||G.area+'_'+season());       /* (the painting's own: it may be another season's) */ if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,placeW(P),placeH(P)); }
+  if(fire) drawRoomGlow(...fireAt);
   if(G.cast) drawCastFx(cam);                    /* (a field song's effect: 10-menu-pause.js) */
   drawFestDecor(cam);                            /* a festival's bunting over the plaza */
   /* no name tags over people (they're told apart by their looks, and named in the talk box);

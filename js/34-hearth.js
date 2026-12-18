@@ -86,6 +86,29 @@ function drawFiresIn(at,k,pk,x,y,w,h){
     const [dx,dy]=at(x0*pk,y0*pk);
     b.save(); b.globalAlpha=fireFlick(i,f.kind); b.drawImage(im,x0*s,y0*s,(x1-x0)*s,(y1-y0)*s,dx,dy,(x1-x0)*pk*k,(y1-y0)*pk*k); b.restore(); });
 }
+/* the Bistro's oven and the Tipsy Toad's fireplace (Dec 18; the user: like the hearth at home): their flames, a seamless loop in
+   the painting's own colours (tools/build_waters.py: fire_<room>.webp, FIRES), laid in the mouth under everyone, with embers; then its light, flickering
+   on the bricks and the floor before it, over everyone (ROOM_FIRE: where embers rise from, and the glows: middle, reach, strength, colour). at(x,y): a painting px on screen; s: screen px each */
+const ROOM_FIRE={
+  cafe:{ember:[726,758,272,284], top:254, glow:[[742,281,70,0.22,'#ff9a3a'],[742,281,26,0.2,'#ffe0a0'],[716,305,150,0.10,'#ff8a3a']]},
+  bar:{ember:[212,226,505,524], top:462, glow:[[220,515,64,0.24,'#ff9a3a'],[219,518,24,0.2,'#ffe0a0'],[292,552,150,0.13,'#ff8a3a']]}};
+const roomFire=area=>typeof FIRES!=='undefined'&&FIRES[area]&&ROOM_FIRE[area]?FIRES[area]:null;
+const OVEN_EMBERS=[], FIRE_IMGS={}; let ovenLast=0, ovenT=0, ovenIn='';
+const ovenFlick=()=>clamp(0.82+0.09*Math.sin(G.t/95)+0.07*Math.sin(G.t/41+2)+0.04*Math.sin(G.t/23+1),0,1);
+function drawRoomFire(area,at,s){
+  const O=roomFire(area), R=ROOM_FIRE[area]; if(!O) return; const ovenImg=FIRE_IMGS[area]||(FIRE_IMGS[area]=fetchImg('assets/sprites/fire_'+area+'.webp')); if(!imgOk(ovenImg)) return;
+  if(ovenIn!==area){ ovenIn=area; OVEN_EMBERS.length=0; }
+  const n=Math.floor(G.t/1000/O.loop*O.n)%O.n, w=O.cw*O.z, h=O.ch*O.z, [x,y]=at(O.x,O.y), dt=clamp(G.t-ovenLast,0,50); ovenLast=G.t;
+  b.save(); b.imageSmoothingEnabled=true; b.drawImage(ovenImg,(n%O.cols)*w,Math.floor(n/O.cols)*h,w,h,x,y,O.cw*s,O.ch*s);
+  ovenT-=dt; if(ovenT<=0){ ovenT=rnd(160,420); OVEN_EMBERS.push({x:rnd(R.ember[0],R.ember[1]),y:rnd(R.ember[2],R.ember[3]),vx:rnd(-0.006,0.006),vy:-rnd(0.014,0.03),t:0,life:rnd(500,1000)}); }
+  for(let i=OVEN_EMBERS.length-1;i>=0;i--){ const e=OVEN_EMBERS[i], q=(e.t+=dt)/e.life; e.x+=e.vx*dt+Math.sin(e.t/110+i)*0.06; e.y+=e.vy*dt; if(q>=1||e.y<R.top){ OVEN_EMBERS.splice(i,1); continue; }
+    const [ex,ey]=at(e.x,e.y); glowAt(ex,ey,3.2*s,'#ffb050',0.5*(1-q)); b.globalAlpha=0.9*(1-q); b.fillStyle=q<0.4?'#fff0b0':'#ff9040'; b.fillRect(ex-0.45*s,ey-0.45*s,0.9*s,0.9*s); b.globalAlpha=1; }
+  b.restore();
+}
+function drawRoomGlow(area,at,s){
+  const a=ovenFlick(), eve=0.7+0.5*(1-daylight());
+  ROOM_FIRE[area].glow.forEach(([gx,gy,r,k,col])=>{ const [x,y]=at(gx,gy); glowAt(x,y,r*s*(0.96+0.08*a),col,k*a*eve); });
+}
 /* the evening's dimming, cut away round each lit fire, then their glow laid on as light, over everyone */
 const HDIM=document.createElement('canvas'), HDIMC=HDIM.getContext('2d');
 function drawFiresOver(at,k,pk,top,h){
