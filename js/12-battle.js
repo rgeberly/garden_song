@@ -2228,7 +2228,7 @@ function foeHits(f,sk,targets,charged,cover,sheet){
   if(sk.kind==='doom'){ const id=targets[0], s=slotOf(id), name=PARTY_INFO[id].name;     /* Blood and Thunder: one of her friends, down at once */
     if(!standing(id)) return; member(id).hp=0; pop("KO!",s.x,headOf(id),'#ff5050',26);
     if(FX2){ impactFx(s.x+8*s.s,(s.y+headOf(id))/2,true,'hurt'); B.stopT=Math.max(B.stopT||0,160); quake(6,520); } else burst(s.x,s.y-80,'#ff5050',14);
-    if(typeof thunder==='function') thunder(); if(typeof WX!=='undefined') WX.flash=1;
+    if(typeof thunder==='function') thunder(true); if(typeof WX!=='undefined') WX.flash=1;
     B.log=big(name+" is struck down!"); return; }
   if(sk.kind==='steal'){
     const id=targets[0], luck=statOf(id,'luk');

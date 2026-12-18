@@ -188,8 +188,8 @@ const SND_LAST={};
 /* sfxGate(key): how loud a sound plays, times (0 silences it: a battle move's usual sounds, as the
    effect tester sets them: usualVol) */
 let sfxGate=null;
-/* cat: the kind of sound it counts as (Settings > Sound), if not its own (sndCat) */
-function sfx(key,vol=1,cat){
+/* cat: the kind of sound it counts as (Settings > Sound), if not its own (sndCat); pan: -1 left to 1 right */
+function sfx(key,vol=1,cat,pan=0){
   sndN++;
   if(sfxGate){ const m=sfxGate(key); if(!m) return 0; vol*=m; }
   const S=typeof SOUNDS!=='undefined'&&SOUNDS[key]; if(!AC||!S) return 0;
@@ -199,7 +199,8 @@ function sfx(key,vol=1,cat){
   SND_LAST[key]=file;
   const B=SND_BUF[file], src=AC.createBufferSource(), g=AC.createGain();
   src.buffer=B.buf; g.gain.value=(SOUND_VOL[key]||0.6)*vol;
-  src.connect(g); g.connect(catOut(cat||sndCat(key))); src.start(AC.currentTime,B.off);
+  const p=pan&&AC.createStereoPanner?AC.createStereoPanner():null; if(p){ p.pan.value=pan; src.connect(p); p.connect(g); } else src.connect(g);
+  g.connect(catOut(cat||sndCat(key))); src.start(AC.currentTime,B.off);
   /* (a fight at 1.5x or 2x: a song or voice fades out as its move ends) */
   const len=B.buf.duration-B.off, pk=paceK(); if(pk>1&&len>0.9){ const t=AC.currentTime+len/pk, v=g.gain.value; g.gain.setValueAtTime(v,t-0.15); g.gain.linearRampToValueAtTime(0.0001,t); try{ src.stop(t+0.02); }catch(e){} }
   return len;
@@ -256,14 +257,16 @@ const TRACK_VOL={title:0.55,calm:0.42,battle:0.5,boss:0.55,home:0.55};
 const MUSIC_NIGHT=[21,22];
 function nightMusicK(k){
   if(typeof G==='undefined'||!G||G.scene==='title'||typeof PLACES==='undefined'||k!==areaMusic()) return 1;
-  if(G.indoors||(PLACES[G.area]&&PLACES[G.area].room)) return 1;
+  if(typeof ambHere==='function'&&ambHere()?!ambMusicNight():G.indoors||(PLACES[G.area]&&PLACES[G.area].room)) return 1;      /* (where it fades is the ambience editor's to say) */
   return clamp((MUSIC_NIGHT[1]-G.clock/60)/(MUSIC_NIGHT[1]-MUSIC_NIGHT[0]),0,1);
 }
-const trackVol=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k))*nightMusicK(k);
+/* (a place's own level for its music: the ambience editor's) */
+const placeMusicK=k=>typeof ambMusicVol==='function'&&typeof G!=='undefined'&&G&&G.scene!=='title'&&typeof PLACES!=='undefined'&&k===areaMusic()?ambMusicVol():1;
+const trackVol=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k))*nightMusicK(k)*placeMusicK(k);
 function updateNightMusic(){
   const a=TRACKS[curTrack]; if(!a||a._f||performance.now()<duckUntil) return;   /* (not mid-fade or turned down for a song) */
-  const v=Math.min(1,trackVol(curTrack));
-  if(Math.abs((a._v||0)-v)>0.005){ a._v=v; try{ a.volume=v; }catch(e){} }
+  const to=Math.min(1,trackVol(curTrack)), v=(a._v||0)+clamp(to-(a._v||0),-0.02,0.02);        /* (eased: the same tune may be softer in the next place) */
+  if(Math.abs((a._v||0)-v)>0.0005&&(v===to||Math.abs((a._v||0)-v)>0.005)){ a._v=v; try{ a.volume=v; }catch(e){} }
   a.muted=!!a._cat&&volK(a._cat)===0||v<=0;          /* (where a track's volume can't be set, it's at least silent after 10 PM) */
 }
 function initMusic(){ musicOn=true; }
@@ -332,11 +335,12 @@ function cueTrack(a,k){
   const st=TRACK_START[k]||0; if(!st) return;
   if(a.readyState>=1) a.currentTime=st; else a.addEventListener('loadedmetadata',()=>{ a.currentTime=st; },{once:true});
 }
-/* the music for where she is and the season: the garden, the village, and the mountain (one theme for spring and summer,
+/* the music for where she is and the season: what the ambience editor says (js/data/ambience.js), or else the garden, the village, and the mountain (one theme for spring and summer,
    one for fall and winter); in the house, Home Sweet Home (its flute and backing in one: music_home);
    the Tipsy Toad its own (music_bar). The first spring garden and village themes (calm,
    spring_village_old) are kept on standby, for somewhere new later. */
 function areaMusic(){
+  const own=typeof ambMusic==='function'?ambMusic():undefined; if(own!==undefined) return own;       /* (as set in the ambience editor; null: none) */
   const s=season();
   if(G.indoors&&G.area==='garden') return 'home';
   if(G.area==='bar') return 'bar';                       /* (the Tipsy Toad's own tune) */

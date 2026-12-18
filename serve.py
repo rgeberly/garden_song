@@ -3,7 +3,8 @@
 Pass --no-browser to skip opening a browser window.
 The song editor is at http://localhost:8000/tools/song-editor.html
 the prop editor at http://localhost:8000/tools/prop-editor.html
-and the fashion editor at http://localhost:8000/tools/fashion-editor.html"""
+the fashion editor at http://localhost:8000/tools/fashion-editor.html
+and the ambience editor at http://localhost:8000/tools/ambience-editor.html"""
 import http.server, os, sys, json, re, subprocess, webbrowser, urllib.parse, threading, contextlib
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0,'tools'); import songs_data
@@ -120,6 +121,38 @@ class H(http.server.SimpleHTTPRequestHandler):
                     raise ValueError('that is not the effect list')
                 with open(os.path.join('js','data','fxuse.js'),'w',encoding='utf-8',newline='\n') as f: f.write(text)
                 self.reply(200,{'ok':True}); return
+            # the ambience editor (tools/ambience-editor.html) saves what plays where
+            if self.path=='/api/ambience-save':
+                import ambience_data as AD; AD.save_places(body.get('places')); self.reply(200,{'ok':True}); return
+            # and adds a sound (a file dropped on it, as base64, or one of the game's own by its key), or takes one out
+            if self.path in ('/api/ambience-add','/api/ambience-remove'):
+                import base64, tempfile, ambience_data as AD
+                args=[sys.executable,os.path.join('tools','build_ambience.py')]; tmp=None
+                try:
+                    if self.path=='/api/ambience-remove':
+                        key=str(body.get('key',''))
+                        if not AD.KEY.match(key): raise ValueError('no sound called "%s"'%key)
+                        args+=['--remove',key]
+                    else:
+                        name,kind=str(body.get('name','')).strip(),str(body.get('kind',''))
+                        if not AD.key_for(name) or name.startswith('-'): raise ValueError('it needs a name')
+                        if kind not in ('loop','once','music'): raise ValueError('is it a loop, now and then, or music?')
+                        if body.get('from'):
+                            if not AD.KEY.match(str(body['from'])): raise ValueError('no sound called that')
+                            args+=['--from',str(body['from']),name,kind]
+                        else:
+                            ext=os.path.splitext(str(body.get('file','')))[1].lower()
+                            if ext not in ('.wav','.mp3','.m4a','.aac','.ogg','.opus','.flac','.aif','.aiff'): raise ValueError('that is not a sound file the editor knows (wav, mp3, m4a, ogg, flac, aiff)')
+                            data=base64.b64decode(str(body.get('data','')).split(',',1)[-1])
+                            if not 100<len(data)<200000000: raise ValueError('that file is empty or too big')
+                            fd,tmp=tempfile.mkstemp(suffix=ext)
+                            with os.fdopen(fd,'wb') as f: f.write(data)
+                            args+=['--add',tmp,name,kind]
+                    with working('ambience',1): r=subprocess.run(args,capture_output=True,text=True)
+                finally:
+                    if tmp: os.remove(tmp)
+                if r.returncode: raise ValueError(((r.stderr or r.stdout).strip().splitlines() or ['it could not be built'])[-1].replace('ValueError: ',''))
+                S,M=AD.game_lists(AD.load_list()); self.reply(200,{'ok':True,'key':(r.stdout.strip().split() or [''])[-1],'sounds':S,'music':M}); return
             # the loop tester (tools/loop-test.html) saves where each track loops
             if self.path=='/api/loops-save':
                 loops=body.get('loops')

@@ -153,9 +153,11 @@ function drawRainGround(c,y0,y1,ox=0,oy=0,z=1){
     c.globalAlpha=(1-q)*0.9; c.beginPath(); c.ellipse(x,y,(1+q*4.5)*z,(0.5+q*1.7)*z,0,0,TAU); c.stroke(); });
   c.restore();
 }
-/* thunder: a recording if there is one (sfx/thunder.wav), else a made-up rumble */
-function thunder(){
-  if(sfx('thunder',G.indoors?0.5:0.9)>0||!AC) return;
+/* thunder: a recording if there is one (sfx/thunder.wav), else a made-up rumble; as loud as it's heard where she is (its layer in the
+   ambience editor: ambThunder), or, for a move in a fight (always), as it is */
+function thunder(always){
+  const A=always||typeof ambThunder!=='function'?{vol:0.54,pan:0}:ambThunder(); if(!A) return;
+  if(sfx('thunder',A.vol/(SOUND_VOL.thunder||0.6),'weather',A.pan)>0||!AC) return;
   const t=AC.currentTime, n=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain();
   n.buffer=wxNoise(); n.loop=true; f.type='lowpass'; f.frequency.setValueAtTime(320,t); f.frequency.exponentialRampToValueAtTime(90,t+2.6);
   const v=(G.indoors?0.35:0.7);
@@ -164,7 +166,7 @@ function thunder(){
 }
 
 /* ---------- how it sounds ----------
-   Rain: a recording looped (sfx/rain.wav, once it's made and listed in LOOPS), else a
+   Rain: a recording looped (sfx/rain.wav: 46-ambience.js), else, if there were none, a
    soft hiss made from noise; muffled indoors, quieter in the menus and the rhythm game. */
 let WX_NOISE=null;
 function wxNoise(){
@@ -176,6 +178,7 @@ function wxNoise(){
 }
 const WX_SND={on:null,rec:null,lvl:0};
 function updateWeatherSound(){
+  if(typeof AMBIENCE!=='undefined'&&typeof SOUNDS!=='undefined'&&SOUNDS.rain) return;      /* (the recording's one of the places' sounds: 46-ambience.js) */
   if(!AC||G.scene==='title'){ wxSoundTo(0,2000); return; }
   const w=wx(), wet=w.rain||0;
   let v=wet?(w.thunder?0.34:0.2):0;
@@ -200,50 +203,7 @@ function wxSoundTo(v,cut){
     if(v<=0.001&&WX_SND.on.g.gain.value<0.002){ try{ WX_SND.on.src.stop(); }catch(e){} WX_SND.on=null; } }
 }
 
-/* ---------- the places' background sounds ----------
-   By day: birds in the garden, town and on the mountain (not in winter, rain, storms or snow;
-   fewer when it's cloudy or foggy), the forest's own sounds there. They fade in over the half
-   hour after sunrise and out over the hour round sunset (DAY_FADE: from half an hour before
-   to half an hour after). By night: night birds and frogs in the garden, on the mountain and
-   in the forest (NIGHT_PLACES), faintly in town as if from them (NIGHT_TOWN; not in winter
-   or snow, quieter when it's wet, cloudy or foggy), fading in over the hour after sunset (NIGHT_FADE), so the two overlap a while,
-   each turned down. Muffled indoors, quieter in the menus and while fishing, gone in battles
-   and the rhythm game. Each fades in and out (AMB_FADE s) and stops a while after it's gone
-   quiet. */
-const AMB={}, AMB_FADE=1.2, DAY_FADE=0.5, NIGHT_FADE=1, NIGHT_PLACES=['garden','mountain','forest','deepwoods','trail','graveyard','beach','backlane','swamp'], NIGHT_TOWN=0.35;
-/* how much of the day's sounds and the night's there are at this hour (0 to 1 each) */
-function dayNightMix(hr){
-  const set=sunsetHour();
-  const day=clamp((hr-SUNRISE)*2,0,1)*clamp((set+DAY_FADE-hr)/(DAY_FADE*2),0,1);
-  const night=clamp((hr-set)/NIGHT_FADE,0,1);
-  return {day,night};
-}
-function ambienceWanted(){
-  const want={};
-  if(G.scene==='title'||G.area==null) return want;
-  const sc=G.scene, k=sc==='world'||sc==='story'?1:sc==='fishing'?0.8:['sys','calendar','shop','menu','ask','levelup'].includes(sc)?0.5:0;
-  if(!k) return want;
-  const inside=G.indoors||!!(PLACES[G.area]&&PLACES[G.area].room), v=k*(inside?0.3:1);
-  const hr=G.clock/60, w=wxKey(), mix=dayNightMix(hr), winter=season()==='winter';
-  const nightHere=NIGHT_PLACES.includes(G.area)?1:G.area==='town'||G.area==='square'?NIGHT_TOWN:0;    /* (town: faintly, from the garden and the hills) */
-  if(mix.night>0&&nightHere&&!winter&&w!=='snow')
-    want.background_night=v*nightHere*mix.night*(w==='rain'||w==='storm'||w==='cloudy'||w==='fog'?0.6:1);
-  if(G.area==='forest'||G.area==='deepwoods'){ if(mix.day>0) want.background_forest_ambience=v*mix.day; return want; }
-  if(mix.day>0&&!winter&&!['rain','storm','snow'].includes(w))
-    want.background_birds_chirping=v*mix.day*(w==='cloudy'||w==='fog'?0.6:1);
-  return want;
-}
-function updateAmbience(){
-  if(!AC||typeof SOUNDS==='undefined') return;
-  const want=ambienceWanted();
-  for(const key of new Set([...Object.keys(want),...Object.keys(AMB)])){
-    const v=want[key]||0; let A=AMB[key];
-    if(!A&&v>0.001&&SOUNDS[key]){ const l=sfxLoop(key,0); if(!l) continue; A=AMB[key]={l,v:0,off:0}; }
-    if(!A) continue;
-    if(Math.abs(v-A.v)>0.001){ A.l.set(v,null,AMB_FADE/3); A.v=v; A.off=v>0.001?0:G.t; }
-    if(A.v<=0.001&&A.off&&G.t-A.off>AMB_FADE*3000){ A.l.stop(); delete AMB[key]; }
-  }
-}
+/* (the places' background sounds, and the rain's recording: 46-ambience.js) */
 
 /* ---------- a little picture of the weather (the clock, the menu's calendar) ---------- */
 function weatherIcon(c,k,x,y,r,night){

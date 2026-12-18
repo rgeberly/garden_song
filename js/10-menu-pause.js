@@ -210,7 +210,7 @@ function soundRows(){
     volRow('bmusic',"Battle music","The battle and boss themes, the victory fanfare and the Pep Rally songs."),
     volRow('menu',"Menu sounds","Moving, choosing and backing out in the menus."),
     volRow('battle',"Battle sounds","Hits, moves, songs and voices in a fight."),
-    volRow('weather',"Weather sounds","Rain and thunder, and the birds and the forest around you."),
+    volRow('weather',"Weather sounds","Rain and thunder, and the birds, streams and fires around you."),
     volRow('steps',"Footsteps","Kaitlyn's steps as she walks and runs."),
     volRow('other',"Other sounds","Doors, shops, fishing, the garden, and the friends' voices out and about.")];
 }

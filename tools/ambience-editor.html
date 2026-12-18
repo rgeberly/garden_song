@@ -1,0 +1,309 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Ambience editor</title>
+<!-- What each place sounds like, hour by hour (js/data/ambience.js), heard as the game plays it: this page mixes with the game's own
+     mixer (js/46-ambience.js: ambMix, ambPlayer). Pick a place, a season, the weather and the time; each sound is a strip in the
+     mixer; one can come from a spot on the map (a point, or a line along a stream), louder as Kaitlyn nears it. New recordings are
+     dropped on Add a sound (serve.py's /api/ambience-add, tools/build_ambience.py). Save: /api/ambience-save. -->
+<style>
+  html{color-scheme:dark} :root{--line:#e8f0ff;--ink:#f2f6ff;--dim:#a9b8e6;--gold:#ffe08a}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0e1430;color:var(--ink);font:13px Verdana,sans-serif}
+  body{display:grid;grid-template:auto minmax(0,1fr) auto/clamp(176px,17vw,236px) minmax(0,1fr) clamp(336px,33vw,420px);gap:8px;padding:8px}
+  .win{background:linear-gradient(#2f48a8,#15205c);border:2px solid var(--line);border-radius:10px;box-shadow:0 0 0 1px #0a1030,inset 0 0 0 1px #0a103088;min-width:0;min-height:0}
+  #top{grid-column:1/4;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px}
+  #places{overflow-y:auto;padding:6px} #mid{position:relative;overflow:hidden} #mix{overflow-y:auto;padding:10px}
+  #day{grid-column:1/4;padding:6px 12px 8px;max-height:30vh;overflow-y:auto}
+  h1{font-size:16px;margin:0 6px 0 0} h2{font-size:14px;margin:0 0 6px;color:var(--gold)}
+  button{background:#3a55c0;color:#fff;border:1px solid #9fb4ff;border-radius:6px;padding:5px 9px;font:inherit;cursor:pointer}
+  button:hover{background:#4c69dc} button.on{background:#d89a30;border-color:#ffe08a;color:#1c1200;font-weight:bold} button:disabled{opacity:.45;cursor:default}
+  button.go{background:#3f8a3a;border-color:#a0e090} button.go:hover{background:#4ea048} button.red{background:#93363a;border-color:#f0a0a0}
+  button.dirty{box-shadow:0 0 0 2px var(--gold)} button.small{padding:2px 7px;font-size:12px}
+  .set{display:inline-flex;gap:0} .set button{border-radius:0;margin-left:-1px;padding:5px 8px} .set button:first-child{border-radius:6px 0 0 6px} .set button:last-child{border-radius:0 6px 6px 0}
+  select,input[type=text],input[type=number]{background:#0b1238;color:#fff;border:1px solid #7f95e0;border-radius:5px;padding:4px 5px;font:inherit;min-width:0}
+  input[type=range]{accent-color:var(--gold);min-width:0}
+  #clock{font-size:17px;font-weight:bold;min-width:84px;text-align:right}
+  .pl{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;padding:5px 8px;border-radius:6px;margin:0 0 2px}
+  .pl:hover{background:#ffffff18} .pl.on{background:#ffffff26;border-color:var(--gold);color:#fff;font-weight:normal} .pl b{display:block} .pl small{color:var(--dim);display:block;line-height:1.35} .pl.ch b::after{content:' •';color:var(--gold)}
+  .head{color:var(--gold);font-size:11px;letter-spacing:.06em;margin:8px 8px 3px}
+  .strip{border:1px solid #7f95e0aa;background:#0c144488;border-radius:8px;padding:7px 9px;margin:0 0 7px;cursor:pointer}
+  .strip.sel{border-color:var(--gold);background:#0c1444cc;box-shadow:0 0 0 1px var(--gold)} .strip.mute{opacity:.6}
+  .row{display:flex;gap:7px;align-items:center;margin:4px 0} .row label{color:var(--dim);flex:none;width:62px;font-size:12px} .row input[type=range]{flex:1} .row output{width:58px;text-align:right;flex:none;font-size:12px}
+  .name{font-weight:bold;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .why{color:var(--dim);font-size:11px;flex:none}
+  .bar{height:6px;background:#060a24;border-radius:3px;position:relative;overflow:hidden;margin:5px 0 2px} .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#58d080,#f0e060 70%,#ff8050);width:0;border-radius:3px}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .more{border-top:1px solid #7f95e066;margin-top:7px;padding-top:6px;cursor:default} .chips{display:flex;flex-wrap:wrap;gap:4px 8px}
+  .wx{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center;font-size:11px;color:var(--dim)} .wx input{width:100%}
+  .note{color:var(--dim);font-size:12px;line-height:1.45;margin:4px 0}
+  #map{display:block;width:100%;height:100%} #tip{position:absolute;left:10px;top:8px;background:#0c1444d8;border:1px solid #7f95e0;border-radius:6px;padding:5px 9px;font-size:12px;color:var(--ink);pointer-events:none;max-width:70%}
+  #tl{display:block;width:100%;cursor:pointer}
+  #status{color:var(--gold);flex:1;min-width:120px;text-align:right} #status.bad{color:#ff9a90}
+  .veil{position:fixed;inset:0;background:#050818b8;display:none;z-index:5;align-items:center;justify-content:center} .veil.up{display:flex}
+  .veil .win{width:min(760px,94vw);max-height:88vh;display:flex;flex-direction:column;padding:14px 16px} .lib{overflow-y:auto;margin-top:8px;border-top:1px solid #7f95e066;padding-top:6px}
+  .it{display:flex;gap:7px;align-items:center;padding:4px 4px;border-radius:6px} .it:hover{background:#ffffff14} .it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis} .it small{color:var(--dim);margin-left:6px}
+  #drop{border:2px dashed #9fb4ff;border-radius:8px;padding:12px;text-align:center;color:var(--dim)} #drop.over{background:#ffffff22;color:#fff}
+  #new{display:none;gap:7px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  #start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#05081866;z-index:2} #start button{font-size:18px;padding:14px 26px}
+</style></head><body>
+<div id="top" class="win">
+  <h1>Ambience editor</h1>
+  <button id="play" class="go" title="Space">▶ Listen</button>
+  <span class="set" id="seasons"></span><span class="set" id="weathers"></span>
+  <span style="display:inline-flex;gap:6px;align-items:center"><span id="clock"></span><button id="run" title="Let the day go by, six in the morning to two at night, in a minute">Run the day</button></span>
+  <span style="display:inline-flex;gap:6px;align-items:center"><button id="mus" title="M: music on or off, here in the editor only">♪ Music</button><input type="range" id="musv" min="0" max="100" value="100" style="width:70px" title="How loud the music is, here in the editor only"></span>
+  <span id="status"></span>
+  <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button><button id="save" class="go" title="Ctrl+S">Save</button>
+</div>
+<div id="places" class="win"></div>
+<div id="mid" class="win"><canvas id="map"></canvas><div id="tip"></div><div id="start"><button class="go" id="startB">▶ Click to listen</button></div></div>
+<div id="mix" class="win"></div>
+<div id="day" class="win"><canvas id="tl"></canvas></div>
+<div class="veil" id="lib"><div class="win">
+  <div class="row"><h2 style="flex:1;margin:0">Add a sound</h2><input type="text" id="find" placeholder="Find a sound"><button id="libX">Close</button></div>
+  <div id="drop">Drop a sound file here, or <button class="small" id="pickB">choose one</button><input type="file" id="pick" accept=".wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,.aif,.aiff" style="display:none"></div>
+  <div id="new"><b id="newF"></b><input type="text" id="newN" placeholder="Name it"><select id="newK"><option value="loop">Plays all the time (a loop)</option><option value="once">Plays now and then</option><option value="music">Music</option></select><button class="go" id="newB">Add it</button></div>
+  <div class="note" id="libS" style="color:var(--gold)"></div>
+  <div class="lib" id="libL"></div></div></div>
+<script src="../js/assets.js"></script>
+<script src="../js/data/loops.js"></script>
+<script src="../js/data/sounds.js"></script>
+<script src="../js/data/ambience.js"></script>
+<script src="../js/data/ambience_sounds.js"></script>
+<script src="../js/46-ambience.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,a,...k)=>{ const e=document.createElement(t); for(const x in a||{}){ if(x==='text') e.textContent=a[x]; else if(x.startsWith('on')) e[x]=a[x]; else if(x==='cls') e.className=a[x]; else e.setAttribute(x,a[x]); } k.flat().forEach(c=>{ if(c!=null) e.append(c); }); return e; };
+/* the game's own levels (js/03-audio.js: MASTER_VOL x SFX_GAIN, TRACK_VOL), with every slider in its Settings at full */
+const MASTER=0.5*0.75, TRACK={title:0.55,calm:0.42,battle:0.5,boss:0.55,home:0.55}, trackLevel=k=>TRACK[k]||0.45;
+const WX=['sunny','cloudy','rain','storm','snow','fog'], WXN={sunny:'Sunny',cloudy:'Cloudy',rain:'Rain',storm:'Storm',snow:'Snow',fog:'Fog'}, cap=s=>s[0].toUpperCase()+s.slice(1);
+const NAMES={background_birds_chirping:'Birds chirping',background_forest_ambience:'Forest ambience',background_night:'Night birds and frogs',rain:'Rain',thunder:'Thunder (with lightning)'};
+const TUNES={home:'Home Sweet Home',bar:'Tipsy Toad',springsummer_mountain:'Mountain (spring, summer)',fallwinter_mountain:'Mountain (fall, winter)',calm:'First garden theme',boss2:'Boss 2'};
+const COLS=['#ffd76a','#7fe0a0','#8fc4ff','#ff9f8a','#d9a0ff','#6fe0e0','#f0a0c8','#c8e070','#ffbf80','#a0b0ff'];
+const SND=AMB_SOUNDS, MUS=AMB_MUSIC;               /* (changed in place as sounds are added: the mixer reads the same) */
+const copy=v=>JSON.parse(JSON.stringify(v));
+let P=copy(AMBIENCE.places), saved=JSON.stringify(P), areas={}, place='garden', season='spring', weather='sunny', hour=12, sel=0, solo=null, at={}, undo=[], redo=[], running=false, placing=null, libFor='sound';
+const pretty=k=>NAMES[k]||(SND[k]&&SND[k].name)||cap(k.replace(/_/g,' '));
+const tuneName=k=>!k?'No music':MUS[k]?MUS[k].name:TUNES[k]||cap(k.replace(/_/g,' '));
+const placeName=k=>(areas[k]||{name:k}).name;
+const L=()=>P[place].layers, cur=()=>L()[sel], col=i=>COLS[i%COLS.length];
+const size=()=>areas[place]||{w:600,h:600,name:place}, kait=()=>at[place]||(at[place]={x:size().w/2,y:size().h/2});
+const ctx=(pl=place,o)=>{ const A=areas[pl]||{w:600,h:600}, K=at[pl]||{x:A.w/2,y:A.h/2}; return Object.assign({hour,season,weather,x:K.x,y:K.y},o); };
+const say=(t,bad)=>{ $('status').textContent=t; $('status').classList.toggle('bad',!!bad); };
+const time=h=>{ const t=Math.round(h*60)%1440, a=Math.floor(t/60); return ((a+11)%12+1)+':'+String(t%60).padStart(2,'0')+(a<12?' AM':' PM'); };
+
+/* ---------- changes, undo ---------- */
+const snap=()=>JSON.stringify(P), dirty=()=>snap()!==saved;
+function keep(){ const s=snap(); if(undo[undo.length-1]!==s){ undo.push(s); if(undo.length>120) undo.shift(); } redo=[]; }
+function change(f){ keep(); f(); all(); }
+function back(a,b){ const now=snap(); let s=a.pop(); while(s===now&&a.length) s=a.pop(); if(s===undefined||s===now){ marks(); return; } b.push(now); P=JSON.parse(s); solo=null; placing=null; if(!L()[sel]) sel=Math.max(0,L().length-1); all(); }
+function marks(){ $('save').classList.toggle('dirty',dirty()); $('undo').disabled=!undo.length; $('redo').disabled=!redo.length; }
+
+/* ---------- sound ---------- */
+let AC=null, amb=null, player=null, loader=null, on=false, musOn=true, tune=null, nextThunder=0, trial=null;
+/* (the game's own sound effects, fetched as they're wanted; the encoder's silence at the start skipped, as 03-audio.js does) */
+const FX={};
+function fx(key){ const S=SOUNDS[key]; if(!S) return null; const f=S.files[Math.floor(Math.random()*S.files.length)]; let b=FX[f];
+  if(!b){ b=FX[f]={}; fetch('../assets/audio/sfx/'+f+'.m4a').then(r=>r.arrayBuffer()).then(x=>new Promise((y,n)=>AC.decodeAudioData(x,y,n))).then(buf=>{
+      const d=buf.getChannelData(0); let pk=0; for(let i=0;i<d.length;i++) pk=Math.max(pk,Math.abs(d[i])); let s=0; while(s<d.length&&Math.abs(d[s])<pk*0.01) s++;
+      b.got={buf,at:Math.max(0,s-48)/buf.sampleRate,loop:S.loop||null}; }).catch(()=>{}); }
+  return b.got||null; }
+const getSound=k=>SND[k]?loader.get(k):fx(k);
+function wake(){
+  if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); const g=AC.createGain(); g.gain.value=MASTER; g.connect(AC.destination); amb=AC.createGain(); amb.connect(g); loader=ambLoader(AC,'../'); player=ambPlayer(AC,amb,getSound); }
+  AC.resume(); }
+function quiet(){ if(trial){ const t=trial; trial=null; t.stop(); } }
+function listen(v){ on=v; if(v) wake(); $('start').style.display='none'; $('play').textContent=v?'■ Stop':'▶ Listen'; $('play').classList.toggle('go',!v); $('play').classList.toggle('red',v); if(!v){ if(player) player.stopAll(); quiet(); } music(); }
+const nightK=()=>P[place].mnight?ambClamp(22-hour,0,1):1;
+const tuneFile=k=>'../'+(MUS[k]?MUS[k].file:ASSET_MUS[k]);
+function music(){ const k=on&&musOn?P[place].music[season]:null;
+  if(tune&&tune.k!==k){ const o=tune; tune=null; o.a.ontimeupdate=null; const iv=setInterval(()=>{ o.a.volume=Math.max(0,o.a.volume-0.05); if(o.a.volume<=0){ o.a.pause(); clearInterval(iv); } },40); }
+  if(k&&!tune&&(MUS[k]||ASSET_MUS[k])){ const a=new Audio(tuneFile(k)), Q=typeof MUSIC_LOOPS!=='undefined'&&MUSIC_LOOPS[k], lp=Q&&!Q.none&&Q.end>Q.start; a.volume=0; a.loop=!lp; tune={k,a}; if(lp) a.ontimeupdate=()=>{ if(a.currentTime>=Q.end-0.15) a.currentTime=Q.start; }; a.play().catch(()=>{}); }
+  if(tune){ const to=ambClamp(trackLevel(k)*P[place].mvol*nightK()*(+$('musv').value/100)**2,0,1), v=tune.a.volume; tune.a.volume=ambClamp(v+ambClamp(to-v,-0.03,0.03),0,1); } }
+/* try one on its own, from the library */
+function tryOut(k,b){ wake(); const was=trial&&trial.k; quiet(); if(was===k) return;
+  if(MUS[k]||libFor==='music'){ const a=new Audio(tuneFile(k)); a.volume=trackLevel(k); a.play().catch(()=>{}); trial={k,stop(){ a.pause(); b.textContent='▶'; }}; b.textContent='■'; return; }
+  let src=null, gone=false; const me=trial={k,stop(){ gone=true; b.textContent='▶'; if(src) try{ src.stop(); }catch(e){} }}; b.textContent='■';
+  const go=()=>{ if(gone) return; const S=getSound(k); if(!S){ setTimeout(go,120); return; } src=AC.createBufferSource(); const g=AC.createGain(); g.gain.value=0.6; src.buffer=S.buf; if(S.loop){ src.loop=true; src.loopStart=S.at; src.loopEnd=S.at+S.loop; } src.connect(g).connect(amb); src.start(0,S.at); src.onended=()=>{ if(trial===me){ trial=null; b.textContent='▶'; } }; }; go(); }
+function bang(m){ const S=fx('thunder'); if(!S) return false; const s=AC.createBufferSource(), p=AC.createStereoPanner(), g=AC.createGain(); s.buffer=S.buf; p.channelCount=2; p.channelCountMode='explicit'; p.pan.value=ambClamp(m.pan+(Math.random()*2-1)*(m.L.wander||0),-1,1); g.gain.value=m.vol; s.connect(p).connect(g).connect(amb); s.start(0,S.at); return true; }
+/* ten times a second: Kaitlyn's walk, the levels, and what they do to the sound and the strips */
+let lastT=performance.now(), keysDown={}, strips=[];
+function tick(){ const now=performance.now(), dt=Math.min(250,now-lastT); lastT=now;
+  if(running){ hour+=dt/60000*20; if(hour>=26) hour=6; shownHour(); }
+  const A=kait(), sp=(keysDown.Shift?0.16:0.08)*dt, dx=(keysDown.d||keysDown.ArrowRight?1:0)-(keysDown.a||keysDown.ArrowLeft?1:0), dy=(keysDown.s||keysDown.ArrowDown?1:0)-(keysDown.w||keysDown.ArrowUp?1:0);
+  if(dx||dy){ const n=Math.hypot(dx,dy); A.x=ambClamp(A.x+dx/n*sp,0,size().w); A.y=ambClamp(A.y+dy/n*sp,0,size().h); drawMap(); }
+  const M=ambMix(P[place],ctx());
+  M.forEach((m,i)=>{ if(solo&&m.L!==solo){ m.vol=0; if(!m.why) m.why='solo'; } if(strips[i]) strips[i].show(m); });
+  if(on&&player){ player.set(M.filter(m=>m.L.sound!=='thunder'),0.2); loader.tidy();
+    const th=M.find(m=>m.L.sound==='thunder'&&m.vol>0); if(!th) nextThunder=0; else if(!nextThunder){ fx('thunder'); nextThunder=now+1500; } else if(now>nextThunder&&bang(th)) nextThunder=now+7000+Math.random()*9000; }
+  music(); }
+setInterval(tick,100);
+
+/* ---------- the list of places ---------- */
+const WHERE={Outdoors:['garden','town','square','graveyard','backlane','mountain','forest','deepwoods','den','trail','beach','swamp'],Indoors:['house','cafe','music','fishshop','bar','church','clinic','boutique']};
+function drawPlaces(){ const box=$('places'), was=JSON.parse(saved), top=box.scrollTop; box.textContent=''; const known=Object.values(WHERE).flat(), rest=Object.keys(P).filter(k=>!known.includes(k));
+  const G=Object.assign({},WHERE,rest.length?{Others:rest}:{});
+  for(const h in G){ box.append(el('div',{cls:'head',text:h.toUpperCase()}));
+    G[h].filter(k=>P[k]).forEach(k=>{ const heard=ambMix(P[k],ctx(k)).filter(m=>m.vol>0.0005||m.why==='far').map(m=>pretty(m.L.sound)), t=P[k].music[season], late=P[k].mnight&&hour>=22;
+      box.append(el('button',{cls:'pl'+(k===place?' on':'')+(JSON.stringify(was[k])!==JSON.stringify(P[k])?' ch':''),onclick:()=>go(k)},el('b',{text:placeName(k)}),el('small',{text:'♪ '+(t&&!late?tuneName(t):'no music')}),el('small',{text:heard.length?heard.join(', '):'no sounds now'}))); }); }
+  box.scrollTop=top; }
+function go(k){ place=k; sel=0; solo=null; placing=null; $('mix').scrollTop=0; all(); loadMap(); }
+
+/* ---------- the mixer ---------- */
+const WHY={off:'off',season:'not this season',weather:'not in this weather',hour:'not at this hour',far:'too far away',solo:'another is soloed'};
+/* loudness on the slider goes by ear: its middle is a quarter of the gain */
+const toS=v=>Math.round(Math.sqrt(v)*100), fromS=s=>Math.round((s/100)**2*10000)/10000;
+function slider(label,o){ const r=el('input',{type:'range',min:o.min,max:o.max,step:o.step||1,title:o.title||''}); r.value=o.value; const out=el('output',{text:o.show(o.value)}); let held=false;
+  const start=()=>{ if(!held){ held=true; keep(); } }, put=v=>{ o.set(v); out.textContent=o.show(v); drawMap(); drawDay(); marks(); };
+  r.onkeydown=e=>{ if(e.key.startsWith('Arrow')) e.stopPropagation(); }; r.oninput=()=>{ start(); put(+r.value); }; r.onchange=()=>{ held=false; drawPlaces(); marks(); };
+  if(o.reset!==undefined) r.ondblclick=()=>{ keep(); r.value=o.reset; put(o.reset); drawPlaces(); };
+  return el('div',{cls:'row',onclick:e=>e.stopPropagation()},el('label',{text:label}),r,out); }
+const panName=p=>Math.abs(p)<3?'middle':Math.abs(Math.round(p))+(p<0?' left':' right');
+const num=(v,set,o={})=>{ const i=el('input',{type:'number',value:v,min:o.min||0,max:o.max||600,step:o.step||1,style:'width:62px'}); i.onchange=()=>change(()=>set(+i.value)); return i; };
+const choose=(opts,v,f)=>{ const s=el('select',{style:'flex:1'}); opts.forEach(([a,t])=>s.append(el('option',{value:a,text:t}))); s.value=v; s.onchange=()=>f(s.value); return s; };
+const others=()=>Object.keys(P).filter(k=>k!==place).map(k=>[k,placeName(k)]);
+function drawMix(){ const box=$('mix'), top=box.scrollTop; box.textContent=''; strips=[]; const Q=P[place];
+  /* the music */
+  const tracks=[...new Set([...Object.keys(ASSET_MUS),...Object.keys(MUS)])].sort((a,b)=>tuneName(a).localeCompare(tuneName(b)));
+  const ck=el('input',{type:'checkbox'}); ck.checked=AMB_SEASONS.every(s=>Q.music[s]===Q.music[season]); ck.onchange=()=>{ if(ck.checked) change(()=>AMB_SEASONS.forEach(s=>Q.music[s]=Q.music[season])); };
+  const pick=choose([['','No music'],...tracks.map(k=>[k,tuneName(k)])],Q.music[season]||'',v=>change(()=>(ck.checked?AMB_SEASONS:[season]).forEach(s=>Q.music[s]=v||null)));
+  const nt=el('input',{type:'checkbox'}); nt.checked=!!Q.mnight; nt.onchange=()=>change(()=>Q.mnight=nt.checked);
+  box.append(el('h2',{text:placeName(place)}),el('div',{cls:'strip',style:'cursor:default'},
+    el('div',{cls:'row'},el('label',{text:'Music'}),pick,el('button',{cls:'small',text:'＋',title:'Hear the music there is, or add a file',onclick:()=>library('music')})),
+    slider('Level',{min:0,max:150,value:toS(Q.mvol),show:v=>v+'%',set:v=>Q.mvol=fromS(v),reset:100}),
+    el('div',{cls:'chips',style:'font-size:12px'},el('label',{},ck,' Same in every season'),el('label',{},nt,' Fades away 9 to 10 PM'))));
+  /* the sounds */
+  L().forEach((a,i)=>{ const S=el('div',{cls:'strip'+(i===sel?' sel':'')+(a.off?' mute':''),onclick:()=>{ if(sel!==i){ sel=i; placing=null; drawMix(); drawMap(); drawDay(); } }});
+    const why=el('span',{cls:'why'}), bar=el('i'), stop=f=>e=>{ e.stopPropagation(); f(); };
+    S.append(el('div',{cls:'row',style:'margin-top:0'},el('span',{cls:'dot',style:'background:'+col(i)}),el('span',{cls:'name',text:pretty(a.sound)}),why,
+      el('button',{cls:'small'+(solo===a?' on':''),text:'Solo',title:'Hear only this one (not saved)',onclick:stop(()=>{ solo=solo===a?null:a; drawMix(); })}),
+      el('button',{cls:'small'+(a.off?'':' on'),text:a.off?'Off':'On',onclick:stop(()=>change(()=>{ if(a.off) delete a.off; else a.off=1; }))})),
+      el('div',{cls:'bar'},bar),
+      slider('Volume',{min:0,max:150,value:toS(a.vol),show:v=>v+'%',set:v=>a.vol=fromS(v)}),
+      slider('Pan',{min:-100,max:100,value:Math.round((a.pan||0)*100),show:panName,set:v=>a.pan=v/100,reset:0,title:'Double-click for the middle'}));
+    if(i===sel) S.append(details(a,i));
+    strips[i]={show(m){ bar.style.width=Math.min(100,Math.sqrt(m.vol)*80)+'%'; why.textContent=m.why?WHY[m.why]:m.L.spot?panName(m.pan*100):''; }};
+    box.append(S); });
+  const from=choose([['','Copy sounds from another place…'],...others()],'',k=>{ if(k) change(()=>copy(P[k].layers).forEach(a=>{ delete a.spot; if(!L().some(b=>b.sound===a.sound)) L().push(a); })); });
+  box.append(el('div',{cls:'row'},el('button',{cls:'go',text:'＋ Add a sound',onclick:()=>library('sound')}),from));
+  box.scrollTop=top; }
+const hourName=v=>v>=26?'2 AM':time(v).replace(':00','');
+function details(a,i){ const D=el('div',{cls:'more',onclick:e=>e.stopPropagation()}), row=(t,...k)=>el('div',{cls:'row'},el('label',{text:t}),...k), bolt=a.sound==='thunder';
+  if(!bolt){
+    D.append(row('When',choose([['always','All day and night'],['day','By day (until sunset)'],['night','By night (from sunset)'],['hours','Chosen hours']],a.when||'always',v=>change(()=>{ a.when=v; if(v==='hours'&&a.from===undefined){ a.from=6; a.to=18; a.fade=1; } }))));
+    if(a.when==='hours') D.append(slider('From',{min:6,max:26,step:0.25,value:a.from,show:hourName,set:v=>a.from=v}),slider('To',{min:6,max:26,step:0.25,value:a.to,show:hourName,set:v=>a.to=v}),slider('Fade',{min:0,max:4,step:0.25,value:a.fade||0,show:v=>v+' h',set:v=>a.fade=v})); }
+  D.append(row('Seasons',el('span',{cls:'chips',style:'gap:4px'},AMB_SEASONS.map(s=>{ const has=!a.seasons||a.seasons.includes(s); return el('button',{cls:'small'+(has?' on':''),text:cap(s),onclick:()=>change(()=>{ const was=a.seasons||AMB_SEASONS; a.seasons=AMB_SEASONS.filter(x=>x===s?!has:was.includes(x)); if(a.seasons.length===4) delete a.seasons; })}); }))));
+  D.append(el('div',{cls:'note',text:'How much of it in each weather'}),el('div',{cls:'wx'},WX.map(k=>{ const v=a.weather&&a.weather[k]!==undefined?a.weather[k]:1, o=el('span',{text:Math.round(v*100)+'%'}), r=el('input',{type:'range',min:0,max:2,step:0.1,title:WXN[k]+' (double-click: 100%)'}); r.value=v; let held=false;
+    const put=x=>{ (a.weather=a.weather||{})[k]=x; o.textContent=Math.round(x*100)+'%'; drawDay(); marks(); };
+    r.onkeydown=e=>{ if(e.key.startsWith('Arrow')) e.stopPropagation(); }; r.oninput=()=>{ if(!held){ held=true; keep(); } put(+r.value); }; r.onchange=()=>{ held=false; drawPlaces(); }; r.ondblclick=()=>{ keep(); r.value=1; put(1); drawPlaces(); }; return el('div',{},WXN[k],r,o); })));
+  if(!bolt){
+    D.append(slider('Muffle',{min:0,max:100,value:Math.round((a.muffle||0)*100),show:v=>v?v+'%':'clear',set:v=>{ if(v) a.muffle=v/100; else delete a.muffle; },reset:0,title:'As heard through a wall'}));
+    const loops=SND[a.sound]?!!SND[a.sound].loop:!!(SOUNDS[a.sound]||{}).loop;
+    D.append(row('Plays',choose([...(loops||!a.every?[['','All the time']]:[]),['1','Now and then']],a.every?'1':'',v=>change(()=>{ if(v) a.every=[8,20]; else{ delete a.every; delete a.wander; } }))));
+    if(a.every) D.append(row('Every',num(a.every[0],v=>a.every=[v,Math.max(v,a.every[1])],{min:0.5,step:0.5}),el('span',{text:'to'}),num(a.every[1],v=>a.every=[Math.min(v,a.every[0]),v],{min:0.5,step:0.5}),el('span',{text:'seconds'})));
+    /* where it comes from */
+    if(a.spot){ const S=a.spot, big=Math.round(Math.hypot(size().w,size().h)); D.append(el('div',{cls:'note',text:'It comes from a spot on the map: full inside the inner ring, gone past the outer one.'}),
+        slider('Full in',{min:0,max:Math.round(big/2),value:S.near,show:v=>Math.round(v)+'',set:v=>{ S.near=v; if(S.far<=v) S.far=v+1; }}),slider('Gone by',{min:10,max:big,value:S.far,show:v=>Math.round(v)+'',set:v=>{ S.far=Math.max(v,S.near+1); }}),
+        slider('Left/right',{min:0,max:100,value:Math.round((S.pan===undefined?0.8:S.pan)*100),show:v=>v+'%',set:v=>S.pan=v/100,title:'How far it swings to the side as she walks past'}),
+        el('div',{cls:'chips'},el('button',{cls:'small'+(placing==='line'?' on':''),text:placing==='line'?'Done drawing':'Draw along a stream',title:'Click along the map to add points',onclick:()=>{ placing=placing==='line'?null:'line'; drawMix(); drawMap(); }}),S.pts.length>1?el('button',{cls:'small',text:'Take back a point',onclick:()=>change(()=>S.pts.pop())}):null,el('button',{cls:'small',text:'Heard all over instead',onclick:()=>{ placing=null; change(()=>delete a.spot); }}))); }
+    else D.append(el('div',{cls:'chips',style:'margin-top:6px'},el('button',{cls:'small'+(placing==='spot'?' on':''),text:placing==='spot'?'Now click on the map…':'Make it come from a spot',onclick:()=>{ placing=placing==='spot'?null:'spot'; drawMix(); drawMap(); }}))); }
+  if(a.every||bolt) D.append(slider('Wander',{min:0,max:100,value:Math.round((a.wander||0)*100),show:v=>v+'%',set:v=>{ if(v) a.wander=v/100; else delete a.wander; },title:'How far left or right it strays each time'}));
+  const to=choose([['','Copy to…'],...others()],'',k=>{ if(k) change(()=>{ const c=copy(a); delete c.spot; P[k].layers.push(c); say('Copied to '+placeName(k)+'.'); }); }); to.style.flex='none';
+  D.append(el('div',{cls:'chips',style:'margin-top:8px'},el('button',{cls:'small',text:'Duplicate',onclick:()=>change(()=>{ L().splice(i+1,0,copy(a)); sel=i+1; })}),to,el('button',{cls:'small red',text:'Remove',onclick:()=>change(()=>{ L().splice(i,1); if(solo===a) solo=null; sel=Math.max(0,i-1); })})));
+  return D; }
+
+/* ---------- the map ---------- */
+const map=$('map'), mc=map.getContext('2d'), face=new Image(); face.src='../assets/sprites/portrait.png'; face.onload=()=>drawMap(); let pic=null, picKey='', V={s:1,x:0,y:0}, drag=null;
+function loadMap(){ const A=areas[place]||{}, ss=(A.seasons||[]).filter(Boolean), key=place==='house'?ASSET_HOUSE:place==='garden'?'assets/places/garden_'+season+'.webp':'assets/places/'+place+(ss.length?'_'+(ss.includes(season)?season:ss[0]):'')+'.jpg';
+  if(key===picKey){ drawMap(); return; } picKey=key; const im=new Image(); im.onload=()=>{ if(picKey===key){ pic=im; drawMap(); } }; im.onerror=()=>{ if(picKey===key){ pic=null; drawMap(); } }; im.src='../'+key; }
+function drawMap(){ const r=map.parentElement.getBoundingClientRect(), d=devicePixelRatio||1, W=r.width-4, H=r.height-4; if(W<10||H<10) return; if(map.width!==Math.round(W*d)||map.height!==Math.round(H*d)){ map.width=Math.round(W*d); map.height=Math.round(H*d); }
+  const A=size(), s=Math.min(W/A.w,H/A.h)*0.98; V={s,x:(W-A.w*s)/2,y:(H-A.h*s)/2}; mc.setTransform(d,0,0,d,0,0); mc.clearRect(0,0,W,H); mc.translate(V.x,V.y); mc.scale(s,s);
+  if(pic) mc.drawImage(pic,0,0,A.w,A.h); else{ mc.fillStyle='#1c2a5c'; mc.fillRect(0,0,A.w,A.h); }
+  const dark=ambClamp((hour-(AMB_SETS[season]-1))/2,0,1)*0.45; if(dark){ mc.fillStyle='rgba(14,18,60,'+dark+')'; mc.fillRect(0,0,A.w,A.h); }
+  mc.save(); mc.beginPath(); mc.rect(0,0,A.w,A.h); mc.clip();
+  const path=p=>{ mc.beginPath(); p.forEach(([x,y],i)=>i?mc.lineTo(x,y):mc.moveTo(x,y)); if(p.length===1) mc.lineTo(p[0][0]+0.01,p[0][1]); };
+  L().forEach((a,i)=>{ const S=a.spot; if(!S) return; const me=i===sel, c=col(i); mc.save(); mc.lineCap=mc.lineJoin='round'; mc.strokeStyle=c;
+    if(me){ mc.globalAlpha=0.16; path(S.pts); mc.lineWidth=S.far*2; mc.stroke(); mc.globalAlpha=0.22; path(S.pts); mc.lineWidth=Math.max(1,S.near*2); mc.stroke(); mc.globalAlpha=1; mc.lineWidth=2/s;
+      if(S.pts.length===1){ const [x,y]=S.pts[0]; mc.setLineDash([6/s,5/s]); mc.beginPath(); mc.arc(x,y,S.far,0,7); mc.stroke(); mc.setLineDash([]); mc.beginPath(); mc.arc(x,y,S.near,0,7); mc.stroke(); } else { path(S.pts); mc.lineWidth=3/s; mc.stroke(); } }
+    S.pts.forEach(([x,y],j)=>{ if(!me&&j) return; mc.globalAlpha=a.off?0.4:1; mc.fillStyle=c; mc.strokeStyle='#0a1030'; mc.lineWidth=2/s; mc.beginPath(); mc.arc(x,y,(me?8:6)/s,0,7); mc.fill(); mc.stroke(); });
+    const [x,y]=S.pts[0]; mc.globalAlpha=1; mc.font='bold '+12/s+'px Verdana'; mc.lineWidth=3/s; mc.strokeStyle='#0a1030'; mc.strokeText(pretty(a.sound),x+12/s,y+4/s); mc.fillStyle='#fff'; mc.fillText(pretty(a.sound),x+12/s,y+4/s); mc.restore(); });
+  mc.restore();
+  const K=kait(), q=17/s; mc.save(); mc.beginPath(); mc.arc(K.x,K.y,q,0,7); mc.fillStyle='#2c4ab0'; mc.fill(); mc.save(); mc.clip(); if(face.naturalWidth){ const w=face.naturalWidth, h=Math.min(face.naturalHeight,w); mc.drawImage(face,0,0,w,h,K.x-q,K.y-q,q*2,q*2*h/w); } mc.restore(); mc.strokeStyle='#fff'; mc.lineWidth=2.5/s; mc.beginPath(); mc.arc(K.x,K.y,q,0,7); mc.stroke(); mc.restore();
+  $('tip').textContent=placing==='spot'&&cur()?'Click where '+pretty(cur().sound)+' comes from.':placing==='line'?'Click along the stream to add points, then press Done drawing.':'Drag Kaitlyn (or use WASD) to hear it from where she stands.'; }
+const where=e=>{ const r=map.getBoundingClientRect(); return [(e.clientX-r.left-V.x)/V.s,(e.clientY-r.top-V.y)/V.s]; };
+map.onpointerdown=e=>{ const [x,y]=where(e), a=cur(), near=(p,d)=>Math.hypot(p[0]-x,p[1]-y)<d/V.s, R=Math.round; try{ map.setPointerCapture(e.pointerId); }catch(_){} if(document.activeElement) document.activeElement.blur();
+  if(placing==='spot'&&a){ placing=null; const b=Math.hypot(size().w,size().h); change(()=>a.spot={pts:[[R(x),R(y)]],near:R(b*0.04),far:R(b*0.28),pan:0.8}); return; }
+  if(placing==='line'&&a&&a.spot){ change(()=>a.spot.pts.push([R(x),R(y)])); return; }
+  if(a&&a.spot){ const S=a.spot, j=S.pts.findIndex(p=>near(p,12)); if(j>=0){ keep(); drag={end:1,f:(x,y)=>S.pts[j]=[R(x),R(y)]}; return; }
+    if(S.pts.length===1&&!near([kait().x,kait().y],20)){ const d=Math.hypot(S.pts[0][0]-x,S.pts[0][1]-y); for(const k of ['near','far']) if(Math.abs(d-S[k])<7/V.s){ keep(); drag={end:1,f:(x,y)=>{ const v=R(Math.hypot(S.pts[0][0]-x,S.pts[0][1]-y)); if(k==='near') S.near=Math.min(v,S.far-1); else S.far=Math.max(v,S.near+1); }}; return; } } }
+  const i=L().findIndex((b,n)=>n!==sel&&b.spot&&near(b.spot.pts[0],11)); if(i>=0){ sel=i; drawMix(); drawMap(); drawDay(); return; }
+  drag={f:(x,y)=>{ const K=kait(); K.x=ambClamp(x,0,size().w); K.y=ambClamp(y,0,size().h); }}; drag.f(x,y); drawMap(); };
+map.onpointermove=e=>{ if(!drag) return; drag.f(...where(e)); drawMap(); if(drag.end) marks(); };
+map.onpointerup=map.onpointercancel=()=>{ const d=drag; drag=null; if(d&&d.end) all(); };
+
+/* ---------- the day, sound by sound ---------- */
+const tl=$('tl'), tc=tl.getContext('2d'), T0=170, RH=20;
+function drawDay(){ const w=tl.parentElement.clientWidth-24, d=devicePixelRatio||1, h=18+(L().length+1)*RH; if(w<200) return; tl.width=w*d; tl.height=h*d; tl.style.height=h+'px'; tc.setTransform(d,0,0,d,0,0); tc.clearRect(0,0,w,h); const X=q=>T0+(q-6)/20*(w-T0-8);
+  const set=AMB_SETS[season]; tc.fillStyle='#ffffff10'; tc.fillRect(X(6),16,X(set)-X(6),h-16); tc.fillStyle='#05081c66'; tc.fillRect(X(set),16,X(26)-X(set),h-16);
+  tc.font='11px Verdana'; tc.textAlign='center'; for(let q=6;q<=26;q+=2){ tc.fillStyle='#a9b8e6'; tc.fillText(hourName(q),ambClamp(X(q),T0+10,w-20),11); tc.fillStyle='#ffffff18'; tc.fillRect(X(q),16,1,h-16); }
+  const band=(i,name,c,f,lit)=>{ const y=18+i*RH; tc.textAlign='left'; tc.fillStyle=lit?c:'#7f8fc0'; let n=name; while(n.length>3&&tc.measureText(n+'…').width>T0-12) n=n.slice(0,-1); tc.fillText(n===name?n:n+'…',2,y+13); tc.beginPath(); tc.moveTo(X(6),y+RH-3); for(let k=0;k<=160;k++){ const q=6+k/8; tc.lineTo(X(q),y+RH-3-f(q)*(RH-6)); } tc.lineTo(X(26),y+RH-3); tc.closePath(); tc.globalAlpha=lit?0.85:0.3; tc.fillStyle=c; tc.fill(); tc.globalAlpha=1; };
+  const t=P[place].music[season]; band(0,'♪ '+tuneName(t),'#ffffff',q=>t?ambClamp(Math.sqrt(P[place].mvol)*0.75,0,1)*Math.sqrt(P[place].mnight?ambClamp(22-q,0,1):1):0,!!t);
+  L().forEach((a,i)=>{ const here=a.spot?{x:a.spot.pts[0][0],y:a.spot.pts[0][1]}:{}; band(i+1,pretty(a.sound),col(i),q=>ambClamp(Math.sqrt(ambMix({layers:[a]},ctx(place,Object.assign({hour:q},here)))[0].vol),0,1),!a.off); if(i===sel){ tc.strokeStyle='#ffe08a'; tc.strokeRect(0.5,18+(i+1)*RH+0.5,w-1,RH-1); } });
+  tc.fillStyle='#ffe08a'; tc.fillRect(X(hour)-1,14,2,h-14); tc.beginPath(); tc.arc(X(hour),15,4,0,7); tc.fill(); }
+const toHour=e=>{ const r=tl.getBoundingClientRect(); hour=ambClamp(6+(e.clientX-r.left-T0)/(r.width-T0-8)*20,6,25.99); running=false; shownHour(); };
+let tlDown=false;
+tl.onpointerdown=e=>{ const r=tl.getBoundingClientRect(), i=Math.floor((e.clientY-r.top-18)/RH)-1; if(e.clientX-r.left<T0){ if(L()[i]){ sel=i; drawMix(); drawMap(); drawDay(); } return; } tlDown=true; try{ tl.setPointerCapture(e.pointerId); }catch(_){} toHour(e); };
+tl.onpointermove=e=>{ if(tlDown) toHour(e); }; tl.onpointerup=tl.onpointercancel=()=>{ tlDown=false; };
+let lastPl=0, plT=0;
+function shownHour(){ $('clock').textContent=time(hour); $('run').classList.toggle('on',running); drawDay(); drawMap(); const n=performance.now(); clearTimeout(plT); if(n-lastPl>300){ lastPl=n; drawPlaces(); } else plT=setTimeout(drawPlaces,320); }
+
+/* ---------- adding sounds ---------- */
+let file=null;
+function library(what){ libFor=what; $('lib').classList.add('up'); $('find').value=''; $('libS').textContent=''; file=null; $('new').style.display='none'; drawLib(); }
+function closeLib(){ $('lib').classList.remove('up'); quiet(); }
+const secs=s=>s>=60?Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0'):Math.round(s*10)/10+' s';
+function put(k,every){ closeLib(); change(()=>{ L().push(Object.assign({sound:k,vol:0.25,pan:0,when:'always'},every?{every:[8,20],wander:0.5}:{})); sel=L().length-1; }); $('mix').scrollTop=1e6; say(pretty(k)+' added to '+placeName(place)+'.'); }
+function drawLib(){ const box=$('libL'), q=$('find').value.toLowerCase(), hit=k=>(pretty(k)+' '+tuneName(k)).toLowerCase().includes(q); box.textContent='';
+  const play=k=>{ const b=el('button',{cls:'small',text:'▶'}); b.onclick=()=>tryOut(k,b); return b; };
+  const del=k=>el('button',{cls:'small red',text:'Delete',title:'Take it out of the game (its recording stays in the art folder)',onclick:()=>{ const used=Object.keys(P).filter(p=>P[p].layers.some(a=>a.sound===k)||AMB_SEASONS.some(s=>P[p].music[s]===k));
+    if(used.length) $('libS').textContent='It still plays in '+used.map(placeName).join(', ')+'. Take it out there first.'; else if(saved.includes('"'+k+'"')) $('libS').textContent='Save first: the saved game still uses it.'; else { quiet(); post('remove',{key:k},'Deleted.'); } }});
+  if(libFor==='music'){ box.append(el('h2',{text:'Music'})); [...new Set([...Object.keys(MUS),...Object.keys(ASSET_MUS)])].filter(hit).forEach(k=>box.append(el('div',{cls:'it'},play(k),el('span',{},tuneName(k),MUS[k]?el('small',{text:secs(MUS[k].dur)}):null),el('button',{cls:'small go',text:'Play it here',title:'In '+cap(season),onclick:()=>{ closeLib(); change(()=>P[place].music[season]=k); }}),MUS[k]?del(k):null))); return; }
+  const base=k=>k.startsWith('background_')||k==='rain'||k==='thunder', own=[...Object.keys(SND),...Object.keys(SOUNDS).filter(base)].filter(hit);
+  box.append(el('h2',{text:'Ambience'}));
+  own.forEach(k=>{ const S=SND[k]||SOUNDS[k], loop=!!S.loop; box.append(el('div',{cls:'it'},play(k),el('span',{},pretty(k),el('small',{text:secs(S.dur)+(loop?', a loop':k==='thunder'?'':', now and then')})),el('button',{cls:'small go',text:'Add',onclick:()=>put(k,!loop&&k!=='thunder')}),SND[k]?del(k):null)); });
+  if(!own.length) box.append(el('div',{cls:'note',text:'None by that name.'}));
+  box.append(el('h2',{text:"The game's other sounds",style:'margin-top:10px'}),el('div',{cls:'note',text:'Add one now and then as it is, or have a seamless loop made from it.'}));
+  Object.keys(SOUNDS).filter(k=>!base(k)&&hit(k)).forEach(k=>box.append(el('div',{cls:'it'},play(k),el('span',{},pretty(k),el('small',{text:secs(SOUNDS[k].dur)})),el('button',{cls:'small',text:'Now and then',onclick:()=>put(k,true)}),SOUNDS[k].dur>=1.5?el('button',{cls:'small',text:'Make a loop',onclick:async()=>{ const j=await post('add',{from:k,name:pretty(k)+' loop',kind:'loop'},'Made.'); if(j) put(j.key,false); }}):null))); }
+const swap=(A,B)=>{ Object.keys(A).forEach(k=>delete A[k]); Object.assign(A,B); };
+async function post(what,body,done){ $('libS').textContent='Working on it…'; document.querySelectorAll('#lib button').forEach(b=>b.disabled=true); let j=null;
+  try{ const r=await fetch('/api/ambience-'+what,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); j=await r.json(); if(!j.ok) throw Error(j.error); swap(SND,j.sounds); swap(MUS,j.music); $('libS').textContent=done; }
+  catch(e){ j=null; $('libS').textContent=/JSON|fetch/i.test(e.message)?'Not done: is serve.py running? (If it was open before this editor was made, restart it.)':'Not done: '+e.message; }
+  document.querySelectorAll('#lib button').forEach(b=>b.disabled=false); drawLib(); return j; }
+function took(f){ if(!f) return; file=f; $('new').style.display='flex'; $('newF').textContent=f.name; $('newN').value=cap(f.name.replace(/\.[^.]+$/,'').replace(/[_\-]+/g,' ').replace(/\s+\d+$/,'').trim()||'Sound'); $('newK').value=libFor==='music'?'music':'loop'; $('libS').textContent=''; $('newN').focus(); $('newN').select(); }
+$('newB').onclick=async()=>{ if(!file) return; const name=$('newN').value.trim(), kind=$('newK').value; if(!name){ $('libS').textContent='Give it a name first.'; return; }
+  const data=await new Promise((y,n)=>{ const r=new FileReader(); r.onload=()=>y(r.result); r.onerror=n; r.readAsDataURL(file); }), j=await post('add',{name,kind,file:file.name,data},'Added.'); if(!j) return; file=null; $('new').style.display='none';
+  if(kind==='music'){ closeLib(); change(()=>P[place].music[season]=j.key); } else put(j.key,kind==='once'); };
+$('newN').onkeydown=e=>{ if(e.key==='Enter') $('newB').click(); };
+const dz=$('drop'); ['dragover','dragenter'].forEach(t=>addEventListener(t,e=>{ e.preventDefault(); if(!$('lib').classList.contains('up')) library('sound'); dz.classList.add('over'); })); addEventListener('dragleave',()=>dz.classList.remove('over')); addEventListener('drop',e=>{ e.preventDefault(); dz.classList.remove('over'); took(e.dataTransfer.files[0]); });
+$('pickB').onclick=()=>$('pick').click(); $('pick').onchange=()=>{ took($('pick').files[0]); $('pick').value=''; }; $('libX').onclick=closeLib; $('find').oninput=drawLib; $('lib').onpointerdown=e=>{ if(e.target===$('lib')) closeLib(); };
+
+/* ---------- the top bar, saving, keys ---------- */
+function all(){ drawPlaces(); drawMix(); drawMap(); drawDay(); marks(); $('clock').textContent=time(hour); }
+const lit=()=>{ document.querySelectorAll('#seasons button').forEach(b=>b.classList.toggle('on',b.dataset.k===season)); document.querySelectorAll('#weathers button').forEach(b=>b.classList.toggle('on',b.dataset.k===weather)); $('mus').classList.toggle('on',musOn); };
+const picks=(box,list,name,set)=>list.forEach(k=>$(box).append(el('button',{text:name(k),'data-k':k,onclick:()=>{ set(k); lit(); all(); loadMap(); }})));
+picks('seasons',AMB_SEASONS,cap,k=>season=k); picks('weathers',WX,k=>WXN[k],k=>weather=k);
+const flipMusic=()=>{ musOn=!musOn; lit(); music(); };
+$('play').onclick=()=>listen(!on); $('startB').onclick=()=>listen(true); $('run').onclick=()=>{ running=!running; shownHour(); }; $('mus').onclick=flipMusic; $('undo').onclick=()=>back(undo,redo); $('redo').onclick=()=>back(redo,undo);
+async function save(){ if(!dirty()){ say('Nothing to save.'); return; } const was=snap(); say('Saving…');
+  try{ const r=await fetch('/api/ambience-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({places:JSON.parse(was)})}), j=await r.json(); if(!j.ok) throw Error(j.error); saved=was; say('Saved. Reload the game to hear it.'); drawPlaces(); marks(); }
+  catch(e){ say('NOT SAVED: '+(/JSON|fetch/i.test(e.message)?'is serve.py running?':e.message),true); } }
+$('save').onclick=save;
+addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button'); if(b) b.blur(); });          /* (so Space goes on meaning listen, not that button again) */
+addEventListener('keydown',e=>{ const f=document.activeElement, typing=f&&(f.tagName==='SELECT'||f.tagName==='INPUT'&&!['range','checkbox'].includes(f.type)), k=e.key.length===1?e.key.toLowerCase():e.key, up=$('lib').classList.contains('up');
+  if(e.ctrlKey||e.metaKey){ if(k==='s'){ e.preventDefault(); save(); } else if(!typing&&k==='z'){ e.preventDefault(); e.shiftKey?back(redo,undo):back(undo,redo); } else if(!typing&&k==='y'){ e.preventDefault(); back(redo,undo); } return; }
+  if(k==='Escape'){ if(up) closeLib(); else if(placing){ placing=null; drawMix(); drawMap(); } return; } if(typing||up) return;
+  if(k===' '){ e.preventDefault(); if(!e.repeat) listen(!on); } else if(k==='m'){ if(!e.repeat) flipMusic(); } else if(/^(w|a|s|d|Arrow.*|Shift)$/.test(k)){ if(k!=='Shift') e.preventDefault(); keysDown[k]=true; } });
+addEventListener('keyup',e=>{ keysDown[e.key.length===1?e.key.toLowerCase():e.key]=false; }); addEventListener('blur',()=>{ keysDown={}; });
+addEventListener('beforeunload',e=>{ if(dirty()) e.preventDefault(); });
+new ResizeObserver(()=>{ drawMap(); drawDay(); }).observe($('mid'));
+(async()=>{ const q=new URLSearchParams(location.search); if(P[q.get('place')]) place=q.get('place'); lit(); all();
+  try{ (await (await fetch('/api/props')).json()).areas.forEach(a=>areas[a.key]={name:a.name,w:a.game.w,h:a.game.h,seasons:a.seasons}); } catch(e){ say('Needs serve.py running (python serve.py).',true); } at={}; all(); loadMap(); })();
+</script></body></html>

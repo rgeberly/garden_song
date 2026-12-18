@@ -13,6 +13,7 @@ python serve.py
 | Prop editor | http://localhost:8000/tools/prop-editor.html | Touch up each map's walls, front layer and props (what Kaitlyn walks behind) for every place, indoors and out, in every season. Split long things like rails into lengths. Groups: see which props are drawn together as one piece and where each stands (its foot, the dashed line: she's drawn in front of it when her feet are lower), pick a piece (or Alt+click) to make it a group of your own, paint props into it, set its foot by hand. Ways in/out: paint the patches that lead to other places, picking where each goes. Walk Kaitlyn about to try them. |
 | Fashion editor | http://localhost:8000/tools/fashion-editor.html | See and correct which part of Kaitlyn is which (hair, eyes, skin, flannel, cuffs, undershirt, skirt, legs, boots, bikini, sunglasses, and freckles, lips and blush on her portraits), so the right things change colour. Every picture of her is in the list on the left: walking, running, battle, bikini, changing, all her portraits and the boutique doll. Pick a part on the right and paint it; painting a part replaces what was there. Erase hands pixels to whatever is beside them, Whole patch changes a whole joined patch in one click, Automatic takes hand work away, and right click does the opposite. Show > Try on colours previews dyes and outfits (a preview only). **Legs:** pick Legs to set where socks go and, with the coloured lines (crew green, knee yellow, thigh pink), where each length ends: drag a line to push it, an end to tilt it, its middle square to bend it; right click takes one away or brings the automatic one back. **Fill in between:** editing a frame marks it yours (or tick My frame); Fill in between works out every other frame from your nearest ones, following how she moves, and never changes yours. It fills her legs when Legs is picked, and the painted parts otherwise. A bar shows how far a fill or save has got, and a green message says when it's done. **Revert frame** puts back only the frame you're on. Ctrl+Z undoes, Ctrl+S saves. (The old legs editor address leads here.) |
 | Song editor | http://localhost:8000/tools/song-editor.html?song=NAME | Fix the notes of a rhythm-game song by hand. |
+| Ambience editor | http://localhost:8000/tools/ambience-editor.html | Hear what each place sounds like at any hour, season and weather, and change it: which sounds play, how loud, left or right, when, and the music. Put a sound on the map (a fountain, along a stream, a fireplace) and it gets louder as Kaitlyn comes near. Drop your own recordings on it; Save, then reload the game. |
 | Loop tester | http://localhost:8000/tools/loop-test.html | Hear where each music track loops back, nudge the points, or pick "No loop". |
 | Fish jump tester | http://localhost:8000/tools/fish-jump-test.html | See every fish jump sheet in the art folder's `fishing/jumps/` leaping like a hooked fish. |
 | Effect tester | http://localhost:8000/?fxtest | Pick which effect, sound, size and timing each battle move plays, then try the move in a fight no one can lose. |
@@ -31,6 +32,16 @@ python serve.py
 - **K** puts Kaitlyn at the mouse. **WASD** or the arrows walk her, **Shift** runs.
 - **Ctrl+Z** undo, **Ctrl+Y** redo, **Ctrl+S** save. Reload the game to see what you saved.
 - **Revert map to last save** throws away your changes to this place and season. Switching to another place with unsaved changes asks first.
+
+### Ambience editor controls
+- **Space** listens or stops. **M** turns the music on or off (only in the editor), with its own volume beside it.
+- **The list on the left** shows what's playing in every place at the hour, season and weather picked at the top.
+- **The day along the bottom** shows when each sound plays. Click or drag it to change the hour, or press **Run the day**.
+- **Solo** plays one sound alone. **On/Off** is saved; Solo isn't. Double-click a slider to put it back.
+- **Make it come from a spot**, then click the map. Drag the dot to move it and the rings to size it (full inside the inner one, silent past the outer one). **Draw along a stream** adds more points.
+- **Drag Kaitlyn**, or walk her with **WASD** (**Shift** runs), to hear it from where she stands.
+- **Add a sound**: drop a file anywhere on the page (wav, mp3, m4a, ogg, flac, aiff), name it, and say if it plays all the time, now and then, or is music. Your original is kept in the art folder's `sfx/ambience/` (or `music/`).
+- **Ctrl+Z** undo, **Ctrl+Y** redo, **Ctrl+S** save. Reload the game to hear what you saved.
 
 ## Test modes in the game (add to the address)
 
@@ -71,6 +82,7 @@ In Settings, **Rhythm timing** calibrates the sound delay of the device you're p
 | `python tools/build_people.py` | The townsfolk's walking art and portraits. |
 | `python tools/build_effects.py` | Battle effect sheets from Effekseer. |
 | `python tools/build_sfx.py` | Sound effects from the art folder's `sfx/`. |
+| `python tools/build_ambience.py [keys]` | The ambience editor's own sounds, again from the art folder (the editor does this by itself when you add one). |
 | `python tools/build_songs.py [names]` | Rhythm-game songs and their notes. |
 | `python tools/find_loops.py [tracks]` | Where each music track loops. |
 | `python tools/build_jumps.py` | Fish jump sheets. |
