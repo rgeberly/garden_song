@@ -11,7 +11,12 @@ const HOUSE={w:512,h:683, door:{x:267,y:533}, wake:{x:234,y:320}, out:560};
 const IMG_HOUSE=new Image(); let houseAsked=false;
 function houseImg(){ if(!houseAsked){ houseAsked=true; fetchImg(ASSET_HOUSE,IMG_HOUSE); } return IMG_HOUSE; }
 const houseK=()=>LW/HOUSE.w;                  /* logical px per painting px */
-const HOUSE_KAIT=1.15;                        /* she's drawn this much larger inside, to suit the furniture (1.35 in the old painting, which showed less of the room) */
+const HOUSE_KAIT=1.15;
+/* the house is painted as a dollhouse too, its floor narrower at the back (the user, Dec 18): her size there by how
+   far back she is (house px of her feet: HOUSE_DEPTH [y0, size, y1, size], from its side walls as the rooms'
+   PLACE_DEPTH), HOUSE_KAIT at the floor's middle; her pace and the friends' size with it */
+const HOUSE_DEPTH=[225,1.01,549,1.29];
+const houseKait=y=>{ const D=HOUSE_DEPTH, t=clamp(((y===undefined?G.player.y+9:y)-D[0])/(D[2]-D[0]),0,1); return D[1]+(D[3]-D[1])*t; };                        /* she's drawn this much larger inside, to suit the furniture (1.35 in the old painting, which showed less of the room) */
 
 /* where she can walk: the floorboards, minus the furniture (painting px, x0,y0,x1,y1) */
 const HOUSE_FLOOR={x0:65,y0:237,x1:468,y1:563};
@@ -198,7 +203,7 @@ function houseInteract(){
 function updateHouse(dt){
   if(typeof updateChanging==='function'&&updateChanging(dt)){ updateTiny(dt); return; }   /* (changing behind her wardrobe: 35-boutique.js) */
   /* outside's pace on screen, stretched with her size so her feet don't slide */
-  walk(dt,WALK_SPEED*WORLD_ZOOM*HOUSE_KAIT/houseK(),houseSolid);
+  walk(dt,WALK_SPEED*WORLD_ZOOM*houseKait()/houseK(),houseSolid);
   updateTiny(dt);
   if(G.msgT>0) G.msgT-=dt;
 }
@@ -220,7 +225,7 @@ function drawHouse(){
   const kait=()=>{ const cl=typeof changeClip==='function'?changeClip():null;      /* (behind her wardrobe while she changes: only right of its edge) */
     if(cl!==null){ b.save(); b.beginPath(); b.rect(cl*k,sy-400,800,800); b.clip(); }
     b.save();
-    b.translate(sx,sy); b.scale(HOUSE_KAIT,HOUSE_KAIT); b.translate(-sx,-sy);   /* larger, around her feet */
+    { const hk=houseKait(); b.translate(sx,sy); b.scale(hk,hk); b.translate(-sx,-sy); }   /* larger, around her feet */
     b.imageSmoothingEnabled=true;
     drawKaitlynShadow(b,sx,sy,P.dir,P.animT||0,P.moving,true);
     if(!(typeof drawChangePose==='function'&&drawChangePose(b,sx,sy))) drawKaitlyn(b,sx,sy,P.dir,P.animT||0,false,P.moving);
@@ -230,9 +235,9 @@ function drawHouse(){
   /* the music stand, Ivy when she's in, and Kaitlyn, back to front */
   const at=(x,y)=>[x*k,cam.top+(y-cam.y)*k], pk=HOUSE.w/HOUSE_PAINT_W;
   drawFiresUnder(at,k,pk);                       /* the hearth, stove, lamps and candles, when lit (34-hearth.js) */
-  const ents=[{y:P.y,f:kait,sh:c=>{ c.translate(sx,sy); c.scale(HOUSE_KAIT,HOUSE_KAIT); c.translate(-sx,-sy); drawKaitlynShadow(c,sx,sy,P.dir,P.animT||0,P.moving,true); }}];      /* (the music stand is in the painting) */
+  const ents=[{y:P.y,f:kait,sh:c=>{ { const hk=houseKait(); c.translate(sx,sy); c.scale(hk,hk); c.translate(-sx,-sy); } drawKaitlynShadow(c,sx,sy,P.dir,P.animT||0,P.moving,true); }}];      /* (the music stand is in the painting) */
   const bl=ivyHere();
-  if(bl&&bl.inside) ents.push({y:bl.y,f:()=>drawIvyMap(b,bl.x*k,cam.top+(bl.y-cam.y)*k,IVY_W*HOUSE_KAIT,bl.mood,false,false)});
+  if(bl&&bl.inside) ents.push({y:bl.y,f:()=>drawIvyMap(b,bl.x*k,cam.top+(bl.y-cam.y)*k,IVY_W*houseKait(bl.y),bl.mood,false,false)});
   const tn=tinyHouseEnt(k,cam); if(tn) ents.push(tn);
   ents.push(...friendHouseEnts(k,cam));
   ents.push(...propEnts('house',HOUSE.w,at,k,(x,y,w,h)=>drawFiresIn(at,k,pk,x,y,w,h)));   /* the furniture she can walk behind (its candles lit again over it) */
@@ -249,7 +254,7 @@ function drawHouse(){
   const pal=nearFriend(PROMPT_REACH);
   const label=nearIvy(PROMPT_REACH)?ivyLabel():nearTinyNest(PROMPT_REACH*1.4)?tinyLabel():pal?friendLabel(pal):nearStand()?"Play flute":nearKitchen()?"Cook":nearWardrobe()?"Wardrobe"
     :nearBed()?"Sleep":nearHouseDoor()?"Go outside":null;
-  if(label&&G.scene==='world') drawPrompt(label,(sx-cam.x)*cam.z,(sy-74*HOUSE_KAIT)*cam.z);
+  if(label&&G.scene==='world') drawPrompt(label,(sx-cam.x)*cam.z,(sy-74*houseKait())*cam.z);
   drawHUD();
 }
 

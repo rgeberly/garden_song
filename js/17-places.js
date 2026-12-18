@@ -275,7 +275,18 @@ const ROOM_KAIT=1;                   /* (a room's size for her unless PLACE_KAIT
    with how far down it she is, in a straight line from [y0, size at y0] to [y1, size at y1] (world px, her feet), the
    painting's own scale (its trail's width) measured both ends; her pace and the pests' size go with it (placeKait(y),
    their own y; placePace). PLACE_KAIT is the size her old pace was set for. */
-const PLACE_DEPTH={mountain:[240,0.38,1446,1.0]};
+const PLACE_DEPTH={mountain:[240,0.38,1446,1.0],
+  /* the rooms (Dec 18): each painted as a dollhouse, its floor narrower at the back wall; from its traced floor
+     (room_maps.py's R floor: its side walls fitted and run on to where they'd meet), her size as before at the
+     floor's middle */
+  cafe:[233,1.02,482,1.28], bar:[202,1.01,482,1.29], fishshop:[226,0.96,482,1.34], boutique:[249,0.98,482,1.32],
+  music:[217,1.03,482,1.27], clinic:[234,0.96,482,1.34], church:[245,0.90,482,1.10],
+  /* out of doors (Dec 18, the user: the town's road behind the Tipsy Toad against the one to the garden, both forests,
+     a bit on the dune trail and in the graveyard, very little at the beach; judged by eye, each its old size half way
+     down). The garden by the user's own marks: two trees and two fence posts that should be the same size, front
+     and back, about a third bigger in front (its pool's edges say more, but it's drawn a little wonky) */
+  garden:[0,0.64,864,0.98], town:[0,0.63,720,0.97], beach:[0,0.65,700,0.75], forest:[0,0.62,640,0.88],
+  deepwoods:[0,0.62,640,0.88], trail:[0,0.71,720,0.89], graveyard:[0,0.71,720,0.89]};
 const placeKait=y=>{ const D=PLACE_DEPTH[G.area];
   if(D){ const t=clamp(((y===undefined?G.player.y+9:y)-D[0])/(D[2]-D[0]),0,1); return D[1]+(D[3]-D[1])*t; }
   return PLACE_KAIT[G.area]||(curPlace()&&curPlace().room?ROOM_KAIT:1); };
@@ -728,13 +739,13 @@ function drawPlace(){
   const ents=[];
   const ps=Math.max(1,peopleScale());
   placePeople(P).forEach(p=>ents.push({y:p.y,sh:c=>{ const x=p.x-cam.x, y=p.y-cam.y;
-      if(p.art&&folkShadow(c,p,x,y,placeKait()/WORLD_ZOOM)) return;
-      if(p.pet){ bellaShadow(c,p,x,y,placeKait()); return; }
+      if(p.art&&folkShadow(c,p,x,y,placeKait(p.y)/WORLD_ZOOM)) return;
+      if(p.pet){ bellaShadow(c,p,x,y,placeKait(p.y)); return; }
       if(p.ruby) return;
       if(!P.room) groundShadow(c,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps); },
     f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
-    if(p.art&&drawFolk(b,p,x,y,placeKait()/WORLD_ZOOM)) return;          /* their own art (33-folk.js) */
-    if(p.pet){ drawBella(b,p,x,y,placeKait()); return; }                  /* Lil's dog */
+    if(p.art&&drawFolk(b,p,x,y,placeKait(p.y)/WORLD_ZOOM)) return;          /* their own art (33-folk.js) */
+    if(p.pet){ drawBella(b,p,x,y,placeKait(p.y)); return; }                  /* Lil's dog */
     if(p.ruby&&drawRuby(b,p,x,y)) return;                                  /* Ruby (a stand-in: 35-boutique.js) */
     if(!P.room) groundShadow(b,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps);     /* (out of doors: cast by the sun) */
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y},!P.room); b.restore(); }}));
@@ -784,7 +795,7 @@ function drawPlace(){
   drawFestDecor(cam);                            /* a festival's bunting over the plaza */
   /* no name tags over people (they're told apart by their looks, and named in the talk box);
      just a "!" over someone with something new to say */
-  placePeople(P).forEach(p=>{ const ny=p.y-cam.y-(p.art?folkTall(p)*placeKait()/WORLD_ZOOM+4:p.pet?18*placeKait():36*ps)-4;
+  placePeople(P).forEach(p=>{ const ny=p.y-cam.y-(p.art?folkTall(p)*placeKait(p.y)/WORLD_ZOOM+4:p.pet?18*placeKait(p.y):36*ps)-4;
     if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();
   if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); }   /* lamps are lit indoors */

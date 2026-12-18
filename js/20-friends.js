@@ -262,15 +262,15 @@ function drawFriendMap(c,id,x,y,s,anim,mood,flip){
 }
 /* in the garden (world px, inside the world zoom): at their size like Kaitlyn's */
 function friendGardenEnts(cam){
-  return friendsHere('garden').map(fr=>({y:fr.y,f:()=>drawFriendMap(b,fr.id,fr.x-cam.x,fr.y-cam.y,FRIEND_MAP*placeKait()/WORLD_ZOOM,fr.anim,fr.mood,fr.flip)}));   /* (scaled like her) */
+  return friendsHere('garden').map(fr=>({y:fr.y,f:()=>drawFriendMap(b,fr.id,fr.x-cam.x,fr.y-cam.y,FRIEND_MAP*placeKait(fr.y)/WORLD_ZOOM,fr.anim,fr.mood,fr.flip)}));   /* (scaled like her) */
 }
 /* in the house (screen px; k: the painting's scale) */
 function friendHouseEnts(k,cam){
-  return friendsHere('house').map(fr=>({y:fr.y,f:()=>drawFriendMap(b,fr.id,fr.x*k,cam.top+(fr.y-cam.y)*k,FRIEND_MAP*HOUSE_KAIT,fr.anim,fr.mood,fr.flip)}));
+  return friendsHere('house').map(fr=>({y:fr.y,f:()=>drawFriendMap(b,fr.id,fr.x*k,cam.top+(fr.y-cam.y)*k,FRIEND_MAP*houseKait(fr.y),fr.anim,fr.mood,fr.flip)}));
 }
 /* in town (world px, inside the world zoom), scaled like Kaitlyn there */
 function friendPlaceEnts(cam){
-  return friendsHere(G.area).map(fr=>({y:fr.y,f:()=>drawFriendMap(b,fr.id,fr.x-cam.x,fr.y-cam.y,FRIEND_MAP*placeKait()/WORLD_ZOOM,fr.anim,fr.mood,fr.flip)}));
+  return friendsHere(G.area).map(fr=>({y:fr.y,f:()=>drawFriendMap(b,fr.id,fr.x-cam.x,fr.y-cam.y,FRIEND_MAP*placeKait(fr.y)/WORLD_ZOOM,fr.anim,fr.mood,fr.flip)}));
 }
 
 /* ---------- trying it out ----------

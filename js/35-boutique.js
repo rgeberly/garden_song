@@ -445,7 +445,7 @@ const changingHere=()=>{ const C=G.changing; return !!C&&(C.kind==='home'?G.indo
 /* her walk along the path, a step at a time (false when she's there) */
 function boothWalk(dt,path){
   const P=G.player, t=path[0]; if(!t){ P.moving=false; return false; }
-  const sp=(G.indoors?WALK_SPEED*WORLD_ZOOM*HOUSE_KAIT/houseK():WALK_SPEED*placeKait())*dt*0.8;
+  const sp=(G.indoors?WALK_SPEED*WORLD_ZOOM*houseKait()/houseK():WALK_SPEED*placeKait())*dt*0.8;
   const dx=t.x-P.x, dy=t.y-P.y, d=Math.hypot(dx,dy);
   if(d<=sp){ P.x=t.x; P.y=t.y; path.shift(); if(!path.length){ P.moving=false; return false; } return true; }
   P.x+=dx/d*sp; P.y+=dy/d*sp; P.dir=dirFromVec(dx,dy);

@@ -262,7 +262,7 @@ function updateWorld(dt){
   if(updateCast(dt)) return;               /* she stands and plays a field song */
   const P=G.player;
   if(G.poolSeq) updatePoolSeq(dt);
-  else walk(dt,WALK_SPEED,(x,y)=>solidAt(x,y+9)||poolWall(x,y+9));
+  else walk(dt,WALK_SPEED*placePace(),(x,y)=>solidAt(x,y+9)||poolWall(x,y+9));     /* (her pace with her size where she is: PLACE_DEPTH) */
   P.x=clamp(P.x,21,GARDEN.w-21); P.y=clamp(P.y,24,GARDEN.h-30);
   /* walking onto the path to town, the mountain or the dune trail takes her there (nearPlaceExit, as everywhere) */
   const ex=nearPlaceExit();
@@ -395,15 +395,15 @@ function drawWorld(){
   /* the frogs, each on its own shadow (a soft patch, and its shape laid along the ground away
      from the sun, like everything else; its feet are 13 px below its spot) */
   FROGS.forEach(f=>ents.push({y:f.y,sh:c=>frogShadow(c,f,cam),f:()=>drawGardenFrog(f,cam)}));
-  G.pests.forEach(p=>ents.push({y:p.y,sh:c=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(); c.translate(x,y); c.scale(s,s); c.translate(-x,-y); pestShadow(c,p.species,x,y,G.t,p.face,p.ph||0,p.moving); },
-    f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait();     /* (scaled like her, round their feet) */
+  G.pests.forEach(p=>ents.push({y:p.y,sh:c=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y); c.translate(x,y); c.scale(s,s); c.translate(-x,-y); pestShadow(c,p.species,x,y,G.t,p.face,p.ph||0,p.moving); },
+    f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y);     /* (scaled like her, round their feet) */
     b.save(); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
     drawPestWorld(b,p.species,x,y,G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ); b.restore(); }}));
   WILD.forEach(w=>ents.push({y:w.bird?GARDEN.h+80:w.y,sh:c=>wildShadow(c,w,cam),f:()=>drawWild(b,w,cam)}));
   /* Ivy, at her own size like Kaitlyn (the zoom undone around her) */
   const bl=ivyHere();
   if(bl&&!bl.inside) ents.push({y:bl.y,f:()=>{ const sx=bl.x-cam.x, sy=bl.y-cam.y;
-    const kk=placeKait()/WORLD_ZOOM; b.save(); b.translate(sx,sy); b.scale(kk,kk); b.translate(-sx,-sy);
+    const kk=placeKait(bl.y)/WORLD_ZOOM; b.save(); b.translate(sx,sy); b.scale(kk,kk); b.translate(-sx,-sy);
     drawIvyMap(b,sx,sy,IVY_W,bl.mood,bl.flip,bl.moving); b.restore(); }});
   ents.push(...friendGardenEnts(cam));             /* Tex, stuck on the ice in winter */
   ents.push(...heartwoodEnts(cam));                /* the Heartwood in its clearing (44-trees.js) */

@@ -322,3 +322,25 @@ last; 256 px cells; facing left):
 **The Heartwood Seed** (an item, AutoSprite pixel art on white like the other items): a smooth seed the size of a
 walnut, pale gold with a soft glow inside it, a faint leaf pattern on its shell.
 
+## The church square, repainted to match the new town: "painted anime style", Shape **Square**
+
+The user's ask (Dec 18): the square was painted to match the old town, so it's redone in the new town's look (warm
+cottages, cobbles, timber framing, the same light and colours). Same view as the town and garden, a little perspective
+like the town's (things toward the top a bit smaller). **Upscale to 3072 x 3072.** One painting for all year for now.
+Save as `maps/church square/square2.png` (the old one stays until the switch). No people.
+
+Where everything goes (fractions across and down; these match the game's ways out, doors and the townsfolk's routes):
+- **The way to the village**: a cobbled lane leaving at the **bottom edge on the right**, x 0.68-0.84.
+- **The church**: on the left, an old stone church with a bell tower, its arched doors facing down at about
+  (0.25, 0.52), wide stone steps below them reaching down to (0.27, 0.60).
+- **The clinic (Sunshine Radiology)**: on the right, a small tidy timber-framed building with a little sign, its door
+  facing down at (0.75, 0.60), a short path from it to (0.70, 0.67).
+- **The square**: open cobbles in the middle around (0.44, 0.70), joining the church steps, the clinic's path and the
+  lane to the village; a bench and two iron lamp posts at its edges, around (0.36, 0.82) and (0.71, 0.67).
+- **The way to the graveyard**: a narrow dirt path leaving at the **top edge** at x 0.29-0.38, into old trees.
+- Hedges, flower beds and old trees round the rest; keep the cobbles and the paths **clear**.
+
+| Save as | Description |
+|---|---|
+| `maps/church square/square2.png` | painted anime style video game map, top-down three-quarter view of a small cozy village church square, an old grey stone church with a bell tower and arched wooden doors on the left with wide stone steps leading down from its doors, a small tidy timber-framed clinic with a little hanging sign on the right with its door facing down, an open cobbled square in the lower middle with a wooden bench and two iron lamp posts, a cobbled lane leaving at the bottom edge on the right, a narrow dirt path leaving at the top edge left of center into a stand of old trees, trimmed hedges, flower beds and climbing roses, warm cottage colors matching a cozy european village, soft afternoon light, gentle perspective, no people, no animals, no text |
+
