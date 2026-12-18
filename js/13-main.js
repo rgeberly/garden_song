@@ -344,7 +344,7 @@ function frame(now){
   else { if(sfxKey) stopSfx();
          if(G.scene==='rhythm') updateRhythm(dt);
          else if(G.scene==='sleep') updateSleep(dt);
-         else if(G.scene==='story') updateStory(dt);
+         else if(G.scene==='story'){ updateStory(dt); heartwoodTick(dt); }   /* (the seed planted: its growing plays on) */
          else if(G.msgT>0) G.msgT-=dt; }
   if(G.scene==='world'||G.scene==='story') updateIvy(dt);
   if(G.scene==='world'&&G.daily.rained!==G.day&&wx().water) wxMorning();      /* (a rainy day loaded or begun) */
@@ -363,7 +363,7 @@ function frame(now){
   wipeBuf();
   if(WIDE&&MENU_SCENES_BACK.includes(G.scene)) drawMenuBack();
   if(G.scene==='title') drawTitle();
-  else if(G.scene==='world') drawWorld();
+  else if(G.scene==='world'){ drawWorld(); drawAreaTag(); }   /* (a place's name and its pests' level, arriving: 17-places.js) */
   else if(G.scene==='menu') drawMenu();
   else if(G.scene==='shop') drawShop();
   else if(G.scene==='sys'){ drawSys(); cardsAfter(); }        /* (the cards' moves over it: 43-cards.js) */

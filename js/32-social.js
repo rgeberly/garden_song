@@ -72,7 +72,7 @@ const FOLK_INFO={
     hint:"Coffee by day, a drink at the Toad by night, and anything for her dog Bella (who looks a lot like Tricky Woo, but is very well behaved, she says). She's mad about muscadines.",
     hate:"Anything too sweet. And bare feet on her floor."},
   'Old Pete':{role:"Old gardener · prunes skill trees",where:"On the plaza by day; the Tipsy Toad in the evening",
-    about:"Willowbrook's oldest gardener. Full of advice, some of it true.",
+    about:"Sweetbay's oldest gardener. Full of advice, some of it true.",
     hint:"He knows every mushroom on the mountain, and how to cook it.",
     hate:"Nothing newfangled. He likes his crops the way they grew in his day."},
   Scooter:{role:"Street musician",where:"About the plaza from 10 AM (Big Bro's when it rains); playing by the fountain 4 to 6 PM on even days; the Tipsy Toad in the evening",
@@ -84,7 +84,7 @@ const FOLK_INFO={
     hint:"Good fruit and good medicine: satsumas, avocados, blueberries, a golden koi, a tonic.",
     hate:"Mushrooms, and anything to do with cats or dogs. He's allergic to most things with fur."},
   'Sister Colette':{role:"The church",where:"In the church, at her craft table, 7 AM to 7 PM (lunch at Big Bro's Bistro around noon, and Doc's clinic some afternoons); out on the church square in the evening",
-    about:"Sister Colette Imperator, Willowbrook's nun. All black lace, crosses and heavy boots: you'd take her for a goth, or worse. She's really kind, into metal and alternative fashion, and loves to craft. Bring her what the pests leave behind and she'll make something of it.",
+    about:"Sister Colette Imperator, Sweetbay's nun. All black lace, crosses and heavy boots: you'd take her for a goth, or worse. She's really kind, into metal and alternative fashion, and loves to craft. Bring her what the pests leave behind and she'll make something of it.",
     hint:"Rare finds from the pests, the stranger the better: a ghostly locket, a moonlit feather. And anything from Big Bro's.",
     hate:"Anything too colorful or too prissy. Pink lemonade. Angel food cake. Prize ribbons."},
   /* (not one of FOLK, but she has hearts and takes gifts: PETS) */

@@ -300,5 +300,6 @@ let FRESH_SAVE=null;
 function newGameState(){
   applySave(JSON.parse(JSON.stringify(FRESH_SAVE)));
   G.pests=[]; LV_UPS.length=0; G.cast=null; G.swim=false; G.msgT=0;
+  if(typeof hwNewGame==='function') hwNewGame();          /* (the Heartwood Seed, not planted yet: 44-trees.js) */
 }
 setInterval(()=>{ if(G.scene==='world') autoSave(); },15000);

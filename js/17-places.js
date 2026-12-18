@@ -147,7 +147,7 @@ const PLACES={
   /* the town follows its paintings (maps/town_<season>). Its walls are painted in the art
      folder's maps/town_collision (black = blocked; built into assets/sprites/
      town_collision.png); blocks [x,y,w,h] are only used until that has loaded */
-  town:{name:"Willowbrook", ground:'#8fbf6a', path:'#d8c8a0',
+  town:{name:"Sweetbay", ground:'#8fbf6a', path:'#d8c8a0',
     paths:[[180,280,360,260],[440,520,120,200]], plaza:{x:360,y:400,r:150}, fountain:{x:362,y:374,r:40},
     houses:[], trees:[],
     blocks:[[0,0,190,245],[175,0,170,190],[345,0,110,105],[495,30,160,200],[650,0,70,250],[610,255,95,65],
@@ -181,7 +181,7 @@ const PLACES={
     exits:[{x:300,y:479,r:44,to:'town',label:"Back outside"}], arrive:{town:{x:300,y:454,dir:0}},
     people:[]},                                                 /* (Cap'n Dolph, behind the counter: 33-folk.js) */
   /* the church and Doc's clinic, off the church square: open all hours (doorOpen) */
-  church:{name:"Willowbrook Church", room:true, w:600, h:600, floor:'#8a8478', wallCol:'#b8b0a0', wall:250, quiet:true,
+  church:{name:"Sweetbay Church", room:true, w:600, h:600, floor:'#8a8478', wallCol:'#b8b0a0', wall:250, quiet:true,
     exits:[{x:300,y:479,r:44,to:'square',label:"Back outside"}], arrive:{square:{x:300,y:454,dir:0}}, people:[]},
   clinic:{name:"Sunshine Radiology", room:true, w:600, h:600, floor:'#a8784a', wallCol:'#e8dcc0', wall:250, quiet:true,
     exits:[{x:300,y:479,r:44,to:'square',label:"Back outside"}], arrive:{square:{x:300,y:454,dir:0}}, people:[]},
@@ -358,6 +358,46 @@ function zoneArrival(area,from){
 let exitArmed=false;
 
 const curPlace=()=>PLACES[G.area];
+/* Arriving anywhere (the user, Dec 17; it replaced the name always shown in the corner): the place's name in the top
+   left, and where pests roam the level they're about now (pestsLevel: what pestLevel would give each of them, on
+   average), shown AREA_TAG_MS and fading, again each time she comes from another place (or a game's loaded there).
+   Going into the house it's HOME_TAG (not while the opening has G.story.opened false: she finds it empty then); stepping
+   out of it, nothing, as she's back where she was. */
+const AREA_TAG_MS=5000, AREA_TAG_IN=500, AREA_TAG_OUT=1200, HOME_TAG="Home Sweet Home";
+let areaTag=null, areaTagWas=null;
+const pestsRoam=()=>G.area==='garden'||!!ROAM_MAX[G.area];
+function pestsLevel(){
+  const pool=pestPool(); if(!pool.length) return 0;
+  const pl=Math.round(partyLevel())-1, grow=G.area==='garden'?Math.min(3,Math.floor((G.gardenLv-1)/2))/2:0;
+  const L=pool.map(sp=>{ const b=PESTS[sp].lv; return Math.max(b+grow,Math.min(pl,b+PEST_LV_REACH)); });
+  return Math.round(L.reduce((a,v)=>a+v,0)/L.length);
+}
+function drawAreaTag(){
+  const here=G.area==='garden'&&G.indoors?'home':G.area;
+  if(areaTagWas!==here){ const was=areaTagWas; areaTagWas=here; areaTag=null;
+    if(here==='home'){ if(G.story.opened!==false) areaTag={name:HOME_TAG,lv:0}; }   /* (not in the opening, when she finds it empty) */
+    else if(!(here==='garden'&&was==='home')){                  /* (stepping out of the house: no) */
+      const name=G.area==='garden'?"The Garden":PLACES[G.area]&&PLACES[G.area].name;
+      if(name) areaTag={name,lv:pestsRoam()?pestsLevel():0}; } }
+  if(!areaTag) return;
+  if(areaTag.t0===undefined) areaTag.t0=G.t;      /* (going by a path, the map shows only once the fade's done) */
+  const t=G.t-areaTag.t0, a=Math.min(t/AREA_TAG_IN,1,(AREA_TAG_MS-t)/AREA_TAG_OUT);
+  if(t>=AREA_TAG_MS){ areaTag=null; return; } if(a<=0) return;
+  const x=8, y=20, name=areaTag.name, lv=areaTag.lv?"Lv "+areaTag.lv:"";
+  const sz=26, lz=20, gap=12, nw=TW(name,sz,true), w=nw+(lv?gap+TW(lv,lz,true):0);
+  m.save(); m.globalAlpha=a; m.scale(SC,SC);
+  const g=m.createLinearGradient(0,0,x+w+50,0);
+  g.addColorStop(0,'rgba(10,15,42,.6)'); g.addColorStop(0.7,'rgba(10,15,42,.5)'); g.addColorStop(1,'rgba(10,15,42,0)');
+  m.fillStyle=g; m.fillRect(0,y-15,x+w+50,24);
+  const l=m.createLinearGradient(0,0,x+w+40,0);
+  l.addColorStop(0,'rgba(255,224,138,.8)'); l.addColorStop(0.6,'rgba(255,224,138,.6)'); l.addColorStop(1,'rgba(255,224,138,0)');
+  m.fillStyle=l; m.fillRect(0,y+9,x+w+40,1);
+  m.restore();
+  m.save(); m.globalAlpha=a;
+  TS(name,x,y+4,sz,'#f4f0e0','left',true);
+  if(lv) TS(lv,x+nw+gap,y+4,lz,'#ffe08a','left',true);
+  m.restore();
+}
 function goTo(area){
   placeImg(area);                               /* start loading its painting during the fade */
   if(area==='mountain'&&typeof fishImg==='function') fishImg();      /* and the pond, for fishing */
@@ -528,6 +568,7 @@ function nearPlaceExit(f=1){
 /* talking to someone: their lines, then their shop or the gift window */
 function talkPerson(who){
   const lines=personLines(who).map(t=>typeof t==='string'?{say:'npc',who,text:t}:t.say||t.run?t:{say:'npc',who,...t});   /* (a line can be {text,face}, anyone's: {say:'kaitlyn',...}, or a step: {run}) */
+  if(who.name===PRUNER&&hwPlanted()&&!G.story.peteHw){ G.story.peteHw=true; lines.unshift(...PETE_HW.map(text=>({say:'npc',who,text}))); }   /* (the old Heartwood: 44-trees.js) */
   metFolk(who.name);                                         /* (the Lore lists only those she's met) */
   if(typeof talkingWith!=='undefined') talkingWith=who.name;   /* (they stop and face her while she talks to them: 33-folk.js) */
   folkTalked(who.name);                                      /* (friendship: 32-social.js) */
@@ -561,7 +602,7 @@ function placeInteract(){
   if(g>=0){ const k=gatherAt(g), two=Math.random()<hwPerk('gather'); gatherPicked().push(g); G.goods[k]=(G.goods[k]||0)+(two?2:1);   /* (two: the Heartwood's Forager's Fortune) */
     say((two?"Found two of "+GOODS[k].name+"!":"Found "+GOODS[k].name+"!")+tinyFoundText(k)); sfx('pickup'); passTime(5); autoSave(); return; }
   if(nearPond()){ if(!G.rod) say("You'll need a rod and reel. Cap'n Dolph sells them in town."); else startFishing(); return; }
-  say(G.area==='town'?"Willowbrook is bustling today.":G.area==='beach'?"The sea breeze is lovely.":"The mountain air is lovely.");
+  say(G.area==='town'?"Sweetbay is bustling today.":G.area==='beach'?"The sea breeze is lovely.":"The mountain air is lovely.");
 }
 function placeLabel(){
   if(G.changing) return null;
@@ -744,7 +785,6 @@ function drawPlace(){
   drawClockBack(); drawBuffsBack(); if(G.changing) drawChangingBar(false);
   blit();
   drawClockText(); drawBuffsText(); if(G.changing) drawChangingBar(true);
-  T(P.name,8,16,20,'#fff6d8','left',true);
   if(placeLoading) TDots("Loading",1+Math.floor(G.t/400)%3,SCR_W/2,VIEW_H/2,22,'#cfe0c4');
   const label=placeLabel();
   if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74*placeKait()*viewZ); }

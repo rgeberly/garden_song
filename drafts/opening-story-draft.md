@@ -91,7 +91,7 @@ If the player tries to go back to Grandma's house, Kaitlyn says:
 
 *A fade, and the graveyard: a clearing in the trees, old stones, an open grave under a willow. Sister Colette stands at its head with the villagers in a half circle: Lil and Bella, Chason, Cap'n, Doc, Phillip, Scooter, Ginger. Kaitlyn stands at the front.*
 
-**Nun** *(Sister Colette)*: We're here to say goodbye to Sunshine. Our Sunshine. I don't think there's a soul in Willowbrook she didn't feed, fix, or scold at least once.
+**Nun** *(Sister Colette)*: We're here to say goodbye to Sunshine. Our Sunshine. I don't think there's a soul in Sweetbay she didn't feed, fix, or scold at least once.
 
 **Sister Colette**: She used to say the world's got enough gloom in it already, so you'd best bring your own light. She brought plenty. Let's each take a moment.
 

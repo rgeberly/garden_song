@@ -3412,7 +3412,7 @@ function partyTestSetup(){
    all the sheet music, and 50,000 coins. */
 function everythingTest(lv){
   lv=lv||14; const P=G.player, S=G.story;
-  if(typeof hwAllCost==='function'){ G.hw=G.hw||{n:{},roots:{}}; G.hw.gift=hwAllCost(); }      /* (Starloam to grow the whole Heartwood: 44-trees.js) */
+  if(typeof hwAllCost==='function'){ G.hw=G.hw||{n:{},roots:{}}; G.hw.gift=hwAllCost(); G.hw.planted=true; delete G.goods.hwseed; }      /* (Starloam to grow the whole Heartwood: 44-trees.js) */
   P.lv=lv; P.xp=0; P.next=xpNeed(lv); P.maxhp=statOf('kaitlyn','hp',lv); P.hp=P.maxhp;
   ['ivy','tiny','tituba','tex'].forEach(id=>{ const hp=statOf(id,'hp',lv);
     G.allies[id]={lv,xp:0,next:xpNeed(lv),hp,maxhp:hp,mp:statOf(id,'mp',lv),hurtUntil:0}; });

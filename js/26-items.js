@@ -32,7 +32,7 @@ Object.assign(GOODS,{
   cake:      {name:"Angel Food Cake",    value:0, kind:'food', col:'#fff4e0', use:{revive:40}, flavor:"So light it could lift anyone back on their feet."},
   sampler:   {name:"Big Bro's Sampler", value:0, kind:'food', col:'#e8a06a', use:{hpAll:65,mpAll:40}, flavor:"You gotta eat huge to get huge."},
   /* (Chason's protein and seafood) */
-  shake:     {name:"Protein Shake",      value:0, kind:'food', drink:true, col:'#8a5a3a', use:{fire:1,hp:20}, flavor:"Chocolate, peanut butter and three scoops. Shaken by the biggest arms in Willowbrook."},
+  shake:     {name:"Protein Shake",      value:0, kind:'food', drink:true, col:'#8a5a3a', use:{fire:1,hp:20}, flavor:"Chocolate, peanut butter and three scoops. Shaken by the biggest arms in Sweetbay."},
   omelette:  {name:"Six-Egg Omelette",   value:0, kind:'food', col:'#f0d040', use:{hp:50}, flavor:"Six eggs. Yolks too. Doc disapproves."},
   steakeggs: {name:"Steak & Eggs",       value:0, kind:'food', col:'#8a4a2a', use:{hp:60,mp:15}, flavor:"Breakfast of champions. Chason asked them."},
   fishtacos: {name:"Blackened Flounder Tacos", value:0, kind:'food', col:'#e8a040', use:{hp:40,mp:20}, flavor:"Spicy, smoky, with a squeeze of satsuma."},

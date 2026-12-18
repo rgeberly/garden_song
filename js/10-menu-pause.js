@@ -243,7 +243,7 @@ const playText=()=>{ const s=Math.floor((G.play||0)/1000), h=Math.floor(s/3600),
 const LORE_KINDS=[{id:'beasts',name:"Bestiary",about:"The pests you've beaten"},{id:'fish',name:"Fish",about:"Every fish in the mountain pond"},
   {id:'songs',name:"Song Scores",about:"Your best at the music stand"},
   {id:'memories',name:"Memories",about:"Moments with your friends, to see again"},
-  {id:'folk',name:"Townsfolk",about:"Your friends in Willowbrook"}];
+  {id:'folk',name:"Townsfolk",about:"Your friends in Sweetbay"}];
 const beastKeys=()=>Object.keys(PESTS), fishKeys=()=>Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish');
 const knowBeast=k=>(G.lore.beat[k]||0)>0, knowFish=k=>!!G.lore.fish[k];
 /* when a fish bites (the pond freezes over in winter) */

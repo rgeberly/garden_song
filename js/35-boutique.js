@@ -58,7 +58,7 @@ const WARDROBE_ROWS=[
   {k:'legLen',name:"Length",outfit:'everyday',free:true,opts:[
     {id:'crew',name:"Crew socks",v:0.18},{id:'knee',name:"Knee socks",v:0.5},{id:'thigh',name:"Thigh-highs",v:0.86},{id:'tights',name:"Tights",v:1}],first:'knee'},   /* (shortest to longest; knee socks till she picks) */
   {k:'boots',name:"Boots",outfit:'everyday',base:'brown boots',opts:[
-    {id:'brown',name:"Brown Boots",v:null,start:true,flavor:"Her worn brown boots. They know every path in Willowbrook."},
+    {id:'brown',name:"Brown Boots",v:null,start:true,flavor:"Her worn brown boots. They know every path in Sweetbay."},
     {id:'black',name:"Black Boots",v:[44,40,42],price:450,flavor:"Black boots that mean business."},
     {id:'tan',name:"Tan Boots",v:[192,146,96],price:450,flavor:"Light tan boots, made for sunny days."},
     {id:'red',name:"Red Boots",v:[168,40,40],price:450,flavor:"Red boots. Very majorette."}]},

@@ -134,7 +134,7 @@ const MORE_TALK={
     "I tried a real job once. Lasted till lunch. It was a real good lunch, though.",
     ["HOA says you can't hang a hammock on a public lamp post.","So I hung it on two."],
     "You ever notice them pigeons nod along when I play? That's what you call a fan base.",
-    "I'm writin' a song that rhymes with \"Willowbrook.\" So far I got \"pillow hook.\" It's a work in progress.",
+    "I'm writin' a song that rhymes with \"Sweetbay.\" So far I got \"wheat hay.\" It's a work in progress.",
     "Sister Colette let me play in the church once. Afterward she said, \"...Louder.\" Best review I ever got.",
     "They say money can't buy happiness. I wouldn't know, I only ever rented some.",
     {t:"I don't drink all that much, darlin'. I spill most of it.",if:atBar},
@@ -220,7 +220,7 @@ const HEART_TALK={
     3:[["Biggest fish I ever hooked? Great white shark. Off the beach last summer, on the 4th. Had him right there.","I let him go. ...Fine. He let ME go. Don't spread it around."],
        "I washed my feet for you. Well, I stood in the surf a minute. It's the thought."],
     4:[["This was my dad's compass. It doesn't point north anymore. Points sort of at lunch.","You ever feel lost, you come and borrow it, hear?"],
-       "Somebody asked me who's the best angler in Willowbrook. Without thinking, I said you. Then I had to go and sit down."],
+       "Somebody asked me who's the best angler in Sweetbay. Without thinking, I said you. Then I had to go and sit down."],
     5:[["I've eaten supper with a lot of crews. Most of 'em, you forget.","You pull up a crate any time, Kaitlyn. I'll even wipe it off."],
        ["I named my next boat after you. I haven't got her yet.","The Kaitlyn. Pretty, stubborn, and smells a little like dirt. She'll never sink."]]},
   "Doc":{
@@ -278,7 +278,7 @@ const HEART_TALK={
     4:[["I put your name in a song. It's hard, darlin'. Nothin' rhymes with Kaitlyn.","So I rhymed it with \"waitin'.\" You're gonna cry."],
        "HOA man asked me where you live. I told him the cave in the deep woods. He wrote it down."],
     5:[["This dobro's been to eleven towns and pawned in nine of 'em.","Ain't been pawned once since I got here. I figure that's how you know you're home."],
-       ["You ever leave Willowbrook, I'm comin' too. I'll carry the bags and complain in four-part harmony.","Can't do four parts by myself. I'll just complain four times."]]},
+       ["You ever leave Sweetbay, I'm comin' too. I'll carry the bags and complain in four-part harmony.","Can't do four parts by myself. I'll just complain four times."]]},
   "Sister Colette":{
     1:["You came back. People usually don't. ...Good.",
        "You left your trowel on a pew. I sharpened it. It's a weapon now. You're welcome."],

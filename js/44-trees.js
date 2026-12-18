@@ -623,7 +623,7 @@ function hwSolidGrid(i){ if(HWSOLID[i]!==undefined) return HWSOLID[i]; if(!hwRea
     for(let j=-ab;j<=af;j++) for(let q=-ax;q<=ax;q++){ const X=gx+q, Y=gy+j; if(X>=0&&Y>=0&&X<GW&&Y<GH) on[Y*GW+X]=1; } }
   return HWSOLID[i]={x0,y0,GW,GH,on}; }
 function heartwoodSolid(x,y){
-  if(typeof HEARTWOOD_ART==='undefined'||!GARDEN.heartwood) return false;
+  if(typeof HEARTWOOD_ART==='undefined'||!GARDEN.heartwood||!hwPlanted()) return false;
   const S=hwSolidGrid(heartwoodShown());
   if(S){ const X=Math.floor(x-GARDEN.heartwood.x)-S.x0, Y=Math.floor(y-GARDEN.heartwood.y)-S.y0; return X>=0&&Y>=0&&X<S.GW&&Y<S.GH&&S.on[Y*S.GW+X]===1; }
   const [rx,ry,dy]=HW_FOOT[heartwoodShown()]||HW_FOOT[0], H=GARDEN.heartwood;
@@ -632,8 +632,9 @@ function heartwoodSolid(x,y){
 /* the stage on show (a new one waits until she's in the garden to grow into it) */
 function heartwoodShown(){ if(HW_TEST!==null) return HW_TEST; const s=heartwoodStage(); if(G.hw&&G.hw.shown===undefined) G.hw.shown=s; return G.hw?G.hw.shown:s; }
 function heartwoodTick(dt){
-  if(!G.hw||HW_TEST!==null||G.area!=='garden'||G.indoors||G.scene!=='world') return;
-  if(hwGrowAnim){ hwGrowAnim.t+=dt; if(hwGrowAnim.t>=HW_GROW_MS) hwGrowAnim=null; return; }
+  if(!G.hw||HW_TEST!==null||G.area!=='garden'||G.indoors) return;
+  if(hwGrowAnim){ if(G.scene==='world'||G.scene==='story'){ hwGrowAnim.t+=dt; if(hwGrowAnim.t>=HW_GROW_MS) hwGrowAnim=null; } return; }
+  if(G.scene!=='world'||!hwPlanted()) return;
   const s=heartwoodStage(), was=heartwoodShown();
   if(s>was&&IMG_HEARTWOOD.complete&&IMG_HEARTWOOD.naturalWidth){
     hwGrowAnim={from:was,to:s,t:0}; G.hw.shown=s; sfx('get_key_item');
@@ -737,19 +738,56 @@ function hwShadow(c,i,x,y){ const A=HEARTWOOD_ART[i]; if(!A) return; const [sx,s
   if(L&&S.str>0.01){ c.save(); c.translate(x,y); c.scale(k,k); c.globalAlpha=Math.min(1,0.3*HW_SHADE*S.str*Lk); c.imageSmoothingEnabled=true; hwCastOn(c,L,S,fx,fy,w,h); c.restore(); } }
 /* its entity for the garden's drawing (06-overworld.js's drawWorld) */
 function heartwoodEnts(cam){
-  if(typeof HEARTWOOD_ART==='undefined'||!GARDEN.heartwood) return [];
+  if(typeof HEARTWOOD_ART==='undefined'||!GARDEN.heartwood||!hwPlanted()) return [];
   if(!hwImgWanted){ hwImgWanted=true; fetchImg(hwSheet(),IMG_HEARTWOOD); fetchImg('assets/sprites/heartwood_parts.png',IMG_HW_PARTS); }
   if(!IMG_HEARTWOOD.complete||!IMG_HEARTWOOD.naturalWidth) return [];
   const H=GARDEN.heartwood;
   return [{y:H.y,sh:c=>hwShadow(c,hwGrowAnim?hwGrowAnim.to:heartwoodShown(),H.x-cam.x,H.y-cam.y),f:()=>{ const x=H.x-cam.x, y=H.y-cam.y, g=hwGrowAnim;
     if(g){ const k=clamp(g.t/HW_GROW_MS,0,1), e=k*k*(3-2*k);
-      hwDrawStage(g.from,x,y,1-e); hwDrawStage(g.to,x,y,e);
+      if(g.from!==null) hwDrawStage(g.from,x,y,1-e); hwDrawStage(g.to,x,y,e);   /* (from null: just planted) */
       if(FX2) for(let i=0;i<10;i++){ const q=(k*1.6+i/10)%1; glowAt(x+Math.sin(i*2.3+k*4)*(30+i*4),y-q*120-10,2.6,i%2?'#a8ffe8':'#fff4c8',Math.sin(q*Math.PI)*(1-k*0.5)); } }
     else hwDrawStage(heartwoodShown(),x,y,1); }}];
 }
 /* its glow after dark, growing with it (27-lights.js's lightsHere) */
 function heartwoodLights(){
-  if(!GARDEN.heartwood) return [];
+  if(!GARDEN.heartwood||!hwPlanted()) return [];
   const s=heartwoodShown(), H=GARDEN.heartwood, A=typeof HEARTWOOD_ART!=='undefined'&&HEARTWOOD_ART[s], tall=A?A[5]*A[6]:20;
   return [{x:H.x,y:H.y,r:34+s*16,col:'#8affd8',a:0.45+s*0.08,fl:1,core:0.6},{x:H.x,y:H.y,r:22+s*10,col:'#8affd8',a:0.5+s*0.06,gy:-tall*0.55,core:0.5}];
 }
+
+/* ---------- the Heartwood Seed (Dec 17; the plan: drafts/world-expansion-draft.md) ----------
+   A new game starts with the seed in her bag and nothing in the clearing's ring (hwNewGame). A by the ring ("Plant seed",
+   nearRing) plants it (plantSeed): from then the tree stands there, growing from its Seed stage, and the menu has its
+   Heartwood page (hwTabs; hidden till then). A save from before has no G.hw.planted: it's planted already. When the
+   opening's grave scene is in, she'll find the seed there instead. Old Pete tells her about the old tree the first time
+   she talks to him after (PETE_HW, talkPerson in 17-places.js). */
+GOODS.hwseed={name:"Heartwood Seed",value:0,kind:'quest',col:'#f2d27a',flavor:"Warm in her hand, with a soft light inside it."};
+const hwPlanted=()=>HW_TEST!==null||!G.hw||G.hw.planted!==false;
+function hwNewGame(){ if(NO_SAVE) return;      /* (the test modes: planted, as before) */
+  G.hw=G.hw||{n:{},roots:{}}; G.hw.planted=false; delete G.hw.shown; G.goods.hwseed=1; }
+const PLANT_REACH=44;                  /* (garden px from the ring's middle, her feet) */
+const nearRing=()=>!hwPlanted()&&G.goods.hwseed>0&&!!GARDEN.heartwood&&Math.hypot(G.player.x-GARDEN.heartwood.x,G.player.y+9-GARDEN.heartwood.y)<PLANT_REACH;
+const PLANT_AT=30;                     /* (where she kneels: garden px in front of the ring's middle, facing it) */
+function plantSeed(){
+  const P=G.player, H=GARDEN.heartwood; P.moving=false; P.walkT=0;
+  if(!solidAt(H.x,H.y+PLANT_AT)){ P.x=H.x; P.y=H.y+PLANT_AT-9; } P.dir=dirFromVec(H.x-P.x,H.y-P.y-9);
+  playStory([
+    {say:'kaitlyn',face:'kaitlyn-determined',text:"Right where the big tree was. That feels right."},
+    {run:()=>{ if(--G.goods.hwseed<=0) delete G.goods.hwseed; G.hw.planted=true; G.hw.shown=0; hwGrowAnim={from:null,to:0,t:0};
+      sfx('get_key_item'); hwTabs();
+      for(let d=0;d<80&&heartwoodSolid(P.x,P.y+9);d+=2) P.y+=2; }},   /* (never left standing in its roots) */
+    {wait:HW_GROW_MS},
+    {say:'kaitlyn',face:'kaitlyn-warm-smile',text:"Grow big, okay? Grandma would want you to."}]);
+}
+/* the menu's Heartwood tab, only once it's planted */
+function hwTabs(){ const i=SYSTABS.indexOf('Heartwood'), on=hwPlanted();
+  if(on&&i<0) SYSTABS.splice(SYSTABS.indexOf('Skill Tree')+1,0,'Heartwood');
+  else if(!on&&i>=0) SYSTABS.splice(i,1); else return;
+  if(typeof placeMenus==='function') placeMenus(); }
+{ const open=openSys; openSys=function(){ hwTabs(); return open.apply(this,arguments); }; }
+/* Old Pete, the first talk after it's planted (the user's to rewrite) */
+const PETE_HW=["You planted it in the ring. ...Good. That's where it belongs.",
+  "That was the old Heartwood's spot. Your grandma and me, we pruned that tree forty years. Kept this whole valley green, that tree did. Then it started going grey, same time the pests got mean.",
+  "It went the night she did. Didn't think it'd left a seed.",
+  "You look after it. Grow its roots deep, and it'll push back whatever's out there. I'll keep the branches tidy when you need me."];
+

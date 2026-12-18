@@ -423,7 +423,7 @@ const FOLK_TALK={
       {t:["Wait. You fought a little white dog? Curly fur, fancy collar, very naughty?","Bella's been right here with me all day. Haven't you, Bella? ...Why are your paws so muddy today?"],if:()=>knowBeast('woo')&&bellaBy()},
       {t:"Doc's out tonight! Took me three weeks to get him away from his X-rays. Be nice to him. He's weird and probably autistic.",if:()=>atBar()&&docOut()&&G.clock<21*60},
       {t:["Raisin Hell's coming up this fall! My party at the Tipsy Toad. Five free drinks each.","You're coming. That wasn't a question."],if:()=>season()==='fall'||season()==='summer'},
-      {t:"Phillip makes the best toddy in Willowbrook. And he has such... strong forearms. For pouring. Never mind.",hearts:2},
+      {t:"Phillip makes the best toddy in Sweetbay. And he has such... strong forearms. For pouring. Never mind.",hearts:2},
       {t:["Don't tell Phillip I'm here for the company.","I'm here for the drinks. Mostly. ...Is my hair okay?"],if:atBar,now:true},
       {t:"Cap'n just put his feet up on the table. His BARE feet. On the TABLE. Where PEOPLE EAT.",if:atBar},
       {t:"Ugh, look at Cap'n...is that a chum stain on his pants?",if:atBar},

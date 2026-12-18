@@ -89,6 +89,7 @@ function interact(){
     else { say("The frog blinks sleepily."); sfx('frog_sleepy'); }
     return;
   }
+  if(nearRing()){ plantSeed(); return; }                   /* (the Heartwood Seed, in the clearing's ring: 44-trees.js) */
   const plot=nearestPlot();
   if(!plot){ say("Nothing here. Find a garden bed."); return; }
   if(plot.dead&&wormIn(plot)){ pickWorm(plot); return; }          /* for Tiny One */
@@ -472,6 +473,7 @@ function drawWorld(){
   else if(G.poolSeq||G.suit&&!atLadderWater()) label=null;
   else if(atLadderTop()) label="Go swimming";
   else if(atLadderWater()) label="Finish swimming";
+  else if(nearRing()) label="Plant seed";
   else if(f) label="Frog";
   else if(p) label=p.dead?(wormIn(p)?"Pick up worm":"Clear"):!p.sp?"Plant":p.stage>=3?"Harvest":p.growth>=plantNeed(p)?"Ripe tomorrow":p.sungDay===G.day?"Sung today":"Play song";
   if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74*placeKait()*viewZ); }

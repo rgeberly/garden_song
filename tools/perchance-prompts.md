@@ -207,3 +207,118 @@ A painted one would match the pests. Save it on white; the game would cut it out
 |---|---|---|
 | `menus/scarecrow.png` | **Portrait** | a friendly patchwork scarecrow standing on a wooden post, arms out on a crossbar, a faded red plaid shirt with straw poking from the cuffs and hem, a burlap sack head with stitched button eyes and a stitched smile, a floppy straw hat, a little straw at its feet, full body in frame, seen from the front at a slight angle, painted anime style, clean outline, plain white background, no text |
 
+## The mountain, repainted (the Smoky Mountains): "painted anime style", Shape **Portrait** (3:4)
+
+The plan is `drafts/world-expansion-draft.md`. The same top-down three-quarter view and painted style as the new garden.
+Inspired by the Great Smoky Mountains of east Tennessee: blue-hazed ridges, rhododendron and mountain laurel, old
+hemlocks and tulip poplars, mossy boulders, a rocky creek, a weathered log cabin, split-rail fences, a grassy bald on top.
+
+- **The same layout in all four seasons**, to within a few pixels. Start with spring and use it as the reference.
+- **Upscale each to 2304 x 3072** (a 768 x 1024 render, 3x).
+- Keep the trail and the open meadows **clear of rocks and trees** where she walks; no people or animals.
+- New names (the old paintings stay until the switch). Save them in `maps/mountain/`.
+
+Where everything goes (fractions of the picture across and down; these match the game's ways in and out and its spots):
+- **The way in from the garden**: a dirt trail entering at the **bottom edge**, x 0.30-0.48.
+- **The main trail**: switchbacks up the middle, through about (0.37, 0.83), (0.33, 0.62), (0.31, 0.41) and (0.35, 0.21),
+  to the summit.
+- **The summit**: a grassy bald with wildflowers at the top, around (0.44, 0.07), looking out over blue ridges.
+- **The way to the Deep Forest**: a side path branching **left** off the trail about two-fifths of the way up, ending at
+  a dark gap between big old trees at (0.27, 0.36).
+- **A huge pine** beside the trail near the bottom, its foot at (0.42, 0.87), with a little open ground at its foot
+  (Tiny One's egg is found there).
+- **The creek**: on the right, tumbling down from the top right in small cascades over mossy boulders, to a calm pool
+  at (0.83, 0.73).
+- **A log cabin** with a split-rail fence and a stone chimney, off the trail on the right, around (0.66, 0.50), its
+  door facing down (for a mountain neighbour later).
+- **Open meadows** here and there beside the trail (things to gather are put on them).
+
+| Save as | Description |
+|---|---|
+| `maps/mountain/mountain2_spring.png` | painted anime style video game map, top-down three-quarter view of a Great Smoky Mountains hillside in spring, a winding dirt trail entering at the bottom edge left of center and switchbacking up the middle of the picture to a grassy wildflower bald at the top center, a side path branching left two-fifths of the way up into a dark gap between huge old hemlock trees, one very large pine tree beside the trail near the bottom with open ground at its foot, a rocky creek tumbling down the right side in small cascades over mossy boulders into a calm clear pool on the lower right, a weathered log cabin with a stone chimney and a split-rail fence off the trail on the right with its door facing down, pink and white rhododendron and mountain laurel in bloom, white dogwoods, tulip poplars and hemlocks, layers of blue hazy ridges in the distance at the top, soft morning light, lush and peaceful, no people, no animals, no text |
+| `maps/mountain/mountain2_summer.png` | the same Smoky Mountains hillside in summer, exactly the same layout: the dirt trail entering at the bottom edge left of center and switchbacking up the middle to the grassy bald at the top center, the side path branching left two-fifths of the way up into the dark gap between huge old hemlocks, the very large pine beside the trail near the bottom, the rocky creek and cascades down the right side into the calm pool on the lower right, the log cabin with its split-rail fence on the right, deep green forest, ferns and moss, black-eyed susans in the meadows, a soft blue summer haze over the ridges, warm light, no people, no animals, no text |
+| `maps/mountain/mountain2_fall.png` | the same Smoky Mountains hillside in autumn, exactly the same layout: the dirt trail entering at the bottom edge left of center and switchbacking up the middle to the grassy bald at the top center, the side path branching left two-fifths of the way up into the dark gap between huge old hemlocks, the very large pine beside the trail near the bottom, the rocky creek and cascades down the right side into the calm pool on the lower right, the log cabin with smoke from its chimney and pumpkins by its fence on the right, blazing orange, scarlet and gold maples, sugar maples and hickories among dark green hemlocks, fallen leaves on the trail, golden afternoon light, blue ridges in the distance, no people, no animals, no text |
+| `maps/mountain/mountain2_winter.png` | the same Smoky Mountains hillside in winter, exactly the same layout: the trail entering at the bottom edge left of center and switchbacking up the middle to the snowy bald at the top center, the side path branching left two-fifths of the way up into the dark gap between huge snow-laden hemlocks, the very large pine beside the trail near the bottom, the creek on the right edged with ice and icicles on its cascades, the calm pool on the lower right partly frozen, the log cabin with snow on its roof and warm light in its window on the right, frost on the rhododendron leaves, pale blue misty ridges, a soft snowy light, no people, no animals, no text |
+
+## The village, repainted: "painted anime style", Shape **Square**
+
+Last in line (see the draft): the townsfolk's routes, spots and doors are tied to the town's layout, so the new
+painting keeps it exactly. The same view and painted style as the garden. **Upscale each to 3072 x 3072.** Save them in
+`maps/town/` as `town2_<season>.png`. Keep the plaza and the street between the buildings **open** (the request board,
+the festival booth and the townsfolk are drawn by the game), and no people.
+
+Where everything goes (fractions across and down; these are where the game's doors, paths and spots are now):
+- **The plaza**: a round cobbled plaza centred at (0.50, 0.52), about 0.42 of the picture wide, a stone fountain in its
+  middle; clear cobbles left of the fountain at (0.42, 0.49) and right of it at (0.65, 0.46), and in front of it at
+  (0.50, 0.63).
+- **The café (Big Bro's Bistro)**: top left, its door facing down at (0.22, 0.31), a little terrace with tables in front.
+- **The music shop (Rosa's)**: its door facing down at (0.36, 0.28), a violin or a treble clef on its sign.
+- **The tavern (the Tipsy Toad)**: top, a little right of the middle, its door facing down at (0.58, 0.15), a toad on
+  its sign; a **narrow alley** on its left side running up and out of the picture, from about (0.55, 0.20) to (0.42, 0.08).
+- **The fishing shop (the Chumgrinder)**: its door facing down at (0.73, 0.32), nets, buoys and a fish on its sign.
+- **A market stall** with a striped awning on the right at (0.85, 0.45), and a narrow path round behind the buildings
+  to its right ending at (0.93, 0.35).
+- **The way to the church square**: a path leaving at the **left edge** at (0, 0.31).
+- **The road to the garden**: leaving at the **bottom edge** on the right, x 0.86-0.95.
+- **Open ground** at the bottom left around (0.10, 0.76), and other houses anywhere else (no doors needed).
+
+| Save as | Description |
+|---|---|
+| `maps/town/town2_spring.png` | painted anime style video game map, top-down three-quarter view of a cozy small village square in spring, a round cobbled plaza with a stone fountain in the middle of the picture, a café with a striped awning and a little terrace in the top left with its door facing down, a music shop with a treble clef sign beside it with its door facing down, a timber tavern with a toad on its sign at the top a little right of center with its door facing down and a narrow alley running up beside its left wall, a fishing shop with nets and buoys and a fish sign on the right with its door facing down, a market stall with a striped awning on the right with a narrow path behind the buildings beside it, a path leaving at the left edge near the top, a road leaving at the bottom edge on the right, flower boxes, cherry trees in blossom, lanterns on posts, warm cozy colors, no people, no animals, no text |
+| `maps/town/town2_summer.png` | the same village square in summer, exactly the same layout: the round cobbled plaza and fountain in the middle, the café with its terrace in the top left, the music shop beside it, the tavern with the toad sign at the top a little right of center with the narrow alley up its left side, the fishing shop on the right, the market stall with its striped awning on the right and the path behind it, the path at the left edge near the top and the road at the bottom edge on the right, full green trees, hanging flower baskets, bright warm sunlight, no people, no animals, no text |
+| `maps/town/town2_fall.png` | the same village square in autumn, exactly the same layout: the round cobbled plaza and fountain in the middle, the café with its terrace in the top left, the music shop beside it, the tavern with the toad sign at the top a little right of center with the narrow alley up its left side, the fishing shop on the right, the market stall with its striped awning on the right and the path behind it, the path at the left edge near the top and the road at the bottom edge on the right, orange and red trees, fallen leaves on the cobbles, pumpkins and hay bales by the stall, warm light in the windows, golden afternoon light, no people, no animals, no text |
+| `maps/town/town2_winter.png` | the same village square in winter, exactly the same layout: the round cobbled plaza with the fountain frozen in the middle, the café with its terrace in the top left, the music shop beside it, the tavern with the toad sign at the top a little right of center with the narrow alley up its left side, the fishing shop on the right, the market stall with its striped awning on the right and the path behind it, the path at the left edge near the top and the road at the bottom edge on the right, snow on the roofs and cobbles, wreaths and string lights, warm light in every window, no people, no animals, no text |
+
+## New places (the world expansion draft): "painted anime style"
+
+Saved in a folder of their own under `maps/`, as the graveyard's are. The same view as the garden. One painting each for
+now (all year), as the forests have.
+
+**The Back Lane** (Shape **Landscape**, upscale 3x): the graveyard comes in at the **left edge** around (0, 0.55); the
+lane runs right, and leaves at the **right edge** around (1, 0.45) into the village's tavern alley. Keep a clear walkway
+along the whole lane.
+
+| Save as | Description |
+|---|---|
+| `maps/back lane/back lane.png` | painted anime style video game map, top-down three-quarter view of a narrow overgrown lane behind a row of village shops, crooked wooden board fences, back doors with crates and barrels, an old stone well, washing lines, weeds through the cobbles, a few fish bones, cat-sized gaps in the fences, a dirt path entering at the left edge from an old graveyard wall and leaving at the right edge into an alley, soft late-afternoon light, cozy and a little mysterious, no people, no animals, no text |
+
+**Bigfoot's Den** (Shape **Portrait**, upscale 3x): the way in at the **bottom edge** in the middle; a nest of pine
+boughs at the top middle around (0.50, 0.15); a clear cave floor between.
+
+| Save as | Description |
+|---|---|
+| `maps/bigfoot den/bigfoot den.png` | painted anime style video game map, top-down three-quarter view inside a large rocky cave, entered from an opening at the bottom edge in the middle, glowing blue and green mushrooms along the walls, a still dripping pool on one side, old bones and a scattering of pine cones, a huge messy nest of pine boughs at the top middle, crude cave paintings on the walls of a tall hairy figure drawn blurry on purpose, soft cool glow and deep shadows, an open sandy cave floor in the middle, no people, no animals, no text |
+
+**The swamp** (Shape **Landscape**, upscale 3x): the dune trail comes in at the **left edge** around (0, 0.40); the way
+to the beach leaves at the **bottom edge** on the right, x 0.80-0.92; a fish camp shack on stilts with a little dock
+around (0.62, 0.30), its door facing down. A plank boardwalk winds between them over the water.
+
+| Save as | Description |
+|---|---|
+| `maps/swamp/swamp.png` | painted anime style video game map, top-down three-quarter view of a southern cypress swamp, tall bald cypress trees with knees and hanging Spanish moss, dark still water with lily pads and duckweed, a winding plank boardwalk entering at the left edge and leaving at the bottom edge on the right, an old fish camp shack on stilts with a tin roof and a little dock with an airboat tied up near the top right with its door facing down, cattails and saw palmetto on the muddy banks, warm humid golden light through the moss, no people, no animals, no text |
+
+## Things for the world expansion
+
+**Pests and bosses** (AutoSprite, the user's way: the stance first, its first frame pinned as the attack's first and
+last; 256 px cells; facing left):
+- **Kathmandu**: a tall lean cat-man, a werewolf of a feline sort, dark fur with faint jaguar rosettes, a ragged mane,
+  glowing gold eyes, long claws, torn trousers, standing hunched and ready to pounce. Animations: stance, walk, attack
+  (a pounce), attack2 (a claw rake).
+- **Florida Man**: a sunburnt shirtless man in board shorts and flip-flops, sunglasses pushed up, a lawn chair under one
+  arm and an energy drink in the other hand, a big grin. Animations: stance, walk, attack.
+- **Alligator**: a big American alligator, low and long, mouth half open. Animations: stance, walk, attack (a lunge
+  and snap).
+- Smaller swamp pests to add: cottonmouth, mosquito swarm, armadillo, nutria. In the Back Lane: rat, possum. In the den:
+  bat, cave cricket.
+
+**Things drawn in the game** (Perchance, painted anime style, plain white background, cut out like the Heartwood):
+
+| Save as | Shape | Description |
+|---|---|---|
+| `maps/brambles.png` | **Landscape** | a tangle of black thorny bramble vines grown across a path, glossy black stems with long sharp thorns and a faint violet glow along them, a few withered leaves, seen from above at a three-quarter angle, the whole tangle in frame, painted anime style, plain white background, no text |
+| `maps/graveyard/veil lantern.png` | **Portrait** | an old black iron lantern hanging from a twisted iron post, unlit, its glass a little cloudy, ivy curling up the post, seen from above at a three-quarter angle, the whole thing in frame, painted anime style, plain white background, no text |
+| `maps/graveyard/veil lantern lit.png` | **Portrait** | the same old black iron lantern on its twisted iron post, lit with a soft violet flame, a faint violet glow around it, ivy curling up the post, seen from above at a three-quarter angle, painted anime style, plain white background, no text |
+
+**The Heartwood Seed** (an item, AutoSprite pixel art on white like the other items): a smooth seed the size of a
+walnut, pale gold with a soft glow inside it, a faint leaf pattern on its shell.
+
