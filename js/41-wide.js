@@ -14,7 +14,7 @@ function placeMenus(){
   const M=mid(832), tw=W?clamp(Math.round(M.w*0.163),112,136):84, px0=W?M.x:8, pw=W?M.w-tw-8:256;
   { const n=SYSTABS.length, st=Math.min(39,Math.floor(340/n)); Object.assign(SYSW.tab,{y:8,step:st,h:st-4}); Object.assign(SYSW.info,{y:8+n*st+2,h:472-(8+n*st+2)}); }   /* (the tabs fit however many there are: the info box below takes what's left) */
   Object.assign(SYSW.page,{x:px0,w:pw}); Object.assign(SYSW.tab,{x:px0+pw+(W?8:6),w:tw}); Object.assign(SYSW.info,{x:SYSW.tab.x,w:tw});
-  Object.assign(SYSW_WIDE,W?{x:M.x,w:M.w}:{x:8,w:346}); BEAST_BOX.w=W?Math.round(M.w*0.44):176;
+  Object.assign(SYSW_WIDE,W?{x:M.x,w:M.w}:{x:8,w:346}); BEAST_BOX.w=W?Math.round(M.w*0.56):176; BEAST_BOX.h=W?404:236;      /* (wide: a tall box beside the words, Dec 17) */
   if(typeof EQP_BASE!=='undefined') Object.assign(EQP,EQP_BASE);
   Object.assign(EQP,W?{slotW:Math.round(pw*0.46),statX:Math.round(pw*0.46)+18}:{slotW:126,statX:140});
   Object.assign(PICK,W?mid(420):{x:40,w:280});

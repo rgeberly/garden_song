@@ -792,7 +792,7 @@ function sfxFor(name,sp){
 /* Battle speed (the user, Dec 16): 1x, 1.5x or 2x, from the button at the top right of a fight, F, a controller's square or
    the Settings; kept on this device (kgs-pace). It quickens the fight's clock (paceK in the main loop and gameMs); the rhythm
    game keeps its own time, and long sounds fade out as their move ends (sfx). The effect tester has a speed of its own. */
-const PACES=[1,1.5,2];
+const PACES=[1,1.5,2,4];
 let BATTLE_PACE=(()=>{ try{ const v=+localStorage.getItem('kgs-pace'); return PACES.includes(v)?v:1; }catch(e){ return 1; } })();
 function setPace(v){ BATTLE_PACE=v; try{ localStorage.setItem('kgs-pace',String(v)); }catch(e){} }
 function stepPace(){ setPace(PACES[(PACES.indexOf(BATTLE_PACE)+1)%PACES.length]); sfx('menu_toggle'); }

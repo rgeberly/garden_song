@@ -305,21 +305,33 @@ function drawSides(){
 }
 /* the touch pad and buttons, over the picture at the sides */
 function drawSideControls(){ m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=0.8; drawControls(); m.restore(); }
-/* the FPS limit (Settings, kept on this device: kgs-cap): 30, 60 or 0 for none. Frames that come too soon aren't drawn, but a
-   controller is still read on every one (gpPoll), so buttons and the rhythm game are as quick as ever. capDue: is this
-   frame wanted? A little early counts (screens aren't exactly 60 a second), and the next one is never put much further
-   off than one frame, so a 60 limit on a 60 Hz screen drops nothing */
-const FPS_CAPS=[30,60,0];
-let FPS_CAP=(()=>{ try{ const v=+localStorage.getItem('kgs-cap'); return FPS_CAPS.includes(v)?v:0; }catch(e){ return 0; } })(), capNext=0;
-function setFpsCap(v){ FPS_CAP=v; capNext=0; try{ localStorage.setItem('kgs-cap',String(v)); }catch(e){} }
+/* the FPS limit (Settings, kept on this device: kgs-cap): 0 for every frame the screen shows, else a rate the game draws
+   every Nth of them at. The screen's own rate is measured from the first frames (REFRESH_HZ, snapped to a usual one:
+   hzTick), and only rates that divide it evenly are offered (fpsCaps), as a limit that doesn't (60 on a 144 Hz screen)
+   leaves some frames shown twice and others once, a judder even when the average is right (the user, Dec 17). A saved
+   limit becomes the nearest even share of this screen's rate. A controller is still read on every frame (gpPoll), so
+   buttons and the rhythm game are as quick as ever. */
+const HZ_USUAL=[30,48,50,60,72,75,90,100,120,144,165,180,240,360], HZ_SAMPLES=90;
+let REFRESH_HZ=60, hzSeen=[], hzLast=0, capCount=0;
+function hzTick(now){
+  if(hzSeen.length>=HZ_SAMPLES) return; if(document.hidden){ hzLast=0; return; }
+  if(hzLast){ const d=now-hzLast; if(d>2&&d<60) hzSeen.push(d);
+    if(hzSeen.length===HZ_SAMPLES){ const med=[...hzSeen].sort((a,b)=>a-b)[HZ_SAMPLES>>1], hz=1000/med;
+      REFRESH_HZ=HZ_USUAL.reduce((a,b2)=>Math.abs(b2-hz)<Math.abs(a-hz)?b2:a); } }
+  hzLast=now; }
+const capEvery=v=>Math.max(1,Math.round(REFRESH_HZ/v));                 /* (every Nth frame for a limit) */
+const fpsCaps=()=>[0,...[2,3,4].map(n=>Math.round(REFRESH_HZ/n)).filter(v=>v>=30)];
+const fpsCapShown=()=>FPS_CAP?Math.round(REFRESH_HZ/capEvery(FPS_CAP)):0;
+let FPS_CAP=(()=>{ try{ const v=+localStorage.getItem('kgs-cap'); return v>=20&&v<=360?v:0; }catch(e){ return 0; } })();
+function setFpsCap(v){ FPS_CAP=v; capCount=0; try{ localStorage.setItem('kgs-cap',String(v)); }catch(e){} }
 function capDue(now){
   if(!FPS_CAP) return true;
-  if(now<capNext-3) return false;
-  const gap=1000/FPS_CAP; capNext=clamp(capNext+gap,now+gap/2,now+gap+1.5); return true;
+  const n=capEvery(FPS_CAP); if(n<=1) return true;
+  capCount=(capCount+1)%n; return capCount===0;
 }
 let loopErrs=0;
 function loop(now){
-  try{ gpPoll(now);                                        /* (a controller's sticks and buttons: 40-gamepad.js) */
+  try{ hzTick(now); gpPoll(now);                          /* (the screen's rate, measured; a controller's sticks and buttons: 40-gamepad.js) */
     if(capDue(now)){ frame(now); fpsTick(now); } }
   catch(e){ if(loopErrs++<5) console.error(e);
     [m,b].forEach(c=>{ if(c.reset) c.reset(); c.imageSmoothingEnabled=false; }); }

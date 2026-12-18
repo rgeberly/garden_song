@@ -230,13 +230,13 @@ function drawHouse(){
   /* the music stand, Ivy when she's in, and Kaitlyn, back to front */
   const at=(x,y)=>[x*k,cam.top+(y-cam.y)*k], pk=HOUSE.w/HOUSE_PAINT_W;
   drawFiresUnder(at,k,pk);                       /* the hearth, stove, lamps and candles, when lit (34-hearth.js) */
-  const ents=[{y:P.y,f:kait}];                          /* (the music stand is in the painting) */
+  const ents=[{y:P.y,f:kait,sh:c=>{ c.translate(sx,sy); c.scale(HOUSE_KAIT,HOUSE_KAIT); c.translate(-sx,-sy); drawKaitlynShadow(c,sx,sy,P.dir,P.animT||0,P.moving,true); }}];      /* (the music stand is in the painting) */
   const bl=ivyHere();
   if(bl&&bl.inside) ents.push({y:bl.y,f:()=>drawIvyMap(b,bl.x*k,cam.top+(bl.y-cam.y)*k,IVY_W*HOUSE_KAIT,bl.mood,false,false)});
   const tn=tinyHouseEnt(k,cam); if(tn) ents.push(tn);
   ents.push(...friendHouseEnts(k,cam));
   ents.push(...propEnts('house',HOUSE.w,at,k,(x,y,w,h)=>drawFiresIn(at,k,pk,x,y,w,h)));   /* the furniture she can walk behind (its candles lit again over it) */
-  propShadeReset(); ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
+  propShadeReset(); drawEnts(ents);                 /* (their shadows first, as one layer: 14-daytime.js) */
   const fr=frontImg('house'); if(fr) b.drawImage(fr,0,cam.top-cam.y*k,LW,HOUSE.h*k);   /* what she walks behind */
   drawFiresOver(at,k,pk,cam.top-cam.y*k,HOUSE.h*k);   /* the evening's dimming round them, and their glow */
   b.restore();

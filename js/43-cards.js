@@ -177,54 +177,89 @@ function cardHeader(P,t){
   const id=whoId(), many=memberOrder().length>1;
   WS(t,P.x+16,P.y+34,22,'#f4f6ff','left',true);
   if(many) WS(HT("◀  ▶  or tap the cards","◀  ▶"),P.x+P.w-14,P.y+32,t==='Status'?13:15,'#c8d4ff','right',true);
-  const sub=t==='Skills'?PARTY_INFO[id].name+"'s "+(PARTY_INFO[id].skills||"skills").toLowerCase():t==='Equip'?"What "+PARTY_INFO[id].name+" wears":PARTY_INFO[id].role;
-  WSfit(sub,P.x+16,P.y+58,P.w-32,14,'#ffe08a','left');
+  const sub=t==='Skills'||t==='Equip'?"":PARTY_INFO[id].role;          /* (whose it is shows on their card: the user, Dec 17) */
+  if(sub) WSfit(sub,P.x+16,P.y+58,P.w-32,14,'#ffe08a','left');
 }
 
-/* ---------- Status beside the deck ---------- */
-const SROW={top:84,h:27,foot:80};
+/* ---------- Status beside the deck (redone Dec 17, the user: the Effects bigger, with what the trees give) ----------
+   The stats down the left (SCOL: how much of the page), compact; Bars: each with its bar (theirs gold, their gear's
+   green), Radar: the shape of their five, the picked stat's value under it. Down the right, Effects in three groups:
+   their gear's, their Skill Tree's (its stat bonuses too) and the Heartwood's (the whole party's). The words for the
+   picked row in a short window at the foot. */
+const SROW={top:84,h:24,foot:60}, SCOL=0.45;
 const statMax=k=>({hp:300,mp:120}[k]||80);
 function statusRows(){ return STATS.map(k=>({stat:k})).concat([{crit:true},{rename:true}]); }
 function statusRowY(P,i){ return P.y+SROW.top+i*SROW.h; }
-function statusLay(P){ const n=statusRows().length, fy=P.y+P.h-SROW.foot-6, ey=statusRowY(P,n)+6; return {fy,ey,eh:Math.max(30,fy-6-ey)}; }
+const statusColW=P=>Math.round(P.w*SCOL);
+function statusLay(P){ const fy=P.y+P.h-SROW.foot-6, ex=P.x+statusColW(P)+4; return {fy,ex,ey:P.y+SROW.top-4,ew:P.x+P.w-10-ex,eh:fy-6-(P.y+SROW.top-4)}; }
 function statusTouch(x,y){ const P=sysPage(), n=statusRows().length;
   if(inRect(flipBtn(P),x,y)){ statusFlip(); return; }
+  if(x>P.x+statusColW(P)) return;
   if(STATUS_LOOK==='radar'){ const i=radarRowAt(P,x,y); if(i>=0){ if(sys.focus==='list'&&sys.idx===i) sysActivate(i); else sys.idx=i; } return; }
   const i=Math.floor((y-P.y-SROW.top)/SROW.h); if(i>=0&&i<n){ if(sys.idx===i&&statusRows()[i].rename) sysActivate(i); else sys.idx=i; } }
+/* the three groups of what they have going for them, as lines of words */
+function sumFx(list){ const o={}; list.forEach(fx=>Object.entries(fx||{}).forEach(([k,v])=>{ o[k]=Array.isArray(v)?(o[k]||[]).concat(v):(o[k]||0)+v; })); return o; }
+const fxLines=fx=>Object.keys(fx).length?fxWords(fx).replace(/\.$/,'').split('. '):[];
+function statusGroups(id){
+  const gear=memberEffects(id,true).map(e=>e.t);
+  const tree=typeof treeNodes==='function'?fxLines(sumFx(treeNodes(id).filter(x=>treeOf(id)[x.id]).map(x=>x.fx))):[];
+  const hw=typeof hwRootNodes==='function'?fxLines(sumFx(hwRootNodes().filter(x=>hwRoots()[x.id]).map(x=>x.fx))):[];
+  return [["From gear",gear,'#c8f0b0'],["From the Skill Tree",tree,'#a8ffe8'],["From the Heartwood",hw,'#ffe08a']]; }
 function drawStatusPanel(){
-  const P=sysPage(), T=SYSW.tab, I=SYSW.info, id=whoId(), M=member(id), R=statusRows(), Ly=statusLay(P), radar=STATUS_LOOK==='radar';
+  const P=sysPage(), T=SYSW.tab, I=SYSW.info, id=whoId(), M=member(id), R=statusRows(), Ly=statusLay(P), radar=STATUS_LOOK==='radar', CW=statusColW(P);
   drawCards(b); rpgWin(P); { const B0=sysBackBtn(), J=B0?{...I,h:B0.y-6-I.y}:I; rpgWin(J); if(B0) rpgWin(B0); drawSysTabs(T); drawSysInfo(J); }
-  b.fillStyle='rgba(10,15,42,.35)'; b.beginPath(); b.roundRect(P.x+10,Ly.ey,P.w-20,Ly.eh,6); b.fill();
+  b.fillStyle='rgba(10,15,42,.35)'; b.beginPath(); b.roundRect(Ly.ex,Ly.ey,Ly.ew,Ly.eh,6); b.fill();
   { const F0=flipBtn(P); winButton(F0.x,F0.y,F0.w,F0.h,false); }
   rpgWin({x:P.x+6,y:Ly.fy,w:P.w-12,h:SROW.foot});
+  const vx=P.x+128, bx=P.x+136, bw=CW-136-34;
   if(radar) drawRadarBack(P,id,R);
   else R.forEach((r,i)=>{ const y=statusRowY(P,i), sel=sys.idx===i;
-    if(sel){ b.fillStyle='rgba(150,180,255,.28)'; b.beginPath(); b.roundRect(P.x+8,y,P.w-16,SROW.h-3,5); b.fill(); b.strokeStyle='rgba(255,224,138,.65)'; b.lineWidth=1.2; b.stroke(); }
-    if(r.rename) return; const bx=P.x+178, bw=P.w-178-62;
-    if(r.crit){ cbar(b,bx,y+10,bw,7,critBase(id),0.4,0,'#ff9a3a','#ffd0a0'); return; }
-    const v=statOf(id,r.stat), eb=equipBonus(id,r.stat); cbar(b,bx,y+10,bw,7,v,statMax(r.stat),eb,'#f0c84a','#fff0b0'); });
+    if(sel){ b.fillStyle='rgba(150,180,255,.28)'; b.beginPath(); b.roundRect(P.x+8,y,CW-8,SROW.h-2,5); b.fill(); b.strokeStyle='rgba(255,224,138,.65)'; b.lineWidth=1.2; b.stroke(); }
+    if(r.rename) return;
+    if(r.crit){ cbar(b,bx,y+9,bw,6,critBase(id),0.4,0,'#ff9a3a','#ffd0a0'); return; }
+    const v=statOf(id,r.stat), eb=equipBonus(id,r.stat); cbar(b,bx,y+9,bw,6,v,statMax(r.stat),eb,'#f0c84a','#fff0b0'); });
   blit();
   const ws=TAB_WORDS(T); drawSysInfoText(sysBackBtn()?{...I,h:sysBackBtn().y-6-I.y}:I); ws();
   cardHeader(P,'Status');
   { const F0=flipBtn(P); WSfit((padOn()?PADCH.square+" ":IS_TOUCH?"":"O: ")+(radar?"Bars":"Radar"),F0.x+F0.w/2,F0.y+F0.h/2+5.5,F0.w-10,13.5,'#ffe08a','center',true); }
   if(radar) drawRadarText(P,id,R);
-  else R.forEach((r,i)=>{ const y=statusRowY(P,i)+17.5, sel=sys.idx===i;
-    if(r.rename){ WS("✎  Rename "+PARTY_INFO[id].name,P.x+22,y,13.5,'#ffe08a','left',sel); return; }
-    if(r.crit){ WS("Crit rate",P.x+22,y,14,'#e4e8ff','left',sel); WS(critText(critBase(id)),P.x+168,y,15,'#ffffff','right',true); return; }
+  else R.forEach((r,i)=>{ const y=statusRowY(P,i)+16, sel=sys.idx===i;
+    if(r.rename){ WSfit("✎  Rename "+PARTY_INFO[id].name,P.x+20,y,CW-30,13,'#ffe08a','left',sel); return; }
+    if(r.crit){ WS("Crit",P.x+20,y,13,'#e4e8ff','left',sel); WS(critText(critBase(id)),vx,y,13.5,'#ffffff','right',true); return; }
     const v=statOf(id,r.stat), eb=equipBonus(id,r.stat);
-    WS(STAT_NAME[r.stat],P.x+22,y,14,'#e4e8ff','left',sel);
-    WS(r.stat==='hp'?M.hp+"/"+v:r.stat==='mp'?M.mp+"/"+v:String(v),P.x+168,y,15,'#ffffff','right',true);
-    if(eb) WS("+"+eb,P.x+P.w-16,y,13,'#b8f0a0','right',true); });
-  /* what their gear does */
-  const E=memberEffects(id); WS("Effects",P.x+22,Ly.ey+18,13.5,'#f4f6ff','left',true);
-  if(E.some(e=>e.party)) WS("* for the whole party",P.x+P.w-20,Ly.ey+18,11,'#ffe08a','right');
-  if(!E.length) WS("Nothing special from their gear yet.",P.x+22,Ly.ey+36,12,'#8a94c4');
-  const cw=(P.w-44)/2, rows=Math.max(1,Math.floor((Ly.eh-26)/16));
-  E.slice(0,rows*2).forEach((e,i)=>WSfit(e.t+(e.party?" *":""),P.x+22+(i%2)*cw,Ly.ey+36+Math.floor(i/2)*16,cw-8,12,e.party?'#ffe08a':'#c8f0b0','left'));
+    WS(STAT_NAME[r.stat],P.x+20,y,13,'#e4e8ff','left',sel);
+    WS(r.stat==='hp'?M.hp+"/"+v:r.stat==='mp'?M.mp+"/"+v:String(v),vx,y,13.5,'#ffffff','right',true);
+    if(eb) WS("+"+eb,P.x+CW-2,y,12,'#b8f0a0','right',true); });
+  /* Effects: three groups, in two columns when they run long */
+  WS("Effects",Ly.ex+12,Ly.ey+20,15,'#f4f6ff','left',true);
+  /* (all one size; a long one wraps onto more lines; when they're more than the panel holds, the whole list scrolls up
+     slowly like a film's credits, waits at the end and starts again: the user, Dec 17) */
+  const Gs=statusGroups(id), lh=15.5, top=Ly.ey+30, bot=Ly.ey+Ly.eh-6, x=Ly.ex+12, cw=Ly.ew-24, lines=[];
+  Gs.forEach(([h,L,col],gi)=>{ if(gi) lines.push({gap:true}); wideLines(h,12,cw).forEach(t=>lines.push({h:t,col}));
+    (L.length?L:["None yet"]).forEach(t=>wideLines("· "+t,12,cw-6).forEach((ln,k)=>lines.push({t:(k?"   ":"")+ln,col:L.length?col:'#7c84b0'}))); });
+  const H0=lines.length*lh, C=creditsAt('st:'+id,H0-(bot-top));
+  clipTo(m,Ly.ex+4,top,Ly.ew-8,bot-top); m.globalAlpha=C.a;
+  lines.forEach((e,k)=>{ const y=top+12+k*lh-C.off; if(e.gap||y<top-lh||y>bot+lh) return; if(e.h) WS(e.h,x,y,12,e.col,'left',true); else WS(e.t,x+4,y,12,e.col,'left'); });
+  m.globalAlpha=1; unclip(m);
   /* the highlighted row, in words */
-  const f=sysFoot(); if(f){ WS(f[0],P.x+18,Ly.fy+24,15,'#f4f6ff','left',true); wideLines(f[1],13,P.w-36).slice(0,2).forEach((ln,i)=>WS(ln,P.x+18,Ly.fy+45+i*18,13,'#c8d4ff')); }
+  const f=sysFoot(); if(f){ WS(f[0],P.x+18,Ly.fy+21,14,'#f4f6ff','left',true); wideLines(f[1],12.5,P.w-36).slice(0,2).forEach((ln,i)=>WS(ln,P.x+18,Ly.fy+39+i*15,12.5,'#c8d4ff')); }
   if(G.msgT>0) WSfit(G.msg,P.x+P.w/2,Ly.ey-8,P.w-30,13,'#ffe08a','center');
 }
+/* how far a list taller than its window (by over px) has scrolled, credits-style: still for SCROLL_WAIT, up at CREDIT_PX
+   px a ms to its end, still again, then a fade back to the top (a: how faded); each list its own clock from when it's shown */
+const CREDITS={}, CREDIT_PX=0.018, CREDIT_FADE=350;
+function creditsAt(key,over){ if(over<=0) return {off:0,a:1};
+  const now=performance.now(); if(!CREDITS[key]||now-CREDITS[key].seen>500) CREDITS[key]={t0:now}; CREDITS[key].seen=now;
+  const run=over/CREDIT_PX, span=SCROLL_WAIT*2+run+CREDIT_FADE, q=(now-CREDITS[key].t0)%span;
+  return {off:clamp((q-SCROLL_WAIT)/run,0,1)*over,a:q>span-CREDIT_FADE?(span-q)/CREDIT_FADE:Math.min(1,0.2+q/CREDIT_FADE)}; }
+/* a line of words in a width (size: as WS): as it is if it fits; else after SCROLL_WAIT it slides along to its end,
+   waits, and starts again (each line its own clock, from when it's first shown) */
+const SLIDE_T={}, SLIDE_PX=0.03;
+function slideText(key,t,x,y,w,size,col,bold){
+  const tw=TW(t,wpx(size),bold); if(tw<=w){ WS(t,x,y,size,col,'left',bold); return; }
+  const now=performance.now(); if(!SLIDE_T[key]||now-SLIDE_T[key].seen>500) SLIDE_T[key]={t0:now}; SLIDE_T[key].seen=now;
+  const over=tw-w+6, run=over/SLIDE_PX, span=SCROLL_WAIT*2+run, q=(now-SLIDE_T[key].t0)%span, dx=clamp((q-SCROLL_WAIT)/run,0,1)*over;
+  clipTo(m,x,y-size*1.4,w,size*2); WS(t,x-dx,y,size,col,'left',bold); unclip(m); }
 /* a stat's bar: what's theirs in gold, what their gear adds after it in green */
 function cbar(c,x,y,w,h,v,max,gear,col,hi){
   cgauge(c,x,y,w,h,v-gear,max,col,hi);
@@ -233,13 +268,12 @@ function cbar(c,x,y,w,h,v,max,gear,col,hi){
 /* the tabs' words (drawSys's, for this page drawn on its own) */
 const TAB_WORDS=T=>()=>SYSTABS.forEach((n,i)=>TS(n,T.x+T.w/2,T.y+i*T.step+T.h/2+5.5,wpx(16),i===sys.tab?'#ffe08a':sys.prune&&!['Skill Tree','Heartwood'].includes(n)?'#6a7090':'#e4e8ff','center',i===sys.tab));
 
-/* ---------- the radar look: Strength, Agility, Defense, Intelligence and Luck as a shape ---------- */
+/* ---------- the radar look: Strength, Agility, Defense, Intelligence and Luck as a shape (in the left column) ---------- */
 const RADAR_K=['str','agi','def','int','luk'];
-function radarGeo(P){ const r=Math.min(96,(P.w*0.42)/2-14), cx=P.x+20+r+26, cy=P.y+SROW.top+r+30; return {cx,cy,r}; }
+function radarGeo(P){ const CW=statusColW(P), r=Math.min(84,CW/2-46), cx=P.x+8+CW/2, cy=P.y+SROW.top+r+28; return {cx,cy,r}; }
 const radarPt=(G0,i,k)=>{ const a=-Math.PI/2+i*TAU/RADAR_K.length; return [G0.cx+Math.cos(a)*G0.r*k,G0.cy+Math.sin(a)*G0.r*k]; };
-function radarListX(P){ const G0=radarGeo(P); return G0.cx+G0.r+44; }
-function radarRowAt(P,x,y){ const lx=radarListX(P), n=statusRows().length, i=Math.floor((y-P.y-SROW.top)/SROW.h);
-  if(x>=lx-10&&i>=0&&i<n) return i;
+/* tapping it: a stat's point, or the words under it (the row picked) */
+function radarRowAt(P,x,y){
   const G0=radarGeo(P); let best=-1, bd=30; RADAR_K.forEach((k,j)=>{ const [px,py]=radarPt(G0,j,1.1), d=Math.hypot(x-px,y-py); if(d<bd){ bd=d; best=STATS.indexOf(k); } }); return best; }
 function drawRadarBack(P,id,R){
   const G0=radarGeo(P), n=RADAR_K.length, sel=R[sys.idx]&&R[sys.idx].stat;
@@ -251,19 +285,16 @@ function drawRadarBack(P,id,R){
   shape(k=>statOf(id,k),'rgba(143,224,122,.28)','rgba(143,224,122,.9)');                 /* (with their gear) */
   shape(k=>statOf(id,k)-equipBonus(id,k),'rgba(240,200,74,.42)','#ffe08a');              /* (their own) */
   RADAR_K.forEach((k,i)=>{ const [x,y]=radarPt(G0,i,clamp(statOf(id,k)/statMax(k),0.04,1)); b.fillStyle=k===sel?'#ffffff':'#ffe08a'; b.beginPath(); b.arc(x,y,k===sel?4:2.6,0,TAU); b.fill(); });
-  const lx=radarListX(P); R.forEach((r,i)=>{ if(sys.idx!==i) return; const y=statusRowY(P,i); b.fillStyle='rgba(150,180,255,.28)'; b.beginPath(); b.roundRect(lx-10,y,P.x+P.w-8-(lx-10),SROW.h-3,5); b.fill(); b.strokeStyle='rgba(255,224,138,.65)'; b.lineWidth=1.2; b.stroke(); });
-  const lx0=P.x+24, ly0=P.y+SROW.top+14;                        /* (the key: their own, with gear) */
-  b.fillStyle='#ffe08a'; b.fillRect(lx0,ly0-4,9,9); b.fillStyle='#8fe07a'; b.fillRect(lx0,ly0+13,9,9);
+  b.fillStyle='#ffe08a'; b.fillRect(P.x+18,P.y+SROW.top-2,8,8); b.fillStyle='#8fe07a'; b.fillRect(P.x+18,P.y+SROW.top+13,8,8);   /* (the key) */
 }
 function drawRadarText(P,id,R){
-  const G0=radarGeo(P), M=member(id), lx=radarListX(P), vx=P.x+P.w-58;
-  RADAR_K.forEach((k,i)=>{ const [x,y]=radarPt(G0,i,1.24), sel=R[sys.idx]&&R[sys.idx].stat===k;
-    WS(STAT_NAME[k].slice(0,3),x,y+5,12.5,sel?'#ffe08a':'#c8d4ff','center',true); });
-  R.forEach((r,i)=>{ const y=statusRowY(P,i)+17.5, sel=sys.idx===i;
-    if(r.rename){ WS("✎  Rename",lx,y,13.5,'#ffe08a','left',sel); return; }
-    if(r.crit){ WS("Crit rate",lx,y,14,'#e4e8ff','left',sel); WS(critText(critBase(id)),vx,y,15,'#ffffff','right',true); return; }
-    const v=statOf(id,r.stat), eb=equipBonus(id,r.stat);
-    WS(STAT_NAME[r.stat],lx,y,14,'#e4e8ff','left',sel); WS(r.stat==='hp'?M.hp+"/"+v:r.stat==='mp'?M.mp+"/"+v:String(v),vx,y,15,'#ffffff','right',true);
-    if(eb) WS("+"+eb,P.x+P.w-16,y,13,'#b8f0a0','right',true); });
-  const lx0=P.x+24, ly0=P.y+SROW.top+14; WS("their own",lx0+14,ly0+4,11,'#aab6e8'); WS("with gear",lx0+14,ly0+21,11,'#aab6e8');
+  const G0=radarGeo(P), M=member(id), CW=statusColW(P);
+  RADAR_K.forEach((k,i)=>{ const [x,y]=radarPt(G0,i,1.26), sel=R[sys.idx]&&R[sys.idx].stat===k;
+    WS(STAT_NAME[k].slice(0,3)+" "+statOf(id,k),x,y+5,12,sel?'#ffe08a':'#c8d4ff','center',true); });
+  WS("their own",P.x+30,P.y+SROW.top+6,11,'#aab6e8'); WS("with gear",P.x+30,P.y+SROW.top+21,11,'#aab6e8');
+  /* the row picked, under the shape (HP, MP, crit and renaming aren't on it) */
+  const r=R[sys.idx], y=G0.cy+G0.r+50, cx=P.x+8+CW/2;
+  if(r){ let t=""; if(r.rename) t="✎  Rename "+PARTY_INFO[id].name; else if(r.crit) t="Crit rate  "+critText(critBase(id));
+    else { const v=statOf(id,r.stat), eb=equipBonus(id,r.stat); t=STAT_NAME[r.stat]+"  "+(r.stat==='hp'?M.hp+"/"+v:r.stat==='mp'?M.mp+"/"+v:v)+(eb?"  (+"+eb+" gear)":""); }
+    WSfit(t,cx,y,CW-20,14,'#ffe08a','center',true); WS("▲ ▼",cx,y+18,11,'#8a94c4','center'); }
 }

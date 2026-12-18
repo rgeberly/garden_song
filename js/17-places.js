@@ -678,7 +678,12 @@ function drawPlace(){
   if(!P.room){ b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); b.restore(); }   /* (under everyone) */
   const ents=[];
   const ps=Math.max(1,peopleScale());
-  placePeople(P).forEach(p=>ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
+  placePeople(P).forEach(p=>ents.push({y:p.y,sh:c=>{ const x=p.x-cam.x, y=p.y-cam.y;
+      if(p.art&&folkShadow(c,p,x,y,placeKait()/WORLD_ZOOM)) return;
+      if(p.pet){ bellaShadow(c,p,x,y,placeKait()); return; }
+      if(p.ruby) return;
+      if(!P.room) groundShadow(c,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps); },
+    f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
     if(p.art&&drawFolk(b,p,x,y,placeKait()/WORLD_ZOOM)) return;          /* their own art (33-folk.js) */
     if(p.pet){ drawBella(b,p,x,y,placeKait()); return; }                  /* Lil's dog */
     if(p.ruby&&drawRuby(b,p,x,y)) return;                                  /* Ruby (a stand-in: 35-boutique.js) */
@@ -694,12 +699,18 @@ function drawPlace(){
     glowAt(x,y-10,16+Math.sin(G.t/260)*3,'#fff0c0',0.45); drawGatherSpot(b,x,y,sb);
     for(let i=0;i<3;i++){ const q=(G.t/900+i/3)%1; glowAt(x+Math.sin(i*2.1+G.t/500)*12,y-8-q*22,2.2,'#ffffff',Math.sin(q*Math.PI)); } }});
   /* the pests, scaled like her here (shadow and all), around their feet */
-  if(ROAM_MAX[G.area]) roamList().forEach(p=>ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait();
+  if(ROAM_MAX[G.area]) roamList().forEach(p=>ents.push({y:p.y,sh:c=>{ if(p.sea) return; const x=p.x-cam.x, y=p.y-cam.y, s=placeKait();
+      c.translate(x,y); c.scale(s,s); c.translate(-x,-y); pestShadow(c,p.species,x,y,G.t,p.face,p.ph||0,p.moving); },
+    f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait();
     if(p.sea){ drawSeaPest(p,x,y,s); return; }
     b.save(); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
     drawPestWorld(b,p.species,x,y,G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ); b.restore(); }}));
   ents.push(...sharkEnts(cam));                 /* (the fin of Summer 4: 39-sea-pests.js) */
-  if(!(typeof kaitInBooth==='function'&&kaitInBooth())) ents.push({y:G.player.y+9,f:()=>{
+  if(!(typeof kaitInBooth==='function'&&kaitInBooth())) ents.push({y:G.player.y+9,sh:c=>{ if(G.swim) return;
+      const sx=G.player.x-cam.x, sy=G.player.y+12-cam.y, K=placeKait()/WORLD_ZOOM, sp=atBeach()&&kaitlynSpecial();
+      c.translate(sx,sy); c.scale(K,K); c.translate(-sx,-sy);
+      drawKaitlynShadow(c,sx,sy,G.player.dir,G.player.animT||0,sp?false:G.player.moving,!sp&&!!(PLACES[G.area]&&PLACES[G.area].room)); },
+    f:()=>{
     const sx=G.player.x-cam.x, sy=G.player.y+12-cam.y;
     const K=placeKait()/WORLD_ZOOM;                 /* her size here, around her feet */
     const bc=typeof boothClipX==='function'?boothClipX():null;   /* (behind the boutique's changing curtain: only right of its edge) */
@@ -716,7 +727,7 @@ function drawPlace(){
   if(!P.room){ drawWaterFx(cam,G.area,placeKait()/WORLD_ZOOM); drawPrints(cam); }     /* (the pond's reflections and light: 28-water.js; footprints: 31-world.js) */
   const now=performance.now(), gdt=Math.min(50,now-(drawPlace.last||now)); drawPlace.last=now;
   if(atBeach()){ b.save(); b.translate(-cam.x,-cam.y); drawSceneGlowUnder(gdt); b.restore(); }   /* (her rings in the sea, under her: 37-beach.js) */
-  propShadeReset(); ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
+  propShadeReset(); drawEnts(ents);                 /* (their shadows first, as one layer: 14-daytime.js) */
   if(atBeach()){ b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(gdt); drawDrips(gdt); b.restore(); }   /* (splashes and drips) */
   /* what she walks behind (maps/<place>_<season>_front: tree tops and the like) goes over everyone */
   const fr=frontImg(placeMapKey(G.area)||G.area+'_'+season());       /* (the painting's own: it may be another season's) */ if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,placeW(P),placeH(P)); }

@@ -90,6 +90,39 @@ function sunAt(hour){
           strength:up?Math.min(1,elev/(10*Math.PI/180)):0};   // fades in/out near the horizon
 }
 const SHADOW_RGB={spring:[16,32,12],summer:[16,32,12],fall:[34,24,10],winter:[28,40,82]}; // blue on snow
+/* ---------- the shadows (reworked Dec 17, 2026, from the user's request to look into HD-2D games) ----------
+   The paintings are lit from high up and to the upper right: everything in them sits in a soft pool right under
+   itself, with no long shadows. HD-2D games light each place from its own fixed light rather than a sun that swings
+   round, and 2D games over paintings keep their shadows to the painted light. So:
+   - a soft pool under everyone, always (by day, at night, indoors);
+   - by day a short shadow of their shape too, falling as each place's painted shade does (PLACE_SHADE; most a little
+     down and left, SHADOW_DIR), turning only SHADOW_SWING
+     either way over the day, longest at sunrise and sunset (SHADOW_LOW) and shortest at noon (SHADOW_NOON), fading
+     out at dusk and back at dawn (shadeSun);
+   - all of a map's shadows drawn into one layer (SHL) in solid shadow colour before anyone is drawn, and laid over
+     the ground once at SHADOW_A, so where two meet they don't double up and none lies over someone in front of it
+     (shadowPass, with each of the map's ents' own sh; while they're drawn, SH_DEFER keeps their usual drawing from
+     making its own). */
+const SHADOW_DIR=115*Math.PI/180, SHADOW_SWING=14*Math.PI/180, SHADOW_NOON=0.2, SHADOW_LOW=0.5, SHADOW_A=0.4;
+/* each place's own light, read from its painting (HD-2D games light each place their own way): where its painted shade
+   falls, degrees from straight right, going round downward (90: straight down at the viewer); the rest SHADOW_DIR */
+const PLACE_SHADE={town:55,beach:50,garden:18};      /* (the garden: to the right and a little down, the user, Dec 17) */
+const shadeDir=()=>(PLACE_SHADE[G.area]!==undefined&&!G.indoors?PLACE_SHADE[G.area]*Math.PI/180:SHADOW_DIR);
+function shadeSun(){ const s=sunAt(G.clock/60), p=clamp((G.clock/60-SUNRISE)/(sunsetHour()-SUNRISE),0,1), a=shadeDir()+SHADOW_SWING*(1-2*p);
+  return {gx:Math.cos(a),gy:Math.sin(a),len:SHADOW_NOON+(SHADOW_LOW-SHADOW_NOON)*Math.pow(Math.abs(p-0.5)*2,2),strength:s.strength}; }
+let SH_DEFER=false;
+const SHL=document.createElement('canvas'), SHLG=SHL.getContext('2d');
+const shK=c=>c===SHLG?1/SHADOW_A:1;               /* (in the layer: solid, so it's laid on once at SHADOW_A) */
+const shSkip=c=>SH_DEFER&&c!==SHLG;               /* (drawn into the layer before anyone instead) */
+function shadowPass(ents){
+  const B=b.canvas; if(SHL.width!==B.width||SHL.height!==B.height){ SHL.width=B.width; SHL.height=B.height; }
+  SHLG.setTransform(1,0,0,1,0,0); SHLG.globalAlpha=1; SHLG.globalCompositeOperation='source-over'; SHLG.clearRect(0,0,SHL.width,SHL.height);
+  let any=false;
+  ents.forEach(e=>{ if(!e.sh) return; SHLG.save(); SHLG.setTransform(b.getTransform()); SHLG.imageSmoothingEnabled=true; try{ e.sh(SHLG); }catch(err){} SHLG.restore(); any=true; });
+  if(any){ b.save(); b.setTransform(1,0,0,1,0,0); b.globalAlpha=SHADOW_A; b.imageSmoothingEnabled=true; b.drawImage(SHL,0,0); b.restore(); }
+  SH_DEFER=true; }
+/* a map's people and things, back to front, on their shadows */
+function drawEnts(ents){ shadowPass(ents); try{ ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f()); } finally { SH_DEFER=false; } }
 /* the colour of the hour, laid over the view: [hour, colour, strength]. Mornings by the
    clock; evenings in hours from sunset (golden before it, orange as it goes, then dusk
    and night) */
@@ -129,18 +162,15 @@ const SILG=SIL.getContext('2d');
 const SOFT=document.createElement('canvas'); SOFT.width=Math.ceil(SIL_W/3); SOFT.height=Math.ceil(SIL_H/3);
 const SOFTG=SOFT.getContext('2d');
 function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors,alpha){
-  if(!animReady) return;
-  const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, A=alpha===undefined?1:alpha;
-  const fx=cxL*SC, fy=footL*SC, s=sunAt(G.clock/60);
+  if(!animReady||shSkip(c)) return;
+  const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, A=alpha===undefined?1:alpha, L=shK(c);
+  const fx=cxL*SC, fy=footL*SC, s=shadeSun();
   c.save(); c.scale(1/SC,1/SC); c.globalAlpha=A;
-  /* a soft patch under her boots, only where she casts no shadow (indoors, at night), fading
-     as the sun's shadow comes in at dawn and goes at dusk */
-  const patch=indoors?1:1-s.strength;
-  if(patch>0.01){
-    const side=(dir===2||dir===6)?1.25:(dir%2?1.12:1), rx=22*side, ry=8;
-    c.save(); c.globalAlpha=A*patch; c.translate(fx,fy); c.scale(1,ry/rx);
+  /* a soft pool under her boots, always (the paintings' things all sit in one) */
+  { const side=(dir===2||dir===6)?1.25:(dir%2?1.12:1), rx=22*side, ry=8;
+    c.save(); c.globalAlpha=Math.min(1,A*L); c.translate(fx,fy); c.scale(1,ry/rx);
     const grad=c.createRadialGradient(0,0,0,0,0,rx);
-    grad.addColorStop(0,'rgba('+rgb+',.34)'); grad.addColorStop(.6,'rgba('+rgb+',.2)');
+    grad.addColorStop(0,'rgba('+rgb+',.42)'); grad.addColorStop(.6,'rgba('+rgb+',.25)');
     grad.addColorStop(1,'rgba('+rgb+',0)');
     c.fillStyle=grad; c.beginPath(); c.arc(0,0,rx,0,7); c.fill(); c.restore(); }
   /* cast shadow: height runs along the shadow direction (ground y squashed for the
@@ -160,9 +190,9 @@ function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors,alpha){
     SOFTG.clearRect(0,0,SOFT.width,SOFT.height); SOFTG.imageSmoothingEnabled=true;
     SOFTG.drawImage(SIL,0,0,f.cw,f.ch,0,0,sw,sh);
     const {gx,gy,len}=s;
-    c.globalAlpha=0.30*s.strength*wxShade()*A; c.imageSmoothingEnabled=true;
+    c.globalAlpha=Math.min(1,0.36*s.strength*wxShade()*A*L); c.imageSmoothingEnabled=true;
     c.translate(fx,fy);
-    c.transform(gy,-gx,-len*gx,-len*gy*GROUND_TILT,0,0);
+    c.transform(gy,-gx*GROUND_TILT,-len*gx,-len*gy*GROUND_TILT,0,0);
     c.drawImage(SOFT,0,0,sw,sh,-f.cw/2,-f.foot,f.cw,f.ch);
     c.imageSmoothingEnabled=false;
   }
@@ -173,14 +203,14 @@ function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors,alpha){
    canvas px per sheet px around their feet x,y, softened the same way, with the same patch
    under them where there's no sun. FSIL/FSOFT: scratch canvases of their own, grown to fit. */
 const FSIL=document.createElement('canvas'), FSILG=FSIL.getContext('2d'), FSOFT=document.createElement('canvas'), FSOFTG=FSOFT.getContext('2d');
-function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors,dark){          /* (dark: how much darker than hers, the Heartwood's) */
-  const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, s=sunAt(G.clock/60);
+function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors,dark){          /* (dark: how much darker than hers) */
+  if(shSkip(c)) return;
+  const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, s=shadeSun(), L=shK(c);
   c.save(); c.translate(x,y); c.scale(k,k);
-  const patch=indoors?1:1-s.strength;
-  if(patch>0.01){ const rx=22, ry=8;
-    c.save(); c.globalAlpha=patch; c.scale(1,ry/rx);
+  { const rx=22, ry=8;                     /* (the soft pool under them, always) */
+    c.save(); c.globalAlpha=Math.min(1,L); c.scale(1,ry/rx);
     const grad=c.createRadialGradient(0,0,0,0,0,rx);
-    grad.addColorStop(0,'rgba('+rgb+',.34)'); grad.addColorStop(.6,'rgba('+rgb+',.2)'); grad.addColorStop(1,'rgba('+rgb+',0)');
+    grad.addColorStop(0,'rgba('+rgb+',.42)'); grad.addColorStop(.6,'rgba('+rgb+',.25)'); grad.addColorStop(1,'rgba('+rgb+',0)');
     c.fillStyle=grad; c.beginPath(); c.arc(0,0,rx,0,7); c.fill(); c.restore(); }
   if(s.strength>0&&!indoors){
     if(FSIL.width<w||FSIL.height<h){ FSIL.width=Math.max(FSIL.width,w); FSIL.height=Math.max(FSIL.height,h);
@@ -191,8 +221,8 @@ function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors,dark){          /* (da
     const sw=Math.ceil(w/3), sh=Math.ceil(h/3);
     FSOFTG.clearRect(0,0,FSOFT.width,FSOFT.height); FSOFTG.imageSmoothingEnabled=true; FSOFTG.drawImage(FSIL,0,0,w,h,0,0,sw,sh);
     const {gx,gy,len}=s;
-    c.globalAlpha=Math.min(1,0.30*(dark||1))*s.strength*wxShade(); c.imageSmoothingEnabled=true;
-    c.transform(gy,-gx,-len*gx,-len*gy*GROUND_TILT,0,0);
+    c.globalAlpha=Math.min(1,0.36*(dark||1)*s.strength*wxShade()*L); c.imageSmoothingEnabled=true;
+    c.transform(gy,-gx*GROUND_TILT,-len*gx,-len*gy*GROUND_TILT,0,0);
     c.drawImage(FSOFT,0,0,sw,sh,ox,oy,w,h); }
   c.restore();
 }
@@ -205,11 +235,12 @@ function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors,dark){          /* (da
 const GSH=document.createElement('canvas'), GSHG=GSH.getContext('2d'), GSH_W=180, GSH_H=180, GSH_FX=90, GSH_FY=170, SHADOW_TUCK=2.5;
 GSH.width=GSH_W; GSH.height=GSH_H;
 function groundShadow(c,draw,x,y,w,lift){
-  const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, s=sunAt(G.clock/60);
+  if(shSkip(c)) return;
+  const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, s=shadeSun(), L=shK(c);
   (Array.isArray(w)?w:[[0,w]]).forEach(([dx,r])=>{
     c.save(); c.translate(x+dx,y); c.scale(1,0.36);
     const grad=c.createRadialGradient(0,0,0,0,0,r);
-    grad.addColorStop(0,'rgba('+rgb+','+(lift?0.18:0.3)+')'); grad.addColorStop(1,'rgba('+rgb+',0)');
+    grad.addColorStop(0,'rgba('+rgb+','+Math.min(1,(lift?0.2:0.36)*L)+')'); grad.addColorStop(1,'rgba('+rgb+',0)');
     c.fillStyle=grad; c.beginPath(); c.arc(0,0,r,0,7); c.fill(); c.restore(); });
   if(lift||!draw||s.strength<=0) return;
   GSHG.setTransform(1,0,0,1,0,0); GSHG.globalCompositeOperation='source-over'; GSHG.globalAlpha=1;
@@ -220,7 +251,7 @@ function groundShadow(c,draw,x,y,w,lift){
   const {gx,gy,len}=s;
   /* tucked a little under its base (it's drawn over its own shadow), so the soft bottom
      edge of a picture doesn't leave a sliver of grass between them */
-  c.save(); c.globalAlpha=0.28*s.strength*wxShade(); c.imageSmoothingEnabled=true; c.translate(x,y-SHADOW_TUCK);
+  c.save(); c.globalAlpha=Math.min(1,0.34*s.strength*wxShade()*L); c.imageSmoothingEnabled=true; c.translate(x,y-SHADOW_TUCK);
   c.transform(1,0,-len*gx,-len*gy*GROUND_TILT,0,0);
   c.drawImage(GSH,-GSH_FX,-GSH_FY,GSH_W,GSH_H); c.restore();
 }

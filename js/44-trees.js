@@ -40,23 +40,23 @@ const TREE_STAT_KEYS=['hp','mp','str','agi','def','int','luk'];
 const tn=(name,fx,kind,say)=>({name,fx,kind:kind||'leaf',say});
 const TREES={
   kaitlyn:{branches:[
-    {name:"Melody",col:'#ffb0e0',nodes:[tn("Lullaby Leaf",{int:3}),tn("Grace Note",{song:0.1},'bloom',"Every note lands a little truer."),tn("Steady Breath",{mp:8}),tn("Encore",{song:0.2,heal:0.2},'fruit',"The garden sings back.")]},
-    {name:"Footwork",col:'#ffd890',nodes:[tn("Light Step",{agi:3}),tn("Sharp Heel",{kick:0.2},'bloom',"Majorette training, put to good use."),tn("Balance",{str:3}),tn("Twirl",{crit:0.08,kick:0.15},'fruit',"A spin, a flash of boots, and down they go.")]},
-    {name:"Green Thumb",col:'#a8f0a0',nodes:[tn("Warm Hands",{heal:0.15}),tn("Pep Talk",{pep:0.2},'bloom',"Everyone stands a little taller."),tn("Kind Heart",{luk:3}),tn("Bountiful",{xp:0.08,coin:0.08},'fruit',"Good things grow around her.")]}],
+    {name:"the Flute",col:'#ffb0e0',nodes:[tn("Lullaby Leaf",{int:3}),tn("Grace Note",{song:0.1},'bloom',"Every note lands a little truer."),tn("Steady Breath",{mp:8}),tn("Encore",{song:0.2,heal:0.2},'fruit',"The garden sings back.")]},
+    {name:"Marching",col:'#ffd890',nodes:[tn("Light Step",{agi:3}),tn("Sharp Heel",{kick:0.2},'bloom',"Majorette training, put to good use."),tn("Balance",{str:3}),tn("Twirl",{crit:0.08,kick:0.15},'fruit',"A spin, a flash of boots, and down they go.")]},
+    {name:"the Green Thumb",col:'#a8f0a0',nodes:[tn("Warm Hands",{heal:0.15}),tn("Pep Talk",{pep:0.2},'bloom',"Everyone stands a little taller."),tn("Kind Heart",{luk:3}),tn("Bountiful",{xp:0.08,coin:0.08},'fruit',"Good things grow around her.")]}],
     roots:[{name:"Grit",nodes:[tn("Sturdy Roots",{hp:8}),tn("Thick Skin",{def:2}),tn("Deep Breath",{hp:10})]},
       {name:"Spirit",nodes:[tn("Quiet Mind",{mp:6}),tn("Clear Head",{int:2}),tn("Wellspring",{mp:8})]},
       {name:"Footing",nodes:[tn("Sure Feet",{agi:2}),tn("Lucky Charm",{luk:2}),tn("Nimble",{dodge:0.04})]}]},
   ivy:{branches:[
     {name:"Venom",col:'#b8f080',nodes:[tn("Bitter Fang",{str:2}),tn("Lingering Venom",{venom:0.25,venomTurns:1},'bloom',"It keeps working long after she's gone."),tn("Cold Blood",{int:3}),tn("Viper's Kiss",{venom:0.4,crit:0.05},'fruit',"One bite is plenty.")]},
-    {name:"Coil",col:'#f0c070',nodes:[tn("Strong Coils",{str:3}),tn("Constrictor",{bind:0.1},'bloom',"Once she has you, she has you."),tn("Patience",{def:2}),tn("Strangle",{bind:0.15,str:4},'fruit',"No one wriggles free.")]},
-    {name:"Slither",col:'#c0a8ff',nodes:[tn("Smooth Scales",{agi:3}),tn("Gone",{dodge:0.06},'bloom',"Was she ever there?"),tn("Keen Eyes",{luk:3}),tn("Ghost Scales",{dodge:0.08,immune:['bound']},'fruit',"Nothing can hold her.")]}],
+    {name:"Coils",col:'#f0c070',nodes:[tn("Strong Coils",{str:3}),tn("Constrictor",{bind:0.1},'bloom',"Once she has you, she has you."),tn("Patience",{def:2}),tn("Strangle",{bind:0.15,str:4},'fruit',"No one wriggles free.")]},
+    {name:"Slithering",col:'#c0a8ff',nodes:[tn("Smooth Scales",{agi:3}),tn("Gone",{dodge:0.06},'bloom',"Was she ever there?"),tn("Keen Eyes",{luk:3}),tn("Ghost Scales",{dodge:0.08,immune:['bound']},'fruit',"Nothing can hold her.")]}],
     roots:[{name:"Grit",nodes:[tn("Sturdy Roots",{hp:6}),tn("Thick Scales",{def:2}),tn("Deep Breath",{hp:8})]},
       {name:"Spirit",nodes:[tn("Quiet Mind",{mp:5}),tn("Clear Head",{int:2}),tn("Wellspring",{mp:6})]},
       {name:"Footing",nodes:[tn("Low to the Ground",{agi:2}),tn("Lucky Charm",{luk:2}),tn("Nimble",{dodge:0.04})]}]},
   tiny:{branches:[
-    {name:"Chorus",col:'#fff0a0',nodes:[tn("Bright Voice",{int:3}),tn("Healing Trill",{heal:0.15},'bloom',"Every chirp a little warmer."),tn("Long Song",{mp:8}),tn("Hymn of Spring",{heal:0.25,song:0.1},'fruit',"Winter can't last.")]},
+    {name:"the Chorus",col:'#fff0a0',nodes:[tn("Bright Voice",{int:3}),tn("Healing Trill",{heal:0.15},'bloom',"Every chirp a little warmer."),tn("Long Song",{mp:8}),tn("Hymn of Spring",{heal:0.25,song:0.1},'fruit',"Winter can't last.")]},
     {name:"Wings",col:'#a8e0ff',nodes:[tn("Quick Wings",{agi:3}),tn("Flutter",{dodge:0.06},'bloom',"Hard to hit what won't sit still."),tn("Lift",{luk:3}),tn("Swift Wings",{agi:5,dodge:0.08},'fruit',"First up, every morning.")]},
-    {name:"Nest",col:'#f0c8a0',nodes:[tn("Soft Down",{def:2}),tn("Warm Nest",{regen:0.03},'bloom',"A little rest between songs."),tn("Home Song",{hp:8}),tn("Brood",{regen:0.05,immune:['sleep']},'fruit',"Always the first awake.")]}],
+    {name:"the Nest",col:'#f0c8a0',nodes:[tn("Soft Down",{def:2}),tn("Warm Nest",{regen:0.03},'bloom',"A little rest between songs."),tn("Home Song",{hp:8}),tn("Brood",{regen:0.05,immune:['sleep']},'fruit',"Always the first awake.")]}],
     roots:[{name:"Grit",nodes:[tn("Sturdy Roots",{hp:6}),tn("Tough Feathers",{def:2}),tn("Deep Breath",{hp:8})]},
       {name:"Spirit",nodes:[tn("Quiet Mind",{mp:6}),tn("Clear Head",{int:2}),tn("Wellspring",{mp:8})]},
       {name:"Footing",nodes:[tn("Light Bones",{agi:2}),tn("Lucky Charm",{luk:2}),tn("Nimble",{dodge:0.04})]}]},
@@ -68,8 +68,8 @@ const TREES={
       {name:"Spirit",nodes:[tn("Quiet Mind",{mp:5}),tn("Clear Head",{int:2}),tn("Wellspring",{mp:6})]},
       {name:"Footing",nodes:[tn("Silent Steps",{agi:2}),tn("Lucky Charm",{luk:2}),tn("Nimble",{dodge:0.04})]}]},
   tex:{branches:[
-    {name:"Shell",col:'#a8d0ff',nodes:[tn("Hard Shell",{def:3}),tn("Bulwark",{guard:0.15},'bloom',"Stand behind him. Everyone does."),tn("Old Scars",{hp:10}),tn("Fortress",{def:6,guard:0.25},'fruit',"A hundred winters, and not a crack.")]},
-    {name:"Snapper",col:'#ffc890',nodes:[tn("Strong Jaw",{str:3}),tn("Lockjaw",{bind:0.1},'bloom',"He doesn't let go. He forgets to."),tn("Heavy Head",{str:3}),tn("Ancient Jaw",{str:6,bind:0.15},'fruit',"Older than the fence posts.")]},
+    {name:"Shells",col:'#a8d0ff',nodes:[tn("Hard Shell",{def:3}),tn("Bulwark",{guard:0.15},'bloom',"Stand behind him. Everyone does."),tn("Old Scars",{hp:10}),tn("Fortress",{def:6,guard:0.25},'fruit',"A hundred winters, and not a crack.")]},
+    {name:"Snapping",col:'#ffc890',nodes:[tn("Strong Jaw",{str:3}),tn("Lockjaw",{bind:0.1},'bloom',"He doesn't let go. He forgets to."),tn("Heavy Head",{str:3}),tn("Ancient Jaw",{str:6,bind:0.15},'fruit',"Older than the fence posts.")]},
     {name:"Elder",col:'#c8f0c0',nodes:[tn("Slow Breath",{regen:0.03}),tn("Old Wisdom",{int:3},'bloom',"He's seen this before."),tn("Gentle",{heal:0.15}),tn("Wisdom of Ages",{regen:0.05,xp:0.08},'fruit',"Patience, child.")]}],
     roots:[{name:"Grit",nodes:[tn("Sturdy Roots",{hp:10}),tn("Thick Shell",{def:3}),tn("Deep Breath",{hp:12})]},
       {name:"Spirit",nodes:[tn("Quiet Mind",{mp:5}),tn("Clear Head",{int:2}),tn("Wellspring",{mp:6})]},
@@ -512,7 +512,7 @@ function hwLay(P,F0){ const F=F0||hwView(hwFit(P)), S=F.S, A=F.A, n=HW_BRANCHES.
 const hwSelOf=L=>L.out.find(o=>(o.goal?o.goal.id+':'+o.B.k:o.root?o.root.id:'')===sys.hnode);
 /* opening it: a slow fade out of the dark (HW_FADE), a sound of its own (sfx/heartwood.wav once it's recorded; till then a
    rising shimmer on the flute), and no ordinary melt (the user, Dec 17) */
-const HW_FADE=1000;
+const HW_FADE=2000;                     /* (2 s with its own sound: the user, Dec 17) */
 function hwOpened(){ if(typeof melt!=='undefined') melt=null; sys.hwT=performance.now(); hwCamReset();
   if(!(sfx('heartwood')>0)&&AC){ const t0=AC.currentTime; [9,13,16,21,25,28].forEach((n,i)=>flute(n,t0+i*0.13,1.4-i*0.12,0.35)); } }
 function hwFadeOver(){ const k=(performance.now()-(sys.hwT||0))/HW_FADE; if(k>=1) return; m.save(); m.setTransform(1,0,0,1,0,0); m.fillStyle='rgba(2,3,10,'+(1-k*k*(3-2*k))+')'; m.fillRect(0,0,cv.width,cv.height); m.restore(); }
@@ -599,7 +599,7 @@ const IMG_HEARTWOOD=new Image(), IMG_HW_PARTS=new Image(); let hwImgWanted=false
 const HW_FOOT=[[20,8,0],[20,8,0],[18,7,-4],[33,12,-4],[72,21,-8],[88,27,-4]], HW_GROW_MS=2600;      /* (its whole root plate, nearly: she doesn't walk on its roots, the user, Dec 17) */
 /* the plain tree or one with a thin dark line round its trunk and leaves (the user's to try: Settings > Special Effects >
    Heartwood outline, kept in this browser, kgs-hwline) */
-let HW_LINE=(()=>{ try{ return localStorage.getItem('kgs-hwline')!=='0'; }catch(e){ return true; } })();      /* (on unless turned off: the user's pick, Dec 17) */
+let HW_LINE=true;                      /* (always: the user's pick, Dec 17; its Settings switch is gone) */
 const hwSheet=()=>'assets/sprites/heartwood'+(HW_LINE?'_line':'')+'.webp';
 function setHwLine(on){ HW_LINE=!!on; try{ localStorage.setItem('kgs-hwline',HW_LINE?'1':'0'); }catch(e){} if(hwImgWanted) fetchImg(hwSheet(),IMG_HEARTWOOD); }
 let hwGrowAnim=null;                   /* {from, to, t} while it grows */
@@ -609,12 +609,16 @@ const HW_TEST=(n=>n>=1&&n<=6?n-1:null)(+new URLSearchParams(location.search).get
    covers in its picture, and its trunk's foot below the top of its base, grown by HW_ROOM (her feet's room: across,
    behind, in front); until its parts have loaded, the oval (HW_FOOT) */
 const HW_ROOM=[6,4,4], HWSOLID={};
+/* (and nothing further back than HW_BACK garden px above its foot, so there's a way round behind it, between its trunk
+   and the ring's back stones: the user, Dec 17; its ground's far side is hidden by its trunk anyway) */
+const HW_BACK=[-99,-99,-8,-12,-22,-24];
 function hwSolidGrid(i){ if(HWSOLID[i]!==undefined) return HWSOLID[i]; if(!hwReady(IMG_HW_PARTS)) return null;
   const [sx,sy,w,h,fx,fy,k]=HEARTWOOD_ART[i], c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d');
   g.drawImage(IMG_HW_PARTS,sx,sy,w,h,0,0,w,h); const d=g.getImageData(0,0,w,h).data, lab=p=>Math.round(d[p*4]/80);
   let top=h; for(let p=0;p<w*h;p++) if(lab(p)===1){ top=Math.floor(p/w); break; }
   const [ax,ab,af]=HW_ROOM, x0=-Math.ceil(fx*k)-ax, y0=-Math.ceil(fy*k)-ab, GW=Math.ceil(w*k)+ax*2+2, GH=Math.ceil(h*k)+ab+af+2, on=new Uint8Array(GW*GH);
-  for(let y=top;y<h;y++) for(let x=0;x<w;x++){ const v=lab(y*w+x); if(v!==1&&v!==2) continue;
+  const yb=Math.max(top,Math.ceil(fy+(HW_BACK[i]!==undefined?HW_BACK[i]:-99)/k));
+  for(let y=yb;y<h;y++) for(let x=0;x<w;x++){ const v=lab(y*w+x); if(v!==1&&v!==2) continue;
     const gx=Math.floor((x-fx)*k)-x0, gy=Math.floor((y-fy)*k)-y0;
     for(let j=-ab;j<=af;j++) for(let q=-ax;q<=ax;q++){ const X=gx+q, Y=gy+j; if(X>=0&&Y>=0&&X<GW&&Y<GH) on[Y*GW+X]=1; } }
   return HWSOLID[i]={x0,y0,GW,GH,on}; }
@@ -643,8 +647,17 @@ function heartwoodTick(dt){
    low (HW_CANOPY_DROP garden px, HW_CANOPY_SHADE). They're put together into one picture (hwComposite), again only
    when the sun has moved enough to show. */
 const HW_CANOPY_DROP=18, HW_CANOPY_SHADE=0.42, HWL={};
+/* each stage's trunk for its shadow (garden px): how wide either side of its foot, and how far above its foot the
+   picture below is only its trunk (its roots and ground below that cast no shadow); the seed's none */
+const HW_TRUNK=[[0,0],[2,24],[3,22],[8,34],[22,56],[28,62]];
+/* (how far, garden px, its shadow's shape fades from all of it into its trunk's strip; and its trunk shaded up from its
+   base on its shadow side, fading out, as a tree shades itself: HW_SELF, its strength, up HW_TRUNK's line's height) */
+const HW_FEATHER=14, HW_SELF=0.35;
+const mkCanvas=(w,h)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; };
 const hwReady=im=>im.complete&&im.naturalWidth>0;
-function hwSun(){ const s=sunAt(G.clock/60); return {str:s.strength*wxShade(),gx:s.gx,gy:s.gy,len:s.len}; }
+function hwSun(){ const s=shadeSun(); return {str:s.strength*wxShade(),gx:s.gx,gy:s.gy,len:s.len}; }      /* (the shadows' light: 14-daytime.js) */
+/* the pool of shade under its crown (its middle and how wide, garden px round its foot): the painted trees all stand in one */
+const hwPool=i=>{ const A=HEARTWOOD_ART[i], F=HW_FOOT[i]||HW_FOOT[0]; if(i<2) return {rx:F[0]*1.2+6,ry:F[1]*1.4+4,dy:F[2]||0}; const rx=A[2]*A[6]*0.46; return {rx,ry:rx*0.36,dy:(F[2]||0)}; };
 function hwLayers(i){ const C=HWL[i]; if(C&&C.src===IMG_HEARTWOOD.src&&C.season===season()) return C;
   if(!hwReady(IMG_HEARTWOOD)||!hwReady(IMG_HW_PARTS)) return null;
   Object.keys(HWL).forEach(j=>{ if(+j!==i&&!(hwGrowAnim&&(+j===hwGrowAnim.from||+j===hwGrowAnim.to))) delete HWL[j]; });   /* (only what's shown kept: they're big) */
@@ -659,18 +672,52 @@ function hwLayers(i){ const C=HWL[i]; if(C&&C.src===IMG_HEARTWOOD.src&&C.season=
     tg.globalCompositeOperation='source-in'; tg.fillStyle='rgb('+r+','+g2+','+bl+')'; tg.fillRect(0,0,w,h);
     tg.globalCompositeOperation='destination-out'; tg.fillRect(0,Math.round(fy),w,h);
     const s=mk(Math.ceil(w/3),Math.ceil(h/3)), sg=s.getContext('2d'); sg.imageSmoothingEnabled=true; sg.drawImage(tc,0,0,s.width,s.height); return s; };
-  L.cast=soft(['trunk','canopy']); L.canSoft=soft(['canopy']); L.comp=mk(); L.tmp=mk();
+  /* what casts its shadow (the user, Dec 17): its whole picture's shape above HW_TRUNK's line near its base, and below
+     that only a strip as wide as its trunk, right down to its foot, so the shadow meets the trunk and none of its ground
+     or roots casts one */
+  { const [th,top]=HW_TRUNK[i]||[0,0], k=HEARTWOOD_ART[i][6], tc=mk(), tg=tc.getContext('2d');
+    if(th>0){ const yt=fy-top/k, t=th/k, F=HW_FEATHER/k;
+      /* a mask, soft-edged: all of it above the line, fading into a strip the trunk's width (itself soft at its sides)
+         over F, the strip down to its foot */
+      const M=mk(), mg=M.getContext('2d'); mg.fillStyle='#fff'; mg.fillRect(0,0,w,Math.max(0,yt-F));
+      const gv=mg.createLinearGradient(0,yt-F,0,yt); gv.addColorStop(0,'#fff'); gv.addColorStop(1,'rgba(255,255,255,0)'); mg.fillStyle=gv; mg.fillRect(0,yt-F,w,F);
+      const gh=mg.createLinearGradient(fx-t*1.4,0,fx+t*1.4,0); gh.addColorStop(0,'rgba(255,255,255,0)'); gh.addColorStop(0.25,'#fff'); gh.addColorStop(0.75,'#fff'); gh.addColorStop(1,'rgba(255,255,255,0)');
+      mg.fillStyle=gh; mg.fillRect(fx-t*1.4,yt-F,t*2.8,fy-(yt-F));
+      tg.drawImage(IMG_HEARTWOOD,sx,sy,w,h,0,0,w,h); tg.globalCompositeOperation='destination-in'; tg.drawImage(M,0,0);
+      tg.globalCompositeOperation='destination-out'; tg.fillRect(0,Math.round(fy-(HW_PIVOT[i]||0)/k),w,h);      /* (nothing below where its trunk meets the ground) */
+      tg.globalCompositeOperation='source-in'; tg.fillStyle='rgb('+r+','+g2+','+bl+')'; tg.fillRect(0,0,w,h); }
+    const s=mk(Math.ceil(w/3),Math.ceil(h/3)), sg=s.getContext('2d'); sg.imageSmoothingEnabled=true; sg.drawImage(tc,0,0,s.width,s.height); L.cast=s; }
+  L.canSoft=soft(['canopy']); L.comp=mk(); L.tmp=mk(); L.pv=(HW_PIVOT[i]||0)/HEARTWOOD_ART[i][6];
   return HWL[i]=L; }
 /* the ground's shadow, laid along it away from the sun as hers is (spriteShadow's way), in the stage's own px round its foot */
-function hwCastOn(c,L,S,fx,fy,w,h){ c.transform(S.gy,-S.gx,-S.len*S.gx,-S.len*S.gy*GROUND_TILT,0,0); c.drawImage(L.cast,-fx,-fy,w,h); }
+const HW_SHADOW_LEN=3;                 /* (its shadow this many times as long as hers for its height: the user, Dec 17, a tall tree's reaches far) */
+/* (laid from where its trunk meets the ground, HW_PIVOT garden px above its foot (the root plate's middle, in front of
+   and below it), so the shadow's sides run out from the trunk's sides at its base: the user, Dec 17) */
+const HW_PIVOT=[0,0,4,13,18,24];
+function hwCastOn(c,L,S,fx,fy,w,h){ const n=S.len*HW_SHADOW_LEN, pv=L.pv||0; c.translate(0,-pv); c.transform(S.gy,-S.gx*GROUND_TILT,-n*S.gx,-n*S.gy*GROUND_TILT,0,0); c.drawImage(L.cast,-fx,-(fy-pv),w,h); }
 function hwComposite(i){ const L=hwLayers(i); if(!L) return null; const S=hwSun(), q=v=>Math.round(v*40)/40;
-  const key=[q(S.str),q(S.gx),q(S.gy),q(S.len)].join(); if(L.key===key) return L.comp; L.key=key;
+  const key=[q(S.str),q(S.gx),q(S.gy),q(S.len),season()].join(); if(L.key===key) return L.comp; L.key=key;
   const [sx,sy,w,h,fx,fy,k]=HEARTWOOD_ART[i], c=L.comp.getContext('2d'), t=L.tmp.getContext('2d'), sun=S.str>0.01;
   c.setTransform(1,0,0,1,0,0); c.globalAlpha=1; c.globalCompositeOperation='source-over'; c.clearRect(0,0,w,h); c.drawImage(L.base,0,0);
+  { const Q=hwPool(i), [r,g2,bl]=SHADOW_RGB[season()], rx=Q.rx/k, rgb='rgba('+r+','+g2+','+bl+',';         /* (the shade under its crown, over its roots) */
+    c.save(); c.globalCompositeOperation='source-atop'; c.translate(fx,fy+Q.dy/k); c.scale(1,Q.ry/Q.rx); const gr=c.createRadialGradient(0,0,rx*0.25,0,0,rx);
+    gr.addColorStop(0,rgb+'.34)'); gr.addColorStop(0.7,rgb+'.2)'); gr.addColorStop(1,rgb+'0)'); c.fillStyle=gr; c.beginPath(); c.arc(0,0,rx,0,TAU); c.fill(); c.restore(); }
   if(sun){ c.save(); c.globalCompositeOperation='source-atop'; c.globalAlpha=Math.min(1,0.3*HW_SHADE)*S.str; c.imageSmoothingEnabled=true; c.translate(fx,fy); hwCastOn(c,L,S,fx,fy,w,h); c.restore(); }
   t.setTransform(1,0,0,1,0,0); t.globalAlpha=1; t.globalCompositeOperation='source-over'; t.clearRect(0,0,w,h); t.drawImage(L.trunk,0,0);
   if(sun){ const D=HW_CANOPY_DROP/k, ln=Math.min(S.len,1.2); t.globalCompositeOperation='source-atop'; t.globalAlpha=HW_CANOPY_SHADE*S.str; t.imageSmoothingEnabled=true;
     t.drawImage(L.canSoft,S.gx*D*0.7*ln,D*(1.1-0.5*Math.min(ln,1)),w,h); t.globalCompositeOperation='source-over'; t.globalAlpha=1; }
+  if(sun){ const [th,top]=HW_TRUNK[i]||[0,0];          /* (the ground's cast shadow carried on up its trunk's foot, fading out, so there's no edge where they meet) */
+    if(th>0){ const X=L.tmp2||(L.tmp2=mkCanvas(w,h)), xg=X.getContext('2d'), fh=top/k*0.9;
+      xg.setTransform(1,0,0,1,0,0); xg.globalAlpha=1; xg.globalCompositeOperation='source-over'; xg.clearRect(0,0,w,h);
+      xg.save(); xg.imageSmoothingEnabled=true; xg.translate(fx,fy); hwCastOn(xg,L,S,fx,fy,w,h); xg.restore();
+      xg.globalCompositeOperation='destination-in'; const gm=xg.createLinearGradient(0,fy-(L.pv||0)+6,0,fy-(L.pv||0)-fh); gm.addColorStop(0,'#000'); gm.addColorStop(0.35,'rgba(0,0,0,.75)'); gm.addColorStop(1,'rgba(0,0,0,0)');
+      xg.fillStyle=gm; xg.fillRect(0,0,w,h);
+      t.save(); t.globalCompositeOperation='source-atop'; t.globalAlpha=Math.min(1,0.3*HW_SHADE)*S.str; t.drawImage(X,0,0); t.restore(); } }
+  if(sun){ const [th,top]=HW_TRUNK[i]||[0,0];          /* (its trunk shaded up from its base on its shadow side, fading out as it rises) */
+    if(th>0){ const sd=S.gx>=0?1:-1, cx=fx+sd*th/k*0.7, ry=top/k, rx=th/k*2.4, [r,g2,bl]=SHADOW_RGB[season()];
+      t.save(); t.globalCompositeOperation='source-atop'; t.globalAlpha=HW_SELF*S.str; t.translate(cx,fy); t.scale(rx/ry,1);
+      const gr=t.createRadialGradient(0,0,0,0,0,ry); gr.addColorStop(0,'rgba('+r+','+g2+','+bl+',1)'); gr.addColorStop(0.55,'rgba('+r+','+g2+','+bl+',.55)'); gr.addColorStop(1,'rgba('+r+','+g2+','+bl+',0)');
+      t.fillStyle=gr; t.beginPath(); t.arc(0,0,ry,0,TAU); t.fill(); t.restore(); } }
   c.drawImage(L.tmp,0,0); c.drawImage(L.canopy,0,0); return L.comp; }
 function hwDrawStage(i,x,y,a){
   const A=HEARTWOOD_ART[i]; if(!A) return;
@@ -682,20 +729,19 @@ function hwDrawStage(i,x,y,a){
 /* its shadow on the ground (the user, Dec 17: it blends it in): a soft shade on the grass round its root plate, whatever
    the sun, and the one the sun casts from its trunk and canopy (hwLayers' cast), laid along the ground as hers is */
 const HW_SHADE=1.7;                     /* (its cast shadow this much darker than hers: a big tree's shade is deep) */
-function hwShadow(i,x,y){ const A=HEARTWOOD_ART[i]; if(!A) return; const [sx,sy,w,h,fx,fy,k]=A, F=HW_FOOT[i]||HW_FOOT[0];
-  const [r,g,bl]=SHADOW_RGB[season()], rx=F[0]*1.25+8, ry=F[1]*1.5+5, rgb='rgba('+r+','+g+','+bl+',';
-  b.save(); b.translate(x,y+(F[2]||0)); b.scale(1,ry/rx); const gr=b.createRadialGradient(0,0,rx*0.35,0,0,rx);
-  gr.addColorStop(0,rgb+'.34)'); gr.addColorStop(0.7,rgb+'.18)'); gr.addColorStop(1,rgb+'0)'); b.fillStyle=gr; b.beginPath(); b.arc(0,0,rx,0,TAU); b.fill(); b.restore();
+function hwShadow(c,i,x,y){ const A=HEARTWOOD_ART[i]; if(!A) return; const [sx,sy,w,h,fx,fy,k]=A, Q=hwPool(i), Lk=shK(c);
+  const [r,g,bl]=SHADOW_RGB[season()], rgb='rgba('+r+','+g+','+bl+',';
+  c.save(); c.translate(x,y+Q.dy); c.scale(1,Q.ry/Q.rx); const gr=c.createRadialGradient(0,0,Q.rx*0.25,0,0,Q.rx);
+  gr.addColorStop(0,rgb+Math.min(1,0.38*Lk)+')'); gr.addColorStop(0.7,rgb+Math.min(1,0.22*Lk)+')'); gr.addColorStop(1,rgb+'0)'); c.fillStyle=gr; c.beginPath(); c.arc(0,0,Q.rx,0,TAU); c.fill(); c.restore();
   const L=hwLayers(i), S=hwSun();
-  if(L&&S.str>0.01){ b.save(); b.translate(x,y); b.scale(k,k); b.globalAlpha=Math.min(1,0.3*HW_SHADE)*S.str; b.imageSmoothingEnabled=true; hwCastOn(b,L,S,fx,fy,w,h); b.restore(); } }
+  if(L&&S.str>0.01){ c.save(); c.translate(x,y); c.scale(k,k); c.globalAlpha=Math.min(1,0.3*HW_SHADE*S.str*Lk); c.imageSmoothingEnabled=true; hwCastOn(c,L,S,fx,fy,w,h); c.restore(); } }
 /* its entity for the garden's drawing (06-overworld.js's drawWorld) */
 function heartwoodEnts(cam){
   if(typeof HEARTWOOD_ART==='undefined'||!GARDEN.heartwood) return [];
   if(!hwImgWanted){ hwImgWanted=true; fetchImg(hwSheet(),IMG_HEARTWOOD); fetchImg('assets/sprites/heartwood_parts.png',IMG_HW_PARTS); }
   if(!IMG_HEARTWOOD.complete||!IMG_HEARTWOOD.naturalWidth) return [];
   const H=GARDEN.heartwood;
-  return [{y:-1e9,f:()=>hwShadow(hwGrowAnim?hwGrowAnim.to:heartwoodShown(),H.x-cam.x,H.y-cam.y)},       /* (its shadow first, under everyone) */
-    {y:H.y,f:()=>{ const x=H.x-cam.x, y=H.y-cam.y, g=hwGrowAnim;
+  return [{y:H.y,sh:c=>hwShadow(c,hwGrowAnim?hwGrowAnim.to:heartwoodShown(),H.x-cam.x,H.y-cam.y),f:()=>{ const x=H.x-cam.x, y=H.y-cam.y, g=hwGrowAnim;
     if(g){ const k=clamp(g.t/HW_GROW_MS,0,1), e=k*k*(3-2*k);
       hwDrawStage(g.from,x,y,1-e); hwDrawStage(g.to,x,y,e);
       if(FX2) for(let i=0;i<10;i++){ const q=(k*1.6+i/10)%1; glowAt(x+Math.sin(i*2.3+k*4)*(30+i*4),y-q*120-10,2.6,i%2?'#a8ffe8':'#fff4c8',Math.sin(q*Math.PI)*(1-k*0.5)); } }

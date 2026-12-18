@@ -171,9 +171,11 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
   /* which symbols the controller hints show (40-gamepad.js) */
   {id:'pad',name:"Controller",opts:['ps','xbox'],label:v=>v==='ps'?"PlayStation":"Xbox",
    about:v=>(padFound()?"Connected. ":"Connect one and press a button. ")+"The button symbols shown while you play with it.",get:()=>PAD_STYLE,set:v=>setPadStyle(v)},
-  {id:'cap',name:"FPS limit",get opts(){ return FPS_CAPS; },label:v=>v?String(v):"Uncapped",
-   about:v=>v===30?"Steadiest on slower devices, and easiest on the battery.":v===60?"Smooth, without working harder than it needs to.":"As many frames as this device can draw.",
-   get:()=>FPS_CAP,set:v=>setFpsCap(v)},
+  {id:'padswap',name:"Confirm button",opts:[0,1],label:v=>PAD_STYLE==='xbox'?(v?"B":"A"):(v?"Circle":"Cross"),
+   about:v=>"Which button accepts on a controller; the other goes back.",get:()=>PAD_SWAP?1:0,set:v=>setPadSwap(!!v)},
+  {id:'cap',name:"FPS limit",get opts(){ return fpsCaps(); },label:v=>v?String(v):"Full ("+REFRESH_HZ+")",
+   about:v=>(v?"Every "+(capEvery(v)===2?"other":capEvery(v)===3?"third":"fourth")+" frame of this screen's "+REFRESH_HZ+" a second, so they come evenly. "+(v<=40?"Easiest on the battery.":"Smooth, and easier on the battery."):"Every frame this screen shows ("+REFRESH_HZ+" a second)."),
+   get:()=>fpsCapShown(),set:v=>setFpsCap(v)},
   {id:'fps',name:"Show FPS",opts:['off','on'],label:v=>v==='on'?"On":"Off",about:()=>"Frames a second, a small number in the corner.",get:()=>SHOW_FPS?'on':'off',set:v=>setShowFps(v==='on')},
   /* how late this device plays sound (RHYTHM_LAG, 11-rhythm.js): left/right nudge it, A tap along to set it */
   {id:'lag',name:"Rhythm timing",calib:true,level:true,opts:Array.from({length:61},(_,i)=>-100+i*5),
@@ -263,7 +265,7 @@ function loreActivate(R){
   if(R.mem){ if(!R.mem.seen()){ sfx('cant_do_that'); return; } playMemory(R.mem); return; }
   const k=R.beast||R.fish;
   if(!(R.beast?knowBeast(k):knowFish(k))){ sfx('cant_do_that'); return; }
-  sys.loreSel={kind:R.beast?'beast':'fish',k}; sys.loreMove=null; sys.loreAnim=null; sfx('menu_confirm');
+  sys.loreSel={kind:R.beast?'beast':'fish',k}; sys.loreMove=null; sys.loreAnim=null; sys.loreCrow=null; sys.loreFx=null; sys.loreFight=null; sys.loreFight=null; sfx('menu_confirm');
 }
 /* left/right on a page: the next pest or fish she knows, round the list (the list's
    pointer follows, so B lands on it) */
@@ -272,7 +274,7 @@ function loreFlip(d){
   let i=L.indexOf(S.k);
   for(let n=0;n<L.length;n++){ i=(i+d+L.length)%L.length; if(know(L[i])) break; }
   if(L[i]===S.k) return;
-  S.k=L[i]; sys.idx=i; sysSee(i); sys.loreMove=null; sys.loreAnim=null;
+  S.k=L[i]; sys.idx=i; sysSee(i); sys.loreMove=null; sys.loreAnim=null; sys.loreCrow=null; sys.loreFx=null; sys.loreFight=null;
 }
 /* B: from a page back to its list, from a list back to the two choices (false at the top) */
 function loreBack(){
@@ -352,8 +354,11 @@ function beastExt(sp){
   const e={l:x0/EXT_RES-EXT_W/2,r:(x1+1)/EXT_RES-EXT_W/2,top:EXT_H-20-y0/EXT_RES};
   BEAST_EXT.set(sp,e); return e;
 }
+/* (on a wide screen up to BEAST_UP times its fight size, the user, Dec 17; always fitted, with a margin for its attacks'
+   frames, into the right of its box: BEAST_RIGHT of it, the scarecrow's on the left) */
+const BEAST_UP=1.7, BEAST_RIGHT=0.64, BEAST_MARGIN=0.88;
 const beastScale=sp=>{ const s=beastFight(sp), B=BEAST_BOX, e=beastExt(sp);
-  return s*Math.min(1,(B.h-B.pad*2)/(e.top*s),(B.w-B.pad*2)/((e.r-e.l)*s)); };
+  return s*Math.min(WIDE?BEAST_UP:1,BEAST_MARGIN*(B.h-B.pad*2-8)/(e.top*s),BEAST_MARGIN*(B.w*BEAST_RIGHT-B.pad)/((e.r-e.l)*s)); };
 /* where it stands in its box: its middle, not its feet, in the box's middle */
 const beastShift=(sp,s)=>{ const e=beastExt(sp); return -(e.l+e.r)/2*s; };
 function lorePicBox(){ const S=sys.loreSel;
@@ -385,7 +390,7 @@ function beastLayout(P,fs){
    '#ffe08a',true);
   if(tags.length) para(tags.join("  ·  "),'#ffe08a');
   /* under the picture (or the words, if they run longer) */
-  y=Math.max(y-lh+12,P.y+Bx.y+Bx.h+10);
+  y=WIDE?y-lh+18:Math.max(y-lh+12,P.y+Bx.y+Bx.h+10);          /* (wide: under the words, beside the tall box) */
   const fl=fs+BEAST_LOW_UP; lh=fl+4; y+=fl;                  /* (the stats and drops, bigger) */
   const putL=(t,x,yy,col,bold,align)=>put(t,x,yy,col,bold,align,fl);
   const stats=[["HP",Pe.hp],["Attack",Pe.atk],["Defense",Pe.def],["Agility",Pe.agi],["EXP",Pe.xp],["Coins",Pe.coin]];
@@ -394,7 +399,7 @@ function beastLayout(P,fs){
   const n=G.lore.beat[sp]||0, c=(G.lore.champ&&G.lore.champ[sp])||0;
   const beat=[["# Beaten (Normal)",n-c]].concat(Pe.boss?[]:[["# Beaten (Grumpy)",c]]);
   const nx=x0+8+TW("Defense",fl)+40;                           /* where the stats' numbers end */
-  const y0=y, rx=P.x+Math.round(P.w*0.44), rw=P.x+P.w-18;
+  const y0=y, rx=WIDE?x0+Math.round(w*0.5):P.x+Math.round(P.w*0.44), rw=WIDE?x0+w:P.x+P.w-18;
   putL("Base Stats",x0,y,'#f4f6ff',true); y+=lh;
   stats.forEach(([l,v])=>{ putL(l,x0+8,y,'#c8d4ff'); putL(String(Math.round(v)),nx,y,'#f4f6ff',true,'right'); y+=lh; });
   let ry=y0;
@@ -421,17 +426,77 @@ function beastLayoutFit(P){
 /* playing one of its moves on its page: its attack (either, if it has two), a lunge, and the
    sounds it makes in a fight (its own, from the effect tester, as it lands; else its blow's) */
 const LORE_ANIM_MS=900, SELF_KINDS=['guard','charge','heal','hide'];
+/* A scarecrow to aim at (the user, Dec 17): the first press of A, or the first move picked, puts one up on the pest's
+   left (sys.loreCrow), and it stays until another page; each move after plays at it, with its effect from a fight (its
+   sheet: sheetFor, fxUse, drawSheet; a move with none gets a flash), and the scarecrow wobbles when it's hit. */
+const CROW_POP=380;
+function crowUp(){ const sp=sys.loreSel&&sys.loreSel.k; if(!sp||sys.loreCrow&&sys.loreCrow.sp===sp) return false;
+  sys.loreCrow={sp,t0:performance.now(),hit:0}; sys.loreFight=null; sfx('pickup',0.6); return true; }
+/* where things stand in its box: the pest (its feet and middle), the scarecrow (its feet, height, middle) */
+function loreSpots(P){ const Bx=lorePicBox(), bx=P.x+Bx.x, by=P.y+Bx.y, sp=sys.loreSel.k, s=beastScale(sp), e=beastExt(sp);
+  const fy=PESTS[sp].fly?Math.min(by+Bx.h-BEAST_BOX.pad,by+Bx.h/2+e.top*s/2):by+Bx.h-BEAST_BOX.pad;
+  const px=bx+Bx.w*(1-BEAST_RIGHT/2)+beastShift(sp,s), ch=Math.min(Bx.h*0.5,WIDE?150:84), cx=bx+Bx.w*0.19, cy=by+Bx.h-BEAST_BOX.pad;
+  return {px,fy,pm:fy-e.top*s/2,pw:(e.r-e.l)*s,cx,cy,ch,cm:cy-ch*0.55}; }
 function loreMovePlay(i){
   const sp=sys.loreSel.k, sk=PESTS[sp].skills[i]; if(!sk) return;
   sys.loreMove=i; sys.lorePlayed=true;
   sys.loreAnim={sp,i,t0:performance.now(),kind:enemyAnim(sp,'attack2')&&Math.random()<0.5?'attack2':'attack'};
   const self=SELF_KINDS.includes(sk.kind), hitMs=LORE_ANIM_MS*0.55, S=sfxFor(sk.name,sp);
+  if(sys.loreCrow){ const C=sys.loreCrow; if(!self) C.hit=performance.now()+hitMs;
+    const f={sp,slot:0,hp:1,maxhp:1,st:{},lv:PESTS[sp].lv}, key=sheetFor(sk.name,sp);
+    if(key&&fxUse(key)) sheetImg(fxUse(key).sheet);
+    sys.loreFight={sk,sp,self,key,f,t0:performance.now(),hitMs,B:{spot:{kaitlyn:2},party:['kaitlyn'],foes:[f],glow:[],marks:[],sheets:[],st:{},guard:{},shell:{},anim:null}}; }
   sndN++;                                                         /* (no menu click over it) */
   if(!self&&sk.kind!=='all') sfx('whoosh',0.6);
   (S&&S.list||[]).forEach(x=>{ if(x.key) setTimeout(()=>sfxOwn(x.key,x.vol),Math.max(0,hitMs+(x.delay||0))); });
   if(!(S&&S.mute)&&!self&&sk.kind!=='steal'){ const k=FOE_HIT_SOUND[sk.fx]||'heavy_hit';
     for(let h=0;h<(sk.kind==='multi'?sk.hits||2:1);h++) setTimeout(()=>sfx(k),hitMs+h*200); }
 }
+/* A move's effect on the scarecrow, drawn the way a fight draws it (the user, Dec 17): a stand-in fight (sys.loreFight.B)
+   with the pest in its own battle spot and the scarecrow standing in for a member ('kaitlyn', where the scarecrow is:
+   slotOf, headOf), and the fight's own code draws it all (drawFoeFx, its sheet: playMoveSheet, sparks: impactFx and the
+   glows, hit marks: markMember), mapped onto the box so the pest's battle spot is where it stands here, sized as it is
+   here. The real fight (none in a menu), EX/EY and slotOf are put back after each frame. */
+function loreFightDraw(L,sBox,fy,now){
+  const F=sys.loreFight; if(!F||F.sp!==sys.loreSel.k) return;
+  const dt=Math.min(60,now-(F.last||now)); F.last=now; const t=now-F.t0, k=t/LORE_ANIM_MS;
+  const keepB=B, keepEX=EX, keepEY=EY, keepSlot=window.slotOf;
+  try{ B=F.B;
+    const p=foeSpot(F.f), K=sBox/p.s, px=p.x, py=p.y-p.lift;
+    const vt={x:px+(L.cx-L.px)/K,y:py+(L.cy-fy)/K,s:L.ch/(110*K)};
+    window.slotOf=()=>vt; focus(F.f);
+    b.save(); b.translate(L.px,fy); b.scale(K,K); b.translate(-px,-py);
+    if(k<1&&!F.key) drawFoeFx(F.sk.fx,k,F.self?[]:['kaitlyn']);
+    if(!F.hit&&t>=F.hitMs){ F.hit=true;
+      if(F.key) playMoveSheet(F.key,F.self?[F.f]:['kaitlyn'],F.f);
+      if(F.self){ const r=foeBox(F.f), cx=r.x+r.w/2, cy=r.y+r.h*0.6;
+        if(F.sk.kind==='guard') glow({x:cx,y:cy,ring:true,r0:r.w*0.7,r1:r.w*0.45,w:3,life:600,col:'#9ad4ff'});
+        else for(let i=0;i<12;i++) glow({x:cx+rnd(-r.w/2,r.w/2),y:r.y+r.h-rnd(0,8),vy:-rnd(0.03,0.07),size:rnd(2.5,4),life:rnd(600,900),col:F.sk.kind==='charge'?(i%2?'#ff7050':'#ffc070'):(i%2?'#8fe07a':'#e8ffd8'),fin:true}); }
+      else if(F.sk.pow>0||F.sk.kind==='multi'||!F.sk.kind){ const n=F.sk.kind==='multi'?F.sk.hits||2:1, s0=vt;
+        for(let h=0;h<n;h++) setTimeout(()=>{ if(sys.loreFight!==F) return; const kb=B; B=F.B; window.slotOf=()=>vt;
+          try{ impactFx(s0.x+8*s0.s,(s0.y+headOf('kaitlyn'))/2,false,'hurt'); if(FOE_MARK[F.sk.fx]) markMember(FOE_MARK[F.sk.fx],'kaitlyn',{jx:rnd(-6,6),jy:rnd(-6,6)}); }
+          finally{ B=kb; window.slotOf=keepSlot; } },h*FLURRY_GAP_LORE); } }
+    drawMarks(dt);
+    F.B.sheets.forEach(S=>{ S.t+=dt; if(S.t>=0) drawSheet(b,S); }); F.B.sheets=F.B.sheets.filter(S=>S.t<0||sheetFrame(S)<=S.to);
+    drawSceneGlow(dt);
+    b.restore();
+  } finally { B=keepB; EX=keepEX; EY=keepEY; window.slotOf=keepSlot; }
+}
+const FLURRY_GAP_LORE=200;
+/* the scarecrow (drawn: a painted one to come, tools/perchance-prompts.md): it springs up, and wobbles when hit */
+function drawCrow(L,now){ const C=sys.loreCrow, pk=clamp((now-C.t0)/CROW_POP,0,1), pop=pk<1?1+Math.sin(pk*Math.PI)*0.18-(1-pk)*(1-pk)*1:1;
+  const hk=C.hit?(now-C.hit)/600:2, wob=hk>=0&&hk<1?Math.sin(hk*Math.PI*5)*(1-hk)*0.22:0, h=L.ch, s=h/100;
+  b.save(); b.translate(L.cx,L.cy); b.scale(s*pop,s*Math.max(0.01,pop)); b.rotate(wob);
+  b.fillStyle='rgba(0,0,0,.25)'; b.beginPath(); b.ellipse(0,1,22,5,0,0,TAU); b.fill();
+  b.fillStyle='#6b4a2a'; b.fillRect(-3,-78,6,79);                                   /* post */
+  b.fillStyle='#7a5530'; b.fillRect(-34,-64,68,5);                                  /* crossbar */
+  b.fillStyle='#b8473a'; b.beginPath(); b.moveTo(-30,-66); b.lineTo(30,-66); b.lineTo(20,-30); b.lineTo(-20,-30); b.closePath(); b.fill();   /* shirt */
+  b.strokeStyle='rgba(60,20,20,.55)'; b.lineWidth=1.4; for(let i=-24;i<=24;i+=8){ b.beginPath(); b.moveTo(i,-66); b.lineTo(i*0.7,-30); b.stroke(); } b.beginPath(); b.moveTo(-28,-55); b.lineTo(28,-55); b.moveTo(-24,-43); b.lineTo(24,-43); b.stroke();
+  b.fillStyle='#e8c860'; [[-34,-62],[34,-62],[-18,-30],[18,-30],[0,-30]].forEach(([x,y],i)=>{ for(let j=0;j<4;j++){ b.save(); b.translate(x,y); b.rotate((j-1.5)*0.35+(i<2?(x<0?1.4:-1.4):0)); b.fillRect(-1,0,2,9); b.restore(); } });   /* straw */
+  b.fillStyle='#d9b77a'; b.beginPath(); b.ellipse(0,-80,14,15,0,0,TAU); b.fill(); b.strokeStyle='#8a6a3a'; b.lineWidth=1.5; b.stroke();   /* burlap head */
+  b.fillStyle='#3a2a1a'; b.fillRect(-7,-84,4,4); b.fillRect(3,-84,4,4); b.strokeStyle='#3a2a1a'; b.lineWidth=1.5; b.beginPath(); b.moveTo(-7,-74); b.lineTo(7,-74); for(let x=-6;x<=6;x+=3){ b.moveTo(x,-76); b.lineTo(x,-72); } b.stroke();
+  b.fillStyle='#c9a24a'; b.beginPath(); b.ellipse(0,-92,22,5,0,0,TAU); b.fill(); b.beginPath(); b.ellipse(0,-98,11,9,0,Math.PI,TAU); b.fill(); b.fillStyle='#8a3a2a'; b.fillRect(-11,-96,22,3);   /* straw hat */
+  b.restore(); }
 /* the animations of a pest shown here for the first time are let go when its page is left */
 function loreKeepSheet(){ const S=sys.loreSel, sp=S&&S.kind==='beast'&&sysTab()==='Lore'?S.k:null;
   if(sys.loreShown===sp) return;
@@ -451,9 +516,11 @@ function loreDetailBack(P){
       if(atk) pose={kind:LA.kind,f:k*atk.f.length};
       if(self) fl=Math.sin(k*Math.PI)*0.45; else dx=Math.round(Math.sin(k*Math.PI)*(atk?-18:-38)); }
     else if(LA) sys.loreAnim=null;
-    dx+=beastShift(sp,s);
-    drawEnemyArt(b,sp,cx+dx,fy,s,pose);
-    if(fl>0) flashOver(c=>drawEnemyArt(c,sp,0,0,s,pose),cx+dx,fy,fl);
+    const LS=loreSpots(P), now=performance.now();
+    if(sys.loreCrow&&sys.loreCrow.sp===sp) drawCrow(LS,now);
+    drawEnemyArt(b,sp,LS.px+dx,fy,s,pose);
+    if(fl>0) flashOver(c=>drawEnemyArt(c,sp,0,0,s,pose),LS.px+dx,fy,fl);
+    loreFightDraw(LS,s,fy,now);              /* (the move's effect, drawn by the fight's own code: loreFightDraw) */
     b.restore();
     const L=sys.loreLay=beastLayoutFit(P);
     L.hits.forEach(h=>{ if(h.u){ b.fillStyle='rgba(255,224,138,.16)'; b.beginPath(); b.roundRect(h.x,h.y,h.w,h.h,4); b.fill(); } }); }
@@ -703,6 +770,34 @@ function singKey(k){
    box after the reserves sends a friend home without anyone taking their place. Kaitlyn
    can move to another spot but never home. sys.held: the row picked first. */
 const PTY={top:40,row:56,resY:330,res:52,resStep:60};
+/* On a wide screen the rows take the left of the page and the battle layout the right (the user, Dec 17): the place's
+   battle backdrop, everyone standing in their spot at their size there (PARTY_SPOTS, fieldY, depthScale), the lit spot
+   ringed, the one picked first in gold, empty spots dashed; tapping someone there picks them too. */
+const partyRowW=P=>WIDE?Math.round(P.w*0.5):P.w;
+const partyStage=P=>{ const x=P.x+partyRowW(P)+6; return {x,y:P.y+PTY.top,w:P.x+P.w-8-x,h:PARTY_MAX*PTY.row-4}; };
+function partyStageView(R){ const ys=PARTY_SPOTS.map(s=>fieldY(s[1])), top=Math.min(...ys)-120, bot=Math.max(...ys)+26;
+  const k=Math.min(R.w/220,R.h/(bot-top)); return {k,ox:R.x-Math.max(0,(220*k-R.w)/2),oy:R.y+(R.h-(bot-top)*k)/2-top*k}; }
+const stageAt=(V,i)=>{ const [sx,sy]=PARTY_SPOTS[i]; return [V.ox+sx*V.k,V.oy+fieldY(sy)*V.k]; };
+function drawPartyStage(P){
+  const R=partyStage(P), V=partyStageView(R);
+  b.save(); b.beginPath(); b.roundRect(R.x,R.y,R.w,R.h,6); b.clip(); b.fillStyle='#0a0f2a'; b.fillRect(R.x,R.y,R.w,R.h);
+  b.save(); b.translate(V.ox,V.oy); b.scale(V.k,V.k); b.imageSmoothingEnabled=true;
+  const im=backdropImg(), T0=BAND_TOP(), T1=BAND_BOT(); if(im){ const [x,y,w,h]=backPlace(im,backdropKey(),T0,T1); drawBackPic(b,im,x,y,w,h,T1); }
+  b.restore();
+  b.fillStyle='rgba(10,15,42,.18)'; b.fillRect(R.x,R.y,R.w,R.h);
+  const S=partySlots(), t=G.t;
+  S.forEach((id,i)=>{ const [x,y]=stageAt(V,i), s=depthScale(PARTY_SPOTS[i][1])*V.k, lit=sys.focus==='list'&&sys.idx===i, held=sys.held===i;
+    b.save(); b.translate(x,y); b.scale(1,0.34);
+    if(lit||held){ b.strokeStyle=held?'rgba(255,224,138,.95)':'rgba(255,224,138,'+(0.55+0.3*Math.sin(t/220))+')'; b.lineWidth=2.4; b.beginPath(); b.arc(0,0,26*s,0,TAU); b.stroke(); }
+    if(!id){ b.setLineDash([4,4]); b.strokeStyle='rgba(200,212,255,.5)'; b.lineWidth=1.6; b.beginPath(); b.arc(0,0,20*s,0,TAU); b.stroke(); b.setLineDash([]); }
+    else { const g=b.createRadialGradient(0,0,0,0,0,20*s); g.addColorStop(0,'rgba(0,0,0,.35)'); g.addColorStop(1,'rgba(0,0,0,0)'); b.fillStyle=g; b.beginPath(); b.arc(0,0,20*s,0,TAU); b.fill(); }
+    b.restore();
+    if(id){ const ms=s*(MEMBER_SIZE[id]||1); b.save(); b.translate(x,y); b.scale(ms,ms); if(!G.party.includes(id)||isHurt(id)) b.globalAlpha=0.5; drawStance(b,id,0,0); b.restore(); } });
+  b.restore();
+}
+function partyStageAt(x,y){ const P=SYSW.page, R=partyStage(P); if(!WIDE||x<R.x||x>R.x+R.w||y<R.y||y>R.y+R.h) return -1;
+  const V=partyStageView(R); let best=-1, bd=1e9; PARTY_SPOTS.forEach((s,i)=>{ const [sx,sy]=stageAt(V,i), d=Math.hypot(x-sx,(y-sy+28*V.k)*0.7); if(d<bd){ bd=d; best=i; } });
+  return bd<70*V.k?best:-1; }
 const partyReserves=()=>Object.keys(G.allies).filter(id=>!G.party.includes(id));
 function partyRows(){ return partySlots().map((id,slot)=>({slot,id})).concat(partyReserves().map(id=>({res:id})),[{home:true}]); }
 /* the boxes along the bottom (the reserves, then Home): smaller when there are many */
@@ -733,8 +828,9 @@ function partySwap(a,z){
 }
 /* which row is at x,y on the page (-1 for none) */
 function partyAt(x,y){
-  const P=SYSW.page, j=Math.floor((y-P.y-PTY.top)/PTY.row);
-  if(x>P.x+4&&x<P.x+P.w-4&&j>=0&&j<PARTY_MAX) return j;
+  const P=SYSW.page, j=Math.floor((y-P.y-PTY.top)/PTY.row), st=partyStageAt(x,y);
+  if(st>=0) return st;
+  if(x>P.x+4&&x<P.x+partyRowW(P)-4&&j>=0&&j<PARTY_MAX) return j;
   const L=resLayout(), ry=P.y+PTY.resY+24; if(y<ry||y>ry+L.size) return -1;
   const k=Math.floor((x-P.x-14)/L.step);
   return k>=0&&k<L.n&&x-P.x-14-k*L.step<=L.size?PARTY_MAX+k:-1;
@@ -765,10 +861,12 @@ function litBox(x,y,w,h,sel,held){
 }
 const partyLit=(x,y,w,h,i)=>litBox(x,y,w,h,sys.focus==='list'&&sys.idx===i,sys.held===i);
 function drawPartyBack(P){
+  const PR={...P,w:partyRowW(P)};
   partySlots().forEach((id,i)=>{ const y=P.y+PTY.top+i*PTY.row;
-    partyLit(P.x+6,y,P.w-12,PTY.row-4,i);
+    partyLit(P.x+6,y,PR.w-12,PTY.row-4,i);
     if(!id){ b.strokeStyle='rgba(200,212,255,.25)'; b.setLineDash([3,3]); b.strokeRect(P.x+11.5,y+3.5,45,45); b.setLineDash([]); return; }
-    memberRowBack(P,id,y); });
+    memberRowBack(PR,id,y); });
+  if(WIDE) drawPartyStage(P);
   b.fillStyle='rgba(255,224,138,.25)'; b.fillRect(P.x+12,P.y+PTY.resY+18,P.w-24,1);
   const L=resLayout(), res=partyReserves();
   res.forEach((id,k)=>{ const x=P.x+14+k*L.step, y=P.y+PTY.resY+24;
@@ -783,20 +881,20 @@ function drawPartyBack(P){
     b.fillRect(cx-r,cy-r*0.2,r*2,r*1.4); b.fillStyle='rgba(10,15,42,.8)'; b.fillRect(cx-r*0.3,cy+r*0.4,r*0.6,r*0.8); }
 }
 function drawPartyText(P){
+  const PR={...P,w:partyRowW(P)};
   partySlots().forEach((id,i)=>{ const y=P.y+PTY.top+i*PTY.row;
     if(!id){ TS("Empty spot",P.x+66,y+30,18,'#7c84b0'); return; }
-    memberRowText(P,id,y); });
+    memberRowText(PR,id,y); });
+
   const res=partyReserves();
   TS("Reserves",P.x+14,P.y+PTY.resY+12,20,'#ffe08a',null,true);
-  TS(res.length?"waiting at home":"no one waiting at home",P.x+P.w-12,P.y+PTY.resY+12,14,'#8a94c4','right');
   const L=resLayout();
   res.forEach((id,k)=>{ const x=P.x+14+k*L.step+L.size/2, y=P.y+PTY.resY+24+L.size+13;
     TS(isHurt(id)?"hurt "+(G.allies[id].hurtUntil-G.day)+"d":PARTY_INFO[id].name,x,y,fitSize(PARTY_INFO[id].name,13,L.step-2,false,9),isHurt(id)?'#ffb0a8':'#c8d4ff','center'); });
   TS("Send home",P.x+14+res.length*L.step+L.size/2,P.y+PTY.resY+24+L.size+13,fitSize("Send home",13,L.step+4,false,9),'#ffe08a','center');
-  const R=partyRows(), h=sys.held!=null&&R[sys.held];
-  const hint=h?(h.home?"Now pick who goes home.":h.res||h.id?"Now pick where "+PARTY_INFO[h.res||h.id].name+" goes (or Home).":"Now pick who goes in this spot."):
-    sys.focus!=='list'?"":HT("Tap someone or a spot, then where it goes.","J: pick someone or a spot, then where it goes.");
-  if(hint&&!(G.msgT>0)) TS(hint,P.x+P.w/2,P.y+P.h-12,14,h?'#ffe08a':'#8a94c4','center');
+  const R=partyRows(), h=sys.held!=null&&R[sys.held];          /* (once someone's picked, where they go: no other words, the user, Dec 17) */
+  const hint=h?(h.home?"Now pick who goes home.":h.res||h.id?"Now pick where "+PARTY_INFO[h.res||h.id].name+" goes (or Home).":"Now pick who goes in this spot."):"";
+  if(hint&&!(G.msgT>0)) TS(hint,P.x+P.w/2,P.y+P.h-12,14,'#ffe08a','center');
 }
 /* ---------- a member's row (the main screen and the Party page) ----------
    Portrait, name and class, level, and HP and MP with their numbers and bars. The HP/MP
@@ -953,6 +1051,7 @@ const critText=c=>{ const v=Math.round(c*1000)/10; return v+"%"; };
 /* optY: the Optimize button, under the slots (a row of its own, the fifth) */
 const EQP={slotY:96,slotH:34,slotW:126,statX:140,statY:107,statH:16.5,optY:234,optH:19,listY:274,row:20,foot:82};
 const EQ_STATS=STATS.concat(['crit']), EQP_BASE={...EQP};
+const STAT_SHORT={hp:'HP',mp:'MP',str:'Str',agi:'Agi',def:'Def',int:'Int',luk:'Luck',crit:'Crit'};
 /* (beside the deck of cards the page's words are bigger, sized by wpx: ez(its size here, its size there)) */
 const ez=(n,l)=>typeof cardMode==='function'&&cardMode()?wpx(l):n;
 const eqFit=()=>Math.floor((SYSW.page.h-EQP.listY-EQP.foot-8)/EQP.row);
@@ -1001,14 +1100,14 @@ function drawEquipText(P){
   const then=E?statsWith(id,E.slot,E.list[E.idx]):null, M=member(id);
   EQ_STATS.forEach((s,i)=>{ const y=P.y+EQP.statY+i*EQP.statH, v=then?then[s]:now[s], d=then?then[s]-now[s]:0, cr=s==='crit';
     const dd=cr?Math.round(d*1000)/10:d;
-    TS(cr?"Crit rate":STAT_NAME[s],P.x+EQP.statX,y,ez(13,12.5),cr?'#ffd0a0':'#c8d4ff');
-    const vt=cr?critText(v):s==='hp'?Math.min(M.hp,v)+"/"+v:s==='mp'?Math.min(M.mp,v)+"/"+v:String(v);
-    TS(vt,P.x+P.w-ez(36,54),y,ez(15,13.5),dd>0?'#b8f0a0':dd<0?'#ff9a8a':'#ffffff','right',true);
+    const vt=cr?critText(v):s==='hp'?Math.min(M.hp,v)+"/"+v:s==='mp'?Math.min(M.mp,v)+"/"+v:String(v), vx=P.x+P.w-ez(34,40);
+    { const room=vx-TW(vt,ez(15,13.5),true)-8-(P.x+EQP.statX), full=cr?"Crit rate":STAT_NAME[s], nm=TW(full,ez(13,12.5))<=room?full:STAT_SHORT[s]||full;   /* (a short name on a narrower window, clear of its number) */
+      TSfit(nm,P.x+EQP.statX,y,Math.max(16,room),ez(13,12.5),cr?'#ffd0a0':'#c8d4ff',null,false,0.7); }
+    TS(vt,vx,y,ez(15,13.5),dd>0?'#b8f0a0':dd<0?'#ff9a8a':'#ffffff','right',true);
     if(dd) TS((dd>0?"+":"")+dd+(cr?"%":""),P.x+P.w-12,y,ez(12,11.5),dd>0?'#b8f0a0':'#ff9a8a','right',true);
     else if(!then&&!cr&&equipBonus(id,s)) TS("+"+equipBonus(id,s),P.x+P.w-12,y,ez(12,11.5),'#8fc88a','right'); });
   /* the choices for the highlighted slot */
   const L=eqShown(), cur=equipOf(id)[E?E.slot:eqSlotNow()]||null, n=eqFit();
-  TS(E?"Choose for "+EQUIP_SLOTS.find(s=>s[0]===E.slot)[1]:"For "+EQUIP_SLOTS.find(s=>s[0]===eqSlotNow())[1]+":",P.x+14,P.y+EQP.listY-6,ez(13,12),E?'#ffe08a':'#8a94c4');
   const et=glide(sys,'eq',L.top,whoId()+':'+eqSlotNow()+':'+!!E), e0=Math.floor(et);
   clipTo(m,P.x,P.y+EQP.listY-1,P.w,n*EQP.row+1);
   L.list.slice(e0,e0+n+1).forEach((k,j)=>{ const i=e0+j, y=P.y+EQP.listY+(i-et)*EQP.row+EQP.row*0.68;
@@ -1160,8 +1259,9 @@ function sysKey(k){
   if(sys.loreSel&&(isLeft(k)||isRight(k))){ loreFlip(isLeft(k)?-1:1); return; }   /* the next pest or fish */
   if(sys.loreSel&&!loreWide()&&(isUp(k)||isDown(k))){ loreScrollBy(isUp(k)?-1:1); return; }   /* (a long page's words) */
   if(loreWide()&&(isUp(k)||isDown(k))){ const n=PESTS[sys.loreSel.k].skills.length, m=sys.loreMove;   /* a pest's moves */
-    sys.loreMove=m==null?(isUp(k)?n-1:0):(m+(isUp(k)?n-1:1))%n; sys.lorePlayed=false; return; }
+    crowUp(); sys.loreMove=m==null?(isUp(k)?n-1:0):(m+(isUp(k)?n-1:1))%n; sys.lorePlayed=false; return; }
   /* A plays its moves in turn, from the first (or the one picked with up/down) */
+  if(loreWide()&&isOk(k)&&crowUp()){ if(sys.loreMove==null) sys.loreMove=0; sys.lorePlayed=false; return; }   /* (the first: the scarecrow goes up) */
   if(loreWide()&&isOk(k)){ const n=PESTS[sys.loreSel.k].skills.length, m=sys.loreMove;
     loreMovePlay(m==null?0:sys.lorePlayed?(m+1)%n:m); return; }
   if(sys.loreSel&&(isOk(k)||isBack(k))){ sys.loreSel=null; return; }      /* a Lore page closes */
@@ -1248,7 +1348,7 @@ function sysTouch(x,y){
     const bx=P.x+(Bx.x!==undefined?Bx.x:0), bw=Bx.w||P.w;           /* (the picture's outer quarters) */
     if(y>P.y+Bx.y&&y<P.y+Bx.y+Bx.h&&x>=bx&&x<=bx+bw&&Math.abs(x-bx-bw/2)>bw*0.25){ loreFlip(x<bx+bw/2?-1:1); return; }
     const h=loreWide()&&sys.loreLay&&sys.loreLay.hits.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);   /* a pest's move */
-    if(h){ loreMovePlay(h.i); return; }
+    if(h){ if(crowUp()){ sys.loreMove=h.i; sys.lorePlayed=false; return; } loreMovePlay(h.i); return; }
     if(!loreWide()&&x>P.x+P.w-40){ const B=loreTextBox(P), mx=loreScrollMax(P);          /* (the ▲/▼ on a long page) */
       if(mx>0&&y>B.y0&&y<B.y1){ loreScrollBy(y<(B.y0+B.y1)/2?-1:1); return; } } }
   if(t==='Lore'&&(sys.loreSel||(sys.lore&&y<P.y+pageRowsY()-6))){ loreBack(); return; }

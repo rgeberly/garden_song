@@ -46,7 +46,8 @@ function gpPoll(now){
   let p=L.find(q=>q.index===GP.idx)||L[0];
   for(const q of L) if(q!==p&&q.buttons.some(b=>b&&b.pressed)) p=q;
   if(p.index!==GP.idx){ GP.idx=p.index; GP.was=[]; }
-  const R=padRead(p), mag=Math.hypot(R.x,R.y), stick=mag>GP_DEAD;
+  const R=padRead(p); if(PAD_SWAP&&G.scene!=='rhythm'){ const t0=R.b[0]; R.b[0]=R.b[1]; R.b[1]=t0; }     /* (confirm and cancel swapped: not the rhythm game's lanes) */
+  const mag=Math.hypot(R.x,R.y), stick=mag>GP_DEAD;
   const dx=(R.b[15]?1:0)-(R.b[14]?1:0), dy=(R.b[13]?1:0)-(R.b[12]?1:0), dpad=dx||dy;
   if(!GP.ui&&(stick&&mag>0.5||Math.hypot(R.rx,R.ry)>0.6||R.b.some((d,i)=>d&&!GP.was[i]))) gpTouched();
   if(G.scene!==GP.scene){ GP.scene=G.scene; GP.lock=true; gpLanesUp(); if(G.scene!=='fishing') gpFishKeys(false,0); }
@@ -163,6 +164,14 @@ const TITLE_PAD=()=>"move: stick    act: "+PADCH.cross+"    back: "+PADCH.circle
 const PAD_LOOK={ps:{cross:['#8ab4ff'],circle:['#ff8a8a'],square:['#f0a0dc'],triangle:['#7ae0b8'],l1:['L1'],r1:['R1'],l2:['L2'],r2:['R2'],rs:['#e8eeff','R'],opt:['#e8eeff','≡'],dl:['#e8eeff'],dr:['#e8eeff']},
   xbox:{cross:['#7ee08a','A'],circle:['#ff8a7a','B'],square:['#7ab0ff','X'],triangle:['#ffd860','Y'],l1:['LB'],r1:['RB'],l2:['LT'],r2:['RT'],rs:['#e8eeff','R'],opt:['#e8eeff','≡'],dl:['#e8eeff'],dr:['#e8eeff']}};
 const PADCH_NAME={}; for(const k in PADCH) PADCH_NAME[PADCH[k]]=k;
+/* swapping confirm and cancel (Settings > Confirm button, kgs-padswap; the user, Dec 17): cross and circle trade jobs as
+   the controller's read (gpPoll), everywhere but the rhythm game's lanes, and the hints follow: PADCH's cross and circle
+   mean "confirm" and "back", so they trade symbols (PADCH_NAME, made first, keeps each symbol's own picture) */
+let PAD_SWAP=(()=>{ try{ return localStorage.getItem('kgs-padswap')==='1'; }catch(e){ return false; } })();
+const PADCH_ORIG={cross:PADCH.cross,circle:PADCH.circle};
+function padSwapApply(){ PADCH.cross=PAD_SWAP?PADCH_ORIG.circle:PADCH_ORIG.cross; PADCH.circle=PAD_SWAP?PADCH_ORIG.cross:PADCH_ORIG.circle; }
+function setPadSwap(on){ PAD_SWAP=!!on; try{ localStorage.setItem('kgs-padswap',PAD_SWAP?'1':'0'); }catch(e){} padSwapApply(); }
+padSwapApply();
 const padWide=(n,px)=>(/^[lr]\d/.test(n)?1.75:1.12)*px;
 /* one symbol, its middle at x,y in c's px, px the words' size; bare: without its badge (the deck's own buttons) */
 function padSym(c,n,x,y,px,bare,col){

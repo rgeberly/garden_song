@@ -74,9 +74,16 @@ def parts_of(a, i, fx, fy, kk):
     yy, xx = np.mgrid[0:h, 0:w]; dx = (xx - fx) * kk; dy = (yy - fy) * kk
     plate = ((dx / rx) ** 2 + ((dy - cy) / ry) ** 2 < 1) | (dy > cy)
     leaf = (H >= 25) & (H <= 110) & (S > 45) & (V > 35)
-    column = (np.abs(dx) < th) & (S < 60) & (dy < cy + ry * 0.5)
-    lab[on & plate] = 1; lab[on & plate & column] = 2
-    lab[on & ~plate] = 2; lab[on & ~plate & leaf] = 3
+    # (by colour, Dec 17: dirt and grass near its base are ground, wherever they are, its back rim and the tufts round
+    # its trunk too; the trunk's own foot is only its grey bark; so none of its ground casts a shadow)
+    ground = ((H >= 4) & (H <= 24) & (S > 45)) | ((H >= 25) & (H <= 95) & (S > 30))
+    band = (dy > cy - ry * 2.2) & (np.abs(dx) < rx * 1.1)
+    bark = (S < 45) & ~ground
+    column = (np.abs(dx) < th) & bark & (dy < cy + ry * 0.3)
+    trunkw = (np.abs(dx) < th) & (dy < cy)                     # (its trunk's width, above the base's middle: its glowing veins are green too)
+    base = plate & ~(trunkw & ~ground) | (band & ground & ~trunkw)
+    lab[on & base] = 1; lab[on & base & column] = 2
+    lab[on & ~base] = 2; lab[on & ~base & leaf] = 3
     return lab
 
 

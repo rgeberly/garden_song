@@ -87,7 +87,7 @@ const CREATURE_KIND={bluebird:{weight:1,speed:0.08,cycle:620,bird:true},
                      hummingbird:{weight:1,speed:0.1,cycle:220,bird:true},  /* quick, wings a blur */
                      cardinal:{weight:1,speed:0.075,cycle:760,bird:true},
                      'carolina wren':{weight:1,speed:0.085,cycle:560,bird:true},
-                     kestrel:{weight:0.7,speed:0.07,cycle:1050,bird:true}};   /* bigger, slower beats */
+                     kestrel:{weight:0.7,speed:0.14,cycle:1050,bird:true}};   /* bigger, slower beats */
 const creatureKind=k=>CREATURE_KIND[k]||{weight:1,speed:0.04,cycle:800};
 function spawnWild(){
   const kinds=Object.keys(typeof CREATURE_ART!=='undefined'?CREATURE_ART:{});
@@ -99,10 +99,10 @@ function spawnWild(){
     vx:(fromLeft?1:-1)*K.speed,vy:rnd(-0.009,0.009),
     t:rnd(0,1000),amp:rnd(6,16),per:rnd(500,1100)});
 }
+const wildShadow=(c,w,cam)=>groundShadow(c,null,w.x-cam.x,w.y-cam.y+24,w.bird?10:6,24);
 function drawWild(c,w,cam){
   const x=w.x-cam.x, y=w.y+Math.sin(w.t/w.per)*w.amp-cam.y;
-  /* a soft shadow on the ground below */
-  groundShadow(c,null,x,w.y-cam.y+24,w.bird?10:6,24);
+  wildShadow(c,w,cam);                   /* (a soft shadow on the ground below) */
   const F=typeof CREATURE_ART!=='undefined'&&CREATURE_ART[w.kind];
   if(F&&IMG_CREATURES.complete&&IMG_CREATURES.naturalWidth){
     const [sx,sy,fw,fh]=F[Math.floor(w.t/(creatureKind(w.kind).cycle/F.length))%F.length];

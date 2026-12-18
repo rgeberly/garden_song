@@ -83,7 +83,7 @@ function wxFogImg(){
   g.fillStyle=r; g.fillRect(0,0,128,128); return WX_FOG_IMG=cv;
 }
 /* (z: how big it all is, the map's zoom; what's falling keeps its place over the ground as that changes) */
-function wxScale(z){ const r=z/(WX.z||1); WX.z=z; if(r===1) return; for(const L of [WX.drops,WX.flakes,WX.splash]) L.forEach(d=>{ d.wx*=r; d.wy*=r; }); WX.fog.forEach(f=>{ f.x*=r; }); }
+function wxScale(z){ const r=z/(WX.z||1); WX.z=z; if(r===1) return; for(const L of [WX.drops,WX.flakes,WX.splash]) L.forEach(d=>{ d.wx*=r; d.wy*=r; }); WX.fog.forEach(f=>{ f.x*=r; if(f.wy!==undefined) f.wy*=r; }); }
 function drawWeather(c,y0,y1,ox=0,oy=0,z=1){
   wxScale(z);
   const w=wx(), now=performance.now(), dt=Math.min(50,now-(WX.last||now)); WX.last=now;
@@ -95,12 +95,16 @@ function drawWeather(c,y0,y1,ox=0,oy=0,z=1){
   /* fog: soft drifting banks, kept on the ground */
   const fk=wxFogK();
   if(fk>0){ const im=wxFogImg();
-    while(WX.fog.length<18*DRAW_W/LW/z) WX.fog.push({x:rnd(-60,DRAW_W+60)+ox,y:rnd(0,1),s:rnd(110,200),v:rnd(0.004,0.012),ph:rnd(0,TAU)});
+    while(WX.fog.length<18*DRAW_W/LW/z) WX.fog.push({x:rnd(-60,DRAW_W+60)+ox,wy:rnd(y0-80,y1+80)+oy,s:rnd(110,200),v:rnd(0.004,0.012),ph:rnd(0,TAU)});
     c.globalAlpha=0.2*fk*(1-night*0.4); c.fillStyle='#e6ecf4'; c.fillRect(-20,y0,DRAW_W+40,H);
     WX.fog.forEach(f=>{ f.x+=f.v*dt; let x=f.x-ox; const span=DRAW_W+260;
       if(x>DRAW_W+130){ f.x-=span; x-=span; } if(x<-130){ f.x+=span; x+=span; }
+      /* (kept on the ground up and down too, wrapping round smoothly: it was placed by the view's height with a remainder,
+         so every screenful she ran up the trail, or zoomed, every bank jumped: the user, Dec 17) */
+      if(f.wy===undefined) f.wy=y0+(f.y||0.5)*H+oy;
+      let y=f.wy-oy; const vspan=H+160; if(y>y1+80){ f.wy-=vspan; y-=vspan; } if(y<y0-80){ f.wy+=vspan; y+=vspan; }
       c.globalAlpha=0.5*fk*(0.7+0.3*Math.sin(G.t/2600+f.ph));
-      const s=f.s*z; c.drawImage(im,x-s/2,y0+f.y*H-s*0.3-(oy%H)*0.2,s,s*0.6); });
+      const s=f.s*z; c.drawImage(im,x-s/2,y-s*0.3,s,s*0.6); });
     c.globalAlpha=1; }
   /* rain: slanting streaks falling over the ground (each keeps its place on it as the view
      moves: wx, wy are where it'd be with the view unmoved); where they land is drawRainGround */

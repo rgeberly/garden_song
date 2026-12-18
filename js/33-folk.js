@@ -272,12 +272,15 @@ function updateBella(dt){
   if(d<=Math.max(st,1.5)){ R.moving=false; if(!lil.moving){ R.tx=null; R.wait=rnd(1500,6000); } return; }
   R.x+=dx/d*st; R.y+=dy/d*st; R.moving=true; if(Math.abs(dx)>0.3) R.face=dx>0;
 }
+/* her shadow: a soft patch indoors, else like the pests' */
+function bellaShadow(c,p,x,y,s){ if(shSkip(c)) return; const walk=enemyAnim('woo','walk'), pose=p.pose&&enemyAnim('woo',p.pose.kind)?p.pose:walk?(p.moving?{kind:'walk',t:G.t}:{kind:'stance',t:G.t}):null, k=0.36*BELLA_S*s;
+  if(curPlace().room){ c.save(); c.globalAlpha=Math.min(1,0.22*shK(c)); c.fillStyle='#000'; c.beginPath(); c.ellipse(x,y,6*BELLA_S*s,2*BELLA_S*s,0,0,TAU); c.fill(); c.restore(); }
+  else groundShadow(c,g=>{ if(p.face) g.scale(-1,1); drawEnemyArt(g,'woo',0,0,k,pose); },x,y,6*BELLA_S*s); }
 /* drawn like a pest on the map, smaller; s: the place's size for her */
 function drawBella(c,p,x,y,s){
   const walk=enemyAnim('woo','walk'), pose=p.pose&&enemyAnim('woo',p.pose.kind)?p.pose:walk?(p.moving?{kind:'walk',t:G.t}:{kind:'stance',t:G.t}):null, k=0.36*BELLA_S*s;
   if(p.waiting==='hide') x+=Math.sin(G.t/24)*0.45*s;                   /* (shivering) */
-  if(curPlace().room){ c.fillStyle='rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x,y,6*BELLA_S*s,2*BELLA_S*s,0,0,TAU); c.fill(); }
-  else groundShadow(c,g=>{ if(p.face) g.scale(-1,1); drawEnemyArt(g,'woo',0,0,k,pose); },x,y,6*BELLA_S*s);   /* (out of doors: cast by the sun, like the pests') */
+  bellaShadow(c,p,x,y,s);
   c.save(); c.translate(x,y);
   if(p.face) c.scale(-1,1);                                   /* (her art faces left) */
   drawEnemyArt(c,'woo',0,0,k,pose); c.restore();
@@ -351,12 +354,16 @@ const folkTall=p=>FOLK_ART[p.art]?FOLK_ART[p.art].h/SC:36;
    kind of move (Chason's high-stepping run: run_<dir>, while his route says run). */
 const FOLK_STRIDE={walk:1,run:1.3};
 const folkStride=(p,kind)=>WALK_SPEED*WALK_CYCLE*(FOLK_ART[p.art].h/165)*(FOLK_STRIDE[kind]||1)*(curPlace().room?placeKait():1);
-function drawFolk(c,p,x,y,K){
-  const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[p.art], im=A&&folkSheet(p.art); if(!im) return false;
+function folkFrame(p){ const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[p.art], im=A&&folkSheet(p.art); if(!im) return null;
   const dir=FOLK_DIRS[(p.dir??4)&7], kind=p.moving?(p.run&&A.rows['run_'+dir]?'run':'walk'):'idle';
   const row=A.rows[kind+'_'+dir]||A.rows.idle_down;
-  const i=(p.moving?Math.floor((p.walkD||0)/folkStride(p,kind)*row.length):Math.floor((G.t+(p.x*7|0))/95))%row.length, [sx,sy,w,h,ox,oy]=row[i];
-  spriteShadow(c,im,sx,sy,w,h,ox,oy,x,y,K/SC,!!curPlace().room);        /* (cast like hers: 14-daytime.js) */
+  const i=(p.moving?Math.floor((p.walkD||0)/folkStride(p,kind)*row.length):Math.floor((G.t+(p.x*7|0))/95))%row.length;
+  return [im,...row[i]]; }
+function folkShadow(c,p,x,y,K){ const F0=folkFrame(p); if(!F0) return false; const [im,sx,sy,w,h,ox,oy]=F0;
+  spriteShadow(c,im,sx,sy,w,h,ox,oy,x,y,K/SC,!!curPlace().room); return true; }       /* (cast like hers: 14-daytime.js) */
+function drawFolk(c,p,x,y,K){
+  const F0=folkFrame(p); if(!F0) return false; const [im,sx,sy,w,h,ox,oy]=F0;
+  folkShadow(c,p,x,y,K);
   c.save(); c.translate(x,y);
   c.scale(K/SC,K/SC); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,ox,oy,w,h);
   c.restore();

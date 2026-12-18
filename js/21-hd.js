@@ -49,9 +49,7 @@ function gfxRows(){
   return [{id:'gpreset',name:"Preset",opts:GFX_ORDER,label:v=>GFX_PRESET_NAME[v],about:v=>GFX_PRESET_ABOUT[v],
     get:()=>gfxPreset(),set:v=>gfxApplyPreset(v)}]
     .concat(GFX_ITEMS.map(([k,name,what])=>({id:'g'+k,name,level:true,opts:[0,1,2,3,4,5,6,7,8,9,10],label:v=>v?String(v):"Off",
-      about:v=>what+(v?"":" Off for now."),get:()=>GFX[k],set:v=>setGfx(k,v)})))
-    .concat(typeof setHwLine==='function'?[{id:'ghwline',name:"Heartwood outline",opts:[0,1],label:v=>v?"On":"Off",       /* (the user's to try, Dec 17: 44-trees.js) */
-      about:v=>v?"A thin dark line round the Heartwood's trunk and leaves.":"The Heartwood as it's painted, with no line round it.",get:()=>HW_LINE?1:0,set:v=>setHwLine(v)}]:[]);
+      about:v=>what+(v?"":" Off for now."),get:()=>GFX[k],set:v=>setGfx(k,v)})));
 }
 const HD_DOF={top:[0.45,1,1,0], bot:[0.86,0,1,0.85], px:9};   /* top: fully soft down to that share of the way to the horizon, sharp from that share; bottom: shares of the band */
 const HD_BLOOM={from:0.74, gain:0.3, px:7};                   /* brighter than this glows, this much */

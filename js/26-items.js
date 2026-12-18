@@ -198,8 +198,10 @@ const WEAR_EFFECTS={kickers:"Kicks hit 25% harder",fangpolish:"Plain bites hit 5
   sunstone:"Mends 5% HP each turn",shellpolish:"Takes 30% less while covering",moonfeather:"Hits 25% harder at night",
   clawtips:"More critical hits"};
 const pct=v=>Math.round(v*100)+"%";
-function memberEffects(id){
+function memberEffects(id,gearOnly){
   const L=[], add=(t,party)=>L.push({t,party:!!party});
+  /* (gearOnly: just what their gear does, the trees' shown on their own: Status, 43-cards.js) */
+  const tp=k=>gearOnly&&typeof treePerk==='function'?treePerk(id,k):0, perkOf=(i2,k)=>window.perkOf(i2,k)-tp(k);
   const coin=perkOf(id,'coin'), xp=perkOf(id,'xp'), rare=perkOf(id,'rare');
   if(perkOf(id,'twin')>0) add("Physical attacks land twice");
   const song=(wears(id,'polish')?1.3:1)*(1+perkOf(id,'song'))-1; if(song>0.001) add("Songs hit "+pct(song)+" harder");
@@ -209,7 +211,7 @@ function memberEffects(id){
   if(perkOf(id,'rarefish')) add("Rare fish x"+(1+perkOf(id,'rarefish')));
   if(perkOf(id,'bind')) add("Plain hits may Bind ("+pct(perkOf(id,'bind'))+")");
   EQUIP_SLOTS.forEach(([s])=>{ const k=(G.equip[id]||{})[s]; if(k&&WEAR_EFFECTS[k]) add(WEAR_EFFECTS[k]); });
-  ['crit','dodge','kick','heal','regen','guard','focus','pep','venomTurns'].forEach(k=>{ const v=typeof treePerk==='function'?treePerk(id,k):0; if(v) add(FXW[k](v)); });   /* (their skill tree's) */
+  if(!gearOnly) ['crit','dodge','kick','heal','regen','guard','focus','pep','venomTurns'].forEach(k=>{ const v=typeof treePerk==='function'?treePerk(id,k):0; if(v) add(FXW[k](v)); });   /* (their skill tree's) */
   EQUIP_SLOTS.forEach(([s])=>{ const it=EQUIP[(G.equip[id]||{})[s]]; (it&&it.perks&&it.perks.immune||[]).forEach(t=>add("Can't be "+STATUS[t].name)); });
   if(coin) add("Coins +"+pct(coin),true); if(xp) add("EXP +"+pct(xp),true); if(rare) add("Rare finds +"+pct(rare),true);
   return L.filter((e,i)=>L.findIndex(x=>x.t===e.t)===i);

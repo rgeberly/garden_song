@@ -19,10 +19,12 @@ function plotTarget(){
 /* a bright outline round that plot's plant (or its ruined one, or its soil mound; an empty stone ring's rim), gently
    pulsing, so she knows which one she's at before pressing A: what's drawn there, drawn again into HL_CV as a flat
    silhouette in HL_COL, laid round it HL_PX screen px out in eight directions, under it */
-const HL_CV=document.createElement('canvas'), HL_COL='#fff6b0', HL_PX=2.2, HL_GLOW=5;
+const HL_CV=document.createElement('canvas'), HL_RING=document.createElement('canvas'), HL_COL='#fff6b0', HL_PX=1.1, HL_GLOW=2.5, HL_A=0.36;      /* (subtle: there if looked for, Dec 17) */
+/* (since Dec 17, the user: thinner and fainter, and only the ring round it, drawn over everything after the front layer,
+   so it shows through the pergola: plotHighlight is called then, not with the plot) */
 function plotHighlight(p,x,y){
-  const a=0.7+0.3*Math.sin(G.t/260);
-  if(p.tree&&!p.sp&&!p.dead){ b.save(); b.globalAlpha=a; b.strokeStyle=HL_COL; b.lineWidth=2;
+  const a=(0.7+0.3*Math.sin(G.t/260))*HL_A;
+  if(p.tree&&!p.sp&&!p.dead){ b.save(); b.globalAlpha=a; b.strokeStyle=HL_COL; b.lineWidth=1.1;
     b.beginPath(); b.ellipse(x,y-2,24,13,0,0,TAU); b.stroke(); b.restore(); return; }
   const draw=p.dead?c=>drawRuined(c,x,y,p.tree):p.sp?c=>drawPlant(c,x,y,p.sp,p.stage,p.tree):c=>drawSoil(c,x,y);
   const w=p.tree?150:90, h=(p.sp?plantHeight(p):14)+(p.tree?40:24);
@@ -33,12 +35,16 @@ function plotHighlight(p,x,y){
   const c=HL_CV.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation='source-over'; c.clearRect(0,0,HL_CV.width,HL_CV.height);
   c.setTransform(T.a,T.b,T.c,T.d,T.e-X0,T.f-Y0); c.imageSmoothingEnabled=true; draw(c);
   c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation='source-in'; c.fillStyle=HL_COL; c.fillRect(0,0,W,H); c.globalCompositeOperation='source-over';
-  const r=Math.max(1.5,HL_PX*SC*Math.min(1.4,Math.hypot(T.a,T.b)/SC/WORLD_ZOOM));      /* (a little wider zoomed in) */
+  const r=Math.max(1,HL_PX*SC*Math.min(1.4,Math.hypot(T.a,T.b)/SC/WORLD_ZOOM));      /* (a little wider zoomed in) */
+  /* the ring alone: it laid round in eight directions, less it itself (so drawn over everything it doesn't cover the plant) */
+  if(HL_RING.width<W||HL_RING.height<H){ HL_RING.width=Math.max(HL_RING.width,W); HL_RING.height=Math.max(HL_RING.height,H); }
+  const R=HL_RING.getContext('2d'); R.setTransform(1,0,0,1,0,0); R.globalCompositeOperation='source-over'; R.clearRect(0,0,HL_RING.width,HL_RING.height);
+  for(let i=0;i<8;i++){ const an=i*Math.PI/4; R.drawImage(HL_CV,0,0,W,H,Math.cos(an)*r,Math.sin(an)*r,W,H); }
+  R.globalCompositeOperation='destination-out'; R.drawImage(HL_CV,0,0,W,H,0,0,W,H); R.globalCompositeOperation='source-over';
   b.save(); b.setTransform(1,0,0,1,0,0);
-  b.globalAlpha=a*0.35; b.globalCompositeOperation='lighter';                  /* (a soft glow round it, HL_GLOW px out) */
-  for(let i=0;i<12;i++){ const an=i*Math.PI/6, g=r+HL_GLOW*SC*0.5; b.drawImage(HL_CV,0,0,W,H,X0+Math.cos(an)*g,Y0+Math.sin(an)*g,W,H); }
-  b.globalAlpha=a; b.globalCompositeOperation='source-over';
-  for(let i=0;i<8;i++){ const an=i*Math.PI/4; b.drawImage(HL_CV,0,0,W,H,X0+Math.cos(an)*r,Y0+Math.sin(an)*r,W,H); }
+  b.globalAlpha=a*0.2; b.globalCompositeOperation='lighter';                  /* (a soft glow round it, HL_GLOW px out) */
+  for(let i=0;i<8;i++){ const an=i*Math.PI/4, g=HL_GLOW*SC*0.5; b.drawImage(HL_RING,0,0,W,H,X0+Math.cos(an)*g,Y0+Math.sin(an)*g,W,H); }
+  b.globalAlpha=a; b.globalCompositeOperation='source-over'; b.drawImage(HL_RING,0,0,W,H,X0,Y0,W,H);
   b.restore();
 }
 /* the plot she's at: the nearest in reach (PLOT_REACH; the U-shaped bed's farther, so both its arms are in reach from
@@ -373,8 +379,7 @@ function drawWorld(){
   const ents=[];
   const tgt=G.scene==='world'?plotTarget():null;      /* (the plot A would act on: outlined, plotHighlight) */
   plots.forEach(p=>{ if(!active(p))return;
-    ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
-      if(p===tgt) plotHighlight(p,x,y);
+    ents.push({y:p.y,sh:c=>{ if(!p.dead&&p.sp&&p.stage>0) groundShadow(c,cc=>drawPlant(cc,0,0,p.sp,p.stage,p.tree),p.x-cam.x,p.y-cam.y,p.tree?14:8); },f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
       if(!p.tree) drawSoil(b,x,y);
       if(p.dead){ drawRuined(b,x,y,p.tree); if(wormIn(p)) drawWorms(b,p,x,y); }
       else if(p.sp){ if(p.sungDay===G.day) drawSungGlow(b,p,x,y);
@@ -383,16 +388,17 @@ function drawWorld(){
         drawMeter(b,x,y+(p.tree?26:14),p.growth/plantNeed(p),p.stage>=3,p.health);
         if(p.sungDay===G.day) drawSungNote(b,p,x,y); } }}); });
   Object.keys(DECOR_SPOT).forEach(id=>{ if(!G.yard[id])return;
-    const [x,y]=DECOR_SPOT[id]; ents.push({y,f:()=>{
+    const [x,y]=DECOR_SPOT[id]; ents.push({y,sh:c=>groundShadow(c,cc=>drawDecor(cc,id,0,0,G.t),x-cam.x,y-cam.y,DECOR_SHADOW_W[id]||16),f:()=>{
       groundShadow(b,c=>drawDecor(c,id,0,0,G.t),x-cam.x,y-cam.y,DECOR_SHADOW_W[id]||16);
       drawDecor(b,id,x-cam.x,y-cam.y,G.t); }}); });
   /* the frogs, each on its own shadow (a soft patch, and its shape laid along the ground away
      from the sun, like everything else; its feet are 13 px below its spot) */
-  FROGS.forEach(f=>ents.push({y:f.y,f:()=>drawGardenFrog(f,cam)}));
-  G.pests.forEach(p=>ents.push({y:p.y,f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait();     /* (scaled like her, round their feet) */
+  FROGS.forEach(f=>ents.push({y:f.y,sh:c=>frogShadow(c,f,cam),f:()=>drawGardenFrog(f,cam)}));
+  G.pests.forEach(p=>ents.push({y:p.y,sh:c=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(); c.translate(x,y); c.scale(s,s); c.translate(-x,-y); pestShadow(c,p.species,x,y,G.t,p.face,p.ph||0,p.moving); },
+    f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait();     /* (scaled like her, round their feet) */
     b.save(); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
     drawPestWorld(b,p.species,x,y,G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ); b.restore(); }}));
-  WILD.forEach(w=>ents.push({y:w.bird?GARDEN.h+80:w.y,f:()=>drawWild(b,w,cam)}));
+  WILD.forEach(w=>ents.push({y:w.bird?GARDEN.h+80:w.y,sh:c=>wildShadow(c,w,cam),f:()=>drawWild(b,w,cam)}));
   /* Ivy, at her own size like Kaitlyn (the zoom undone around her) */
   const bl=ivyHere();
   if(bl&&!bl.inside) ents.push({y:bl.y,f:()=>{ const sx=bl.x-cam.x, sy=bl.y-cam.y;
@@ -402,7 +408,9 @@ function drawWorld(){
   ents.push(...heartwoodEnts(cam));                /* the Heartwood in its clearing (44-trees.js) */
   /* Kaitlyn is drawn at her size in the garden (placeKait: 0.8 since Dec 13, as in town), the zoom
      undone around her feet */
-  ents.push({y:G.player.y+9,f:()=>{
+  ents.push({y:G.player.y+9,sh:c=>{ const sx=G.player.x-cam.x, sy=G.player.y+12-cam.y, kk=placeKait()/WORLD_ZOOM, sf=stepFade();
+      if(G.swim||sf<=0) return; c.translate(sx,sy); c.scale(kk,kk); c.translate(-sx,-sy); drawKaitlynShadow(c,sx,sy,G.player.dir,G.player.animT||0,G.player.moving,false,sf); },
+    f:()=>{
     const sx=G.player.x-cam.x, sy=G.player.y+12-cam.y, kk=placeKait()/WORLD_ZOOM;
     b.save(); b.translate(sx,sy); b.scale(kk,kk); b.translate(-sx,-sy);
     b.imageSmoothingEnabled=placeKait()!==1;
@@ -427,9 +435,10 @@ function drawWorld(){
   drawWaterFx(cam,'garden',placeKait()/WORLD_ZOOM);   /* (reflections and light on the pool: 28-water.js) */
   drawPrints(cam);                                     /* (footprints in snow or mud: 31-world.js) */
   ents.push(...propEnts(propKey('garden'),GARDEN.w,(x,y)=>[x-cam.x,y-cam.y],1));     /* the trees and bushes she can walk behind, in step with everyone */
-  propShadeReset(); ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f());
+  propShadeReset(); drawEnts(ents);                 /* (their shadows first, as one layer: 14-daytime.js) */
   /* the front layer (tree tops and the like) goes over everyone */
   const fr=frontImg(placeMapKey('garden')); if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,GARDEN.w,GARDEN.h); }
+  if(tgt) plotHighlight(tgt,tgt.x-cam.x,tgt.y-cam.y);      /* (over everything, the pergola and tree tops too: the user, Dec 17) */
   if(G.cast) drawCastFx(cam);
   if(G.croak) drawCroakFx(cam);
   b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(gdt); drawDrips(gdt); b.restore();   /* splashes, drips (garden px) */
@@ -650,9 +659,11 @@ function drawGardenFrog(f,cam){
     b.save(); b.globalAlpha=0.55; b.strokeStyle='#dff6ff'; b.lineWidth=0.8;
     b.beginPath(); b.ellipse(x,wl,9,2.2,0,0,Math.PI*2); b.stroke(); b.restore();
     return; }
-  if(!frogWet(f.x,f.y)) groundShadow(b,c=>drawFrog(c,-11,-24,G.t,f.k),x,y+13,8*(1-lift/(FROG_HOP_H*2)));
+  frogShadow(b,f,cam);
   drawFrog(b,x-11,y-11-lift,G.t,f.k);
 }
+function frogShadow(c,f,cam){ if(f.st==='swim'||frogWet(f.x,f.y)) return; const lift=f.lift||0;
+  groundShadow(c,cc=>drawFrog(cc,-11,-24,G.t,f.k),f.x-cam.x,f.y-cam.y+13,8*(1-lift/(FROG_HOP_H*2))); }
 /* water running off her as she climbs out and changes back: drops (DRIPS, garden px) that
    fall from her hair and body (her figure is about DRIP_H tall above her feet) to the
    ground and leave a little ring there. Drawn as drops, not light, so they show on the

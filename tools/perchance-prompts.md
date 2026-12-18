@@ -197,3 +197,13 @@ isolated on pure white background, centered):
 
 - More garden wildlife (`creatures/<Name>-spritesheet.png`, like the bluebird, monarch, bumblebee and
   hummingbird: frames in a grid of 256 px cells, facing right): a dragonfly or a ladybug would join in on their own.
+
+## The Bestiary's scarecrow (Dec 17)
+
+The Bestiary puts up a scarecrow for a pest's moves to hit (drawn in code for now: `drawCrow` in js/10-menu-pause.js).
+A painted one would match the pests. Save it on white; the game would cut it out like the pests' still pictures.
+
+| Save as | Shape | Description |
+|---|---|---|
+| `menus/scarecrow.png` | **Portrait** | a friendly patchwork scarecrow standing on a wooden post, arms out on a crossbar, a faded red plaid shirt with straw poking from the cuffs and hem, a burlap sack head with stitched button eyes and a stitched smile, a floppy straw hat, a little straw at its feet, full body in frame, seen from the front at a slight angle, painted anime style, clean outline, plain white background, no text |
+

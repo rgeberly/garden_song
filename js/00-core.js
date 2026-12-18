@@ -202,8 +202,12 @@ const WORLD_ZOOM=0.8;
    limits: zoomFit), set with the camera. ZV: view px a place px. Only the drawing uses these: her size and pace keep
    to WORLD_ZOOM. */
 const ZOOM_MIN=0.6, ZOOM_MAX=2;
-let MAP_ZOOM=(()=>{ try{ const v=+localStorage.getItem('kgs-zoom'); return v>=ZOOM_MIN&&v<=3?v:1; }catch(e){ return 1; } })(),
-  zoomCur=MAP_ZOOM, zoomT=0, zoomSave=0, viewZ=1, ZV=WORLD_ZOOM;
+/* (outdoors and indoors each keep their own: kgs-zoom out of doors, kgs-zoom-in in the house and the rooms; going from
+   one to the other picks up where that one was left: the user, Dec 17) */
+const zoomKey=w=>w==='in'?'kgs-zoom-in':'kgs-zoom', zoomRead=w=>{ try{ const v=+localStorage.getItem(zoomKey(w)); return v>=ZOOM_MIN&&v<=3?v:1; }catch(e){ return 1; } };
+const ZOOM_AT={out:zoomRead('out'),in:zoomRead('in')};
+let MAP_ZOOM=ZOOM_AT.out, zoomCur=MAP_ZOOM, zoomT=0, zoomSave=0, viewZ=1, ZV=WORLD_ZOOM, zoomWhere=null;
+const zoomWhereNow=()=>typeof G!=='undefined'&&G&&(G.area==='garden'&&G.indoors||typeof PLACES!=='undefined'&&PLACES[G.area]&&PLACES[G.area].room)?'in':'out';
 const inHouse=()=>G.area==='garden'&&G.indoors;
 /* (out of doors the map always fills the view both ways, even if that takes a little more than 1 on a tall screen; a room, or the
    house, may be seen whole, its dark surround carried on above and below) */
@@ -213,11 +217,12 @@ function zoomLow(){ if(inHouse()) return 1; const [W,H]=areaSize(), w=SCR_W/WORL
 const zoomBase=()=>!WIDE?1:inHouse()?1.6:PLACES[G.area]&&PLACES[G.area].room?1.45:1, zoomView=z=>zoomFit(z*zoomBase());
 const zoomMax=()=>WIDE?3:ZOOM_MAX;                   /* (wide, the maps start closer, so there's further to go) */
 const zoomFit=z=>{ const lo=zoomLow(); return clamp(z,lo,Math.max(lo,zoomMax())); };
-function setZoom(z){ MAP_ZOOM=clamp(z,ZOOM_MIN,zoomMax());
-  clearTimeout(zoomSave); zoomSave=setTimeout(()=>{ try{ localStorage.setItem('kgs-zoom',String(Math.round(MAP_ZOOM*1000)/1000)); }catch(e){} },400); }
+function setZoom(z){ MAP_ZOOM=clamp(z,ZOOM_MIN,zoomMax()); const w=zoomWhere||zoomWhereNow(); ZOOM_AT[w]=MAP_ZOOM;
+  clearTimeout(zoomSave); zoomSave=setTimeout(()=>{ try{ localStorage.setItem(zoomKey(w),String(Math.round(ZOOM_AT[w]*1000)/1000)); }catch(e){} },400); }
 /* closer or further by a factor, from what's on screen (so a place's own limit doesn't have to be wound back) */
 const zoomBy=f=>setZoom(zoomFit(zoomView(MAP_ZOOM)*f)/zoomBase());
-function zoomTick(now){ const dt=Math.min(60,now-(zoomT||now)); zoomT=now; zoomCur+=(MAP_ZOOM-zoomCur)*(1-Math.exp(-dt/70)); if(Math.abs(MAP_ZOOM-zoomCur)<0.002) zoomCur=MAP_ZOOM; }
+function zoomTick(now){ const w=zoomWhereNow(); if(w!==zoomWhere){ zoomWhere=w; MAP_ZOOM=zoomCur=ZOOM_AT[w]; }      /* (indoors or out: that one's own zoom, at once) */
+  const dt=clamp(now-(zoomT||now),0,60); zoomT=now; zoomCur+=(MAP_ZOOM-zoomCur)*(1-Math.exp(-dt/70)); if(Math.abs(MAP_ZOOM-zoomCur)<0.002) zoomCur=MAP_ZOOM; }
 const WALK_CYCLE=700, IDLE_FRAME_MS=100, WALK_SPEED=0.072/WORLD_ZOOM;   // world px per ms
 /* game dir 0 N,1 NE,2 E,3 SE,4 S,5 SW,6 W,7 NW  ->  one of five facings + horizontal flip,
    for what's still drawn mirrored (the flute in her hand, SW, W and NW mirroring SE, E, NE) */

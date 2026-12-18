@@ -716,14 +716,22 @@ function champAura(c,x,y,r,t){
 }
 /* flyers that walk on the ground on the map (still flying in battle): the seagull hops around after food */
 const MAP_WALKERS=['seagull'];
+/* how big a pest is on the map: a share of its size in a fight, and MAP_BIGGER for those its fight size leaves too small
+   beside the rest (the jaguar and panther, low and long, were smaller than a raccoon: the user, Dec 17) */
+const MAP_BIGGER={jaguar:1.8,panther:1.65};
+const pestMapS=sp=>(PESTS[sp].boss?0.72:0.36)*(MAP_BIGGER[sp]||1);
+function pestShadow(c,sp,x,y,t,flip,ph,moving){ const P=PESTS[sp]; if(!P||P.noShadow) return;
+  const onFoot=MAP_WALKERS.includes(sp), walk=enemyAnim(sp,'walk'), s=pestMapS(sp), lift=P.fly&&!onFoot?8:0;
+  const pose=walk?(moving===false?(onFoot?{kind:'walk',f:0}:{kind:'stance',t:t+(ph||0)*1000}):{kind:'walk',t:t+(ph||0)*1000}):null;
+  groundShadow(c,cc=>{ if(flip) cc.scale(-1,1); drawEnemyArt(cc,sp,0,0,s,pose); },x,y,P.boss?20:9,lift); }
 function drawPestWorld(c,sp,x,y,t,flip,ph,moving,champ){
   /* (one with animations walks while it moves, and stands in its battle stance while it stops to chew, instead of bobbing;
      a flyer that walks on the map, the seagull, stands still on its first walking frame instead, on the ground) */
   const P=PESTS[sp], onFoot=MAP_WALKERS.includes(sp), walk=enemyAnim(sp,'walk');
   const pose=walk?(moving===false?(onFoot?{kind:'walk',f:0}:{kind:'stance',t:t+(ph||0)*1000}):{kind:'walk',t:t+(ph||0)*1000}):null;
-  const fly=P.fly&&!onFoot, bob=walk?0:Math.abs(Math.sin(t/180+(ph||0)))*(fly?3:1.5), lift=fly?8:0, s=P.boss?0.72:0.36;
+  const fly=P.fly&&!onFoot, bob=walk?0:Math.abs(Math.sin(t/180+(ph||0)))*(fly?3:1.5), lift=fly?8:0, s=pestMapS(sp);
   /* its shadow: cast along the ground, or for a flyer a soft patch below it */
-  if(!P.noShadow) groundShadow(c,cc=>{ if(flip) cc.scale(-1,1); drawEnemyArt(cc,sp,0,0,s,pose); },x,y,P.boss?20:9,lift);
+  pestShadow(c,sp,x,y,t,flip,ph,moving);
   if(champ&&c===b){ champAura(c,x,y-bob-lift-8,14,t);          /* a grumpy one glows, edged in red */
     champOutline(cc=>{ if(flip) cc.scale(-1,1); drawEnemyArt(cc,sp,0,0,s,pose); },x,y-bob-lift,0.65+0.25*Math.sin(t/260)); }
   c.globalAlpha=P.night?.85:1;
