@@ -57,3 +57,16 @@ const TOWN_LIGHTS=[{x:156,y:262,r:70,col:'#ffc070',a:1,fl:1},{x:127,y:170,r:48,c
   T.exits.forEach(obj); T.people.forEach(obj); T.blocks=[];
   if(typeof LIGHTS!=='undefined') LIGHTS.town=TOWN_LIGHTS;
 })();
+
+/* The new mountain (Dec 17, 2026): maps/mountain/mountain_<season>, the Smoky Mountains (the old ones in
+   maps/mountain/old/), its walls and ways out traced by tools/new_places.py's P['mountain']. Its gathering
+   spots are picked from its open ground each day, so only these move: the summit's flower, Tiny One's egg at
+   the big pine's foot, the creek's pool for fishing, and the fallbacks for before its walls have loaded. */
+(function moveMountain(){
+  const M=PLACES.mountain;
+  Object.assign(SUMMIT,{x:500,y:250});
+  Object.assign(TINY_EGG,{x:580,y:1328});
+  M.pond={x:912,y:1105,rx:162,ry:100};
+  M.exits=[{x:312,y:1446,r:50,to:'garden',label:"Back to the garden"}]; M.arrive={garden:{x:312,y:1380,dir:0}};
+  M.gather=[[500,250],[580,1300],[440,560],[300,940],[470,1150],[650,715]];
+})();

@@ -33,7 +33,7 @@ AREAS = {
                     front=lambda s: 'garden_%s_front' % s, props=lambda s: 'garden_%s_props' % s, game=dict(w=864, h=864, grid=4, foot=-3), kait=0.8, pace=1),
     'town': _area(name='Town', seasons=SEASONS, paint=lambda s: 'town_' + s, walls=lambda s: 'town_%s_collision' % s,
                   front=lambda s: 'town_%s_front' % s, props=lambda s: 'town_%s_props' % s, game=dict(w=720, h=720, grid=4, foot=-3), kait=0.8, pace=1),
-    'mountain': _area(name='Bramble Peak', seasons=SEASONS, paint=lambda s: 'mountain_' + s, walls=lambda s: 'mountain_%s_collision' % s,
+    'mountain': _area(name='Mount Smoky', seasons=SEASONS, paint=lambda s: 'mountain_' + s, walls=lambda s: 'mountain_%s_collision' % s,
                       front=lambda s: 'mountain_%s_front' % s, props=lambda s: 'mountain_%s_props' % s, game=dict(w=1080, h=1446, grid=4, foot=-3), kait=0.7, pace=1),
     'forest': _area(name='Deep Forest', seasons=('spring',), paint=lambda s: 'forest_spring', walls=lambda s: 'forest_spring_collision',
                     front=lambda s: 'forest_spring_front', props=lambda s: 'forest_spring_props', game=dict(w=640, h=640, grid=4, foot=-3), kait=0.75, pace=1),
@@ -112,7 +112,7 @@ def load_groups(key, season, W=None, H=None):
 def ways_dests(key):
     """[[number, name, rgb]] a patch here can lead to"""
     import build_art as BA
-    names = dict(garden='Garden', town='Town', mountain='Bramble Peak', house='House', cafe="Big Bro's Bistro", music="Rosa's music shop",
+    names = dict(garden='Garden', town='Town', mountain='Mount Smoky', house='House', cafe="Big Bro's Bistro", music="Rosa's music shop",
                  fishshop='The Chumgrinder', bar='Tipsy Toad', forest='Deep Forest', beach='Beach', square='Church square', church='Church',
                  clinic='Sunshine Radiology', trail='Dune trail', deepwoods='Deeper Woods', graveyard='Graveyard', boutique="Miss Ruby's boutique")
     ds = [d for d in BA.ZONE_DESTS if d != key]

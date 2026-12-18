@@ -21,7 +21,7 @@ const GOODS={
   pinecone:   {name:"Pinecone",         value:8,  kind:'forage', season:'winter', col:'#8a6a3a', flavor:"Nature's little wooden ornament."},
   winterberry:{name:"Winterberries",    value:20, kind:'forage', season:'winter', col:'#d8203a', eat:{mp:20}, flavor:"Bright red cheer in the snow."},
   snowdrop:   {name:"Snowdrop",         value:24, kind:'forage', season:'winter', col:'#f4f8ff', flavor:"The first flower brave enough to face winter."},
-  /* the rare flowers at the top of Bramble Peak, one for each season (SUMMIT_FLOWER) */
+  /* the rare flowers at the top of Mount Smoky, one for each season (SUMMIT_FLOWER) */
   mtnlily:    {name:"Alpine Lily",      value:150,kind:'forage', rare:true, season:'spring', col:'#f4a8c8', flavor:"A pink lily that only opens on the very top of the mountain, in the first warm days of spring."},
   edelweiss:  {name:"Edelweiss",        value:150,kind:'forage', rare:true, season:'summer', col:'#f4f2e6', flavor:"Woolly white stars that grow where hardly anything else will. Climbers wear them for luck."},
   gentian:    {name:"Sunset Gentian",   value:150,kind:'forage', rare:true, season:'fall',   col:'#5a6ae0', flavor:"A deep blue trumpet that blooms at the summit as the leaves turn. Bluer than the sky it grows under."},
@@ -195,10 +195,10 @@ const PLACES={
       {name:"Rosa",x:398,y:412,col:'#4a8ad8',hair:'#3a2418',at:'night',
        lines:["Phil played the old piano last night. Nobody knew he could. Now everybody wants a song, and he just grins."]},
     ]},
-  /* Bramble Peak (maps/mountain_<season>): a trail winds up from the garden at the
+  /* Mount Smoky (maps/mountain_<season>): a trail winds up from the garden at the
      bottom to the rocky top, a meadow beside it and a stream down the right side to fish
      in. Its walls come from the painting (assets/sprites/mountain_collision.png). */
-  mountain:{name:"Bramble Peak", ground:'#7aa85a', path:'#c8b48a', w:1080, h:1446,
+  mountain:{name:"Mount Smoky", ground:'#7aa85a', path:'#c8b48a', w:1080, h:1446,
     paths:[[400,1200,150,246],[360,900,140,320],[330,600,130,320],[380,300,130,320],[440,120,120,200]],
     pond:{x:900,y:1050,rx:75,ry:150}, trees:[],
     exits:[{x:478,y:1446,r:50,to:'garden',label:"Back to the garden"}],
@@ -271,7 +271,15 @@ const PLACE_KAIT={garden:0.8, cafe:1.15, music:1.15, fishshop:1.15, bar:1.15, cl
 /* in the rooms in town she's as big next to the painting as she is in the house's (painted at
    the same size), and walks as fast across it */
 const ROOM_KAIT=1;                   /* (a room's size for her unless PLACE_KAIT has its own: the church's; the shops, bar and clinic are 1.15, like the house, since Dec 13) */
-const placeKait=()=>PLACE_KAIT[G.area]||(curPlace()&&curPlace().room?ROOM_KAIT:1);
+/* A painting drawn in perspective, nearer at its foot than its top (the user, Dec 18: Mount Smoky): her size there goes
+   with how far down it she is, in a straight line from [y0, size at y0] to [y1, size at y1] (world px, her feet), the
+   painting's own scale (its trail's width) measured both ends; her pace and the pests' size go with it (placeKait(y),
+   their own y; placePace). PLACE_KAIT is the size her old pace was set for. */
+const PLACE_DEPTH={mountain:[240,0.38,1446,1.0]};
+const placeKait=y=>{ const D=PLACE_DEPTH[G.area];
+  if(D){ const t=clamp(((y===undefined?G.player.y+9:y)-D[0])/(D[2]-D[0]),0,1); return D[1]+(D[3]-D[1])*t; }
+  return PLACE_KAIT[G.area]||(curPlace()&&curPlace().room?ROOM_KAIT:1); };
+const placePace=()=>PLACE_DEPTH[G.area]?placeKait()/(PLACE_KAIT[G.area]||1):1;
 /* the townsfolk drawn to match her (they're drawn in world px) */
 const peopleScale=()=>placeKait()/WORLD_ZOOM;
 /* a place's size (the mountain is bigger than a garden screen) */
@@ -643,7 +651,7 @@ function updatePlace(dt){
   if(curPlace().room&&!doorOpen({to:G.area})){ closingTime(); return; }
   if(ROAM_MAX[G.area]&&updateMountainPests(dt)) return;
   updateFolk(dt);                                   /* the townsfolk pottering about (33-folk.js) */
-  walkAmong(dt,WALK_SPEED*(curPlace().room?placeKait():1)*(G.swim?SEA_SLOW:1),placePeople(curPlace()),(x,y)=>placeSolid(x,y+9,true));     /* (in a room, her pace in step with her size there; slower in the sea) */
+  walkAmong(dt,WALK_SPEED*(curPlace().room?placeKait():placePace())*(G.swim?SEA_SLOW:1),placePeople(curPlace()),(x,y)=>placeSolid(x,y+9,true));     /* (in a room, her pace in step with her size there; slower in the sea) */
   const [W,H]=areaSize(), P=G.player; P.x=clamp(P.x,21,W-21); P.y=clamp(P.y,24,H-30);
   afterBeachWalk(dt);                               /* (in the sea or not: 37-beach.js) */
   /* the way back to the garden is a path: walking onto it takes her home */
@@ -740,9 +748,9 @@ function drawPlace(){
     glowAt(x,y-10,16+Math.sin(G.t/260)*3,'#fff0c0',0.45); drawGatherSpot(b,x,y,sb);
     for(let i=0;i<3;i++){ const q=(G.t/900+i/3)%1; glowAt(x+Math.sin(i*2.1+G.t/500)*12,y-8-q*22,2.2,'#ffffff',Math.sin(q*Math.PI)); } }});
   /* the pests, scaled like her here (shadow and all), around their feet */
-  if(ROAM_MAX[G.area]) roamList().forEach(p=>ents.push({y:p.y,sh:c=>{ if(p.sea) return; const x=p.x-cam.x, y=p.y-cam.y, s=placeKait();
+  if(ROAM_MAX[G.area]) roamList().forEach(p=>ents.push({y:p.y,sh:c=>{ if(p.sea) return; const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y);
       c.translate(x,y); c.scale(s,s); c.translate(-x,-y); pestShadow(c,p.species,x,y,G.t,p.face,p.ph||0,p.moving); },
-    f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait();
+    f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y);
     if(p.sea){ drawSeaPest(p,x,y,s); return; }
     b.save(); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
     drawPestWorld(b,p.species,x,y,G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ); b.restore(); }}));

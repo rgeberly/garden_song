@@ -86,6 +86,20 @@ P['town'] = dict(folder='town', paint='town_spring', seasons=('spring', 'summer'
     exits={'square': [(0, 440), (46, 440), (46, 505), (0, 505)], 'garden': [(860, 972), (1000, 972), (1000, 1024), (860, 1024)],
            'cafe': [(205, 386), (240, 386), (240, 404), (205, 404)], 'music': [(380, 362), (420, 362), (420, 380), (380, 380)],
            'bar': [(598, 225), (636, 225), (636, 268), (598, 268)], 'fishshop': [(702, 378), (738, 378), (738, 414), (702, 414)]})
+# the new mountain (Dec 17: mountain_<season>, 3456 x 4608 painted, 1080 x 1446 world px; traced at 864 x 1152, k=4, all four
+# seasons alike): the trail up from the garden at the bottom, past the big pine and the cabin's gate, the branch west into the
+# Deep Forest's dark gap, the switchbacks to the bald at the top, and down to the creek's pool on the right
+P['mountain'] = dict(folder='mountain', paint='mountain_spring', seasons=('spring', 'summer', 'fall', 'winter'), r=24, k=4, per_season=True,
+    lines=[[(258, 1152), (255, 1090), (265, 1030), (330, 975), (395, 925), (405, 870), (370, 820), (300, 790), (240, 750), (230, 705),
+            (270, 665), (340, 640), (390, 610), (395, 575), (360, 545), (330, 525)],
+           [(330, 525), (370, 495), (420, 450), (450, 405), (430, 370), (380, 340), (340, 310), (345, 275), (385, 245), (415, 215), (400, 190)],
+           [(330, 525), (260, 515), (190, 512), (150, 505)],
+           [(370, 560), (270, 555), (190, 545), (150, 515)],
+           [(390, 605), (450, 585), (510, 572), (540, 562)],
+           [(400, 905), (480, 950), (560, 975), (610, 968)],
+           [(330, 1000), (400, 1040), (455, 1062)]],
+    polys=[[(330, 175), (470, 170), (520, 200), (470, 235), (360, 235), (310, 205)]],
+    exits={'garden': [(175, 1110), (325, 1110), (325, 1152), (175, 1152)], 'forest': [(128, 478), (172, 478), (172, 535), (128, 535)]})
 # new ways into the older places: on the church square the top path into the woods (the graveyard),
 # on the beach the path at the top left (now the trail's) and the boutique's door
 PATCH = {'square': ('square', [('graveyard', [(296, 0), (392, 0), (392, 56), (296, 56)])]),
