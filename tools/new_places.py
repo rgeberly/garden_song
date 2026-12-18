@@ -24,7 +24,7 @@ import trace_places as TP, place_maps as PM
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COL = {'garden': (34, 177, 76), 'mountain': (255, 201, 14), 'forest': (0, 100, 40), 'beach': (153, 217, 234),
        'square': (255, 174, 201), 'trail': (239, 228, 176), 'deepwoods': (112, 146, 190), 'graveyard': (136, 0, 21),
-       'boutique': (255, 242, 0)}
+       'boutique': (255, 242, 0), 'cafe': (255, 127, 39), 'music': (163, 73, 164), 'fishshop': (63, 72, 204), 'bar': (185, 122, 87)}
 
 P = {}
 # the Deep Forest (1024 painted, 640 world px since Dec 14: zoomed out, so she's her size next to its trees): two trails up from the mountain at the bottom, the
@@ -62,6 +62,30 @@ P['graveyard'] = dict(folder='graveyard', paint='graveyard_spring', seasons=('sp
             (380, 820), (260, 795), (150, 735), (40, 660)]],
     block=[(x, y, 26, 12) for x, y in GRAVES] + [(555, 540, 55, 22), (310, 715, 52, 22), (755, 460, 48, 16), (460, 485, 45, 20)],
     exits={'square': [(560, 960), (800, 960), (800, 1024), (560, 1024)]})
+# the new town (Dec 17: town_<season>, 3072 painted, 720 world px; traced at 1024, k=3): the plaza round the fountain,
+# the café's terrace, the streets up past the Tipsy Toad and to the fish shop, the dirt path behind it and Lil's stall,
+# the road down to the garden at the bottom right and the lane west to the church square; each shop's door a patch
+def _ell(cx, cy, rx, ry, n=36):
+    import math
+    return [(int(cx + rx * math.cos(i / n * 6.2832)), int(cy + ry * math.sin(i / n * 6.2832))) for i in range(n)]
+P['town'] = dict(folder='town', paint='town_spring', seasons=('spring', 'summer', 'fall', 'winter'), r=28, k=3, per_season=True,
+    lines=[[(520, 450), (500, 380), (470, 320), (440, 260), (400, 190), (362, 120), (335, 50)],
+           [(440, 250), (460, 160), (480, 110)],
+           [(540, 440), (560, 350), (590, 300), (617, 262)],
+           [(640, 450), (690, 430), (720, 408)],
+           [(700, 455), (780, 470), (850, 470), (920, 440), (960, 380), (975, 300), (985, 235)],
+           [(790, 560), (870, 605), (930, 610)],
+           [(740, 715), (800, 800), (870, 880), (915, 960), (925, 1024)],
+           [(300, 470), (150, 482), (0, 472)],
+           [(260, 735), (180, 780), (100, 790)]],
+    polys=[_ell(520, 600, 288, 178),
+           [(20, 395), (150, 385), (320, 392), (470, 372), (498, 430), (330, 492), (0, 508)],
+           [(90, 765), (390, 755), (395, 815), (90, 835)]],
+    block=[(512, 575, 96, 56), (248, 742, 12, 8), (775, 742, 12, 8), (628, 408, 10, 7), (373, 135, 10, 7),
+           (75, 425, 26, 15), (230, 455, 26, 15), (300, 408, 22, 12)],
+    exits={'square': [(0, 440), (46, 440), (46, 505), (0, 505)], 'garden': [(860, 972), (1000, 972), (1000, 1024), (860, 1024)],
+           'cafe': [(205, 386), (240, 386), (240, 404), (205, 404)], 'music': [(380, 362), (420, 362), (420, 380), (380, 380)],
+           'bar': [(598, 225), (636, 225), (636, 268), (598, 268)], 'fishshop': [(702, 378), (738, 378), (738, 414), (702, 414)]})
 # new ways into the older places: on the church square the top path into the woods (the graveyard),
 # on the beach the path at the top left (now the trail's) and the boutique's door
 PATCH = {'square': ('square', [('graveyard', [(296, 0), (392, 0), (392, 56), (296, 56)])]),
@@ -69,6 +93,12 @@ PATCH = {'square': ('square', [('graveyard', [(296, 0), (392, 0), (392, 56), (29
 
 
 def walk_of(key, H, W):
+    D = P[key]; k = D.get('k', 1)
+    if k != 1: return cv2.resize(walk_of_at(key, H // k, W // k).astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST) > 0
+    return walk_of_at(key, H, W)
+
+
+def walk_of_at(key, H, W):
     D = P[key]; m = np.zeros((H, W), np.uint8)
     for ln in D.get('lines', []): cv2.polylines(m, [np.array(ln, np.int32)], False, 1, 2 * D['r'] + 1, cv2.LINE_AA)
     for ln in D.get('deck', []): cv2.polylines(m, [np.array(ln, np.int32)], False, 1, 2 * D['deck_r'] + 1, cv2.LINE_AA)
@@ -92,13 +122,14 @@ def build(key, force, check):
     a = cv2.imread(TP.find_map(D['paint'])); H, W = a.shape[:2]
     walk = walk_of(key, H, W)
     t = a.copy()
-    for dest, pg in D['exits'].items():
+    k = D.get('k', 1); ex = {dest: [(x * k, y * k) for x, y in pg] for dest, pg in D['exits'].items()}
+    for dest, pg in ex.items():
         r, g, b = COL[dest]; cv2.fillPoly(t, [np.array(pg, np.int32)], (b, g, r))
         walk |= cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(pg, np.int32)], 1) > 0     # (she can walk into it)
     if check:
         os.makedirs(check, exist_ok=True)
         o = a.copy(); o[~walk] = (o[~walk] * 0.5 + np.array([0, 0, 170]) * 0.5).astype(np.uint8)
-        for dest, pg in D['exits'].items():
+        for dest, pg in ex.items():
             r, g, b = COL[dest]; cv2.polylines(o, [np.array(pg, np.int32)], True, (b, g, r), 3)
         cv2.imwrite(os.path.join(check, key + '_new.jpg'), cv2.resize(o, None, fx=0.7, fy=0.7), [cv2.IMWRITE_JPEG_QUALITY, 85])
         print(key, 'open %.1f%%' % (walk.mean() * 100)); return
@@ -114,8 +145,9 @@ def build(key, force, check):
     for s in seasons:
         cname = (key + ('_' + s if s and key == 'forest' else '') + '_collision.png') if key != 'trail' else 'trail_collision.png'
         if key == 'forest': cname = 'forest_spring_collision.png'
+        if D.get('per_season'): cname = '%s_%s_collision.png' % (key, s)
         put(os.path.join(d, cname), np.where(walk, 255, 0).astype(np.uint8), force)
-        break                                                                       # (one set of walls for all year)
+        if not D.get('per_season'): break                                                                       # (one set of walls for all year)
     put(os.path.join(d, key + '_transitions.png'), t, force)
     for s in seasons:
         fname = ('%s_%s_front.png' % (key, s)) if s else ('%s_front.png' % key)
