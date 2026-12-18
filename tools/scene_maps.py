@@ -182,69 +182,15 @@ def scaled(D, k):
 
 
 # (Dec 18, traced a third time, by hand along every outline: its data in town_map.py, cut by livewire.py. See `wired`)
-import town_map as TOWN, livewire as LW
+import town_map as TOWN, livewire as LW, leafcut as LC
+from functools import partial
 S['town'] = dict(folder='town', paint='town_%s', seasons=('spring', 'summer', 'fall', 'winter'), hk=235, margin=(26, 11), wired=TOWN, exits=TOWN.EXITS)
 
 
-# ---------- Mount Smoky (Dec 18, redone at the painting's own size, 3456 x 4608, from close-ups): the trail (wider toward the
-# foot, as the painting's perspective makes it), the bald on top, the meadows beside the trail, the cabin's yard, the pool's
-# bank and the path into the Deep Forest; the creek, the deep woods and the cliffs kept off ----------
-S['mountain'] = dict(folder='mountain', paint='mountain_%s', seasons=('spring', 'summer', 'fall', 'winter'), walls_each=True, hk=120,
-    open=[band([(1450, 745), (1350, 795), (1305, 850), (1390, 895), (1550, 945), (1605, 1000), (1555, 1065), (1440, 1115), (1300, 1165), (1255, 1250)], 48),
-          band([(1255, 1250), (1330, 1360), (1480, 1445), (1620, 1530), (1700, 1620), (1680, 1720), (1580, 1800), (1440, 1880), (1300, 1960), (1215, 2050),
-                (1180, 2150), (1210, 2260), (1280, 2350)], 70),
-          band([(1280, 2350), (1500, 2340), (1700, 2330), (1900, 2310), (2000, 2300), (2100, 2270), (2170, 2245)], 60),
-          band([(1280, 2350), (1250, 2450), (1180, 2600), (1100, 2720), (950, 2800), (890, 2900), (950, 3040), (1100, 3130), (1300, 3260), (1420, 3400),
-                (1480, 3500), (1400, 3700), (1250, 3850), (1100, 3980), (1000, 4150), (1000, 4350), (1050, 4608)], 95),
-          band([(1250, 2300), (1100, 2270), (950, 2255), (820, 2220), (720, 2160), (640, 2090)], 60),
-          [(700, 4000), (1450, 3800), (1500, 4608), (680, 4608)],
-          [(1000, 880), (1150, 800), (1260, 730), (1400, 705), (1700, 695), (1950, 705), (2150, 765), (2200, 800), (2200, 900), (2050, 940), (1900, 950), (1750, 1000),
-           (1650, 1030), (1600, 1100), (1500, 1152), (1380, 1152), (1250, 1060), (1150, 1010), (1050, 960)],                       # (the bald on top)
-          [(1350, 1480), (1550, 1470), (1660, 1560), (1650, 1700), (1500, 1730), (1360, 1650)],                                  # (inside the switchback)
-          [(1330, 1210), (1460, 1180), (1530, 1300), (1530, 1460), (1400, 1420)],                                                # (between the upper switchbacks)
-          [(1240, 2050), (1310, 2050), (1310, 2220), (1240, 2220)], [(1060, 2860), (1160, 2860), (1160, 3010), (1060, 3010)],     # (the trail where it's in deep shade)
-          [(1280, 1950), (1500, 1900), (1620, 1960), (1620, 2300), (1300, 2300)],                                                # (beside the trail, by the fence)
-          [(1630, 2250), (1950, 2350), (2110, 2250), (2440, 2250), (2700, 2260), (2700, 2380), (2600, 2400), (2450, 2460), (2265, 2430), (2085, 2380), (1920, 2330), (1630, 2245)],   # (the cabin's yard)
-          [(1152, 2450), (1500, 2420), (1700, 2500), (1700, 3000), (1500, 3100), (1152, 3100)],                                  # (the meadow west of the big pine)
-          [(1600, 2350), (1920, 2350), (2085, 2405), (2265, 2455), (2450, 2485), (2605, 2405), (2700, 2340), (2640, 2480), (2600, 2900), (2400, 3150),
-           (2300, 3456), (1700, 3456), (1700, 2440)],                                                                            # (round the big pine, up to the yard's fences)
-          [(1400, 3456), (2304, 3456), (2304, 4608), (1350, 4608)],                                                              # (the meadow below it)
-          [(2304, 3900), (2550, 3880), (2800, 3970), (2950, 4050), (2800, 4250), (2304, 4300)],                                  # (the pool's bank)
-          [(650, 3950), (900, 3900), (1000, 4300), (700, 4300)],
-          [(450, 2350), (1152, 2320), (1152, 2700), (900, 2750), (700, 2700), (450, 2550)]],                                     # (the meadow by the forest's edge)
-    foot=[TM.E(1990, 4195, 110, 28), TM.E(500, 2400, 90, 28), TM.E(125, 2050, 40, 14), TM.E(320, 2050, 35, 12), TM.E(995, 2050, 50, 14), TM.E(825, 2000, 30, 10),
-          [(2040, 2050), (2660, 1950), (2660, 2190), (2430, 2240), (2235, 2242), (2235, 2190), (2110, 2190), (2110, 2232), (2040, 2225)],      # (the cabin, its steps left open)
-          band([(1625, 2240), (1755, 2155), (1875, 2095), (1980, 2050)], 10), band([(1625, 2240), (1765, 2295), (1920, 2340)], 10),
-          band([(2085, 2390), (2265, 2440), (2450, 2470), (2605, 2390), (2735, 2310)], 10),                                             # (the fences)
-          TM.E(1515, 1712, 45, 10), TM.E(1990, 1900, 20, 8), TM.E(2250, 905, 25, 8), TM.E(1290, 4410, 55, 14), TM.E(600, 3100, 40, 12)],
-    exits={'garden': [(720, 4500), (1460, 4500), (1460, 4608), (720, 4608)], 'forest': [(560, 1960), (700, 1960), (700, 2120), (560, 2120)]},
-    # (the trail itself by its painted dirt, inside a wide corridor along it that keeps out the cabin, the trunks and the rocks)
-    dirt=dict(h=(9, 26), s=(40, 160), v=105, within=[
-        band([(1450, 700), (1350, 795), (1305, 850), (1390, 895), (1550, 945), (1605, 1000), (1555, 1065), (1440, 1115), (1300, 1165), (1255, 1250), (1330, 1360),
-              (1480, 1445), (1620, 1530), (1700, 1620), (1680, 1720), (1580, 1800), (1440, 1880), (1300, 1960), (1215, 2050), (1180, 2150), (1210, 2260),
-              (1280, 2350), (1250, 2450), (1180, 2600), (1100, 2720), (950, 2800), (890, 2900), (950, 3040), (1100, 3130), (1300, 3260), (1420, 3400),
-              (1480, 3500), (1400, 3700), (1250, 3850), (1100, 3980), (1000, 4150), (1000, 4350), (1050, 4608)], 230),
-        band([(1280, 2350), (1500, 2340), (1700, 2330), (1900, 2310), (2000, 2300), (2100, 2270), (2170, 2245)], 110),
-        band([(1250, 2300), (1100, 2270), (950, 2255), (820, 2220), (720, 2160), (640, 2090)], 110)]),
-    leaves={
-        'big pine': (4195, [(1650, 2470), (1900, 2470), (2304, 2650), (2304, 3720), (2100, 3720), (2080, 4120), (2250, 4240), (1700, 4240), (1880, 4120), (1880, 3720),
-                            (1640, 3720), (1560, 3640), (1650, 3380), (1620, 3050), (1620, 2700), (1650, 2560)],
-                     [[(1800, 2650), (2200, 2800), (2200, 3350), (1850, 3350)], [(1940, 3720), (2040, 3720), (2040, 4150), (1940, 4150)]]),
-        'forest pine': (2400, [(130, 700), (800, 700), (800, 1900), (620, 2000), (600, 2460), (380, 2460), (300, 2300), (150, 2100)],
-                        [[(465, 900), (535, 900), (560, 1500), (440, 1500)], [(440, 1500), (580, 1500), (580, 2300), (440, 2300)]]),
-        'west fence': ([(1600, 2200), (1760, 2120), (1880, 2065)], [(1610, 1960), (1995, 1960), (1995, 2075), (1640, 2260), (1610, 2260)],
-                       [[(1620, 2140), (1632, 2140), (1632, 2235), (1620, 2235)], [(1750, 2065), (1762, 2065), (1762, 2150), (1750, 2150)],
-                        [(1870, 2010), (1882, 2010), (1882, 2090), (1870, 2090)], [(1975, 1980), (1987, 1980), (1987, 2045), (1975, 2045)]]),
-        'gate fence': ([(1600, 2250), (1770, 2300)], [(1610, 2170), (1780, 2180), (1935, 2225), (1935, 2350), (1610, 2255)],
-                       [[(1760, 2190), (1772, 2190), (1772, 2290), (1760, 2290)], [(1915, 2235), (1927, 2235), (1927, 2335), (1915, 2335)]]),
-        'yard fence': ([(2070, 2410), (2270, 2450), (2530, 2400), (2660, 2340)], [(2075, 2270), (2265, 2320), (2450, 2340), (2605, 2270), (2750, 2190), (2750, 2320), (2605, 2400), (2455, 2480), (2265, 2450), (2075, 2400)],
-                       [[(2080, 2280), (2092, 2280), (2092, 2385), (2080, 2385)], [(2260, 2330), (2272, 2330), (2272, 2435), (2260, 2435)], [(2445, 2355), (2457, 2355), (2457, 2465), (2445, 2465)],
-                        [(2600, 2280), (2612, 2280), (2612, 2385), (2600, 2385)], [(2730, 2205), (2742, 2205), (2742, 2305), (2730, 2305)]]),
-        'dogwood': (1900, [(1800, 1440), (2300, 1440), (2300, 1780), (2030, 1780), (2015, 1905), (1800, 1905)],
-                    [[(1880, 1500), (2200, 1500), (2200, 1750), (1880, 1750)], [(1980, 1750), (2000, 1750), (2000, 1895), (1980, 1895)]]),
-        'pine on the bald': (905, [(2200, 760), (2300, 760), (2300, 910), (2200, 910)], [[(2230, 800), (2270, 800), (2270, 900), (2230, 900)]]),
-        'fir': (3100, [(430, 2480), (780, 2480), (780, 3110), (430, 3110)], [[(520, 2550), (700, 2550), (700, 3050), (520, 3050)]]),
-        'bush by the trail': (3460, [(640, 3090), (1100, 3090), (1100, 3470), (640, 3470)], [[(700, 3150), (1000, 3150), (1000, 3420), (700, 3420)]])})
+# ---------- Mount Smoky (Dec 18, traced by hand along every outline: its data in mountain_map.py, as the village's). She's
+# a third the size at the top that she is at the foot (PLACE_DEPTH), so how far she keeps off things goes by how tall she is ----------
+import mountain_map as MOUNTAIN, map_check as MC
+S['mountain'] = dict(folder='mountain', paint='mountain_%s', seasons=('spring', 'summer', 'fall', 'winter'), hk=MC.SIZE['mountain'], margin=(0.11, 0.047), wired=MOUNTAIN, exits=MOUNTAIN.EXITS)
 
 
 # ---------- the new places (Dec 18; the plan: drafts/world-expansion-draft.md) ----------
@@ -465,6 +411,7 @@ def room(key, D, a, d):
 
 # ---------- a place cut along its painted outlines (Dec 18, 2026: the village; `wired`) ----------
 # its data file has, in the painting's own px:
+#   LEAF         (if its seasons line up) leafy things, cut by leafcut.py from all the seasons at once: name: dict(foot, reach, sure, ...)
 #   WIRE         each thing she can be behind: name: (foot, outlines, holes), traced round it and cut by livewire.py; its foot is
 #                the middle of its base, or [(from x, foot), ...] along a slanted one
 #   SEASON       what's drawn otherwise in a season ({season: {name: (foot, outlines, holes), None where it's gone, or the first
@@ -473,8 +420,9 @@ def room(key, D, a, d):
 #   BASE         what each thing stands on, its whole footprint as it'd be seen through it: all that's blocked (BASE_SEASON)
 #   OPEN, EXITS  the ground, hidden or not, and the ways out
 #   BACK         (for map_check.py) what's behind everything and never drawn over her: (its foot, its outline)
-def bare(a, c, hide):
-    """a bare tree's branches and trunk inside where its leaves were: darker than the snow round them, or bark (no blue in it)"""
+def bare(a, c, hide, least=0):
+    """a bare tree's branches and trunk inside where its leaves were: darker than the snow round them, or bark (no blue in it);
+    all in one piece, or with every bit in there of so many px (least)"""
     H, W = a.shape[:2]; x0, y0, x1, y1 = max(0, c.x - 40), max(0, c.y - 40), min(W, c.x + c.m.shape[1] + 40), min(H, c.y + c.m.shape[0] + 40); s = (slice(y0, y1), slice(x0, x1))
     a = a[s]; m = c.full((H, W))[s]
     for h in hide: m &= ~h.full((H, W))[s]
@@ -484,6 +432,7 @@ def bare(a, c, hide):
     d = ((V < bg - 34) & (V < 120) | (V < 75) | bark) & r
     d = cv2.morphologyEx(cv2.morphologyEx(d.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(d, connectivity=8)
+    if least: return LW.Cut(np.isin(lab, [i for i in range(1, n) if st[i, 4] >= least and (m & (lab == i)).sum() > st[i, 4] * 0.5] + [1 + int(st[1:, 4].argmax())]), x0, y0)
     return LW.Cut(lab == 1 + int(st[1:, 4].argmax()), x0, y0)
 
 
@@ -502,8 +451,12 @@ def wired_props(D, pic, season):
             if ov[n].get('add'): m |= LW.wire(a, ov[n]['add'], ov[n].get('holes', ())).full(a.shape[:2])
             c = LW.Cut(m)
         L[n] = (f, c)
+    for n, k in getattr(W, 'LEAF', {}).items():
+        if n in ov: continue
+        if n not in done: k = dict(k); k.pop('foot'); done[n] = LC.leaf([partial(pic, x) for x in D['seasons']], **k)
+        L[n] = (W.LEAF[n]['foot'], done[n])
     if season == 'winter':
-        for n in W.BARE: L[n] = (L[n][0], bare(a, L[n][1], [L[k][1] for k in W.BARE_OFF.get(n, ())]))
+        for n in W.BARE: L[n] = (L[n][0], bare(a, L[n][1], [L[k][1] for k in W.BARE_OFF.get(n, ())], getattr(W, 'BARE_LEAST', {}).get(n, 0)))
     out = []
     for n, (f, c) in L.items():
         if not isinstance(f, (list, tuple)): out.append((n, f, c)); continue
@@ -521,9 +474,15 @@ def wired_walls(D, shape, season):
     H, W = shape; done = D.setdefault('walls', {}); key = repr(sorted(footprints(D, season).items()))      # (the same in most seasons)
     if key in done: return done[key]
     ground = poly(np.zeros(shape, np.uint8), D['wired'].OPEN); stands = RM.shapes(H, W, list(footprints(D, season).values()), 0)
-    mx, my = D['margin']; k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * mx + 1, 2 * my + 1))
-    walk = ~(cv2.dilate((~ground | (stands > 0)).astype(np.uint8), k, borderType=cv2.BORDER_CONSTANT, borderValue=0) > 0)
-    walk = RM.no_squeeze(PM.finish(walk, 4, 15), D['hk'])
+    mx, my = D['margin']; no = (~ground | (stands > 0)).astype(np.uint8)
+    off = lambda m, x, y: ~(cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * x + 1, 2 * y + 1)), borderType=cv2.BORDER_CONSTANT, borderValue=0) > 0)
+    if callable(D['hk']):           # (a place she's smaller at the top of: the margin a share of her height there, strip by strip)
+        out = np.zeros(shape, bool); P = 150
+        for y in range(0, H, 64):
+            h = D['hk'](y + 32); a, b = max(0, y - P), min(H, y + 64 + P); w = off(no[a:b], round(mx * h), max(3, round(my * h)))
+            out[y:y + 64] = RM.no_squeeze(PM.finish(w, 4, 15), h)[y - a:y - a + 64]
+        walk = PM.finish(out, 3, 9)
+    else: walk = RM.no_squeeze(PM.finish(off(no, mx, my), 4, 15), D['hk'])
     n, lab, st, _ = cv2.connectedComponentsWithStats(walk.astype(np.uint8), connectivity=4)      # (nowhere she couldn't get to)
     done[key] = lab == 1 + int(st[1:, 4].argmax()); return done[key]
 

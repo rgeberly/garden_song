@@ -81,14 +81,14 @@ const RUN_LAPS=r=>{ const L=[]; for(let i=0;i<=3*16+8;i++){ const a=i/16*Math.PI
 })();
 
 /* The new mountain (Dec 17, 2026): maps/mountain/mountain_<season>, the Smoky Mountains (the old ones in
-   maps/mountain/old/), its walls and ways out traced by tools/new_places.py's P['mountain']. Its gathering
+   maps/mountain/old/), its walls, props and ways out traced in tools/mountain_map.py (Dec 18). Its gathering
    spots are picked from its open ground each day, so only these move: the summit's flower, Tiny One's egg at
    the big pine's foot, the creek's pool for fishing, and the fallbacks for before its walls have loaded. */
 (function moveMountain(){
   const M=PLACES.mountain;
   Object.assign(SUMMIT,{x:500,y:250});
   Object.assign(TINY_EGG,{x:580,y:1328});
-  M.pond={x:912,y:1105,rx:162,ry:100};
-  M.exits=[{x:312,y:1446,r:50,to:'garden',label:"Back to the garden"}]; M.arrive={garden:{x:312,y:1380,dir:0}};
-  M.gather=[[500,250],[580,1300],[440,560],[300,940],[470,1150],[650,715]];
+  M.pond={x:905,y:1135,rx:175,ry:122};              /* (reached from its bank, below the big rock: its walls retraced Dec 18) */
+  M.exits=[{x:412,y:1446,r:50,to:'garden',label:"Back to the garden"}]; M.arrive={garden:{x:412,y:1390,dir:0}};
+  M.gather=[[500,250],[520,1330],[480,560],[300,940],[470,1150],[650,715]];
 })();
