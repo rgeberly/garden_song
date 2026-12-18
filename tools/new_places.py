@@ -24,7 +24,8 @@ import trace_places as TP, place_maps as PM
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COL = {'garden': (34, 177, 76), 'mountain': (255, 201, 14), 'forest': (0, 100, 40), 'beach': (153, 217, 234),
        'square': (255, 174, 201), 'trail': (239, 228, 176), 'deepwoods': (112, 146, 190), 'graveyard': (136, 0, 21),
-       'boutique': (255, 242, 0), 'cafe': (255, 127, 39), 'music': (163, 73, 164), 'fishshop': (63, 72, 204), 'bar': (185, 122, 87)}
+       'boutique': (255, 242, 0), 'cafe': (255, 127, 39), 'music': (163, 73, 164), 'fishshop': (63, 72, 204), 'bar': (185, 122, 87),
+       'backlane': (64, 128, 128), 'den': (96, 64, 32), 'swamp': (90, 120, 40), 'town': (237, 28, 36)}
 
 P = {}
 # the Deep Forest (1024 painted, 640 world px since Dec 14: zoomed out, so she's her size next to its trees): two trails up from the mountain at the bottom, the
@@ -103,6 +104,11 @@ P['mountain'] = dict(folder='mountain', paint='mountain_spring', seasons=('sprin
 # new ways into the older places: on the church square the top path into the woods (the graveyard),
 # on the beach the path at the top left (now the trail's) and the boutique's door
 PATCH = {'square': ('square', [('graveyard', [(296, 0), (392, 0), (392, 56), (296, 56)])]),
+         # (Dec 18: the new places' ways in, painting px: the graveyard's east side to the Back Lane, the top of the Deeper Woods'
+         #  trail to Bigfoot's Den, the dune trail's east branch to the swamp, the village's street at the top to the Back Lane)
+         'graveyard ways': ('graveyard', [('backlane', [(896, 786), (936, 786), (936, 852), (896, 852)])]),
+         'deepwoods ways': ('deepwoods', [('den', [(585, 248), (640, 248), (640, 292), (585, 292)])]),
+         'trail ways': ('trail', [('swamp', [(820, 338), (864, 338), (864, 382), (820, 382)])]),
          'beach': ('beach', [('trail', 'garden'), ('boutique', [(664, 258), (700, 258), (700, 286), (664, 286)])])}
 
 

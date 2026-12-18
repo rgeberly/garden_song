@@ -353,7 +353,7 @@ const folkTall=p=>FOLK_ART[p.art]?FOLK_ART[p.art].h/SC:36;
    farther as they're taller (FOLK_ART's h against her 165), FOLK_STRIDE times that for a
    kind of move (Chason's high-stepping run: run_<dir>, while his route says run). */
 const FOLK_STRIDE={walk:1,run:1.3};
-const folkStride=(p,kind)=>WALK_SPEED*WALK_CYCLE*(FOLK_ART[p.art].h/165)*(FOLK_STRIDE[kind]||1)*(curPlace().room?placeKait():1);
+const folkStride=(p,kind)=>WALK_SPEED*WALK_CYCLE*(FOLK_ART[p.art].h/165)*(FOLK_STRIDE[kind]||1)*(curPlace().room?placeKait(p.y):1);
 function folkFrame(p){ const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[p.art], im=A&&folkSheet(p.art); if(!im) return null;
   const dir=FOLK_DIRS[(p.dir??4)&7], kind=p.moving?(p.run&&A.rows['run_'+dir]?'run':'walk'):'idle';
   const row=A.rows[kind+'_'+dir]||A.rows.idle_down;

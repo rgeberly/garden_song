@@ -108,7 +108,7 @@ const BUNTING=[[[225,300],[352,286],[480,300]],[[240,452],[362,470],[490,452]],[
 const FLAG_COLS=['#e8433f','#f0c44a','#5aa8e8','#7ec850','#f6a8c8','#ffffff'];
 function drawFestDecor(cam){
   if(G.area!=='town'||!festNow()) return;
-  const s=placeKait(), night=1-daylight();
+  const s=placeKait(376), night=1-daylight();            /* (its height at the plaza's middle) */
   b.save(); b.translate(-cam.x,-cam.y);
   BUNTING.forEach((pts,j)=>{
     const [a,m,z]=pts, q=t=>[(1-t)*(1-t)*a[0]+2*(1-t)*t*m[0]+t*t*z[0],(1-t)*(1-t)*a[1]+2*(1-t)*t*(m[1]+14)+t*t*z[1]-40*s];
@@ -120,7 +120,7 @@ function drawFestDecor(cam){
   b.restore();
 }
 function drawBooth(c,x,y,t){
-  const F=festNow(), s=placeKait();
+  const F=festNow(), s=placeKait(FEST_BOOTH.y);
   c.save(); c.translate(x,y); c.scale(s,s);
   c.fillStyle='rgba(20,14,6,.3)'; c.beginPath(); c.ellipse(0,1,30,6,0,0,TAU); c.fill();
   c.fillStyle='#6b4524'; c.fillRect(-26,-46,3,46); c.fillRect(23,-46,3,46);             /* poles */

@@ -340,8 +340,8 @@ function areaMusic(){
   const s=season();
   if(G.indoors&&G.area==='garden') return 'home';
   if(G.area==='bar') return 'bar';                       /* (the Tipsy Toad's own tune) */
-  if(G.area==='town'||G.area==='square'||G.area==='graveyard'||(typeof PLACES!=='undefined'&&PLACES[G.area]&&PLACES[G.area].room)) return s+'_village';   /* (the beach: the garden's, for now) */
-  if(G.area==='mountain'||G.area==='forest'||G.area==='deepwoods') return s==='spring'||s==='summer'?'springsummer_mountain':'fallwinter_mountain';   /* (the forest: the mountain's, for now) */
+  if(G.area==='town'||G.area==='square'||G.area==='graveyard'||G.area==='backlane'||(typeof PLACES!=='undefined'&&PLACES[G.area]&&PLACES[G.area].room)) return s+'_village';   /* (the beach: the garden's, for now) */
+  if(G.area==='mountain'||G.area==='forest'||G.area==='deepwoods'||G.area==='den'||G.area==='swamp') return s==='spring'||s==='summer'?'springsummer_mountain':'fallwinter_mountain';   /* (the forest: the mountain's, for now) */
   return s+'_garden';
 }
 /* A fade keeps its own count of the level (a._v) instead of reading a.volume back: on

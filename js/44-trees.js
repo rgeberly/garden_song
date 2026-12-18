@@ -659,6 +659,17 @@ const hwReady=im=>im.complete&&im.naturalWidth>0;
 function hwSun(){ const s=shadeSun(); return {str:s.strength*wxShade(),gx:s.gx,gy:s.gy,len:s.len}; }      /* (the shadows' light: 14-daytime.js) */
 /* the pool of shade under its crown (its middle and how wide, garden px round its foot): the painted trees all stand in one */
 const hwPool=i=>{ const A=HEARTWOOD_ART[i], F=HW_FOOT[i]||HW_FOOT[0]; if(i<2) return {rx:F[0]*1.2+6,ry:F[1]*1.4+4,dy:F[2]||0}; const rx=A[2]*A[6]*0.46; return {rx,ry:rx*0.36,dy:(F[2]||0)}; };
+/* Snow on the Heartwood's base in winter: its grass and dirt, and the tops of its roots, whitened by how light (upward
+   facing) each pixel is (HW_SNOW: least and most), its dark lines and the roots' shaded sides left as they are, with a
+   cool blue in the shade like the garden's snow */
+const HW_SNOW=[0.3,0.95], SNOW_RGB=[238,243,250], SNOW_SHADE=[196,208,228];
+function hwSnow(c){ const g=c.getContext('2d'), d=g.getImageData(0,0,c.width,c.height), D=d.data;
+  for(let p=0;p<D.length;p+=4){ if(!D[p+3]) continue; const r=D[p],gg=D[p+1],b=D[p+2], l=(r*0.3+gg*0.59+b*0.11)/255;
+    if(l<0.16) continue;                                                  /* (its outline and deepest shade) */
+    const k=HW_SNOW[0]+(HW_SNOW[1]-HW_SNOW[0])*clamp((l-0.16)/0.5,0,1), sh=clamp((0.55-l)/0.4,0,1);
+    const tr=SNOW_RGB[0]+(SNOW_SHADE[0]-SNOW_RGB[0])*sh, tg=SNOW_RGB[1]+(SNOW_SHADE[1]-SNOW_RGB[1])*sh, tb=SNOW_RGB[2]+(SNOW_SHADE[2]-SNOW_RGB[2])*sh;
+    D[p]=r+(tr-r)*k; D[p+1]=gg+(tg-gg)*k; D[p+2]=b+(tb-b)*k; }
+  g.putImageData(d,0,0); }
 function hwLayers(i){ const C=HWL[i]; if(C&&C.src===IMG_HEARTWOOD.src&&C.season===season()) return C;
   if(!hwReady(IMG_HEARTWOOD)||!hwReady(IMG_HW_PARTS)) return null;
   Object.keys(HWL).forEach(j=>{ if(+j!==i&&!(hwGrowAnim&&(+j===hwGrowAnim.from||+j===hwGrowAnim.to))) delete HWL[j]; });   /* (only what's shown kept: they're big) */
@@ -668,6 +679,7 @@ function hwLayers(i){ const C=HWL[i]; if(C&&C.src===IMG_HEARTWOOD.src&&C.season=
   ['base','trunk','canopy'].forEach((nm,j)=>{ const m=mk(), g=m.getContext('2d'), id=g.createImageData(w,h);
     for(let p=0;p<w*h;p++) if(Math.round(pd[p*4]/80)===j+1) id.data[p*4+3]=255;
     g.putImageData(id,0,0); g.globalCompositeOperation='source-in'; g.drawImage(IMG_HEARTWOOD,sx,sy,w,h,0,0,w,h); L[nm]=m; });
+  if(season()==='winter') hwSnow(L.base);                 /* (its ground and roots under snow, like the garden's: the user, Dec 18) */
   const [r,g2,bl]=SHADOW_RGB[season()];
   const soft=names=>{ const tc=mk(), tg=tc.getContext('2d'); names.forEach(nm=>tg.drawImage(L[nm],0,0));
     tg.globalCompositeOperation='source-in'; tg.fillStyle='rgb('+r+','+g2+','+bl+')'; tg.fillRect(0,0,w,h);

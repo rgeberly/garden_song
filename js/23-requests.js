@@ -128,7 +128,7 @@ function handIn(r){
 /* ---------- the board itself: two posts, a little roof, and the notes pinned to it ---------- */
 const NOTE_COLS=['#fff6d8','#e8f4ff','#ffe8ee'];
 function drawBoard(c,x,y,t){
-  const s=placeKait();
+  const s=placeKait(BOARD.y);
   /* its picture (shop items/Notice Board), when there is one; drawn in code till then */
   if(typeof SHOP_ART!=='undefined'&&SHOP_ART['notice board']){
     c.fillStyle='rgba(20,14,6,.3)'; c.beginPath(); c.ellipse(x,y+1,22*s,5*s,0,0,TAU); c.fill();

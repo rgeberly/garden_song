@@ -71,8 +71,8 @@ const DRIFT_KIND={
   spring:{pics:[['petal','#ffe4ee','#f4a6c4',5],['petal','#fff0f5','#f8bcd2',4],['blossom','#ffe8f0','#f2a0c0',1]],n:16,size:[3.2,4.6]},
   fall:{pics:[['maple','#f08a30','#b8401a',3],['maple','#e8502a','#962a14',2],['oak','#d89a3a','#8a5a1e',2],['leaf','#f0b848','#b07020',2],['leaf','#c8602a','#7a3416',2]],n:14,size:[4,6]}};
 const DRIFT_PX=40, DRIFT_PICS={};
-const NO_DRIFT=['beach'];          /* (no cherry blossoms or autumn leaves blowing about on the beach: the user, Dec 13) */
-const NO_BLOSSOM=['forest','deepwoods','trail'];   /* (no cherry blossoms in the woods or on the dune trail, where there are no cherry trees: the user, Dec 14; their autumn leaves still blow) */
+const NO_DRIFT=['beach','den'];          /* (no cherry blossoms or autumn leaves blowing about on the beach: the user, Dec 13) */
+const NO_BLOSSOM=['forest','deepwoods','trail','swamp'];   /* (no cherry blossoms in the woods or on the dune trail, where there are no cherry trees: the user, Dec 14; their autumn leaves still blow) */
 function leafPath(c,kind){
   c.beginPath();
   if(kind==='petal'){ c.moveTo(0,0.95); c.bezierCurveTo(0.75,0.45,0.66,-0.62,0.22,-0.95); c.lineTo(0,-0.7); c.lineTo(-0.22,-0.95); c.bezierCurveTo(-0.66,-0.62,-0.75,0.45,0,0.95); }

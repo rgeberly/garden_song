@@ -513,7 +513,7 @@ function rubyMake(){
 function drawRuby(c,p,x,y){
   rubyMake(); const im=RUBY.anim; if(!im) return false;
   const dir=typeof talkingTo==='function'&&talkingTo(p.name)?dirFromVec(G.player.x-p.x,G.player.y-p.y):4;
-  const row=ROWOF['idle_'+AM.dirs[dir&7]], n=ROWN[row]||1, i=Math.floor(G.t/IDLE_FRAME_MS)%n, K=placeKait()/WORLD_ZOOM;
+  const row=ROWOF['idle_'+AM.dirs[dir&7]], n=ROWN[row]||1, i=Math.floor(G.t/IDLE_FRAME_MS)%n, K=placeKait(p.y)/WORLD_ZOOM;
   c.save(); c.translate(x,y); c.scale(K,K); c.translate(-x,-y); c.imageSmoothingEnabled=true;
   drawDev(c,im,i*AM.cw,row*AM.ch,AM.cw,AM.ch,x,y,1,AM.ch-AM.foot,false); c.restore(); return true;
 }

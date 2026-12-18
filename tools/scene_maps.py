@@ -159,6 +159,173 @@ S['square'] = dict(folder='church square', paint='church square (spring)', seaso
             'hedge right': (864, [(832, 815), (830, 770), (850, 758), (880, 758), (915, 736), (935, 722), (955, 706), (990, 698), (1010, 674), (1024, 672), (1024, 784), (885, 872), (850, 847)], [[(846, 810), (848, 780), (890, 775), (940, 750), (975, 725), (1020, 700), (1020, 770), (890, 855), (862, 838)]])})
 
 
+# ---------- the village (Dec 18: its new painting, 3072 square) ----------
+def band(pts, r):
+    """a path's polygon: the line pts, r px either side"""
+    P = np.array(pts, float); L, R = [], []
+    for i in range(len(P)):
+        a, b = P[max(i - 1, 0)], P[min(i + 1, len(P) - 1)]; d = b - a; d /= (np.hypot(*d) or 1); n = np.array([-d[1], d[0]])
+        L.append(tuple((P[i] + n * r).astype(int))); R.append(tuple((P[i] - n * r).astype(int)))
+    return L + R[::-1]
+
+
+def scaled(D, k):
+    """a place traced at 1/k of its painting's size, in its painting's px"""
+    def pt(p): return (round(p[0] * k), round(p[1] * k))
+    def pg(g): return {'e': tuple(round(v * k) for v in g['e'])} if isinstance(g, dict) else [pt(p) for p in g]
+    o = dict(D, hk=round(D['hk'] * k))
+    o['open'] = [pg(g) for g in D['open']]; o['foot'] = [pg(g) for g in D.get('foot', [])]
+    o['exits'] = {d: pg(g) for d, g in D['exits'].items()}
+    o['solid'] = {n: (f * k, [pg(g) for g in ps]) for n, (f, ps) in D.get('solid', {}).items()}
+    o['leaves'] = {n: (f * k, pg(r), [pg(g) for g in su]) for n, (f, r, su) in D.get('leaves', {}).items()}
+    return o
+
+
+# (Dec 18, traced a third time, by hand along every outline: its data in town_map.py, cut by livewire.py. See `wired`)
+import town_map as TOWN, livewire as LW
+S['town'] = dict(folder='town', paint='town_%s', seasons=('spring', 'summer', 'fall', 'winter'), hk=235, margin=(26, 11), wired=TOWN, exits=TOWN.EXITS)
+
+
+# ---------- Mount Smoky (Dec 18, redone at the painting's own size, 3456 x 4608, from close-ups): the trail (wider toward the
+# foot, as the painting's perspective makes it), the bald on top, the meadows beside the trail, the cabin's yard, the pool's
+# bank and the path into the Deep Forest; the creek, the deep woods and the cliffs kept off ----------
+S['mountain'] = dict(folder='mountain', paint='mountain_%s', seasons=('spring', 'summer', 'fall', 'winter'), walls_each=True, hk=120,
+    open=[band([(1450, 745), (1350, 795), (1305, 850), (1390, 895), (1550, 945), (1605, 1000), (1555, 1065), (1440, 1115), (1300, 1165), (1255, 1250)], 48),
+          band([(1255, 1250), (1330, 1360), (1480, 1445), (1620, 1530), (1700, 1620), (1680, 1720), (1580, 1800), (1440, 1880), (1300, 1960), (1215, 2050),
+                (1180, 2150), (1210, 2260), (1280, 2350)], 70),
+          band([(1280, 2350), (1500, 2340), (1700, 2330), (1900, 2310), (2000, 2300), (2100, 2270), (2170, 2245)], 60),
+          band([(1280, 2350), (1250, 2450), (1180, 2600), (1100, 2720), (950, 2800), (890, 2900), (950, 3040), (1100, 3130), (1300, 3260), (1420, 3400),
+                (1480, 3500), (1400, 3700), (1250, 3850), (1100, 3980), (1000, 4150), (1000, 4350), (1050, 4608)], 95),
+          band([(1250, 2300), (1100, 2270), (950, 2255), (820, 2220), (720, 2160), (640, 2090)], 60),
+          [(700, 4000), (1450, 3800), (1500, 4608), (680, 4608)],
+          [(1000, 880), (1150, 800), (1260, 730), (1400, 705), (1700, 695), (1950, 705), (2150, 765), (2200, 800), (2200, 900), (2050, 940), (1900, 950), (1750, 1000),
+           (1650, 1030), (1600, 1100), (1500, 1152), (1380, 1152), (1250, 1060), (1150, 1010), (1050, 960)],                       # (the bald on top)
+          [(1350, 1480), (1550, 1470), (1660, 1560), (1650, 1700), (1500, 1730), (1360, 1650)],                                  # (inside the switchback)
+          [(1330, 1210), (1460, 1180), (1530, 1300), (1530, 1460), (1400, 1420)],                                                # (between the upper switchbacks)
+          [(1240, 2050), (1310, 2050), (1310, 2220), (1240, 2220)], [(1060, 2860), (1160, 2860), (1160, 3010), (1060, 3010)],     # (the trail where it's in deep shade)
+          [(1280, 1950), (1500, 1900), (1620, 1960), (1620, 2300), (1300, 2300)],                                                # (beside the trail, by the fence)
+          [(1630, 2250), (1950, 2350), (2110, 2250), (2440, 2250), (2700, 2260), (2700, 2380), (2600, 2400), (2450, 2460), (2265, 2430), (2085, 2380), (1920, 2330), (1630, 2245)],   # (the cabin's yard)
+          [(1152, 2450), (1500, 2420), (1700, 2500), (1700, 3000), (1500, 3100), (1152, 3100)],                                  # (the meadow west of the big pine)
+          [(1600, 2350), (1920, 2350), (2085, 2405), (2265, 2455), (2450, 2485), (2605, 2405), (2700, 2340), (2640, 2480), (2600, 2900), (2400, 3150),
+           (2300, 3456), (1700, 3456), (1700, 2440)],                                                                            # (round the big pine, up to the yard's fences)
+          [(1400, 3456), (2304, 3456), (2304, 4608), (1350, 4608)],                                                              # (the meadow below it)
+          [(2304, 3900), (2550, 3880), (2800, 3970), (2950, 4050), (2800, 4250), (2304, 4300)],                                  # (the pool's bank)
+          [(650, 3950), (900, 3900), (1000, 4300), (700, 4300)],
+          [(450, 2350), (1152, 2320), (1152, 2700), (900, 2750), (700, 2700), (450, 2550)]],                                     # (the meadow by the forest's edge)
+    foot=[TM.E(1990, 4195, 110, 28), TM.E(500, 2400, 90, 28), TM.E(125, 2050, 40, 14), TM.E(320, 2050, 35, 12), TM.E(995, 2050, 50, 14), TM.E(825, 2000, 30, 10),
+          [(2040, 2050), (2660, 1950), (2660, 2190), (2430, 2240), (2235, 2242), (2235, 2190), (2110, 2190), (2110, 2232), (2040, 2225)],      # (the cabin, its steps left open)
+          band([(1625, 2240), (1755, 2155), (1875, 2095), (1980, 2050)], 10), band([(1625, 2240), (1765, 2295), (1920, 2340)], 10),
+          band([(2085, 2390), (2265, 2440), (2450, 2470), (2605, 2390), (2735, 2310)], 10),                                             # (the fences)
+          TM.E(1515, 1712, 45, 10), TM.E(1990, 1900, 20, 8), TM.E(2250, 905, 25, 8), TM.E(1290, 4410, 55, 14), TM.E(600, 3100, 40, 12)],
+    exits={'garden': [(720, 4500), (1460, 4500), (1460, 4608), (720, 4608)], 'forest': [(560, 1960), (700, 1960), (700, 2120), (560, 2120)]},
+    # (the trail itself by its painted dirt, inside a wide corridor along it that keeps out the cabin, the trunks and the rocks)
+    dirt=dict(h=(9, 26), s=(40, 160), v=105, within=[
+        band([(1450, 700), (1350, 795), (1305, 850), (1390, 895), (1550, 945), (1605, 1000), (1555, 1065), (1440, 1115), (1300, 1165), (1255, 1250), (1330, 1360),
+              (1480, 1445), (1620, 1530), (1700, 1620), (1680, 1720), (1580, 1800), (1440, 1880), (1300, 1960), (1215, 2050), (1180, 2150), (1210, 2260),
+              (1280, 2350), (1250, 2450), (1180, 2600), (1100, 2720), (950, 2800), (890, 2900), (950, 3040), (1100, 3130), (1300, 3260), (1420, 3400),
+              (1480, 3500), (1400, 3700), (1250, 3850), (1100, 3980), (1000, 4150), (1000, 4350), (1050, 4608)], 230),
+        band([(1280, 2350), (1500, 2340), (1700, 2330), (1900, 2310), (2000, 2300), (2100, 2270), (2170, 2245)], 110),
+        band([(1250, 2300), (1100, 2270), (950, 2255), (820, 2220), (720, 2160), (640, 2090)], 110)]),
+    leaves={
+        'big pine': (4195, [(1650, 2470), (1900, 2470), (2304, 2650), (2304, 3720), (2100, 3720), (2080, 4120), (2250, 4240), (1700, 4240), (1880, 4120), (1880, 3720),
+                            (1640, 3720), (1560, 3640), (1650, 3380), (1620, 3050), (1620, 2700), (1650, 2560)],
+                     [[(1800, 2650), (2200, 2800), (2200, 3350), (1850, 3350)], [(1940, 3720), (2040, 3720), (2040, 4150), (1940, 4150)]]),
+        'forest pine': (2400, [(130, 700), (800, 700), (800, 1900), (620, 2000), (600, 2460), (380, 2460), (300, 2300), (150, 2100)],
+                        [[(465, 900), (535, 900), (560, 1500), (440, 1500)], [(440, 1500), (580, 1500), (580, 2300), (440, 2300)]]),
+        'west fence': ([(1600, 2200), (1760, 2120), (1880, 2065)], [(1610, 1960), (1995, 1960), (1995, 2075), (1640, 2260), (1610, 2260)],
+                       [[(1620, 2140), (1632, 2140), (1632, 2235), (1620, 2235)], [(1750, 2065), (1762, 2065), (1762, 2150), (1750, 2150)],
+                        [(1870, 2010), (1882, 2010), (1882, 2090), (1870, 2090)], [(1975, 1980), (1987, 1980), (1987, 2045), (1975, 2045)]]),
+        'gate fence': ([(1600, 2250), (1770, 2300)], [(1610, 2170), (1780, 2180), (1935, 2225), (1935, 2350), (1610, 2255)],
+                       [[(1760, 2190), (1772, 2190), (1772, 2290), (1760, 2290)], [(1915, 2235), (1927, 2235), (1927, 2335), (1915, 2335)]]),
+        'yard fence': ([(2070, 2410), (2270, 2450), (2530, 2400), (2660, 2340)], [(2075, 2270), (2265, 2320), (2450, 2340), (2605, 2270), (2750, 2190), (2750, 2320), (2605, 2400), (2455, 2480), (2265, 2450), (2075, 2400)],
+                       [[(2080, 2280), (2092, 2280), (2092, 2385), (2080, 2385)], [(2260, 2330), (2272, 2330), (2272, 2435), (2260, 2435)], [(2445, 2355), (2457, 2355), (2457, 2465), (2445, 2465)],
+                        [(2600, 2280), (2612, 2280), (2612, 2385), (2600, 2385)], [(2730, 2205), (2742, 2205), (2742, 2305), (2730, 2305)]]),
+        'dogwood': (1900, [(1800, 1440), (2300, 1440), (2300, 1780), (2030, 1780), (2015, 1905), (1800, 1905)],
+                    [[(1880, 1500), (2200, 1500), (2200, 1750), (1880, 1750)], [(1980, 1750), (2000, 1750), (2000, 1895), (1980, 1895)]]),
+        'pine on the bald': (905, [(2200, 760), (2300, 760), (2300, 910), (2200, 910)], [[(2230, 800), (2270, 800), (2270, 900), (2230, 900)]]),
+        'fir': (3100, [(430, 2480), (780, 2480), (780, 3110), (430, 3110)], [[(520, 2550), (700, 2550), (700, 3050), (520, 3050)]]),
+        'bush by the trail': (3460, [(640, 3090), (1100, 3090), (1100, 3470), (640, 3470)], [[(700, 3150), (1000, 3150), (1000, 3420), (700, 3420)]])})
+
+
+# ---------- the new places (Dec 18; the plan: drafts/world-expansion-draft.md) ----------
+# the Back Lane (4032 x 2268 painted, traced at 1024 x 576): behind the village's houses, round the old well; the graveyard
+# at the left edge, the village's alley at the right
+S['backlane'] = dict(folder='back lane', paint='back lane', seasons=None, hk=235,     # (Dec 18, redone at its own size, 4032 x 2268, from close-ups)
+    open=[[(0, 1200), (420, 1175), (560, 1150), (700, 1010), (900, 1000), (1000, 880), (1850, 880), (1850, 560), (2000, 450), (2250, 440), (2250, 650),
+           (2440, 660), (2440, 880), (3060, 880), (3060, 1000), (3400, 1000), (3420, 850), (3520, 620), (3600, 560), (3720, 580), (3730, 1020), (3960, 1400),
+           (4032, 1480), (4032, 1800), (3720, 1830), (3400, 1680), (3040, 1545), (2880, 1680), (2880, 2000), (2700, 1880), (2400, 1880), (1800, 1880),
+           (1300, 1860), (1190, 1740), (800, 1520), (790, 1900), (700, 1750), (560, 1760), (330, 1750), (240, 1600), (380, 1440), (200, 1420), (0, 1420)]],
+    foot=[TM.E(2000, 1450, 250, 75), TM.E(1070, 990, 60, 15), TM.E(1280, 995, 90, 15), TM.E(1730, 820, 90, 22), TM.E(1880, 700, 55, 15),
+          TM.E(2490, 760, 70, 15), TM.E(2485, 875, 65, 15), TM.E(2350, 720, 45, 12), TM.E(2875, 1010, 105, 20), TM.E(3430, 955, 90, 15),
+          TM.E(3265, 1010, 65, 12), TM.E(3700, 1335, 40, 12), TM.E(555, 1655, 55, 12)],
+    exits={'graveyard': [(0, 1200), (110, 1200), (110, 1420), (0, 1420)], 'town': [(3930, 1480), (4032, 1480), (4032, 1800), (3930, 1800)]},
+    leaves={
+        'the well': (1520, [(1690, 660), (2340, 660), (2340, 1530), (1690, 1530)], [[(1760, 720), (2280, 720), (2280, 1000), (1760, 1000)], [(1800, 1250), (2200, 1250), (2200, 1500), (1800, 1500)]]),
+        'west fence': ([(760, 1700), (900, 1820), (1050, 1950)], [(770, 1490), (1215, 1700), (1215, 2016), (770, 1920)],
+                       [[(795, 1510), (825, 1510), (825, 1690), (795, 1690)], [(885, 1570), (915, 1570), (915, 1840), (885, 1840)], [(1055, 1730), (1085, 1730), (1085, 2000), (1055, 2000)]]),
+        'south fence': (2170, [(1300, 1850), (1810, 1850), (1810, 2190), (1300, 2190)], [[(1340, 1870), (1370, 1870), (1370, 2150), (1340, 2150)], [(1530, 1880), (1570, 1880), (1570, 2170), (1530, 2170)]]),
+        'brambles': (2260, [(2040, 1850), (2710, 1850), (2710, 2268), (2040, 2268)], [[(2420, 1880), (2680, 1880), (2680, 2000), (2420, 2000)], [(2100, 2050), (2650, 2050), (2650, 2250), (2100, 2250)]]),
+        'east fence': (1995, [(2850, 1520), (3710, 1700), (3710, 2016), (2850, 2016)],
+                       [[(2890, 1670), (2930, 1670), (2930, 1990), (2890, 1990)], [(3140, 1540), (3180, 1540), (3180, 1720), (3140, 1720)], [(3420, 1700), (3460, 1700), (3460, 1900), (3420, 1900)]]),
+        'the tree by the gate': (2230, [(0, 1095), (250, 1100), (480, 1230), (490, 1500), (330, 1620), (240, 1700), (240, 2268), (0, 2268)],
+                                 [[(20, 1200), (300, 1220), (380, 1450), (200, 1550), (20, 1500)], [(60, 1600), (180, 1600), (180, 2200), (60, 2200)]]),
+        'boulder': (2020, [(185, 1745), (650, 1745), (650, 2030), (185, 2030)], [[(250, 1800), (600, 1800), (600, 2000), (250, 2000)]])},
+    things={})
+
+# Bigfoot's Den (3456 x 4608 painted, traced at 1024 x 1365): the cave floor up to his nest; the way out at the bottom,
+# under the cave's mouth, to the Deeper Woods
+# (Dec 18, redone at its own size, 3456 x 4608, the user's way of seeing it: a round cave room. The nest and the boulders sit
+#  against its walls, where she can never be behind them: they're its back layer, only their bases blocked. The near wall
+#  across the bottom, round the mouth, is its foreground, and the floor carries on behind it, where she walks hidden by it.)
+S['den'] = dict(folder='bigfoot den', paint='bigfoot den', seasons=None, hk=330,
+    open=[[(1150, 1720), (1500, 1720), (2000, 1720), (2304, 1650), (2500, 1380), (2700, 1300), (2850, 1420), (2900, 1700), (2420, 1720), (2340, 1900),
+           (2310, 2300), (2600, 2350), (2700, 2440), (2690, 2900), (2900, 2960), (2900, 3300), (2800, 3650), (2400, 3760), (2150, 3800), (2200, 4100),
+           (2250, 4608), (1300, 4608), (1330, 4000), (1300, 3800), (1050, 3720), (950, 3520), (1100, 3320), (1300, 3150), (1250, 2950), (1400, 2800),
+           (1450, 2650), (1350, 2560), (1150, 2400)]],
+    foot=[[(1050, 1400), (2500, 1400), (2500, 1690), (1050, 1690)], [(2700, 2600), (3150, 2600), (3150, 2900), (2700, 2900)], TM.E(2185, 2190, 40, 14)],
+    exits={'deepwoods': [(1350, 4380), (2150, 4380), (2150, 4608), (1350, 4608)]},
+    leaves={
+        # (the near wall: all the dark rock across the bottom but the mouth's opening, always in front of her; told from the sandy
+        #  floor above it by the cutter, between a line a little above its edge and one a little below)
+        'the near wall': (4608, [(0, 3520), (600, 3620), (1152, 3420), (1640, 3250), (2300, 3250), (2900, 3370), (3456, 3220), (3456, 4608), (2250, 4608),
+                                  (2200, 4100), (2150, 3950), (1950, 3800), (1700, 3740), (1400, 3830), (1250, 3950), (1300, 4608), (0, 4608)],
+                             [[(0, 3700), (600, 3800), (1152, 3600), (1640, 3420), (2300, 3420), (2900, 3540), (3456, 3400), (3456, 4600), (2280, 4600), (2240, 4100),
+                               (2180, 3920), (1950, 3760), (1700, 3700), (1400, 3790), (1220, 3920), (1270, 4600), (0, 4600)]])},
+    things={
+        'stalagmite': (2190, [(2140, 2020), (2230, 2020), (2230, 2210), (2140, 2210)], [[(2160, 2060), (2210, 2060), (2210, 2190), (2160, 2190)]])})
+
+# the swamp (4032 x 2268 painted, traced at 1024 x 576): the bank at the left, from the dune trail; the boardwalk past the fish
+# camp's shack, down to the bank at the bottom right and on toward the beach
+S['swamp'] = dict(folder='swamp', paint='swamp', seasons=None, hk=205,     # (Dec 18, redone at its own size, 4032 x 2268, from close-ups)
+    open=[[(0, 760), (130, 720), (470, 740), (620, 650), (760, 700), (720, 900), (680, 1090), (600, 1150), (420, 1170), (330, 1240), (0, 1250)],   # (the bank, from the trail)
+          band([(400, 1205), (640, 1150), (1008, 1250), (1400, 1270), (1700, 1330), (2016, 1420), (2400, 1500), (2700, 1580), (2900, 1700), (3100, 1850),
+                (3250, 1950), (3350, 2050)], 85),                                                                             # (the boardwalk)
+          band([(2016, 1330), (2200, 1180), (2350, 1110), (2450, 1060)], 70),                                                 # (up the stairs)
+          [(2190, 920), (2860, 890), (2900, 990), (2560, 1050), (2200, 1010)],                                                # (the porch)
+          [(2550, 2268), (2600, 2150), (2900, 2050), (3100, 1900), (3300, 1830), (3700, 1830), (3800, 1980), (4032, 2050), (4032, 2268)]],   # (the bank toward the beach)
+    foot=[TM.E(280, 700, 170, 40)],
+    exits={'trail': [(0, 880), (110, 880), (110, 1150), (0, 1150)], 'beach': [(3100, 2160), (3900, 2160), (3900, 2268), (3100, 2268)]},
+    # (the boardwalk itself by its planks' tan, inside a corridor along it)
+    dirt=dict(h=(11, 23), s=(70, 140), v=125, within=[
+        band([(380, 1205), (640, 1150), (1008, 1250), (1400, 1270), (1700, 1330), (2016, 1420), (2400, 1500), (2700, 1580), (2900, 1700), (3100, 1850),
+              (3250, 1950), (3400, 2080)], 170)]),
+    solid={
+        'post 1': (1250, [[(380, 1160), (420, 1160), (420, 1256), (380, 1256)]]),
+        'post 2': (1340, [[(690, 1250), (735, 1250), (735, 1346), (690, 1346)]]),
+        'post 3': (1365, [[(1060, 1285), (1110, 1285), (1110, 1371), (1060, 1371)]]),
+        'post 4': (1375, [[(1420, 1290), (1465, 1290), (1465, 1381), (1420, 1381)]]),
+        'post 5': (1440, [[(1695, 1350), (1745, 1350), (1745, 1446), (1695, 1446)]]),
+        'post 6': (1560, [[(2060, 1460), (2100, 1460), (2100, 1566), (2060, 1566)]]),
+        'post 7': (1650, [[(2420, 1560), (2465, 1560), (2465, 1656), (2420, 1656)]]),
+        'post 8': (1830, [[(2715, 1730), (2765, 1730), (2765, 1836), (2715, 1836)]]),
+        'post 9': (1990, [[(2900, 1900), (2945, 1900), (2945, 1996), (2900, 1996)]]),
+        'post 10': (1880, [[(3280, 1780), (3310, 1780), (3310, 1886), (3280, 1886)]])},
+    leaves={
+        'porch rail': (995, [(2140, 760), (2420, 760), (2420, 1000), (2140, 1000)], [[(2170, 820), (2190, 820), (2190, 990), (2170, 990)], [(2300, 800), (2330, 800), (2330, 990), (2300, 990)]]),
+        'porch rail 2': (1000, [(2690, 870), (2840, 870), (2840, 1008), (2690, 1008)], [[(2720, 900), (2740, 900), (2740, 1000), (2720, 1000)]]),
+})
+
+
 # ---------- the rooms: their walls and near wall are room_maps.py's; only the furniture is cut here, each piece its own ----------
 # (sides: where the west and east walls meet the floor, as x at each y, and how far in from there she keeps: the
 #  user's own distance, measured in their boutique's southeast corner (Dec 16); she could walk a little up them;
@@ -196,6 +363,29 @@ def rigid(a, D):
     return L
 
 
+def on_floor(a, reach, sure, gap=45):
+    """a small thing standing on even ground (a chair, a pot, a crate on paving): inside its outline, what clearly isn't the
+    floor, the floor's colour read from round the outline's edge (its median in Lab), smoothed so a mortar line or a
+    crack isn't taken for it; joined to what's surely it, so loose specks are left out (the user, Dec 18: paving between
+    a chair's legs had come with it and popped up in front of her)"""
+    r = poly(a, [reach]).astype(np.uint8); ring = (cv2.dilate(r, np.ones((7, 7), np.uint8)) > 0) & ~(cv2.erode(r, np.ones((7, 7), np.uint8)) > 0)
+    out = (cv2.dilate(r, np.ones((41, 41), np.uint8)) > 0) & ~(cv2.dilate(r, np.ones((9, 9), np.uint8)) > 0)    # (the floor just outside it)
+    lab = cv2.cvtColor(cv2.medianBlur(a, 5), cv2.COLOR_BGR2LAB).astype(np.float32)
+    fl = np.median(lab[ring], axis=0)                                    # (the floor's colour, round the outline's own edge)
+    d = np.sqrt((((lab - fl) * np.array((0.6, 1.4, 1.4), np.float32)) ** 2).sum(-1))
+    rb = r > 0; sm = poly(a, sure) if sure else np.zeros_like(rb)
+    ys, xs = np.nonzero(rb); y0, y1, x0, x1 = max(0, ys.min() - 20), ys.max() + 21, max(0, xs.min() - 20), xs.max() + 21; S2 = (slice(y0, y1), slice(x0, x1))
+    g = np.full(rb[S2].shape, cv2.GC_BGD, np.uint8); g[rb[S2]] = cv2.GC_PR_BGD
+    g[(rb & (d > gap))[S2]] = cv2.GC_PR_FGD                             # (clearly off the floor's colour: likely it)
+    g[(rb & (d < gap * 0.35) & ~sm)[S2]] = cv2.GC_BGD                     # (clearly the floor: never it)
+    g[(rb & sm)[S2]] = cv2.GC_FGD                                         # (what's surely it)
+    cv2.grabCut(np.ascontiguousarray(a[S2]), g, None, np.zeros((1, 65)), np.zeros((1, 65)), 5, cv2.GC_INIT_WITH_MASK)
+    m = np.zeros(rb.shape, bool); m[S2] = (g == cv2.GC_FGD) | (g == cv2.GC_PR_FGD)
+    m |= (d > gap) & rb                                                   # (and all that's clearly not the floor: its legs, its outline)
+    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)) > 0
+    return tidy(m & rb, 30)
+
+
 def leafy(a, D, season):
     L = []
     for k, (f, reach, sure) in D.get('leaves', {}).items():
@@ -209,11 +399,37 @@ def leafy(a, D, season):
             m[y:] &= stem[y:]; m = tidy(m | tip & (cv2.dilate(m.astype(np.uint8), np.ones((181, 5), np.uint8)) > 0), 60)
             n, lab = cv2.connectedComponents(cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8))); m &= lab == np.bincount(lab[m]).argmax()     # (and no loose shadows on the grass)
         L.append((k, f, m))
-    return L
+    for k, (f, reach, sure) in D.get('things', {}).items(): L.append((k, f, on_floor(a, reach, sure)))
+    return along(L)
+
+
+def along(L):
+    """a long slanted thing (a fence, a wall) whose foot is given as [(from x, foot), ...]: cut into pieces at those x, each
+    standing on its own foot"""
+    out = []
+    for k, f, m in L:
+        if not isinstance(f, (list, tuple)): out.append((k, f, m)); continue
+        for i, (x0, fo) in enumerate(f):
+            x1 = f[i + 1][0] if i + 1 < len(f) else m.shape[1]; p = np.zeros_like(m); p[:, x0:x1] = m[:, x0:x1]
+            out.append(('%s.%d' % (k, i + 1), fo, p))
+    return out
+
+
+def dirt(a, Dd):
+    """a trail found by its colour (the user, Dec 18: the painted dirt, exactly): its tan, inside a wide corridor along it,
+    smoothed, the pieces joined to the biggest kept"""
+    b = cv2.medianBlur(a, 7); hsv = cv2.cvtColor(b, cv2.COLOR_BGR2HSV).astype(int); h, s_, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    (h0, h1), (s0, s1), v0 = Dd['h'], Dd['s'], Dd['v']
+    m = (h >= h0) & (h <= h1) & (s_ >= s0) & (s_ <= s1) & (v >= v0) & poly(a, Dd['within'])
+    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8)) > 0
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8)
+    return lab == 1 + int(st[1:, 4].argmax()) if n > 1 else m
 
 
 def walls(a, D):
     H, W = a.shape[:2]; walk = poly(a, D['open'])
+    if 'dirt' in D: walk |= dirt(a, D['dirt'])
     foot = list(D.get('foot', [])) + [[l, f, r, (l[0] + r[0] - f[0], l[1] + r[1] - f[1])] for l, f, r in D.get('stones', [])]
     m = RM.shapes(H, W, foot, 0)
     m = cv2.dilate(m.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * RM.FOOT_X + 1, 2 * RM.FOOT_Y + 1))) > 0
@@ -247,11 +463,102 @@ def room(key, D, a, d):
         f[:y, :, 3] = np.where(m[:y], 255, 0); put(key + '_front.png', f)
 
 
+# ---------- a place cut along its painted outlines (Dec 18, 2026: the village; `wired`) ----------
+# its data file has, in the painting's own px:
+#   WIRE         each thing she can be behind: name: (foot, outlines, holes), traced round it and cut by livewire.py; its foot is
+#                the middle of its base, or [(from x, foot), ...] along a slanted one
+#   SEASON       what's drawn otherwise in a season ({season: {name: (foot, outlines, holes), None where it's gone, or the first
+#                season's cut with some changed: {'add': outlines, 'holes': their holes, 'off': polygons taken away}}})
+#   BARE         trees with no leaves in winter: just their trunk and branches then
+#   BASE         what each thing stands on, its whole footprint as it'd be seen through it: all that's blocked (BASE_SEASON)
+#   OPEN, EXITS  the ground, hidden or not, and the ways out
+#   BACK         (for map_check.py) what's behind everything and never drawn over her: (its foot, its outline)
+def bare(a, c, hide):
+    """a bare tree's branches and trunk inside where its leaves were: darker than the snow round them, or bark (no blue in it)"""
+    H, W = a.shape[:2]; x0, y0, x1, y1 = max(0, c.x - 40), max(0, c.y - 40), min(W, c.x + c.m.shape[1] + 40), min(H, c.y + c.m.shape[0] + 40); s = (slice(y0, y1), slice(x0, x1))
+    a = a[s]; m = c.full((H, W))[s]
+    for h in hide: m &= ~h.full((H, W))[s]
+    V = LW.grey(a); bg = LW.grey(cv2.GaussianBlur(cv2.medianBlur(a, 5), (0, 0), 14)); r = cv2.dilate(m.astype(np.uint8), np.ones((61, 61), np.uint8)) > 0
+    for h in hide: r &= ~h.full((H, W))[s]
+    b, rd = a[..., 0].astype(int), a[..., 2].astype(int); bark = (rd > b + 2) & (V < 150)
+    d = ((V < bg - 34) & (V < 120) | (V < 75) | bark) & r
+    d = cv2.morphologyEx(cv2.morphologyEx(d.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(d, connectivity=8)
+    return LW.Cut(lab == 1 + int(st[1:, 4].argmax()), x0, y0)
+
+
+def wired_props(D, pic, season):
+    """[(name, foot, Cut)], a slanted one in pieces; the line art's the same all year, so they're cut from the first season's"""
+    W = D['wired']; a0, a = None, pic(season); done = D.setdefault('cut', {}); ov = W.SEASON.get(season, {}); L = {}
+    for n in list(W.WIRE) + [k for k in ov if k not in W.WIRE]:
+        if n in ov:
+            if ov[n] and not isinstance(ov[n], dict): f, o, h = ov[n]; L[n] = (f, LW.wire(a, o, h))
+            if not isinstance(ov[n], dict): continue
+        f, o, h = W.WIRE[n]
+        if n not in done: a0 = pic(D['seasons'][0]) if a0 is None else a0; done[n] = LW.wire(a0, o, h, grow=W.GROW.get(n, 4))
+        c = done[n]
+        if n in ov:           # (the same thing with some of it gone and something more on it)
+            m = c.full(a.shape[:2]) & ~poly(a, ov[n].get('off', []))
+            if ov[n].get('add'): m |= LW.wire(a, ov[n]['add'], ov[n].get('holes', ())).full(a.shape[:2])
+            c = LW.Cut(m)
+        L[n] = (f, c)
+    if season == 'winter':
+        for n in W.BARE: L[n] = (L[n][0], bare(a, L[n][1], [L[k][1] for k in W.BARE_OFF.get(n, ())]))
+    out = []
+    for n, (f, c) in L.items():
+        if not isinstance(f, (list, tuple)): out.append((n, f, c)); continue
+        for i, (x0, fo) in enumerate(f): out.append(('%s.%d' % (n, i + 1), fo, c.columns(x0, f[i + 1][0] if i + 1 < len(f) else 1 << 20)))
+    return out
+
+
+def footprints(D, season):
+    W = D['wired']; B = dict(W.BASE); B.update(W.BASE_SEASON.get(season, {}))
+    return {k: b for k, b in B.items() if b}
+
+
+def wired_walls(D, shape, season):
+    """the ground less what stands on it, her feet kept a little off both"""
+    H, W = shape; done = D.setdefault('walls', {}); key = repr(sorted(footprints(D, season).items()))      # (the same in most seasons)
+    if key in done: return done[key]
+    ground = poly(np.zeros(shape, np.uint8), D['wired'].OPEN); stands = RM.shapes(H, W, list(footprints(D, season).values()), 0)
+    mx, my = D['margin']; k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * mx + 1, 2 * my + 1))
+    walk = ~(cv2.dilate((~ground | (stands > 0)).astype(np.uint8), k, borderType=cv2.BORDER_CONSTANT, borderValue=0) > 0)
+    walk = RM.no_squeeze(PM.finish(walk, 4, 15), D['hk'])
+    n, lab, st, _ = cv2.connectedComponentsWithStats(walk.astype(np.uint8), connectivity=4)      # (nowhere she couldn't get to)
+    done[key] = lab == 1 + int(st[1:, 4].argmax()); return done[key]
+
+
+def wired(key, D, ss, pic, d):
+    import map_check as MC, new_places as NP
+    chk = sys.argv[sys.argv.index('--check') + 1] if '--check' in sys.argv else None; wr = '--write' in sys.argv; put = lambda n, im: TM.write(os.path.join(d, n), im, '(before scene_maps)')
+    COL = dict(NP.COL, town=(237, 28, 36), church=(200, 191, 231), clinic=(181, 230, 29)); t = pic(D['seasons'][0]).copy()
+    for dest, p in D['exits'].items(): r, g, b = COL[dest]; cv2.fillPoly(t, [np.array(p, np.int32)], (b, g, r))
+    if wr: put(key + '_transitions.png', t)
+    for s in ss:
+        a = pic(s); walk = wired_walls(D, a.shape[:2], s)
+        if wr: put('%s_%s_collision.png' % (key, s), np.where(walk, 255, 0).astype(np.uint8))
+        if '--walls-only' in sys.argv: continue
+        L = wired_props(D, pic, s); L = [(n, f, m.above(int(f) + 1)) for n, f, m in L]      # (a prop stops at its foot)
+        keep = MC.needed(L, walk, key)      # (only what she can stand behind)
+        bad = MC.check(L, keep, walk, footprints(D, s), D['wired'].BACK, key); print(s, 'open %.1f%%' % (walk.mean() * 100), len(keep), 'props,', 'left out:', ', '.join(n for i, (n, f, m) in enumerate(L) if i not in keep))
+        for b in bad: print('  !', b)
+        L = sorted([L[i] for i in keep], key=lambda p: p[1]); grp = np.zeros(a.shape[:2], np.uint8)
+        for i, (n, f, m) in enumerate(L): grp[m.box][m.m] = i + 1
+        if chk: np.savez_compressed(os.path.join(chk, '%s_%s.npz' % (key, s)), walk=walk, grp=grp, names=np.array([n for n, f, m in L]), feet=np.array([float(f) for n, f, m in L]))
+        name = '%s_%s_props' % (key, s)
+        if wr and not bad and put(name + '.png', np.dstack([a, np.where(grp > 0, 255, 0).astype(np.uint8)])):
+            cv2.imwrite(os.path.join(d, name + '_groups.png'), grp)
+            with open(os.path.join(d, name + '.json'), 'w', encoding='utf-8') as fh: json.dump({'splits': [], 'groups': {str(i + 1): float(f) for i, (n, f, m) in enumerate(L)}}, fh)
+
+
 def build(key):
     import new_places as NP
-    D = S[key]; ss = D['seasons'] or (None,); pic = lambda s: cv2.imread(TP.find_map(D['paint'] % s if s else D['paint']))
+    D = S[key]; ss = D['seasons'] or (None,)
+    if '--season' in sys.argv: ss = tuple(sys.argv[sys.argv.index('--season') + 1].split(','))          # (just one season's props, for a check)
+    pic = lambda s: cv2.imread(TP.find_map(D['paint'] % s if s else D['paint']))
     a = pic(ss[0]); d = os.path.dirname(TP.find_map(D['paint'] % ss[0] if ss[0] else D['paint']))
     if D.get('room'): return room(key, D, a, d)
+    if D.get('wired'): return wired(key, D, ss, pic, d)
     walk = walls(a, D); still = rigid(a, D); chk = sys.argv[sys.argv.index('--check') + 1] if '--check' in sys.argv else None
     t = a.copy()
     COL = dict(NP.COL, town=(237, 28, 36), church=(200, 191, 231), clinic=(181, 230, 29))
@@ -263,10 +570,15 @@ def build(key):
     wr = '--write' in sys.argv; put = lambda n, im: TM.write(os.path.join(d, n), im, '(before scene_maps)')
     one = '%s_%s_collision.png' % (key, ss[0]) if D.get('seasonal_walls') else key + '_collision.png'
     if wr and D.get('clear_front') and os.path.exists(os.path.join(d, key + '_front.png')): put(key + '_front.png', np.zeros(a.shape[:2] + (4,), np.uint8))      # (its trees are props now)
-    if wr: put(one, np.where(walk, 255, 0).astype(np.uint8)); put(key + '_transitions.png', t)
+    if wr:
+        for n in (['%s_%s_collision.png' % (key, x) for x in ss] if D.get('walls_each') else [one]): put(n, np.where(walk, 255, 0).astype(np.uint8))
+        put(key + '_transitions.png', t)
+    if '--walls-only' in sys.argv: return           # (just the walls and ways out: no props cut)
     for s in ss:
         b = pic(s); L = sorted(still + leafy(b, D, s), key=lambda p: p[1]); grp = np.zeros(b.shape[:2], np.uint8)
-        for i, (k, f, m) in enumerate(L): grp[m] = i + 1
+        # (the user, Dec 18: a prop stops at its foot, the middle of its base, so walking along the near half of a trunk's
+        #  base she's always in front of it and nothing of its roots is drawn over her: the tree feels round, not flat)
+        for i, (k, f, m) in enumerate(L): m = m.copy(); m[int(f) + 1:] = False; grp[m] = i + 1
         name = '%s_%s_props' % (key, s) if s else key + '_props'
         if chk: red = np.zeros_like(b); red[:] = (0, 0, 200); red[grp > 0] = b[grp > 0]; cv2.imwrite(os.path.join(chk, name[:-5] + 'cut.png'), red)
         if wr and put(name + '.png', np.dstack([b, np.where(grp > 0, 255, 0).astype(np.uint8)])):

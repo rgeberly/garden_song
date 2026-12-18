@@ -210,7 +210,7 @@ function wxSoundTo(v,cut){
    each turned down. Muffled indoors, quieter in the menus and while fishing, gone in battles
    and the rhythm game. Each fades in and out (AMB_FADE s) and stops a while after it's gone
    quiet. */
-const AMB={}, AMB_FADE=1.2, DAY_FADE=0.5, NIGHT_FADE=1, NIGHT_PLACES=['garden','mountain','forest','deepwoods','trail','graveyard','beach'], NIGHT_TOWN=0.35;
+const AMB={}, AMB_FADE=1.2, DAY_FADE=0.5, NIGHT_FADE=1, NIGHT_PLACES=['garden','mountain','forest','deepwoods','trail','graveyard','beach','backlane','swamp'], NIGHT_TOWN=0.35;
 /* how much of the day's sounds and the night's there are at this hour (0 to 1 each) */
 function dayNightMix(hr){
   const set=sunsetHour();

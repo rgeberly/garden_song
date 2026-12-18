@@ -225,6 +225,16 @@ const PLACES={
      event that turns it */
   graveyard:{name:"Graveyard", ground:'#6a8a4a', path:'#b8a078', w:720, h:720,
     paths:[], trees:[], exits:[], arrive:{square:{x:480,y:680,dir:0}}, people:[]},
+  /* the new places (Dec 18; the plan: drafts/world-expansion-draft.md), their walls, ways out and props by
+     tools/scene_maps.py: the Back Lane behind the village's houses, round the old well (the graveyard's east side to
+     the village's street past the Tipsy Toad); Bigfoot's Den, the cave at the top of the Deeper Woods; the swamp, off
+     the dune trail's east side, toward the beach. Their pests and the Heartwood's gates are to come. */
+  backlane:{name:"The Back Lane", ground:'#8a7a5a', path:'#b8a888', w:1244, h:700,
+    paths:[], trees:[], exits:[], arrive:{graveyard:{x:40,y:400,dir:2}, town:{x:1200,y:515,dir:6}}, people:[]},
+  den:{name:"Bigfoot's Den", ground:'#6a604c', path:'#9a8a6a', w:720, h:960,
+    paths:[], trees:[], exits:[], arrive:{deepwoods:{x:360,y:880,dir:0}}, people:[]},
+  swamp:{name:"Cypress Slough", ground:'#5a6a3a', path:'#9a8060', w:1244, h:700,
+    paths:[], trees:[], exits:[], arrive:{trail:{x:45,y:365,dir:2}, beach:{x:1110,y:670,dir:0}}, people:[]},
   /* Miss Ruby's boutique (maps/boutique/, Dec 14), in the house on the beach: by the mirror and
      the changing curtain she tries on outfits (35-boutique.js: dress, openBoutique); Miss Ruby
      herself is still to come */
@@ -245,7 +255,7 @@ const PLACES={
     arrive:{town:{x:52,y:322,dir:2}, mountain:{x:238,y:40,dir:4}, trail:{x:812,y:470,dir:6}, beach:{x:812,y:470,dir:6}, house:{x:634,y:262,dir:4}}},
   beach:{name:"The Beach", ground:'#e8dcb8', path:'#d8c8a0', w:1244, h:700, paths:[], trees:[], exits:[],
     pond:{x:944,y:470,rx:40,ry:30}, sea:true,                     /* (the end of the dock: sea fishing, 18-fishing.js) */
-    arrive:{garden:{x:80,y:150,dir:3},trail:{x:80,y:150,dir:3},boutique:{x:690,y:300,dir:4}}, people:[]},
+    arrive:{garden:{x:80,y:150,dir:3},trail:{x:80,y:150,dir:3},boutique:{x:690,y:300,dir:4},swamp:{x:1090,y:175,dir:4}}, people:[]},
 };
 /* Town hours (minutes of the day): shops are open from 8 AM to 6 PM, the bar from 6 PM.
    A person's at: 'shop' (while the shops are open), 'day' (until 6 PM), 'kid' (until 8 PM),
@@ -267,7 +277,7 @@ function nearTownDoor(f=1){
     return d&&(curPlace().room||!ZONE_PATHS.includes(d))?{to:d}:null; }
   return (curPlace().doors||[]).find(d=>Math.hypot(G.player.x-d.x,G.player.y-d.y)<24*f); }
 /* how big Kaitlyn is drawn in each place, next to its painting (1 = as in the garden) */
-const PLACE_KAIT={garden:0.8, cafe:1.15, music:1.15, fishshop:1.15, bar:1.15, clinic:1.15, boutique:1.15, town:0.8, mountain:0.7, forest:0.75, deepwoods:0.75, square:0.8, graveyard:0.8, trail:0.8, beach:0.7};      /* (the beach: 52 painting px tall, a little shorter than the boutique's door; was 1.05, Dec 13) */
+const PLACE_KAIT={garden:0.8, cafe:1.15, music:1.15, fishshop:1.15, bar:1.15, clinic:1.15, boutique:1.15, town:0.8, mountain:0.7, forest:0.75, deepwoods:0.75, square:0.8, graveyard:0.8, trail:0.8, beach:0.7, backlane:1.05, den:1.0, swamp:0.92};      /* (the beach: 52 painting px tall, a little shorter than the boutique's door; was 1.05, Dec 13) */
 /* in the rooms in town she's as big next to the painting as she is in the house's (painted at
    the same size), and walks as fast across it */
 const ROOM_KAIT=1;                   /* (a room's size for her unless PLACE_KAIT has its own: the church's; the shops, bar and clinic are 1.15, like the house, since Dec 13) */
@@ -286,13 +296,15 @@ const PLACE_DEPTH={mountain:[240,0.38,1446,1.0],
      down). The garden by the user's own marks: two trees and two fence posts that should be the same size, front
      and back, about a third bigger in front (its pool's edges say more, but it's drawn a little wonky) */
   garden:[0,0.64,864,0.98], town:[0,0.63,720,0.97], beach:[0,0.65,700,0.75], forest:[0,0.62,640,0.88],
-  deepwoods:[0,0.62,640,0.88], trail:[0,0.71,720,0.89], graveyard:[0,0.71,720,0.89]};
+  deepwoods:[0,0.62,640,0.88], trail:[0,0.71,720,0.89], graveyard:[0,0.71,720,0.89],
+  backlane:[0,0.9,700,1.3], den:[0,0.85,960,1.2], swamp:[0,0.8,700,1.1]};
 const placeKait=y=>{ const D=PLACE_DEPTH[G.area];
   if(D){ const t=clamp(((y===undefined?G.player.y+9:y)-D[0])/(D[2]-D[0]),0,1); return D[1]+(D[3]-D[1])*t; }
   return PLACE_KAIT[G.area]||(curPlace()&&curPlace().room?ROOM_KAIT:1); };
 const placePace=()=>PLACE_DEPTH[G.area]?placeKait()/(PLACE_KAIT[G.area]||1):1;
-/* the townsfolk drawn to match her (they're drawn in world px) */
-const peopleScale=()=>placeKait()/WORLD_ZOOM;
+/* the townsfolk drawn to match her (they're drawn in world px), by where they stand. Anything on a map that isn't her must
+   give placeKait its own y: without one it's her size where she is, and it'd grow and shrink as she walks (the user, Dec 18) */
+const peopleScale=y=>placeKait(y)/WORLD_ZOOM;
 /* a place's size (the mountain is bigger than a garden screen) */
 const placeW=P=>(P&&P.w)||WORLD_W, placeH=P=>(P&&P.h)||WORLD_H;
 /* the size of wherever she is now, for the camera */
@@ -324,7 +336,7 @@ const placeCol=area=>PLACE_COL[area+'_'+season()]||PLACE_COL[area];
    in ZONE_DESTS (0: nothing). Paths (to the garden, town or mountain) take her there when she
    walks onto them; doors (the house, the shops) wait for A. She arrives in the middle of the
    patch for the place she came from, or the nearest open spot to it, facing into the area. */
-const AREA_ZONE={}, ZONE_PATHS=['garden','town','mountain','forest','beach','square','trail','deepwoods','graveyard'];
+const AREA_ZONE={}, ZONE_PATHS=['garden','town','mountain','forest','beach','square','trail','deepwoods','graveyard','backlane','den','swamp'];
 (function loadAreaZones(){
   if(typeof AREA_ZONES==='undefined') return;
   for(const area in AREA_ZONES){ const im=new Image();
@@ -737,17 +749,17 @@ function drawPlace(){
   if(G.changing&&typeof drawBoothCurtain==='function') drawBoothCurtain(pim,cam,P);     /* (the boutique's curtain opening on her new look) */
   if(!P.room){ b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); b.restore(); }   /* (under everyone) */
   const ents=[];
-  const ps=Math.max(1,peopleScale());
+  const psOf=p=>Math.max(1,peopleScale(p.y));
   placePeople(P).forEach(p=>ents.push({y:p.y,sh:c=>{ const x=p.x-cam.x, y=p.y-cam.y;
       if(p.art&&folkShadow(c,p,x,y,placeKait(p.y)/WORLD_ZOOM)) return;
       if(p.pet){ bellaShadow(c,p,x,y,placeKait(p.y)); return; }
       if(p.ruby) return;
-      if(!P.room) groundShadow(c,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps); },
+      if(!P.room) { const ps=psOf(p); groundShadow(c,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps); } },
     f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
     if(p.art&&drawFolk(b,p,x,y,placeKait(p.y)/WORLD_ZOOM)) return;          /* their own art (33-folk.js) */
     if(p.pet){ drawBella(b,p,x,y,placeKait(p.y)); return; }                  /* Lil's dog */
     if(p.ruby&&drawRuby(b,p,x,y)) return;                                  /* Ruby (a stand-in: 35-boutique.js) */
-    if(!P.room) groundShadow(b,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps);     /* (out of doors: cast by the sun) */
+    const ps=psOf(p); if(!P.room) groundShadow(b,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps);     /* (out of doors: cast by the sun) */
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y},!P.room); b.restore(); }}));
   ents.push(...friendPlaceEnts(cam));          /* Tituba by the Tipsy Toad */
   if(G.area==='town') ents.push({y:BOARD.y,f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
@@ -798,7 +810,7 @@ function drawPlace(){
   drawFestDecor(cam);                            /* a festival's bunting over the plaza */
   /* no name tags over people (they're told apart by their looks, and named in the talk box);
      just a "!" over someone with something new to say */
-  placePeople(P).forEach(p=>{ const ny=p.y-cam.y-(p.art?folkTall(p)*placeKait(p.y)/WORLD_ZOOM+4:p.pet?18*placeKait(p.y):36*ps)-4;
+  placePeople(P).forEach(p=>{ const ny=p.y-cam.y-(p.art?folkTall(p)*placeKait(p.y)/WORLD_ZOOM+4:p.pet?18*placeKait(p.y):36*psOf(p))-4;
     if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();
   if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); }   /* lamps are lit indoors */

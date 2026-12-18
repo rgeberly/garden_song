@@ -46,6 +46,12 @@ AREAS = {
                        front=lambda s: 'graveyard_%s_front' % s, props=lambda s: 'graveyard_%s_props' % s, game=dict(w=720, h=720, grid=4, foot=-3), kait=0.8, pace=1),
     'beach': _area(name='Beach', seasons=None, paint=lambda s: 'beach', walls=lambda s: 'beach_collision2',
                    front=lambda s: 'beach_front', props=lambda s: 'beach_props', game=dict(w=1244, h=700, grid=4, foot=-3), kait=0.7, pace=1),
+    'backlane': _area(name='The Back Lane', seasons=None, paint=lambda s: 'back lane', walls=lambda s: 'backlane_collision',
+                      front=lambda s: 'backlane_front', props=lambda s: 'backlane_props', game=dict(w=1244, h=700, grid=4, foot=-3), kait=1.05, pace=1),
+    'den': _area(name="Bigfoot's Den", seasons=None, paint=lambda s: 'bigfoot den', walls=lambda s: 'den_collision',
+                 front=lambda s: 'den_front', props=lambda s: 'den_props', game=dict(w=720, h=960, grid=4, foot=-3), kait=1.0, pace=1),
+    'swamp': _area(name='Cypress Slough', seasons=None, paint=lambda s: 'swamp', walls=lambda s: 'swamp_collision',
+                   front=lambda s: 'swamp_front', props=lambda s: 'swamp_props', game=dict(w=1244, h=700, grid=4, foot=-3), kait=0.92, pace=1),
     'square': _area(name='Church square', seasons=None, paint=lambda s: 'church square (spring)', walls=lambda s: 'square_collision',
                     front=lambda s: 'square_front', props=lambda s: 'square_props', game=dict(w=720, h=720, grid=4, foot=-3), kait=0.8, pace=1),
     'house': _area(name='House', seasons=None, paint=lambda s: 'house interior', walls=lambda s: 'house_collision',
@@ -57,7 +63,7 @@ for _r, _n in zip(ROOMS, ("Big Bro's Bistro", "Rosa's music shop", 'The Chumgrin
                       front=(lambda r: lambda s: r + '_front')(_r), props=(lambda r: lambda s: r + '_props')(_r), game=dict(w=600, h=600, grid=4, foot=-3),
                       kait=1 if _r == 'church' else 1.15, pace=1 if _r == 'church' else 1.15)
 ORDER = ['garden', 'house', 'town', 'cafe', 'music', 'fishshop', 'bar', 'square', 'church', 'clinic', 'graveyard', 'mountain', 'forest',
-         'deepwoods', 'trail', 'beach', 'boutique']
+         'deepwoods', 'trail', 'beach', 'boutique', 'backlane', 'den', 'swamp']
 
 
 def files(key, season):
@@ -114,7 +120,7 @@ def ways_dests(key):
     import build_art as BA
     names = dict(garden='Garden', town='Town', mountain='Mount Smoky', house='House', cafe="Big Bro's Bistro", music="Rosa's music shop",
                  fishshop='The Chumgrinder', bar='Tipsy Toad', forest='Deep Forest', beach='Beach', square='Church square', church='Church',
-                 clinic='Sunshine Radiology', trail='Dune trail', deepwoods='Deeper Woods', graveyard='Graveyard', boutique="Miss Ruby's boutique")
+                 clinic='Sunshine Radiology', trail='Dune trail', deepwoods='Deeper Woods', graveyard='Graveyard', boutique="Miss Ruby's boutique", backlane='The Back Lane', den="Bigfoot's Den", swamp='Cypress Slough')
     ds = [d for d in BA.ZONE_DESTS if d != key]
     return [[BA.ZONE_DESTS.index(d) + 1, names[d], list(BA.ZONE_COLS[d])] for d in ds]
 
