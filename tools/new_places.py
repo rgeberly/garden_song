@@ -108,7 +108,7 @@ PATCH = {'square': ('square', [('graveyard', [(296, 0), (392, 0), (392, 56), (29
          #  trail to Bigfoot's Den, the dune trail's east branch to the swamp, the village's street at the top to the Back Lane)
          'graveyard ways': ('graveyard', [('backlane', [(896, 786), (936, 786), (936, 852), (896, 852)])]),
          'deepwoods ways': ('deepwoods', [('den', [(585, 248), (640, 248), (640, 292), (585, 292)])]),
-         'trail ways': ('trail', [('swamp', [(820, 338), (864, 338), (864, 382), (820, 382)])]),
+         'trail ways': ('trail', [('swamp', [(788, 338), (864, 338), (864, 444), (788, 444)])]),
          'beach': ('beach', [('trail', 'garden'), ('boutique', [(664, 258), (700, 258), (700, 286), (664, 286)])])}
 
 

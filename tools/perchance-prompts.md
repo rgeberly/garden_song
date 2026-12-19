@@ -297,6 +297,29 @@ around (0.62, 0.30), its door facing down. A plank boardwalk winds between them 
 |---|---|
 | `maps/swamp/swamp.png` | painted anime style video game map, top-down three-quarter view of a southern cypress swamp, tall bald cypress trees with knees and hanging Spanish moss, dark still water with lily pads and duckweed, a winding plank boardwalk entering at the left edge and leaving at the bottom edge on the right, an old fish camp shack on stilts with a tin roof and a little dock with an airboat tied up near the top right with its door facing down, cattails and saw palmetto on the muddy banks, warm humid golden light through the moss, no people, no animals, no text |
 
+**The wild cove and its sea cave** (Dec 18; Shape **Landscape**, upscale 3x to 4032 x 2268): east of Cypress Slough. She comes in from
+the slough at the top left, follows a trail to the middle, where it forks: right to the sea cave, or down and round to
+the southwest, back to the beach. The same view, scale and light (from the upper left) as the beach and the slough, so
+the three feel like one coast. "Wild cove" is only a working name.
+
+Where everything goes (fractions of the picture: across, down):
+- **The way in from Cypress Slough**: the **left edge** near the top, (0, 0.14).
+- **The trail**: one wide sandy dirt path, about 0.10 of the picture's height across, curving from (0, 0.14) through
+  (0.25, 0.24) to the fork at (0.48, 0.52).
+- **The fork to the cave**: a short branch from (0.48, 0.52) right and up to the cave's mouth.
+- **The sea cave**: its mouth around (0.66, 0.40), facing down toward the viewer, a tall dark arch about 0.12 wide and
+  0.20 high, with **dry sand leading right into its left side** (where she'll walk in) and seawater running in on its right.
+- **The cliff**: a rugged stone wall from about (0.48, 0.28) to the right edge, its top covered in jungle.
+- **The way to the beach**: from the fork the trail arcs down and left through (0.34, 0.72) and leaves at the **left
+  edge** near the bottom, (0, 0.84).
+- **The sea**: the bottom right, its shore curving from about (0.36, 1) up to the cave's right side.
+- **Keep clear**: no tall plants right in front of the trail, the fork or the cave; both ways out reach the very edge.
+- If it comes out wrong, the two things that matter most are the fork in the middle and both ways out on the left edge.
+
+| Save as | Description |
+|---|---|
+| `maps/cove/cove.png` | painted anime style video game map, top-down three-quarter view of a wild unexplored tropical cove, dense untouched jungle of coconut palms, sea grapes, banana leaves and giant ferns hung with vines and bright hibiscus, a wide sandy dirt trail entering at the left edge near the top and curving to a fork in the center of the map, one short branch leading right to a sea cave, the other branch arcing down and to the left and leaving at the left edge near the bottom, a rugged grey stone cliff wall running from the center to the right edge with jungle spilling over its top and a thin waterfall, the dark arched mouth of the sea cave in the cliff just right of center facing the viewer, dry sand leading into the left side of the cave and clear turquoise seawater flowing in beside it, a curving shore of pale sand, tide pools and mossy boulders, bright turquoise sea filling the bottom right corner, driftwood and large seashells, open uncluttered trail with no plants growing in front of it, warm humid sunlight from the upper left with light mist in the trees, mysterious and adventurous, crisp dark outlines, no buildings, no bridges, no boats, no people, no animals, no text |
+
 ## Things for the world expansion
 
 **Pests and bosses** (AutoSprite, the user's way: the stance first, its first frame pinned as the attack's first and

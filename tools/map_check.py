@@ -13,8 +13,9 @@ from livewire import Cut
 # how tall she is there (px) by how far down the painting, as the game's PLACE_DEPTH has it, and where her feet are drawn
 SIZE = {'town': lambda y: 294 * (0.63 + 0.34 * y / 3072),
         'mountain': lambda y: 220 * (0.38 + 0.62 * min(1, max(0, (y / 3.187 - 240) / 1206))),
-        'backlane': lambda y: 224 * (0.9 + 0.4 * y / 2268)}
-FEET = {'town': 13, 'mountain': 10, 'backlane': 10}
+        'backlane': lambda y: 224 * (0.9 + 0.4 * y / 2268),
+        'swamp': lambda y: 224 * (0.8 + 0.3 * y / 2268)}
+FEET = {'town': 13, 'mountain': 10, 'backlane': 10, 'swamp': 10}
 STEP = 4        # (spots this far apart are tried)
 FOLK = 1.12     # (the tallest of the townsfolk against her)
 

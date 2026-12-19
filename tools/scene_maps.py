@@ -221,36 +221,10 @@ S['den'] = dict(folder='bigfoot den', paint='bigfoot den', seasons=None, hk=330,
     things={
         'stalagmite': (2190, [(2140, 2020), (2230, 2020), (2230, 2210), (2140, 2210)], [[(2160, 2060), (2210, 2060), (2210, 2190), (2160, 2190)]])})
 
-# the swamp (4032 x 2268 painted, traced at 1024 x 576): the bank at the left, from the dune trail; the boardwalk past the fish
-# camp's shack, down to the bank at the bottom right and on toward the beach
-S['swamp'] = dict(folder='swamp', paint='swamp', seasons=None, hk=205,     # (Dec 18, redone at its own size, 4032 x 2268, from close-ups)
-    open=[[(0, 760), (130, 720), (470, 740), (620, 650), (760, 700), (720, 900), (680, 1090), (600, 1150), (420, 1170), (330, 1240), (0, 1250)],   # (the bank, from the trail)
-          band([(400, 1205), (640, 1150), (1008, 1250), (1400, 1270), (1700, 1330), (2016, 1420), (2400, 1500), (2700, 1580), (2900, 1700), (3100, 1850),
-                (3250, 1950), (3350, 2050)], 85),                                                                             # (the boardwalk)
-          band([(2016, 1330), (2200, 1180), (2350, 1110), (2450, 1060)], 70),                                                 # (up the stairs)
-          [(2190, 920), (2860, 890), (2900, 990), (2560, 1050), (2200, 1010)],                                                # (the porch)
-          [(2550, 2268), (2600, 2150), (2900, 2050), (3100, 1900), (3300, 1830), (3700, 1830), (3800, 1980), (4032, 2050), (4032, 2268)]],   # (the bank toward the beach)
-    foot=[TM.E(280, 700, 170, 40)],
-    exits={'trail': [(0, 880), (110, 880), (110, 1150), (0, 1150)], 'beach': [(3100, 2160), (3900, 2160), (3900, 2268), (3100, 2268)]},
-    # (the boardwalk itself by its planks' tan, inside a corridor along it)
-    dirt=dict(h=(11, 23), s=(70, 140), v=125, within=[
-        band([(380, 1205), (640, 1150), (1008, 1250), (1400, 1270), (1700, 1330), (2016, 1420), (2400, 1500), (2700, 1580), (2900, 1700), (3100, 1850),
-              (3250, 1950), (3400, 2080)], 170)]),
-    solid={
-        'post 1': (1250, [[(380, 1160), (420, 1160), (420, 1256), (380, 1256)]]),
-        'post 2': (1340, [[(690, 1250), (735, 1250), (735, 1346), (690, 1346)]]),
-        'post 3': (1365, [[(1060, 1285), (1110, 1285), (1110, 1371), (1060, 1371)]]),
-        'post 4': (1375, [[(1420, 1290), (1465, 1290), (1465, 1381), (1420, 1381)]]),
-        'post 5': (1440, [[(1695, 1350), (1745, 1350), (1745, 1446), (1695, 1446)]]),
-        'post 6': (1560, [[(2060, 1460), (2100, 1460), (2100, 1566), (2060, 1566)]]),
-        'post 7': (1650, [[(2420, 1560), (2465, 1560), (2465, 1656), (2420, 1656)]]),
-        'post 8': (1830, [[(2715, 1730), (2765, 1730), (2765, 1836), (2715, 1836)]]),
-        'post 9': (1990, [[(2900, 1900), (2945, 1900), (2945, 1996), (2900, 1996)]]),
-        'post 10': (1880, [[(3280, 1780), (3310, 1780), (3310, 1886), (3280, 1886)]])},
-    leaves={
-        'porch rail': (995, [(2140, 760), (2420, 760), (2420, 1000), (2140, 1000)], [[(2170, 820), (2190, 820), (2190, 990), (2170, 990)], [(2300, 800), (2330, 800), (2330, 990), (2300, 990)]]),
-        'porch rail 2': (1000, [(2690, 870), (2840, 870), (2840, 1008), (2690, 1008)], [[(2720, 900), (2740, 900), (2740, 1000), (2720, 1000)]]),
-})
+# the swamp (Dec 18, traced by hand: its data in swamp_map.py, as the Back Lane's): the bank at the left, from the dune trail;
+# the boardwalk past the fish camp's shack, its dock, steps and porch; the bank at the bottom right, on toward the beach
+import swamp_map as SWAMP
+S['swamp'] = dict(folder='swamp', paint='swamp', seasons=None, hk=MC.SIZE['swamp'], margin=(0.11, 0.047), wired=SWAMP, exits=SWAMP.EXITS)
 
 
 # ---------- the rooms: their walls and near wall are room_maps.py's; only the furniture is cut here, each piece its own ----------
