@@ -194,29 +194,10 @@ S['mountain'] = dict(folder='mountain', paint='mountain_%s', seasons=('spring', 
 
 
 # ---------- the new places (Dec 18; the plan: drafts/world-expansion-draft.md) ----------
-# the Back Lane (4032 x 2268 painted, traced at 1024 x 576): behind the village's houses, round the old well; the graveyard
-# at the left edge, the village's alley at the right
-S['backlane'] = dict(folder='back lane', paint='back lane', seasons=None, hk=235,     # (Dec 18, redone at its own size, 4032 x 2268, from close-ups)
-    open=[[(0, 1200), (420, 1175), (560, 1150), (700, 1010), (900, 1000), (1000, 880), (1850, 880), (1850, 560), (2000, 450), (2250, 440), (2250, 650),
-           (2440, 660), (2440, 880), (3060, 880), (3060, 1000), (3400, 1000), (3420, 850), (3520, 620), (3600, 560), (3720, 580), (3730, 1020), (3960, 1400),
-           (4032, 1480), (4032, 1800), (3720, 1830), (3400, 1680), (3040, 1545), (2880, 1680), (2880, 2000), (2700, 1880), (2400, 1880), (1800, 1880),
-           (1300, 1860), (1190, 1740), (800, 1520), (790, 1900), (700, 1750), (560, 1760), (330, 1750), (240, 1600), (380, 1440), (200, 1420), (0, 1420)]],
-    foot=[TM.E(2000, 1450, 250, 75), TM.E(1070, 990, 60, 15), TM.E(1280, 995, 90, 15), TM.E(1730, 820, 90, 22), TM.E(1880, 700, 55, 15),
-          TM.E(2490, 760, 70, 15), TM.E(2485, 875, 65, 15), TM.E(2350, 720, 45, 12), TM.E(2875, 1010, 105, 20), TM.E(3430, 955, 90, 15),
-          TM.E(3265, 1010, 65, 12), TM.E(3700, 1335, 40, 12), TM.E(555, 1655, 55, 12)],
-    exits={'graveyard': [(0, 1200), (110, 1200), (110, 1420), (0, 1420)], 'town': [(3930, 1480), (4032, 1480), (4032, 1800), (3930, 1800)]},
-    leaves={
-        'the well': (1520, [(1690, 660), (2340, 660), (2340, 1530), (1690, 1530)], [[(1760, 720), (2280, 720), (2280, 1000), (1760, 1000)], [(1800, 1250), (2200, 1250), (2200, 1500), (1800, 1500)]]),
-        'west fence': ([(760, 1700), (900, 1820), (1050, 1950)], [(770, 1490), (1215, 1700), (1215, 2016), (770, 1920)],
-                       [[(795, 1510), (825, 1510), (825, 1690), (795, 1690)], [(885, 1570), (915, 1570), (915, 1840), (885, 1840)], [(1055, 1730), (1085, 1730), (1085, 2000), (1055, 2000)]]),
-        'south fence': (2170, [(1300, 1850), (1810, 1850), (1810, 2190), (1300, 2190)], [[(1340, 1870), (1370, 1870), (1370, 2150), (1340, 2150)], [(1530, 1880), (1570, 1880), (1570, 2170), (1530, 2170)]]),
-        'brambles': (2260, [(2040, 1850), (2710, 1850), (2710, 2268), (2040, 2268)], [[(2420, 1880), (2680, 1880), (2680, 2000), (2420, 2000)], [(2100, 2050), (2650, 2050), (2650, 2250), (2100, 2250)]]),
-        'east fence': (1995, [(2850, 1520), (3710, 1700), (3710, 2016), (2850, 2016)],
-                       [[(2890, 1670), (2930, 1670), (2930, 1990), (2890, 1990)], [(3140, 1540), (3180, 1540), (3180, 1720), (3140, 1720)], [(3420, 1700), (3460, 1700), (3460, 1900), (3420, 1900)]]),
-        'the tree by the gate': (2230, [(0, 1095), (250, 1100), (480, 1230), (490, 1500), (330, 1620), (240, 1700), (240, 2268), (0, 2268)],
-                                 [[(20, 1200), (300, 1220), (380, 1450), (200, 1550), (20, 1500)], [(60, 1600), (180, 1600), (180, 2200), (60, 2200)]]),
-        'boulder': (2020, [(185, 1745), (650, 1745), (650, 2030), (185, 2030)], [[(250, 1800), (600, 1800), (600, 2000), (250, 2000)]])},
-    things={})
+# the Back Lane (Dec 18, traced by hand along every outline: its data in backlane_map.py, as the village's; one painting all
+# year): behind the village's houses, round the old well; the graveyard at the left edge, the village's street at the right
+import backlane_map as BACKLANE
+S['backlane'] = dict(folder='back lane', paint='back lane', seasons=None, hk=MC.SIZE['backlane'], margin=(0.11, 0.047), wired=BACKLANE, exits=BACKLANE.EXITS)
 
 # Bigfoot's Den (3456 x 4608 painted, traced at 1024 x 1365): the cave floor up to his nest; the way out at the bottom,
 # under the cave's mouth, to the Deeper Woods
@@ -416,6 +397,7 @@ def room(key, D, a, d):
 #                the middle of its base, or [(from x, foot), ...] along a slanted one
 #   SEASON       what's drawn otherwise in a season ({season: {name: (foot, outlines, holes), None where it's gone, or the first
 #                season's cut with some changed: {'add': outlines, 'holes': their holes, 'off': polygons taken away}}})
+#   INK          a thin dry plant: name: (foot, round it, the least px of a piece), found by its brown against the grass
 #   BARE         trees with no leaves in winter: just their trunk and branches then
 #   BASE         what each thing stands on, its whole footprint as it'd be seen through it: all that's blocked (BASE_SEASON)
 #   OPEN, EXITS  the ground, hidden or not, and the ways out
@@ -436,6 +418,13 @@ def bare(a, c, hide, least=0):
     return LW.Cut(lab == 1 + int(st[1:, 4].argmax()), x0, y0)
 
 
+def inked(a, pg, least):
+    """a thin dry plant on grass: what's browner than the grass round it, or much darker, in pieces of so many px, the gaps between left open"""
+    P = np.array(pg); x0, y0 = P.min(0) - 40; x1, y1 = P.max(0) + 40; b = a[y0:y1, x0:x1]; r = poly(b, [[(x - x0, y - y0) for x, y in pg]])
+    V = LW.grey(b); bg = LW.grey(cv2.medianBlur(b, 61)); brown = (b[..., 2].astype(int) > b[..., 1].astype(int) - 4) & (V < bg - 8); m = cv2.morphologyEx(((brown | (V < bg - 32)) & r).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8); return LW.Cut(np.isin(lab, [i for i in range(1, n) if st[i, 4] >= least]), int(x0), int(y0))
+
+
 def wired_props(D, pic, season):
     """[(name, foot, Cut)], a slanted one in pieces; the line art's the same all year, so they're cut from the first season's"""
     W = D['wired']; a0, a = None, pic(season); done = D.setdefault('cut', {}); ov = W.SEASON.get(season, {}); L = {}
@@ -444,7 +433,7 @@ def wired_props(D, pic, season):
             if ov[n] and not isinstance(ov[n], dict): f, o, h = ov[n]; L[n] = (f, LW.wire(a, o, h))
             if not isinstance(ov[n], dict): continue
         f, o, h = W.WIRE[n]
-        if n not in done: a0 = pic(D['seasons'][0]) if a0 is None else a0; done[n] = LW.wire(a0, o, h, grow=W.GROW.get(n, 4))
+        if n not in done: a0 = pic((D['seasons'] or (None,))[0]) if a0 is None else a0; done[n] = LW.wire(a0, o, h, grow=W.GROW.get(n, 4))
         c = done[n]
         if n in ov:           # (the same thing with some of it gone and something more on it)
             m = c.full(a.shape[:2]) & ~poly(a, ov[n].get('off', []))
@@ -455,6 +444,7 @@ def wired_props(D, pic, season):
         if n in ov: continue
         if n not in done: k = dict(k); k.pop('foot'); done[n] = LC.leaf([partial(pic, x) for x in D['seasons']], **k)
         L[n] = (W.LEAF[n]['foot'], done[n])
+    for n, (f, pg, least) in getattr(W, 'INK', {}).items(): L[n] = (f, inked(a, pg, least))
     if season == 'winter':
         for n in W.BARE: L[n] = (L[n][0], bare(a, L[n][1], [L[k][1] for k in W.BARE_OFF.get(n, ())], getattr(W, 'BARE_LEAST', {}).get(n, 0)))
     out = []
@@ -490,12 +480,12 @@ def wired_walls(D, shape, season):
 def wired(key, D, ss, pic, d):
     import map_check as MC, new_places as NP
     chk = sys.argv[sys.argv.index('--check') + 1] if '--check' in sys.argv else None; wr = '--write' in sys.argv; put = lambda n, im: TM.write(os.path.join(d, n), im, '(before scene_maps)')
-    COL = dict(NP.COL, town=(237, 28, 36), church=(200, 191, 231), clinic=(181, 230, 29)); t = pic(D['seasons'][0]).copy()
+    COL = dict(NP.COL, town=(237, 28, 36), church=(200, 191, 231), clinic=(181, 230, 29)); t = pic((D['seasons'] or (None,))[0]).copy()
     for dest, p in D['exits'].items(): r, g, b = COL[dest]; cv2.fillPoly(t, [np.array(p, np.int32)], (b, g, r))
     if wr: put(key + '_transitions.png', t)
     for s in ss:
-        a = pic(s); walk = wired_walls(D, a.shape[:2], s)
-        if wr: put('%s_%s_collision.png' % (key, s), np.where(walk, 255, 0).astype(np.uint8))
+        a = pic(s); walk = wired_walls(D, a.shape[:2], s); tag = '%s_%s' % (key, s) if s else key        # (a place with one painting: no season in its files' names)
+        if wr: put(tag + '_collision.png', np.where(walk, 255, 0).astype(np.uint8))
         if '--walls-only' in sys.argv: continue
         L = wired_props(D, pic, s); L = [(n, f, m.above(int(f) + 1)) for n, f, m in L]      # (a prop stops at its foot)
         keep = MC.needed(L, walk, key)      # (only what she can stand behind)
@@ -503,8 +493,8 @@ def wired(key, D, ss, pic, d):
         for b in bad: print('  !', b)
         L = sorted([L[i] for i in keep], key=lambda p: p[1]); grp = np.zeros(a.shape[:2], np.uint8)
         for i, (n, f, m) in enumerate(L): grp[m.box][m.m] = i + 1
-        if chk: np.savez_compressed(os.path.join(chk, '%s_%s.npz' % (key, s)), walk=walk, grp=grp, names=np.array([n for n, f, m in L]), feet=np.array([float(f) for n, f, m in L]))
-        name = '%s_%s_props' % (key, s)
+        if chk: np.savez_compressed(os.path.join(chk, tag + '.npz'), walk=walk, grp=grp, names=np.array([n for n, f, m in L]), feet=np.array([float(f) for n, f, m in L]))
+        name = tag + '_props'
         if wr and not bad and put(name + '.png', np.dstack([a, np.where(grp > 0, 255, 0).astype(np.uint8)])):
             cv2.imwrite(os.path.join(d, name + '_groups.png'), grp)
             with open(os.path.join(d, name + '.json'), 'w', encoding='utf-8') as fh: json.dump({'splits': [], 'groups': {str(i + 1): float(f) for i, (n, f, m) in enumerate(L)}}, fh)
