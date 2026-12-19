@@ -47,3 +47,4 @@ if __name__ == '__main__':
     L = [a for a in sys.argv[1:] if a in ME.AREAS]
     for a in L: place(a)
     if L: props(L)
+    import season_tint; season_tint.refresh([a for a in L if a in season_tint.SIZE])

@@ -38,7 +38,7 @@ function printGround(){
   if(G.indoors) return null; const pl=PLACES[G.area]; if(pl&&pl.room) return null;
   if(G.area==='beach'||G.area==='trail') return onPlanks(G.player.x,G.player.y+9)?null:'sand';      /* (all year: the sand, not its planks; the trail's sand ends, not its boardwalk) */
   if(G.area==='cove') return onCoveGrass(G.player.x,G.player.y+9)?null:'sand';       /* (it never snows there: its grass keeps no prints) */
-  if(season()==='winter'&&G.area!=='forest') return 'snow';
+  if(season()==='winter'&&G.area!=='forest'&&G.area!=='swamp') return 'snow';       /* (no snow lies in the slough either) */
   const w=typeof wxKey==='function'?wxKey():''; return w==='rain'||w==='storm'?'mud':null;
 }
 function footPrint(){

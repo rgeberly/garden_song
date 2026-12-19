@@ -53,6 +53,7 @@ function fallsImg(key){
 }
 /* (a place waits for its own, so the water doesn't start late; not for one that can't be had) */
 const fallsReady=area=>{ const k=placeMapKey(area), got=im=>(im.complete&&im.naturalWidth)||im._n>=2; if(typeof FALLS==='undefined'||waterK()<=0) return true;
+  if(area==='beach'&&!seaReady()) return false;
   if(area==='cove'&&!coveReady()) return false;                    /* (its waves: 47-cove.js) */
   return (!FALLS[k]||!!fallsImg(k)||got(FALLS_IMG[k]))&&(!calmOf(k)||calmImgs(k).every(got)); };
 function drawFalls(cam,area){
@@ -95,7 +96,7 @@ const calmOf=key=>(typeof FALLS!=='undefined'&&FALLS[key]&&FALLS[key].calm)||(ty
 const STILL_ENT={fishshop:664*600/1024+0.01, church:818*600/1024+0.01};
 const stillEnts=cam=>STILL_ENT[G.area]?[{y:STILL_ENT[G.area],f:()=>drawCalm(cam,G.area)}]:[];
 const CALM_IMG={};
-function calmImgs(key){ return CALM_IMG[key]||(CALM_IMG[key]=[key,key+'_mask','light'].map(s=>fetchImg('assets/sprites/calm_'+s+'.webp'))); }
+function calmImgs(key){ const n=tintOf(key); return CALM_IMG[n]||(CALM_IMG[n]=[n,key+'_mask','light'].map(s=>fetchImg('assets/sprites/calm_'+s+'.webp'))); }
 function drawCalm(cam,area){
   const key=placeMapKey(area), k=waterK(), D=calmOf(key); if(!D||k<=0) return;
   const F=FALLS[key]||STILLS[key], S=CALM_STYLE[key]?Object.assign({},CALM,CALM_STYLE[key]):CALM;
@@ -104,7 +105,7 @@ function drawCalm(cam,area){
   const f=placeW(PLACES[area])/F.w, K=Math.min(1,k), x0=Math.max(0,Math.floor(cam.x/f-D.x)), y0=Math.max(0,Math.floor(cam.y/f-D.y)),
     x1=Math.min(D.w,Math.ceil((cam.x+SCR_W/ZV)/f-D.x)), y1=Math.min(D.h,Math.ceil((cam.y+VIEW_H/ZV)/f-D.y));
   if(x1<=x0||y1<=y0) return;
-  const g=CALM.got, now=G.t; if(!g||g.key!==key||g.K!==K||now<g.t||now-g.t>=CALM.every||x0<g.x0||y0<g.y0||x1>g.x1||y1>g.y1)
+  const g=CALM.got, now=G.t; if(!g||g.key!==key||g.im!==imgs[0]||g.K!==K||now<g.t||now-g.t>=CALM.every||x0<g.x0||y0<g.y0||x1>g.x1||y1>g.y1)
     calmMake(key,D,S,imgs,K,Math.max(0,x0-40),Math.max(0,y0-40),Math.min(D.w,x1+40),Math.min(D.h,y1+40));      /* (a little round it, as she walks) */
   b.save(); b.translate(-cam.x,-cam.y); b.imageSmoothingEnabled=true;
   b.drawImage(CALM.a,x0,y0,x1-x0,y1-y0,(D.x+x0)*f,(D.y+y0)*f,(x1-x0)*f,(y1-y0)*f);
@@ -142,7 +143,7 @@ function calmMake(key,D,S,[im,mask,light],K,x0,y0,x1,y1){
     ga.globalAlpha=bright*S.light*K; ga.drawImage(C,x0,y0,w,h,x0,y0,w,h); ga.globalAlpha=1; });
   ga.save(); ga.translate(-D.x,-D.y); ga.scale(S.k,S.k); calmExtras(ga,D,S,real); ga.restore();
   ga.globalCompositeOperation='destination-in'; ga.save(); ga.beginPath(); ga.rect(x0,y0,w,h); ga.clip(); ga.drawImage(mask,0,0,D.w,D.h,0,0,D.w,D.h); ga.restore();
-  CALM.got={key,K,t:G.t,x0,y0,x1,y1};
+  CALM.got={key,im,K,t:G.t,x0,y0,x1,y1};
 }
 /* her reflection in all these waters (Dec 18; the user: as in her swimming pool): whatever she shows, flipped below her feet
    (drop further down: a boardwalk stands above its water; before a tank or a bowl, whose water is up at its rim, it's drawn up
@@ -289,6 +290,8 @@ function seaGlints(){ if(SEA_GLINTS) return SEA_GLINTS; let s=97; const rr=()=>{
 const SEA_IMG={};
 function seaImg(src){ if(!SEA_IMG[src]){ SEA_IMG[src]=new Image(); fetchImg(src,SEA_IMG[src]); } const im=SEA_IMG[src]; return im.complete&&im.naturalWidth?im:null; }
 if(typeof SEA_ART!=='undefined'){ SEA_ART.foam.forEach(f=>seaImg(f.img)); seaImg(SEA_ART.shore.img); seaImg(SEA_ART.deep.img); seaImg(SEA_ART.deep.streaks); }
+/* (its foam and the sand under it by season: tools/season_tint.py) */
+const seaArt=src=>tintOf('beach',src.slice(0,-5))+'.webp', seaReady=()=>typeof SEA_ART==='undefined'||[SEA_ART.shore,...SEA_ART.foam].every(f=>{ const s=seaArt(f.img); return !!seaImg(s)||SEA_IMG[s]._n>=2; });
 const SEA_OC=[document.createElement('canvas'),document.createElement('canvas')];
 function seaLayer(i){ const c=SEA_OC[i], W=b.canvas.width, H=b.canvas.height; if(c.width!==W||c.height!==H){ c.width=W; c.height=H; }
   const g=c.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-over'; g.globalAlpha=1; g.clearRect(0,0,W,H); g.setTransform(b.getTransform()); return g; }
@@ -321,10 +324,10 @@ function drawSea(cam,k){
       b.drawImage(SEA_OC[1],0,0); b.restore(); }
   }
   /* the foam: the painting under it, then the foam itself washed up the sand and back */
-  if(A){ const S=A.shore, sh=seaImg(S.img);
+  if(A){ const S=A.shore, sh=seaImg(seaArt(S.img));
     if(sh){ b.imageSmoothingEnabled=true; b.drawImage(sh,S.x*f,S.y*f,S.w*f,S.h*f);
       const w=0.5-0.5*Math.cos(t*TAU/SEA_SWASH_S), back=Math.sin(t*TAU/SEA_SWASH_S)<0;   /* (0 down, 1 furthest up; going back down?) */
-      A.foam.forEach(F=>{ const im=seaImg(F.img); if(!im) return;
+      A.foam.forEach(F=>{ const im=seaImg(seaArt(F.img)); if(!im) return;
         if(back){ const lag=w*0.45; b.globalAlpha=0.35*w; b.drawImage(im,(F.x+F.up[0]*SEA_WASH*lag*1.6)*f,(F.y+F.up[1]*SEA_WASH*lag*1.6)*f,F.w*f,F.h*f); }  /* (a film left as it slides back) */
         b.globalAlpha=1; const o=SEA_WASH*w*Math.min(1,k);
         b.drawImage(im,(F.x+F.up[0]*o)*f,(F.y+F.up[1]*o)*f,F.w*f,F.h*f); });

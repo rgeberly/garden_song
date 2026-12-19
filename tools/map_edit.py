@@ -244,6 +244,7 @@ def game_walls(key, season, open_):
 def game_front(key, season, im):
     name = ('front_%s_%s.webp' % (key, season)) if AREAS[key]['seasons'] else 'front_%s.webp' % key
     cv2.imwrite(os.path.join(SPRITES, name), im, [cv2.IMWRITE_WEBP_QUALITY, 90])
+    import season_tint; season_tint.refresh([key], ['front_'])
 
 
 def set_layer(key, season, kind, mask_path, splits_path_in=None):
@@ -438,6 +439,7 @@ def assets():
     with open(os.path.join(ROOT, 'js', 'data', 'props.js'), 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('/* the props, what she can walk behind, drawn in step with everyone (tools/map_edit.py) */\n')
         fh.write('const PROPS=' + json.dumps(data, separators=(',', ':')) + ';\n')
+    import season_tint; season_tint.refresh([k for k in ORDER if k in season_tint.SIZE], ['props_'])       # (the beach's, slough's and dune trail's tinted copies)
 
 
 if __name__ == '__main__':

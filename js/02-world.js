@@ -125,6 +125,7 @@ function plantHeight(p){
 const FRONT_IMG={};
 function frontImg(key){
   if(typeof FRONT_LAYERS==='undefined'||!FRONT_LAYERS.includes(key)) return null;
+  key=tintOf(key);                                  /* (the beach's, by season: 17-places.js) */
   if(!FRONT_IMG[key]) FRONT_IMG[key]=fetchImg('assets/sprites/front_'+key+'.webp');
   return FRONT_IMG[key].complete&&FRONT_IMG[key].naturalWidth?FRONT_IMG[key]:null;
 }
@@ -135,6 +136,7 @@ function frontImg(key){
 const PROP_IMG={};
 function propImg(key){
   if(typeof PROPS==='undefined'||!PROPS[key]) return null;
+  key=tintOf(key);
   if(!PROP_IMG[key]) PROP_IMG[key]=fetchImg('assets/sprites/props_'+key+'.webp');
   return PROP_IMG[key].complete&&PROP_IMG[key].naturalWidth?PROP_IMG[key]:null;
 }
@@ -152,7 +154,7 @@ function propEnts(key,aw,at,s,after){
   const P=typeof PROPS!=='undefined'&&PROPS[key], im=propImg(key); if(!P||!im) return [];
   const f=aw/P.w;
   return P.list.map(([sx,sy,w,h,x,y,base],i)=>({y:base*f,f:()=>{ const [X,Y]=at(x*f,y*f); b.imageSmoothingEnabled=true;
-    if(SHADE.her) propShade(key,i,im,sx,sy,w,h,X,Y,w*f*s,h*f*s);      /* (she's drawn already: it's in front of her) */
+    if(SHADE.her) propShade(tintOf(key),i,im,sx,sy,w,h,X,Y,w*f*s,h*f*s);      /* (she's drawn already: it's in front of her) */
     b.drawImage(im,sx,sy,w,h,X,Y,w*f*s,h*f*s);
     if(after) after(x,y,w,h); }}));          /* (after: what's lit on it, drawn again over it: the house's candles) */
 }

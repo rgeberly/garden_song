@@ -37,7 +37,10 @@ def tint(a, S):
     h2 = H + (to - H) * k * leaf; w = S['water']; h2 = h2 + w[0] * sea
     s2 = s * (1 + (ks - 1) * leaf + (w[1] - 1) * sea) * S['strength']; v2 = v * (1 + (kv - 1) * leaf + (w[2] - 1) * sea)
     out = cv2.cvtColor(np.dstack([h2 * 2, np.clip(s2, 0, 1), np.clip(v2, 0, 1)]).astype(np.float32), cv2.COLOR_HSV2BGR)
-    return np.clip(out * np.array(S['light'], np.float32) * 255, 0, 255).astype(np.uint8)
+    light = np.array(S['light'], np.float32)
+    if S.get('sand') is not None:           # (pale sand keeps its own colour but for this share of the light: season_tint.py's places)
+        pale = (1 - smooth(H, 26, 32)) * (1 - smooth(s, 0.30, 0.46)) * smooth(v, 0.58, 0.74); light = 1 + (light - 1) * (1 - pale[..., None] * (1 - S['sand']))
+    return np.clip(out * light * 255, 0, 255).astype(np.uint8)
 
 
 def drifts(shape):

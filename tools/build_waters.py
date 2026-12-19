@@ -152,6 +152,7 @@ def main():
     with open(p, 'w', encoding='utf8', newline='\n') as f:
         f.write("/* the quieter waters and the Bistro's and the Tipsy Toad's fires (tools/build_waters.py): each water's place in its painting, which way it\n   runs, where it glints (drawCalm in 28-water.js); the fires' sheets (drawRoomFire in 34-hearth.js); the\n   fountain's basin (28-water.js) */\n")
         f.write('const STILLS=%s;\nconst FIRES=%s;\nconst BASIN=%s;\n' % tuple(json.dumps(v, separators=(',', ':')) for v in ({k: cur[k] for k in W if k in cur}, {k: fire(k, check) for k in FIRES}, basin())))
+    import season_tint; season_tint.refresh([k for k in want if k in season_tint.SIZE], ['calm_'])
 
 
 if __name__ == '__main__': main()

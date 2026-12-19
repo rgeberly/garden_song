@@ -696,6 +696,11 @@ function updatePlace(dt){
 /* a place's painting for this season (maps/<place>_<season>), or the one for all year (the
    rooms in town: maps/<room>), once it has loaded */
 const PLACE_IMG={};
+/* places painted once but tinted for each season (Dec 18, the user; tools/season_tint.py): every picture of theirs, the painting,
+   its props, its front layer, its water, has a copy for summer, fall and winter laid out just the same, <name>_<season>, and spring
+   is the painting itself; tintOf gives the name to fetch, and everything else (PROPS, STILLS, walls) goes by the plain one.
+   (Bottlenose Cove's tints are paintings of its own: cove_<season>) */
+const TINTED=['beach','swamp','trail'], tintOf=(key,name)=>TINTED.includes(key)&&season()!=='spring'?(name||key)+'_'+season():name||key;
 function placeMapKey(area){
   const L=typeof PLACE_MAPS!=='undefined'&&PLACE_MAPS[area]; if(!L) return null;
   if(area==='garden'&&gardenLook()==='withered'&&L.includes('withered')) return 'garden_withered';   /* (the opening's) */
@@ -707,6 +712,7 @@ function placeImg(area){
 /* a painting by its key: JPEG, but the garden's, kept full size as WebP (PLACE_WEBP) */
 const PLACE_WEBP=['garden'];
 function placeKeyImg(key,area){
+  key=tintOf(key);
   if(!PLACE_IMG[key]) PLACE_IMG[key]=fetchImg('assets/places/'+key+(PLACE_WEBP.includes(area)?'.webp':'.jpg'));
   return PLACE_IMG[key].complete&&PLACE_IMG[key].naturalWidth?PLACE_IMG[key]:null;
 }

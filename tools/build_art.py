@@ -991,6 +991,7 @@ def build_maps():
         pmaps[key] = ['all']; print('painting', key)
 
     import room_maps; room_maps.assets()             # (the rooms' props: what she walks behind, drawn in step with her)
+    import season_tint; season_tint.refresh()        # (the beach, the slough and the dune trail in each season)
     return dict(season_walls=season_walls, tr=tr, azones=azones, pcols=pcols, hcol=hcol, fronts=fronts, pmaps=pmaps)
 
 

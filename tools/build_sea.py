@@ -95,3 +95,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+    import season_tint; season_tint.refresh(['beach'], ['beach_'])
