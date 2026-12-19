@@ -199,27 +199,10 @@ S['mountain'] = dict(folder='mountain', paint='mountain_%s', seasons=('spring', 
 import backlane_map as BACKLANE
 S['backlane'] = dict(folder='back lane', paint='back lane', seasons=None, hk=MC.SIZE['backlane'], margin=(0.11, 0.047), wired=BACKLANE, exits=BACKLANE.EXITS)
 
-# Bigfoot's Den (3456 x 4608 painted, traced at 1024 x 1365): the cave floor up to his nest; the way out at the bottom,
-# under the cave's mouth, to the Deeper Woods
-# (Dec 18, redone at its own size, 3456 x 4608, the user's way of seeing it: a round cave room. The nest and the boulders sit
-#  against its walls, where she can never be behind them: they're its back layer, only their bases blocked. The near wall
-#  across the bottom, round the mouth, is its foreground, and the floor carries on behind it, where she walks hidden by it.)
-S['den'] = dict(folder='bigfoot den', paint='bigfoot den', seasons=None, hk=330,
-    open=[[(1150, 1720), (1500, 1720), (2000, 1720), (2304, 1650), (2500, 1380), (2700, 1300), (2850, 1420), (2900, 1700), (2420, 1720), (2340, 1900),
-           (2310, 2300), (2600, 2350), (2700, 2440), (2690, 2900), (2900, 2960), (2900, 3300), (2800, 3650), (2400, 3760), (2150, 3800), (2200, 4100),
-           (2250, 4608), (1300, 4608), (1330, 4000), (1300, 3800), (1050, 3720), (950, 3520), (1100, 3320), (1300, 3150), (1250, 2950), (1400, 2800),
-           (1450, 2650), (1350, 2560), (1150, 2400)]],
-    foot=[[(1050, 1400), (2500, 1400), (2500, 1690), (1050, 1690)], [(2700, 2600), (3150, 2600), (3150, 2900), (2700, 2900)], TM.E(2185, 2190, 40, 14)],
-    exits={'deepwoods': [(1350, 4380), (2150, 4380), (2150, 4608), (1350, 4608)]},
-    leaves={
-        # (the near wall: all the dark rock across the bottom but the mouth's opening, always in front of her; told from the sandy
-        #  floor above it by the cutter, between a line a little above its edge and one a little below)
-        'the near wall': (4608, [(0, 3520), (600, 3620), (1152, 3420), (1640, 3250), (2300, 3250), (2900, 3370), (3456, 3220), (3456, 4608), (2250, 4608),
-                                  (2200, 4100), (2150, 3950), (1950, 3800), (1700, 3740), (1400, 3830), (1250, 3950), (1300, 4608), (0, 4608)],
-                             [[(0, 3700), (600, 3800), (1152, 3600), (1640, 3420), (2300, 3420), (2900, 3540), (3456, 3400), (3456, 4600), (2280, 4600), (2240, 4100),
-                               (2180, 3920), (1950, 3760), (1700, 3700), (1400, 3790), (1220, 3920), (1270, 4600), (0, 4600)]])},
-    things={
-        'stalagmite': (2190, [(2140, 2020), (2230, 2020), (2230, 2210), (2140, 2210)], [[(2160, 2060), (2210, 2060), (2210, 2190), (2160, 2190)]])})
+# Bigfoot's Den (Dec 18, traced by hand: its data in den_map.py, as the swamp's): the cave floor up to his nest, a little way behind
+# the raised ledges and down behind the near wall, and out under its arch to the Deeper Woods
+import den_map as DEN
+S['den'] = dict(folder='bigfoot den', paint='bigfoot den', seasons=None, hk=MC.SIZE['den'], margin=(0.11, 0.047), wired=DEN, exits=DEN.EXITS)
 
 # the swamp (Dec 18, traced by hand: its data in swamp_map.py, as the Back Lane's): the bank at the left, from the dune trail;
 # the boardwalk past the fish camp's shack, its dock, steps and porch; the bank at the bottom right, on toward the beach

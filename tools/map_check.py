@@ -14,8 +14,9 @@ from livewire import Cut
 SIZE = {'town': lambda y: 294 * (0.63 + 0.34 * y / 3072),
         'mountain': lambda y: 220 * (0.38 + 0.62 * min(1, max(0, (y / 3.187 - 240) / 1206))),
         'backlane': lambda y: 224 * (0.9 + 0.4 * y / 2268),
-        'swamp': lambda y: 224 * (0.8 + 0.3 * y / 2268)}
-FEET = {'town': 13, 'mountain': 10, 'backlane': 10, 'swamp': 10}
+        'swamp': lambda y: 224 * (0.8 + 0.3 * y / 2268),
+        'den': lambda y: 331 * (0.85 + 0.35 * y / 4608)}
+FEET = {'town': 13, 'mountain': 10, 'backlane': 10, 'swamp': 10, 'den': 14}
 STEP = 4        # (spots this far apart are tried)
 FOLK = 1.12     # (the tallest of the townsfolk against her)
 
