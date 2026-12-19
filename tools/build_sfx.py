@@ -118,6 +118,7 @@ def main():
     # each sound's takes, numbered 1, 2, 3... in name order (a sound with one take keeps its key)
     takes = {}
     for path in sorted(glob.glob(os.path.join(ART, '*.wav')) + glob.glob(os.path.join(ART, '*.mp3')), key=lambda p: os.path.basename(p).lower()):   # (.mp3 too: Dec 14)
+        if os.path.basename(path).lower().startswith('ambience '): continue      # (long background recordings: tools/build_ambience.py's, fetched only where they're heard)
         takes.setdefault(key_of(os.path.splitext(os.path.basename(path))[0]), []).append(path)
     for old in glob.glob(os.path.join(OUT_AUDIO, '*.m4a')): os.remove(old)       # (no stale takes left behind)
     for key, paths in sorted(takes.items()):

@@ -1,1 +1,58 @@
-{}
+{
+ "beach_seagulls": {
+  "name": "beach seagulls",
+  "kind": "loop",
+  "src": "sfx/ambience beach seagulls.wav",
+  "loop": 39.5,
+  "dur": 39.5,
+  "v": 1797655201
+ },
+ "beach_waves": {
+  "name": "beach waves",
+  "kind": "loop",
+  "src": "sfx/ambience beach waves.wav",
+  "loop": 42.961,
+  "dur": 42.96,
+  "v": 1797655204
+ },
+ "cave_drips": {
+  "name": "cave drips",
+  "kind": "loop",
+  "src": "sfx/ambience cave drips.wav",
+  "loop": 42.88323,
+  "dur": 42.88,
+  "v": 1797655207
+ },
+ "fireplace": {
+  "name": "fireplace",
+  "kind": "loop",
+  "src": "sfx/ambience fireplace.wav",
+  "loop": 29.87465,
+  "dur": 29.87,
+  "v": 1797655210
+ },
+ "fountain": {
+  "name": "fountain",
+  "kind": "loop",
+  "src": "sfx/ambience fountain.wav",
+  "loop": 31.49575,
+  "dur": 31.5,
+  "v": 1797655213
+ },
+ "mountain_stream": {
+  "name": "mountain stream",
+  "kind": "loop",
+  "src": "sfx/ambience mountain stream.wav",
+  "loop": 28.64463,
+  "dur": 28.64,
+  "v": 1797655215
+ },
+ "swamp": {
+  "name": "swamp",
+  "kind": "loop",
+  "src": "sfx/ambience swamp.wav",
+  "loop": 42.5,
+  "dur": 42.5,
+  "v": 1797655218
+ }
+}

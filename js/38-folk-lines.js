@@ -156,7 +156,7 @@ const MORE_TALK={
     ["You can come in. You don't have to be invited.", "...I usually do."],
     ["I swear I left my broom by the door.","If you see it go by, tell me which way it was headed."],
     "The cauldron? It bubbles like that because it's soup. The frog is just visiting.",
-    "The crows bring me the news. ...What? It's a small town. Everyone has a source.",
+    [{text:"The crows bring me the news. ...What? It's a small town. Everyone has a source.",sfx:'crows'}],
     ["I said a few words over your garden last night.","Don't worry about which words. Your beets will be enormous."],
     {t:"The sun and I have an understanding. I stay in here, and it stays out there.",if:()=>G.clock<18*60&&G.area==='church',w:2},
     {t:"Full moon soon. I'll be busy. Don't come by...or do. Bring a candle and don't ask questions.",if:()=>G.clock>=18*60,w:2},

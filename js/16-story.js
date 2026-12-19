@@ -31,6 +31,7 @@ function nextStep(){
 const tituMeow=s=>s.say==='tituba'&&(s.meow||/^m+r+/i.test(s.text));
 const voicedLine=s=>tituMeow(s)||s.say==='tiny'&&/^tweet/i.test(s.text)||!!(s.who&&s.who.pet);   /* (Bella: no letter blips, her own sounds) */
 function storyVoice(s){
+  if(s.sfx) sfx(s.sfx);                                  /* (a line with a sound of its own: Sister Colette's crows) */
   if(tituMeow(s)) sfx('tituba_meow');
   else if(s.say==='tiny'&&/^tweet/i.test(s.text)) sfx('tiny_tweet',0.8);
   else if(s.who&&s.who.pet&&typeof bellaVoice==='function') bellaVoice(s.text);
