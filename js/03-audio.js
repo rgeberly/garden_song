@@ -262,7 +262,7 @@ function nightMusicK(k){
 }
 /* (a place's own level for its music: the ambience editor's) */
 const placeMusicK=k=>typeof ambMusicVol==='function'&&typeof G!=='undefined'&&G&&G.scene!=='title'&&typeof PLACES!=='undefined'&&k===areaMusic()?ambMusicVol():1;
-const trackVol=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k))*nightMusicK(k)*placeMusicK(k);
+const trackVol=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k))*nightMusicK(k)*placeMusicK(k)*(typeof opMusicK==='function'?opMusicK():1);
 function updateNightMusic(){
   const a=TRACKS[curTrack]; if(!a||a._f||performance.now()<duckUntil) return;   /* (not mid-fade or turned down for a song) */
   const to=Math.min(1,trackVol(curTrack)), v=(a._v||0)+clamp(to-(a._v||0),-0.02,0.02);        /* (eased: the same tune may be softer in the next place) */
@@ -340,6 +340,7 @@ function cueTrack(a,k){
    the Tipsy Toad its own (music_bar). The first spring garden and village themes (calm,
    spring_village_old) are kept on standby, for somewhere new later. */
 function areaMusic(){
+  if(openingOn()) return opMusic();                       /* (48-opening.js) */
   const own=typeof ambMusic==='function'?ambMusic():undefined; if(own!==undefined) return own;       /* (as set in the ambience editor; null: none) */
   const s=season();
   if(G.indoors&&G.area==='garden') return 'home';

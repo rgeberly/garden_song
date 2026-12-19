@@ -9,12 +9,12 @@ copies of the paintings (assets/places/<key>.jpg), for drawCalm in js/28-water.j
   js/data/waters.js                            STILLS: each one's place in its painting, and where it glints
   assets/sprites/fire_<key>.webp               the Bistro oven's and the Tipsy Toad hearth's flames (FIRES)
   assets/sprites/refl_town.webp                the fountain's basin, for her reflection (BASIN)
-All points are px of those copies. `water`: traced round; `not_`: what stands in it; `clean`: where the painting's
+All points are px of those copies. `water`: traced round; `not_`: what stands in it (`traced`: the same, along its painted outline; `blades`: where reeds stand in it, picked out leaf by leaf); `clean`: where the painting's
 own rings and drops are taken out, as the game draws moving ones there. `flow`: a stream (it ripples and runs, as
 `run` says: [down to y, across, down]); the rest is still, or nearly. Run it again if a painting changes."""
 import os, sys, json
 from multiprocessing import Pool
-import build_falls as BF
+import build_falls as BF, livewire as LW
 import cv2, numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
 from build_falls import poly, sm, lum, ROOT
@@ -35,15 +35,26 @@ W = {
     clean=[[(322 + 260 * np.cos(q), 1728 + 88 * np.sin(q)) for q in np.linspace(0, 6.28, 40)], box(300,1541,336,1740), box(222,1622,256,1740)]),
  'swamp': dict(water=[
     [(650,505),(664,484),(712,478),(718,440),(708,400),(645,330),(608,300),(612,252),(640,238),(778,244),(782,292),(856,300),(842,326),(850,340),(985,342),(990,355),(1075,358),(1078,478),(1084,502),(1078,536),(1050,522),(1018,498),(1012,443),(965,430),(917,460),(911,510),(921,532),(907,545),(922,582),(960,604),(1080,624),(1082,634),(1052,638),(1046,660),(1010,664),(900,641),(866,636),(845,626),(700,627),(660,628),(640,621),(492,616),(440,600),(436,592),(520,540),(600,536),(640,520)],
-    [(165,788),(232,768),(290,735),(312,725),(370,730),(430,740),(560,750),(800,750),(880,765),(960,790),(1080,820),(1130,846),(1200,856),(1290,896),(1340,910),(1380,935),(1440,975),(1462,1012),(1516,1060),(1552,1086),(1500,1091),(1440,1106),(1380,1145),(1330,1155),(1290,1161),(1240,1195),(1200,1212),(650,1212),(656,1172),(724,1102),(720,1060),(694,1036),(640,1026),(612,1036),(614,980),(562,912),(537,866),(470,842),(440,856),(400,846),(340,846),(300,826),(200,802)],
+    # (below the boardwalk: round its real banks, the log and all; what grows in it is told apart by `blades`)
+    [(122,793),(140,788),(160,782),(180,778),(205,771),(224,767),(232,757),(240,748),(262,740),(290,737),(298,724),(310,720),(337,713),(368,720),(395,729),(430,733),(480,737),(560,748),(800,748),(880,763),(960,788),(1080,818),(1130,844),(1200,854),(1290,892),(1340,906),(1380,930),(1440,968),(1456,982),(1492,1010),(1520,1036),(1553,1070),
+     (1545,1072),(1520,1084),(1500,1088),(1480,1095),(1470,1105),(1456,1119),(1450,1136),(1430,1141),(1415,1148),(1400,1149),(1375,1156),(1355,1156),(1335,1160),(1315,1170),(1298,1185),(1275,1198),(1250,1206),(1225,1214),
+     (655,1214),(625,1203),(590,1207),(540,1204),(470,1200),(432,1197),(470,1182),(500,1172),(540,1160),(570,1148),(600,1134),(650,1120),(700,1104),(712,1098),(705,1092),(708,1083),(714,1075),(705,1070),(700,1062),(696,1054),(685,1050),(683,1042),(665,1051),(640,1060),(614,1068),(622,1055),(635,1030),(633,1028),(620,1036),(610,1050),(600,1058),(592,1072),(575,1081),(550,1090),(520,1101),(500,1102),(475,1100),(455,1090),(430,1081),(426,1070),
+     (420,1062),(440,1058),(450,1050),(475,1043),(492,1035),(499,1026),(495,1015),(485,1005),(470,999),(430,995),(425,985),(422,974),(410,962),(395,954),(380,952),(355,948),(335,947),(325,938),(312,932),(290,936),(270,945),(225,950),(200,930),(160,890),(122,878)],
     [(1292,722),(1312,692),(1334,664),(1368,652),(1440,652),(1472,616),(1540,610),(1547,574),(1602,564),(1622,544),(1692,524),(1707,508),(1747,492),(1749,402),(1764,384),(1840,404),(1860,409),(1940,404),(1942,466),(1868,468),(1838,500),(1796,558),(1758,600),(1746,628),(1728,648),(1692,664),(1716,692),(1798,709),(1808,734),(1850,744),(1894,748),(1866,773),(1790,800),(1850,814),(1980,799),(2080,809),(2150,814),(2152,846),(2004,846),(1986,876),(1940,892),(1902,866),(1848,896),(1836,956),(1802,980),(1799,956),(1776,946),(1752,960),(1742,980),(1694,936),(1644,888),(1634,836),(1605,831),(1592,856),(1540,816),(1463,786),(1452,751),(1430,751),(1417,776),(1330,746)]],
     not_=[box(367,670,396,778), box(569,686,603,802), box(762,686,793,802), box(908,726,941,834), box(1102,776,1135,893), box(1296,836,1328,952), box(1456,928,1490,1053), box(1552,1016,1588,1103),
-          [(711,502),(720,460),(728,450),(738,460),(748,502)], [(746,486),(757,420),(766,408),(778,425),(798,470),(796,486)], [(1308,1104),(1326,1020),(1336,1002),(1348,1020),(1358,1104)], [(1350,1124),(1364,1062),(1374,1050),(1384,1064),(1394,1124)],
-          box(1438,556,1474,655), box(1509,556,1538,614), [(1676,664),(1686,612),(1696,602),(1704,620),(1708,664)], [(1700,656),(1708,600),(1720,570),(1732,590),(1742,652)], [(1780,806),(1840,770),(1925,728),(1925,745),(1850,800)]]),
+          [(711,502),(720,460),(728,450),(738,460),(748,502)], [(746,486),(757,420),(766,408),(778,425),(798,470),(796,486)], 
+          box(1438,556,1474,655), box(1509,556,1538,614), [(1676,664),(1686,612),(1696,602),(1704,620),(1708,664)], [(1700,656),(1708,600),(1720,570),(1732,590),(1742,652)], [(1780,806),(1840,770),(1925,728),(1925,745),(1850,800)]],
+    traced=[[(540,927),(549,935),(553,960),(557,966),(557,985),(563,1000),(567,1022),(560,1030),(545,1032),(530,1030),(524,1022),(527,1000),(533,980),(537,955),(538,935)], [(578,984),(585,992),(587,1005),(592,1018),(585,1022),(575,1020),(573,1008),(574,990)],
+            [(1334,1011),(1341,1022),(1344,1045),(1352,1070),(1357,1088),(1350,1097),(1333,1100),(1316,1096),(1311,1089),(1318,1070),(1324,1048),(1327,1022)], [(1377,1057),(1383,1066),(1386,1090),(1391,1110),(1388,1118),(1375,1121),(1361,1117),(1357,1110),(1367,1090),(1371,1066)]],
+    blades=[[(120,700),(200,735),(262,790),(205,900),(225,965),(120,965)], [(190,760),(290,760),(340,805),(335,960),(190,960)], [(330,860),(425,860),(425,960),(330,960)], [(398,858),(412,815),(470,798),(500,798),(545,850),(540,1010),(398,1010)], [(1395,1060),(1480,1060),(1480,1150),(1395,1156)]],
+    clear=[box(330,812,405,862)]),
  'trail': dict(water=[
     [(0,274),(60,282),(120,282),(160,276),(205,272),(248,278),(252,291),(223,294),(210,318),(223,347),(262,352),(300,364),(370,366),(415,368),(470,365),(515,376),(512,387),(470,393),(450,399),(436,425),(438,455),(445,477),(433,484),(375,514),(315,549),(302,558),(293,535),(255,523),(236,496),(180,494),(152,497),(170,470),(155,440),(133,426),(125,396),(62,374),(20,390),(0,405)],
-    [(590,562),(598,590),(640,602),(718,608),(734,623),(724,646),(700,660),(697,690),(733,716),(757,718),(747,742),(730,740),(707,718),(689,709),(672,696),(658,712),(646,725),(610,732),(580,742),(545,746),(515,732),(503,698),(472,692),(458,668),(482,643),(512,631),(550,602),(558,577),(578,561)]],
-    not_=[box(517,540,535,602), box(460,560,482,634)]),
+    # (the pond below the boardwalk, right up to its underside, through the reeds and behind the pines: Dec 18)
+    [(352,672),(418,634),(471,607),(532,577),(588,548),(636,526),(650,560),(690,600),(726,604),(760,628),(812,640),(864,655),(864,716),(826,716),(788,727),(723,740),(690,752),(641,752),(594,764),(529,764),(488,740),(447,712),(420,692),(390,684)]],
+    not_=[box(466,560,482,632), box(524,530,540,598), box(410,600,424,668), box(580,520,594,570)],
+    blades=[[(590,470),(745,470),(745,625),(590,625)], [(340,640),(590,690),(600,770),(380,770)], [(560,735),(660,715),(660,775),(560,775)], [(620,690),(750,690),(750,775),(620,775)], [(690,480),(864,480),(864,775),(740,775),(690,640)]],
+    foliage=1),
  'fishshop': dict(water=[
     [(291,534),(300,527),(318,518),(331,516),(339,529),(352,535),(367,531),(373,514),(375,514),(361,581),(284,581),(271,581),(273,573),(283,550),(290,552)],
     [(271,604),(290,603),(365,603),(366,626),(350,627),(337,639),(337,649),(277,649)],
@@ -73,6 +84,24 @@ FIRES = {
 }
 
 
+def blades(a, zones, shape, foliage=None):
+    """reeds and cattails standing in the water (only within `zones`), blade by blade: yellow-green leaves, brown heads and stalks, and
+    the dark lines painted along them; what shows between them is water"""
+    z1 = np.zeros(shape, np.float32)
+    for q in zones: z1 = np.maximum(z1, poly(shape, q, 1, np.zeros(2)))
+    lab = cv2.cvtColor(a.astype(np.float32) / 255, cv2.COLOR_BGR2LAB); L, A, B = cv2.split(lab); far = cv2.medianBlur(a, 41); lf = cv2.cvtColor(far.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+    near = cv2.medianBlur(a, 15); ln = cv2.cvtColor(near.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)[..., 0]
+    dark = ((L < lf[..., 0] - 8) | (L < ln - 7)).astype(np.uint8)                         # (darker than what's round it: an outline)
+    by = lambda d: cv2.dilate(dark, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (d, d))) > 0
+    leaf = ((B > 12) & (A < 4) & by(9)) | (A > 7)                                          # (leaves, by an outline: sunlight painted on the water has none; heads)
+    if foliage: leaf = ((B > 14) & ((A < -7) | (L > lf[..., 0] + 12) | by(5))) | (A > 8) | (L < 17)      # (grass and pines painted soft, with no outline: the dune trail's)
+    leaf = cv2.morphologyEx(leaf.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(leaf); leaf = np.isin(lb, [i for i in range(1, n) if st[i, 4] >= 25]).astype(np.uint8)
+    n, lb, st, _ = cv2.connectedComponentsWithStats(dark * (z1 > 0.5).astype(np.uint8), connectivity=8)      # (outlines, out to the tips: whatever dark line touches a leaf)
+    line = np.isin(lb, [i for i in np.unique(lb[leaf > 0]) if i]).astype(np.uint8)
+    return np.maximum(leaf, line).astype(np.float32) * (z1 > 0.5)
+
+
 def still(key, check):
     D = W[key]; a = cv2.imread(os.path.join(ROOT, 'assets', 'places', key + '.jpg')); z = np.zeros(2); small = key in ('fishshop', 'church'); u = 3 if small else 1
     if small:                                                              # (a small painting, seen close: made three times finer, so the rings and bubbles are)
@@ -81,6 +110,9 @@ def still(key, check):
     m = np.zeros((H, Wd), np.float32)
     for q in D['water']: m = np.maximum(m, poly((H, Wd), q, 1, z))
     for q in D.get('not_', []): m *= 1 - poly((H, Wd), q, 1, z)
+    for q in D.get('traced', []):                                            # (things standing in it, cut along their painted outlines)
+        z1 = np.zeros((H, Wd), np.uint8); cv2.fillPoly(z1, [np.array(LW.trace(a, q, reach=4), np.int32)], 1); m *= 1 - cv2.dilate(z1, np.ones((3, 3), np.uint8)).astype(np.float32)
+    if D.get('blades'): m *= 1 - blades(a, D['blades'], (H, Wd), D.get('foliage'))
     ys, xs = np.where(m > 0); p = 10; x0, y0, x1, y1 = max(0, xs.min() - p), max(0, ys.min() - p), min(Wd, xs.max() + p), min(H, ys.max() + p)
     P = a[y0:y1, x0:x1].copy(); m = m[y0:y1, x0:x1]; o = np.array([x0, y0])
     # the painting's own rings and drops out: lines lighter than what's round them
@@ -98,10 +130,17 @@ def still(key, check):
     if key == 'den': al = np.maximum(al, poly(m.shape, box(309, 1543, 328, 1600), 1, o))          # (the drop falls past the pond's edge)
     wide = cv2.GaussianBlur(cv2.dilate(dt, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (61, 61))), (0, 0), 8)
     mid = (sm(0.12, 0.8, dt / np.maximum(wide, 5)) if D.get('flow') else sm(4, 40, dt)); mid = cv2.GaussianBlur(mid.astype(np.float32), (0, 0), 2) * al
-    lv = P.astype(int); pads = ((lv[..., 1] > lv[..., 0] + 22) | (lv.min(2) > 185)).astype(np.uint8); pads = cv2.dilate(cv2.morphologyEx(pads, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)), np.ones((23, 23) if key == 'swamp' else (13, 13), np.uint8)) if key in ('swamp', 'trail') else pads * 0      # (lily pads and flowers: no rings or glints there)
-    top = ((lv[..., 1] > lv[..., 0] + 22) | (lv.min(2) > 185)).astype(np.uint8) if key in ('swamp', 'trail') else pads; top = cv2.GaussianBlur(cv2.dilate(top, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 0.8)      # (and her reflection's under them)
+    # lily pads and flowers: leaf green (not the sun's gold or the trees' green lying on the water, which were taken for pads until
+    # Dec 18 and left gaps in her reflection), and the white flowers among them. No rings or glints near them, and her reflection's under them
+    top = np.zeros(m.shape, np.uint8)
+    if key in ('swamp', 'trail'):
+        lb = cv2.cvtColor(P.astype(np.float32) / 255, cv2.COLOR_BGR2LAB); leaf = cv2.morphologyEx(((lb[..., 1] < (-9 if key == 'swamp' else -13)) & (lb[..., 2] > (14 if key == 'swamp' else 20))).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        for q in D.get('clear', []): leaf[poly(m.shape, q, 1, o) > 0.5] = 0                       # (sunlight painted on the water, as green as a pad)
+        white = ((P.min(2) > 185) & (cv2.dilate(leaf, np.ones((45, 45), np.uint8)) > 0)).astype(np.uint8); n, lb, st, _ = cv2.connectedComponentsWithStats(white)
+        top = leaf | np.isin(lb, [i for i in range(1, n) if max(st[i, 2], st[i, 3]) <= 34]).astype(np.uint8)            # (flowers are small: a wide pale patch is the sky on the water)
+    pads = cv2.dilate(top, np.ones((23, 23) if key == 'swamp' else (13, 13), np.uint8)); top = cv2.GaussianBlur(cv2.dilate(top, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 0.8)
     cv2.imwrite(os.path.join(S, 'calm_%s.webp' % key), tex, [cv2.IMWRITE_WEBP_QUALITY, 86])
-    cv2.imwrite(os.path.join(S, 'calm_%s_mask.webp' % key), np.dstack([np.full((3 * len(P), P.shape[1], 3), 255, np.uint8), (np.clip(np.vstack([al, mid, al * (1 - top)]), 0, 1) * 255).astype(np.uint8)]), [cv2.IMWRITE_WEBP_QUALITY, 60])
+    cv2.imwrite(os.path.join(S, 'calm_%s_mask.webp' % key), np.dstack([np.full((3 * len(P), P.shape[1], 3), 255, np.uint8), (np.clip(np.vstack([al, mid, (cv2.GaussianBlur(m, (0, 0), 0.7) if key in ('swamp', 'trail') else al) * (1 - top)]), 0, 1) * 255).astype(np.uint8)]), [cv2.IMWRITE_WEBP_QUALITY, 60])
     r = np.random.default_rng(11); Y, X = np.where((mid > 0.6) & (pads == 0)) if not small else np.where(al > 0.9); pick = r.choice(len(X), min(len(X), 12 if key == 'fishshop' else 5 if small else 90), replace=False)
     if check:
         q = a[y0:y1, x0:x1].copy(); e = cv2.Canny((al * 255).astype(np.uint8), 60, 160); q[e > 0] = (255, 0, 255); v = np.hstack([q, tex]); f = min(1.6, 1500 / v.shape[1]); cv2.imwrite(os.path.join(check, 'still_%s.png' % key), cv2.resize(v, None, fx=f, fy=f, interpolation=cv2.INTER_CUBIC if f > 1 else cv2.INTER_AREA))

@@ -15,7 +15,7 @@ in where it doesn't belong", her letter), and it died when she did. That's why t
 arrives. Its last seed is what she finds.
 
 Who knows what:
-- **Old Pete** knew the old tree. He helped Sunshine prune it for forty years, which is why he prunes now. He's the one
+- **Gerald** knew the old tree. He helped Sunshine prune it for forty years, which is why he prunes now. He's the one
   who tells Kaitlyn what the seed is.
 - **Sister Colette** knows more than she says. Hints only (as always with her): she might call it "the valley's heart"
   and change the subject.
@@ -50,16 +50,16 @@ The player gets the **Heartwood Seed** (a key item).
 
 From here the Heartwood page opens in the menu (until then its tab is hidden), and Starloam starts counting.
 
-**The first talk with Old Pete after planting** (a one-time scene, his lines):
+**The first talk with Gerald after planting** (a one-time scene, his lines):
 
-> **Old Pete**: You planted it in the ring. ...Good. That's where it belongs.
+> **Gerald**: You planted it in the ring. ...Good. That's where it belongs.
 >
-> **Old Pete**: That was the old Heartwood's spot. Your grandma and me, we pruned that tree forty years. Kept this whole
+> **Gerald**: That was the old Heartwood's spot. Your grandma and me, we pruned that tree forty years. Kept this whole
 > valley green, that tree did. Then it started going grey, same time the pests got mean.
 >
-> **Old Pete**: It went the night she did. Didn't think it'd left a seed.
+> **Gerald**: It went the night she did. Didn't think it'd left a seed.
 >
-> **Old Pete**: You look after it. Grow its roots deep, and it'll push back whatever's out there. I'll keep the branches
+> **Gerald**: You look after it. Grow its roots deep, and it'll push back whatever's out there. I'll keep the branches
 > tidy when you need me.
 
 ---
@@ -199,7 +199,7 @@ night. Too strong for early players, who'll meet him at the beach's opening (Spr
 ## 5. Order of work (a suggestion)
 
 1. The mountain repainted (Smoky Mountains) and wired in, as the garden was.
-2. The opening's seed and planting; the Heartwood tab hidden until then; Old Pete's scene.
+2. The opening's seed and planting; the Heartwood tab hidden until then; Gerald's scene.
 3. The brambles and gates, and the goal check (section 2).
 4. The Veil Lantern and the spooky graveyard.
 5. Kathmandu.

@@ -189,6 +189,7 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
 const HOME_COST=60;
 function returnHome(){
   sys.ask=null;
+  if(openingOn()){ sfx('cant_do_that'); return; }
   if(G.indoors&&G.area==='garden'){ say("You're already home."); sfx('cant_do_that'); return; }
   if(typeof beachSuit==='function'&&beachSuit()){ G.scene='world'; needChange(); return; }     /* (in her bikini at the beach: 37-beach.js) */
   G.scene='world'; G.cast=null; passTime(HOME_COST); if(G.scene!=='world') return;
@@ -244,6 +245,10 @@ const LORE_KINDS=[{id:'beasts',name:"Bestiary",about:"The pests you've beaten"},
   {id:'songs',name:"Song Scores",about:"Your best at the music stand"},
   {id:'memories',name:"Memories",about:"Moments with your friends, to see again"},
   {id:'folk',name:"Townsfolk",about:"Your friends in Sweetbay"}];
+/* (each part of it only once there's something in it: the first pest beaten, fish caught, song practiced, friend's scene, townsperson
+   met; and the menu's Lore tab once there's any: menuTabs, 44-trees.js) */
+const LORE_OPEN={beasts:()=>beastKeys().some(knowBeast),fish:()=>fishKeys().some(knowFish),songs:()=>Object.keys((G.lore&&G.lore.songs)||{}).length>0,
+  memories:()=>MEMORIES.some(M=>M.seen()),folk:()=>loreFolk().length>0}, loreKinds=()=>LORE_KINDS.filter(L=>LORE_OPEN[L.id]());
 const beastKeys=()=>Object.keys(PESTS), fishKeys=()=>Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish');
 const knowBeast=k=>(G.lore.beat[k]||0)>0, knowFish=k=>!!G.lore.fish[k];
 /* when a fish bites (the pond freezes over in winter) */
@@ -255,7 +260,7 @@ function loreRows(){
   if(sys.lore==='memories') return {h:40,rows:MEMORIES.map(M=>({mem:M}))};
   if(sys.lore==='folk') return {h:40,rows:loreFolk().map(n=>({folk:n}))};   /* (only those she's met: knownFolk, 32-social.js) */
   if(sys.lore==='songs') return {h:40,rows:[{share:true}].concat(allSongs().map(s=>({song:s})))};
-  return {h:56,rows:LORE_KINDS.map(L=>({lore:L}))};
+  return {h:56,rows:loreKinds().map(L=>({lore:L}))};
 }
 function loreActivate(R){
   if(R.lore){ sys.lore=R.lore.id; sys.idx=0; sys.top=0; sfx('menu_confirm'); return; }
@@ -279,7 +284,7 @@ function loreFlip(d){
 /* B: from a page back to its list, from a list back to the two choices (false at the top) */
 function loreBack(){
   if(sys.loreSel){ sys.loreSel=null; return true; }
-  if(sys.lore){ const i=LORE_KINDS.findIndex(L=>L.id===sys.lore); sys.lore=null; sys.idx=Math.max(0,i); sys.top=0; return true; }
+  if(sys.lore){ const i=loreKinds().findIndex(L=>L.id===sys.lore); sys.lore=null; sys.idx=Math.max(0,i); sys.top=0; return true; }
   return false;
 }
 function loreTitle(){
@@ -651,7 +656,7 @@ function itemBack(){ if(!sys.cat) return false; const i=ITEM_CATS.findIndex(c=>c
 /* the highlighted item: its name, what it's like, and its picture */
 function itemInfo(r){
   if(r.crop){ const S=SPECIES[r.crop];
-    return {name:S.name,n:G.crops[r.crop],desc:(S.flavor?S.flavor+" ":"")+"Eat (A): "+eatText(r.crop)+". Sells for "+sellPrice(r.crop)+"c at the stall.",pic:()=>(cx,cy,s)=>drawCropIcon(b,r.crop,cx,cy,s)}; }
+    return {name:S.name,n:G.crops[r.crop],desc:(S.flavor?S.flavor+" ":"")+"Eat (A): "+eatText(r.crop)+". Sells for "+sellPrice(r.crop)+"c at Gerald's stand.",pic:()=>(cx,cy,s)=>drawCropIcon(b,r.crop,cx,cy,s)}; }
   if(r.good){ const g=GOODS[r.good], e=goodEffect(r.good);
     const use=e&&!g.full?(battleOnly(e)?"In a fight: ":boughtGood(r.good)?"Use (A): ":"Eat (A): ")+effText(e)+".":"", sell=boughtGood(r.good)||g.kind==='quest'||g.kind==='wardrobe'?"":" Sells for "+goodsPrice(r.good)+"c at Raisin Brands.";
     return {name:g.name,n:G.goods[r.good],desc:(g.flavor?g.flavor+" ":"")+use+sell,pic:()=>(cx,cy,s)=>drawGoodIcon(b,r.good,cx,cy,s)}; }
@@ -1049,7 +1054,7 @@ const critText=c=>{ const v=Math.round(c*1000)/10; return v+"%"; };
    are listed below; A on a slot moves the cursor into them (sys.eq), and the stats show
    what wearing the highlighted one would change. */
 /* optY: the Optimize button, under the slots (a row of its own, the fifth) */
-const EQP={slotY:96,slotH:34,slotW:126,statX:140,statY:107,statH:16.5,optY:234,optH:19,listY:274,row:20,foot:82};
+const EQP={slotY:96,slotH:34,slotW:126,statX:140,statY:107,statH:16.5,optY:234,optH:19,listY:265,row:19.5,foot:92};
 const EQ_STATS=STATS.concat(['crit']), EQP_BASE={...EQP};
 const STAT_SHORT={hp:'HP',mp:'MP',str:'Str',agi:'Agi',def:'Def',int:'Int',luk:'Luck',crit:'Crit'};
 /* (beside the deck of cards the page's words are bigger, sized by wpx: ez(its size here, its size there)) */
@@ -1078,7 +1083,7 @@ function drawEquipBack(P){
     if(k) drawShopPic(equipPic(k),P.x+26,y+EQP.slotH/2-1,EQP.slotH-8,EQP.slotH-8); });
   b.fillStyle='rgba(10,15,42,.3)'; b.beginPath(); b.roundRect(P.x+EQP.statX-4,P.y+EQP.slotY,P.w-EQP.statX-6,EQP.slotH*4-3,5); b.fill();
   winButton(P.x+6,P.y+EQP.optY,P.w-12,EQP.optH,sys.focus==='list'&&sys.idx===4&&!sys.eq,!!sys.eq);
-  b.fillStyle='rgba(200,212,255,.3)'; b.fillRect(P.x+12,P.y+EQP.listY-18,P.w-24,1);
+  b.fillStyle='rgba(200,212,255,.3)'; b.fillRect(P.x+12,P.y+EQP.listY-6,P.w-24,1);
   const L=eqShown(), et=glide(sys,'eq',L.top,whoId()+':'+eqSlotNow()+':'+!!sys.eq);           /* (gliding, like the other lists) */
   clipTo(b,P.x,P.y+EQP.listY-1,P.w,eqFit()*EQP.row+1);
   if(sys.eq&&L.idx>=0) winCursor(P.x+6,P.y+EQP.listY+(L.idx-et)*EQP.row,P.w-12,EQP.row-1);
@@ -1087,8 +1092,13 @@ function drawEquipBack(P){
   const F={x:P.x+6,y:P.y+P.h-EQP.foot-4,w:P.w-12,h:EQP.foot}; rpgWin(F);
   const k=sys.eq?sys.eq.list[sys.eq.idx]:sys.focus==='list'&&sys.idx===4?null:equipOf(id)[eqSlotNow()];
   b.fillStyle='rgba(10,15,42,.4)'; b.beginPath(); b.roundRect(F.x+8,F.y+10,48,48,5); b.fill();
-  if(k) drawShopPic(equipPic(k),F.x+32,F.y+34,42,42);
+  if(k){ drawShopPic(equipPic(k),F.x+32,F.y+34,42,42);
+    wearers(k).forEach((q,i)=>{ const R=wearBox(F,i); portFill(q.id,R.x,R.y,R.w,R.h,{r:4});
+      if(!q.on){ b.fillStyle='rgba(22,30,86,.74)'; b.beginPath(); b.roundRect(R.x-1,R.y-1,R.w+2,R.h+2,4); b.fill(); } }); }
 }
+/* who can wear what's highlighted, along the footer's foot: everyone's face, dimmed if it isn't for them, with how it'd suit them
+   against what they have on (▲ ▼ =), as in the shops (wearers, 42-wide-menus.js) */
+const wearBox=(F,i)=>{ const W=typeof cardMode==='function'&&cardMode(), s=W?52:35; return {x:F.x+8+i*s,y:F.y+F.h-(W?28:27),w:W?30:22,h:22}; };
 function drawEquipText(P){
   const id=whoId(), E=sys.eq;
   EQUIP_SLOTS.forEach(([slot,name],i)=>{ const y=P.y+EQP.slotY+i*EQP.slotH, k=equipOf(id)[slot], nm=k?EQUIP[k].name:"—";
@@ -1119,13 +1129,15 @@ function drawEquipText(P){
   if(L.top+n<L.list.length) TS("▼",P.x+P.w-20,P.y+EQP.listY+n*EQP.row+4,12,'#c8d4ff','center');
   const F={x:P.x+6,y:P.y+P.h-EQP.foot-4,w:P.w-12,h:EQP.foot};
   const opt=!E&&sys.focus==='list'&&sys.idx===4, k=opt?null:E?E.list[E.idx]:equipOf(id)[eqSlotNow()];
-  TS(opt?"Optimize":k?EQUIP[k].name:E?"Nothing":"Empty",F.x+64,F.y+22,ez(17,15),'#f4f6ff',null,true);
+  TS(opt?"Optimize":k?EQUIP[k].name:E?"Nothing":"Empty",F.x+64,F.y+21,ez(17,15),'#f4f6ff',null,true);
   const desc=opt?"Puts on a good set from whatever nobody else is wearing.":k?equipDesc(k):E?"Take off what's in this slot.":"Nothing in this slot yet.";
   const hint=E?(HT("Tap again to wear it.","J: wear · H: back")):opt?HT("Tap the button to do it.","J: optimize · ◀ ▶: who"):(HT("Tap the slot again to change it.","J: change · ◀ ▶: who"));
-  const ds=ez(wideUp(13,4),12.5), lines=wrapLines(desc,ds,F.w-76).slice(0,WIDE?2:3);
-  lines.forEach((ln,i)=>TS(ln,F.x+64,F.y+38+wideUp(0,3)+i*(WIDE?17:13),ds,'#c8d4ff'));
-  if(G.msgT>0) TS(G.msg,F.x+F.w-10,F.y+F.h-8,ez(13,12),'#ffe08a','right',true);      /* (what just happened, in place of the hint) */
-  else TS(hint,F.x+F.w-10,F.y+F.h-8,ez(12,11),'#8a94c4','right');
+  let ds=ez(wideUp(13,4),12.5), lines; do lines=wrapLines(desc,ds,F.w-76); while(lines.length*ds*1.24>40&&(ds-=0.5)>7.5);       /* (a long one smaller, so it all shows) */
+  lines.forEach((ln,i)=>TS(ln,F.x+64,F.y+25+(i+0.85)*ds*1.24,ds,'#c8d4ff'));
+  const W=k?wearers(k):[], x1=k?wearBox(F,W.length).x:F.x+10, room=F.x+F.w-10-x1-4;
+  W.forEach((q,i)=>{ const R=wearBox(F,i); if(q.on) TS(q.d>0?"▲":q.d<0?"▼":"=",R.x+R.w+ez(5.5,7),R.y+R.h/2+4,ez(11,11),q.d>0?'#b8f0a0':q.d<0?'#ff9a8a':'#8a94c4','center',true); });
+  if(G.msgT>0) TSfit(G.msg,F.x+F.w-10,F.y+F.h-12,room,ez(13,12),'#ffe08a','right',true);      /* (what just happened, in place of the hint) */
+  else TSfit(hint,F.x+F.w-10,F.y+F.h-12,room,ez(12,11),'#8a94c4','right');
 }
 /* ---------- the pages' rows ---------- */
 /* the rows of the open page: [{label,...}] plus how tall each is */
@@ -1160,7 +1172,7 @@ function sysSee(i){ const n=rowsFit(); if(twoCol()) i=Math.floor(i/2); if(i<sys.
 /* the Special Effects or Sound window (sys.gfx: 'gfx' or 'sound'), opened from Settings, and B back out of it */
 function gfxOpen(w){ sys.gfx=w||'gfx'; sys.idx=0; sys.top=0; sfx('menu_confirm'); }
 function gfxBack(){ if(!sys.gfx) return false; const w=sys.gfx; sys.gfx=false; sys.idx=SETTINGS.findIndex(S=>S.opens===w); sys.top=0; sysSee(sys.idx); return true; }
-function sysSetTab(t){ if(sys.prune&&!['Skill Tree','Heartwood'].includes(SYSTABS[(t+SYSTABS.length)%SYSTABS.length])) return;   /* (Old Pete's pruning: just the trees) */
+function sysSetTab(t){ if(sys.prune&&!['Skill Tree','Heartwood'].includes(SYSTABS[(t+SYSTABS.length)%SYSTABS.length])) return;   /* (Gerald's pruning: just the trees) */
   sys.tab=(t+SYSTABS.length)%SYSTABS.length; sys.idx=0; sys.top=0; sys.lore=null; sys.gfx=false; sys.loreSel=null; sys.held=null; sys.eq=null; sys.cat=null; }
 /* A on a tab: Status, Skills and Equip ask who first; the others open */
 function sysOpenTab(){
@@ -1322,7 +1334,7 @@ function sysTouch(x,y){
   { const B0=sysBackBtn(); if(B0&&!loreWide()&&inRect(B0,x,y)){ sysKey('escape'); return; } }
   /* a tab: the first tap shows the main screen with it highlighted, a second opens it */
   if(!loreWide()&&x>=T.x&&x<=T.x+T.w&&y>=T.y&&y<T.y+SYSTABS.length*T.step){ const i=Math.floor((y-T.y)/T.step);
-    if(sys.prune){ if(['Skill Tree','Heartwood'].includes(SYSTABS[i])&&SYSTABS[i]!==sysTab()) pruneSwap(); return; }   /* (Old Pete's pruning: just the two trees) */
+    if(sys.prune){ if(['Skill Tree','Heartwood'].includes(SYSTABS[i])&&SYSTABS[i]!==sysTab()) pruneSwap(); return; }   /* (Gerald's pruning: just the two trees) */
     if(i===sys.tab&&sys.focus==='tabs') sysOpenTab();
     else { sysSetTab(i); sys.focus='tabs'; }
     return; }
@@ -1397,7 +1409,7 @@ function sysFoot(){
   return null;
 }
 function drawSysTabs(T){
-  SYSTABS.forEach((n,i)=>{ const y=T.y+i*T.step, on=i===sys.tab; b.globalAlpha=sys.prune&&!['Skill Tree','Heartwood'].includes(n)?0.35:1; rpgWin({x:T.x,y,w:T.w,h:T.h}); b.globalAlpha=1;   /* (Old Pete's pruning: the other tabs dim) */
+  SYSTABS.forEach((n,i)=>{ const y=T.y+i*T.step, on=i===sys.tab; b.globalAlpha=sys.prune&&!['Skill Tree','Heartwood'].includes(n)?0.35:1; rpgWin({x:T.x,y,w:T.w,h:T.h}); b.globalAlpha=1;   /* (Gerald's pruning: the other tabs dim) */
     if(on){ b.fillStyle=sys.focus==='tabs'?'rgba(255,214,110,.35)':'rgba(150,180,255,.25)'; b.beginPath(); b.roundRect(T.x+3,y+3,T.w-6,T.h-6,4); b.fill(); } });
 }
 /* with a finger on a wide screen, a Back button under the info box, as the B button isn't out (TAP_SCENES, 00-core.js) */
@@ -1525,7 +1537,7 @@ function drawSys(){
     if(right) TS(right,C.x+C.w-5,C.y+15,13,r.gear?(I2.on?'#b8f0a0':'#ff9a8a'):'#ffe08a','right',true); });
   unclip(m);
   if(t==='Lore'&&sys.loreSel) loreDetailText(P);
-  if(t==='Items'&&sys.cat&&!R.rows.length) TS({use:"Nothing to eat or drink yet.",harvest:"Nothing harvested yet.",seeds:"No seeds. The stall sells them.",
+  if(t==='Items'&&sys.cat&&!R.rows.length) TS({use:"Nothing to eat or drink yet.",harvest:"Nothing harvested yet.",seeds:"No seeds. Gerald sells them in town.",
     trinkets:"No trinkets. Pests drop them.",gear:"No garden gear yet.",key:"Nothing here yet."}[sys.cat],P.x+P.w/2,P.y+90,16,'#aab6e8','center');
   if(t==='Save') TS("Slot "+G.slot+" · Lv."+G.player.lv+" · "+G.coins+"c · "+SEASON_NAME[season()]+" Day "+G.day,P.x+P.w/2,P.y+250,17,'#c8d4ff','center');
   if(t==='Status'){ const E=statusFx(P,R);

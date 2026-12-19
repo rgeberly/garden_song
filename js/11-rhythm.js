@@ -225,6 +225,7 @@ function cancelRhythm(){
   stopStemPlayback();
   const bc=R_.battle;
   musicLevels();
+  if(bc&&bc.stop){ R_=null; bc.stop(); return; }                /* (Sunshine's Song: 48-opening.js) */
   if(bc&&bc.practice){ R_=null; G.scene='world'; setMusic(areaMusic()); say(bc.free||bc.test?"You put the flute down.":"You put the flute down. (Play for EXP again any time today.)"); return; }
   R_=null;
   if(bc&&bc.pep){                           /* a Pep Rally stopped: the meter stays full, and the round goes on */
@@ -500,10 +501,11 @@ function drawStamp(rank,x,y){
 function drawRhythm(){
   const grow=clamp(R_.combo/14,0,1), art=rhythmArt();
   const T0=BAND_TOP(), T1=BAND_BOT(), TH=T1-T0;     /* the full screen, on tall phones too */
-  if(art.bg){
-    const im=art.bg, r=im.naturalWidth/im.naturalHeight, h=Math.max(TH,LW/r), w=h*r;
+  const ownBg=R_.battle&&R_.battle.bg&&R_.battle.bg();       /* (over a place's painting, in a little fog: Sunshine's Song, 48-opening.js) */
+  if(ownBg||art.bg){
+    const im=ownBg||art.bg, r=im.naturalWidth/im.naturalHeight, h=Math.max(TH,LW/r), w=h*r;
     b.save(); b.imageSmoothingEnabled=true; b.drawImage(im,(LW-w)/2,T0+(TH-h)/2,w,h); b.restore();
-    b.globalAlpha=.18; px(b,0,T0,LW,TH,'#0a1020'); b.globalAlpha=1;
+    if(ownBg){ b.globalAlpha=.3; px(b,0,T0,LW,TH,'#dfe6ee'); } b.globalAlpha=ownBg?.34:.18; px(b,0,T0,LW,TH,'#0a1020'); b.globalAlpha=1;
   } else px(b,0,T0,LW,TH,'#000');                                  /* (still loading) */
   /* the lanes: see-through rails over the painted background */
   for(let i=0;i<LANES;i++){ const x=LANE_X0+i*LANE_W;

@@ -203,7 +203,8 @@ function updateFishing(dt){
   /* getting ready: J held winds the cast up (back and forth), letting go throws it */
   if(FS.phase==='ready'){
     const key=keys['j']||keys[' ']||keys['enter'];
-    if(key){ FS.held=(FS.held||0)+dt; FS.charge=0.5-0.5*Math.cos(FS.held/700*Math.PI); }
+    if(FS.gpHeld){ FS.gpT=(FS.gpT||0)+dt; FS.charge=0.5-0.5*Math.cos(FS.gpT/700*Math.PI); }      /* (a controller: L2 held winds it up, R2 throws it, L2 let go puts it down: gpCast) */
+    else if(key){ FS.held=(FS.held||0)+dt; FS.charge=0.5-0.5*Math.cos(FS.held/700*Math.PI); }
     else if(FS.held){ FS.held=0; fishCast(0.3+FS.charge*0.7); } }
   if(FS.phase==='cast'&&FS.t>THROW_MS){ FS.phase='wait'; FS.t=0; fishSplash(0.3,'droplet'); }
   else if(FS.phase==='wait'&&FS.t>FS.wait){ FS.phase='bite'; FS.t=0; FS.fish=pickFish(); fishJumps(FS.fish);      /* (its leaps load while it nibbles) */
@@ -543,7 +544,7 @@ function drawFishing(dt){
       b.beginPath(); b.arc(d.x,d.y,(1.3*ws+0.4)*(d.r||1),0,7); b.fill(); });
     b.globalAlpha=1;
   }
-  drawRainGround(b,T0+(T1-T0)*0.3,T1);      /* (rings on the pond) */
+  drawRainGround(b,T0+(T1-T0)*0.3,T1); rainOnPond();      /* (rings on the pond: 28-water.js) */
   tintBand(b,T0,T1);                       /* the hour's light, as in the garden (under the gauges) */
   drawWeather(b,T0,T1);
   if(HD()){ hdLight(dt,1,T0,T1); hdVignette(T0,T1); }     /* the HD look's light, motes and vignette */
@@ -582,7 +583,7 @@ function drawFishing(dt){
   blit();
   TS("Stop",FSTOP.x+FSTOP.w/2,FSTOP.y+T0+18,18,'#f4f6ff','center',true);
   const say2=(t,y,sz,col)=>TS(t,180,y,sz,col||'#f4f6ff','center',true);
-  if(FS.phase==='ready') say2(HT("Swipe up to cast!","Hold J, let go to cast!"),T0+40,24,'#ffe08a');
+  if(FS.phase==='ready') say2(padOn()?"Hold "+PADCH.l2+", press "+PADCH.r2+" to cast!":HT("Swipe up to cast!","Hold J, let go to cast!"),T0+40,24,'#ffe08a');
   else if(FS.phase==='cast') say2("Casting...",T0+40,24);
   else if(FS.phase==='wait') say2("Waiting for a bite...",T0+40,22);
   else if(FS.phase==='bite'){ TO("!",fx,fy-18,64,'#ffe04a','center',true,2); say2(HT("Swipe up — pull the rod!","W / ↑ — pull the rod!"),T0+40,24,'#ffe08a'); }

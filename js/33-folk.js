@@ -18,7 +18,7 @@
 const FOLK_WALK=0.065;                  /* world px per ms, strolling (a little slower than her) */
 /* places in town (town px, their feet) */
 const TOWN_SPOTS={road:[566,660],stall:[596,346],cafe:[156,240],fish:[525,240],bar:[420,116],doc:[74,548],      /* (Doc: in the house's shade, the darkest open ground in town) */
-  music:[258,210], church:[62,272], west:[8,226], plaza:[318,452], busk:[362,452]};     /* (west: the way to the church square, the pink patch on maps/town_transitions; busk: Scooter's pitch, south of the fountain) */
+  music:[258,210], gerald:[180,640], church:[62,272], west:[8,226], plaza:[318,452], busk:[362,452]};     /* (west: the way to the church square, the pink patch on maps/town_transitions; busk: Scooter's pitch, south of the fountain) */
 /* the Tipsy Toad's way out (its px): down the open floor between the tables to the door */
 const BAR_OUT=[[300,445],[300,487]];
 /* Chason's morning run: round the fountain a few times (a ring of points) */
@@ -52,6 +52,21 @@ const COL_CHAIRS=[372,424], SQ_CHURCH_CLINIC=[SQ.church,SQ.churchFoot,[300,490],
 const COL_TO_CLINIC=trip(14*60+30,[['church',[COL_TABLE,ROOM_DOOR]],['square',SQ_CHURCH_CLINIC],['clinic',[ROOM_DOOR,COL_CHAIRS]]],{on:()=>colClinic()});
 const COL_FROM_CLINIC=trip(16*60+15,[['clinic',[COL_CHAIRS,ROOM_DOOR]],['square',back(SQ_CHURCH_CLINIC)],['church',[ROOM_DOOR,COL_TABLE]]],{on:()=>colClinic()});
 const COL_OUT=trip(19*60,[['church',[COL_TABLE,ROOM_DOOR]],['square',[SQ.church,SQ.churchFoot]]]);
+/* Gerald's ways: down Mount Smoky's trail from his cabin (its yard, by the steps) and up again; Ruby's, from her counter out
+   of the boutique's side door, round the porch to the sand, and along the dune trail's boardwalk */
+const CABIN_YARD=[648,722], CABIN_DOOR={x:690,y:716,r:30}, CABIN_TRAIL=[CABIN_YARD,[600,742],[500,770],[430,840],[290,920],[420,1030],[500,1080],[470,1150],[340,1262],[412,1410]];
+const GERALD_ROAD=[TOWN_SPOTS.road,TOWN_SPOTS.gerald], BAR_GERALD=[444,398], BAR_ENTER=[[300,487],[300,445],[372,440],BAR_GERALD];
+const GERALD_NIGHT=()=>dayOfSeason()%2===0, geraldOut=GERALD_NIGHT;
+const GERALD_DOWN=trip(7*60,[['mountain',CABIN_TRAIL],['town',GERALD_ROAD.slice()]]);
+const GERALD_TO_BAR=trip(18*60,[['town',[TOWN_SPOTS.gerald,TOWN_SPOTS.bar]],['bar',BAR_ENTER]],{on:()=>geraldOut()});
+const GERALD_LATE=trip(22*60,[['bar',back(BAR_ENTER)],['town',[TOWN_SPOTS.bar,TOWN_SPOTS.road]],['mountain',back(CABIN_TRAIL)]],{on:()=>geraldOut()});
+const GERALD_HOME=trip(18*60,[['town',[TOWN_SPOTS.gerald,TOWN_SPOTS.road]],['mountain',back(CABIN_TRAIL)]],{on:()=>!geraldOut()});
+const RUBY_SHOP=[[408,225],[330,236],[308,262],[310,300],[302,470]], RUBY_PORCH=[[626,250],[614,258],[602,266],[568,286],[560,290],[518,288],[498,278],[484,274],[458,300],[424,344]];
+const RUBY_SAND=[392,418], RUBY_TRAIL=[[312,656],[180,496],[164,464],[168,440],[220,388],[408,276],[424,260],[416,236],[408,228],[300,152],[252,136],[116,100]];
+const RUBY_NIGHTS=['Friday','Songday','Holiday'], rubyOut=()=>RUBY_NIGHTS.includes(weekdayOf(G.day)), rubyStars=()=>!rubyOut()&&['sunny','cloudy'].includes(wxOf(G.day));
+const RUBY_TO_BAR=trip(18*60,[['boutique',RUBY_SHOP],['beach',RUBY_PORCH.concat([[288,364],[216,292],[132,228],[108,200],[88,172],[56,120]])],['trail',RUBY_TRAIL],['town',[TOWN_SPOTS.road,TOWN_SPOTS.bar]],['bar',[[300,487],[300,445],[256,366]]]],{on:()=>rubyOut()});
+const RUBY_TO_SAND=trip(18*60,[['boutique',RUBY_SHOP],['beach',RUBY_PORCH.concat([RUBY_SAND])]],{on:()=>rubyStars()});
+const RUBY_BACK=trip(22*60,[['beach',[RUBY_SAND].concat(back(RUBY_PORCH))],['boutique',back(RUBY_SHOP)]],{on:()=>rubyStars()});
 const FOLK_PEOPLE=[
   {name:"Lil", art:'lil', sched:[
     {t0:7*60+40, t1:8*60, place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[548,466],TOWN_SPOTS.stall]},
@@ -79,7 +94,7 @@ const FOLK_PEOPLE=[
     ...DOC_HOME,
     {t0:7*60, t1:DAY_END, place:'clinic', at:[358,352], dir:7, wander:12, sleepy:true}]},     /* (by the X-ray table) */
   /* Phil (Phillip Stein), the bartender: by day he does the rounds of the shops, looking about
-     in each (the bistro, Rosa's, where he eyes the piano, the Chumgrinder, then Lil's stall),
+     in each (the bistro, Ginger's, where he eyes the piano, the Chumgrinder, then Lil's stall),
      and runs with Chason some mornings (PHIL_RUNS); from late afternoon he's behind the bar */
   {name:"Phil", art:'phil', sched:[
     {t0:7*60, t1:7*60+36, on:()=>philRuns(), place:'town', run:true, route:[TOWN_SPOTS.road,[515,604],[500,540],[460,474]].concat(RUN_RING(3,94),[[400,300],[250,290],[178,252]])},
@@ -117,6 +132,31 @@ const FOLK_PEOPLE=[
     ...COL_OUT,
     {t0:COL_OUT.end, t1:22*60, place:'square', at:SQ.churchFoot, dir:3, wander:14, shop:'craft'},
     {t0:7*60, t1:19*60, place:'church', at:[428,404], dir:2, wander:6, shop:'craft'}]},
+  /* Ginger (Ginger Vedder), the music shop's, after Rosa (Dec 18): behind her counter, then a table at the Tipsy Toad */
+  {name:"Ginger", art:'ginger', sched:[
+    {t0:7*60+36, t1:8*60, place:'town', route:[TOWN_SPOTS.road,[515,604],[500,540],[400,300],TOWN_SPOTS.music]},
+    {t0:8*60, t1:18*60, place:'music', at:[275,227], dir:4, shop:'music', reach:125},
+    {t0:18*60, t1:18*60+12, place:'town', route:[TOWN_SPOTS.music,[452,232],TOWN_SPOTS.bar]},
+    {t0:18*60+12, t1:DAY_END, place:'bar', at:[398,412], dir:4}]},
+  /* Gerald (Gerald Baker, "Old Jerry"; he was Old Pete until Dec 19): the cabin on Mount Smoky is his. Early mornings in its
+     yard, down the trail to his stand on the village green (shop 'market': the garden's old shop, openShop), and after six
+     either the Tipsy Toad, every other night (geraldOut), at the table by Ginger's, or home to the cabin */
+  {name:"Gerald", art:'gerald', sched:[
+    {t0:0, t1:7*60, place:'mountain', at:CABIN_YARD, dir:4, wander:16},
+    ...GERALD_DOWN,
+    {t0:GERALD_DOWN.end, t1:18*60, place:'town', at:TOWN_SPOTS.gerald, dir:4, wander:9, shop:'market', reach:56},
+    ...GERALD_TO_BAR, {t0:GERALD_TO_BAR.end, t1:22*60, on:()=>geraldOut(), place:'bar', at:BAR_GERALD, dir:6},
+    ...GERALD_LATE,
+    ...GERALD_HOME, {t0:GERALD_HOME.end, t1:22*60, on:()=>!geraldOut(), place:'mountain', at:CABIN_YARD, dir:4, wander:16}]},
+  /* Ruby (Ruby Sephora): behind the counter of her boutique by day (its door's open at all hours: the mirror and vanity are
+     there for Kaitlyn either way). After six, dancing at the Tipsy Toad on RUBY_NIGHTS, else out on the sand watching the
+     stars when the sky's clear, else in the shop */
+  {name:"Ruby", art:'ruby', sched:[
+    ...RUBY_TO_BAR, {t0:RUBY_TO_BAR.end, t1:DAY_END, on:()=>rubyOut(), place:'bar', at:[256,366], dir:1},
+    ...RUBY_TO_SAND, {t0:RUBY_TO_SAND.end, t1:22*60, on:()=>rubyStars(), place:'beach', at:RUBY_SAND, dir:4, wander:30},
+    ...RUBY_BACK,
+    {t0:8*60, t1:18*60, place:'boutique', at:[408,225], dir:4, shop:'ruby', reach:125},
+    {t0:18*60, t1:22*60, on:()=>!rubyOut()&&!rubyStars(), place:'boutique', at:[408,225], dir:4, shop:'ruby', reach:125}]},
 ];
 /* Phil runs with Chason on Tuesdays and Saturdays */
 const PHIL_RUNS=['Tuesday','Saturday'];
@@ -155,6 +195,7 @@ let talkingWith=null;
 const talkingTo=n=>{ if(G.scene==='world') talkingWith=null; return talkingWith===n; };
 /* who of them is in place key now, where, facing which way, walking or not */
 function folkHere(key){
+  if(openingOn()) return opFolk();                        /* (just who's in the scene: 48-opening.js) */
   const L=[];
   for(const F of FOLK_PEOPLE){
     const s=folkSeg(F); if(!s||s.place!==key) continue;
@@ -341,9 +382,12 @@ function folkSheet(id){
   const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[id]; if(!A) return null;
   let S=FOLK_SHEET[id];
   if(!S){ const im=new Image(); S=FOLK_SHEET[id]={im,ready:false};
-    im.onload=()=>{ (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{ S.ready=true; }); }; im.src=A.img; }
+    im.onload=()=>{ const ok=()=>{ S.ready=true; }; (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(ok); setTimeout(ok,1500); }; im.src=A.img; }   /* (a tab behind another never finishes unpacking: a place mustn't wait on it) */
   return S.ready?S.im:null;
 }
+/* the sheets of whoever's in a place now (asked for as she sets off for it: goTo, 17-places.js); nobody's drawn as a plain
+   figure while theirs is still coming */
+const folkReady=key=>FOLK_PEOPLE.map(F=>{ const s=folkSeg(F); if(!s||s.place!==key) return true; portraitImg(F.name.toLowerCase()); return !!folkSheet(F.art); }).every(Boolean);
 const FOLK_DIRS=['up','northeast','east','southeast','down','southwest','west','northwest'];
 /* how tall one is drawn, in the place's px before K (for their name tag) */
 const folkTall=p=>FOLK_ART[p.art]?FOLK_ART[p.art].h/SC:36;
@@ -354,9 +398,11 @@ const folkTall=p=>FOLK_ART[p.art]?FOLK_ART[p.art].h/SC:36;
    kind of move (Chason's high-stepping run: run_<dir>, while his route says run). */
 const FOLK_STRIDE={walk:1,run:1.3};
 const folkStride=(p,kind)=>WALK_SPEED*WALK_CYCLE*(FOLK_ART[p.art].h/165)*(FOLK_STRIDE[kind]||1)*(curPlace().room?placeKait(p.y):1);
+/* someone's frames with an umbrella that way, or the nearest way there are any for (an eighth of a turn off at most standing, a quarter walking) */
+const umbRow=(A,moving,d)=>{ for(const k of moving?[0,1,-1,2,-2]:[0,1,-1]){ const r=A.rows[(moving?'umbwalk_':'umbidle_')+FOLK_DIRS[(d+k+8)&7]]; if(r) return r; } return null; };
 function folkFrame(p){ const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[p.art], im=A&&folkSheet(p.art); if(!im) return null;
-  const dir=FOLK_DIRS[(p.dir??4)&7], kind=p.moving?(p.run&&A.rows['run_'+dir]?'run':'walk'):'idle';
-  const row=A.rows[kind+'_'+dir]||A.rows.idle_down;
+  const dir=FOLK_DIRS[(p.dir??4)&7], kind=p.moving?(p.run&&A.rows['run_'+dir]?'run':'walk'):'idle', wet=p.umbrella&&umbRow(A,p.moving,p.dir??4);       /* (holding an umbrella, once those are drawn: 48-opening.js) */
+  const row=wet||A.rows[kind+'_'+dir]||A.rows.idle_down;
   const i=(p.moving?Math.floor((p.walkD||0)/folkStride(p,kind)*row.length):Math.floor((G.t+(p.x*7|0))/95))%row.length;
   return [im,...row[i]]; }
 function folkShadow(c,p,x,y,K){ const F0=folkFrame(p); if(!F0) return false; const [im,sx,sy,w,h,ox,oy]=F0;
@@ -450,7 +496,7 @@ const FOLK_TALK={
       "Fresh flounder with a squeeze of satsuma? Chef's kiss. I literally kiss my fingers. Mwah.",
       "Avocado on toast, salads, smoothies. I'd put it on cereal if people let me.",
       ["So I'm rereading Moby-Dick, right? And it hits me: Ahab's whole problem was he never ate a proper breakfast.","And, well...I know how it feels to be a white whale. Then I started lifting."],
-      "\"Tis an ill cook that cannot lick his own fingers.\" Shakespeare. Good guy. Benched 300.",
+      "\"'Tis an ill cook that cannot lick his own fingers.\" Shakespeare. Good guy. Benched 300.",
       {t:"Oh look, it's the flute virtuoso. Play me something while I chop. Something with a good tempo for dicing.",if:()=>atWork('Chason')},
       "Who keeps dropping Stolen Fries in my bistro? Only 3 possibilities: seagulls, Cap'n, or the seagulls that follow Cap'n.",
       "Cap'n eats like a garbage disposal. I love feeding him. Zero complaints. Also zero standards.",
@@ -558,9 +604,9 @@ const FOLK_TALK={
       {t:"Cap'n tried to pay his tab in bait again. I took it. I'm not proud of that.",if:atBar},
       {t:"Doc gets one drink. I make it a weak one. He still has to sit down after.",if:atBar},
       {t:"Scooter's tab is longer than his songs. And some of his songs are eleven minutes.",if:atBar},
-      {t:["Lil's been in three times tonight to ask if we're out of lemons.","We're not out of lemons."],if:atBar,hearts:1},
+      {t:["Lil's been in three times tonight to ask if we're out of lemons.",{text:"We're not out of lemons.",face:'phil-thinking-of-lil'}],if:atBar,hearts:1},
       {t:"I come in here every morning and order nothing. Chason pretends to be annoyed. It's our thing.",if:()=>G.area==='cafe'},
-      {t:"Rosa lets me play the piano if I don't touch the sheet music. I don't need it. Don't tell her.",if:()=>G.area==='music'},
+      {t:"Ginger lets me play the piano if I don't touch the sheet music. I don't need it. Don't tell her.",if:()=>G.area==='music'},
       {t:"I'd rather be anywhere else. It smells like fish in here. ...Cap'n's my friend, though. So.",if:()=>G.area==='fishshop'},
       {t:"Just browsing. Lil follows me around the stall and tells me what everything is. I don't mind.",if:()=>G.area==='town'&&G.clock>=15*60&&G.clock<17*60+30},
       {t:["Running with Chason. He calls it a warm-up.","I call it the whole workout. Then he does a workout."],if:()=>G.area==='town'&&G.clock<8*60,now:true},
@@ -613,7 +659,7 @@ const FOLK_TALK={
       {t:"Rain is the best weather. Everything looks the way I feel. That was a joke. I'm fine.",if:rainy},
       {t:"Snow makes everything quiet. And white. Too white. I prefer the dark.",if:()=>season()==='winter'},
       {t:"Your cat has the right idea. Dark ears, dark paws, judges everybody, mostly sleeps. Respect.",if:()=>G.story.titu==='joined'},
-      {t:"Don't bring me anything pink. I'll make it into something black, and you'll be sad.",hearts:1},
+      {t:"Don't bring me anything pink. We'll both be sad.",hearts:1},
       {t:"I made a ring out of a wolf's tooth this morning. It's beautiful. Want to see? ...No? Fine.",hearts:1},
       {t:["Sunshine used to come to the church and sit at the back. She never said much.","She brought me flowers once. Bright yellow ones. I hated them. I kept them anyway."],hearts:3},
       {t:"I'm making you something. You can't see it until it's done. Stop looking at me like that. It's nice. Mostly.",hearts:4},
@@ -660,7 +706,7 @@ const FOLK_TALK={
 function folkLines(who){
   const N=who.name, T=FOLK_TALK[N]; if(!T) return who.lines||["..."];
   const met=G.story.met||(G.story.met={});
-  if(!met[N]){ met[N]=G.day; return typeof T.hello==='function'?T.hello():T.hello; }
+  if(!met[N]){ met[N]=G.day; const A=G.story.mourned&&OPW.again[N]; if(A) return A; return typeof T.hello==='function'?T.hello():T.hello; }      /* (again: she's spoken with them at the funeral: 48-opening.js) */
   const D=G.daily.folkN&&G.daily.folkN.day===G.day?G.daily.folkN:(G.daily.folkN={day:G.day}), n=D[N]||0, at=N+'@'+G.area, here=D[at]||0; D[N]=n+1;
   const hearts=heartsOf(N), L=T.lines.map(e=>typeof e==='string'||Array.isArray(e)?{t:e}:e), said=G.story.once||(G.story.once={}), fits=L.filter(e=>(!e.if||e.if())&&hearts>=(e.hearts||0)&&!(e.once&&said[e.once]));      /* (once: a line said only the one time) */
   const now=fits.filter(e=>e.now), hl=G.story.hl||(G.story.hl={}); if(hl[N]>hearts) hl[N]=hearts;

@@ -15,7 +15,7 @@ const TOWN_MOVE=[
   [[525,240],[506,299]],   /* the Chumgrinder's door */
   [[420,116],[434,193]],   /* the Tipsy Toad's door */
   [[74,548],[127,555]],    /* Doc's shade */
-  [[258,210],[281,271]],   /* Rosa's door */
+  [[258,210],[281,271]],   /* Ginger's door */
   [[62,272],[42,330]],     /* toward the church square */
   [[8,226],[22,332]],      /* the way west */
   [[318,452],[309,485]],   /* the plaza */
@@ -36,23 +36,31 @@ function townMovePt(x,y){
     const w=1/(d2*d2); sx+=w*(nx-ox); sy+=w*(ny-oy); sw+=w; }
   return [Math.round(x+sx/sw),Math.round(y+sy/sw)];
 }
-const TOWN_LIGHTS=[{x:156,y:262,r:70,col:'#ffc070',a:1,fl:1},{x:127,y:170,r:48,col:'#ffd090',a:0.7},   /* the café */
-  {x:281,y:228,r:66,col:'#ffc070',a:1,fl:1},{x:288,y:162,r:46,col:'#ffd090',a:0.7},                   /* the music shop */
-  {x:432,y:165,r:76,col:'#ffa850',a:1.1,fl:1},                                                       /* the Tipsy Toad, open at night */
-  {x:506,y:255,r:66,col:'#ffc070',a:0.9,fl:1},{x:541,y:262,r:44,col:'#ffd090',a:0.6},               /* the Chumgrinder */
-  {x:77,y:513,r:50,col:'#ffd090',a:0.7},{x:647,y:555,r:56,col:'#ffd090',a:0.7},                      /* the houses */
-  {x:174,y:422,r:26,col:'#ffd890',a:1,core:2.2,fl:1},{x:545,y:429,r:26,col:'#ffd890',a:1,core:2.2,fl:1},   /* the lamps */
-  {x:441,y:211,r:24,col:'#ffd890',a:1,core:2.2,fl:1},{x:262,y:72,r:24,col:'#ffd890',a:1,core:2.2,fl:1},
-  {x:360,y:394,r:64,col:'#9ad8ff',a:0.6}];                                                           /* the fountain */
+/* (traced from the winter painting, whose windows are lit: the same in every season. The shops are shut at night, their
+   window displays low; people are home upstairs and in the cottages; the Tipsy Toad's are the brightest by far: the user,
+   Dec 18) */
+const TOWN_LIGHTS=[
+  lit([[43,259],[88,268],[88,288],[43,275]],0.5),lit([[115,266],[140,259],[140,285],[115,292]],0.5),lit([[171,250],[196,243],[196,262],[171,272]],0.5),lit([[149,259],[159,256],[159,276],[149,279]],0.4),   /* Big Bro's, downstairs */
+  lit([[61,153],[66,151],[70,156],[70,170],[61,167]],0.6),lit([[76,197],[88,200],[88,222],[76,218]],0.8),lit([[120,199],[132,196],[132,218],[120,222]],0.8),lit([[150,187],[161,184],[161,206],[150,210]],0.8),   /* and up */
+  lit([[241,220],[263,214],[263,244],[241,250]],0.45),lit([[296,202],[318,198],[318,228],[296,234]],0.45),lit([[273,150],[289,147],[289,166],[273,169]],0.8),          /* the music shop's */
+  lit([[408,82],[420,85],[420,106],[408,103]],1.3,'#ffb850'),lit([[423,85],[442,89],[442,112],[423,107]],1.3,'#ffb850'),lit([[446,90],[457,92],[457,114],[446,112]],1.3,'#ffb850'),   /* the Tipsy Toad's, all of them */
+  lit([[497,95],[507,92],[507,109],[497,112]],1.2,'#ffb850'),lit([[548,73],[557,71],[557,87],[548,90]],1.2,'#ffb850'),lit([[545,126],[553,124],[553,134],[545,137]],1.2,'#ffb850'),
+  lit([[458,153],[467,155],[467,170],[458,168]],1.3,'#ffb850'),lit([[492,150],[500,148],[500,162],[492,165]],1.3,'#ffb850'),
+  {x:411,y:146,r:34,col:'#ffb860',a:1.1,core:2,fl:1},{x:432,y:196,r:44,col:'#ffb860',a:0.6,core:0.25,fl:1},   /* the lantern by its door, and its light on the step */
+  lit([[515,182],[527,184],[527,200],[515,198]],0.6),lit([[530,245],[554,250],[554,276],[530,268]],0.6),       /* the Chumgrinder's */
+  lit([[70,446],[75,443],[82,446],[82,459],[70,462]],0.7),lit([[104,468],[118,464],[118,480],[104,486]],0.75),lit([[12,512],[27,507],[27,528],[12,534]],0.75),    /* the cottages' */
+  lit([[645,478],[659,482],[659,503],[645,498]],0.7),lit([[614,522],[626,526],[626,546],[614,541]],0.75),lit([[673,550],[686,554],[686,575],[673,570]],0.75),
+  lit([[395,693],[407,697],[407,714],[395,709]],0.7),
+  ...lampPost(262,79,112,40),...lampPost(440.5,214,288),...lampPost(174,423,522),...lampPost(545,434,518)];   /* the street lamps */
 /* Where they stand and walk in it (Dec 18, 2026, once its walls were traced properly): the spots at each door, and every
    walk between two of them laid out over open ground, clear of walls, furniture and the request board in every season.
    A walk is used either way round. The morning run goes round the fountain, Phil on the inside (RUN_LAPS). */
-const TOWN_AT={road:[633,675],stall:[633,415],cafe:[160,306],fish:[497,305],bar:[425,199],doc:[127,555],music:[287,274],plaza:[309,485],busk:[360,467],west:[22,332]},
+const TOWN_AT={road:[633,675],stall:[633,415],cafe:[160,306],fish:[497,305],bar:[425,199],doc:[127,555],music:[287,274],plaza:[309,485],busk:[360,467],west:[22,332],gerald:[222,634]},
   TOWN_BY_STALL=[570,388], TOWN_STRETCH=[182,318], TOWN_BOARD=[357,573];   /* (the board: on the grass before the low wall, near the road in: the user, Dec 18) */
 const TOWN_WALKS={'road stall':[[518,514],[554,478]],'stall bar':[[582,414],[478,310],[422,298]],'cafe bar':[[202,318],[230,330],[334,290]],
   'bar road':[[422,366],[446,402],[538,546]],'road fish':[[518,514],[502,318]],'fish bar':[[426,302],[418,254]],'west bar':[[178,354],[342,282]],
-  'road cafe':[[434,534],[278,426],[266,386],[190,314]],'cafe music':[[202,318],[230,330],[266,318]],'music fish':[[458,306]],'fish byStall':[[566,390]],
-  'byStall bar':[[538,366],[478,310],[422,298]],'road plaza':[[434,534]],'busk bar':[[430,438],[446,410],[418,266]],'cafe west':[[198,318],[198,338],[130,354]]};
+  'road cafe':[[434,534],[278,426],[266,386],[190,314]],'cafe music':[[202,318],[230,330],[266,318]],'road music':[[434,534],[278,426],[266,386],[266,318]],'music bar':[[266,318],[334,290],[418,266]],'plaza bar':[[330,500],[410,480],[446,410],[418,266]],'music fish':[[458,306]],'fish byStall':[[566,390]],
+  'byStall bar':[[538,366],[478,310],[422,298]],'road plaza':[[434,534]],'gerald bar':[[246,548],[256,470],[262,400],[300,326]],'gerald road':[[252,594],[420,592],[500,560],[538,546]],'busk bar':[[430,438],[446,410],[418,266]],'cafe west':[[198,318],[198,338],[130,354]]};
 const RUN_LAPS=r=>{ const L=[]; for(let i=0;i<=3*16+8;i++){ const a=i/16*Math.PI*2; L.push([368+Math.cos(a)*r,407+Math.sin(a)*r*0.82]); } return L; };
 (function moveTown(){
   const done=new WeakSet();
@@ -92,3 +100,17 @@ const RUN_LAPS=r=>{ const L=[]; for(let i=0;i<=3*16+8;i++){ const a=i/16*Math.PI
   M.exits=[{x:412,y:1446,r:50,to:'garden',label:"Back to the garden"}]; M.arrive={garden:{x:412,y:1390,dir:0}};
   M.gather=[[500,250],[520,1330],[480,560],[300,940],[470,1150],[650,715]];
 })();
+
+/* Gerald's stand on the village green (Dec 19): the old garden's market stand (its picture MarketStand.png, CROP_ART.stand),
+   until the village's painting has one of its own there (tools/perchance-prompts.md); then this goes. STALL: its foot, h its
+   height in town px. And his cabin on Mount Smoky: nobody answers the door, but there are drums. */
+const STALL={x:152,y:650,h:106};
+const stallSolid=(x,y)=>G.area==='town'&&!openingOn()&&Math.abs(x-STALL.x)<42&&y>STALL.y-40+Math.abs(x-STALL.x)*0.35&&y<STALL.y+2;
+const nearStall=(f=1)=>G.area==='town'&&!openingOn()&&Math.hypot(G.player.x-STALL.x-10,G.player.y+9-STALL.y)<58*f;
+const geraldAway=()=>{ const s=folkSeg(FOLK_BY_NAME.Gerald); return !(s&&s.shop); };
+function stallPic(c,k){ const A=CROP_ART.stand, im=IMG_CROPS; if(!A||!cropsReady()) return false; const [sx,sy,w,h]=A.r, q=STALL.h*k/h; c.drawImage(im,sx,sy,w,h,-w*q/2,-h*q,w*q,h*q); return true; }
+function stallShadow(c,cam){ if(!cropsReady()) return; const x=STALL.x-cam.x, y=STALL.y-cam.y; groundShadow(c,g=>stallPic(g,1),x,y,36,'stall'); }
+function drawGeraldStall(cam){ b.save(); b.translate(STALL.x-cam.x,STALL.y-cam.y); b.imageSmoothingEnabled=true; stallPic(b,1); b.restore(); }
+const nearCabin=(f=1)=>G.area==='mountain'&&!openingOn()&&Math.hypot(G.player.x-CABIN_DOOR.x,G.player.y+9-CABIN_DOOR.y)<CABIN_DOOR.r*f;
+function cabinKnock(){ sfx('knock_on_door'); const s=folkSeg(FOLK_BY_NAME.Gerald), late=!s&&G.clock>=22*60;
+  say(late?"*Boom. Tssh. Boom-boom. Tssh.* He can't hear you over the drums.":s&&s.place==='mountain'?"No answer. He's out in the yard.":"No answer. Gerald must be in town."); }

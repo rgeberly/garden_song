@@ -163,11 +163,13 @@ function hdLight(dt,k,T0,T1,indoors,ox=0,oy=0,z=1){           /* (z: the map's z
     vx:rnd(-0.004,0.008),vy:rnd(-0.006,0.002),ph:rnd(0,TAU),s:rnd(1.6,3)});
   HD_MOTE.forEach(p=>{ p.t+=dt; p.x+=(p.vx*dt+Math.sin(G.t/900+p.ph)*0.02)*z; p.y+=(p.vy*dt+Math.cos(G.t/1100+p.ph)*0.015)*z;
     const q=Math.sin(Math.PI*clamp(p.t/p.life,0,1)), x=p.x-ox, y=p.y-oy;
+    if(night>0.5&&NO_FIREFLIES.includes(G.area)&&!G.indoors&&G.scene!=='battle') return;                 /* (out over the sea) */
     if(night>0.5){ const blink=Math.max(0,Math.sin(G.t/380+p.ph*3)); glowAt(x,y,p.s*2.6*z,'#d8ff70',q*k*blink*0.9); }
     else glowAt(x,y,p.s*1.6*z,'#fff4d0',q*k*(0.25+0.5*day)); });
   for(let i=HD_MOTE.length-1;i>=0;i--){ const p=HD_MOTE[i], x=p.x-ox, y=p.y-oy;
     if(p.t>p.life||x<-10||x>DRAW_W+10||y<T0-10||y>T1+10) HD_MOTE.splice(i,1); }
 }
+const NO_FIREFLIES=['beach','cove','den'];        /* (the sea's shore, and Bigfoot's cave) */
 /* the vignette: worked out once per band, laid over the scene last */
 let HD_VIG={key:null,cv:null};
 function hdVignetteFor(T0,T1){

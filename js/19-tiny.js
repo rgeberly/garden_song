@@ -5,7 +5,7 @@
    turning up among the trail's gathering spots until she has TINY_NEED of each. With
    them she builds a nest on the hearth ('nest'; G.story.tinyNest: that day) and the egg
    hatches the next day ('baby'). The baby begs for worms: they come up in garden plots
-   left ruined since an earlier day (the plot's deadDay), one a day each, and Old Pete has a
+   left ruined since an earlier day (the plot's deadDay), one a day each, and Gerald has a
    hint (a "!" over his head until she has heard it). Once he's eaten TINY_WORMS
    (G.story.tinyFed; tinyFull: the day of the last one), the next day he's a fledgling,
    and talking to him he joins ('joined'). After that he waits in the nest when he isn't
@@ -216,22 +216,22 @@ function drawWorms(c,p,x,y){
   }
 }
 
-/* ---------- Old Pete's hint ---------- */
+/* ---------- Gerald's hint ---------- */
 const PETE_HINT=[
   "Oh, Kaitlyn! Don't do what I did. I forgot to look after my garden for a few days, and the pests got in and chewed every last plant down to the stems.",
   "Then I left the ruined plants sitting out to rot a day, and now the whole plot's crawling with worms, eating up the dead crops. The birds think it's a buffet!",
 ];
-/* what a townsperson says (Old Pete has the hint while Tiny One is hungry; Tituba's story: TITU_TALK);
+/* what a townsperson says (Gerald has the hint while Tiny One is hungry; Tituba's story: TITU_TALK);
    a line is words, or {text,face}, or someone else's ({say:'kaitlyn',...}) */
 function personLines(who){
-  if(who.name==="Old Pete"&&tinyHungry()){ G.story.peteHint=true; return PETE_HINT; }
+  if(who.name==="Gerald"&&tinyHungry()){ G.story.peteHint=true; return PETE_HINT; }
   if(who.pet&&who.waiting) return bellaWaitLines(who.waiting);                       /* (Bella outside the Tipsy Toad: 33-folk.js) */
   const TT=tituTalkFor(who.name); if(TT) return tituTalkLines(TT);                       /* (Tituba's story: 20-friends.js) */
   if(typeof FOLK_TALK!=='undefined'&&FOLK_TALK[who.name]) return folkLines(who);      /* (33-folk.js) */
   return typeof who.lines==='function'?who.lines():who.lines;    /* (Ruby's: 35-boutique.js) */
 }
 /* a "!" over someone with something new to say */
-const personMarked=who=>who.name==="Old Pete"&&tinyHungry()&&!G.story.peteHint
+const personMarked=who=>who.name==="Gerald"&&tinyHungry()&&!G.story.peteHint
                         ||!!tituTalkFor(who.name);
 function drawMarker(c,x,y){
   y+=Math.sin(G.t/260)*1.6;
@@ -245,7 +245,7 @@ function drawMarker(c,x,y){
    With ?partytest (nothing is saved), tinyTest(step) in the console jumps to a step of the
    quest on the first day of fall: 'egg' (by the egg on the mountain), 'nest' (by the
    hearth with the egg, twigs and pinestraw), 'hatch' (the morning it hatches), 'worms'
-   (in the garden by two plots ruined yesterday, Old Pete's hint not heard yet), 'grown'
+   (in the garden by two plots ruined yesterday, Gerald's hint not heard yet), 'grown'
    (the morning he's a fledgling) or 'fight' (Tiny One at Lv.lv, default 10, in a fight). */
 function tinyTest(step,lv){
   if(!PARTY_TEST) return "Open the game with ?partytest first.";

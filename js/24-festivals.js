@@ -15,25 +15,25 @@ const FLOWERS=['daisy','violet','snowdrop','mtnlily','edelweiss','gentian','fros
 const bagGoods=keys=>keys.filter(k=>GOODS[k]&&(G.goods[k]||0)>0).map(k=>({type:'good',key:k,name:GOODS[k].name}));
 const bagCrops=keys=>keys.filter(k=>SPECIES[k]&&(G.crops[k]||0)>0).map(k=>({type:'crop',key:k,name:SPECIES[k].name}));
 const FESTIVALS={
-  spring:{id:'blossom',name:"Blossom Festival",contest:"Flower Show",host:"Rosa",icon:'#f6a8c8',
+  spring:{id:'blossom',name:"Blossom Festival",contest:"Flower Show",host:"Ginger",icon:'#f6a8c8',
     intro:["Welcome to the Blossom Festival!","Enter your loveliest flower in the Flower Show. Wildflowers, summit blooms, anything that's blooming!"],
     none:"You'll need a flower to enter: wildflowers from the mountain, a summit bloom, or a sunflower from your garden.",
     entries:()=>bagGoods(FLOWERS).concat(bagCrops(['sunflower'])),
     score:e=>e.type==='crop'?SPECIES[e.key].value*1.1:GOODS[e.key].value*(GOODS[e.key].rare?1.2:1),
-    rivals:[["Scooter","a fistful of dandelions he swears are a rare breed",8,14],["Lil","a pot of marigolds",13,22],["Old Pete","his prize tulips",18,30]]},
+    rivals:[["Scooter","a fistful of dandelions he swears are a rare breed",8,14],["Lil","a pot of marigolds",13,22],["Gerald","his prize tulips",18,30]]},
   summer:{id:'derby',name:"Fishing Derby",contest:"Fishing Derby",host:"Cap'n",icon:'#7ab8ff',
     intro:["Ahoy! Welcome to the Fishing Derby!","Biggest, finest fish wins. Show me what you've caught. I'll judge it up close. Very close."],
     none:"You'll need a fish to enter. Try the pond up the mountain trail.",
     entries:()=>bagGoods(Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish')),
     score:e=>GOODS[e.key].value,
-    rivals:[["Scooter","a very proud minnow",6,12],["Sister Colette","a black-finned catfish",22,38],["Old Pete","a speckled trout",34,52]]},
+    rivals:[["Scooter","a very proud minnow",6,12],["Sister Colette","a black-finned catfish",22,38],["Gerald","a speckled trout",34,52]]},
   fall:{id:'harvest',name:"Harvest Fair",contest:"Harvest Fair",host:"Chason",icon:'#e8702a',
     intro:["Welcome to the Harvest Fair!","Bring your finest crop for the judging. I'm partial to a big pumpkin. Great for pie. Great for curls."],
     none:"You'll need a crop from your garden to enter.",
     entries:()=>bagCrops(Object.keys(SPECIES)),
     score:e=>SPECIES[e.key].value*(e.key==='pumpkin'?1.5:1)*(SPECIES[e.key].best==='fall'?1.15:1),
-    rivals:[["Scooter","a lumpy potato",18,36],["Phil","a basket of chanterelles",42,70],["Old Pete","a giant turnip",55,88]]},
-  winter:{id:'recital',name:"Winter Recital",contest:"Winter Recital",host:"Rosa",icon:'#bfe0ff',rhythm:true,
+    rivals:[["Scooter","a lumpy potato",18,36],["Phil","a basket of chanterelles",42,70],["Gerald","a giant turnip",55,88]]},
+  winter:{id:'recital',name:"Winter Recital",contest:"Winter Recital",host:"Ginger",icon:'#bfe0ff',rhythm:true,
     intro:["Welcome to the Winter Recital!","Play us a song on your flute. Any song you know!"],
     none:"You'll need to know a song to play.",
     entries:()=>practiceSongs().map(s=>({type:'song',key:s.key,name:s.name,kind:s.kind})),
@@ -132,9 +132,7 @@ function drawBooth(c,x,y,t){
   c.fillStyle='#3a6ad8'; c.beginPath(); c.arc(0,-9,4,0,TAU); c.fill(); c.fillRect(-3,-7,2.5,6); c.fillRect(0.5,-7,2.5,6);
   c.fillStyle='#ffe08a'; c.beginPath(); c.arc(0,-9,1.6,0,TAU); c.fill();
   c.restore();
-  if(!festEntered()&&festOpen()){ const by=y-58*s+Math.sin(t/250)*2;          /* come and enter */
-    c.fillStyle='#ffe08a'; c.beginPath(); c.arc(x,by,6,0,TAU); c.fill();
-    c.fillStyle='#5a3a10'; c.fillRect(x-1,by-4,2,5); c.fillRect(x-1,by+2,2,1.6); }
+  if(!festEntered()&&festOpen()) newsMark(c,x,y-62*s,s,nearK(FEST_BOOTH.x,FEST_BOOTH.y));          /* come and enter (23-requests.js) */
 }
 /* a little flag for the calendar */
 function festFlag(c,x,y,r,col){

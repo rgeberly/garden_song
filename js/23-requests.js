@@ -24,15 +24,18 @@ const REQUESTERS={
   "Doc":       {crops:['satsuma','avocado','blueberry'], goods:['ecto','wisp','ginseng','mint','wintergreen','koi'],
                 asks:["For, um, research. Could you bring me {what}?","I'm studying the density of {what}. On the X-ray. Please?","Do you have {what}? It's medical. Probably."],
                 thanks:["Fascinating. Thank you. I'll image it right away.","You're very kind. And punctual. And... thank you!"], gift:['tonic','antidote','salts']},
-  "Old Pete":  {crops:['tomato','collards','radish','beet','carrot','squash'], goods:['chanterelle','porcini','mint','chestnut','pinecone'],
+  "Gerald":  {crops:['tomato','collards','radish','beet','carrot','squash'], goods:['chanterelle','porcini','mint','chestnut','pinecone'],
                 asks:["Got a hankering. {what} would do me.","My knees won't let me fetch things anymore. Could you bring {what}, if you're passing?","Making my famous stew. Need {what}."],
                 thanks:["Much obliged. Reminds me of my garden, years back.","Bless you. Here, take this. I insist."], gift:['tea']},
   "Scooter":   {goods:['dungball','shellshard','blackfeather','gullfeather','bristle','pinecone','minnow','turkeyfeather','trinket'],
                 asks:["Need {what} for a new string for the dobro. Don't ask how. It works.","Got a fella who'll pay good for {what}. We split it, fair and square.","Bet you can't find {what}. Bet you a whole song."],
                 thanks:["Darlin', you're a legend. Here, take a cut.","Ha! Knew you'd come through. I'll write a verse about you. A short one."], gift:['courage']},
-  "Rosa":      {goods:['gullfeather','blackfeather','owlfeather','turkeyfeather','cocoon','violet','snowdrop','daisy'],
-                asks:["I'm making something pretty for the shop. {what}, please?","An instrument maker wants {what}. Could you help?","For a window display, I'd love {what}!"],
-                thanks:["Lovely! These will look beautiful in the shop.","Thank you! Come by and hear the new pieces sometime."]},
+  "Ginger":      {goods:['gullfeather','blackfeather','owlfeather','turkeyfeather','cocoon','violet','snowdrop','daisy'],
+                asks:["If it isn't any trouble: {what}, for the shop window?","I'm mending an old instrument. I need {what}. There's no hurry. Well, a little.","{what}, please. It's for a lesson. I'll explain, if you like."],
+                thanks:["Oh, these are perfect. Thank you. I mean it.","You remembered. People don't always. Thank you."]},
+  "Ruby":      {crops:['strawberry','muscadine'], goods:['cocoon','shellshard','sanddollar','gullfeather','heronplume','violet','daisy','button','blackberry'],
+                asks:["I'm on the edge of something fabulous, darling. All it needs is {what}.","Bring me {what} and don't ask. You'll see it on somebody by Songday.","Emergency. A fashion one, so the real kind. {what}!"],
+                thanks:["Oh, you have the EYE. Look at these!","Darling. You've saved the whole collection."], gift:['lemonade','sorbet']},
   "Phil":      {crops:['muscadine','lemongrass','satsuma','strawberry'], goods:['mint','winterberry','honeycomb','chanterelle','porcini'],
                 asks:["New drink on the menu. Needs {what}. Don't tell Chason it has sugar in it.","I'm told {what} would make a decent cocktail. I'm told a lot of things.","Mind finding me {what}? I'd go myself, but somebody has to stand here looking handsome."],
                 thanks:["Look at that. Competent and punctual. Don't let it get around.","Perfect. First round's on me. Second round's on you."], gift:['cider','toddy','wine']},
@@ -146,11 +149,21 @@ function drawBoard(c,x,y,t){
     c.fillStyle='#d8403a'; c.beginPath(); c.arc(nx+5,ny+1.5,1.4,0,TAU); c.fill(); });
   c.restore(); boardBang(c,x,y,t,s);
 }
-/* something new on it: a bobbing "!" */
+/* something new on it: a little note with a ribbon, floating over it (newsMark), as she comes near; not in the opening */
 function boardBang(c,x,y,t,s){
-  if(boardNew()){ const by=y-66*s+Math.sin(t/250)*2;
-    c.fillStyle='#ffe08a'; c.beginPath(); c.arc(x,by,6,0,TAU); c.fill();
-    c.fillStyle='#5a3a10'; c.fillRect(x-1,by-4,2,5); c.fillRect(x-1,by+2,2,1.6); }
+  if(boardNew()&&!openingOn()) newsMark(c,x,y-70*s,s,nearK(BOARD.x,BOARD.y)); }
+/* how near she is to a spot: 0 far off to 1 (so these marks come up softly rather than calling across the village) */
+const nearK=(x,y,far=230,near=120)=>clamp((far-Math.hypot(G.player.x-x,G.player.y-y))/(far-near),0,1);
+/* a folded cream note, sealed in red with a gold "!", turning a little as it floats over a soft light */
+function newsMark(c,x,y,s,a=1){
+  if(a<=0.01) return; const t=G.t/1000, by=y+Math.sin(t*1.7)*1.6*s, r=Math.sin(t*1.1)*0.07;
+  c.save(); c.globalAlpha=a; c.translate(x,by); c.scale(s*1.1,s*1.1);
+  const g=c.createRadialGradient(0,0,1,0,0,15); g.addColorStop(0,'rgba(255,236,170,'+(0.42+0.1*Math.sin(t*2.2)).toFixed(3)+')'); g.addColorStop(1,'rgba(255,236,170,0)'); c.fillStyle=g; c.fillRect(-16,-16,32,32);
+  c.rotate(r); c.lineJoin='round'; c.strokeStyle='#4a3018'; c.lineWidth=0.9;
+  c.fillStyle='#fff6dc'; c.beginPath(); c.moveTo(-5.6,-7); c.lineTo(3,-7); c.lineTo(5.8,-4.2); c.lineTo(5.8,7); c.lineTo(-5.6,7); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle='#e6d2a4'; c.beginPath(); c.moveTo(3,-7); c.lineTo(3,-4.2); c.lineTo(5.8,-4.2); c.closePath(); c.fill(); c.stroke();      /* (its folded corner) */
+  c.fillStyle='#c23a3a'; c.beginPath(); c.roundRect(-1.15,-3.6,2.3,5.6,1.1); c.fill(); c.beginPath(); c.arc(0,4.2,1.35,0,TAU); c.fill();
+  c.restore();
 }
 
 /* the board's window: drawn by drawAsk */

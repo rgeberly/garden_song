@@ -103,11 +103,11 @@ function whyNot(id,x){
 let TREE_V=0;                      /* (bumped on any change: treeFx keeps its sums till then) */
 function growNode(id,x){ const w=whyNot(id,x); if(w){ say(w); sfx('cant_do_that'); return false; }
   treeOf(id)[x.id]=1; TREE_V++; refitMember(id); treeBurst(x); sfx('level_up')>0||sfx('menu_confirm'); say(x.name+" grows! "+fxWords(x.fx)); autoSave(); return true; }
-/* Pruning is Old Pete's job (the user, Dec 17): talking to him opens the tree screens in his pruning mode (sys.prune,
+/* Pruning is Gerald's job (the user, Dec 17): talking to him opens the tree screens in his pruning mode (sys.prune,
    openPrune), where she picks the nodes to cut back, one at a time, for PRUNE_COST each (a Heartwood root twice that:
    PRUNE_HW), and gets its Sprouts or Starloam back. Only the last grown node of a line can go; a root not while the
    branches lean on it (the roots rule), nor a Kinship root whose Sprouts a friend has spent. */
-const PRUNE_COST=50, PRUNE_HW=2, PRUNER="Old Pete";
+const PRUNE_COST=50, PRUNE_HW=2, PRUNER="Gerald";
 const grownCount=id=>treeNodes(id).filter(x=>treeOf(id)[x.id]).length;
 const pruning=()=>!!(sys&&sys.prune);
 function pruneWhy(id,x){ const T=treeOf(id); if(!T[x.id]) return "Nothing grown here to cut.";
@@ -126,7 +126,7 @@ function hwPruneWhy(x){ const R=hwRoots(); if(!R[x.id]) return "Nothing grown he
 function hwPrune(x){ const w=hwPruneWhy(x); if(w){ say(w); sfx('cant_do_that'); return false; }
   G.coins-=PRUNE_COST*PRUNE_HW; delete hwRoots()[x.id]; HW_V++; G.party.concat(Object.keys(G.allies||{})).forEach(id=>refitMember(id)); treeBurst(x); sfx('menu_cancel');
   say("Snip! "+x.name+" is cut back: "+x.cost+" Starloam back."); autoSave(); return true; }
-/* Old Pete's pruning: the tree screens, his way (page: 'Skill Tree' or 'Heartwood') */
+/* Gerald's pruning: the tree screens, his way (page: 'Skill Tree' or 'Heartwood') */
 function openPrune(page){
   openSys(); sys.prune=true; sysSetTab(SYSTABS.indexOf(page)); sys.focus='list';
   if(page==='Skill Tree'){ const L=memberOrder(), i=L.findIndex(id=>TREES[id]&&grownCount(id)>0); sys.who=Math.max(0,i); }
@@ -135,7 +135,7 @@ function openPrune(page){
 }
 const prunePage=()=>sysTab()==='Skill Tree'?'Heartwood':'Skill Tree';
 function pruneSwap(){ const w=whoId(); sysSetTab(SYSTABS.indexOf(prunePage())); sys.focus='list'; sys.who=memberOrder().indexOf(w); sys.tnode=null; sys.hnode=null; }
-const pruneClose=()=>{ sys.prune=false; G.scene='world'; say("Old Pete wipes his shears. \"Come back any time.\""); };
+const pruneClose=()=>{ sys.prune=false; G.scene='world'; say("Gerald wipes his shears. \"Come back any time.\""); };
 /* a grown node he could cut: a ring of little dashes in red */
 function pruneRing(x,y,r){ const t=performance.now()/1000; b.save(); b.strokeStyle='rgba(255,140,120,.95)'; b.lineWidth=1.6; b.setLineDash([3,2.5]); b.lineDashOffset=t*10; b.beginPath(); b.arc(x,y,r,0,TAU); b.stroke(); b.restore(); }
 /* what a friend's tree adds up to (kept till TREE_V changes) */
@@ -382,7 +382,7 @@ function drawTreePage(){
   TAB_WORDS(T)(); drawSysInfoText(sysBackBtn()?{...I,h:sysBackBtn().y-6-I.y}:I);
   const k=card?1:0.82;
   const sp=sproutsOf(id), rg=grownOn(id,'r'), bg=grownOn(id,'b'), many=memberOrder().length>1;
-  if(card){ WS(pr?"Old Pete's Pruning":"Skill Tree",P.x+16,P.y+34,22,pr?'#ffc0b0':'#f4f6ff','left',true); WS(pr?PARTY_INFO[id].name+"'s tree  ·  "+PRUNE_COST+"c a cut":PARTY_INFO[id].name+"'s tree  ·  "+SEASON_NAME[season()],P.x+16,P.y+58,13.5,'#ffe08a');
+  if(card){ WS(pr?"Gerald's Pruning":"Skill Tree",P.x+16,P.y+34,22,pr?'#ffc0b0':'#f4f6ff','left',true); WS(pr?PARTY_INFO[id].name+"'s tree  ·  "+PRUNE_COST+"c a cut":PARTY_INFO[id].name+"'s tree  ·  "+SEASON_NAME[season()],P.x+16,P.y+58,13.5,'#ffe08a');
     if(many) WS(HT("◀  ▶  or tap the cards","◀  ▶"),P.x+P.w-14,P.y+30,13,'#c8d4ff','right',true); }
   else { WS(PARTY_INFO[id].name,P.x+86,P.y+30,20*k,'#f4f6ff','left',true); WS("Skill Tree"+(many?"   ◀ ▶":""),P.x+86,P.y+52,13*k,'#ffe08a'); }
   WS("🌱 "+sp+" Sprout"+(sp===1?"":"s"),P.x+P.w-16,P.y+(card?58:74),14*k,'#b8f0a0','right',true);
@@ -435,13 +435,13 @@ const T_=(t,x,y,s,col)=>T(t,x,y,wpx(s),col,'center',true);
 /* moving about the tree: to the nearest node that way */
 function nearestFrom(L,cur,dx,dy){ let best=null, bd=1e9;
   L.forEach(o=>{ if(o===cur) return; const vx=o.px-cur.px, vy=o.py-cur.py, along=vx*dx+vy*dy; if(along<=4) return; const side=Math.abs(vx*dy-vy*dx), d=along+side*2.2; if(d<bd){ bd=d; best=o; } }); return best; }
-/* Old Pete offers to prune, once anything's grown */
+/* Gerald offers to prune, once anything's grown */
 const prunable=()=>Object.keys(TREES).some(id=>member(id)&&grownCount(id)>0)||Object.keys(hwRoots()).length>0;
 function askPrune(who){
   askFolk(who,{title:"Some pruning?",sub:"\"Cut it back and it grows back right.\"",
     answers:[{name:"A friend's tree ("+PRUNE_COST+"c a cut)",say:["Let's have a look at it, then.",{run:()=>openPrune('Skill Tree')}]},
       {name:"The Heartwood ("+PRUNE_COST*PRUNE_HW+"c a cut)",say:["The old tree? Careful work, that. Costs a bit more.",{run:()=>openPrune('Heartwood')}]},
-      {name:"Not today",say:"Suit yourself. A good tree knows when it's ready."}],
+      {name:"Not today",say:"Suit yourself. A good tree knows when it's ready."}].filter(a=>hwPlanted()||!/Heartwood/.test(a.name)),
     none:"Suit yourself. A good tree knows when it's ready."}); }
 /* The arrows and D-pad (the user, Dec 17): up and down go along the line it's on, toward a branch's tip or a root's end,
    down from a branch's first node to the first node of the root below it and back up again; left and right go to the
@@ -543,7 +543,7 @@ function drawHeartwoodPage(){
   blit();
   TAB_WORDS(T)(); drawSysInfoText(sysBackBtn()?{...I,h:sysBackBtn().y-6-I.y}:I);
   const k=WIDE?1:0.82;
-  WS(pr?"Old Pete's Pruning":"The Heartwood",P.x+16,P.y+32,22*k,pr?'#ffc0b0':'#f4f6ff','left',true); WS(HW_STAGES[stage][1],P.x+16,P.y+54,13*k,'#a8ffe8');
+  WS(pr?"Gerald's Pruning":"The Heartwood",P.x+16,P.y+32,22*k,pr?'#ffc0b0':'#f4f6ff','left',true); WS(HW_STAGES[stage][1],P.x+16,P.y+54,13*k,'#a8ffe8');
   if(stage<HW_STAGES.length-1){ const left=HW_STAGES[stage+1][0]-hwGrownN(), x0=P.x+22+TW(HW_STAGES[stage][1],wpx(13*k));      /* (how far to the next: a few dim words) */
     WS("·  "+left+" more root"+(left===1?"":"s")+" to grow",x0,P.y+54,11.5*k,'rgba(225,255,245,.72)'); }
   WS("✦ "+starloam()+" Starloam",P.x+P.w-16,P.y+(WIDE?32:54),15*k,'#e8d0ff','right',true);
@@ -770,12 +770,12 @@ function heartwoodLights(){
 /* ---------- the Heartwood Seed (Dec 17; the plan: drafts/world-expansion-draft.md) ----------
    A new game starts with the seed in her bag and nothing in the clearing's ring (hwNewGame). A by the ring ("Plant seed",
    nearRing) plants it (plantSeed): from then the tree stands there, growing from its Seed stage, and the menu has its
-   Heartwood page (hwTabs; hidden till then). A save from before has no G.hw.planted: it's planted already. When the
-   opening's grave scene is in, she'll find the seed there instead. Old Pete tells her about the old tree the first time
+   Heartwood page (hwTabs; hidden till then). A save from before has no G.hw.planted: it's planted already. In
+   the opening she finds it at her grandma's grave (48-opening.js). Gerald tells her about the old tree the first time
    she talks to him after (PETE_HW, talkPerson in 17-places.js). */
 GOODS.hwseed={name:"Heartwood Seed",value:0,kind:'quest',col:'#f2d27a',flavor:"Warm in her hand, with a soft light inside it."};
 const hwPlanted=()=>HW_TEST!==null||!G.hw||G.hw.planted!==false;
-function hwNewGame(){ if(NO_SAVE) return;      /* (the test modes: planted, as before) */
+function hwNewGame(){ if(NO_SAVE&&!OPEN_TEST) return;      /* (the test modes: planted, as before) */
   G.hw=G.hw||{n:{},roots:{}}; G.hw.planted=false; delete G.hw.shown; G.goods.hwseed=1; }
 const PLANT_REACH=44;                  /* (garden px from the ring's middle, her feet) */
 const nearRing=()=>!hwPlanted()&&G.goods.hwseed>0&&!!GARDEN.heartwood&&Math.hypot(G.player.x-GARDEN.heartwood.x,G.player.y+9-GARDEN.heartwood.y)<PLANT_REACH;
@@ -789,15 +789,15 @@ function plantSeed(){
       sfx('get_key_item'); hwTabs();
       for(let d=0;d<80&&heartwoodSolid(P.x,P.y+9);d+=2) P.y+=2; }},   /* (never left standing in its roots) */
     {wait:HW_GROW_MS},
-    {say:'kaitlyn',face:'kaitlyn-warm-smile',text:"Grow big, okay? Grandma would want you to."}]);
+    {say:'kaitlyn',face:'kaitlyn-warm-smile',text:"Grow big, okay? Grandma would want you to."}].concat(opPlanted()));      /* (and, after the opening, the tomatoes: 48-opening.js) */
 }
-/* the menu's Heartwood tab, only once it's planted */
-function hwTabs(){ const i=SYSTABS.indexOf('Heartwood'), on=hwPlanted();
-  if(on&&i<0) SYSTABS.splice(SYSTABS.indexOf('Skill Tree')+1,0,'Heartwood');
-  else if(!on&&i>=0) SYSTABS.splice(i,1); else return;
-  if(typeof placeMenus==='function') placeMenus(); }
+/* the menu's tabs, only those there's something in yet: the Heartwood once it's planted, the Party once a friend has joined, the
+   Lore once any of it's known (the user, Dec 19: no spoilers) */
+const TABS_ALL=SYSTABS.slice(), TAB_OPEN={Heartwood:()=>hwPlanted(),Party:()=>Object.keys(G.allies||{}).length>0,Lore:()=>loreKinds().length>0};
+function hwTabs(){ const L=TABS_ALL.filter(t=>!TAB_OPEN[t]||TAB_OPEN[t]()); if(L.join()===SYSTABS.join()) return;
+  SYSTABS.splice(0,SYSTABS.length,...L); if(typeof placeMenus==='function') placeMenus(); }
 { const open=openSys; openSys=function(){ hwTabs(); return open.apply(this,arguments); }; }
-/* Old Pete, the first talk after it's planted (the user's to rewrite) */
+/* Gerald, the first talk after it's planted (the user's to rewrite) */
 const PETE_HW=["You planted it in the ring. ...Good. That's where it belongs.",
   "That was the old Heartwood's spot. Your grandma and me, we pruned that tree forty years. Kept this whole valley green, that tree did. Then it started going grey, same time the pests got mean.",
   "It went the night she did. Didn't think it'd left a seed.",

@@ -22,11 +22,11 @@ function preloadSeasonMaps(){ placeImg('garden');
 /* the garden's look: the season's, or the withered garden (maps/garden/garden_withered) as she finds
    it in the opening; ?withered in the address shows it now, until the opening is made (placeMapKey) */
 const WITHERED_TEST=/[?&]withered\b/.test(location.search);
-const gardenLook=()=>WITHERED_TEST?'withered':season();
+const gardenLook=()=>WITHERED_TEST||opWithered()?'withered':season();
 
 /* ---------- the clock ---------- */
 function tickClock(dt){
-  if(G.indoors||G.cast) return;            /* not indoors, nor while she plays a field song */
+  if(G.indoors||G.cast||openingOn()) return;            /* not indoors, nor while she plays a field song, nor in the opening */
   if(G.changing||(typeof placeLoading!=='undefined'&&placeLoading)) return;   /* (nor while she changes at the boutique, or a place is still loading: the user, Dec 14) */
   passTime(dt/MS_PER_MINUTE*clockMul());    /* (a Double Espresso or Chamomile Tea: 26-items.js) */
 }
@@ -44,7 +44,7 @@ function clockText(){
    times its first size */
 const CK=1.5, CLOCK={w:84*CK,h:27*CK,get x(){ return SCR_W-84*CK-5; }}, CLOCK_GLASS=0.7;
 const clockY=()=>WIDE&&IS_TOUCH&&!deckGone()?5:VIEW_H-CLOCK.h-5;       /* (up top on a wide touch screen: the buttons are at the bottom) */           /* bottom-right corner of the garden view */
-function drawClockBack(){
+function drawClockBack(){ if(openingOn()) return;
   const {x,w,h}=CLOCK, y=clockY();
   rpgWin({x,y,w,h},CLOCK_GLASS);
   const hr=G.clock/60, cx=x+12*CK, cy=y+h/2;
@@ -63,7 +63,7 @@ function drawClockBack(){
   }
   b.restore();
 }
-function drawClockText(){
+function drawClockText(){ if(openingOn()) return;
   const {x}=CLOCK, y=clockY(), t=clockText();
   /* the colon blinks once a game minute; the hours and minutes keep their places either way */
   const R=x+52*CK, sz=27*CK, mw=TW(t.mm,sz,true), cw=TW(':',sz,true);
@@ -234,26 +234,33 @@ function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors,dark){          /* (da
    hovers; a flyer only gets a fainter patch on the ground. */
 const GSH=document.createElement('canvas'), GSHG=GSH.getContext('2d'), GSH_W=180, GSH_H=180, GSH_FX=90, GSH_FY=170, SHADOW_TUCK=2.5;
 GSH.width=GSH_W; GSH.height=GSH_H;
-function groundShadow(c,draw,x,y,w,lift){
+/* (key: for a thing that looks the same from frame to frame, a plant: its silhouette's made once and kept (GSH_KEPT), as
+   making 25 of them every frame, each on a scratch canvas, was what slowed a full garden: Dec 18) */
+const GSH_KEPT=new Map(), POOL_PIC={};
+/* the soft round patch under a thing, made once for each season's shadow colour */
+function poolPic(rgb){ if(POOL_PIC[rgb]) return POOL_PIC[rgb]; const cv=document.createElement('canvas'); cv.width=cv.height=64; const g=cv.getContext('2d'), q=g.createRadialGradient(32,32,0,32,32,32);
+  q.addColorStop(0,'rgba('+rgb+',1)'); q.addColorStop(1,'rgba('+rgb+',0)'); g.fillStyle=q; g.fillRect(0,0,64,64); return POOL_PIC[rgb]=cv; }
+function shadowSil(cv,g,draw,rgb){
+  g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-over'; g.globalAlpha=1; g.clearRect(0,0,GSH_W,GSH_H);
+  g.setTransform(1,0,0,1,GSH_FX,GSH_FY); draw(g);
+  g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; g.globalCompositeOperation='source-in';
+  g.fillStyle='rgb('+rgb+')'; g.fillRect(0,0,GSH_W,GSH_H); g.globalCompositeOperation='source-over'; return cv; }
+function groundShadow(c,draw,x,y,w,lift,key){
   if(shSkip(c)) return;
   const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, s=shadeSun(), L=shK(c);
   (Array.isArray(w)?w:[[0,w]]).forEach(([dx,r])=>{
-    c.save(); c.translate(x+dx,y); c.scale(1,0.36);
-    const grad=c.createRadialGradient(0,0,0,0,0,r);
-    grad.addColorStop(0,'rgba('+rgb+','+Math.min(1,(lift?0.2:0.36)*L)+')'); grad.addColorStop(1,'rgba('+rgb+',0)');
-    c.fillStyle=grad; c.beginPath(); c.arc(0,0,r,0,7); c.fill(); c.restore(); });
+    c.save(); c.globalAlpha*=Math.min(1,(lift?0.2:0.36)*L); c.imageSmoothingEnabled=true; c.drawImage(poolPic(rgb),x+dx-r,y-r*0.36,r*2,r*0.72); c.restore(); });
   if(lift||!draw||s.strength<=0) return;
-  GSHG.setTransform(1,0,0,1,0,0); GSHG.globalCompositeOperation='source-over'; GSHG.globalAlpha=1;
-  GSHG.clearRect(0,0,GSH_W,GSH_H);
-  GSHG.setTransform(1,0,0,1,GSH_FX,GSH_FY); draw(GSHG);
-  GSHG.setTransform(1,0,0,1,0,0); GSHG.globalAlpha=1; GSHG.globalCompositeOperation='source-in';
-  GSHG.fillStyle='rgb('+rgb+')'; GSHG.fillRect(0,0,GSH_W,GSH_H); GSHG.globalCompositeOperation='source-over';
+  let pic=GSH;
+  if(key){ const k=key+'|'+rgb; pic=GSH_KEPT.get(k);
+    if(!pic){ if(GSH_KEPT.size>70) GSH_KEPT.clear(); pic=document.createElement('canvas'); pic.width=GSH_W; pic.height=GSH_H; shadowSil(pic,pic.getContext('2d'),draw,rgb); GSH_KEPT.set(k,pic); } }
+  else shadowSil(GSH,GSHG,draw,rgb);
   const {gx,gy,len}=s;
   /* tucked a little under its base (it's drawn over its own shadow), so the soft bottom
      edge of a picture doesn't leave a sliver of grass between them */
   c.save(); c.globalAlpha=Math.min(1,0.34*s.strength*wxShade()*L); c.imageSmoothingEnabled=true; c.translate(x,y-SHADOW_TUCK);
   c.transform(1,0,-len*gx,-len*gy*GROUND_TILT,0,0);
-  c.drawImage(GSH,-GSH_FX,-GSH_FY,GSH_W,GSH_H); c.restore();
+  c.drawImage(pic,-GSH_FX,-GSH_FY,GSH_W,GSH_H); c.restore();
 }
 /* 0 at night, 1 in full day: scales the drifting cloud shadows and sunlight wash */
 const daylight=()=>sunAt(G.clock/60).strength;
@@ -327,7 +334,7 @@ function askSleep(){
    (not past 2 AM); the clock's effects run down with it (passTime). */
 const WAIT_HOURS=[1,2,3,4,6];
 function askWait(){
-  if(G.scene!=='world'||G.poolSeq||G.cast) return;
+  if(G.scene!=='world'||G.poolSeq||G.cast||openingOn()) return;
   ask={idx:0,top:0,kind:'wait'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask';
 }
 function waitChoices(){
@@ -350,7 +357,7 @@ function standChoices(){
   return knownSongs().map(s=>({id:'song',name:s.name,song:s})).concat([{id:'back',name:"Back"}]);
 }
 const askChoices=()=>ask&&ask.kind==='stand'?standChoices():ask&&ask.kind==='board'?boardChoices():ask&&ask.kind==='fest'?festChoices()
-  :ask&&ask.kind==='cook'?cookChoices():ask&&ask.kind==='wardrobe'?wardrobeChoices():ask&&ask.kind==='gift'?giftChoices():ask&&ask.kind==='tituFish'?tituFishChoices():ask&&ask.kind==='wait'?waitChoices():ask&&ask.kind==='folk'?folkAskChoices():ask&&ask.kind==='dock'?dockChoices():sleepChoices();   /* (the kitchen and wardrobe: 30-home.js) */
+  :ask&&ask.kind==='cook'?cookChoices():ask&&ask.kind==='wardrobe'?wardrobeChoices():ask&&ask.kind==='talk'?ask.L:ask&&ask.kind==='tituFish'?tituFishChoices():ask&&ask.kind==='wait'?waitChoices():ask&&ask.kind==='folk'?folkAskChoices():ask&&ask.kind==='dock'?dockChoices():sleepChoices();   /* (the kitchen and wardrobe: 30-home.js) */
 function sleepChoices(){
   const L=[{id:'night',name:"Sleep till morning"}];
   if(G.clock<12*60-30) L.push({id:'nap',name:"Nap till noon",to:12*60});
@@ -396,7 +403,7 @@ function askAnswer(c){
   if(ask&&ask.kind==='fest'&&c&&c.id==='enter'){ ask=null; G.scene='world'; festEnter(c.e); return; }
   if(ask&&ask.kind==='cook'&&c&&c.id==='cook'){ cook(c.R); return; }                    /* (it stays open, to cook more) */
   if(ask&&ask.kind==='wardrobe'&&c&&c.id==='look'){ pickLook(c.look); return; }
-  if(ask&&ask.kind==='gift'&&c&&c.id==='gift'){ ask=null; G.scene='world'; giveGift(giftFor,c.x); return; }
+  if(ask&&ask.kind==='talk'){ ask=null; G.scene='world'; if(c&&c.run) c.run(); return; }        /* (chat, gift, shop...: folkOptions, 17-places.js) */
   if(ask&&ask.kind==='dock'){ ask=null; G.scene='world'; dockAnswer(c); return; }        /* (what's under the beach's dock: 39-sea-pests.js) */
   if(ask&&ask.kind==='folk'){ const q=ask.q; ask=null; G.scene='world'; folkAnswer(q,c); return; }     /* (Phil's chess, Chason: 38-folk-lines.js) */
   if(ask&&ask.kind==='tituFish'&&c&&c.id==='fish'){ ask=null; G.scene='world'; tituFishGive(c.k); return; }   /* (Tituba: 20-friends.js) */
@@ -431,7 +438,12 @@ function drawAsk(){
   if(ask.kind==='board'){ drawBoardAsk(V,top); b.restore(); m.restore(); return; }
   if(ask.kind==='fest'){ drawFestAsk(V); b.restore(); m.restore(); return; }
   if(ask.kind==='cook'||ask.kind==='wardrobe'){ drawHomeAsk(V,top); b.restore(); m.restore(); return; }
-  if(ask.kind==='gift'){ drawGiftAsk(V); b.restore(); m.restore(); return; }
+  if(ask.kind==='talk'){ const n=ask.who.name, H=hasHearts(n);
+    TSfit(n,LW/2,ASK.y+(H?38:50),ASK.w-30,30,WIN_TXT.title,'center',true);
+    if(H) TS(heartText(n),LW/2,ASK.y+67,22,'#ff9ab8','center',true);
+    askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+23; TS(c.name,LW/2+12,y,22,WIN_TXT.title,'center',true);
+      if(c.mark) TS("!",LW/2+12+TW(c.name,22,true)/2+12,y,22,WIN_TXT.gold,'center',true); });      /* (something new to say) */
+    b.restore(); m.restore(); return; }
   if(ask.kind==='tituFish'){ drawTituFishAsk(V); b.restore(); m.restore(); return; }
   if(stand){
     if(top>0) TS("▲",LW/2,ASK.y+ASK.top-6,18,WIN_TXT.note,'center');
@@ -462,7 +474,7 @@ function drawAsk(){
     const free=ask.mode==='free';
     TS(free?"Practice which song?":"Play which song for EXP?",LW/2,ASK.y+32,free?30:27,WIN_TXT.title,'center',true);
     TS(free?"Any song you know. No time passes, no rewards.":"Once a day: the better you play, the more EXP.",LW/2,ASK.y+54,17,WIN_TXT.body,'center');
-    TS(free?"Crops' songs, Pep Rallies and sheet music.":PRACTICE_SONGS.some(s=>!songKnown(s))?"Rosa's store in town sells sheet music.":"More songs to come as sheet music in town.",LW/2,ASK.y+73,16,WIN_TXT.note,'center');
+    TS(free?"Crops' songs, Pep Rallies and sheet music.":PRACTICE_SONGS.some(s=>!songKnown(s))?"Ginger's store in town sells sheet music.":"More songs to come as sheet music in town.",LW/2,ASK.y+73,16,WIN_TXT.note,'center');
     askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+20;
       if(c.id==='free'){ const B=songBest(c.s.key);
         TS(c.name,ASK.x+50,y,21,WIN_TXT.title,'left',true);

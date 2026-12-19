@@ -1,8 +1,8 @@
 /* ================================================================
    A LIVING WORLD
-   - Footprints: in snow (winter, outdoors but the forest and beach), in the beach's sand all
-     year (not on its planks: PLANKS, onPlanks), and mud (a rainy or stormy day),
-     each step leaves a print where her foot lands, one foot then the other, fading over
+   - Footprints: where snow lies in the winter paintings (snowAt: SNOW, tools/build_snow.py; not
+     on their bricks, paths and boards), and in the beach's sand all year (not on its planks:
+     PLANKS, onPlanks). Nowhere else (the user, Dec 18). Each step leaves a print where her foot lands, one foot then the other, fading over
      PRINT_MS (footPrint, from footstep; drawPrints under everyone).
    - Drifting petals and leaves: blossom petals in spring, leaves in fall, carried across the
      view by a wind that gusts now and then (drawDrift, over everyone and under the hour's
@@ -34,12 +34,16 @@ function onPlanks(x,y){
 const COVE_GRASS=[[[60,140],[300,200],[370,222],[510,240],[620,300],[560,330],[460,335],[440,320],[470,300],[450,280],[370,250],[310,215],[235,210],[150,195],[120,170]],[[145,240],[280,270],[325,305],[280,345],[400,405],[320,450],[310,490],[200,510],[130,530],[60,580],[0,590],[0,560],[200,470]],
   [[610,365],[640,340],[740,330],[800,335],[760,350],[650,372]],[[180,600],[230,575],[340,585],[340,600],[250,605]]];
 const onCoveGrass=(x,y)=>COVE_GRASS.some(P=>{ let on=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const [a,b]=P[i],[c,d]=P[j]; if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a) on=!on; } return on; });
+/* snow under a point (world px), by the place's winter painting */
+function snowAt(x,y){ const S=season()==='winter'&&!G.indoors&&typeof SNOW!=='undefined'&&SNOW[G.area]; if(!S) return false;
+  if(!S.bits) S.bits=atob(S.d); const i=Math.floor(x/S.c), j=Math.floor(y/S.c); if(i<0||j<0||i>=S.w||j>=S.h) return false;
+  const n=j*S.w+i; if(!(S.bits.charCodeAt(n>>3)>>(7-(n&7))&1)) return false;
+  const p=G.area==='garden'&&GARDEN.pool; return !(p&&x>p.x&&x<p.x+p.w&&y>p.y&&y<p.y+p.h); }      /* (the pool's ice keeps none) */
 function printGround(){
   if(G.indoors) return null; const pl=PLACES[G.area]; if(pl&&pl.room) return null;
   if(G.area==='beach'||G.area==='trail') return onPlanks(G.player.x,G.player.y+9)?null:'sand';      /* (all year: the sand, not its planks; the trail's sand ends, not its boardwalk) */
   if(G.area==='cove') return onCoveGrass(G.player.x,G.player.y+9)?null:'sand';       /* (it never snows there: its grass keeps no prints) */
-  if(season()==='winter'&&G.area!=='forest'&&G.area!=='swamp') return 'snow';       /* (no snow lies in the slough either) */
-  const w=typeof wxKey==='function'?wxKey():''; return w==='rain'||w==='storm'?'mud':null;
+  return snowAt(G.player.x,G.player.y+10)?'snow':null;
 }
 function footPrint(){
   const kind=printGround(); if(!kind||G.swim) return;
@@ -55,7 +59,7 @@ function drawPrints(cam){
   b.save(); b.translate(-cam.x,-cam.y);
   PRINTS.forEach(p=>{ if(p.area!==G.area) return; const age=(G.t-p.t)/PRINT_MS, a=(1-age)*(1-age);
     b.save(); b.translate(p.x,p.y); b.rotate(p.a+Math.PI/2); if(p.s) b.scale(p.s,p.s);
-    b.fillStyle=p.kind==='snow'?'rgba(96,116,170,'+(0.62*a)+')':p.kind==='sand'?'rgba(150,116,72,'+(0.42*a)+')':'rgba(56,38,20,'+(0.5*a)+')';
+    b.fillStyle=p.kind==='snow'?'rgba(96,116,170,'+(0.62*a)+')':'rgba(150,116,72,'+(0.42*a)+')';
     if(p.bare){                                      /* a bare foot: the ball and heel, the arch narrow on the inside, five toes */
       const sd=p.side||1;
       b.beginPath(); b.ellipse(0.3*sd,-1.6,2.1,2.6,0,0,TAU); b.fill(); b.beginPath(); b.ellipse(0,3.4,1.6,1.8,0,0,TAU); b.fill();
@@ -112,7 +116,7 @@ function driftPic(kind,a,z){
 function drawDrift(ox,oy){
   const now=performance.now(), dt=Math.min(50,now-(drawDrift.last||now)); drawDrift.last=now;   /* (its own clock: the same speed at any frame rate) */
   const K=DRIFT_KIND[season()], lv=typeof GFX!=='undefined'?(GFX.motes||0)/GFX_TUNED:1;
-  if(!K||G.indoors||lv<=0||(PLACES[G.area]&&PLACES[G.area].room)||NO_DRIFT.includes(G.area)||(season()==='spring'&&NO_BLOSSOM.includes(G.area))||['rain','storm','snow'].includes(typeof wxKey==='function'?wxKey():'')){ DRIFT=[]; driftCam=null; return; }
+  if(!K||G.indoors||lv<=0||opWithered()||(PLACES[G.area]&&PLACES[G.area].room)||NO_DRIFT.includes(G.area)||(season()==='spring'&&NO_BLOSSOM.includes(G.area))||['rain','storm','snow'].includes(typeof wxKey==='function'?wxKey():'')){ DRIFT=[]; driftCam=null; return; }
   /* the camera moved, or zoomed: they stay where they were over the ground, and grow and shrink with it (a jump, to another
      place, starts afresh). z: the map's zoom, 1 the usual */
   ox=ox||0; oy=oy||0; const z=viewZ;

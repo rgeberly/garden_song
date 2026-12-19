@@ -80,7 +80,7 @@ const nearStand=()=>Math.hypot(G.player.x-HOUSE_STAND.x,G.player.y-HOUSE_STAND.y
 /* The songs she can practice. Each one's recordings go in the art folder as
    rhythm/songs/practice_<file>_flute.wav and practice_<file>_backing.wav.
    xp: times the usual practice EXP · min: minutes of the day it takes ·
-   cost: the price of its sheet music at Rosa's (0: she knows it from the start). */
+   cost: the price of its sheet music at Ginger's (0: she knows it from the start). */
 const PRACTICE_SONGS=[
   {id:'croppies',name:"Grow Little Croppies",file:"Grow Little Croppies",xp:1,min:60,cost:0},
   {id:'lovelies',name:"Drink Up, Lovelies",file:"Drink Up, Lovelies",xp:0.4,min:20,cost:0},
@@ -89,6 +89,7 @@ const PRACTICE_SONGS=[
      and Sound, Hype Up, Grand Finale (and a last stretch without flute) */
   {id:'mouth',name:"Croppies In Your Mouth!",file:"Croppies In Your Mouth!",xp:1.2,min:60,cost:250},
   {id:'peprally',name:"Not in My Pep Rally!",file:"Not in My Pep Rally!",xp:1.2,min:60,cost:250},
+  {id:'gentleman',name:"Marry a Gentleman",file:"Marry a Gentleman",xp:1.6,min:90,cost:400},
 ];
 const songKnown=s=>!s.cost||G.sheets.includes(s.id);
 const knownSongs=()=>PRACTICE_SONGS.filter(songKnown);
@@ -130,7 +131,7 @@ function startPractice(song){
 function allSongs(){
   const L=[], has=k=>typeof SONG_DATA!=='undefined'&&!!SONG_DATA[k];
   PRACTICE_SONGS.forEach(s=>L.push({key:'practice_'+s.file,name:s.name,kind:"Song",pts:MASTERY_PTS.Song,known:songKnown(s),
-    how:"Its sheet music is sold at Rosa's store in town."}));
+    how:"Its sheet music is sold at Ginger's store in town."}));
   PEP_SONGS.forEach(s=>L.push({key:s.song,name:s.name,kind:"Pep Rally",pts:MASTERY_PTS['Pep Rally'],known:pepKnown()&&s.learn(),
     how:"A Pep Rally song still to learn."}));
   Object.keys(SPECIES).forEach(k=>L.push({key:k,name:SPECIES[k].name,kind:"Crop",pts:MASTERY_PTS.Crop,known:G.unlocked.includes(k),
@@ -243,6 +244,7 @@ function drawHouse(){
   ents.push(...propEnts('house',HOUSE.w,at,k,(x,y,w,h)=>drawFiresIn(at,k,pk,x,y,w,h)));   /* the furniture she can walk behind (its candles lit again over it) */
   propShadeReset(); drawEnts(ents);                 /* (their shadows first, as one layer: 14-daytime.js) */
   const fr=frontImg('house'); if(fr) b.drawImage(fr,0,cam.top-cam.y*k,LW,HOUSE.h*k);   /* what she walks behind */
+  opEnvelope(at,k);
   drawFiresOver(at,k,pk,cam.top-cam.y*k,HOUSE.h*k);   /* the evening's dimming round them, and their glow */
   b.restore();
   hdField(true,cam.x*cam.z,(cam.y*k-cam.top)*cam.z);                     /* the HD look (Settings > Special Effects) */

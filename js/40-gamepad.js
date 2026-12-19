@@ -12,7 +12,7 @@
    - the rhythm game: d-pad left, d-pad right, square, circle are the lanes left to right (GP_LANE);
      Options stops the song
    - out on the map the right stick zooms (up closer, down further; pressed in, back to 100%)
-   - fishing: hold cross to cast, wind the right stick round to reel (gpReel), the left stick up and down for the rod
+   - fishing: hold L2 and press R2 to cast, wind the right stick round to reel (gpReel), the left stick up and down for the rod
    While it's the last thing touched (padOn) the touch pad and buttons are put away (padUse) and hints show its symbols: PlayStation's, or Xbox's letters
    (Settings > Controller, kgs-pad). A symbol is one character of a string (PADCH), drawn as a little
    badge by T (00-core.js: padText); HT picks a hint's words for touch, keys or controller.
@@ -66,7 +66,7 @@ function gpPoll(now){
     const tree=typeof treePageNow==='function'&&treePageNow();                 /* (on the tree pages the stick moves a cursor, the D-pad steps: 44-trees.js) */
     if(tree&&stick&&!dpad&&!GP.lock) treeStick(R.x,R.y,amp,rdt);
     if(G.scene!=='rhythm'&&!GP.lock) gpArrows(v&&(dpad||mag>0.5&&!tree)?v:null,now); else GP.dir=null; }
-  if(G.scene==='fishing'){ gpReel(R.rx,R.ry); gpFishKeys(R.b[0]&&!!FS&&FS.phase==='ready',v&&Math.abs(v.y)>0.4?Math.sign(v.y):0); }
+  if(G.scene==='fishing'){ gpReel(R.rx,R.ry); gpCast(R.b[6],R.b[7]&&!GP.was[7]); gpFishKeys(false,v&&Math.abs(v.y)>0.4?Math.sign(v.y):0); }
   /* the buttons, as each goes down or up */
   const was=GP.was; GP.was=R.b;
   for(let i=0;i<R.b.length;i++){ if(R.b[i]&&!was[i]) gpDown(i); else if(!R.b[i]&&was[i]) gpUp(i); }
@@ -79,6 +79,13 @@ function gpArrows(v,now){
   const d=!v?null:Math.abs(v.x)>Math.abs(v.y)?(v.x>0?'arrowright':'arrowleft'):(v.y>0?'arrowdown':'arrowup');
   if(d!==GP.dir){ GP.dir=d; GP.rep=now+PAD_DELAY; if(d&&G.scene!=='calib') onPress(d); else if(d&&calib&&calib.result) onPress(d); }
   else if(d&&now>=GP.rep){ GP.rep=now+PAD_EVERY; if(MENU_SCENES.includes(G.scene)||G.scene==='boutique') onPress(d); }
+}
+/* casting: L2 held winds it up (back and forth), R2 throws it; L2 let go first puts the rod down again (the user, Dec 18) */
+function gpCast(l2,r2){
+  if(!FS||FS.phase!=='ready'){ if(FS) FS.gpHeld=false; return; }
+  if(l2&&r2){ FS.gpHeld=false; FS.gpT=0; fishCast(0.3+FS.charge*0.7); return; }
+  if(!l2&&FS.gpHeld){ FS.gpT=0; FS.charge=0; }
+  FS.gpHeld=!!l2;
 }
 /* fishing reads the keys themselves, held */
 function gpFishKeys(j,y){ const F=GP.fish||(GP.fish={}), set=(k,on)=>{ if(on!==!!F[k]){ F[k]=on; keys[k]=on; } };
@@ -126,7 +133,7 @@ function gpShoulder(d,big){
   else if(S==='menu') menuClick(null,()=>{ menu.idx=clamp(menu.idx+d*seedFit(),0,menu.items.length-1); seedSee(); });
 }
 function sysShoulder(d,big){
-  if(sys.prune){ if(!big) pruneSwap(); else if(sysTab()==='Skill Tree') stepWho(d); return; }   /* (Old Pete's pruning: the two trees, and whose) */
+  if(sys.prune){ if(!big) pruneSwap(); else if(sysTab()==='Skill Tree') stepWho(d); return; }   /* (Gerald's pruning: the two trees, and whose) */
   if(modal()||sys.share||sys.eq||sys.focus==='sing') return;
   if(sys.loreSel){ loreFlip(d); return; }
   const list=sys.focus==='list', t=sysTab();

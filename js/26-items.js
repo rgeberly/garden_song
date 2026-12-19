@@ -2,7 +2,7 @@
    MORE THINGS TO BUY AND USE
    Food and drink at Big Bro's Bistro and the Tipsy Toad (cheap ones for one friend up to feasts
    for everyone), supplies at Lil's (things for a fight: braced, fired up, troubles to
-   throw at pests and cures for the party's; a pest lure), a lozenge at Rosa's, bait and chum
+   throw at pests and cures for the party's; a pest lure), a lozenge at Ginger's, bait and chum
    at Cap'n Dolph's, the Deep Forest's forage, and Tituba's Sticky Paws.
    A good's use (GOODS[k].use, or eat for forage) can have, besides hp/mp/hpAll/mpAll/coffee:
      revive: % of max HP a fallen friend gets back (out of a fight: a friend resting at home
@@ -65,7 +65,7 @@ Object.assign(GOODS,{
   salts:     {name:"Smelling Salts",     value:0, kind:'supply', col:'#f0f0e0', use:{cure:['sleep','confuse']}, flavor:"One whiff and you're wide awake, and you know which way is up."},
   chocolate: {name:"Chocolate Bar",      value:0, kind:'supply', col:'#6a3a1a', use:{cure:['weak','scared']}, flavor:"Courage and strength, in a wrapper."},
   tonic:     {name:"Cure-All Tonic",     value:0, kind:'supply', col:'#e85a8a', use:{cure:'all'}, flavor:"An old-timey bottle that claims to cure everything. It actually does."},
-  /* Rosa's */
+  /* Ginger's */
   lozenge:   {name:"Throat Lozenge",     value:0, kind:'supply', col:'#e8a0a0', use:{cure:['hush']}, flavor:"Honey and lemon. Gets your voice back."},
   /* Cap'n Dolph's */
   bait:      {name:"Live Bait",          value:0, kind:'supply', col:'#a8786a', use:{bait:120}, full:true, flavor:"Assorted live baits curated by the Cap'n. Doubles the rate of rare fish. Lasts 2 hours."},

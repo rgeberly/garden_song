@@ -8,31 +8,34 @@
    nightView replaces tintView in the garden and the outdoor places; by day, or with the
    setting off, it is tintView.
    ================================================================ */
-/* lights by place, in that place's px: x, y, radius, colour, strength (a), flicker (fl), how
-   bright its middle is (core, 1 by default), and its glow drawn gy above where it lights the
-   ground (a lamp up on a post) */
+/* lights by place, in that place's px. Each comes from something painted there that gives light (the user, Dec 18: nothing
+   glowing for no reason): a lamp, a lantern, a lit window, a flame.
+   - a lamp or flame: x, y, radius, colour, strength (a), flicker (fl), how bright its middle is (core, 1 by default), and
+     its glow drawn gy above where it lights the ground (a lamp up on a post: lampPost gives both, the lamp and the pool of
+     light at its foot)
+   - a window: p, its panes' corners, lit from inside (lit(...)): the panes themselves, and a little of their light round them
+   Windows whose rooms would be dark (attics, the empty houses of the Back Lane) aren't listed. */
+const PANE='#ffcf7a';
+const lit=(p,a=0.75,col=PANE)=>{ const X=p.map(q=>q[0]), Y=p.map(q=>q[1]), x0=Math.min(...X), x1=Math.max(...X), y0=Math.min(...Y), y1=Math.max(...Y);
+  return {p,x:(x0+x1)/2,y:(y0+y1)/2,r:Math.max(x1-x0,y1-y0)*1.15,a,col}; };
+const lampPost=(x,y,foot,r=58)=>[{x,y,r:24,col:'#ffd890',a:1,core:2.4,fl:1},{x,y:foot,r,col:'#ffcf88',a:0.6,core:0.25,fl:1}];
 const LIGHTS={
-  garden:[{x:624,y:212,r:18,col:'#ffcf7a',a:1,core:2.4},{x:698,y:222,r:22,col:'#ffcf7a',a:1,core:2.4},   /* the house's windows (the garden repainted, Dec 17) */
-    {x:795,y:190,r:22,col:'#ffcf7a',a:0.9,core:2.2},
-    {x:690,y:270,r:70,col:'#ffc878',a:0.55},                                                    /* their light spilling out */
-    {x:654,y:252,r:64,col:'#ffb860',a:1,fl:1},                                                  /* the porch */
-    {x:300,y:698,r:84,col:'#6ad8ff',a:0.85},{x:432,y:702,r:90,col:'#6ad8ff',a:0.85},{x:565,y:698,r:84,col:'#6ad8ff',a:0.85}],   /* the pool */
-  town:[{x:150,y:196,r:70,col:'#ffc070',a:1,fl:1},{x:100,y:176,r:48,col:'#ffd090',a:0.7},     /* the café */
-    {x:258,y:196,r:66,col:'#ffc070',a:1,fl:1},{x:300,y:150,r:46,col:'#ffd090',a:0.7},          /* the music shop */
-    {x:420,y:110,r:76,col:'#ffa850',a:1.1,fl:1},                                                /* the Tipsy Toad, open at night */
-    {x:525,y:226,r:66,col:'#ffc070',a:0.9,fl:1},{x:575,y:160,r:44,col:'#ffd090',a:0.6},        /* the tackle shop's */
-    {x:40,y:430,r:50,col:'#ffd090',a:0.7},{x:610,y:600,r:56,col:'#ffd090',a:0.7},               /* the houses */
-    {x:362,y:372,r:64,col:'#9ad8ff',a:0.6}],                                                    /* the fountain */
-  square:[{x:256,y:588,r:30,col:'#ffd890',a:1,core:2.2,fl:1},{x:508,y:480,r:30,col:'#ffd890',a:1,core:2.2,fl:1},   /* the lamps: their glass panels (painting px x 0.703) */
-    {x:144,y:312,r:34,col:'#ffb860',a:1,fl:1},{x:216,y:279,r:34,col:'#ffb860',a:1,fl:1},             /* the church's wall lanterns */
-    {x:137*0.703,y:495*0.703,r:20,col:'#ffd8a0',a:0.7,core:2},{x:335*0.703,y:410*0.703,r:20,col:'#ffd8a0',a:0.7,core:2},   /* its windows */
-    {x:508,y:324,r:22,col:'#ffd890',a:0.9,core:2.2},{x:590,y:378,r:22,col:'#ffd890',a:0.9,core:2.2},   /* the clinic's windows (Doc works late) */
-    {x:548,y:390,r:56,col:'#ffc878',a:0.7}],
-  beach:[ /* the boutique's windowpanes (painting px x 1244/1344, Dec 13): under the left and middle awnings,
-            the side wall's under its awning and the small one above, the gable's, the door's glass */
-    {x:474.8,y:199.0,r:15,col:'#ffd08a',a:0.9,core:2.2},{x:537.8,y:231.4,r:16,col:'#ffd08a',a:0.9,core:2.2},{x:585.9,y:231.4,r:16,col:'#ffd08a',a:0.9,core:2.2},
-    {x:650.7,y:192.5,r:11,col:'#ffd08a',a:0.8,core:2.2},{x:506.3,y:149.0,r:9,col:'#ffd08a',a:0.7,core:2.0},{x:504.4,y:214.7,r:8,col:'#ffd08a',a:0.6,core:2.0},
-    {x:529.4,y:261.0,r:62,col:'#ffc070',a:0.45}],   /* (their warm light on the porch) */
+  garden:[lit([[619,203],[632,207],[632,219],[619,215]],0.95),lit([[691,219],[707,223],[707,245],[691,239]],0.95),   /* the house's windows, */
+    {x:632,y:246,r:30,col:PANE,a:0.4,core:0.2},{x:704,y:268,r:30,col:PANE,a:0.4,core:0.2},             /* and their light on the porch's boards */
+    {x:300,y:698,r:84,col:'#6ad8ff',a:0.85},{x:432,y:702,r:90,col:'#6ad8ff',a:0.85},{x:565,y:698,r:84,col:'#6ad8ff',a:0.85}],   /* the pool's underwater lights */
+  square:[...lampPost(255,587,652,40),...lampPost(506,479,562),
+    {x:142.5,y:315.5,r:34,col:'#ffb860',a:1,fl:1},{x:215.5,y:282.5,r:34,col:'#ffb860',a:1,fl:1},         /* the church's wall lanterns */
+    lit([[87,335],[93,319],[99,317],[107,322],[110,335],[110,366],[87,376]],0.7,'#7ab8ff'),             /* its stained glass, */
+    lit([[227,268],[232,255],[238,252],[244,257],[246,268],[246,301],[227,308]],0.7,'#7ab8ff'),
+    lit([[501,312],[504,303],[508,302],[513,308],[515,320],[515,351],[501,345]],0.9),                   /* the clinic's windows (Doc works late) */
+    lit([[585,375],[589,366],[594,367],[600,376],[601,388],[601,413],[585,405]],0.9)],
+  beach:[ /* the boutique's windows: under the left and middle awnings, the door's glass and the light over it, the side wall's, the gable's */
+    lit([[464,194],[488,199],[488,222],[464,210]],0.85),lit([[527,226],[549,234],[549,257],[527,243]],0.85),lit([[502,206],[513,211],[513,234],[502,228]],0.75),lit([[498,189],[515,197],[515,205],[498,197]],0.6),
+    lit([[575,227],[600,224],[600,239],[575,253]],0.85),lit([[646,187],[657,181],[657,209],[646,214]],0.75),lit([[503,145],[511,149],[511,161],[503,157]],0.6),
+    {x:510,y:252,r:34,col:PANE,a:0.35,core:0.2}],                                                      /* (their warm light on the porch) */
+  mountain:[lit([[672,638],[684,639],[684,655],[672,653]],0.85),lit([[725,647],[731,648],[731,665],[725,664]],0.85),lit([[737,649],[743,650],[743,666],[737,666]],0.85)],   /* the cabin's */
+  swamp:[{x:687.5,y:222.5,r:46,col:'#ffb860',a:1,fl:1,core:1.6},                                      /* the lantern on the old house's porch, and its windows (there's smoke from its stove) */
+    lit([[722,209],[744,212],[744,245],[722,241]],0.8),lit([[905,209],[923,204],[923,240],[905,246]],0.8),lit([[953,186],[968,182],[968,215],[953,220]],0.8)],
 };
 const lightsK=()=>clamp((GFX.lights||0)/GFX_TUNED,0,1.3);
 /* how much the lights show: nothing by day, all of it at night (from the tint's strength) */
@@ -65,15 +68,20 @@ function nightView(c,cam,area){
   LMC.globalCompositeOperation='source-over'; LMC.globalAlpha=1;
   LMC.fillStyle='rgb('+t.rgb.join(',')+')'; LMC.fillRect(0,0,W,H);
   LMC.globalCompositeOperation='destination-out';
-  L.forEach(l=>{ const [x,y]=toS(l.x,l.y), r=l.r*z;
-    if(x<-r||y<-r||x>SCR_W+r||y>VIEW_H+r) return;
-    const g=LMC.createRadialGradient(x*s,y*s,0,x*s,y*s,r*s), a=Math.min(1,l.a*k);
+  const panes=(c,l,k0)=>{ c.beginPath(); l.p.forEach((q,i)=>{ const [x,y]=toS(q[0],q[1]); i?c.lineTo(x*k0,y*k0):c.moveTo(x*k0,y*k0); }); c.closePath(); c.fill(); };
+  L.forEach(l=>{ const [x,y]=toS(l.x,l.y), r=l.r*z; l.off=x<-r||y<-r||x>SCR_W+r||y>VIEW_H+r;
+    if(l.off) return;
+    if(l.p){ LMC.fillStyle='rgba(0,0,0,'+Math.min(0.97,(0.35+0.65*l.a)*k)+')'; panes(LMC,l,s); }
+    const g=LMC.createRadialGradient(x*s,y*s,0,x*s,y*s,r*s), a=Math.min(1,l.a*k)*(l.p?0.45:1);
     g.addColorStop(0,'rgba(0,0,0,'+(a*0.92)+')'); g.addColorStop(0.45,'rgba(0,0,0,'+(a*0.6)+')'); g.addColorStop(1,'rgba(0,0,0,0)');
     LMC.fillStyle=g; LMC.beginPath(); LMC.arc(x*s,y*s,r*s,0,TAU); LMC.fill(); });
   c.save(); c.globalCompositeOperation='multiply'; c.globalAlpha=t.a; c.drawImage(LM,0,0,SCR_W,VIEW_H); c.restore();
   /* the lights' own colour, laid on as light */
-  L.forEach(l=>{ const [x,y]=toS(l.x,l.y+(l.gy||0)), c=l.core===undefined?1:l.core;
-    glowAt(x,y,l.r*z*(c>1?1.3:0.95),l.col,Math.min(0.9,0.32*l.a*k*Math.max(1,c*0.75))); glowAt(x,y,l.r*z*(c>1?0.45:0.3),'#fff4d8',Math.min(0.85,0.22*c*l.a*k)); });   /* (a small bright one: a window, a flame) */
+  L.forEach(l=>{ if(l.off) return; const [x,y]=toS(l.x,l.y+(l.gy||0));
+    if(l.p){ c.save(); c.globalAlpha=Math.min(0.8,0.5*l.a*k); c.fillStyle=l.col; panes(c,l,1); c.restore();          /* (the panes lit up, their bars still showing) */
+      glowAt(x,y,l.r*z*1.5,l.col,Math.min(0.6,0.3*l.a*k)); glowAt(x,y,l.r*z*0.6,'#fff0c8',Math.min(0.5,0.26*l.a*k)); return; }
+    const c0=l.core===undefined?1:l.core;
+    glowAt(x,y,l.r*z*(c0>1?1.3:0.95),l.col,Math.min(0.9,0.32*l.a*k*Math.max(1,c0*0.75))); glowAt(x,y,l.r*z*(c0>1?0.45:0.3),'#fff4d8',Math.min(0.85,0.22*c0*l.a*k)); });   /* (a small bright one: a window, a flame) */
   drawRim(c,L,k);
 }
 /* Kaitlyn lit from the side facing the nearest light, in its colour, when she's near one */

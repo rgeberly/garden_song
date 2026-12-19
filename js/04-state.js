@@ -49,7 +49,7 @@ const DIFF_ORDER=['story','easy','normal','hard','extreme'];
 const RUN_MODES={hold:"Hold B to run",walk:"Hold B to walk",toggle:"B switches"}, RUN_ORDER=['hold','walk','toggle'];
 const runWanted=()=>{ const held=btnBHeld||GP.run||keys['h']||keys['escape']||keys['shift'];
   return G.runMode==='walk'?!held:G.runMode==='toggle'?G.runOn:held; };
-const running=()=>gearOn('boots')&&(!G.swim||!!G.suit)&&runWanted();   /* (in the pool: swimming) */
+const running=()=>opRun()||gearOn('boots')&&(!G.swim||!!G.suit)&&runWanted();   /* (in the pool: swimming) */
 const diff=()=>DIFFICULTY[G.diff]||DIFFICULTY.normal;
 /* an accessory works when it's owned and not switched off in the Gear tab */
 const gearOn=id=>!!G.gear[id]&&!G.gearOff[id];
@@ -226,13 +226,14 @@ function applySave(o){
      request one of them pinned up passes to who took over (friendship starts afresh). Dec 4:
      Jason became Chason, and keeps his friendship. Dec 12: Phil and Scooter took over from Gus
      and Milo the same way */
-  if(G.req){ const NEW={Mabel:'Chason','Mr. Hollis':"Cap'n",Juniper:'Lil',Jason:'Chason',Gus:'Phil',Milo:'Scooter'};
+  if(G.req){ const NEW={Mabel:'Chason','Mr. Hollis':"Cap'n",Juniper:'Lil',Jason:'Chason',Gus:'Phil',Milo:'Scooter',Rosa:'Ginger','Old Pete':'Gerald'};
     (G.req.list||[]).forEach(r=>{ if(NEW[r.who]) r.who=NEW[r.who]; });
-    if(G.req.done&&G.req.done.Jason){ G.req.done.Chason=(G.req.done.Chason||0)+G.req.done.Jason; delete G.req.done.Jason; } }
+    if(G.req.done&&G.req.done.Jason){ G.req.done.Chason=(G.req.done.Chason||0)+G.req.done.Jason; delete G.req.done.Jason; }
+    for(const [was,is] of [['Rosa','Ginger'],['Old Pete','Gerald']]) if(G.req.done&&G.req.done[was]){ G.req.done[is]=(G.req.done[is]||0)+G.req.done[was]; delete G.req.done[was]; } }
   G.fest=o.fs||null; G.look=o.lk||null; G.style=o.sy||null;   /* (G.style: the boutique's colours, owned and worn: 35-boutique.js) */ G.hearts=o.hr||{}; G.lovesFound=o.lf||{}; G.hatesFound=o.hf||{};   /* (her look, from the wardrobe: 30-home.js; friendship: 32-social.js) */
   MIN_BUFFS.forEach(([k],i)=>{ G[k]=(o.tm&&o.tm[i])||0; });     /* (the clock, bait and chum timers, in game minutes: 26-items.js) */                                 /* (festival placings, 24-festivals.js) */
   G.story=o.st||{}; G.daily=o.dl||{};
-  for(const M of [G.hearts,G.lovesFound,G.hatesFound,G.story.met]) if(M&&M.Jason!==undefined){ M.Chason=M.Jason; delete M.Jason; }   /* (Jason is Chason now) */ G.tree=o.tr||{}; G.hw=o.hw||{n:{},roots:{}}; if(typeof TREE_V!=='undefined'){ TREE_V++; HW_V++; }   /* (skill trees and the Heartwood: 44-trees.js) */ if(o.xv!==2) xpRecurve(); if(o.hv!==2) heartsUpgrade(G.hearts);   /* (friendship's points from before hearts grew: 32-social.js) */ G.gearOff=o.gf||{}; G.diff=DIFFICULTY[o.df]?o.df:'normal';
+  for(const M of [G.hearts,G.lovesFound,G.hatesFound,G.story.met,G.story.hl,G.daily.talked,G.daily.gifts]) for(const [was,is] of [['Jason','Chason'],['Rosa','Ginger'],['Old Pete','Gerald']]) if(M&&M[was]!==undefined){ M[is]=M[was]; delete M[was]; }   /* (Jason is Chason now; Rosa, Dec 18, Ginger; Old Pete, Dec 19, Gerald) */ G.tree=o.tr||{}; G.hw=o.hw||{n:{},roots:{}}; if(typeof TREE_V!=='undefined'){ TREE_V++; HW_V++; }   /* (skill trees and the Heartwood: 44-trees.js) */ if(o.xv!==2) xpRecurve(); if(o.hv!==2) heartsUpgrade(G.hearts);   /* (friendship's points from before hearts grew: 32-social.js) */ G.gearOff=o.gf||{}; G.diff=DIFFICULTY[o.df]?o.df:'normal';
   if(o.t){ [G.day,G.clock]=o.t; G.indoors=!!o.t[2]; G.area=PLACES[o.t[3]]?o.t[3]:'garden'; preloadSeasonMaps(); }
   G.goods=o.gd||{}; dropsToGear(); rottenEggFix();          /* (finds that can be worn now: 26-items.js) */
   G.lore=o.lr||{beat:{},fish:{},inch:1};
@@ -272,7 +273,7 @@ function storeGet(k){
   try{ return Promise.resolve(localStorage.getItem(k)); }catch(e){ return Promise.resolve(null); }
 }
 /* the party test (?partytest, see 12-battle.js) never saves anything */
-const NO_SAVE=/[?&](partytest|alltest|fxtest)\b/.test(location.search);
+const NO_SAVE=/[?&](partytest|alltest|fxtest|opening)\b/.test(location.search);
 /* ?alltest: the same, and any game started or loaded has everyone at Lv.14 and every item
    (everythingTest, 12-battle.js); the effect tester (?fxtest) too */
 const ALL_TEST=/[?&](alltest|fxtest)\b/.test(location.search);

@@ -29,7 +29,8 @@ function waterTop(w,x){ if(w.poly){ let t=1e9; const P=w.poly;          /* (a po
   if(w.rect) return w.rect[1]; const [cx,cy,rx,ry]=w.ell, u=clamp((x-cx)/rx,-1,1); return cy-ry*Math.sqrt(1-u*u); }
 const inWater=(w,x,y)=>w.poly?inPoly(w.poly,x,y):w.rect?x>w.rect[0]&&x<w.rect[0]+w.rect[2]&&y>w.rect[1]&&y<w.rect[1]+w.rect[3]:((x-w.ell[0])/w.ell[2])**2+((y-w.ell[1])/w.ell[3])**2<1;
 /* (c: the view at WORLD_ZOOM; cam: the camera, in the place's px; kz: her size there) */
-function drawWaterFx(cam,area,kz){
+function drawWaterFx(cam,area,kz){ if(dryPool(area)) return; waterFx(cam,area,kz); if(area!=='town') rainOnWater(cam,area); }      /* (the village fountain's: basinReflect, after the fountain itself) */
+function waterFx(cam,area,kz){
   if(area==='beach'){ const k=waterK(); if(k>0) drawSea(cam,k); return; }
   if(area==='mountain'){ drawCalm(cam,area); drawFalls(cam,area); }
   else if(area==='cove'){ const k=waterK(); if(k>0) drawCoveSea(cam,k); drawCalm(cam,area); drawFalls(cam,area); return; }      /* (its sea: 47-cove.js) */
@@ -167,7 +168,8 @@ function calmReflect(cam,drop,tint,a,mask,sy,sw,sh,x,y,w,h){
 /* (the fountain's basin: refl_town.webp; fainter and still under the ice) */
 let BASIN_IMG=null;
 function basinReflect(cam){ if(typeof BASIN==='undefined'||waterK()<=0) return; if(!BASIN_IMG) BASIN_IMG=fetchImg('assets/sprites/refl_town.webp'); if(!imgOk(BASIN_IMG)) return;
-  const f=placeW(PLACES.town)/BASIN.paint; b.save(); b.translate(-cam.x,-cam.y); calmReflect(cam,-24,'#6f9aa8',season()==='winter'?0.3:0.62,BASIN_IMG,0,BASIN.w,BASIN.h,BASIN.x*f,BASIN.y*f,BASIN.w*f,BASIN.h*f); b.restore(); }
+  const f=placeW(PLACES.town)/BASIN.paint; b.save(); b.translate(-cam.x,-cam.y); calmReflect(cam,-24,'#6f9aa8',season()==='winter'?0.3:0.62,BASIN_IMG,0,BASIN.w,BASIN.h,BASIN.x*f,BASIN.y*f,BASIN.w*f,BASIN.h*f); b.restore();
+  if(season()!=='winter') rainOver(cam,[[BASIN_IMG,0,0,BASIN.w,BASIN.h,BASIN.x*f,BASIN.y*f,BASIN.w*f,BASIN.h*f]]); }
 /* what lands in the water, in the painting's px: rings spreading from drops and touches, the den's drips, the tanks'
    pouring and bubbles (all cut to the water by its mask) */
 const RING_COL='225,244,244';
@@ -199,6 +201,60 @@ function calmExtras(g,D,S,t){
     path(); g.strokeStyle='rgba(196,226,230,0.9)'; g.lineWidth=4.2; g.stroke(); g.save(); g.setLineDash([5,4]); g.lineDashOffset=-(t*46)%9; path(); g.strokeStyle='rgba(250,255,255,0.95)'; g.lineWidth=2.2; g.stroke(); g.restore(); });
   (S.bubbles||[]).forEach(([[x0,y0],[x1,y1]],i)=>{ for(let j=0;j<4;j++){ const q=(t*(0.30+0.05*(i%3))+j*0.25+i*0.17)%1, x=x0+(x1-x0)*q+Math.sin(q*13+i*2+j)*1.4, y=y0+(y1-y0)*q, r=0.6+0.7*q*(0.7+0.3*(j%2)), a=0.8*Math.min(1,q*6,(1-q)*8);
     g.strokeStyle='rgba(236,252,250,'+a.toFixed(3)+')'; g.lineWidth=0.5; g.beginPath(); g.arc(x,y,r,0,TAU); g.stroke(); g.fillStyle='rgba(245,255,255,'+(a*0.45).toFixed(3)+')'; g.fill(); } });
+}
+/* Rain on the water (Dec 18; the user: many more drops, but cheap): not a ring drawn for every drop, but a tile of them all at
+   once, drawn only RAIN_TILE.n times, ever (rainTiles: its frames, seamless side to side), laid over the view in one go and cut
+   to where the water shows. Two layers, half a cycle apart: in each, every ring has opened and gone by the end of the
+   cycle, when the layer jumps somewhere else, so no drop falls twice in the same place. However hard it rains it costs two
+   fills. The water: its mask's first part (drawCalm's), the seas' own masks, or the garden pool's outline. */
+const RAIN_TILE={w:224, k:2, n:12, rings:300, s:0.95};                 /* (world px across; px a world px; frames; rings in a layer; seconds a cycle) */
+let RAIN_T=null; const RAIN_CV=document.createElement('canvas');
+function rainTiles(){
+  if(RAIN_T) return RAIN_T; const {w,k,n,rings}=RAIN_TILE, N=w*k; let s=4711; const rr=()=>{ s=(s*16807)%2147483647; return s/2147483647; };
+  const R=Array.from({length:rings},()=>({x:rr()*w,y:rr()*w,t:rr()*0.55,r:3.4+rr()*4,a:0.75+rr()*0.25}));
+  return RAIN_T=Array.from({length:n},(_,f)=>{ const c=document.createElement('canvas'); c.width=c.height=N; const g=c.getContext('2d'); g.scale(k,k);
+    R.forEach(o=>{ const q=(f/n-o.t)/0.42; if(q<0||q>=1) return; const al=o.a*(1-q)*(1-q*0.4);
+      for(const dx of [0,-w,w]) for(const dy of [0,-w,w]){ const x=o.x+dx, y=o.y+dy; if(x<-9||y<-9||x>w+9||y>w+9) continue;
+        const ring=(e,a,lw)=>{ if(e<=0) return; const r=o.r*(0.18+0.82*Math.sqrt(e)); g.lineWidth=lw; g.strokeStyle='rgba(20,44,60,'+(a*0.5).toFixed(3)+')'; g.beginPath(); g.ellipse(x,y+0.6,r,r*0.42,0,0,TAU); g.stroke();
+          g.strokeStyle='rgba(232,244,255,'+a.toFixed(3)+')'; g.beginPath(); g.ellipse(x,y,r,r*0.42,0,0,TAU); g.stroke(); };
+        ring(q,al,0.75); ring(q-0.28,al*0.7,0.6);
+        if(q<0.22){ g.fillStyle='rgba(244,250,255,'+(0.9*(1-q/0.22)).toFixed(3)+')'; g.beginPath(); g.ellipse(x,y-1.5-5*q,0.55,1.5,0,0,TAU); g.fill(); } } });      /* (the drop's little splash) */
+    return c; }); }
+/* (masks: [picture, sx, sy, sw, sh, x, y, w, h], world px; or path: a function drawing its outline) */
+function rainOver(cam,masks,path){
+  const rain=wx().rain; if(!rain||G.indoors) return; const T=b.getTransform(), W=b.canvas.width, H=b.canvas.height, F=rainTiles(), {w,k,n,s}=RAIN_TILE, t=G.t/1000/s;
+  const lay=g=>{ for(const i of [0,1]){ const u=t+i*0.5, c=Math.floor(u), h=(m)=>Math.abs(Math.sin(c*91.7+i*37.3+m)*43758.5)%1*w; const p=F[Math.floor((u-c)*n)%n], q=g.createPattern(p,'repeat');
+      q.setTransform(new DOMMatrix([1/k,0,0,1/k,h(1),h(2)])); g.fillStyle=q; g.fillRect(cam.x-4,cam.y-4,SCR_W/ZV+8,VIEW_H/ZV+8); } };
+  if(path){ b.save(); b.translate(-cam.x,-cam.y); path(b); b.clip(); b.globalAlpha=0.55+0.45*Math.min(1,rain); b.imageSmoothingEnabled=true; lay(b); b.restore(); return; }
+  if(RAIN_CV.width!==W||RAIN_CV.height!==H){ RAIN_CV.width=W; RAIN_CV.height=H; }
+  for(const M of masks){ const [im,sx,sy,sw,sh,x,y,mw,mh]=M; if(!im||!im.complete&&im.complete!==undefined) continue;
+    const x0=Math.max(x,cam.x), y0=Math.max(y,cam.y), x1=Math.min(x+mw,cam.x+SCR_W/ZV), y1=Math.min(y+mh,cam.y+VIEW_H/ZV); if(x1<=x0||y1<=y0) continue;      /* (only what's in view) */
+    const g=RAIN_CV.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-over'; g.clearRect(0,0,W,H); g.setTransform(T); g.translate(-cam.x,-cam.y); g.imageSmoothingEnabled=true;
+    g.save(); g.beginPath(); g.rect(x0,y0,x1-x0,y1-y0); g.clip(); lay(g); g.globalCompositeOperation='destination-in';
+    const qx=sw/mw, qy=sh/mh; g.drawImage(im,sx+(x0-x)*qx,sy+(y0-y)*qy,(x1-x0)*qx,(y1-y0)*qy,x0,y0,x1-x0,y1-y0); g.restore();
+    b.save(); b.setTransform(1,0,0,1,0,0); b.globalAlpha=0.55+0.45*Math.min(1,rain); b.drawImage(RAIN_CV,0,0); b.restore(); }
+}
+/* the same over a fishing picture's open water (18-fishing.js): in bands, the rings bigger the nearer they are */
+function rainOnPond(){
+  const rain=wx().rain; if(!rain) return; const F=rainTiles(), {w,k,n,s}=RAIN_TILE, t=G.t/1000/s, N=5;
+  b.save(); b.globalAlpha=0.6+0.4*Math.min(1,rain); b.imageSmoothingEnabled=true;
+  for(let j=0;j<N;j++){ const p0=waterPt(j/N,-1), p1=waterPt(j/N,1), q0=waterPt((j+1)/N,-1), q1=waterPt((j+1)/N,1), z=0.45+1.3*(j+0.5)/N;
+    b.save(); b.beginPath(); b.moveTo(p0.x,p0.y); b.lineTo(p1.x,p1.y); b.lineTo(q1.x,q1.y); b.lineTo(q0.x,q0.y); b.closePath(); b.clip();
+    for(const i of [0,1]){ const u=t+i*0.5+j*0.13, c=Math.floor(u), h=m0=>Math.abs(Math.sin(c*91.7+i*37.3+j*11+m0)*43758.5)%1*w, q=b.createPattern(F[Math.floor((u-c)*n)%n],'repeat');
+      q.setTransform(new DOMMatrix([z/k,0,0,z/k,h(1),h(2)])); b.fillStyle=q; b.fillRect(q0.x,p0.y,q1.x-q0.x,q0.y-p0.y); }
+    b.restore(); }
+  b.restore();
+}
+/* (the withered garden's pool is dried up: none of this there) */
+const dryPool=area=>area==='garden'&&gardenLook()==='withered';
+function rainOnWater(cam,area){
+  if(!wx().rain||G.indoors||PLACES[area]&&PLACES[area].cave||dryPool(area)) return;
+  if(WATERS[area]){ WATERS[area].forEach(q=>rainOver(cam,null,c=>waterPath(c,q))); return; }
+  const key=placeMapKey(area), D=calmOf(key), M=[];
+  if(D){ const F=FALLS[key]||STILLS[key], f=placeW(PLACES[area])/F.w; M.push([calmImgs(key)[1],0,0,D.w,D.h,D.x*f,D.y*f,D.w*f,D.h*f]); }
+  if(area==='beach'&&typeof SEA_ART!=='undefined'){ const A=SEA_ART.deep, im=seaImg(A.img), f=placeW(PLACES.beach)/SEA_ART.paint[0]; if(im) M.push([im,0,0,im.naturalWidth,im.naturalHeight,A.x*f,A.y*f,A.w*f,A.h*f]); }
+  if(area==='cove'&&typeof COVE_SEA!=='undefined'){ const im=coveImg('deep'), [X,Y,W,H]=COVE_SEA.deep, f=placeW(PLACES.cove)/COVE_SEA.paint[0]; if(im) M.push([im,0,0,im.naturalWidth,im.naturalHeight,X*f,Y*f,W*f,H*f]); }
+  if(M.length) rainOver(cam,M);
 }
 /* the fountain's, as an entity just after the fountain's own piece (wherever its foot is set) */
 const FOUNTAIN=[1533,1640,1715];                                  /* (its middle and foot, px of the 3072 painting) */

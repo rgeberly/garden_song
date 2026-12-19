@@ -181,7 +181,7 @@ function areaReady(){
   if(G.indoors||!PLACES[G.area]) return imgReady(houseImg())&&propsReady('house');      /* (the house: the garden, indoors) */
   const walls=typeof PLACE_COLS==='undefined'||!PLACE_COLS.includes(G.area)||!!placeCol(G.area);
   const zones=typeof AREA_ZONES==='undefined'||!AREA_ZONES[G.area]||!!AREA_ZONE[G.area];
-  return !!placeImg(G.area)&&walls&&zones&&propsReady(propKey(G.area))&&fallsReady(G.area);
+  return !!placeImg(G.area)&&walls&&zones&&propsReady(propKey(G.area))&&fallsReady(G.area)&&folkReady(G.area);
 }
 function worldReady(){ return assetsReady>=IMG_TOTAL&&areaReady(); }
 /* a slot for a new game, or for a pasted code */
@@ -196,7 +196,7 @@ function beginSlot(n,how){
   TM={mode:'main',idx:0,ask:null};
   /* (through black, until her surroundings have loaded) */
   if(how==='load'){ autoLoad().then(()=>fadeThrough(()=>startGame(),worldReady)); return; }
-  if(how==='fresh') newGameState();
+  if(how==='fresh'){ newGameState(); openingNew(); }      /* (the opening: 48-opening.js) */
   fadeThrough(()=>{ startGame(); autoSave(); },worldReady);
 }
 /* back to the title (from the menu's Save tab): the slots are read again */
@@ -320,8 +320,8 @@ function hzTick(now){
       REFRESH_HZ=HZ_USUAL.reduce((a,b2)=>Math.abs(b2-hz)<Math.abs(a-hz)?b2:a); } }
   hzLast=now; }
 const capEvery=v=>Math.max(1,Math.round(REFRESH_HZ/v));                 /* (every Nth frame for a limit) */
-const fpsCaps=()=>[0,...[2,3,4].map(n=>Math.round(REFRESH_HZ/n)).filter(v=>v>=30)];
-const fpsCapShown=()=>FPS_CAP?Math.round(REFRESH_HZ/capEvery(FPS_CAP)):0;
+const fpsCaps=()=>[...[4,3,2].map(n=>Math.round(REFRESH_HZ/n)).filter(v=>v>=30),0];      /* (low to high, left to right) */
+const fpsCapShown=()=>FPS_CAP&&capEvery(FPS_CAP)>1?Math.round(REFRESH_HZ/capEvery(FPS_CAP)):0;      /* (a limit kept from a faster screen that this one's within: Full) */
 let FPS_CAP=(()=>{ try{ const v=+localStorage.getItem('kgs-cap'); return v>=20&&v<=360?v:0; }catch(e){ return 0; } })();
 function setFpsCap(v){ FPS_CAP=v; capCount=0; try{ localStorage.setItem('kgs-cap',String(v)); }catch(e){} }
 function capDue(now){
@@ -346,8 +346,8 @@ function frame(now){
          else if(G.scene==='sleep') updateSleep(dt);
          else if(G.scene==='story'){ updateStory(dt); heartwoodTick(dt); }   /* (the seed planted: its growing plays on) */
          else if(G.msgT>0) G.msgT-=dt; }
-  if(G.scene==='world'||G.scene==='story') updateIvy(dt);
-  if(G.scene==='world'&&G.daily.rained!==G.day&&wx().water) wxMorning();      /* (a rainy day loaded or begun) */
+  if(G.scene==='world'||G.scene==='story'){ updateIvy(dt); opTick(dt); }      /* (the opening's scenes: 48-opening.js) */
+  if(G.scene==='world'&&!openingOn()&&G.daily.rained!==G.day&&wx().water) wxMorning();      /* (a rainy day loaded or begun) */
   updateWeatherSound(); updateAmbience();
   if(G.scene==='world'&&LV_UPS.length){ G.scene='levelup'; lvT=0; padVec={x:0,y:0}; padId=null; sfx('level_up'); }
   padRepeat(dt); keyRepeat(dt);

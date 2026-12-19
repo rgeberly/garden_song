@@ -23,7 +23,7 @@ const cardMode=()=>WIDE&&!!sys&&pagesWho()&&!onHome();
 const CARD_GAP=10;
 const deckW=()=>homeCard(0).w;
 function cardPanel(){ const P=SYSW.page, x=P.x+deckW()+CARD_GAP, w=P.x+P.w-x;
-  Object.assign(EQP,{slotW:Math.round(w*0.46),statX:Math.round(w*0.46)+18,slotY:84,slotH:37,statY:98,statH:18.3,optY:238,optH:22,listY:284,row:23,foot:74});   /* (the Equip page, its words bigger here: ez) */
+  Object.assign(EQP,{slotW:Math.round(w*0.46),statX:Math.round(w*0.46)+18,slotY:84,slotH:37,statY:98,statH:18.3,optY:238,optH:22,listY:272,row:22,foot:96});   /* (the Equip page, its words bigger here: ez) */
   return {x,y:P.y,w,h:P.h}; }
 
 /* ---------- a card as a picture ----------
@@ -204,7 +204,7 @@ function statusGroups(id){
   const gear=memberEffects(id,true).map(e=>e.t);
   const tree=typeof treeNodes==='function'?fxLines(sumFx(treeNodes(id).filter(x=>treeOf(id)[x.id]).map(x=>x.fx))):[];
   const hw=typeof hwRootNodes==='function'?fxLines(sumFx(hwRootNodes().filter(x=>hwRoots()[x.id]).map(x=>x.fx))):[];
-  return [["From gear",gear,'#c8f0b0'],["From the Skill Tree",tree,'#a8ffe8'],["From the Heartwood",hw,'#ffe08a']]; }
+  return [["From gear",gear,'#c8f0b0'],["From the Skill Tree",tree,'#a8ffe8'],["From the Heartwood",hw,'#ffe08a']].filter((g,i)=>i<2||hwPlanted()); }      /* (nothing about the Heartwood before it's planted) */
 function drawStatusPanel(){
   const P=sysPage(), T=SYSW.tab, I=SYSW.info, id=whoId(), M=member(id), R=statusRows(), Ly=statusLay(P), radar=STATUS_LOOK==='radar', CW=statusColW(P);
   drawCards(b); rpgWin(P); { const B0=sysBackBtn(), J=B0?{...I,h:B0.y-6-I.y}:I; rpgWin(J); if(B0) rpgWin(B0); drawSysTabs(T); drawSysInfo(J); }

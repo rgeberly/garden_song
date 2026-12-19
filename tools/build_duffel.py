@@ -15,6 +15,7 @@ import cv2, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_kaitlyn as K
 import outline
+import build_people as P
 
 ART = r'C:\kaitlyns-garden-song-art\party\Kaitlyn\opening scene duffelbag'
 OUT_JS = os.path.join(K.ROOT, 'js', 'data', 'duffel.js')
@@ -37,7 +38,7 @@ def frames(kind, i):
             if cell != K.CELL: c = cv2.resize(c, (K.CELL, K.CELL), interpolation=cv2.INTER_AREA)
             if (c[:, :, 3] > K.ALPHA).sum() > 200:
                 out.append(c)
-    return out
+    return P.one_stride(out, P.STRIDE_AT.get(('duffel', FILE_DIR[i]))) if kind == 'walk' else out
 
 
 def main():

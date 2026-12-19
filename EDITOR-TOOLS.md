@@ -42,6 +42,7 @@ python serve.py
 - **Drag Kaitlyn**, or walk her with **WASD** (**Shift** runs), to hear it from where she stands.
 - **Add a sound**: drop a file anywhere on the page (wav, mp3, m4a, ogg, flac, aiff), name it, and say if it plays all the time, now and then, or is music. Your original is kept in the art folder's `sfx/ambience/` (or `music/`).
 - **Ctrl+Z** undo, **Ctrl+Y** redo, **Ctrl+S** save. Reload the game to hear what you saved.
+| Ideas to try | http://localhost:8000/tools/tryouts.html | Small playable tries of ideas that aren't in the game: kicking pads with Chason, cooking by hand, a chest to find, Doc's check-ups. They go with `drafts/new-features-draft.md`. |
 
 ## Test modes in the game (add to the address)
 
@@ -57,6 +58,7 @@ python serve.py
 | `?withered` | The withered garden from the opening. |
 | `?hwstage=1` | The Heartwood in the garden at that stage, 1 (seed) to 6 (ancient), to look at each. |
 | `?duffel` | Kaitlyn with her duffel bag from the opening. |
+| `?opening` | The opening from the start, with New Game. Nothing is saved. `?opening=funeral` starts at a scene: garden, letter, run, square, funeral, grave, after, walk, home. Its words are at the top of `js/48-opening.js`. |
 | `?faces=portrait` | The townsfolk's portraits in the talk box instead of their standing pictures. |
 | `?oldfx` | The old square-pixel battle effects, to compare. |
 | `?cal=1` | The menu's old one-row calendar. |
@@ -90,6 +92,7 @@ In Settings, **Rhythm timing** calibrates the sound delay of the device you're p
 | `python tools/build_prints.py` | The bikini's prints (hibiscus, leopard) as seamless tiles, with a preview in `overnight/`. |
 | `python tools/build_beach_water.py` | The beach's sea, where she can wade and swim in her bikini (and the wet sand to it), with a picture to check in `overnight/`. |
 | `python tools/build_duffel.py` | Kaitlyn with her duffel bag. |
+| `python tools/build_snow.py --check DIR` | Where snow lies in the winter paintings, for footprints. Run it if a winter painting changes. |
 | `python tools/build_sea.py` | The beach's moving sea. Rerun it if the beach painting changes. |
 | `python tools/recolor_preview.py` | Outfit colour previews, saved to `overnight/`. |
 | `python tools/outdoor_props.py [places] --force` | Recuts the outdoor props from the original front layers. Your edits to those props would be replaced, though the old files are backed up first. |

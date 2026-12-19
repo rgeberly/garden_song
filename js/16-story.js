@@ -11,7 +11,8 @@ const SPEAKER={kaitlyn:{name:"Kaitlyn",col:'#ffd08a'}, ivy:{get name(){ return P
 const TALK_MS=28;                 /* typing speed: ms per letter */
 let story=null;
 function playStory(steps){
-  story={steps:talkPages(steps),i:-1,t:0,fade:0,from:0,to:0,pic:null};
+  const s0=steps[0], dark=s0&&s0.fade==='out'&&s0.ms===1?1:story&&G.scene==='story'?story.fade:0;          /* (a scene started from another's step, in the dark, starts in the dark; or one that begins black: {fade:'out',ms:1}) */
+  story={steps:talkPages(steps),i:-1,t:0,fade:dark,from:0,to:0,pic:null};
   padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='story';
   nextStep();
 }
@@ -20,7 +21,8 @@ function nextStep(){
   const s=story.steps[story.i];
   if(!s){ const mem=story.memory; story=null; if(mem){ G.scene='sys'; return; }     /* a memory: back to the menu */
     if(G.scene==='story') G.scene='world'; autoSave(); return; }   /* unless a step opened something */
-  if(s.run){ s.run(); if(G.scene!=='story'&&story.i>=story.steps.length-1){ story=null; return; } nextStep(); return; }
+  if(s.run){ const was=story; s.run(); if(story!==was) return;      /* (it started another scene, which has begun already: stepping on here skipped its first step) */
+    if(G.scene!=='story'&&story.i>=story.steps.length-1){ story=null; return; } nextStep(); return; }
   if(s.pic!==undefined){ story.pic=s.pic; if(s.pic) sceneImg(s.pic); nextStep(); return; }
   if(s.fade){ story.from=story.fade; story.to=s.fade==='out'?1:0; }
   if(s.popup&&!sfx('get_key_item')&&AC){ flute(9,AC.currentTime,.3,.6); flute(13,AC.currentTime+.12,.3,.6); flute(16,AC.currentTime+.24,.6,.6); }
@@ -39,6 +41,7 @@ function storyVoice(s){
 function updateStory(dt){
   const s=story.steps[story.i]; story.t+=dt;
   if(s.fade){ const k=clamp(story.t/(s.ms||600),0,1); story.fade=story.from+(story.to-story.from)*k; if(k>=1) nextStep(); }
+  else if(s.until){ if(s.until()) nextStep(); }          /* until: something's done (someone's walked somewhere: 48-opening.js) */
   else if(s.wait&&story.t>=s.wait) nextStep();          /* wait: ms of the scene playing on its own (an animation) */
 }
 const typed=s=>Math.min(s.text.length,Math.floor(story.t/TALK_MS));
@@ -46,7 +49,7 @@ const typed=s=>Math.min(s.text.length,Math.floor(story.t/TALK_MS));
    pitch of their own (TALK_VOICE; anyone else's from their name). Their portrait stays still
    (the user found a bobbing one distracting). */
 const TALK_VOICE={kaitlyn:[620,'triangle'],ivy:[430,'sine'],tiny:[1180,'sine'],tituba:[780,'triangle'],tex:[250,'triangle'],
-  gus:[230,'square'],chason:[200,'square'],lil:[820,'triangle'],rosa:[940,'sine'],"cap'n":[320,'triangle'],doc:[560,'sine'],'old pete':[300,'square']};
+  gus:[230,'square'],chason:[200,'square'],lil:[820,'triangle'],ginger:[940,'sine'],"cap'n":[320,'triangle'],doc:[560,'sine'],gerald:[300,'square'],ruby:[720,'triangle']};
 function talkVoice(s){ const k=s.who?s.who.name.toLowerCase():s.say;
   if(TALK_VOICE[k]) return TALK_VOICE[k];
   let h=0; for(const ch of String(k)) h=(h*31+ch.charCodeAt(0))%997; return [380+h%520,h%2?'triangle':'sine']; }
@@ -62,6 +65,7 @@ function storyTap(){
   const s=story&&story.steps[story.i]; if(!s) return;
   if(s.say){ if(typed(s)<s.text.length) story.t=1e9; else { sfx('menu_talkbox_advance'); nextStep(); } }
   else if(s.popup&&story.t>450) nextStep();
+  else if(s.letter&&story.t>400){ if(story.t<s.letter.end) story.t=s.letter.end+LETTER_PACE.fade; else { sfx('menu_talkbox_advance'); nextStep(); } }      /* (the rest of the page first: 48-opening.js) */
 }
 /* pictures for story scenes load on first use */
 const SCENE_IMG={};
@@ -93,6 +97,7 @@ function drawStory(){
   const s=story.steps[story.i];
   if(s&&s.say) drawTalk(s,bottom);
   if(s&&s.popup) drawPopup(s.popup,s.who);
+  if(s&&s.letter) drawLetter(s.letter);
   if(story.fade>0){ m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=story.fade;
     m.fillStyle='#0d1410'; m.fillRect(0,0,SCR_W*SC,SCREEN_H*SC); m.restore(); }
 }
@@ -335,7 +340,7 @@ const MEMORIES=[
   {id:'tex1', name:"A Tortoise on the Ice", about:"Tex, stuck on his back on the frozen pool", bg:'meet_tex', seen:()=>!!G.story.tex, steps:()=>texMeets()},
 ];
 function playMemory(M){
-  const steps=M.steps().filter(s=>s&&!s.run&&!s.wait);
+  const steps=M.steps().filter(s=>s&&!s.run&&!s.wait&&!s.until);
   sceneImg(M.bg); stopSfx&&stopSfx();
   playStory([{fade:'in',ms:900}].concat(steps,[{fade:'out',ms:700}]));
   story.memory=M; story.fade=story.from=1;

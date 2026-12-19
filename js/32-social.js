@@ -12,7 +12,7 @@
    - Rumors from Scooter (his window's Rumors tab: rumorRows): for a few coins, something one of
      the folk she's met loves (or can't stand), found as if she'd given it.
    ================================================================ */
-const FOLK=['Chason','Phil','Rosa',"Cap'n",'Lil','Old Pete','Scooter','Doc','Sister Colette'];
+const FOLK=['Chason','Phil','Ginger',"Cap'n",'Lil','Gerald','Scooter','Doc','Sister Colette','Ruby'];
 /* points for each heart in turn, and the points at which each is reached (HEART_AT[h]: h hearts);
    talking once a day TALK_PTS, a request handed in REQ_PTS, a gift GIFT_PTS. Loved gift and a
    talk every day: 7 a day, 22 days to the fifth heart. */
@@ -21,9 +21,10 @@ const TALK_PTS=1, REQ_PTS=4;
 /* who has hearts and takes gifts: the townsfolk, and Lil's dog Bella (PETS: no requests or festivals) */
 const PETS=['Bella'], hasHearts=n=>FOLK.includes(n)||PETS.includes(n);
 const LOVES={Chason:['flounder','salmon','squash','avocado','satsuma'],Phil:['truffle','porcini','chanterelle','morel','risotto','wine','mead'],
-  Rosa:['violet','mtnlily','gentian','frostrose','edelweiss','sorbet'],"Cap'n":['toenail','dolphin','tarpon','stolenfry','catfish'],   /* (the Captain's Toenail: it's his, he loves getting them back: the user, Dec 12) */
+  Ginger:['violet','mtnlily','gentian','frostrose','edelweiss','snowdrop','heronplume','sorbet'],"Cap'n":['toenail','dolphin','tarpon','stolenfry','catfish'],   /* (the Captain's Toenail: it's his, he loves getting them back: the user, Dec 12) */
  
-  Lil:['coffee','cider','toddy','mead','wine','collar','chewball','muscadine'],'Old Pete':['chanterelle','porcini','morel','pumpkinsoup','risotto'],
+  Lil:['coffee','cider','toddy','mead','wine','collar','chewball','muscadine'],Gerald:['chanterelle','porcini','morel','pumpkinsoup','risotto','greensstew'],
+  Ruby:['pearl','irishell','cocoon','jaguarpelt','sunglasses','sanddollar','wisplight','lemonade','wine'],
   Scooter:['courage','mead','cider','steakeggs','toadhole','potpie'],Doc:['koi','satsuma','avocado','blueberry','tonic','antidote'],
   'Sister Colette':['blackfeather','locket','moonfeather','velvetantler','silverfang','wisp','ecto','sampler','whitewhale'],
   Bella:['chewball','collar']};                     /* (Bella: Tricky Woo's finds, her own kind of toys) */
@@ -31,9 +32,9 @@ const LOVES={Chason:['flounder','salmon','squash','avocado','satsuma'],Phil:['tr
 const PET_LIKES={Bella:['potpie','toadhole','sampler','feast','grilledfish','chowder','cheese','stolenfry','pretzel','salmon','catfish','trout',
   'pumpkinsoup','carrot','pumpkin','blueberry','strawberry','melon','wildberry','honeycomb']};
 /* what they can't stand (a gift of one gets them nothing, and is remembered: G.hatesFound, save key hf) */
-const DISLIKES={Chason:['shad','minnow','stolenfry','wine','mead','courage'],Rosa:['puffball','dungball','rottenegg','toenail'],
+const DISLIKES={Chason:['shad','minnow','stolenfry','wine','mead','courage'],Ginger:['puffball','dungball','rottenegg','toenail'],
   "Cap'n":['daisy','violet','mtnlily','edelweiss','gentian','frostrose','latte','truffle'],Lil:['bun','cake','chocolate','royaljelly'],
-  'Old Pete':['avocado','satsuma','lemongrass'],Scooter:['gavel','citation'],
+  Gerald:['avocado','satsuma','lemongrass','shake'],Ruby:['dungball','toenail','bristle','footprint','stolenfry','shad','rottenegg','stinkbomb','potentchum'],Scooter:['gavel','citation'],
   'Sister Colette':['cake','lemonade','sorbet','ribbon','collar','daisy','irishell','latte'],
   Doc:['chanterelle','porcini','morel','henwoods','chewball','collar','mask','stickypaws'],
   Bella:['chocolate','muscadine','coffee','espresso','satsuma','mint']};
@@ -55,13 +56,13 @@ const FOLK_INFO={
     about:"Chason Huge, the chef. Built like an ox, reads like a librarian, and looks out for you like a big brother. Once he gets talking, good luck getting away.",
     hint:"He cooks with fresh fish and fresh produce: flounder, salmon, squash, avocado, satsuma.",
     hate:"Trash fish, anything boozy, and whatever a gull has been carrying around."},
-  Phil:{role:"The Tipsy Toad",where:"Looking round the shops by day (the bistro, Rosa's, the Chumgrinder, then Lil's stall); behind the bar from 6 PM. Some mornings he runs with Chason",
+  Phil:{role:"The Tipsy Toad",where:"Looking round the shops by day (the bistro, Ginger's, the Chumgrinder, then Lil's stall); behind the bar from 6 PM. Some mornings he runs with Chason",
     about:"Phillip Stein, Phil to everyone, keeps the Tipsy Toad and will fill up your stein. Good at his job and at anything else he tries: athletic, sharp, and a deft hand at the piano. Quiet, with a sly grin, and a sarcastic word now and then, meant kindly.",
     hint:"Mushrooms, the earthier the better, and a good bottle. He's been heard pining for a ripe mango.",
     hate:"Fish. Any fish, cooked or not. Crabs most of all."},
-  Rosa:{role:"Rosa's Music Shop",where:"At the music shop 8 AM to 6 PM; the Tipsy Toad in the evening",
-    about:"Knows every song worth knowing and sells the sheet music for the stand at home.",
-    hint:"She keeps mountain flowers pressed between the pages of her music.",
+  Ginger:{role:"Ginger's Music Shop · music teacher",where:"At the music shop 8 AM to 6 PM; a table at the Tipsy Toad in the evening",
+    about:"Ginger Vedder plays the piano, the violin, the flute and most other things, and teaches them all. Kind, shy, and a little too serious until you know her. She can name a bird from one note.",
+    hint:"She keeps wildflowers pressed between the pages of her music, and a jar of feathers by the till.",
     hate:"Anything that makes a singer sneeze or a room smell."},
   "Cap'n":{role:"The Chumgrinder",where:"At the tackle shop 8 AM to 6 PM; the Tipsy Toad in the evening",
     about:"Cap'n Dolph Chumgrin captained boats for years before he settled in to sell bait. Charming, quick with a joke (and slow to stop, usually somewhere gross), almost always barefoot, and not easily grossed out.",
@@ -71,8 +72,8 @@ const FOLK_INFO={
     about:"Lillian Raisin runs the junk shop like her own yard sale, and every bit of it is sorted to her system. Sunny to start with, quick to boil over. Loves gardening, and throws a party every fall.",
     hint:"Coffee by day, a drink at the Toad by night, and anything for her dog Bella (who looks a lot like Tricky Woo, but is very well behaved, she says). She's mad about muscadines.",
     hate:"Anything too sweet. And bare feet on her floor."},
-  'Old Pete':{role:"Old gardener · prunes skill trees",where:"On the plaza by day; the Tipsy Toad in the evening",
-    about:"Sweetbay's oldest gardener. Full of advice, some of it true.",
+  Gerald:{role:"Gerald's Stand · prunes skill trees",where:"At his stand on the village green by day; the Tipsy Toad every other evening; the rest of the time, his cabin up on Mount Smoky",
+    about:"Gerald Baker, Old Jerry to most folks, has been gardening since before dirt was popular. Full of advice, some of it true. Lately he's taken up the drums, and the mountain has opinions.",
     hint:"He knows every mushroom on the mountain, and how to cook it.",
     hate:"Nothing newfangled. He likes his crops the way they grew in his day."},
   Scooter:{role:"Street musician",where:"About the plaza from 10 AM (Big Bro's when it rains); playing by the fountain 4 to 6 PM on even days; the Tipsy Toad in the evening",
@@ -87,6 +88,10 @@ const FOLK_INFO={
     about:"Sister Colette Imperator, Sweetbay's nun. All black lace, crosses and heavy boots: you'd take her for a goth, or worse. She's really kind, into metal and alternative fashion, and loves to craft. Bring her what the pests leave behind and she'll make something of it.",
     hint:"Rare finds from the pests, the stranger the better: a ghostly locket, a moonlit feather. And anything from Big Bro's.",
     hate:"Anything too colorful or too prissy. Pink lemonade. Angel food cake. Prize ribbons."},
+  Ruby:{role:"Miss Ruby's Boutique",where:"At her boutique on the beach from 8 AM; dancing at the Tipsy Toad on Friday, Songday and Holiday nights; out on the sand under the stars when it's clear",
+    about:"Ruby Sephora came to the beach with a sewing machine and eleven dollars. Clothes, hair, makeup: she'll have an opinion, and she'll be right. Loves dancing, stargazing, fireflies, and a party that runs late.",
+    hint:"Things that shine and things that drape: pearls, shells, silk, a good pelt. She'll take her drinks pink.",
+    hate:"Anything that stains, stinks or crawled out of a bait bucket."},
   /* (not one of FOLK, but she has hearts and takes gifts: PETS) */
   Bella:{pet:true,role:"Lil's dog",where:"Wherever Lil is. Not allowed in the Tipsy Toad, so on nights out she waits by its door",
     about:"A two-year-old Schnoodle and a doggy diva, owned (and spoiled rotten) by Lil. She looks a lot like a Tricky Woo, but she's very well behaved, Lil says.",
@@ -177,36 +182,16 @@ function giftOrder(name){
   const rank=x=>giftWorth(name,x)==='love'&&loveKnown(name,x)?0:hateKnown(name,giftKey(x))?3:(PET_LIKES[name]?giftWorth(name,x)==='like':x.good&&GOODS[x.good].cooked)?1:2;   /* (an unknown love or dislike doesn't give itself away) */
   return giftable().map((x,i)=>({x,i,r:rank(x)})).sort((a,z)=>a.r-z.r||a.i-z.i).map(o=>o.x);
 }
-/* a shop's Gift tab (its keeper's name) */
+/* the gift window's rows (TOWN_SHOPS.gift), for someone by name: giving one closes it, and the card shows over the map */
 function giftRows(name){
   if(giftedToday(name)) return [];
   return giftOrder(name).map(x=>{ const w=giftWorth(name,x), known=w!=='love'||loveKnown(name,x);
     return {name:giftName(x),cost:0,art:x.crop?{crop:x.crop}:{good:x.good},count:x.crop?G.crops[x.crop]:G.goods[x.good],
       desc:"Give one to "+name+"."+(w==='love'&&known?" "+name+" loves this!":w==='hate'&&hateKnown(name,giftKey(x))?" Not one of "+name+"'s favorites.":w==='like'?(PET_LIKES[name]?" A treat a dog would beg for.":" A home-cooked dish: anyone likes that."):"")+"  "+heartText(name),
-      btn:"Give",now:true,buy:()=>{ giveGift(name,x); return false; }}; });
+      btn:"Give",now:true,buy:()=>{ if(giveGift(name,x)) G.scene='world'; return false; }}; });
 }
 /* a Gift tab with nothing in it: given one today already, or nothing to give */
 const giftEmpty=(name,thanks)=>giftedToday(name)?thanks||name+" already got a gift today.":"Nothing to give yet. Crops, finds and home-cooked dishes all make nice gifts.";
-/* the others: after a chat, the ask window */
-let giftFor=null;
-function askGift(name){ giftFor=name; ask={idx:0,top:0,kind:'gift'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask'; }
-const giftChoices=()=>[{id:'no',name:"Not now"}].concat(giftOrder(giftFor).map(x=>({id:'gift',x,name:giftName(x)})));
-function drawGiftAsk(V){
-  TS("A gift for "+giftFor+"?",LW/2,ASK.y+32,27,WIN_TXT.title,'center',true);
-  TS(heartText(giftFor),LW/2,ASK.y+56,20,'#ff9ab8','center',true);
-  TS("One a day. Everyone has favorites.",LW/2,ASK.y+76,15,WIN_TXT.note,'center');
-  askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+22;
-    if(c.id==='no'){ TS(c.name,LW/2+12,y,22,WIN_TXT.title,'center',true); return; }
-    const n=c.x.crop?G.crops[c.x.crop]:G.goods[c.x.good], love=giftWorth(giftFor,c.x)==='love'&&loveKnown(giftFor,c.x);
-    TSfit(c.name,ASK.x+30,y,ASK.w-30-80,20,WIN_TXT.title,'left',true);       /* (clear of the ♥ and the count) */
-    if(love) TS("♥",ASK.x+ASK.w-58,y,18,'#ff9ab8','right',true);            /* (one they're known to love) */
-    else if(giftWorth(giftFor,c.x)==='hate'&&hateKnown(giftFor,giftKey(c.x))) TS("✕",ASK.x+ASK.w-58,y,16,'#9aa0c0','right',true);
-    TS("x"+n,ASK.x+ASK.w-20,y,16,WIN_TXT.gold,'right',true); });
-  const top=ask.top||0;
-  if(top>0) TS("▲",LW/2,ASK.y+ASK.top-6,18,WIN_TXT.note,'center');
-  if(top+ASK_FIT<askChoices().length) TS("▼",LW/2,ASK.y+askH()+4,18,WIN_TXT.note,'center');
-}
-
 /* ---------- crafting with Sister Colette ---------- */
 const CRAFTS=[
   {make:'silverfang',  fee:120,needs:[['wolffur',6],['goathair',4]]},

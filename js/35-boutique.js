@@ -500,29 +500,13 @@ function drawChangingBar(words){
   const t=word+'.'.repeat(1+Math.floor(G.t/400)%3), x0=SCR_W/2-b.measureText(word+"...").width/2;   /* (the word stays put as the dots come and go) */
   b.fillText(t,x0+0.8,y-7.2); b.fillStyle=WIN_TXT.title; b.fillText(t,x0,y-8);
 }
-/* ---------- Ruby (a stand-in until she has her own art: Kaitlyn's pictures in her own colours) ---------- */
-const RUBY_LOOK={hair:'brown',skin:'tan',eyes:'brown',flannel:'pink',shirt:'black',skirt:'black',boots:'tan',freckles:'light'};
-const RUBY={};
-function rubyMake(){
-  if(RUBY.asked||typeof styleBuild!=='function'||typeof STYLE_SETS==='undefined') return; RUBY.asked=true;
-  const make=(k,base)=>{ const P=new Image(); P.src='assets/sprites/'+STYLE_SETS[k];
-    const go=()=>{ if(!(base.complete&&base.naturalWidth&&P.complete&&P.naturalWidth)){ setTimeout(go,120); return; }
-      styleBuild(k,base,P,RUBY_LOOK,null,true).then(cv=>{ RUBY[k]=cv; }).catch(()=>{}); }; go(); };
-  make('anim',IMG_ANIM); make('pt',IMG_PT);
-}
-function drawRuby(c,p,x,y){
-  rubyMake(); const im=RUBY.anim; if(!im) return false;
-  const dir=typeof talkingTo==='function'&&talkingTo(p.name)?dirFromVec(G.player.x-p.x,G.player.y-p.y):4;
-  const row=ROWOF['idle_'+AM.dirs[dir&7]], n=ROWN[row]||1, i=Math.floor(G.t/IDLE_FRAME_MS)%n, K=placeKait(p.y)/WORLD_ZOOM;
-  c.save(); c.translate(x,y); c.scale(K,K); c.translate(-x,-y); c.imageSmoothingEnabled=true;
-  drawDev(c,im,i*AM.cw,row*AM.ch,AM.cw,AM.ch,x,y,1,AM.ch-AM.foot,false); c.restore(); return true;
-}
-const rubyPortrait=()=>{ rubyMake(); return RUBY.pt||null; };
+/* ---------- Ruby (her own art since Dec 18: FOLK_PEOPLE, 33-folk.js) ---------- */
 /* what she says: the first time, her hello and what she does here; after, a line of the day */
 const RUBY_HELLO=["...you got a boyfriend? That's okay. We can fix that.",
   "I'm Ruby. Welcome to my boutique, darling.",
   "Anything you buy from me goes straight into your wardrobe. Change at my curtain, or at home.",
   "And the vanity in the corner is for makeovers: hair, eyes, skin and freckles. "+MAKEOVER_COST+" a change, and only here."];
+/* (her lines at work, by the mirror and the racks; the rest of what she says is with everyone's: 38-folk-lines.js) */
 const RUBY_LINES=["New stock every season. Well. Some seasons.","That outfit? Cute. Now imagine it in pink.",
   "The vanity's open if you want a whole new you.","Bikinis are in the back. Everything's in the back. It's a small shop.",
   "Confidence is the best accessory. Second best is a good pair of sunglasses.",
@@ -530,7 +514,6 @@ const RUBY_LINES=["New stock every season. Well. Some seasons.","That outfit? Cu
   "Show me a color you're scared of. That's where we'll start.","Sand is the enemy of silk. And of my floors. Wipe your boots, darling.",
   "The mirror never lies. But I did hang it at a very flattering angle.","I once made a gown out of a parachute. It came down beautifully.",
   "Never wear white in a garden. Or do, and be magnificent about it.","Freckles! You can't buy those. Believe me, I've tried to stock them."];
-const rubyLines=()=>G.story.met&&G.story.met.Ruby?[RUBY_LINES[(G.day+Math.floor(G.t/60000))%RUBY_LINES.length]]:RUBY_HELLO;
 /* her shop: what she sells that Kaitlyn hasn't got, straight into her wardrobe */
 function rubyRows(){
   wardrobeSync();

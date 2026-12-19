@@ -4,11 +4,13 @@ Only what's still to do (tidied Dec 18, 2026). Finished prompts are kept for the
 
 The order I'd make them in:
 1. The village's four changes, in all four seasons
-2. The church square in spring
-3. Mount Smoky's fishing pictures
-4. The garden's and Mount Smoky's battle backgrounds
-5. The other backgrounds, widened for the wide screen
-6. Everything after that, whenever you like
+2. The sad faces for the opening (ten portraits: "The opening's funeral")
+3. The church square in spring
+4. The rooms' front walls, to match the new outsides
+5. Mount Smoky's fishing pictures
+6. The garden's and Mount Smoky's battle backgrounds
+7. The other backgrounds, widened for the wide screen
+8. Everything after that, whenever you like
 
 **Where to save:** a painting that replaces one already in the game goes in a folder called `new paintings` in the art
 folder, under the name shown. Nothing in the game reads that folder, so the old art stays safe until I make the switch
@@ -30,7 +32,7 @@ The four places, as fractions of the picture (across, down):
 - **The HOA President's house**: the slate-roofed cottage at the lower left, x 0-0.19, y 0.49-0.80. Its **door stays at
   (0.11, 0.73)**, with the step and the path up to it clear. His striped lawn ends at the dirt path: everything
   below the path is the village green, not his yard.
-- **Old Pete's stall** (new): on the green at the bottom, x 0.28-0.46, y 0.80-0.96, where the single tree stands now (the
+- **Gerald's stand** (new): on the green at the bottom, x 0.28-0.46, y 0.80-0.96, where the single tree stands now (the
   white cherry in spring). That keeps the dirt path and a wide stretch of grass between him and the president. Keep the grass
   clear in front of it and to its left, and leave the spot at (0.50, 0.80) empty: the request board stands there. If the
   generator takes another picture, give it `MarketStand.png` from the art folder: it's the stall to copy.
@@ -144,6 +146,102 @@ painted anime style video game map, top-down three-quarter view of the church sq
 | `new paintings/square_summer.png` | the same church square in summer, exactly the same layout, view and outlines, full green trees instead of blossom, hanging flower baskets on the lamp posts, roses in full bloom on the church walls, bright warm light, no people, no animals, no text |
 | `new paintings/square_fall.png` | the same church square in autumn, exactly the same layout, view and outlines, orange and red trees, a few fallen leaves on the cobbles and grass, pumpkins on the church steps beside the railings, golden light, no people, no animals, no text |
 | `new paintings/square_winter.png` | the same church square in winter, exactly the same layout, view and outlines, snow on the roofs, walls and grass, bare branches, the cobbles and paths swept clear, a wreath on the church doors and on each lamp post, warm light in every window, no people, no animals, no text |
+
+## The rooms' front walls: to match the new outsides
+
+Every room but the church has the same brown round-topped door in cracked cream plaster, while the repainted village,
+garden, square and beach give each building a front of its own. (The church's already matches: grey stone, a pointed arch and
+double doors.)
+
+These are **edits with two pictures**: first the room's own painting, then its outside. The outsides are cut out ready for you
+in the art folder's `references/outside/`. Save each as `new paintings/<room>.png`, at the size of the room's painting now.
+
+I'll lift only the strip with the door out of each one, so if something in the room itself comes out a bit different, don't
+worry about it. What matters is that **the door is the same size and in the same place**: she walks up to it, and the wall
+stands in front of her.
+
+| Room | First picture | Second picture | What doesn't match now |
+|---|---|---|---|
+| Kaitlyn's house | `maps/house/house interior.png` | `references/outside/house outside.png` | Mint green walls and a square-topped plank door; inside it's cracked cream plaster and a round-topped door. |
+| The music shop | `maps/music/music.png` | `references/outside/music outside.png` | A half-glass brown door with a little fan-shaped window over it; inside it's the round-topped plank door. |
+| The Tipsy Toad | `maps/bar/bar.png` | `references/outside/bar outside.png` | The right round-topped door, but in a stone arch in a stone wall; inside it's wood and plaster. |
+| The Chumgrinder | `maps/fishshop/fishshop.png` | `references/outside/fishshop outside.png` | Weathered blue-grey boards and a blue plank door; inside it's plaster and a brown round-topped door. |
+| Doc's clinic | `maps/clinic/clinic.png` | `references/outside/clinic outside.png` | Clean white plaster and a bright blue door under a stone hood; inside it's cracked plaster and brown wood. |
+| Ruby's boutique | `maps/boutique/boutique.png` | `references/outside/boutique outside.png` | White boards with blue trim and a white glass door; inside it's plaster and a brown round-topped door. |
+| Big Bro's Bistro (after the village's new bistro) | `maps/cafe/cafe.png` | your new spring village, cut to the bistro | Outside it's getting dark timber planks, stone corners and dark red awnings: make this one once that's painted, and give it a cut-out of the new bistro. |
+
+**`new paintings/house interior.png`** (Kaitlyn's house)
+
+```
+The first picture is a room seen from above with its walls cut away. The second picture is the outside of the same building. Edit the first picture so its front door and the piece of front wall around it, at the bottom, look like the front of the building in the second picture. Keep everything else in the first picture exactly as it is: the same view, size, colors, light and ink outlines, the whole room and everything in it, the dark cut-away tops of the walls, and the dark empty space around it. The door stays in exactly the same place and exactly the same size, seen straight on, and the pieces of wall and the corner posts on either side of it keep the same shape and size.
+
+Change the round-topped door into a square-topped door of plain vertical brown planks with a small square black iron latch, in a straight brown timber frame, filling the same space up to where the top of the arch is now. Change the cracked cream plaster beside it to smooth, clean mint green plaster, framed by the same warm brown timber posts and a brown timber board along the bottom.
+
+No people, no animals, no words or letters anywhere.
+```
+
+**`new paintings/music.png`** (The music shop)
+
+```
+The first picture is a room seen from above with its walls cut away. The second picture is the outside of the same building. Edit the first picture so its front door and the piece of front wall around it, at the bottom, look like the front of the building in the second picture. Keep everything else in the first picture exactly as it is: the same view, size, colors, light and ink outlines, the whole room and everything in it, the dark cut-away tops of the walls, and the dark empty space around it. The door stays in exactly the same place and exactly the same size, seen straight on, and the pieces of wall and the corner posts on either side of it keep the same shape and size.
+
+Change the round-topped door into a square-topped brown wooden door with six small glass panes in its upper half and a wooden panel below, and a low fan-shaped window above it, all in a straight brown timber frame, filling the same space up to where the top of the arch is now. Change the cracked plaster beside it to clean cream plaster crossed by brown timber beams, with a low band of grey stones along the bottom.
+
+No people, no animals, no words or letters anywhere.
+```
+
+**`new paintings/bar.png`** (The Tipsy Toad)
+
+```
+The first picture is a room seen from above with its walls cut away. The second picture is the outside of the same building. Edit the first picture so its front door and the piece of front wall around it, at the bottom, look like the front of the building in the second picture. Keep everything else in the first picture exactly as it is: the same view, size, colors, light and ink outlines, the whole room and everything in it, the dark cut-away tops of the walls, and the dark empty space around it. The door stays in exactly the same place and exactly the same size, seen straight on, and the pieces of wall and the corner posts on either side of it keep the same shape and size.
+
+Keep the round-topped plank door with its black iron strap hinges. Change the wooden arch around it to an arch of pale grey-tan cut stones, and change the plaster beside it and the wooden corner posts to walls of the same rough grey-tan stone blocks.
+
+No people, no animals, no words or letters anywhere.
+```
+
+**`new paintings/fishshop.png`** (The Chumgrinder)
+
+```
+The first picture is a room seen from above with its walls cut away. The second picture is the outside of the same building. Edit the first picture so its front door and the piece of front wall around it, at the bottom, look like the front of the building in the second picture. Keep everything else in the first picture exactly as it is: the same view, size, colors, light and ink outlines, the whole room and everything in it, the dark cut-away tops of the walls, and the dark empty space around it. The door stays in exactly the same place and exactly the same size, seen straight on, and the pieces of wall and the corner posts on either side of it keep the same shape and size.
+
+Change the round-topped door into a square-topped door of faded teal blue vertical planks with a black iron handle and a small ring of old rope hung on it, in a straight weathered brown timber frame, filling the same space up to where the top of the arch is now. Change the plaster beside it to weathered blue-grey vertical boards, with worn brown timber posts at the corners.
+
+No people, no animals, no words or letters anywhere.
+```
+
+**`new paintings/clinic.png`** (Doc's clinic)
+
+```
+The first picture is a room seen from above with its walls cut away. The second picture is the outside of the same building. Edit the first picture so its front door and the piece of front wall around it, at the bottom, look like the front of the building in the second picture. Keep everything else in the first picture exactly as it is: the same view, size, colors, light and ink outlines, the whole room and everything in it, the dark cut-away tops of the walls, and the dark empty space around it. The door stays in exactly the same place and exactly the same size, seen straight on, and the pieces of wall and the corner posts on either side of it keep the same shape and size.
+
+Keep the door's round top, but make it a bright blue door of vertical planks with a small round brass handle, and change the wooden arch around it to a smooth pale grey stone one. Change the cracked plaster beside it to spotless smooth white plaster with a low band of pale stone along the bottom, and keep the warm brown timber posts at the corners.
+
+No people, no animals, no words or letters anywhere.
+```
+
+**`new paintings/boutique.png`** (Ruby's boutique)
+
+```
+The first picture is a room seen from above with its walls cut away. The second picture is the outside of the same building. Edit the first picture so its front door and the piece of front wall around it, at the bottom, look like the front of the building in the second picture. Keep everything else in the first picture exactly as it is: the same view, size, colors, light and ink outlines, the whole room and everything in it, the dark cut-away tops of the walls, and the dark empty space around it. The door stays in exactly the same place and exactly the same size, seen straight on, and the pieces of wall and the corner posts on either side of it keep the same shape and size.
+
+Change the round-topped door into a square-topped white door with one tall glass pane in its upper part and a white wooden panel below, with a small glass window over it, in a straight blue-grey painted frame, filling the same space up to where the top of the arch is now. Change the plaster beside it to clean white horizontal boards, and the corner posts to blue-grey painted ones.
+
+No people, no animals, no words or letters anywhere.
+```
+
+**`new paintings/cafe.png`** (Big Bro's Bistro (after the village's new bistro))
+
+```
+The first picture is a room seen from above with its walls cut away. The second picture is the outside of the same building. Edit the first picture so its front door and the piece of front wall around it, at the bottom, look like the front of the building in the second picture. Keep everything else in the first picture exactly as it is: the same view, size, colors, light and ink outlines, the whole room and everything in it, the dark cut-away tops of the walls, and the dark empty space around it. The door stays in exactly the same place and exactly the same size, seen straight on, and the pieces of wall and the corner posts on either side of it keep the same shape and size.
+
+Change the round-topped door into a square-topped dark wooden door with a glass pane in its upper half and a wooden panel below, like the one outside, in a straight dark timber frame, filling the same space up to where the top of the arch is now. Change the cracked plaster beside it to dark weathered timber planks, and the corner posts to rough grey stone.
+
+No people, no animals, no words or letters anywhere.
+```
+
+The house has a second painting with its fires lit (`house interior (fires).png`). You don't need to make that one again: I'll
+put the new front wall into it too.
 
 ## Mount Smoky's fishing pictures: "painted anime style", Shape **Landscape**
 
@@ -287,6 +385,75 @@ Where everything goes (fractions of the picture: across, down):
 |---|---|
 | `maps/cove/cove.png` | painted anime style video game map, top-down three-quarter view of a wild unexplored tropical cove, dense untouched jungle of coconut palms, sea grapes, banana leaves and giant ferns hung with vines and bright hibiscus, a wide sandy dirt trail entering at the left edge near the top and curving to a fork in the center of the map, one short branch leading right to a sea cave, the other branch arcing down and to the left and leaving at the left edge near the bottom, a rugged grey stone cliff wall running from the center to the right edge with jungle spilling over its top and a thin waterfall, the dark arched mouth of the sea cave in the cliff just right of center facing the viewer, dry sand leading into the left side of the cave and clear turquoise seawater flowing in beside it, a curving shore of pale sand, tide pools and mossy boulders, bright turquoise sea filling the bottom right corner, driftwood and large seashells, open uncluttered trail with no plants growing in front of it, warm humid sunlight from the upper left with light mist in the trees, mysterious and adventurous, crisp dark outlines, no buildings, no bridges, no boats, no people, no animals, no text |
 
+## The opening's funeral: AutoSprite
+
+Everything here is optional: the scene plays now with what there is (umbrellas drawn in code, everyone's usual faces and
+clothes). The faces and the umbrella sheets take over by themselves once they're built (`python tools/build_people.py
+<name>`); the coffin and the frog I put in once they're made.
+
+**1. Sad faces (the one that matters most: Doc is giving bad news with a smile).** Head and shoulders, made from each
+person's own standing picture, saved in their folder as `portrait sad.png`:
+
+> Head and shoulders portrait of the same person in the same style and clothes, facing the viewer, a quiet, grieving
+> expression, eyes lowered a little and shining, eyebrows drawn together, mouth closed and turned down, clean cel shading,
+> thin dark outline, plain white background, no text
+
+| Save as | Their own way of being sad |
+|---|---|
+| `people/Doc McSleepy/portrait sad.png` | exhausted and ashamed, glasses a little low, looking down at his hands |
+| `people/Lil Raisin/portrait sad.png` | eyes red, holding it together for someone else's sake |
+| `people/Sister Colette/portrait sad.png` | calm and solemn, eyes closed, one dark tear of eyeliner |
+| `people/Chason Huge/portrait sad.png` | jaw tight, trying hard not to cry, and not quite managing |
+| `people/Cap'n Dolph/portrait sad.png` | cap off and held to his chest, a small crooked smile that doesn't reach his eyes |
+| `people/Phillip Stein/portrait sad.png` | no sly grin at all, looking off to one side |
+| `people/Scooter Pluckett/portrait sad.png` | openly crying, not minding who sees |
+| `people/Ginger Vedder/portrait sad.png` | looking down, a hand at her collar |
+| `people/Gerald Baker/portrait sad.png` | hat off, held in both hands, white hair flattened, eyes wet |
+| `people/Ruby Sephora/portrait sad.png` | dark glasses pushed up, mascara just starting to run |
+
+Any other face works the same way: `portrait angry.png`, `portrait laughing.png`. A line asks for one as
+`face:'lil-angry'`. (`portrait thinking of lil.jpg` is in the game: Phil wears it when he talks about her.)
+
+**2. The umbrella, as one picture** to hand to AutoSprite with each person, so they all match:
+
+> A plain black umbrella, open, seen from slightly above at a three-quarter angle, a dark wooden crook handle, simple
+> folds, a soft grey shine along one panel, clean cel shading, thin dark outline, isolated on a plain grey background
+
+**3. Everyone holding it.** If you like, dress them for a funeral first (a new standing picture in darker clothes), then make
+only these, not all eight directions. The game turns each sheet to the nearest way it needs, so **27 sheets do it** rather
+than 160. 256 px cells, 25 frames, on grey, the same size in the cell as their usual walk.
+
+| Who | Standing (`iso_custom_umbrella_idle_<dir>.png`) | Walking (`iso_custom_umbrella_walk_<dir>.png`) | Clothes, if you change them |
+|---|---|---|---|
+| Sister Colette | `down` | `southeast` | her own are right already |
+| Doc | `right` | `southeast` | a black suit and tie under the white coat, or no coat |
+| Lil | `right` | `southeast` | a plain black dress and flats, hair tied back, no cap |
+| Chason | `up` | `southeast`, `northwest` | a black suit, straining at the shoulders, with the gold shoes |
+| Cap'n | `up` | `southeast`, `northwest` | a wrinkled black blazer over shorts, and his one nice pair of flip-flops |
+| Phil | `up` | `southeast`, `northwest` | a black shirt and tie, no apron |
+| Scooter | `up` | `southeast`, `northwest` | his one good shirt, buttoned all the way, the dobro on his back |
+| Ginger | `up` | `southeast`, `northwest` | a dark green dress with a black cardigan, a pressed flower pinned on |
+| Gerald | `up` | `southeast`, `northwest` | an old brown suit, a tulip in the lapel |
+| Ruby | `up` | `southeast`, `northwest` | a long black wrap dress, one red scarf |
+
+Make one person's first and look at it in the scene (`?opening=square`) before making the rest.
+
+**4. The coffin**, in the characters' style, not the maps':
+
+| Save as | Description |
+|---|---|
+| `people/props/coffin.png` | a simple closed wooden coffin, warm polished pine with brass handles, a spray of sunflowers and white lilies laid along its lid, seen from slightly above at a three-quarter angle with its head end to the upper right, clean cel shading, thin dark outline, isolated on a plain grey background |
+
+In the scene it can rest on the church steps as Kaitlyn arrives, then beside the grave for the service.
+
+**5. The frog** ("Hi little buddy!"), and every frog in the garden with him:
+
+| Save as | Description |
+|---|---|
+| `creatures/Frog hop-spritesheet.png` | a small round bright green tree frog with a pale belly and big golden eyes, side on, facing right, one whole hop: crouch, spring, legs stretched out in the air, landing, settling. 256 px cells, the frog drawn small enough that its highest leap stays in the cell |
+| `creatures/Frog idle-spritesheet.png` | the same frog sitting, throat puffing, one slow blink, looping |
+| `creatures/Frog happy-spritesheet.png` | the same frog, from the front, looking up and bouncing on the spot with its mouth open in a big smile |
+
 ## Things for the world expansion
 
 **Pests and bosses** (AutoSprite, the user's way: the stance first, its first frame pinned as the attack's first and
@@ -335,17 +502,18 @@ sheets in AutoSprite. Saved as `people/Panama/`.
 A curious sea turtle to swim near her in the water (the frogs' role at the pool) is a creature sheet like
 the bluebird's (`creatures/Sea Turtle-spritesheet.png`); Panama's cart can be painted on the map.
 
+## Gerald's cabin, inside (optional): "painted anime style", Shape **Square**
+
+The same kind of room as the others (a dollhouse from above, the near wall cut low, the door in the middle of the bottom).
+Give the generator `maps/bar/`'s painting as the second picture for the angle and the wall, and upscale to 2048 x 2048.
+
+| Save as | Description |
+|---|---|
+| `maps/cabin/cabin.png` | the inside of a small one-room log cabin seen from above at a three-quarter angle, the near wall cut low, a plank door in the middle of the bottom wall; the front room painted white with black curtains at both windows; an old five-piece drum kit on a rag rug on the right; a pot-bellied stove on the left with a kettle; a neat bed with a patchwork quilt at the back left; shelves of seed jars with handwritten labels along the back wall; strings of drying herbs and garlic; pots of tulips under the windows; a workbench with pruning shears; a framed picture of two people beside a huge tree; warm lamplight, painted anime style, clean outlines, no people, no text |
+
 ## The villagers walking: AutoSprite
 
-Lil, Chason, Cap'n, Doc, Phil, Scooter and Sister Colette are done (redrawn or made in Kaitlyn's style). Rosa
-and Old Pete are still the old flat figures, with replacements planned: a standing picture, a walk and an
-idle loop each (and Panama, above). Ruby is drawn from Kaitlyn's own pictures until she has some.
-
-| Who | Reference |
-|---|---|
-| Rosa's replacement (the music shop) | `people/rosa.jpeg`, or your own design |
-| Old Pete's replacement | `people/old pete.jpeg`, or your own design |
-| Ruby Sephora (the beach boutique) | your own design |
+All of them are done (Ginger, Gerald and Ruby's came Dec 18), but Panama, above.
 
 ## The Deep Forest's battle backdrops: "Painted Anime", Shape **Landscape**
 

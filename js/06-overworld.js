@@ -4,16 +4,16 @@
 /* into the garden with whatever game is loaded (see the title's menu in 13-main.js) */
 function startGame(){ if(typeof wardrobeSync==='function') wardrobeSync(); G.scene='world';   /* (her clothes in her Wardrobe: 35-boutique.js) */ initMusic(); setMusic(areaMusic());
   if(ALL_TEST) everythingTest();
-  say("Plant several beds — songs carry across the garden."); preloadSeasonMaps(); shopArtImg(); partyImg(); prebakeBattle(); }
+  say("Plant several beds — songs carry across the garden."); preloadSeasonMaps(); shopArtImg(); partyImg(); prebakeBattle(); if(openingOn()){ G.msgT=0; openingStart(); } }
 /* "near" checks take a reach factor: 1 for what A/J acts on, PROMPT_REACH for when the
    overhead prompt shows, so prompts only appear once she is right beside something */
 const PROMPT_REACH=0.5;
 const SEED_DROP=0.15;    /* chance a harvest also gives back a seed */
 /* the plot A would act on now: nothing else nearer in line for it (interact's order: the pool's steps, Ivy, a friend,
-   the door, the birdhouse, a frog), and none mid-song or in the pool */
+   the door, a frog), and none mid-song or in the pool */
 function plotTarget(){
   if(G.cast||G.poolSeq||G.suit||G.indoors||G.area!=='garden') return null;
-  if(atLadderTop()||nearIvy()||nearFriend()||nearDoor()||nearBirdhouse()||nearestFrog()) return null;
+  if(atLadderTop()||nearIvy()||nearFriend()||nearDoor()||nearestFrog()) return null;
   return nearestPlot();
 }
 /* a bright outline round that plot's plant (or its ruined one, or its soil mound; an empty stone ring's rim), gently
@@ -63,13 +63,12 @@ function nearestPlot(f=1){
 }
 const nearestFrog=(f=1)=>FROGS.find(fr=>(!fr.st||fr.st==='home')&&Math.hypot(fr.x-G.player.x,fr.y-G.player.y)<32*f);
 const nearestPest=()=>G.pests.find(p=>Math.hypot(p.x-G.player.x,p.y-G.player.y)<26);
-/* by the birdhouse at the top left: the old market stall's shop (Seeds, Yard, Sell), for now */
-const nearBirdhouse=(f=1)=>Math.hypot(GARDEN.birdhouse.x-G.player.x,GARDEN.birdhouse.y-G.player.y-9)<40*Math.max(f,0.9);
 /* by the house's door, on its porch: the garden's ways in and out (AREA_ZONE.garden, 17-places.js) */
 const nearDoor=(f=1)=>AREA_ZONE.garden?areaZoneAt('garden',G.player.x,G.player.y+9,Math.round(8*f))==='house'
                           :Math.hypot(HOUSE_DOOR.x-G.player.x,HOUSE_DOOR.y-G.player.y)<46*f;
 function interact(){
   if(G.cast) return;                       /* mid-song */
+  if(openingOn()){ opInteract(); return; }   /* (48-opening.js) */
   if(G.area!=='garden'){ placeInteract(); return; }
   if(G.indoors){ houseInteract(); return; }
   if(G.poolSeq) return;                    /* getting in or out of the pool */
@@ -79,7 +78,6 @@ function interact(){
   if(nearIvy()){ talkIvy(); return; }
   const fr=nearFriend(); if(fr){ talkFriend(fr); return; }       /* Tex, stuck on the ice */
   if(nearDoor()){ travel(enterHouse,true); return; }
-  if(nearBirdhouse()){ openShop(); return; }
   const frog=nearestFrog();
   if(frog){
     if(G.frogT<=0){ everyoneUp().concat('kaitlyn').forEach(id=>member(id).hp=member(id).maxhp); G.frogT=gearOn('charm')?12000:25000;
@@ -165,8 +163,7 @@ function wanderSpot(){
 }
 /* WASD / arrows / the pad move her at speed (px per ms) unless blocked(x,y) says no;
    used in the garden and in the house */
-/* footsteps: one as each foot lands (two a walk cycle, a run row's four), in the sound of the ground where she is (STEP_SOUND; snow outdoors in winter, but the
-   forest's painting is green all year), and in the pool a churn of water every other step */
+/* footsteps: one as each foot lands (two a walk cycle, a run row's four), in the sound of the ground where she is (STEP_SOUND; in winter, snow where it's painted: snowAt), and in the pool a churn of water every other step */
 const STEP_MS=WALK_CYCLE/2;
 const STEP_SOUND={garden:'grass_step',town:'gravel_step',mountain:'gravel_step',forest:'grass_step',
   house:'hardwood_step',cafe:'hardwood_step',music:'carpet_step',fishshop:'wood_step',bar:'wood_step',
@@ -183,8 +180,9 @@ function footstep(vol=1){
   if(G.swim&&G.player.running){ sfx('fish_churnin',vol*SWIM_STROKE_VOL,'steps'); swimSplash(); return; }
   if(G.swim){ if(swimStepN++%2===0) sfx('fish_churnin',vol*SWIM_STEP_VOL,'steps'); return; }
   const g=G.area==='garden'&&G.indoors?'house':G.area, room=g==='house'||!!(PLACES[g]&&PLACES[g].room);
-  sfx(!room&&g!=='forest'&&!['beach','cove','trail','swamp'].includes(g)&&season()==='winter'?'light_snow_step':STEP_SOUND[g]||'grass_step',vol*STEP_VOL,'steps');
-  footPrint();                                         /* (in snow or mud: 31-world.js) */
+  const bare=!room&&typeof SNOW!=='undefined'&&SNOW[g]&&season()==='winter';      /* (its winter painting: snow, or the paths and bricks it's been cleared from) */
+  sfx(bare?snowAt(G.player.x,G.player.y+10)?'light_snow_step':'gravel_step':STEP_SOUND[g]||'grass_step',vol*STEP_VOL,'steps');
+  footPrint();                                         /* (in snow or sand: 31-world.js) */
 }
 /* following a wall (the user, Dec 15): stopped dead, she turns up to SLIDE_DEG (7.5 at a time) either way (the nearest first) and
    goes on where the way's open a little ahead (SLIDE_LOOK), at her own pace; where the walls' grid steps, a
@@ -287,11 +285,11 @@ function updateWorld(dt){
     everyoneUp().forEach(id=>{ const M=member(id); if(M.mp<memberMaxMp(id)) M.mp++;
       if(M.hp<M.maxhp) M.hp=Math.min(M.maxhp,M.hp+Math.max(1,Math.round(M.maxhp*POOL_HP_TICK))); });
     if(!everyoneUp().some(id=>{ const M=member(id); return M.mp<memberMaxMp(id)||M.hp<M.maxhp; })) { if(!G.mpFullSaid) say("HP and MP full!"); G.mpFullSaid=true; } else G.mpFullSaid=false; } }
-  updateFrogs(dt); heartwoodTick(dt);
+  if(!opWithered()) updateFrogs(dt); heartwoodTick(dt);
   for(const k of ['coffeeT','snackT','calmT','lureT']) if(G[k]>0) G[k]=Math.max(0,G[k]-dt);
   /* lantern and lemongrass keep pests away, muscadine draws them in */
   const pestMul=(yardOn('lantern')?1.4:1)*(G.calmT>0?2:1)*(G.lureT>0?0.5:1);
-  const shy=!!(G.suit||G.poolSeq);          /* in her bikini: pests keep away, and no fights */
+  const shy=!!(G.suit||G.poolSeq||openingOn());          /* in her bikini: pests keep away, and no fights */
   if(!shy){ keepTestPest(dt);
     G.pestTimer-=dt;
     if(G.pestTimer<=0){ G.pestTimer=rnd(10000,17000)*pestMul/(diff().spawn*wxSpawn()); spawnPest(); } }
@@ -332,6 +330,7 @@ function updateWorld(dt){
   if(G.frogT>0) G.frogT-=dt;
   if(G.croak){ G.croak.t+=dt; if(G.croak.t>CROAK_MS) G.croak=null; }
   if(G.msgT>0) G.msgT-=dt;
+  if(opWithered()){ WILD.length=0; return; }
   G.wildT-=dt;
   if(G.wildT<=0){ G.wildT=rnd(5000,12000); if(WILD.length<4) spawnWild(); }
   for(let i=WILD.length-1;i>=0;i--){
@@ -344,8 +343,9 @@ function updateWorld(dt){
 const viewWW=()=>SCR_W/ZV;
 function camera(){ viewZ=zoomView(zoomCur); ZV=WORLD_ZOOM*viewZ;
   const vw=viewWW(), vh=VIEW_H/ZV, [W,H]=areaSize(), n=viewZ>1.2?SC:1, at=v=>Math.round(v*n)/n;      /* (zoomed in, in finer steps, so it scrolls smoothly) */
-  return {x:camAlong(at(G.player.x-vw/2),W,vw),
-          y:camAlong(at(G.player.y-vh/2+15),H,vh)}; }
+  const F=opCam()||G.player;                   /* (the opening looks about: 48-opening.js) */
+  return {x:camAlong(at(F.x-vw/2),W,vw),
+          y:camAlong(at(F.y-vh/2+15),H,vh)}; }
 /* the view's start along one side: kept inside the area, or, where the area is smaller than the
    view (a room on a tall phone), the area held still in the middle (clamp would flip between its ends) */
 function camAlong(v,size,view){ return size<=view?(size-view)/2:clamp(v,0,size-view); }
@@ -378,13 +378,13 @@ function drawWorld(){
   drawPoolRipples(cam);                               /* rings and glints on the water (not on ice) */
   b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); b.restore();   /* (under everyone) */
   const ents=[];
-  const tgt=G.scene==='world'?plotTarget():null;      /* (the plot A would act on: outlined, plotHighlight) */
-  plots.forEach(p=>{ if(!active(p))return;
-    ents.push({y:p.y,sh:c=>{ if(!p.dead&&p.sp&&p.stage>0) groundShadow(c,cc=>drawPlant(cc,0,0,p.sp,p.stage,p.tree),p.x-cam.x,p.y-cam.y,p.tree?14:8); },f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
+  const tgt=G.scene==='world'&&!openingOn()?plotTarget():null;      /* (the plot A would act on: outlined, plotHighlight) */
+  if(!opWithered()) plots.forEach(p=>{ if(!active(p))return;
+    ents.push({y:p.y,sh:c=>{ if(!p.dead&&p.sp&&p.stage>0) groundShadow(c,cc=>drawPlant(cc,0,0,p.sp,p.stage,p.tree),p.x-cam.x,p.y-cam.y,p.tree?14:8,0,cropsReady()?p.sp+p.stage+(p.tree?'t':''):null); },f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
       if(!p.tree) drawSoil(b,x,y);
       if(p.dead){ drawRuined(b,x,y,p.tree); if(wormIn(p)) drawWorms(b,p,x,y); }
       else if(p.sp){ if(p.sungDay===G.day) drawSungGlow(b,p,x,y);
-        if(p.stage>0) groundShadow(b,c=>drawPlant(c,0,0,p.sp,p.stage,p.tree),x,y,p.tree?14:8);
+        if(p.stage>0) groundShadow(b,c=>drawPlant(c,0,0,p.sp,p.stage,p.tree),x,y,p.tree?14:8,0,cropsReady()?p.sp+p.stage+(p.tree?'t':''):null);
         drawPlant(b,x,y,p.sp,p.stage,p.tree);
         drawMeter(b,x,y+(p.tree?26:14),p.growth/plantNeed(p),p.stage>=3,p.health);
         if(p.sungDay===G.day) drawSungNote(b,p,x,y); } }}); });
@@ -394,7 +394,7 @@ function drawWorld(){
       drawDecor(b,id,x-cam.x,y-cam.y,G.t); }}); });
   /* the frogs, each on its own shadow (a soft patch, and its shape laid along the ground away
      from the sun, like everything else; its feet are 13 px below its spot) */
-  FROGS.forEach(f=>ents.push({y:f.y,sh:c=>frogShadow(c,f,cam),f:()=>drawGardenFrog(f,cam)}));
+  (opWithered()?[]:OP.frog?FROGS.concat(OP.frog):FROGS).forEach(f=>ents.push({y:f.y,sh:c=>frogShadow(c,f,cam),f:()=>drawGardenFrog(f,cam)}));
   G.pests.forEach(p=>ents.push({y:p.y,sh:c=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y); c.translate(x,y); c.scale(s,s); c.translate(-x,-y); pestShadow(c,p.species,x,y,G.t,p.face,p.ph||0,p.moving); },
     f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y);     /* (scaled like her, round their feet) */
     b.save(); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
@@ -434,7 +434,7 @@ function drawWorld(){
   const now=performance.now(), gdt=Math.min(50,now-(drawWorld.last||now)); drawWorld.last=now;
   b.save(); b.translate(-cam.x,-cam.y); drawSceneGlowUnder(gdt); b.restore();     /* the pool's ripples, under her */
   drawWaterFx(cam,'garden',placeKait()/WORLD_ZOOM);   /* (reflections and light on the pool: 28-water.js) */
-  drawPrints(cam);                                     /* (footprints in snow or mud: 31-world.js) */
+  drawPrints(cam);                                     /* (footprints in snow or sand: 31-world.js) */
   ents.push(...propEnts(propKey('garden'),GARDEN.w,(x,y)=>[x-cam.x,y-cam.y],1));     /* the trees and bushes she can walk behind, in step with everyone */
   propShadeReset(); drawEnts(ents);                 /* (their shadows first, as one layer: 14-daytime.js) */
   /* the front layer (tree tops and the like) goes over everyone */
@@ -466,10 +466,10 @@ function drawWorld(){
   const R=PROMPT_REACH, p=nearestPlot(R), f=nearestFrog(R);
   let label=null;
   const pal=nearFriend(R);
-  if(nearIvy(R)) label=ivyLabel();
+  if(openingOn()) label=opLabel();
+  else if(nearIvy(R)) label=ivyLabel();
   else if(pal) label=friendLabel(pal);
   else if(nearDoor(R)) label="Go inside";
-  else if(nearBirdhouse(R)) label="Shop";
   else if(G.poolSeq||G.suit&&!atLadderWater()) label=null;
   else if(atLadderTop()) label="Go swimming";
   else if(atLadderWater()) label="Finish swimming";
@@ -662,7 +662,10 @@ function drawGardenFrog(f,cam){
     b.beginPath(); b.ellipse(x,wl,9,2.2,0,0,Math.PI*2); b.stroke(); b.restore();
     return; }
   frogShadow(b,f,cam);
-  drawFrog(b,x-11,y-11-lift,G.t,f.k);
+  /* stretched as he springs, squashed a little as he lands, and bouncing on the spot when he's pleased (f.happy: the opening) */
+  const up=clamp(lift/FROG_HOP_H,0,1), was=f.up||0, glad=f.happy?Math.abs(Math.sin(G.t/150)):0; f.up=up; if(was>0.05&&up<=0.05) f.land=G.t;
+  const sq=f.land&&G.t-f.land<170?0.2*(1-(G.t-f.land)/170):0, sy=1+0.2*up-sq+0.1*glad, sx=1-0.1*up+sq*0.8-0.06*glad;
+  b.save(); b.translate(x,y+13-lift-glad*5); b.scale(sx,sy); drawFrog(b,-11,-24,G.t,f.k); b.restore();
 }
 function frogShadow(c,f,cam){ if(f.st==='swim'||frogWet(f.x,f.y)) return; const lift=f.lift||0;
   groundShadow(c,cc=>drawFrog(cc,-11,-24,G.t,f.k),f.x-cam.x,f.y-cam.y+13,8*(1-lift/(FROG_HOP_H*2))); }

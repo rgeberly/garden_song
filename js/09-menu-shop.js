@@ -21,7 +21,7 @@ function tabScroll(){
   if(Math.abs(shop.tabOff-w)<0.3) shop.tabOff=w;
   return {off:shop.tabOff,max};
 }
-const TAB_YARD=1, TAB_SELL=2;     /* (gear is sold in town now: Rosa's and Lil's) */
+const TAB_YARD=1, TAB_SELL=2;     /* (gear is sold in town now: Ginger's and Lil's) */
 const PER_PAGE=8;
 /* buying several at once: anything with a stock (seeds, food and drink, buy-backs) can be
    bought up to that many (and what she can pay for) in the confirm window, shop.qty. It shows
@@ -37,14 +37,14 @@ function shopDigit(pos,d){
 }
 const CONFIRM_ORDER=[2,3,0,1];                         /* left to right: tens, ones, Buy, Cancel */
 let shop={tab:0,idx:0,top:0,confirm:null,town:null,who:null};
-/* opens on Sell when she is carrying a harvest */
-function openShop(){
+/* Gerald's stand (who: him): seeds, yard upgrades, and Sell, which it opens on when she is carrying a harvest */
+function openShop(who){
   shopArtImg();
-  shop={tab:cropList().length?TAB_SELL:0,idx:0,top:0,confirm:null,town:null,who:null}; G.scene='shop';
+  shop={tab:cropList().length?TAB_SELL:0,idx:0,top:0,confirm:null,town:null,who:who||null}; G.scene='shop';
 }
 /* a town shop, after its keeper's lines (who: the keeper) */
 function openTownShop(kind,who){
-  shopArtImg(); const S=TOWN_SHOPS[kind];
+  const S=TOWN_SHOPS[kind]; if(S.seeds){ openShop(who); return; } shopArtImg();
   shop={tab:S.startTab?S.startTab():0,idx:0,top:0,confirm:null,town:kind,who}; G.scene='shop';
 }
 const shopTabs=()=>shop.town?TOWN_SHOPS[shop.town].tabs.map(t=>t.name):TABS;
@@ -247,13 +247,13 @@ function shopConfirmWords(){
 }
 function drawShop(){
   if(WIDE){ drawShelf(); return; }                         /* (a shelf of pictures: 42-wide-menus.js) */
-  if(shop.town){ const g=b.createLinearGradient(0,BAND_TOP(),0,BAND_BOT()); g.addColorStop(0,'#141c4a'); g.addColorStop(1,'#070b22');
+  if(shop.town||shop.who){ const g=b.createLinearGradient(0,BAND_TOP(),0,BAND_BOT()); g.addColorStop(0,'#141c4a'); g.addColorStop(1,'#070b22');
     b.fillStyle=g; b.fillRect(0,BAND_TOP(),LW,BAND_BOT()-BAND_TOP()); }
   else { drawWorldStatic(); dim(); }
   const BX=SHOP_BOX, hx=228, nx=BX.x+BX.w-78;          /* (hx: the middle of the heading beside the portrait; nx: the next button) */
   panel(BX.x,30,BX.w,432);
   /* Kaitlyn at her stall; in town, the shopkeeper */
-  if(shop.town&&shop.who) portraitBox(shop.who.name.toLowerCase(),BX.x+12,42,100,104); else portrait(b,BX.x+12,42,1);
+  if(shop.who) portraitBox(shop.who.name.toLowerCase(),BX.x+12,42,100,104); else portrait(b,BX.x+12,42,1);
   const TSC=tabScroll(), toff=TSC.off;
   b.save(); b.beginPath(); b.rect(TABS_X0-3,158,TABS_X1-TABS_X0+6,34); b.clip();
   shopTabs().forEach((t,i)=>tabPill(TABS_X0+i*TAB_STEP-toff,162,TAB_W,27,i===shop.tab));
@@ -284,7 +284,7 @@ function drawShop(){
   if(shop.confirm) shopConfirmBack();
   blit();
   if(shop.confirm){ shopConfirmWords(); return; }
-  const title=shop.town?TOWN_SHOPS[shop.town].title:"Garden Stall";
+  const title=shop.town?TOWN_SHOPS[shop.town].title:TOWN_SHOPS.market.title;
   TS(title,hx,78,TW(title,28,true)>BX.w-124?22:28,WIN_TXT.title,'center',true);
   TS("you have",hx,104,17,WIN_TXT.note,'center');
   TS(G.coins+"c",hx,134,30,WIN_TXT.gold,'center',true);

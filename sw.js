@@ -1,4 +1,4 @@
-const CACHE='kgs-v224';
+const CACHE='kgs-v225';
 const FILES=[
  "./",
  "assets/audio/music_battle.m4a",
@@ -17,14 +17,6 @@ const FILES=[
  "assets/icons/icon-512.png",
  "assets/sprites/kaitlyn_walk.webp",
  "assets/sprites/kaitlyn_run.webp",
- "assets/sprites/kaitlyn_walk_red.webp",
- "assets/sprites/kaitlyn_run_red.webp",
- "assets/sprites/battle_red.webp",
- "assets/sprites/pose_red.webp",
- "assets/sprites/portrait_red.png",
- "assets/sprites/kaitlyn_party_red.webp",
- "assets/sprites/kaitlyn_swim_in_red.webp",
- "assets/sprites/kaitlyn_swim_out_red.webp",
  "assets/sprites/kaitlyn_bikini.webp",
  "assets/sprites/kaitlyn_bikini_swim.webp",
  "assets/sprites/kaitlyn_swim_in.webp",
@@ -113,6 +105,7 @@ const FILES=[
  "js/45-town.js",
  "js/46-ambience.js",
  "js/47-cove.js",
+ "js/48-opening.js",
  "js/assets.js",
  "js/data/phrases.js",
  "js/data/art.js",
@@ -137,6 +130,7 @@ const FILES=[
  "js/data/style.js",
  "js/data/battle_bikini.js",
  "js/data/heartwood.js",
+ "js/data/snow.js",
  "manifest.json"
 ];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});

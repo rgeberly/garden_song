@@ -1,28 +1,41 @@
 # Garden Song to-do list
 
-What's still to make or do, as of Dec 18, 2026. Tick a box by changing `[ ]` to `[x]`. **(you)** is yours to make, **(me)**
+What's still to make or do, as of Dec 19, 2026. Tick a box by changing `[ ]` to `[x]`. **(you)** is yours to make, **(me)**
 is mine, usually once the art is there. What's finished was moved to `docs/todo-done.md`.
 
 - Art prompts: `tools/perchance-prompts.md` (in the order I'd make them; finished ones are in `tools/art-done.md`).
 - Every editor and tester: `EDITOR-TOOLS.md`.
 - Story: `drafts/opening-story-draft.md` and `drafts/world-expansion-draft.md`.
 
+## The order (decided Dec 19)
+
+1. **Finish the maps**: the village's four changes, the church square, the rooms' front walls (just below).
+2. **Finish the opening**: its art and your read-through ("The story").
+3. **Settle the story**: the questions under "The story", before anything more is built on it.
+4. **Loose ends**: battle and fishing pictures for the wide screen, and Panama.
+5. **Then the new features** you approved ("After that: the new features", near the end).
+
 ## Next up
 
 **The village's four changes** (its walls and props were just redone, so only small changes after this)
 - [ ] (you) Edit the village painting in all four seasons: Big Bro's Bistro more manly, Lil's stall full of sorted junk, the
-      cottage at the lower left as the HOA President's house, all with the same doors and footprints; and Old Pete's stall on
+      cottage at the lower left as the HOA President's house, all with the same doors and footprints; and Gerald's stand on
       the green at the bottom, where the single tree stands, well clear of the President's yard
 - [ ] (me) Switch them in, fix just those four places in `tools/town_map.py`, rebuild the fountain and its reflection, and
       put night lights in the new windows
 - [ ] Decide what the HOA President's door does: locked with a snippy notice, a talk, or a way to a fight with him
-- [ ] (me) Move the garden's shop to Old Pete's stall, with him standing at it by day (the garden's birdhouse opens it until
-      then)
+- [x] (me) Gerald's stand on the green, with the garden's old shop (seeds, yard, selling crops) and him at it by day. It's the
+      old market stand's picture for now; the new village painting replaces it
 
 **The church square** (the last map in the old style)
 - [ ] (you) Its spring painting, to match the new village
 - [ ] (me) Its walls, props, ways out, lights, and the townsfolk's walks across it
 - [ ] (you, optional) Summer, fall and winter
+
+**The rooms' front walls** (each room's door and front wall should match its new outside)
+- [ ] (you) Seven edits, each from the room's painting and a picture of its outside (`references/outside/`): the house, music
+      shop, Tipsy Toad, Chumgrinder, clinic and boutique; the bistro's after its new outside
+- [ ] (me) Lift the door's strip out of each into the room we have, and cut the front wall's layer again
 
 **Mount Smoky's fishing pictures**
 - [ ] (you) Spring, summer and fall, wide; winter too if you'd like winter fishing there
@@ -54,18 +67,26 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 | Two voices humming, two stems (2:45) | `music/Sunshine Hum (duet, no backing).wav`, `Sunshine Hum (duet, backing only).wav` | **Saved for later**: a poignant scene when Kaitlyn is reunited with Sunshine's spirit. The second voice joins at about 1:40 |
 
 - [x] (you) All three recorded (Dec 18)
-- [ ] (me) Build the flute version for the rhythm game and find its notes; then (you) tidy them in the song editor
-- [ ] (me) Build the one-voice version for the opening. The duet stays unbuilt, and unmentioned in the game, until its scene
-- [ ] Pick its exact moment in the opening: right after she plays while she's still mourning, the walk home, or the end of the letter
+- [x] (me) The flute version, built for the rhythm game (116 notes found)
+- [ ] (you) Tidy its notes in the song editor (`sunshine`)
+- [x] (me) The one-voice version, from the sunbeams at the grave till she's home. The duet stays unbuilt until its scene
 
 ## The story
 
 **The opening** (`drafts/opening-story-draft.md`). Ready: the withered garden (`?withered`), Kaitlyn with her duffel bag
 (`?duffel`), the church, clinic, church square and graveyard, the Heartwood Seed and its planting, and now the songs
-- [ ] (me) Build it: the scenes, the letter's box, rain then fog, the funeral, sunbeams at the grave, the seed found there
+- [x] (me) Built (Dec 18): `?opening` plays it; every word is at the top of `js/48-opening.js`
+- [ ] (you) Play it through and edit the words
+- [x] (me) Your notes of Dec 19: the rain comes on slowly, the letter at Grandma's pace, black between the rain and the fog, the
+      garden and its music fading up together, the dry pool, and Gerald and Ruby at the funeral
+- [ ] (you) Sad faces for all ten of them (`tools/perchance-prompts.md`, "The opening's funeral": the first thing to make)
+- [ ] (you) Everyone holding a black umbrella, in darker clothes (27 sheets, listed there)
+- [ ] (you) The coffin, then (me) put it in
+- [ ] (you) The frog's hop, idle and happy dance, then (me) put them in for every frog in the garden
 - [ ] Still open: Grandma Sunshine's real name (or is "Sunshine" what the town called her?)
 - [ ] (you) Grandma Sunshine's portrait; the Sunshine Necklace's picture
-- [ ] Ginger has a line at the funeral and an empty folder in `people/`: who is she, and which shop is hers?
+- [x] Ginger runs the music shop in Rosa's place; Ruby and Gerald (Old Pete's name now) have their new art too
+- [x] "Marry a Gentleman" is built (192 notes) and sold by Ginger for 400c
 
 **The valley opening up** (`drafts/world-expansion-draft.md`, section 7 is what you decided)
 - [ ] (me) The brambles that block the paths until the Heartwood grows (their art is done), and a check that Starloam can be
@@ -75,15 +96,27 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 - [ ] Under the Heartwood: the caverns and the final boss (the boy from the Back Lane's well, so far)
 - [ ] The well's lore in the Back Lane, which sets him up
 
+**Still to settle** (3 in the order above)
+- [ ] Grandma Sunshine's real name, or is "Sunshine" it?
+- [ ] The final boss: is it the boy from the well? His name, when he fell, who knew, and why he's only stirring now
+- [ ] What Sunshine died of, and what Doc saw in her scans (his "draining the light out of her" is the first hint)
+- [ ] Scooter: born in Sweetbay, or did he wander in? Ginger's new line says she taught him as a child; his own say he came
+      through one winter and the town fed him
+- [ ] What the HOA President wants, and where he fits in
+- [ ] How Gerald and Ginger end up, and when
+
 ## People
 
-- [ ] (you) Rosa's and Old Pete's replacements in Kaitlyn's style, then (me) their art, lines and days
-- [ ] (you) Ruby's own art (she's made from Kaitlyn's pictures for now), then (me) hearts and more to say
+- [x] Gerald, Ginger and Ruby in full: days, hearts, gifts, requests, Lore pages and new things to say
+- [ ] (you) Read their lines and change what doesn't sound like them (`js/38-folk-lines.js`, "Ginger, Gerald and Ruby")
+- [ ] (you, optional) The inside of Gerald's cabin on Mount Smoky (he's in its yard for now; after ten you only hear drums)
 - [ ] Panama, who lives in his market cart: the fish camp, the beach, and the village square once she's met him. What he sells
       still needs gathering up
-- [ ] Scooter's performing animations, and a couple of songs for his busking by the fountain
+- [ ] (you) Scooter's performing animations, and some real songs for his busking by the fountain; then (me) have him play them
+      4 to 6 PM, louder the nearer she is, with a tip jar
 - [ ] A mango (Phil loves them): a crop, a find, or something sold at the beach
-- [ ] Lil's "Raisin Hell" party at the Tipsy Toad in the fall
+- [ ] Lil's "Raisin Hell" party at the Tipsy Toad in the fall: Lil and Ruby, friends one minute and rivals the next (Lil after
+      Phil, Ruby after Scooter), and Sister Colette outlasting everyone
 
 ## Pests and bosses
 
@@ -168,6 +201,17 @@ Tune them in the effect tester: http://localhost:8000/?fxtest. More sheets go in
 - [ ] Five small item pictures: the Heartwood Seed, Sprout, Starloam, Till the Far Rows, Two More Rings
 - [ ] The Bestiary's painted scarecrow
 - [ ] Optional: the Deep Forest in summer, fall and winter (the map, and its battle backgrounds)
+
+## After that: the new features
+
+You liked these on Dec 19; they wait until the maps, the opening, the story and the loose ends are done. Details and what's
+decided: `drafts/new-features-draft.md`. To try four of them: http://localhost:8000/tools/tryouts.html
+- [ ] Treasure chests, with Doc's lost X-ray films in some of them: (you) a chest closed and open, and any film reports you'd
+      like to write; (me) the rest
+- [ ] Doc's check-ups, each giving a small boost for good
+- [ ] Big Bro's Backyard, the kicking game
+- [ ] Cooking by hand
+- [ ] People (section 7) and smaller things (section 8): some of them; you'll pick which
 
 ## Optional
 

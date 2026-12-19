@@ -15,7 +15,7 @@ const GOODS={
   wildberry:  {name:"Wild Strawberries",value:16, kind:'forage', season:'spring', col:'#e8433f', eat:{hp:15}, flavor:"Tiny but mighty flavorful."},
   raspberry:  {name:"Wild Raspberries", value:18, kind:'forage', season:'summer', col:'#d8406a', eat:{hp:20}, flavor:"Thorny to pick, worth every scratch."},
   mint:       {name:"Mountain Mint",    value:12, kind:'forage', season:'summer', col:'#6ad88a', eat:{mp:15}, flavor:"Clears the head like a mountain breeze."},
-  chanterelle:{name:"Chanterelle",      value:26, kind:'forage', season:'fall',   col:'#f0a83a', eat:{hp:20}, flavor:"The good orange mushroom Old Pete keeps talking about."},
+  chanterelle:{name:"Chanterelle",      value:26, kind:'forage', season:'fall',   col:'#f0a83a', eat:{hp:20}, flavor:"The good orange mushroom Gerald keeps talking about."},
   porcini:    {name:"Porcini",          value:32, kind:'forage', season:'fall',   col:'#8a5a2a', eat:{hp:25,mp:10}, flavor:"Plump, nutty and adored by chefs."},
   chestnut:   {name:"Chestnuts",        value:14, kind:'forage', season:'fall',   col:'#7a4a22', flavor:"Roasts beautifully on an open fire."},
   pinecone:   {name:"Pinecone",         value:8,  kind:'forage', season:'winter', col:'#8a6a3a', flavor:"Nature's little wooden ornament."},
@@ -158,12 +158,8 @@ const PLACES={
     doors:[{x:156,y:226,to:'cafe'},{x:258,y:204,to:'music'},{x:525,y:230,to:'fishshop'},{x:420,y:108,to:'bar'}],
     arrive:{garden:{x:556,y:640,dir:0}, cafe:{x:156,y:232,dir:4}, music:{x:258,y:210,dir:4},
             fishshop:{x:525,y:236,dir:4}, bar:{x:420,y:116,dir:4}},
-    /* at: when they're out here (TOWN_HOURS); the shopkeepers are inside their shops. Lil, Chason,
-       Cap'n, Doc, Phil, Scooter and Sister Colette come and go by their own day (FOLK_PEOPLE, 33-folk.js) */
-    people:[
-      {name:"Old Pete",x:286,y:450,col:'#7a6a5a',hair:'#d8d8d8',at:'day',
-       lines:["The mountain path is north of your garden, you know.","Mushrooms come up in the fall. The good ones are orange."]},
-    ]},
+    /* the townsfolk all come and go by their own day (FOLK_PEOPLE, 33-folk.js) */
+    people:[]},
   /* Inside the town's buildings: painted rooms (maps/<room> in the art folder; since Dec 13,
      2026 a square painting of the room seen from above with its walls cut away, 600 world
      px square), with walls (maps/<room>_collision) and a doorway back out at the bottom
@@ -173,10 +169,9 @@ const PLACES={
   cafe:{name:"Big Bro's Bistro", room:true, w:600, h:600, floor:'#b88a5a', wallCol:'#e8d0a8', wall:283,
     exits:[{x:300,y:479,r:44,to:'town',label:"Back outside"}], arrive:{town:{x:300,y:454,dir:0}},
     people:[]},                                                 /* (Chason, behind the counter: 33-folk.js) */
-  music:{name:"Rosa's Music Shop", room:true, w:600, h:600, floor:'#8a5a4a', wallCol:'#d8c8e8', wall:283,
+  music:{name:"Ginger's Music Shop", room:true, w:600, h:600, floor:'#8a5a4a', wallCol:'#d8c8e8', wall:283,
     exits:[{x:300,y:479,r:44,to:'town',label:"Back outside"}], arrive:{town:{x:300,y:454,dir:0}},
-    people:[{name:"Rosa",x:275,y:227,col:'#4a8ad8',hair:'#3a2418',shop:'music',at:'shop',reach:125,
-      lines:["Welcome to the music shop! New sheet music comes in all the time."]}]},
+    people:[]},                                                 /* (Ginger, behind the counter: 33-folk.js) */
   fishshop:{name:"The Chumgrinder", room:true, w:600, h:600, floor:'#7a8a8a', wallCol:'#c8d8d8', wall:283,
     exits:[{x:300,y:479,r:44,to:'town',label:"Back outside"}], arrive:{town:{x:300,y:454,dir:0}},
     people:[]},                                                 /* (Cap'n Dolph, behind the counter: 33-folk.js) */
@@ -188,13 +183,7 @@ const PLACES={
   /* the bar opens at 6 PM, when the shops close: some of the townsfolk come here */
   bar:{name:"The Tipsy Toad", room:true, w:600, h:600, floor:'#5a3a2a', wallCol:'#7a4a3a', wall:283,
     exits:[{x:300,y:479,r:44,to:'town',label:"Back outside"}], arrive:{town:{x:300,y:454,dir:0}},
-    people:[                                                    /* the regulars at the tables */
-      /* (Phil, behind the bar, and the others with their own art: 33-folk.js) */
-      {name:"Old Pete",x:142,y:367,col:'#7a6a5a',hair:'#d8d8d8',at:'night',
-       lines:["Did I ever tell you about the summer my tomatoes grew as big as pumpkins?","...No? Well, neither did they. But it's a good story."]},
-      {name:"Rosa",x:398,y:412,col:'#4a8ad8',hair:'#3a2418',at:'night',
-       lines:["Phil played the old piano last night. Nobody knew he could. Now everybody wants a song, and he just grins."]},
-    ]},
+    people:[]},                                                 /* (Phil, behind the bar, and the regulars: 33-folk.js) */
   /* Mount Smoky (maps/mountain_<season>): a trail winds up from the garden at the
      bottom to the rocky top, a meadow beside it and a stream down the right side to fish
      in. Its walls come from the painting (assets/sprites/mountain_collision.png). */
@@ -231,7 +220,7 @@ const PLACES={
      the dune trail's east side, toward the beach. Their pests and the Heartwood's gates are to come. */
   backlane:{name:"The Back Lane", ground:'#8a7a5a', path:'#b8a888', w:1244, h:700,
     paths:[], trees:[], exits:[], arrive:{graveyard:{x:40,y:400,dir:2}, town:{x:1200,y:515,dir:6}}, people:[]},
-  den:{name:"Bigfoot's Den", ground:'#6a604c', path:'#9a8a6a', w:720, h:960,
+  den:{name:"Bigfoot's Den", cave:true, ground:'#6a604c', path:'#9a8a6a', w:720, h:960,
     paths:[], trees:[], exits:[], arrive:{deepwoods:{x:360,y:880,dir:0}}, people:[]},
   swamp:{name:"Cypress Slough", ground:'#5a6a3a', path:'#9a8060', w:1244, h:700,
     paths:[], trees:[], exits:[], arrive:{trail:{x:45,y:365,dir:2}, cove:{x:1110,y:670,dir:0}}, people:[]},
@@ -244,7 +233,7 @@ const PLACES={
      herself is still to come */
   boutique:{name:"Miss Ruby's Boutique", room:true, w:600, h:600, floor:'#d8c0a0', wallCol:'#f0e4d0', wall:250,
     exits:[{x:300,y:479,r:44,to:'beach',label:"Back outside"}], arrive:{beach:{x:300,y:454,dir:0}},
-    dress:{x:172,y:282,r:38}, people:[{name:"Ruby",x:408,y:225,ruby:true,shop:'ruby',reach:125,lines:()=>rubyLines()}]},       /* (its changing booth: CHANGE_SPOTS, Ruby behind the counter, 35-boutique.js) */
+    dress:{x:172,y:282,r:38}, people:[]},       /* (its changing booth: CHANGE_SPOTS, 35-boutique.js; Ruby, behind the counter: 33-folk.js) */
   /* the church square (maps/church square/), off the town's west edge: the church and Doc's
      clinic face it; the path at the top goes on into the woods (to the graveyard, to come) */
   square:{name:"Church Square", ground:'#7aa85a', path:'#c8b48a', w:720, h:720, paths:[], trees:[], exits:[],
@@ -411,6 +400,7 @@ function pestsLevel(){
 }
 function drawAreaTag(){
   const here=G.area==='garden'&&G.indoors?'home':G.area;
+  if(openingOn()){ areaTagWas=here; areaTag=null; return; }
   if(areaTagWas!==here){ const was=areaTagWas; areaTagWas=here; areaTag=null;
     if(here==='home'){ if(G.story.opened!==false) areaTag={name:HOME_TAG,lv:0}; }   /* (not in the opening, when she finds it empty) */
     else if(!(here==='garden'&&was==='home')){                  /* (stepping out of the house: no) */
@@ -436,7 +426,8 @@ function drawAreaTag(){
   m.restore();
 }
 function goTo(area){
-  placeImg(area);                               /* start loading its painting during the fade */
+  if(openingOn()&&opExit(area)) return;             /* (in the opening, only where it goes: 48-opening.js) */
+  placeImg(area); folkReady(area);              /* start loading its painting, and whoever's there, during the fade */
   if(area==='mountain'&&typeof fishImg==='function') fishImg();      /* and the pond, for fishing */
   travel(()=>{
     const from=G.area; G.area=area; G.swim=false;
@@ -458,7 +449,7 @@ function placeSolid(x,y,alone){                        /* (alone: the walls, wit
   const C=placeCol(G.area);
   if(C){ const cx=Math.floor(x/PLACE_GRID), cy=Math.floor(y/PLACE_GRID);
     if(cx<0||cy<0||cx>=C.w||cy>=C.h||C.M[cy*C.w+cx]===1) return true;
-    return boardSolid(x,y)||boothSolid(x,y)||!alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
+    return boardSolid(x,y)||boothSolid(x,y)||stallSolid(x,y)||!alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
   if(P.cliffs&&y<150) return true;
   if(P.room&&(y<P.wall+14||(P.furn||[]).some(([fx,fy,fw,fh])=>x>fx-8&&x<fx+fw+8&&y>fy-2&&y<fy+fh+8))) return true;
   if(P.fountain&&Math.hypot(x-P.fountain.x,y-P.fountain.y)<P.fountain.r+6) return true;
@@ -602,23 +593,34 @@ function nearPlaceExit(f=1){
     return d&&ZONE_PATHS.includes(d)?{to:d}:null; }
   return curPlace().exits.find(e=>Math.hypot(G.player.x-e.x,G.player.y-e.y)<e.r*f); }
 
-/* talking to someone: their lines, then their shop or the gift window */
-function talkPerson(who){
+/* What she can do with someone: chat, give a gift, use their shop (TOWN_SHOPS' act: "Shop", "Craft", "Order"...), have Gerald prune. With more than a chat to pick from, it's asked first (askTalk: the ask window, kind 'talk'; the user, Dec
+   18), except the first time, when they say their hello and then it's asked. */
+function folkOptions(who){
+  const L=[{id:'chat',name:"Chat",mark:personMarked(who)||who.name===PRUNER&&hwPlanted()&&!G.story.peteHw,run:()=>talkPerson(who,true)}];
+  if(hasHearts(who.name)&&!giftedToday(who.name)&&giftable().length) L.push({id:'gift',name:"Gift",run:()=>openTownShop('gift',who)});
+  if(who.shop) L.push({id:'shop',name:TOWN_SHOPS[who.shop].act||"Shop",run:()=>openTownShop(who.shop,who)});
+  if(who.name===PRUNER&&prunable()) L.push({id:'prune',name:"Prune",run:()=>askPrune(who)});       /* (Gerald prunes skill trees: 44-trees.js) */
+  return L;
+}
+function askTalk(who){ if(typeof talkingWith!=='undefined') talkingWith=who.name;   /* (they stop and face her meanwhile: 33-folk.js) */
+  ask={idx:0,top:0,kind:'talk',who,L:folkOptions(who).concat([{id:'no',name:"Never mind"}])}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask'; }
+/* talking to someone (chat: picked from the window, so just their lines) */
+function talkPerson(who,chat){
+  const met=!!(G.story.met&&G.story.met[who.name]), more=!chat&&folkOptions(who).length>1;
+  if(more&&met){ sfx('menu_confirm'); askTalk(who); return; }
   const lines=personLines(who).map(t=>typeof t==='string'?{say:'npc',who,text:t}:t.say||t.run?t:{say:'npc',who,...t});   /* (a line can be {text,face}, anyone's: {say:'kaitlyn',...}, or a step: {run}) */
   if(who.name===PRUNER&&hwPlanted()&&!G.story.peteHw){ G.story.peteHw=true; lines.unshift(...PETE_HW.map(text=>({say:'npc',who,text}))); }   /* (the old Heartwood: 44-trees.js) */
   metFolk(who.name);                                         /* (the Lore lists only those she's met) */
   if(typeof talkingWith!=='undefined') talkingWith=who.name;   /* (they stop and face her while she talks to them: 33-folk.js) */
   folkTalked(who.name);                                      /* (friendship: 32-social.js) */
-  if(lines.some(s=>s.run)){}                                 /* (Phil's chess: its own window comes last: 38-folk-lines.js) */
-  else if(who.shop) lines.push({run:()=>openTownShop(who.shop,who)});
-  else if(who.name===PRUNER&&prunable()) lines.push({run:()=>askPrune(who)});   /* (Old Pete prunes skill trees: 44-trees.js) */
-  else if(hasHearts(who.name)&&!giftedToday(who.name)&&giftable().length) lines.push({run:()=>askGift(who.name)});
+  if(more&&!lines.some(s=>s.run)) lines.push({run:()=>askTalk(who)});      /* (a line with a step of its own, Phil's chess, ends with that) */
   playStory(lines);
 }
 /* the boutique's mirror and changing curtain: trying on outfits (35-boutique.js) */
 const nearDress=(f=1)=>{ const d=curPlace().dress; return !!d&&Math.hypot(G.player.x-d.x,G.player.y-d.y)<d.r*f; };
 function placeInteract(){
   if(G.changing) return;
+  if(graveInteract()) return;                        /* (Sunshine's grave: 48-opening.js) */
   if(beachInteract()) return;                        /* (the cabana; nowhere to go in her bikini: 37-beach.js) */
   const ex=nearPlaceExit(); if(ex){ goTo(ex.to); return; }
   const who=nearPerson();
@@ -633,6 +635,8 @@ function placeInteract(){
   if(nearBoard()){ openBoard(); return; }
   if(nearBooth()){ boothTalk(); return; }
   if(who) return talkPerson(who);
+  if(nearCabin()){ cabinKnock(); return; }
+  if(nearStall()&&geraldAway()){ say("Gerald's stand is open 8 AM to 6 PM."); sfx('cant_do_that'); return; }
   if(nearSummit()){ const k=summitBloom(); (G.daily.picked||(G.daily.picked=[])).push('summit'); G.goods[k]=(G.goods[k]||0)+1;
     const nm=GOODS[k].name; say("Found "+(/^[aeiou]/i.test(nm)?"an ":"a ")+nm+"! A rare flower from the top of the mountain."); sfx('get_key_item'); passTime(5); autoSave(); return; }
   const g=nearGather();
@@ -643,10 +647,12 @@ function placeInteract(){
 }
 function placeLabel(){
   if(G.changing) return null;
+  if(openingOn()) return opLabel(); if(nearGrave(PROMPT_REACH)) return "Sunshine's grave";      /* (48-opening.js) */
   const bl=beachLabel(); if(bl!==undefined) return bl;
   const R=PROMPT_REACH;
   const who=nearPerson(R); if(who) return who.shop?who.name+" ("+(TOWN_SHOPS[who.shop].tag||"shop")+")":who.name;
   const fr=nearFriend(R); if(fr) return friendLabel(fr);
+  if(nearCabin(R)) return "Knock"; if(nearStall(R)) return geraldAway()?TOWN_SHOPS.market.title+" (closed)":null;
   const dr=nearTownDoor(R*1.6); if(dr) return doorOpen(dr)?(curPlace().room?"Go outside":PLACES[dr.to].name):"Closed";
   if(nearTinyEgg(R)) return "Check";
   if(nearDress(R)) return "Wardrobe";
@@ -759,21 +765,21 @@ function drawPlace(){
   if(pim){ b.drawImage(pim,-cam.x,-cam.y,placeW(P),placeH(P)); drawPlaceEdges(pim,cam,P); }
   else placeLoading=true;                                  /* (still on its way: drawPlace says so, over the black) */
   if(G.changing&&typeof drawBoothCurtain==='function') drawBoothCurtain(pim,cam,P);     /* (the boutique's curtain opening on her new look) */
-  if(!P.room){ b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); b.restore(); }   /* (under everyone) */
+  if(!P.room&&!P.cave){ b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); b.restore(); }   /* (under everyone) */
   const ents=[];
   const psOf=p=>Math.max(1,peopleScale(p.y));
   placePeople(P).forEach(p=>ents.push({y:p.y,sh:c=>{ const x=p.x-cam.x, y=p.y-cam.y;
-      if(p.art&&folkShadow(c,p,x,y,placeKait(p.y)/WORLD_ZOOM)) return;
+      if(p.art&&(folkShadow(c,p,x,y,placeKait(p.y)/WORLD_ZOOM)||!folkSheet(p.art))) return;
       if(p.pet){ bellaShadow(c,p,x,y,placeKait(p.y)); return; }
-      if(p.ruby) return;
       if(!P.room) { const ps=psOf(p); groundShadow(c,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps); } },
     f:()=>{ const x=p.x-cam.x, y=p.y-cam.y;
-    if(p.art&&drawFolk(b,p,x,y,placeKait(p.y)/WORLD_ZOOM)) return;          /* their own art (33-folk.js) */
+    if(p.art&&drawFolk(b,p,x,y,placeKait(p.y)/WORLD_ZOOM)){ if(p.umbrella&&openingOn()&&!umbRow(FOLK_ART[p.art],p.moving,p.dir??4)) drawUmbrella(b,x,y,folkTall(p)*placeKait(p.y)/WORLD_ZOOM); return; }          /* their own art (33-folk.js) */
+    if(p.art&&!folkSheet(p.art)) return;                                    /* (theirs is still loading) */
     if(p.pet){ drawBella(b,p,x,y,placeKait(p.y)); return; }                  /* Lil's dog */
-    if(p.ruby&&drawRuby(b,p,x,y)) return;                                  /* Ruby (a stand-in: 35-boutique.js) */
     const ps=psOf(p); if(!P.room) groundShadow(b,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps);     /* (out of doors: cast by the sun) */
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y},!P.room); b.restore(); }}));
   ents.push(...friendPlaceEnts(cam));          /* Tituba by the Tipsy Toad */
+  if(G.area==='town'&&!openingOn()) ents.push({y:STALL.y,sh:c=>stallShadow(c,cam),f:()=>drawGeraldStall(cam)});       /* Gerald's stand (45-town.js) */
   if(G.area==='town') ents.push({y:BOARD.y,f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
   if(G.area==='town'&&festNow()) ents.push({y:FEST_BOOTH.y,f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */
   if(nearTinyEgg(9)) ents.push({y:TINY_EGG.y,f:()=>drawTinyEgg(b,TINY_EGG.x-cam.x,TINY_EGG.y-cam.y)});   /* Tiny One's egg, under the pine */
@@ -825,8 +831,9 @@ function drawPlace(){
   placePeople(P).forEach(p=>{ const ny=p.y-cam.y-(p.art?folkTall(p)*placeKait(p.y)/WORLD_ZOOM+4:p.pet?18*placeKait(p.y):36*psOf(p))-4;
     if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();
-  if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); }   /* lamps are lit indoors */
+  if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); if(!P.cave) drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); }   /* lamps are lit indoors */
   hdField(!!P.room,cam.x*ZV,cam.y*ZV);   /* the HD look (Settings > Special Effects) */
+  if(openingOn()) opLight(cam);            /* (the sunbeams on the grave) */
   b.restore();
   drawClockBack(); drawBuffsBack(); if(G.changing) drawChangingBar(false);
   blit();
@@ -847,21 +854,22 @@ function drawPlace(){
    picture (see drawShopArt). startTab: which tab it opens on. */
 /* (food, drink and supplies are sold by goodRow: 26-items.js) */
 const TOWN_SHOPS={
-  cafe:{title:"Big Bro's Bistro", tabs:[{name:"Menu", items:()=>goodRows(CAFE_MENU)},      /* (26-items.js) */
-    {name:"Gift", empty:()=>giftEmpty('Chason',"Already got your gift today, kid. Appreciate you!"), items:()=>giftRows('Chason')}]},   /* (32-social.js) */
-  /* Rosa's music shop: flutes and things for them, and sheet music for new songs to
+  cafe:{title:"Big Bro's Bistro", act:"Order", tabs:[{name:"Menu", items:()=>goodRows(CAFE_MENU)}]},      /* (26-items.js) */
+  /* Gerald's stand on the village green: seeds, yard upgrades, and what she's grown (its tabs are openShop's: 09-menu-shop.js) */
+  market:{title:"Gerald's Stand", tag:"seeds", act:"Shop", seeds:true, tabs:[]},
+  /* a gift, picked from her bag (folkOptions; giftRows in 32-social.js): it closes once it's given */
+  gift:{get title(){ return "A gift for "+shop.who.name; }, tabs:[{name:"Gift", empty:()=>giftEmpty(shop.who.name), items:()=>giftRows(shop.who.name)}]},
+  /* Ginger's music shop: flutes and things for them, and sheet music for new songs to
      practice at the music stand */
-  music:{title:"Rosa's Music Shop", tabs:[
+  music:{title:"Ginger's Music Shop", tabs:[
     {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi','muramatsu','reedwhistle','brasswhistle','polish','cloth','metronome','cardigan']).concat(goodRows(MUSIC_SUPPLIES))},
     {name:"Sheet music", empty:"Nothing new in yet. Check back soon!", items:()=>
       PRACTICE_SONGS.filter(s=>!songKnown(s)).map(s=>({name:s.name,cost:s.cost,art:{shop:'sheet music'},
-        desc:"A new song to practice at home: up to "+practiceXp(1,s)+" EXP a day.",buy:()=>{ G.sheets.push(s.id); }}))},
-    {name:"Gift", empty:()=>giftEmpty('Rosa'), items:()=>giftRows('Rosa')}]},
+        desc:"A new song to practice at home: up to "+practiceXp(1,s)+" EXP a day.",buy:()=>{ G.sheets.push(s.id); }}))}]},
   /* Cap'n Dolph: the next rod and reel up, one set at a time */
   fishing:{title:"The Chumgrinder", tabs:[{name:"Shop", empty:"You've got the best rod I sell, matey!", items:()=>{
     const n=(G.rod||0)+1;
-    return (n<RODS.length?[{name:RODS[n].name,cost:RODS[n].cost,desc:RODS[n].about+(n===1?" You need one to fish.":""),buy:()=>{ G.rod=n; }}]:[]).concat(gearRows(['slicker','saltyshirt']),goodRows(FISH_SUPPLIES)); }},
-    {name:"Gift", empty:()=>giftEmpty("Cap'n"), items:()=>giftRows("Cap'n")}]},
+    return (n<RODS.length?[{name:RODS[n].name,cost:RODS[n].cost,desc:RODS[n].about+(n===1?" You need one to fish.":""),buy:()=>{ G.rod=n; }}]:[]).concat(gearRows(['slicker','saltyshirt']),goodRows(FISH_SUPPLIES)); }}]},
   /* Lil sells gear, buys forage, fish and what pests leave behind, and sells back
      anything she bought from you (G.pawn) for half again as much */
   junk:{title:"Raisin Brands", startTab:()=>sellGoods().length?1:0, tabs:[
@@ -883,28 +891,26 @@ const TOWN_SHOPS={
       return L; }},
     {name:"Buy back", empty:"Nothing of yours on my shelves. I'd know. I know every shelf.", items:()=>
       Object.keys(G.pawn).filter(k=>G.pawn[k]>0&&GOODS[k]).map(k=>({name:GOODS[k].name,count:G.pawn[k],stock:G.pawn[k],have:G.goods[k]||0,cost:buyBackPrice(k),art:{good:k},
-        desc:GOODS[k].flavor+" Buy one back.",buy:()=>{ G.pawn[k]--; if(G.pawn[k]<=0) delete G.pawn[k]; addGood(k); }}))},
-    {name:"Gift", empty:()=>giftEmpty('Lil'), items:()=>giftRows('Lil')}]},
+        desc:GOODS[k].flavor+" Buy one back.",buy:()=>{ G.pawn[k]--; if(G.pawn[k]<=0) delete G.pawn[k]; addGood(k); }}))}]},
   /* Sister Colette, by the way to the church: crafting (CRAFTS, 32-social.js) */
-  craft:{title:"Sister Colette", tag:"crafts", tabs:[
-    {name:"Craft", empty:"Bring me what the pests leave behind. Bones, fur, feathers. I'll make something of it.", items:()=>craftRows()},
-    {name:"Gift", empty:()=>giftEmpty('Sister Colette'), items:()=>giftRows('Sister Colette')}]},
+  craft:{title:"Sister Colette", tag:"crafts", act:"Craft", tabs:[
+    {name:"Craft", empty:"Bring me what the pests leave behind. Bones, fur, feathers. I'll make something of it.", items:()=>craftRows()}]},
   /* Scooter, about the plaza and at the Tipsy Toad: rumors for a few coins (rumorRows, 32-social.js) */
   /* Ruby's beach boutique: clothes for her wardrobe (35-boutique.js) */
   ruby:{title:"Ruby", tag:"boutique", tabs:[
     {name:"Wardrobe", empty:"You've got everything I stock, darling. Come back next season.", items:()=>rubyRows()}]},
-  rumors:{title:"Scooter", tag:"rumors", tabs:[
-    {name:"Rumors", empty:"I'm all tapped out, darlin'. Ask me again when folks have done somethin' interestin'.", items:()=>rumorRows()},
-    {name:"Gift", empty:()=>giftEmpty('Scooter'), items:()=>giftRows('Scooter')}]},
+  rumors:{title:"Scooter", tag:"rumors", act:"Rumors", tabs:[
+    {name:"Rumors", empty:"I'm all tapped out, darlin'. Ask me again when folks have done somethin' interestin'.", items:()=>rumorRows()}]},
   /* the Tipsy Toad, from 6 PM */
-  bar:{title:"The Tipsy Toad", tabs:[{name:"Food & Drink", items:()=>goodRows(BAR_MENU).concat(chartreuseRow())},
-    {name:"Gift", empty:()=>giftEmpty('Phil'), items:()=>giftRows('Phil')}]},
+  bar:{title:"The Tipsy Toad", act:"Order", tabs:[{name:"Food & Drink", items:()=>goodRows(BAR_MENU).concat(chartreuseRow())}]},
 };
 const buyBackPrice=k=>Math.ceil(goodsPrice(k)*1.5);
 /* shop rows for garden gear (GEAR) and equipment (EQUIP) not bought yet; G.gear[key] marks either */
 function gearRows(keys){
-  return keys.filter(k=>!G.gear[k]).map(k=>{ const E=EQUIP[k], g=GEAR.find(x=>x.id===k), it=E||g;
-    const who=E&&E.who?(E.who.length>1?" For "+E.who.map(id=>PARTY_INFO[id].name).join(" and ")+".":""):E?" For anyone.":"";
+  /* (nothing for a friend she hasn't met yet; a tall screen's card says who it's for, a wide one shows their faces: wearers) */
+  const here=k=>!EQUIP[k]||!EQUIP[k].who||EQUIP[k].who.some(id=>member(id));
+  return keys.filter(k=>!G.gear[k]&&here(k)).map(k=>{ const E=EQUIP[k], g=GEAR.find(x=>x.id===k), it=E||g;
+    const who=WIDE||!E?"":E.who?" For "+listAnd(E.who.filter(id=>member(id)).map(id=>PARTY_INFO[id].name))+".":" For anyone.";
     return {name:it.name,cost:it.cost,art:E?{shop:equipPic(k)}:undefined,eq:E?k:undefined,desc:E?equipDesc(k)+who:cap(it.desc)+(/\.$/.test(it.desc)?"":".")+" Garden gear.",
       buy:()=>{ G.gear[k]=1;
         /* a better flute goes straight into her hands */

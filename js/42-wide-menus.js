@@ -201,7 +201,7 @@ const confirmZoom=(c,k)=>{ const [x,y]=CONFIRM_AT; c.translate(x*k,y*k); c.scale
 const confirmTap=(x,y)=>WIDE?[CONFIRM_AT[0]+(x-CONFIRM_AT[0])/CONFIRM_Z,CONFIRM_AT[1]+(y-CONFIRM_AT[1])/CONFIRM_Z]:[x,y];
 function drawShelf(){
   const S=shelfBox(), C=shelfCard(), H=shelfHint(), all=shopItems(), sel=all[shop.idx], can=it=>it.sell||G.coins>=it.cost;
-  const TSC=tabScroll(), toff=TSC.off, who=shop.town&&shop.who?shop.who.name:null, lines=shelfLines(), BUY=SHOP_BUY;
+  const TSC=tabScroll(), toff=TSC.off, who=shop.who?shop.who.name:null, lines=shelfLines(), BUY=SHOP_BUY;
   rpgWin(S,0.95); rpgWin(C,0.95); rpgWin(H,0.95);
   const clipTabs=c=>clipTo(c,TABS_X0-3,S.y+4,TABS_X1-TABS_X0+6,36), tabX=i=>TABS_X0+i*TAB_STEP-toff;
   clipTabs(b); shopTabs().forEach((t,i)=>tabPill(tabX(i),S.y+8,TAB_W,28,i===shop.tab)); unclip(b);
@@ -244,7 +244,7 @@ function drawShelf(){
     else if(it.have>0) WS("have "+it.have,R.x+R.w-5,R.y+13,9.5,WIN_TXT.note,'right'); });
   unclip(m);
   /* whose shop it is, and their hearts */
-  const tx=C.x+82, tw=C.w-90, title=shop.town?TOWN_SHOPS[shop.town].title:"Garden Stall", TL=TW(title,wpx(17),true)<=tw?[title]:wideLines(title,16,tw).slice(0,2);
+  const tx=C.x+82, tw=C.w-90, title=shop.town?TOWN_SHOPS[shop.town].title:TOWN_SHOPS.market.title, TL=TW(title,wpx(17),true)<=tw?[title]:wideLines(title,16,tw).slice(0,2);
   TL.forEach((ln,i)=>WSfit(ln,tx,C.y+26+i*18,tw,TL.length>1?16:17,WIN_TXT.gold,'left',true));
   let ty=C.y+26+TL.length*18+(TL.length>1?-2:2);
   if(who&&title!==who){ WSfit(who,tx,ty,tw,13,WIN_TXT.body,'left'); ty+=17; }

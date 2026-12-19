@@ -5,9 +5,10 @@ From the art folder's people/<Folder>/ (FOLK below), each person's AutoSprite sh
 cells, 25 frames): <...>iso_idle_<dir>.png and <...>iso_walk_<dir>.png for all eight
 directions (down, up, left, right, northeast, northwest, southeast, southwest; none mirrored),
 into
-  assets/sprites/folk_<id>.webp   every other frame of each, packed trimmed
+  assets/sprites/folk_<id>.webp   every other frame of each, packed trimmed (a walk cut to one stride, about 12 frames: one_stride)
   assets/sprites/portrait_<id>.png             their portrait (people/<Folder>/<x> portrait.png)
   assets/sprites/portrait_<id>-standing.png    head and shoulders from their standing picture
+  assets/sprites/portrait_<id>-<expression>.png    their other faces (expressions: "portrait sad.png" beside it)
   js/data/folk.js                 FOLK_ART and FOLK_FACES
 They're drawn like Kaitlyn (sheet px are device px): each one's standing figure (idle facing
 down, first frame) is FIG_H x their height against hers (TALL) px tall. Each frame keeps its
@@ -38,10 +39,17 @@ FOLK = {
     'phil': ('Phillip Stein', 1.10),           # (the bartender, after Gus)
     'scooter': ('Scooter Pluckett', 1.08),     # (Scooter Jangles Pluckett, the busker, after Milo)
     'colette': ('Sister Colette', 1.00),       # (the nun; crafting moved to her from Lil's)
+    'ginger': ('Ginger Vedder', 0.99),         # (the music shop, after Rosa; Dec 18)
+    'gerald': ('Gerald Baker', 1.09),          # (Old Pete's new look; Dec 18)
+    'ruby': ('Ruby Sephora', 1.02),            # (the beach boutique; Dec 18)
 }
 # moves some have besides idle and walk: id: {kind in the game: the AutoSprite move's name}
 # (Chason's high-stepping run, for his morning run: iso_custom_high_steps_<dir>)
 EXTRA = {'chason': {'run': 'high_steps'}}
+# the funeral's (the opening): each holding a black umbrella, standing and walking, in their darker clothes, from sheets named
+# iso_custom_umbrella_idle_<dir> and iso_custom_umbrella_walk_<dir>: only the few directions the scene needs (tools/perchance-prompts.md);
+# the game turns to the nearest one there is (folkFrame: 33-folk.js). UMB_SCALE: a person drawn smaller in those sheets (1: the same)
+UMBRELLA, UMB_SCALE = {'umbidle': 'umbrella_idle', 'umbwalk': 'umbrella_walk'}, {}
 FIG_H = 165                  # Kaitlyn's standing figure in her sheet (build_kaitlyn.py)
 PORTRAIT_H = 312             # as tall as Kaitlyn's portrait
 CELL, ALPHA, PAD, STEP = 256, 20, 2, 2
@@ -68,10 +76,22 @@ def sheet_of(folder, kind, d):
         for k in range(im.shape[1] // cell):
             c = im[r * cell:(r + 1) * cell, k * cell:(k + 1) * cell]
             if cell != CELL: c = cv2.resize(c, (CELL, CELL), interpolation=cv2.INTER_AREA)
-            c = grey_cut(c)
+            c = grey_cut(unframed(c))
             if (c[:, :, 3] > ALPHA).sum() > 200:
                 out.append(c)
     return out
+
+
+def unframed(c, most=12):
+    """a cell left with a black frame round its grey (Ginger's, Gerald's and Ruby's: AutoSprite's video edges): the frame made grey"""
+    if (c[..., 3] > 200).mean() < 0.95: return c
+    g = c[..., :3].max(axis=2); bg = np.median(c[14:30, 14:-14, :3].reshape(-1, 3), axis=0)
+    if bg.min() < 90: return c
+    c = c.copy(); lines = [lambda i: (slice(i, i + 1), slice(None)), lambda i: (slice(-i - 1, None if i == 0 else -i), slice(None)), lambda i: (slice(None), slice(i, i + 1)), lambda i: (slice(None), slice(-i - 1, None if i == 0 else -i))]
+    for at in lines:
+        last = max([i for i in range(most) if (g[at(i)] < bg.min() - 25).mean() > 0.5], default=-1)
+        for i in range(last + 3 if last >= 0 else 0): c[at(i)][..., :3] = bg          # (and two more: its soft edge)
+    return c
 
 
 def grey_cut(c, least=150):
@@ -88,6 +108,11 @@ def grey_cut(c, least=150):
     n, lab, st, _ = cv2.connectedComponentsWithStats(near, connectivity=4)
     for i in range(1, n):
         if st[i, 4] >= least: out[lab == i, 3] = 0           # (big: grey lettering on an apron stays)
+    # (and small gaps of exactly that grey, between an arm and the body)
+    same = ((np.abs(px - bgc).max(axis=2) < 8) & (out[..., 3] > 0)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(same, connectivity=4)
+    for i in range(1, n):
+        if st[i, 4] >= 10 and st[i, 1] > 60: out[lab == i, 3] = 0            # (below the head: grey hair stays)
     clear = (out[..., 3] == 0).astype(np.uint8)
     ring = cv2.dilate(clear, np.ones((3, 3), np.uint8)).astype(bool) & (out[..., 3] > 0)
     out[ring & (np.abs(px - bgc).max(axis=2) < 26), 3] = 0
@@ -103,6 +128,30 @@ def measure(fr):
     bots = [rows_of(f)[-1] for f in fr]
     cs = [np.nonzero(f[:, :, 3] > ALPHA)[1].mean() for f in fr]
     return dict(top=float(np.median(tops)), bot=float(np.median(bots)), botmax=float(max(bots)), mid=float(np.median(cs)))
+
+
+# a walk whose strides one_stride can't count by itself: {(id, AutoSprite's direction): (first frame, frames)}
+STRIDE_AT = {('duffel', 'southwest'): (1, 12)}
+
+
+def one_stride(fr, at=None):
+    """a walk sheet cut to one whole stride (two steps). AutoSprite's sheets hold one stride in some directions and two in
+    others, and the game plays a row as one stride, so those with two had their feet going twice as fast (the user, Dec 19).
+    Two strides show as the pose coming back about halfway through; of the places to cut, the one where the end runs most
+    smoothly into the start. A row of one stride only loses a last frame that repeats its first."""
+    if at: return fr[at[0]:at[0] + at[1]]
+    L = []
+    for f in fr:
+        a = f[..., 3] > ALPHA; ys = np.where(a.any(1))[0]; y = int(ys[0] + (ys[-1] - ys[0]) * 0.62)
+        g = cv2.cvtColor(f[..., :3], cv2.COLOR_BGR2GRAY).astype(np.float32) / 255; g[~a] = 0.5
+        L.append(cv2.resize(np.dstack([g, a.astype(np.float32)])[y:ys[-1] + 6], (48, 24), interpolation=cv2.INTER_AREA).ravel())
+    n = len(L); apart = lambda i, j: float(np.sqrt(((L[i] - L[j]) ** 2).mean()))
+    d = [np.mean([apart(i, i + k) for i in range(n - k)]) for k in range(n)]; usual = np.median(d[2:]); step = d[1]
+    two = [k for k in range(int(n * 0.36), int(n * 0.6)) if n >= 18 and d[k] < d[k - 1] and d[k] <= d[k + 1] and d[k] < 0.52 * usual]
+    if two:
+        p = min(two, key=lambda k: d[k]); a, q = min(((i, p + e) for e in (0, 1) for i in range(n - p - e)), key=lambda o: apart(o[0], o[0] + o[1]))
+        return fr[a:a + q]
+    return fr[:-1] if apart(0, n - 1) < 0.6 * step else fr
 
 
 def white_cut(a, cut_low=True):
@@ -200,31 +249,65 @@ def standing_face(path, fn):
     return 'assets/sprites/' + fn
 
 
+def expressions(pics, names):
+    """a person's other faces, head and shoulders: 'portrait sad.png', 'lil portrait sad.jpg', 'lil - sad.png': the words past
+    their name and 'portrait' are the expression (a talk line asks for it as face:'<id>-sad', spaces as dashes)"""
+    out = {}
+    for f in pics:
+        w = os.path.splitext(f)[0].lower()
+        for n in sorted(names, key=len, reverse=True):
+            if w.startswith(n): w = w[len(n):]; break
+        else:
+            if 'portrait' not in w: continue
+        w = re.sub(r'[^a-z0-9]+', '-', w.replace('portrait', ' ')).strip('-')
+        if w: out[w] = f
+    return out
+
+
+def mood_face(path, fn):
+    a = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+    if a.shape[2] == 4 and (a[..., 3] < 30).mean() > 0.1: c = trim(a)
+    elif min(a[0, 0, :3].min(), a[0, -1, :3].min()) > 225: c = trim(portrait_cut(a))
+    else: c = trim(plain_cut(a))
+    c = cv2.resize(c, None, fx=PORTRAIT_H / c.shape[0], fy=PORTRAIT_H / c.shape[0], interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT_SPR, fn), c, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    return 'assets/sprites/' + fn
+
+
 def build(pid, folder, tall_k):
     D = os.path.join(SRC, folder)
-    extra = EXTRA.get(pid, {})
+    extra = dict(EXTRA.get(pid, {}))
     kinds = ('idle', 'walk') + tuple(extra)
     S = {(k, i): sheet_of(D, extra.get(k, k), FILE_DIR[i]) for k in kinds for i in range(8)}
+    for k in UMBRELLA:                                       # (whichever there are)
+        for i in range(8):
+            if any(re.match(r'.*iso_(custom_)?%s\d*_%s(-v\d+)?(-trimmed)?( \(\d+\))?\.png$' % (UMBRELLA[k], FILE_DIR[i]), f, re.I) for f in os.listdir(D)): S[(k, i)] = sheet_of(D, UMBRELLA[k], FILE_DIR[i])
+    kinds += tuple(k for k in UMBRELLA if any(q[0] == k for q in S))
+    for k in [k for k in kinds if k.endswith('walk')]:
+        for i in [i for i in range(8) if (k, i) in S]: S[(k, i)] = one_stride(S[(k, i)], STRIDE_AT.get((pid, FILE_DIR[i])))
     M = {key: measure(fr) for key, fr in S.items()}
     ys = rows_of(S[('idle', 4)][0])
     scale = FIG_H * tall_k / (ys[-1] - ys[0] + 1)
     ground = {('idle', i): M[('idle', i)]['bot'] for i in range(8)}
     tall = np.mean([(M[('walk', i)]['botmax'] - M[('walk', i)]['top']) / (M[('idle', i)]['bot'] - M[('idle', i)]['top']) for i in (2, 6)])
-    for k in kinds[1:]:              # (walking or running: from how tall they stand doing it, side on)
+    for k in [k for k in UMBRELLA if k in kinds]:              # (an umbrella over their head: from their feet)
+        for i in [i for i in range(8) if (k, i) in S]: ground[(k, i)] = M[(k, i)]['bot' if k == 'umbidle' else 'botmax']
+    for k in [k for k in kinds[1:] if k not in UMBRELLA]:              # (walking or running: from how tall they stand doing it, side on)
         tk = tall if k == 'walk' else np.mean([(M[(k, i)]['botmax'] - M[(k, i)]['top']) / (M[('idle', i)]['bot'] - M[('idle', i)]['top']) for i in (2, 6)])
         for i in range(8):
             I = M[('idle', i)]
             ground[(k, i)] = M[(k, i)]['top'] + (I['bot'] - I['top']) * tk
     frames, rows = [], {}
     for k in kinds:
-        for i in range(8):
+        sc = scale / UMB_SCALE.get(pid, 1) if k in UMBRELLA else scale
+        for i in [i for i in range(8) if (k, i) in S]:
             key = k + '_' + DIRS[i]; rows[key] = []
             mid, g = M[(k, i)]['mid'], ground[(k, i)]
-            for f in S[(k, i)][::STEP]:
+            for f in S[(k, i)][::STEP if not k.endswith('walk') or len(S[(k, i)]) >= 20 else 1]:       # (about 12 frames a stride)
                 ys_, xs_ = np.where(f[:, :, 3] > ALPHA)
                 y0, y1, x0, x1 = ys_.min(), ys_.max() + 1, xs_.min(), xs_.max() + 1
-                s = cv2.resize(f[y0:y1, x0:x1], None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-                ox = int(round((x0 - mid) * scale)); oy = int(round((y0 - g) * scale))
+                s = cv2.resize(f[y0:y1, x0:x1], None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA)
+                ox = int(round((x0 - mid) * sc)); oy = int(round((y0 - g) * sc))
                 s = outline.even_line(cv2.copyMakeBorder(s, 2, 2, 2, 2, cv2.BORDER_CONSTANT), outline.MAP_T, own_dark=True)     # (their thin black line, as Kaitlyn's)
                 rows[key].append(len(frames)); frames.append((s, ox - 2, oy - 2))
     # shelf packing, tallest first
@@ -245,15 +328,19 @@ def build(pid, folder, tall_k):
             'rows': {k: [[*place[j], frames[j][0].shape[1], frames[j][0].shape[0], frames[j][1], frames[j][2]] for j in v] for k, v in rows.items()}}
     # faces for the talk box
     pics = [f for f in os.listdir(D) if f.lower().endswith(('.png', '.jpg', '.jpeg')) and 'iso_' not in f.lower() and os.path.isfile(os.path.join(D, f))]
-    por = next((f for f in pics if 'portrait' in f.lower()), None)
+    names = {folder.lower(), pid, folder.split()[0].lower()}
+    por = next((f for f in pics if 'portrait' in f.lower() and os.path.splitext(f)[0].lower().replace('portrait', '').strip(' -') in names | {''}), None)
     stand = next((f for f in pics if os.path.splitext(f)[0].lower() in (folder.lower(), folder.split()[0].lower(), pid)), None) \
         or next((f for f in pics if 'portrait' not in f.lower() and os.path.splitext(f)[0].lower().split()[0] == folder.lower().split()[0]), None)
-    rest = [f for f in pics if 'portrait' not in f.lower() and f.lower() != 'proxy.png']
+    moods = expressions(pics, names)
+    rest = [f for f in pics if 'portrait' not in f.lower() and f.lower() != 'proxy.png' and f not in moods.values()]
     if not stand and len(rest) == 1: stand = rest[0]          # (Chason's is still jason.png)
     tag = re.sub(r'[^a-z]', '', pid)
     face = {}
     if por: face['portrait'] = portrait(os.path.join(D, por), 'portrait_%s.png' % tag)
     if stand: face['standing'] = standing_face(os.path.join(D, stand), 'portrait_%s-standing.png' % tag)
+    for mood, f in moods.items(): face[tag + '-' + mood] = mood_face(os.path.join(D, f), 'portrait_%s-%s.png' % (tag, mood))
+    if moods: print('       expressions: ' + ', '.join(moods))
     print('%-6s %d frames, sheet %dx%d (%d KB), scale %.3f, walk/stand %.3f, portrait %s, standing %s' % (
         pid, len(frames), SHEET_W, H, os.path.getsize(os.path.join(OUT_SPR, name)) // 1024, scale, tall, por, stand))
     return meta, face
@@ -278,10 +365,17 @@ def pet_face(pid, path, fx, fy, side):
 
 def main():
     art, faces = {}, {}
+    only = [a for a in ARGV[1:] if a in FOLK]                  # (python tools/build_people.py ginger ruby: just those; the rest stay as they are)
+    if only:
+        t = open(OUT_JS, encoding='utf-8').read(); art, faces = (json.loads(re.search(r'const %s=(.*);' % k, t).group(1)) for k in ('FOLK_ART', 'FOLK_FACES'))
     for pid, (folder, k) in FOLK.items():
+        if only and pid not in only: continue
         art[pid], faces[pid] = build(pid, folder, k)
     for pid, (path, fx, fy, side) in PET_FACES.items():
+        if only: continue
         faces[pid] = pet_face(pid, path, fx, fy, side)
+    for pid in list(faces):                                     # (each expression a face of its own: 'phil-thinking-of-lil')
+        for k in [k for k in faces[pid] if '-' in k]: faces[k] = {'standing': faces[pid].pop(k)}
     with open(OUT_JS, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('/* made by tools/build_people.py: townsfolk standing and walking, all eight directions, and their faces */\n')
         fh.write('const FOLK_ART=%s;\n' % json.dumps(art, separators=(',', ':')))

@@ -241,7 +241,7 @@ const ROWN=AM.rows.map(r=>r.n);
 const RED_IMG={};
 [['anim','kaitlyn_walk_red.webp'],['run','kaitlyn_run_red.webp'],['batl','battle_red.webp'],['pose','pose_red.webp'],
  ['pt','portrait_red.png'],['party','kaitlyn_party_red.webp'],['swimin','kaitlyn_swim_in_red.webp'],['swimout','kaitlyn_swim_out_red.webp']]
-  .forEach(([k,f])=>{ const im=new Image(); im.src='assets/sprites/'+f; RED_IMG[k]=im; });
+  .forEach(([k,f])=>{ RED_IMG[k]=new Image(); });       /* (not fetched any more, Dec 19: nothing wears them (lookNow, 30-home.js), and they were 4 MB of every start) */
 const kaitRed=()=>typeof lookNow==='function'?lookNow()==='red':!!(G.equip&&G.equip.kaitlyn&&G.equip.kaitlyn.clothes==='redflannel');   /* (her look: the wardrobe, 30-home.js) */
 const redOk=k=>RED_IMG[k]&&RED_IMG[k].complete&&RED_IMG[k].naturalWidth>0;
 /* (and in her outfit from the boutique: recoloured, 36-style.js) */
@@ -394,7 +394,7 @@ function drawSwimChange(c,way,k,cx,footY){
 const DUFFEL_TEST=/[?&]duffel\b/.test(location.search);
 const IMG_DUFFEL=new Image(), DUFFEL_ROW={};
 if(typeof DUFFEL_META!=='undefined'){ DUFFEL_META.rows.forEach((r,i)=>{ DUFFEL_ROW[r.anim+'_'+r.dir]=i; }); if(DUFFEL_TEST) IMG_DUFFEL.src=DUFFEL_META.img; }
-const duffelOn=()=>DUFFEL_TEST&&imgOk(IMG_DUFFEL);
+const duffelOn=()=>(DUFFEL_TEST||opDuffel())&&imgOk(IMG_DUFFEL);
 function kaitlynFrame(dir,frameT,moving){
   const [dname,flip]=DIRMAP[dir&7];
   if(duffelOn()){ const M=DUFFEL_META, row=DUFFEL_ROW[(moving?'walk':'idle')+'_'+M.dirs[dir&7]], n=M.rows[row].n;

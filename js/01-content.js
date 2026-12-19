@@ -358,11 +358,11 @@ const GEAR=[
    (anyone if left out), desc, own(): whether she has it}. Empty until the items are chosen. */
 const EQUIP_SLOTS=[['weapon',"Weapon"],['clothes',"Clothes"],['acc1',"Accessory 1"],['acc2',"Accessory 2"]];
 const EQUIP={
-  /* Kaitlyn's weapons: her flutes (stats from FLUTE_INFO). Sold at Rosa's. */
+  /* Kaitlyn's weapons: her flutes (stats from FLUTE_INFO). Sold at Ginger's. */
   recorder:{name:"Wooden Recorder",slot:'weapon',who:['kaitlyn'],desc:"Her trusty first flute. No bonus.",own:()=>true,stats:{}},
   silver:  {name:"Silver Flute",   slot:'weapon',who:['kaitlyn'],cost:800, desc:"+3 Intelligence, +4 max MP.",own:()=>!!G.gear.silver,stats:FLUTE_INFO.silver.stats},
   dizi:    {name:"Mystic Dizi",    slot:'weapon',who:['kaitlyn'],cost:1800,desc:"+7 Intelligence, +10 max MP.",own:()=>!!G.gear.dizi,stats:FLUTE_INFO.dizi.stats},
-  /* the finest flute there is: for sale at Rosa's for now, found in a later area one day */
+  /* the finest flute there is: for sale at Ginger's for now, found in a later area one day */
   muramatsu:{name:"Muramatsu",     slot:'weapon',who:['kaitlyn'],cost:10000,desc:"A master's handmade gold flute. +14 Intelligence, +20 max MP, +3 Luck.",own:()=>!!G.gear.muramatsu,stats:FLUTE_INFO.muramatsu.stats},
   fife:    {name:"Bamboo Fife",    slot:'weapon',who:['kaitlyn'],cost:450, desc:"A light little fife. +2 Intelligence, +2 Agility.",own:()=>!!G.gear.fife,stats:FLUTE_INFO.fife.stats},
   /* the others' weapons */
@@ -408,6 +408,7 @@ const EQUIP={
   silverfang:{name:"Silver Wolf Fang",pic:'silver fang',slot:'weapon',who:['ivy'],desc:"A wolf's silver fang, fitted for Ivy. +7 Strength, +3 Luck.",own:()=>!!G.gear.silverfang,stats:{str:7,luk:3}},
   clawcharm:{name:"Claw Charm",    slot:'acc',desc:"A badger's claw on a cord. +5 Strength.",own:()=>!!G.gear.clawcharm,stats:{str:5}},
   wishbone:{name:"Golden Wishbone",slot:'acc',desc:"Make a wish. +12 Luck.",own:()=>!!G.gear.wishbone,stats:{luk:12}},
+  sunnecklace:{name:"Sunshine Necklace",slot:'acc',desc:"Grandma's. Warm, even in the rain. Songs are 10% stronger.",own:()=>!!G.gear.sunnecklace,perks:{song:0.1}},      /* (the opening: 95% or better on Sunshine's Song) */
   moonfeather:{name:"Moonlit Feather",slot:'acc',desc:"Hits 25% harder at night.",own:()=>!!G.gear.moonfeather},
   /* pests' finds that can be worn (the first one found is kept to wear: gainDrop; DROP_GEAR
      names the ones whose gear has a key of its own), each with its find's picture */
@@ -441,10 +442,10 @@ const EQUIP={
   stickypaws:{name:"Sticky Paws",slot:'weapon',who:['tituba'],desc:"Little siamese paws dripping with wild honey. +2 Strength, +3 Luck, and her steals work much more often.",own:()=>!!G.gear.stickypaws,stats:{str:2,luk:3}},
   mask:{name:"Bandit Mask",slot:'clothes',who:['tituba'],desc:"Tiny, stylish and suspicious. +3 Luck, +2 Agility, and her steals work more often.",own:()=>!!G.gear.mask,stats:{luk:3,agi:2}},
 };
-/* its picture (shop items/<name>; pic: when it was renamed since), and its description,
-   which starts with whose it is when only one of them can wear it ("Tex only.") */
+/* its picture (shop items/<name>; pic: when it was renamed since), and its description (who can wear it is shown by their
+   faces: wearers, 42-wide-menus.js) */
 const equipPic=k=>EQUIP[k].pic||EQUIP[k].name.toLowerCase();
-const equipDesc=k=>{ const E=EQUIP[k]; return (E.who&&E.who.length===1?PARTY_INFO[E.who[0]].name+" only. ":"")+E.desc; };
+const equipDesc=k=>EQUIP[k].desc;
 /* is member id wearing key? what does their equipment add to stat k? */
 const wears=(id,key)=>EQUIP_SLOTS.some(([s])=>(G.equip[id]||{})[s]===key);
 function equipBonus(id,k){ const E=G.equip[id]; if(!E) return 0; let n=0;
@@ -790,18 +791,29 @@ function drawSoil(c,x,y){
 function pill(c,x,y,w,h,fill){ if(w<=0) return; c.fillStyle=fill; c.beginPath(); c.roundRect(x,y,Math.max(w,h),h,h/2); c.fill(); }
 const shade=(c,y,h,top,bot)=>{ const g=c.createLinearGradient(0,y,0,y+h); g.addColorStop(0,top); g.addColorStop(1,bot); return g; };
 const FULL_BAR=['#c8d4ff','#6a88dc'];
+/* (each look of it is drawn once and kept, METER_PX px a garden px: a blurred glow and half a dozen rounded shapes for every
+   plant every frame slowed a full garden: Dec 18. A ripe one's glow is a second picture over it, coming and going) */
+const METER_PX=5, METER_PICS=new Map();
 function drawMeter(c,cx,cy,pct,ready,health){
-  const w=26, hasHp=health!==undefined, x0=cx-w/2, full=ready||pct>=1;
+  const full=ready||pct>=1, hp=health===undefined?-1:Math.round(clamp(health,0,100)), off=hp>=0&&hp<=20&&!(Math.floor(Date.now()/250)%2), W=42, H=24;
+  const pic=(key,draw)=>{ let im=METER_PICS.get(key); if(!im){ if(METER_PICS.size>160) METER_PICS.clear(); im=document.createElement('canvas'); im.width=W*METER_PX; im.height=H*METER_PX;
+      const g=im.getContext('2d'); g.scale(METER_PX,METER_PX); draw(g); METER_PICS.set(key,im); } return im; };
+  c.save(); c.imageSmoothingEnabled=true;
+  c.drawImage(pic((full?'full':Math.round(clamp(pct,0,1)*52))+'|'+hp+'|'+off,g=>paintMeter(g,W/2,8,full?1:Math.round(clamp(pct,0,1)*52)/52,hp<0?undefined:hp,off)),cx-W/2,cy-8,W,H);
+  if(ready){ c.globalAlpha*=0.55+0.35*Math.sin(Date.now()/240); c.drawImage(pic('glow',g=>{ g.shadowColor='rgb(170,200,255)'; g.shadowBlur=2.2*METER_PX; const w=26, x0=W/2-w/2; pill(g,x0,8,w,4,shade(g,8,4,...FULL_BAR)); g.shadowBlur=0; pill(g,x0+1,8.6,w-2,1.1,'rgba(255,255,255,0.45)'); }),cx-W/2,cy-8,W,H); }
+  c.restore();
+}
+function paintMeter(c,cx,cy,pct,health,off){
+  const w=26, hasHp=health!==undefined, x0=cx-w/2, full=pct>=1;
   c.save();
   pill(c,x0-2,cy-2,w+4,hasHp?10.5:8,'rgba(24,16,10,0.42)');               /* the backing */
   pill(c,x0,cy,w,4,'rgba(255,255,255,0.14)');                              /* the empty track */
-  if(full){ if(ready){ c.shadowColor='rgba(170,200,255,'+(0.55+0.35*Math.sin(Date.now()/240))+')'; c.shadowBlur=4; }
-    pill(c,x0,cy,w,4,shade(c,cy,4,...FULL_BAR)); c.shadowBlur=0; }
+  if(full) pill(c,x0,cy,w,4,shade(c,cy,4,...FULL_BAR));
   else { const fw=w*clamp(pct,0,1); if(fw>0) pill(c,x0,cy,fw,4,shade(c,cy,4,'#b8ec7a','#5aa83a')); }
   pill(c,x0+1,cy+0.6,(full?w:w*clamp(pct,0,1))-2,1.1,'rgba(255,255,255,0.45)');   /* the shine */
   if(hasHp){ const h=clamp(health/100,0,1), col=h>=1?FULL_BAR:h>0.6?['#d8f070','#9ac83a']:h>0.3?['#ffc070','#e08a30']:['#ff8a70','#d8402e'];
     pill(c,x0,cy+5.2,w,2.6,'rgba(255,255,255,0.12)');
-    if(h>0.2||Math.floor(Date.now()/250)%2) pill(c,x0,cy+5.2,Math.max(2.6,w*h),2.6,shade(c,cy+5.2,2.6,...col)); }
+    if(!off) pill(c,x0,cy+5.2,Math.max(2.6,w*h),2.6,shade(c,cy+5.2,2.6,...col)); }
   c.restore();
 }
 /* Kaitlyn's HP and MP as she soaks in the pool: two pills like a plant's meter, HP above in

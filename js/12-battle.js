@@ -3393,7 +3393,7 @@ function drawLevelUp(dt){
    is saved, Kaitlyn (Lv.6) is joined by four Ivys, and it's spring. In the console,
    partyTestFight(5,'rows') starts a fight with that many pests in that layout
    (BATTLE_LAYOUTS); the party is as big as the number of pests, at least 4. */
-const PARTY_TEST=NO_SAVE, TEST_PESTS=['raccoon','beetle','crow','rat','crab'];   /* none of them fly */
+const PARTY_TEST=/[?&](partytest|alltest|fxtest)\b/.test(location.search), TEST_PESTS=['raccoon','beetle','crow','rat','crab'];   /* none of them fly */
 function partyTestSetup(){
   if(G.scene==='title'){ newGameState(); startGame(); }
   const lv=6, ivys=['ivy','ivy2','ivy3','ivy4'];

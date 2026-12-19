@@ -26,6 +26,7 @@ const WX_FORCE=(location.search.match(/[?&]weather=(\w+)/)||[])[1];
 const wxSeed=()=>G.wxSeed||(G.wxSeed=1+Math.floor(Math.random()*1e9));
 const weekdayOf=day=>WEEKDAYS[(day-1)%DAYS_PER_SEASON%WEEKDAYS.length];
 function wxOf(day){
+  if(day===G.day){ const w=opWx(); if(w) return w; }          /* (the opening's own: 48-opening.js) */
   if(WX_FORCE&&WX_KINDS[WX_FORCE]) return WX_FORCE;
   const w=weekdayOf(day), s=seasonOf(day);
   if(w==='Sunday'||w==='Holiday') return 'sunny';        /* (Holiday: fair weather for festivals) */
@@ -36,7 +37,7 @@ function wxOf(day){
   for(const k in O){ r-=O[k]; if(r<0) return k; }
   return 'sunny';
 }
-const wxKey=()=>wxOf(G.day), wx=()=>WX_KINDS[wxKey()];
+const wxKey=()=>wxOf(G.day), wx=()=>opWxNow()||WX_KINDS[wxKey()];      /* (opWxNow: the opening's rain coming on little by little) */
 const songday=()=>weekdayOf(G.day)==='Songday';
 const songMul=()=>songday()?SONGDAY_MUL:1;                 /* songs in battle and in the garden */
 const wxSpawn=()=>wx().spawn||1, wxBite=()=>wx().bite||1;
@@ -75,6 +76,12 @@ function wxFogK(){
   if((G.area==='mountain'||G.area==='forest'||G.area==='deepwoods')&&G.scene!=='battle'&&h<10) k=Math.max(k,0.55*clamp((10-h)/2,0,1));   /* misty mornings up the trail */
   return k;
 }
+/* one raindrop's streak and one snowflake, drawn once each */
+let WX_BITS=null;
+function wxBits(){
+  if(WX_BITS) return WX_BITS; const mk=(w,h,f)=>{ const cv=document.createElement('canvas'); cv.width=w; cv.height=h; f(cv.getContext('2d')); return cv; };
+  return WX_BITS={streak:mk(26,88,g=>{ g.strokeStyle='rgb(215,232,255)'; g.lineWidth=3.6; g.beginPath(); g.moveTo(3.6,0); g.lineTo(22.4,88); g.stroke(); }),
+    flake:mk(32,32,g=>{ g.fillStyle='#fff'; g.beginPath(); g.arc(16,16,15,0,TAU); g.fill(); })}; }
 let WX_FOG_IMG=null;
 function wxFogImg(){
   if(WX_FOG_IMG) return WX_FOG_IMG;
@@ -111,16 +118,17 @@ function drawWeather(c,y0,y1,ox=0,oy=0,z=1){
   if(w.rain){ const n=Math.round(120*w.rain*DRAW_W/LW/z), len=(w.thunder?24:19)*z;
     while(WX.drops.length<n) WX.drops.push({wx:rnd(-40,DRAW_W+40)+ox,wy:rnd(y0-H,y1)+oy,v:rnd(0.55,0.8)*(w.thunder?1.25:1),l:rnd(0.7,1.2)});
     if(WX.drops.length>n) WX.drops.length=n;
-    c.strokeStyle='rgba(215,232,255,.5)'; c.lineWidth=0.9*Math.sqrt(z); c.beginPath();
+    /* (each a little picture of a streak rather than one long path of them all: about a fifth of the time, Dec 19) */
+    const im=wxBits().streak, lw=0.9*Math.sqrt(z); c.globalAlpha=0.5; c.imageSmoothingEnabled=true;
     WX.drops.forEach(d=>{ d.wy+=d.v*z*dt; d.wx+=d.v*z*dt*0.22; wxKeepIn(d,ox,oy,y0,y1,40);
-      const x=d.wx-ox, y=d.wy-oy; c.moveTo(x,y); c.lineTo(x-len*d.l*0.22,y-len*d.l); });
-    c.stroke(); }
+      const x=d.wx-ox, y=d.wy-oy, l=len*d.l; if(y<y0-2||y-l>y1) return; c.drawImage(im,x-l*0.22-lw,y-l,l*0.22+lw*2,l); });
+    c.globalAlpha=1; }
   /* snow: flakes drifting down, swaying */
   if(w.snow){ const n=Math.round(110*w.snow*DRAW_W/LW/z); if(WX.flakes.length>n) WX.flakes.length=n;
     while(WX.flakes.length<n) WX.flakes.push({wx:rnd(-20,DRAW_W+20)+ox,wy:rnd(y0-H,y1)+oy,v:rnd(0.012,0.03),s:rnd(1,3),ph:rnd(0,TAU)});
-    c.fillStyle='#ffffff';
+    const im=wxBits().flake;
     WX.flakes.forEach(f=>{ f.wy+=f.v*z*dt*(1+f.s*0.3); f.wx+=(Math.sin(G.t/900+f.ph)*0.15+0.004*dt)*z; wxKeepIn(f,ox,oy,y0,y1,10);
-      c.globalAlpha=0.55+0.35*(f.s/3); c.beginPath(); c.arc(f.wx-ox,f.wy-oy,f.s*z,0,TAU); c.fill(); });
+      const r=f.s*z*1.06; c.globalAlpha=0.55+0.35*(f.s/3); c.drawImage(im,f.wx-ox-r,f.wy-oy-r,r*2,r*2); });
     c.globalAlpha=1; }
   /* lightning: now and then a flicker of light over everything, the thunder after it */
   if(w.thunder){

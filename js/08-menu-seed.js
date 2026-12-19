@@ -11,7 +11,7 @@ function plotAccepts(plot,s){
 }
 function openSeedMenu(plot){
   const items=bySeason(Object.keys(G.seeds).filter(s=>G.seeds[s]>0&&plotAccepts(plot,s)));
-  if(!items.length){ say(plot.tree?"No saplings — buy one at the stall.":"No seeds for this bed."); return; }
+  if(!items.length){ say(plot.tree?"No saplings. Gerald sells them in town.":"No seeds for this bed."); return; }
   menu={items,idx:0,top:0,plot}; G.scene='menu';
 }
 /* a crop's name for more than one: Strawberries, Radishes, Tomatoes; Lemongrass and

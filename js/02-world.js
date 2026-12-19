@@ -15,9 +15,9 @@
    little round it; steps: the steps down) and the frogs' places in the water (frogSwim); frogs: their
    spots by the pool; decor and decorSolid: where each yard decoration stands and its solid circles
    [dx,dy,r]; door: the house's (on its porch); heartwood: where the Heartwood stands; birdhouse: the painted one at
-   the top left, which opens the old market stall's shop for now (the user, Dec 17: until Old Pete's stall in town); wake: where she comes to after losing a fight; ivy: Ivy
+   the top left, which opens the old market stall's shop for now (the user, Dec 17: until Gerald's stall in town); wake: where she comes to after losing a fight; ivy: Ivy
    hurt, and her spot once free; spawn, wander, roam: where pests turn up, amble, and may flee to.
-   (The market stall left the garden on Dec 17: Old Pete's, in town, will sell and buy what it did,
+   (The market stall left the garden on Dec 17: Gerald's, in town, will sell and buy what it did,
    openShop in 09-menu-shop.js.)
    ------------------------------------------------------------------ */
 const GARDEN={w:864, h:864,
@@ -30,7 +30,7 @@ const GARDEN={w:864, h:864,
   frogs:[[127,610],[742,628],[278,786],[612,784]],
   decor:{fountain:[360,792],lantern:[751,354],arch:[432,604],bath:[190,240]},     /* (the user, Dec 17: the frog fountain on the deck below the pool, as far left of its middle as the chair is right, the arch over the pool's steps, where she changes, the bird bath by the birdhouse) */
   decorSolid:{fountain:[[0,-4,24]],lantern:[[0,0,10]],arch:[[-38,0,7],[38,0,7]],bath:[[0,0,9]]},
-  door:{x:634,y:258}, heartwood:{x:434,y:220}, birdhouse:{x:133,y:282},           /* (heartwood: its foot, in the clearing: 44-trees.js) */
+  door:{x:634,y:258}, heartwood:{x:434,y:220},           /* (heartwood: its foot, in the clearing: 44-trees.js) */
   wake:{x:432,y:585}, ivy:{hurt:{x:532,y:253},free:{x:287,y:253}},
   spawn:{x0:110,x1:760,y0:240,y1:620}, wander:{x0:110,x1:760,y0:240,y1:620}, roam:{x0:40,x1:824,y0:180,y1:820},
   /* (placed in the painting's perspective, Dec 17: each grid laid over its soil's corners, so rows close up toward the top) */
@@ -231,12 +231,11 @@ function propShade(key,i,im,sx,sy,w,h,X,Y,dw,dh){
 /* a soft golden glow that breathes behind a plant that has had its song today */
 function drawSungGlow(c,p,x,y){
   const h=Math.max(14,plantHeight(p)), cy=y-h*0.45, r=h*0.62+8, a=0.32+Math.sin(G.t/520+p.x)*0.1;
-  const g=c.createRadialGradient(x,cy,1,x,cy,r);
-  g.addColorStop(0,'rgba(255,236,150,'+a+')'); g.addColorStop(0.6,'rgba(255,214,110,'+a*0.45+')');
-  g.addColorStop(1,'rgba(255,214,110,0)');
-  c.save(); c.globalCompositeOperation='lighter'; c.fillStyle=g;
-  c.beginPath(); c.ellipse(x,cy,r*0.85,r,0,0,7); c.fill(); c.restore();
+  if(!SUNG_GLOW){ SUNG_GLOW=document.createElement('canvas'); SUNG_GLOW.width=SUNG_GLOW.height=96; const q=SUNG_GLOW.getContext('2d'), g=q.createRadialGradient(48,48,1,48,48,48);      /* (made once: Dec 18) */
+    g.addColorStop(0,'rgba(255,236,150,1)'); g.addColorStop(0.6,'rgba(255,214,110,0.45)'); g.addColorStop(1,'rgba(255,214,110,0)'); q.fillStyle=g; q.fillRect(0,0,96,96); }
+  c.save(); c.globalCompositeOperation='lighter'; c.globalAlpha=a; c.imageSmoothingEnabled=true; c.drawImage(SUNG_GLOW,x-r*0.85,cy-r,r*1.7,r*2); c.restore();
 }
+let SUNG_GLOW=null;
 function drawSungNote(c,p,x,y){
   const F=typeof FX_ART!=='undefined'&&FX_ART['music note'];
   const top=y-plantHeight(p)-6+Math.sin(G.t/420+p.x)*2;
