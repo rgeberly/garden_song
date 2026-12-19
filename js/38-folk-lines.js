@@ -169,7 +169,7 @@ const MORE_TALK={
     {t:"...Your hair. It's black now. It suits you. Don't let anyone talk you out of it.",if:()=>inWear('hair','black'),w:5},
     {t:"Black clothes. Finally, somebody in this town with taste. I like the new you.",if:blackClothes,w:5},
     {t:"Both the hair and the clothes? ...Do you want to start a band? I'm serious. Don't laugh.",if:()=>inWear('hair','black')&&blackClothes(),w:4},
-    {t:"I like the evenings out here. The bells, the crows. The crows mostly.",if:()=>G.area==='square'}],
+    {t:[{text:"I like the evenings out here. The bells, the crows. The crows mostly.",sfx:'crows'}],if:()=>G.area==='square'}],
   "Bella":[
     "*barks at the fountain. The fountain does not back down.*",
     "*carefully carries a single leaf across the plaza and will not say why*"]
