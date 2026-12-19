@@ -177,6 +177,8 @@ The player receives "Sunshine Necklace", and the scene continues as normal.
 
 **Kaitlyn** *(warm-smile)*: I'll spread a little sunshine.
 
+*The hummed version of Sunshine's Song (one voice, soft backing: `music/Sunshine Hum (full song, 1 hummer with backing track).wav`, 2:40) plays some time after this: here as she lingers at the grave, or over the walk home in Scene 7. Not the duet: it's saved for when she's reunited with Sunshine's spirit, much later.*
+
 ---
 
 ## Scene 7: Home again (the garden revived)
@@ -219,7 +221,7 @@ Kaitlyn always has the option to play Sunshine's Song when visiting the grave. I
 - the forest graveyard: painting, walls, front layer, and Sunshine's grave
 - ~~the pastor, as a new villager~~ Sister Colette, done (Dec 12); the townsfolk in mourning clothes are optional (could be a simple darker tint)
 - Grandma Sunshine's portrait, for the letter or Memories
-- Sunshine's Song as `rhythm/songs/<name>_flute.wav` and `_backing.wav`, so the rhythm game can play it
+- ~~Sunshine's Song for the rhythm game~~ recorded (Dec 18): `rhythm/songs/sunshine_flute.wav` and `sunshine_backing.wav` (1:55), still to be built with its notes
 
 **Code (mine, once the art exists)**
 - a new-game flag, so the opening plays once and Lore > Memories can replay it

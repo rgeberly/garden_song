@@ -269,6 +269,12 @@ the user again when he's made.)
 
 ### Music
 
+**Recorded and decided (Dec 18).** The flute version (`rhythm/songs/sunshine_flute.wav`, `sunshine_backing.wav`) is what Kaitlyn
+plays at the grave in the opening. The one-voice hummed version (`music/Sunshine Hum (full song, 1 hummer with backing
+track).wav`) plays in the opening too, some time after. The duet (`Sunshine Hum (duet, no backing).wav` and `(duet, backing
+only).wav`, two women together from about 1:40) is **saved for a later scene, when Kaitlyn is reunited with Sunshine's
+spirit**. Before that:
+
 The user is splitting Sunshine's Song's flute parts for the rhythm game, and has made a stripped-down version that's
 mostly humming, sentimental and nostalgic, with a humming duet of two female voices from about 1:40. Places for it:
 - the opening, after she's played the song at the grave, while she's still mourning; or walking home; or reading the
