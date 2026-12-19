@@ -641,7 +641,7 @@ const FOLK_TALK={
       {t:"I wrote a song about your garden. It's mostly about the frogs. Frogs are underrated.",hearts:2},
       {t:["Your grandma used to bring me leftovers. Said a man can't sing on an empty stomach.","She was right. I sing better full. I sing louder, anyhow."],hearts:3},
       {t:"I ain't got much, but if you ever need a hand, or a song, or somebody to distract the HOA, you holler.",hearts:4},
-      {t:["You know what, darlin'? You're the best thing to happen to this town in a long while.","And I'm countin' me showin' up. Which was pretty great."],hearts:5}]},
+      {t:["You know what, darlin'? You're the best thing to happen to this town in a long while.","And I'm countin' me comin' back. Which was pretty great."],hearts:5}]},
   /* Sister Colette (Colette Imperator): looks frightening, sullen and short with words, really kind and artsy.
      What she worships, and whether she's a witch or a vampire, is never settled (the user, Dec 16): hints only */
   "Sister Colette":{hello:()=>["...",G.area==='church'?"Sister Colette. Welcome to the church. The graveyard's out past the trees. ...You looked scared. Don't be. I don't bite. Usually."

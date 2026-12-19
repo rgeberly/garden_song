@@ -83,7 +83,7 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 - [ ] (you) Everyone holding a black umbrella, in darker clothes (27 sheets, listed there)
 - [ ] (you) The coffin, then (me) put it in
 - [ ] (you) The frog's hop, idle and happy dance, then (me) put them in for every frog in the garden
-- [ ] Still open: Grandma Sunshine's real name (or is "Sunshine" what the town called her?)
+- [x] Grandma's real name is Sunshine (decided Dec 19)
 - [ ] (you) Grandma Sunshine's portrait; the Sunshine Necklace's picture
 - [x] Ginger runs the music shop in Rosa's place; Ruby and Gerald (Old Pete's name now) have their new art too
 - [x] "Marry a Gentleman" is built (192 notes) and sold by Ginger for 400c
@@ -97,11 +97,10 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 - [ ] The well's lore in the Back Lane, which sets him up
 
 **Still to settle** (3 in the order above)
-- [ ] Grandma Sunshine's real name, or is "Sunshine" it?
+- [x] Grandma's real name is Sunshine
 - [ ] The final boss: is it the boy from the well? His name, when he fell, who knew, and why he's only stirring now
 - [ ] What Sunshine died of, and what Doc saw in her scans (his "draining the light out of her" is the first hint)
-- [ ] Scooter: born in Sweetbay, or did he wander in? Ginger's new line says she taught him as a child; his own say he came
-      through one winter and the town fed him
+- [x] Scooter grew up in Sweetbay (Ginger taught him as a child), left with his dobro, and came back. His lines only hint at it
 - [ ] What the HOA President wants, and where he fits in
 - [ ] How Gerald and Ginger end up, and when
 

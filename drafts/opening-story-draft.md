@@ -233,7 +233,7 @@ Kaitlyn always has the option to play Sunshine's Song when visiting the grave. I
 - the grave's lines
 
 ## Questions for you
-1. What is Grandma Sunshine's real name? Or is "Sunshine" her name, or a nickname the whole town used?
+1. ~~Grandma Sunshine's real name~~ Answered (Dec 19): Sunshine is her real name.
 2. ~~The pastor~~ Answered: Sister Colette, a regular villager with hearts, who does the crafting.
 3. ~~The run to town~~ Answered: the player controls it (Scene 3).
 4. Should Doc's "draining the light out of her" be the first hint of the darkness? I wrote it that way, but it might be too heavy for the opening.

@@ -358,11 +358,11 @@ const HEART_TALK={
        "When you walk by, I play a little faster. You got a real good walkin' tempo, darlin'."],
     2:[["I'll give you a rumor for free, just 'cause it's you.","...It's that I like havin' you around. It ain't much of a rumor."],
        "I taught one of your frogs to ribbit on the two and the four. You're welcome."],
-    3:[["I ain't always been this cheerful. Slept in a barn one whole winter. Cold'll teach you a lot of sad songs.","Then I came through here and folks fed me. Hard to write a sad one after that."],
+    3:[["I ain't always been this cheerful. Slept in a barn one whole winter. Cold'll teach you a lot of sad songs.","Then I came back here, and folks fed me like I'd only been gone a day. Hard to write a sad one after that."],
        ["You think Miss Ruby'd go for a fella with one good shirt?","It's a REAL good shirt, though."]],
     4:[["I put your name in a song. It's hard, darlin'. Nothin' rhymes with Kaitlyn.","So I rhymed it with \"waitin'.\" You're gonna cry."],
        "HOA man asked me where you live. I told him the cave in the deep woods. He wrote it down."],
-    5:[["This dobro's been to eleven towns and pawned in nine of 'em.","Ain't been pawned once since I got here. I figure that's how you know you're home."],
+    5:[["This dobro's been to eleven towns and pawned in nine of 'em.","Ain't been pawned once since I got back. I figure that's how you know you're home."],
        ["You ever leave Sweetbay, I'm comin' too. I'll carry the bags and complain in four-part harmony.","Can't do four parts by myself. I'll just complain four times."]]},
   "Sister Colette":{
     1:[["You came back.", "...Good."],
