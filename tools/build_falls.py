@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Falling water that moves (Dec 18, 2026): python tools/build_falls.py [town] [mountain] [--check DIR]
+"""Falling water that moves (Dec 18, 2026): python tools/build_falls.py [town] [mountain] [cove] [--check DIR]
 
 From the game's own copies of the paintings (assets/places/<area>_<season>.jpg) it bakes a seamless
 loop of each cascade of Mount Smoky's creek and of the village's fountain, and writes
@@ -26,7 +26,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEASONS = ['spring', 'summer', 'fall', 'winter']
 LOOP, N = 2.0, 30                       # (seconds a loop, frames in it)
-FULL = {'town': 3072, 'mountain': 3456}   # (the paintings' own width: what the points below are in)
+FULL = {'town': 3072, 'mountain': 3456, 'cove': 4032}   # (the paintings' own width: what the points below are in)
 
 FALLS = {
  'A': dict(t=0.62, guides=[
@@ -144,6 +144,18 @@ MIDDLE = [(3130,1480),(3070,1640),(3060,1760),(2960,1840),(2950,1900),(3030,2020
 rng = np.random.default_rng(7)
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 lum = lambda a: a @ np.array([0.114, 0.587, 0.299])
+
+
+# Bottlenose Cove's waterfall (Dec 18): its six painted strands, from the lip to the pool
+COVE = {
+ 'fall': dict(t=1.05, guides=[
+    [(2432,390),(2421,420),(2410,480),(2400,540),(2392,600),(2384,680),(2378,760),(2374,838)],
+    [(2442,390),(2430,440),(2420,500),(2412,560),(2404,640),(2396,740),(2390,840)],
+    [(2455,392),(2444,440),(2434,500),(2426,560),(2418,640),(2410,740),(2405,842)],
+    [(2465,394),(2456,440),(2448,500),(2442,560),(2436,640),(2430,740),(2426,840)],
+    [(2475,396),(2470,440),(2464,500),(2460,560),(2454,640),(2446,740),(2440,836)],
+    [(2486,398),(2480,440),(2472,500),(2466,560),(2462,640),(2458,740),(2450,830)]],
+    foam=[(2322,884),(2342,864),(2366,850),(2400,842),(2438,838),(2460,856),(2468,872),(2456,892),(2425,900),(2385,896),(2345,894)])}
 
 
 def streaks(width):
@@ -367,7 +379,7 @@ def calm(a, k, season, check):
 def build(area, season, check):
     global rng; rng = np.random.default_rng(7)
     key = area + '_' + season; a = cv2.imread(os.path.join(ROOT, 'assets', 'places', key + '.jpg')); k = a.shape[1] / FULL[area]
-    pcs = [cascade(a, F, k) for F in FALLS.values()] if area == 'mountain' else [fountain(a, k)]
+    pcs = [fountain(a, k)] if area == 'town' else [cascade(a, F, k) for F in (COVE if area == 'cove' else FALLS).values()]
     # a cell holds every piece once, on shelves; the sheet is a grid of cells
     order = sorted(range(len(pcs)), key=lambda i: -pcs[i][0].shape[1]); wmax = max(p[0].shape[2] for p in pcs) + 4; wmax = max(wmax, 320) if len(pcs) > 1 else wmax
     x = y = h = 0; at = {}

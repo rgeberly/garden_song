@@ -209,6 +209,11 @@ S['den'] = dict(folder='bigfoot den', paint='bigfoot den', seasons=None, hk=MC.S
 import swamp_map as SWAMP
 S['swamp'] = dict(folder='swamp', paint='swamp', seasons=None, hk=MC.SIZE['swamp'], margin=(0.11, 0.047), wired=SWAMP, exits=SWAMP.EXITS)
 
+# Bottlenose Cove (Dec 18, traced by hand: its data in cove_map.py, as the swamp's), east of it: the trail in from there, its fork to
+# the sea cave and round to the beach. Painted once by the user and tinted for each season by cove_seasons.py
+import cove_map as COVE
+S['cove'] = dict(folder='cove', paint='cove_%s', seasons=('spring', 'summer', 'fall', 'winter'), hk=MC.SIZE['cove'], margin=(0.11, 0.047), wired=COVE, exits=COVE.EXITS, one_wall=True)
+
 
 # ---------- the rooms: their walls and near wall are room_maps.py's; only the furniture is cut here, each piece its own ----------
 # (sides: where the west and east walls meet the floor, as x at each y, and how far in from there she keeps: the
@@ -354,6 +359,7 @@ def room(key, D, a, d):
 #                the middle of its base, or [(from x, foot), ...] along a slanted one
 #   SEASON       what's drawn otherwise in a season ({season: {name: (foot, outlines, holes), None where it's gone, or the first
 #                season's cut with some changed: {'add': outlines, 'holes': their holes, 'off': polygons taken away}}})
+#   PLANTS       leaves and grass standing up over sand: name: (foot, how far out they could be, what's surely them, the least px of a piece)
 #   INK          a thin dry plant: name: (foot, round it, the least px of a piece), found by its brown against the grass
 #   BARE         trees with no leaves in winter: just their trunk and branches then
 #   BASE         what each thing stands on, its whole footprint as it'd be seen through it: all that's blocked (BASE_SEASON)
@@ -382,6 +388,16 @@ def inked(a, pg, least):
     n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8); return LW.Cut(np.isin(lab, [i for i in range(1, n) if st[i, 4] >= least]), int(x0), int(y0))
 
 
+def planted(a, reach, sure, least):
+    """leaves and grass standing up over sand: what's greener than sand is, or much darker, or a flower's orange, in pieces of so many
+    px, with what's surely the plant; the sand seen between its leaves left out"""
+    P = np.array(reach); x0, y0 = np.maximum(P.min(0) - 4, 0); x1, y1 = P.max(0) + 4; b = a[y0:y1, x0:x1].astype(int); off = lambda pg: [(x - x0, y - y0) for x, y in pg]; r = poly(b.astype(np.uint8), [off(reach)])
+    B, G, R = b[..., 0], b[..., 1], b[..., 2]; V = LW.grey(a[y0:y1, x0:x1]); m = ((G > R - 12) & (B < G - 14) & (V < 188) | (V < 112) | ((R - B > 95) & (G < R - 45) & (V < 190))) & r; m |= (cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & (V < 160) & r
+    m |= poly(b.astype(np.uint8), [off(p) for p in sure]); n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8); m = np.isin(lab, [i for i in range(1, n) if st[i, 4] >= least])
+    n, lab, st, _ = cv2.connectedComponentsWithStats((~m).astype(np.uint8), connectivity=4); m |= np.isin(lab, [i for i in range(1, n) if st[i, 4] < 30])
+    return LW.Cut(m, int(x0), int(y0))
+
+
 def wired_props(D, pic, season):
     """[(name, foot, Cut)], a slanted one in pieces; the line art's the same all year, so they're cut from the first season's"""
     W = D['wired']; a0, a = None, pic(season); done = D.setdefault('cut', {}); ov = W.SEASON.get(season, {}); L = {}
@@ -402,6 +418,9 @@ def wired_props(D, pic, season):
         if n not in done: k = dict(k); k.pop('foot'); done[n] = LC.leaf([partial(pic, x) for x in D['seasons']], **k)
         L[n] = (W.LEAF[n]['foot'], done[n])
     for n, (f, pg, least) in getattr(W, 'INK', {}).items(): L[n] = (f, inked(a, pg, least))
+    for n, (f, reach, sure, least) in getattr(W, 'PLANTS', {}).items():
+        if n not in done: a0 = pic((D['seasons'] or (None,))[0]) if a0 is None else a0; done[n] = planted(a0, reach, sure, least)
+        L[n] = (f, done[n])
     if season == 'winter':
         for n in W.BARE: L[n] = (L[n][0], bare(a, L[n][1], [L[k][1] for k in W.BARE_OFF.get(n, ())], getattr(W, 'BARE_LEAST', {}).get(n, 0)))
     out = []
@@ -442,7 +461,7 @@ def wired(key, D, ss, pic, d):
     if wr: put(key + '_transitions.png', t)
     for s in ss:
         a = pic(s); walk = wired_walls(D, a.shape[:2], s); tag = '%s_%s' % (key, s) if s else key        # (a place with one painting: no season in its files' names)
-        if wr: put(tag + '_collision.png', np.where(walk, 255, 0).astype(np.uint8))
+        if wr and not (D.get('one_wall') and s != ss[0]): put((key if D.get('one_wall') else tag) + '_collision.png', np.where(walk, 255, 0).astype(np.uint8))
         if '--walls-only' in sys.argv: continue
         L = wired_props(D, pic, s); L = [(n, f, m.above(int(f) + 1)) for n, f, m in L]      # (a prop stops at its foot)
         keep = MC.needed(L, walk, key)      # (only what she can stand behind)

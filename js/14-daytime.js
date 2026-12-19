@@ -106,7 +106,7 @@ const SHADOW_RGB={spring:[16,32,12],summer:[16,32,12],fall:[34,24,10],winter:[28
 const SHADOW_DIR=115*Math.PI/180, SHADOW_SWING=14*Math.PI/180, SHADOW_NOON=0.2, SHADOW_LOW=0.5, SHADOW_A=0.4;
 /* each place's own light, read from its painting (HD-2D games light each place their own way): where its painted shade
    falls, degrees from straight right, going round downward (90: straight down at the viewer); the rest SHADOW_DIR */
-const PLACE_SHADE={town:55,beach:50,garden:18};      /* (the garden: to the right and a little down, the user, Dec 17) */
+const PLACE_SHADE={town:55,beach:50,garden:18,cove:50};      /* (the garden: to the right and a little down, the user, Dec 17) */
 const shadeDir=()=>(PLACE_SHADE[G.area]!==undefined&&!G.indoors?PLACE_SHADE[G.area]*Math.PI/180:SHADOW_DIR);
 function shadeSun(){ const s=sunAt(G.clock/60), p=clamp((G.clock/60-SUNRISE)/(sunsetHour()-SUNRISE),0,1), a=shadeDir()+SHADOW_SWING*(1-2*p);
   return {gx:Math.cos(a),gy:Math.sin(a),len:SHADOW_NOON+(SHADOW_LOW-SHADOW_NOON)*Math.pow(Math.abs(p-0.5)*2,2),strength:s.strength}; }

@@ -15,8 +15,9 @@ SIZE = {'town': lambda y: 294 * (0.63 + 0.34 * y / 3072),
         'mountain': lambda y: 220 * (0.38 + 0.62 * min(1, max(0, (y / 3.187 - 240) / 1206))),
         'backlane': lambda y: 224 * (0.9 + 0.4 * y / 2268),
         'swamp': lambda y: 224 * (0.8 + 0.3 * y / 2268),
+        'cove': lambda y: 224 * (0.8 + 0.3 * y / 2268),
         'den': lambda y: 331 * (0.85 + 0.35 * y / 4608)}
-FEET = {'town': 13, 'mountain': 10, 'backlane': 10, 'swamp': 10, 'den': 14}
+FEET = {'town': 13, 'mountain': 10, 'backlane': 10, 'swamp': 10, 'den': 14, 'cove': 10}
 STEP = 4        # (spots this far apart are tried)
 FOLK = 1.12     # (the tallest of the townsfolk against her)
 
@@ -58,7 +59,7 @@ def check(L, keep, walk, base, back, key):
             if n in base and on.any(): on &= ~below(base[n], xs, Y, H, W)                 # (in front of its footprint: the thing leans or hangs over her: fine)
             bad += spots(on, 'on it', n)
     # over a thing: one that isn't a prop, whose foot's lower than hers
-    for n, f, m in [p for i, p in enumerate(L) if i not in keep] + B:
+    for n, f, m in [p for i, p in enumerate(L) if i not in keep] + [p for p in B if p[1] > 0]:       # (a foot of 0: flat, water: never in her way, only not to be stood on)
         b = base.get(n) or dict(back).get(n, (0, None))[1]; o = w & (bodies(Cut(m.m & (front[m.box] <= f), m.x, m.y), key, (H, W), 0.16, 1) > 25)
         if b is not None: o &= ~below(b, xs, Y, H, W)
         bad += spots(o, 'over it', n)

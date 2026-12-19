@@ -234,7 +234,11 @@ const PLACES={
   den:{name:"Bigfoot's Den", ground:'#6a604c', path:'#9a8a6a', w:720, h:960,
     paths:[], trees:[], exits:[], arrive:{deepwoods:{x:360,y:880,dir:0}}, people:[]},
   swamp:{name:"Cypress Slough", ground:'#5a6a3a', path:'#9a8060', w:1244, h:700,
-    paths:[], trees:[], exits:[], arrive:{trail:{x:45,y:365,dir:2}, beach:{x:1110,y:670,dir:0}}, people:[]},
+    paths:[], trees:[], exits:[], arrive:{trail:{x:45,y:365,dir:2}, cove:{x:1110,y:670,dir:0}}, people:[]},
+  /* Bottlenose Cove (maps/cove/, Dec 18), east of the slough: its trail forks to the sea cave and round to the beach. One
+     painting, tinted for each season (tools/cove_seasons.py); its walls and props tools/cove_map.py's, its water 28-water.js's */
+  cove:{name:"Bottlenose Cove", ground:'#7a9a4a', path:'#f0d8a0', w:1244, h:700,
+    paths:[], trees:[], exits:[], arrive:{swamp:{x:60,y:185,dir:2}, beach:{x:60,y:630,dir:1}}, people:[]},
   /* Miss Ruby's boutique (maps/boutique/, Dec 14), in the house on the beach: by the mirror and
      the changing curtain she tries on outfits (35-boutique.js: dress, openBoutique); Miss Ruby
      herself is still to come */
@@ -255,7 +259,7 @@ const PLACES={
     arrive:{town:{x:52,y:322,dir:2}, mountain:{x:238,y:40,dir:4}, trail:{x:812,y:470,dir:6}, beach:{x:812,y:470,dir:6}, house:{x:634,y:262,dir:4}}},
   beach:{name:"The Beach", ground:'#e8dcb8', path:'#d8c8a0', w:1244, h:700, paths:[], trees:[], exits:[],
     pond:{x:944,y:470,rx:40,ry:30}, sea:true,                     /* (the end of the dock: sea fishing, 18-fishing.js) */
-    arrive:{garden:{x:80,y:150,dir:3},trail:{x:80,y:150,dir:3},boutique:{x:690,y:300,dir:4},swamp:{x:1090,y:175,dir:4}}, people:[]},
+    arrive:{garden:{x:80,y:150,dir:3},trail:{x:80,y:150,dir:3},boutique:{x:690,y:300,dir:4},cove:{x:1202,y:209,dir:6,fixed:true}}, people:[]},
 };
 /* Town hours (minutes of the day): shops are open from 8 AM to 6 PM, the bar from 6 PM.
    A person's at: 'shop' (while the shops are open), 'day' (until 6 PM), 'kid' (until 8 PM),
@@ -277,7 +281,7 @@ function nearTownDoor(f=1){
     return d&&(curPlace().room||!ZONE_PATHS.includes(d))?{to:d}:null; }
   return (curPlace().doors||[]).find(d=>Math.hypot(G.player.x-d.x,G.player.y-d.y)<24*f); }
 /* how big Kaitlyn is drawn in each place, next to its painting (1 = as in the garden) */
-const PLACE_KAIT={garden:0.8, cafe:1.15, music:1.15, fishshop:1.15, bar:1.15, clinic:1.15, boutique:1.15, town:0.8, mountain:0.7, forest:0.75, deepwoods:0.75, square:0.8, graveyard:0.8, trail:0.8, beach:0.7, backlane:1.05, den:1.0, swamp:0.92};      /* (the beach: 52 painting px tall, a little shorter than the boutique's door; was 1.05, Dec 13) */
+const PLACE_KAIT={garden:0.8, cafe:1.15, music:1.15, fishshop:1.15, bar:1.15, clinic:1.15, boutique:1.15, town:0.8, mountain:0.7, forest:0.75, deepwoods:0.75, square:0.8, graveyard:0.8, trail:0.8, beach:0.7, backlane:1.05, den:1.0, swamp:0.92, cove:0.92};      /* (the beach: 52 painting px tall, a little shorter than the boutique's door; was 1.05, Dec 13) */
 /* in the rooms in town she's as big next to the painting as she is in the house's (painted at
    the same size), and walks as fast across it */
 const ROOM_KAIT=1;                   /* (a room's size for her unless PLACE_KAIT has its own: the church's; the shops, bar and clinic are 1.15, like the house, since Dec 13) */
@@ -297,7 +301,7 @@ const PLACE_DEPTH={mountain:[240,0.38,1446,1.0],
      and back, about a third bigger in front (its pool's edges say more, but it's drawn a little wonky) */
   garden:[0,0.64,864,0.98], town:[0,0.63,720,0.97], beach:[0,0.65,700,0.75], forest:[0,0.62,640,0.88],
   deepwoods:[0,0.62,640,0.88], trail:[0,0.71,720,0.89], graveyard:[0,0.71,720,0.89],
-  backlane:[0,0.9,700,1.3], den:[0,0.85,960,1.2], swamp:[0,0.8,700,1.1]};
+  backlane:[0,0.9,700,1.3], den:[0,0.85,960,1.2], swamp:[0,0.8,700,1.1], cove:[0,0.8,700,1.1]};
 const placeKait=y=>{ const D=PLACE_DEPTH[G.area];
   if(D){ const t=clamp(((y===undefined?G.player.y+9:y)-D[0])/(D[2]-D[0]),0,1); return D[1]+(D[3]-D[1])*t; }
   return PLACE_KAIT[G.area]||(curPlace()&&curPlace().room?ROOM_KAIT:1); };
@@ -336,7 +340,7 @@ const placeCol=area=>PLACE_COL[area+'_'+season()]||PLACE_COL[area];
    in ZONE_DESTS (0: nothing). Paths (to the garden, town or mountain) take her there when she
    walks onto them; doors (the house, the shops) wait for A. She arrives in the middle of the
    patch for the place she came from, or the nearest open spot to it, facing into the area. */
-const AREA_ZONE={}, ZONE_PATHS=['garden','town','mountain','forest','beach','square','trail','deepwoods','graveyard','backlane','den','swamp'];
+const AREA_ZONE={}, ZONE_PATHS=['garden','town','mountain','forest','beach','square','trail','deepwoods','graveyard','backlane','den','swamp','cove'];
 (function loadAreaZones(){
   if(typeof AREA_ZONES==='undefined') return;
   for(const area in AREA_ZONES){ const im=new Image();
@@ -377,6 +381,8 @@ function arriveAt(Z,k,blocked,cx0,cy0,inset){
 /* arriving in area from another place: from its zone map (feet), or null to use the old spots */
 function zoneArrival(area,from){
   const k=ZONE_DESTS.indexOf(from)+1; if(!k) return null;
+  /* (a spot of its own: the beach has two ways to the cove, either side of its dune pond, and their middle is in the pond) */
+  const own=PLACES[area]&&PLACES[area].arrive&&PLACES[area].arrive[from]; if(own&&own.fixed) return {x:own.x,y:own.y,dir:own.dir};
   const inset=ZONE_PATHS.includes(from)?PATH_INSET:0;
   const Z=AREA_ZONE[area]; if(!Z) return null;
   if(area==='garden') return arriveAt(Z,from==='beach'?ZONE_DESTS.indexOf('trail')+1:k,(x,y)=>x<23||x>GARDEN.w-23||y<35||y>GARDEN.h-23||solidAt(x,y)||poolWall(x,y),GARDEN.w/2,GARDEN.h/2,from==='beach'?PATH_INSET:inset);   /* (the beach's way: the dune trail's patch) */

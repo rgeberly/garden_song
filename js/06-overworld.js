@@ -170,7 +170,7 @@ function wanderSpot(){
 const STEP_MS=WALK_CYCLE/2;
 const STEP_SOUND={garden:'grass_step',town:'gravel_step',mountain:'gravel_step',forest:'grass_step',
   house:'hardwood_step',cafe:'hardwood_step',music:'carpet_step',fishshop:'wood_step',bar:'wood_step',
-  church:'tile_step',clinic:'hardwood_step',square:'gravel_step',beach:'sand_step'};
+  church:'tile_step',clinic:'hardwood_step',square:'gravel_step',beach:'sand_step',cove:'sand_step'};
 /* (STEP_VOL: her footsteps are quieter than the step sounds' own level, which a move may use too;
    Settings > Sound > Footsteps turns them up or down from there) */
 const STEP_VOL=0.45;
@@ -183,7 +183,7 @@ function footstep(vol=1){
   if(G.swim&&G.player.running){ sfx('fish_churnin',vol*SWIM_STROKE_VOL,'steps'); swimSplash(); return; }
   if(G.swim){ if(swimStepN++%2===0) sfx('fish_churnin',vol*SWIM_STEP_VOL,'steps'); return; }
   const g=G.area==='garden'&&G.indoors?'house':G.area, room=g==='house'||!!(PLACES[g]&&PLACES[g].room);
-  sfx(!room&&g!=='forest'&&g!=='beach'&&season()==='winter'?'light_snow_step':STEP_SOUND[g]||'grass_step',vol*STEP_VOL,'steps');
+  sfx(!room&&g!=='forest'&&g!=='beach'&&g!=='cove'&&season()==='winter'?'light_snow_step':STEP_SOUND[g]||'grass_step',vol*STEP_VOL,'steps');
   footPrint();                                         /* (in snow or mud: 31-world.js) */
 }
 /* following a wall (the user, Dec 15): stopped dead, she turns up to SLIDE_DEG (7.5 at a time) either way (the nearest first) and

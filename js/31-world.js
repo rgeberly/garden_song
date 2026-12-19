@@ -30,9 +30,14 @@ function onPlanks(x,y){
       if(Math.hypot(x-xi-t*dx,y-yi-t*dy)<7) near=true; }
     return inside||near; });
 }
+/* the cove's grass (world px): by the trail's near side, below the jungle, and before the stream's rocks */
+const COVE_GRASS=[[[60,140],[300,200],[370,222],[510,240],[620,300],[560,330],[460,335],[440,320],[470,300],[450,280],[370,250],[310,215],[235,210],[150,195],[120,170]],[[145,240],[280,270],[325,305],[280,345],[400,405],[320,450],[310,490],[200,510],[130,530],[60,580],[0,590],[0,560],[200,470]],
+  [[610,365],[640,340],[740,330],[800,335],[760,350],[650,372]],[[180,600],[230,575],[340,585],[340,600],[250,605]]];
+const onCoveGrass=(x,y)=>COVE_GRASS.some(P=>{ let on=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const [a,b]=P[i],[c,d]=P[j]; if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a) on=!on; } return on; });
 function printGround(){
   if(G.indoors) return null; const pl=PLACES[G.area]; if(pl&&pl.room) return null;
   if(G.area==='beach'||G.area==='trail') return onPlanks(G.player.x,G.player.y+9)?null:'sand';      /* (all year: the sand, not its planks; the trail's sand ends, not its boardwalk) */
+  if(G.area==='cove') return onCoveGrass(G.player.x,G.player.y+9)?null:'sand';       /* (it never snows there: its grass keeps no prints) */
   if(season()==='winter'&&G.area!=='forest') return 'snow';
   const w=typeof wxKey==='function'?wxKey():''; return w==='rain'||w==='storm'?'mud':null;
 }
@@ -71,7 +76,7 @@ const DRIFT_KIND={
   spring:{pics:[['petal','#ffe4ee','#f4a6c4',5],['petal','#fff0f5','#f8bcd2',4],['blossom','#ffe8f0','#f2a0c0',1]],n:16,size:[3.2,4.6]},
   fall:{pics:[['maple','#f08a30','#b8401a',3],['maple','#e8502a','#962a14',2],['oak','#d89a3a','#8a5a1e',2],['leaf','#f0b848','#b07020',2],['leaf','#c8602a','#7a3416',2]],n:14,size:[4,6]}};
 const DRIFT_PX=40, DRIFT_PICS={};
-const NO_DRIFT=['beach','den'];          /* (no cherry blossoms or autumn leaves blowing about on the beach: the user, Dec 13) */
+const NO_DRIFT=['beach','den','cove'];          /* (no cherry blossoms or autumn leaves blowing about on the beach: the user, Dec 13) */
 const NO_BLOSSOM=['forest','deepwoods','trail','swamp'];   /* (no cherry blossoms in the woods or on the dune trail, where there are no cherry trees: the user, Dec 14; their autumn leaves still blow) */
 function leafPath(c,kind){
   c.beginPath();

@@ -195,26 +195,26 @@ GARDEN_PAINT = 3072
 # 540 x 720 (she's about half again as tall as its bench); the graveyard up the church square's top path)
 PLACE_SIZE = {'garden': GARDEN_SIZE, 'mountain': (1080, 1446), 'town': (720, 720), 'forest': (640, 640), 'square': (720, 720), 'beach': (1244, 700),
               'deepwoods': (640, 640), 'trail': (540, 720), 'graveyard': (720, 720),
-              'backlane': (1244, 700), 'den': (720, 960), 'swamp': (1244, 700),       # (Dec 18: the Back Lane, Bigfoot's Den, the swamp)
+              'backlane': (1244, 700), 'den': (720, 960), 'swamp': (1244, 700), 'cove': (1244, 700),       # (Dec 18: the Back Lane, Bigfoot's Den, the swamp, Bottlenose Cove)
               **{r: ROOM_SIZE for r in ROOMS}}
 PLACE_GRID = 4
 SEASON_NAMES = ('spring', 'summer', 'fall', 'winter')
 # entry/exit maps (maps/<area>_transitions): the colour for each place a patch leads to
 # (Paint's palette; the garden's maps/transitions uses the same red, gold and blue)
 ZONE_DESTS = ('garden', 'town', 'mountain', 'house', 'cafe', 'music', 'fishshop', 'bar', 'forest',
-              'beach', 'square', 'church', 'clinic', 'trail', 'deepwoods', 'graveyard', 'boutique', 'backlane', 'den', 'swamp')   # (new ones go at the end)
+              'beach', 'square', 'church', 'clinic', 'trail', 'deepwoods', 'graveyard', 'boutique', 'backlane', 'den', 'swamp', 'cove')   # (new ones go at the end)
 ZONE_COLS = {'garden': (34, 177, 76), 'town': (237, 28, 36), 'mountain': (255, 201, 14), 'house': (0, 162, 232),
              'cafe': (255, 127, 39), 'music': (163, 73, 164), 'fishshop': (63, 72, 204), 'bar': (185, 122, 87),
              'forest': (0, 100, 40), 'beach': (153, 217, 234), 'square': (255, 174, 201), 'church': (200, 191, 231),
              'clinic': (181, 230, 29), 'trail': (239, 228, 176), 'deepwoods': (112, 146, 190), 'graveyard': (136, 0, 21),
-             'boutique': (255, 242, 0), 'backlane': (64, 128, 128), 'den': (96, 64, 32), 'swamp': (90, 120, 40)}
+             'boutique': (255, 242, 0), 'backlane': (64, 128, 128), 'den': (96, 64, 32), 'swamp': (90, 120, 40), 'cove': (128, 0, 255)}
 # how near a patch's colour must be (summed over red, green and blue): the newer, paler colours
 # exactly, as they're also found in the faded copies the older maps were painted over
-ZONE_TOL = {'beach': 12, 'square': 12, 'church': 12, 'clinic': 12, 'trail': 12, 'deepwoods': 12, 'graveyard': 12, 'boutique': 12, 'backlane': 12, 'den': 12, 'swamp': 12}
+ZONE_TOL = {'beach': 12, 'square': 12, 'church': 12, 'clinic': 12, 'trail': 12, 'deepwoods': 12, 'graveyard': 12, 'boutique': 12, 'backlane': 12, 'den': 12, 'swamp': 12, 'cove': 12}
 # the areas with entry/exit maps, and their size in the game (world px; the house in painting px)
 AREA_ZONE_SIZE = {'garden': GARDEN_SIZE, 'town': (720, 720), 'mountain': (1080, 1446), 'forest': (640, 640), 'house': HOUSE_SIZE,
                   'square': (720, 720), 'beach': (1244, 700), 'deepwoods': (640, 640), 'trail': (540, 720), 'graveyard': (720, 720),
-                  'backlane': (1244, 700), 'den': (720, 960), 'swamp': (1244, 700), **{r: ROOM_SIZE for r in ROOMS}}
+                  'backlane': (1244, 700), 'den': (720, 960), 'swamp': (1244, 700), 'cove': (1244, 700), **{r: ROOM_SIZE for r in ROOMS}}
 MOUNTAIN_OPEN = [(0.34, 0.90, 0.21, 0.10)]
 # Enemies (enemies/<Name>.png|jpg): their key in the game and height in battle (device px).
 # Pixel art smaller than that is enlarged with hard edges.

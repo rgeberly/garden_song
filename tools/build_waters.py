@@ -53,6 +53,17 @@ W = {
  'church': dict(water=[[(350.5 + 20.5 * np.cos(q), 744.5 + 11 * np.sin(q)) for q in np.linspace(0, 6.28, 40)]], clean=[[(350.5 + 17 * np.cos(q), 745 + 9 * np.sin(q)) for q in np.linspace(0, 6.28, 40)]]),
 }
 # the fires: the mouth, where its flames are (`lit`), where its logs are, and the flames' foot and height by x
+# Bottlenose Cove's (Dec 18), in px of its full painting (4032 wide), the same in all four of its tinted seasons: the stream above the
+# falls and the pool below them (they run: `pond`, where the running stops), and the two tide pools on the sand (nearly still)
+_c = lambda q: [(x * 2160 / 4032, y * 2160 / 4032) for x, y in q]
+for _s in ('spring', 'summer', 'fall', 'winter'):
+    W['cove_' + _s] = dict(run=[[212, -1.2], [610, -0.9], [9999, 0.5]], pond=690, water=[_c(q) for q in [
+        [(2760,222),(2700,240),(2640,244),(2590,262),(2580,298),(2520,318),(2460,340),(2466,362),(2440,388),(2486,398),(2530,358),(2545,335),(2600,312),(2625,300),(2660,268),(2700,258),(2740,245)],
+        [(2285,870),(2330,866),(2340,885),(2460,895),(2440,925),(2380,938),(2330,960),(2318,985),(2280,985),(2230,1020),(2195,1055),(2160,1075),(2130,1080),(2090,1068),(2060,1058),(2030,1076),(1970,1075),(1930,1055),(1920,1030),(1960,1010),(2020,998),(2040,1000),(2080,1000),(2130,990),(2140,965),(2190,955),(2210,935),(2200,905),(2260,880)],
+        [(1850,1085),(1910,1050),(1935,1065),(1980,1082),(1960,1100),(1900,1118),(1860,1110)],
+        [(795,2030),(860,2022),(890,1998),(940,1985),(1000,2000),(1060,2004),(980,2026),(995,2045),(972,2072),(1000,2085),(985,2098),(950,2112),(905,2112),(880,2100),(858,2090),(842,2075),(850,2050),(820,2052)],
+        [(2475,1432),(2540,1405),(2620,1400),(2640,1408),(2690,1425),(2725,1432),(2705,1465),(2702,1485),(2640,1496),(2580,1492),(2540,1475),(2495,1458)]]],
+        not_=[_c([(2066,1015),(2090,993),(2120,991),(2158,1018),(2140,1034),(2090,1034)])])
 FIRES = {
  'cafe': dict(box=(706, 246, 772, 310), mouth=[(713,286),(714,272),(722,257),(735,252),(747,255),(758,266),(763,281),(764,303),(740,295)], logs=(721, 271, 766, 299),
     base=([716, 724, 740, 752, 764], [291, 290, 289, 291, 293]), tall=([716, 722, 730, 739, 747, 754, 760, 764], [4, 11, 17, 22, 30, 27, 19, 9])),
@@ -82,6 +93,7 @@ def still(key, check):
             s = cv2.GaussianBlur(P, (0, 0), 5); f = cv2.GaussianBlur(c, (0, 0), 6)[..., None] * (m[..., None] > 0); P = (P * (1 - f) + s * f).astype(np.uint8)
     core = cv2.erode((m > 0.5).astype(np.uint8), np.ones((5, 5) if small else (3, 3), np.uint8)); dt = cv2.distanceTransform(core, cv2.DIST_L2, 5)
     ring = cv2.dilate(core, np.ones((25, 25), np.uint8)) & (1 - core); tex = cv2.inpaint(P, ring * 255, 3, cv2.INPAINT_TELEA)
+    if key.startswith('cove'): far = cv2.dilate(core, np.ones((41, 41), np.uint8)) == 0; tex[far] = tex[core > 0].mean(0)          # (just its water: it's spread across half the map)
     al = cv2.GaussianBlur(core.astype(np.float32), (0, 0), 1.3) * np.minimum(m, 1); al = al * sm(0, 4 if small else 9 if D.get('flow') else 5, dt)
     if key == 'den': al = np.maximum(al, poly(m.shape, box(309, 1543, 328, 1600), 1, o))          # (the drop falls past the pond's edge)
     wide = cv2.GaussianBlur(cv2.dilate(dt, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (61, 61))), (0, 0), 8)
@@ -94,7 +106,7 @@ def still(key, check):
     if check:
         q = a[y0:y1, x0:x1].copy(); e = cv2.Canny((al * 255).astype(np.uint8), 60, 160); q[e > 0] = (255, 0, 255); v = np.hstack([q, tex]); f = min(1.6, 1500 / v.shape[1]); cv2.imwrite(os.path.join(check, 'still_%s.png' % key), cv2.resize(v, None, fx=f, fy=f, interpolation=cv2.INTER_CUBIC if f > 1 else cv2.INTER_AREA))
     print(key, P.shape[1], 'x', P.shape[0])
-    return key, {'w': Wd, 'calm': {'x': int(x0), 'y': int(y0), 'w': int(x1 - x0), 'h': int(y1 - y0), 'flow': D.get('flow', 0), 'refl': 1, 'run': D.get('run', [[9999, 0.96, 0.12]]), 'pond': int(y1 + 4000) if D.get('flow') else int(y0 - 4000), 'glints': [[int(X[i] + x0), int(Y[i] + y0)] for i in pick]}}
+    return key, {'w': Wd, 'calm': {'x': int(x0), 'y': int(y0), 'w': int(x1 - x0), 'h': int(y1 - y0), 'flow': D.get('flow', 0), 'refl': 1, 'run': D.get('run', [[9999, 0.96, 0.12]]), 'pond': D.get('pond') or (int(y1 + 4000) if D.get('flow') else int(y0 - 4000)), 'glints': [[int(X[i] + x0), int(Y[i] + y0)] for i in pick]}}
 
 
 def fire(key, check):

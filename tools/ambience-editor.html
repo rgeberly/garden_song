@@ -138,7 +138,7 @@ function tick(){ const now=performance.now(), dt=Math.min(250,now-lastT); lastT=
 setInterval(tick,100);
 
 /* ---------- the list of places ---------- */
-const WHERE={Outdoors:['garden','town','square','graveyard','backlane','mountain','forest','deepwoods','den','trail','beach','swamp'],Indoors:['house','cafe','music','fishshop','bar','church','clinic','boutique']};
+const WHERE={Outdoors:['garden','town','square','graveyard','backlane','mountain','forest','deepwoods','den','trail','beach','swamp','cove'],Indoors:['house','cafe','music','fishshop','bar','church','clinic','boutique']};
 function drawPlaces(){ const box=$('places'), was=JSON.parse(saved), top=box.scrollTop; box.textContent=''; const known=Object.values(WHERE).flat(), rest=Object.keys(P).filter(k=>!known.includes(k));
   const G=Object.assign({},WHERE,rest.length?{Others:rest}:{});
   for(const h in G){ box.append(el('div',{cls:'head',text:h.toUpperCase()}));

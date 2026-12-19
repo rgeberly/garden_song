@@ -32,6 +32,7 @@ const inWater=(w,x,y)=>w.poly?inPoly(w.poly,x,y):w.rect?x>w.rect[0]&&x<w.rect[0]
 function drawWaterFx(cam,area,kz){
   if(area==='beach'){ const k=waterK(); if(k>0) drawSea(cam,k); return; }
   if(area==='mountain'){ drawCalm(cam,area); drawFalls(cam,area); }
+  else if(area==='cove'){ const k=waterK(); if(k>0) drawCoveSea(cam,k); drawCalm(cam,area); drawFalls(cam,area); return; }      /* (its sea: 47-cove.js) */
   else if(!STILL_ENT[area]) drawCalm(cam,area);                 /* (the Deeper Woods' stream, the den's, swamp's and trail's ponds) */
   const k=waterK(), L=WATERS[area]; if(k<=0||!L) return;
   b.save(); b.translate(-cam.x,-cam.y);
@@ -52,6 +53,7 @@ function fallsImg(key){
 }
 /* (a place waits for its own, so the water doesn't start late; not for one that can't be had) */
 const fallsReady=area=>{ const k=placeMapKey(area), got=im=>(im.complete&&im.naturalWidth)||im._n>=2; if(typeof FALLS==='undefined'||waterK()<=0) return true;
+  if(area==='cove'&&!coveReady()) return false;                    /* (its waves: 47-cove.js) */
   return (!FALLS[k]||!!fallsImg(k)||got(FALLS_IMG[k]))&&(!calmOf(k)||calmImgs(k).every(got)); };
 function drawFalls(cam,area){
   const key=placeMapKey(area), im=waterK()>0&&fallsImg(key); if(!im) return;
@@ -87,6 +89,7 @@ const CALM_STYLE={
     refl:{drop:-46, tint:'#7fb4bc', a:0.6},
     pour:[[[284,541],[288,546],[292,554],[294,561]]], lands:[[294,562,26],[308,530,20]], bubbles:[[[287,648],[289,606]],[[331,640],[328,606]],[[402,534],[405,490]],[[430,532],[428,490]],[[424,588],[426,555]]]},
   church:{refl:{drop:-97, tint:'#7d939c', a:0.6}, k:3, thick:0.035, fr:0.6, haze:[1.4,0.9], up:0.7, slow:0.5, light:0, glint:0.25, asp:0.5, touch:6.5, at:[350.5,745,19]}};      /* (the holy water: a ring now and then) */
+for(const s of ['spring','summer','fall','winter']) CALM_STYLE['cove_'+s]={refl:{drop:8, tint:'#3f7f88', a:0.76}, wave:[1.5,0.9], haze:[1.6,0.9], up:0.7, v:24, pond:3, light:0.9};      /* (Bottlenose Cove: its stream runs; its tide pools hardly stir) */
 const calmOf=key=>(typeof FALLS!=='undefined'&&FALLS[key]&&FALLS[key].calm)||(typeof STILLS!=='undefined'&&STILLS[key]&&STILLS[key].calm)||null;
 /* (in a room the water stands on something she can be behind: drawn just after it, its foot in the room's px) */
 const STILL_ENT={fishshop:664*600/1024+0.01, church:818*600/1024+0.01};
@@ -135,7 +138,7 @@ function calmMake(key,D,S,[im,mask,light],K,x0,y0,x1,y1){
         gc.setTransform(1,0,0,1,ox,oy); gc.fillStyle=p; gc.fillRect(x0-ox,a-oy,w,z-a); });
       gc.restore(); });
     const f0=D.pond+60-D.y, gr=gc.createLinearGradient(0,f0,0,f0+190); gr.addColorStop(0,'#000'); gr.addColorStop(1,'rgba(0,0,0,0.12)');      /* (dying away across the pond) */
-    gc.save(); gc.globalCompositeOperation='destination-in'; gc.beginPath(); gc.rect(x0,y0,w,h); gc.clip(); if(FALLS[key]){ gc.fillStyle=gr; gc.fillRect(x0,y0,w,h); } if(middle) gc.drawImage(mask,0,D.h,D.w,D.h,0,0,D.w,D.h); gc.restore();
+    gc.save(); gc.globalCompositeOperation='destination-in'; gc.beginPath(); gc.rect(x0,y0,w,h); gc.clip(); if(FALLS[key]&&FALLS[key].calm){ gc.fillStyle=gr; gc.fillRect(x0,y0,w,h); } if(middle) gc.drawImage(mask,0,D.h,D.w,D.h,0,0,D.w,D.h); gc.restore();
     ga.globalAlpha=bright*S.light*K; ga.drawImage(C,x0,y0,w,h,x0,y0,w,h); ga.globalAlpha=1; });
   ga.save(); ga.translate(-D.x,-D.y); ga.scale(S.k,S.k); calmExtras(ga,D,S,real); ga.restore();
   ga.globalCompositeOperation='destination-in'; ga.save(); ga.beginPath(); ga.rect(x0,y0,w,h); ga.clip(); ga.drawImage(mask,0,0,D.w,D.h,0,0,D.w,D.h); ga.restore();

@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COL = {'garden': (34, 177, 76), 'mountain': (255, 201, 14), 'forest': (0, 100, 40), 'beach': (153, 217, 234),
        'square': (255, 174, 201), 'trail': (239, 228, 176), 'deepwoods': (112, 146, 190), 'graveyard': (136, 0, 21),
        'boutique': (255, 242, 0), 'cafe': (255, 127, 39), 'music': (163, 73, 164), 'fishshop': (63, 72, 204), 'bar': (185, 122, 87),
-       'backlane': (64, 128, 128), 'den': (96, 64, 32), 'swamp': (90, 120, 40), 'town': (237, 28, 36)}
+       'backlane': (64, 128, 128), 'den': (96, 64, 32), 'swamp': (90, 120, 40), 'cove': (128, 0, 255), 'town': (237, 28, 36)}
 
 P = {}
 # the Deep Forest (1024 painted, 640 world px since Dec 14: zoomed out, so she's her size next to its trees): two trails up from the mountain at the bottom, the
@@ -109,7 +109,8 @@ PATCH = {'square': ('square', [('graveyard', [(296, 0), (392, 0), (392, 56), (29
          'graveyard ways': ('graveyard', [('backlane', [(896, 786), (936, 786), (936, 852), (896, 852)])]),
          'deepwoods ways': ('deepwoods', [('den', [(585, 248), (640, 248), (640, 292), (585, 292)])]),
          'trail ways': ('trail', [('swamp', [(788, 338), (864, 338), (864, 444), (788, 444)])]),
-         'beach': ('beach', [('trail', 'garden'), ('boutique', [(664, 258), (700, 258), (700, 286), (664, 286)])])}
+         # (Dec 18: the beach's two ways to Bottlenose Cove, the sand above its dune pond and the sand below it; already in beach_transitions)
+         'beach': ('beach', [('cove', [(1292, 97), (1344, 97), (1344, 134), (1292, 134)]), ('cove', [(1310, 199), (1344, 199), (1344, 253), (1310, 253)]), ('trail', 'garden'), ('boutique', [(664, 258), (700, 258), (700, 286), (664, 286)])])}
 
 
 def walk_of(key, H, W):
