@@ -23,7 +23,8 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
       the green at the bottom, where the single tree stands, well clear of the President's yard
 - [ ] (me) Switch them in, fix just those four places in `tools/town_map.py`, rebuild the fountain and its reflection, and
       put night lights in the new windows
-- [ ] Decide what the HOA President's door does: locked with a snippy notice, a talk, or a way to a fight with him
+- [x] What the HOA President's door does: it opens a crack, after his summons, for the talk that leads to the fight (`drafts/story-bible.md`,
+      section 4)
 - [x] (me) Gerald's stand on the green, with the garden's old shop (seeds, yard, selling crops) and him at it by day. It's the
       old market stand's picture for now; the new village painting replaces it
 
@@ -80,8 +81,10 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 - [ ] (you) Play it through and edit the words
 - [x] (me) Your notes of Dec 19: the rain comes on slowly, the letter at Grandma's pace, black between the rain and the fog, the
       garden and its music fading up together, the dry pool, and Gerald and Ruby at the funeral
-- [ ] (me) The new end of the opening: a slower, clearer sunbeam with a sound, the slow walk home at night, planting the seed in the
-      withered garden, bed, and the garden healed on Spring 2 (`drafts/story-bible.md`, section 5)
+- [ ] (me) The new start of the opening: Dizzy's fall, "Just wait here", the rain only once Kaitlyn's on her way to town, and Lil and then
+      Doc asking about her parents (`drafts/story-bible.md`, section 5)
+- [ ] (me) The new end of the opening: a slower, clearer sunbeam with a sound, the slow walk home at night, Dizzy still waiting and soaked,
+      planting the seed in the withered garden, bed, and the garden healed on Spring 2, when Dizzy joins
 - [ ] (you) Sad faces for all ten of them (`tools/perchance-prompts.md`, "The opening's funeral": the first thing to make)
 - [ ] (you) Everyone holding a black umbrella, in darker clothes (27 sheets, listed there)
 - [ ] (you) The coffin, then (me) put it in
@@ -94,11 +97,23 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 **The valley opening up** (`drafts/world-expansion-draft.md`, section 7 is what you decided)
 - [ ] (me) The brambles that block the paths until the Heartwood grows (their art is done), and a check that Starloam can be
       earned early enough for each stage
+- [ ] The Heartwood's stages: each also needs the Branch of the Legend filled out far enough (decided: the table in `drafts/story-bible.md`,
+      section 4)
+- [ ] Four or five more Starloam, no more: from the three new Legend bosses and Doc's lost films (60 now, and the roots take 56)
+- [ ] No friends to find until after the first night, Ivy the first a day or two later (she and Dizzy share the rug)
+- [ ] Tex: if he's still on the ice on the last day of winter, Kaitlyn goes and helps him by herself (the five-hearts door needs him)
+- [ ] Sapling: Cancer first, then the HOA President's summons on the porch, the talk at his door, and the inspection (he stops turning up by
+      luck). Everyone in town denying they voted for him
+- [ ] Panama and his boat: the swamp, the photo of Bigfoot, then out to the Fermata from the end of the cove's sea cave
+- [ ] Sister Colette's crows are ravens: their sound, and a line where Ginger points it out
 - [ ] The Veil Lantern that turns the graveyard spooky: (you) its lit picture, (me) the rest
-- [ ] The catacombs under the spooky graveyard: maps, pests, a boss
-- [ ] The two nights: the shadow behind the Heartwood, then the chase to the Back Lane and the dungeon down the well
+- [ ] The catacombs under the spooky graveyard: maps, pests, a boss, and a wall that breaks to show a pot roast ((you) its picture)
+- [ ] The two nights: the shadow behind the Heartwood (at Sapling), then the chase (at Young) to the Back Lane and the dungeon down the well
 - [ ] The ghost ship in the cove's sea cave: maps, crew, a boss
-- [ ] Dizzy, Sunshine's old dog: in the opening and its letter, the first to join, then the rug
+- [ ] Dizzy, Sunshine's old dog: falling on the porch steps in the opening, the letter's line about her, the first to join, then the rug
+- [ ] (you) Dizzy's art, and Tituba walking about the map: both lead the party for a while
+- [ ] Without Kaitlyn: Tituba leads, then Dizzy (`drafts/story-bible.md`, section 3). The biggest piece of building in the story
+- [ ] Dracula as a party member, with the Nyltiak sword: (you) his pictures and animations, both as the boss and after; (me) the rest
 - [ ] Under the Heartwood: the caverns and the final boss (the Onighee)
 - [ ] The well's lore in the Back Lane, which sets him up
 
@@ -109,16 +124,21 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 - [x] What Sunshine died of: the Onighee, after warmth, drained her light without knowing it was hers. Doc's films show its shape
 - [x] Scooter grew up in Sweetbay (Ginger taught him as a child), left with his dobro, and came back. His lines only hint at it
 - [x] Where the HOA President fits in: the well's lid was his doing, and he's heard giggling under his floor ever since
-- [ ] How Gerald and Ginger end up, and when
+- [x] How Gerald and Ginger end up: they tell nobody, but after the ending the lesson book says Ginger Baker
 - [x] What's in Bottlenose Cove's sea cave: a ghost ship, with Dracula's wife's quiche recipe aboard
-- [ ] Panama's part in the story
+- [x] Panama's part in the story: he wants a photo of Bigfoot, and his boat goes to the ghost ship
+- [x] How Bigfoot ties in: the tunnel too small to follow comes out in his den, and he's frightened of what's in it
+- [x] The HOA President does say that children fell down the well, in passing
 - [x] The creature in the catacombs (the red herring): Dracula, and the five-heart quiche
 - [x] What becomes of Dracula: he stays in Sweetbay, some of his powers with him
-- [ ] Whether Dracula can join the party (in the reserves), and who the player plays while he holds Kaitlyn
+- [x] Who the player plays while he holds Kaitlyn: Tituba, then Dizzy
+- [x] Dracula joins the party (in the reserves) once the Heart Collector's beaten
+- [x] The HOA President's name: Ken, for now
 - [x] The boss at the bottom of the well: the children's doll, grown huge (like Calcabrina)
 - [x] The ending: Sunshine follows the children into the tree, then her old dog Dizzy does, and it grows to its last stage
-- [ ] Sunshine's last words to Kaitlyn: (you)
-- [ ] Kaitlyn's parents and grandfather: nobody has mentioned them yet
+- [x] Sunshine's last words to Kaitlyn (in the bible, section 6; (you) change any you like)
+- [x] Kaitlyn's parents: left hanging till after the ending ("I don't know")
+- [x] After the ending: Fight God, and Dizzy playing with the children
 
 ## People
 
