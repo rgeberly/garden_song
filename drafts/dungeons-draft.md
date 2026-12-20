@@ -28,7 +28,7 @@ She climbs down after the giggling on the second night. The tunnels are only as 
 |---|---|---|---|
 | **The bottom of the well** | Square | Up the rope (top middle, a disc of night sky). A low tunnel at the right. | Wet stone, fallen bucket, the old lid in pieces (the HOA President had it thrown down here). Small handprints in the clay, at two heights. Chest `q2`. |
 | **The crawl** | Landscape, long and low | In at the left. Out at the right. Small holes all along it, none she can fit in. | A tunnel scraped out by hand, just high enough if she stoops. **It's how the Onighee gets about**, and every hole shows where to. Look up the first: roots, and a tomato plant pulled halfway down from below. The second: a crack of light between floorboards, and the HOA President pacing about overhead ("...and WHO is giggling?"). The third: the foot of the Back Lane's wall, and two of Bella's lost buttons. Tomato seeds trodden in all the way along, and the same small handprints, at two heights. |
-| **The playroom** | Landscape | In at the left. A hole at the far right, too small to follow. | A round clay room somebody has decorated: bottle caps, marbles, a tomato stalk in a jar, half a tea set laid for three. The Doll is sitting at the table. Chest `q1` (the second of Sunshine's scans). |
+| **The playroom** | Landscape | In at the left. A hole at the far right, too small to follow. | A round clay room somebody has decorated: bottle caps, marbles, a tomato stalk in a jar, half a tea set laid for three. The Doll is sitting at the table. Chest `q1` (the second of Sunshine's scans). Black brambles over the hole (decided, Dec 20). |
 
 **The idea:** her light only reaches a little way round her (the house's dimming code does this already). The giggle comes from the way to go,
 louder as you near it, from that side of the speakers (the ambience editor's `spot` sounds do this already).
@@ -116,6 +116,25 @@ The hole at the tree's foot. The music is the tree itself, very low, and somewhe
 | **The nest** | Landscape | Left. | Everything it ever took: tomato plants grown from dropped seeds, in rows, with sticks to hold them up. A scarf. A watering can. Half a tea set. It's been keeping a garden. |
 
 **The idea:** *follow the hum.* It's the same sound-tells-you-the-way as the well, learned ten hours earlier.
+
+**The brambles** (the user's idea, Dec 20: clear some to open the way, as well as following the sounds. How it works approved the same day.)
+
+They muffle the hum. Clear the right one and the hum comes through louder, so the two ideas are one: **the sound says which, and the flute opens it.**
+- Press A at one. The hum gives a few notes, and she plays them back by ear on the same four lanes as the rhythm game. Nothing falls and nothing's timed. The lanes light up
+  with the notes, so it can be done with the sound off.
+- Right: they draw back, and stay back. Wrong: a scratch (a little HP), a giggle, try again.
+- Three notes at first, six by the end. They're Sunshine's Song, in order, so by the nest she's played its first part right through.
+
+| Screen | What the brambles do |
+|---|---|
+| The fall | One, across the path. It teaches it. |
+| The moss garden | None. They stop at the edge of the moss. |
+| The knots | Two ways are shut each time. The hum's behind one of them. The chest's behind the other. |
+| The hall of hands | One, half way. The hands stop grabbing while she plays, and sway. |
+| The other side of the well | Grown over the hole from the inside. It shut itself in. Behind them, the marks on the wall. |
+| The nest | The last and thickest. She plays all but the last note, and something on the other side hums it. They open by themselves. "Play with me." |
+
+In the fight, when it's cornered, they close in round it. Each turn of humming, they loosen.
 
 **Pests:** Root Hand (grabs: Bound), Glow Moth (Asleep), Bramble Hound (a pack), Blight Grub (Poisoned, and eats MP). At most three to a screen. It should feel emptier than
 the catacombs, not fuller.

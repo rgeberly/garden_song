@@ -196,9 +196,9 @@ const talkingTo=n=>{ if(G.scene==='world') talkingWith=null; return talkingWith=
 /* who of them is in place key now, where, facing which way, walking or not */
 function folkHere(key){
   if(openingOn()) return opFolk();                        /* (just who's in the scene: 48-opening.js) */
-  const L=[];
+  const L=[], hide=key==='town'?tourHides():null;              /* (Dizzy's tour of the village has some of them: 56-tour.js) */
   for(const F of FOLK_PEOPLE){
-    const s=folkSeg(F); if(!s||s.place!==key) continue;
+    const s=folkSeg(F); if(!s||s.place!==key||hide&&hide.has(F.name)) continue;
     const o=F.obj, rt=F.rt;
     o.shop=s.shop; o.reach=s.reach; o.seg=s; o.run=!!s.run; o.sleepy=!!s.sleepy; o.busk=!!s.busk;
     if(s.route){ const R=s.route, L=routeLen(R), d=folkRouteD(s,L), p=routeAt(R,d);
@@ -207,6 +207,7 @@ function folkHere(key){
       o.x=rt.x; o.y=rt.y; o.dir=rt.dir; o.moving=rt.moving; o.walkD=rt.dist; }
     if(G.area===key&&talkingTo(o.name)&&!s.route){ o.moving=false; o.dir=dirFromVec(G.player.x-o.x,G.player.y+9-o.y); }
     L.push(o); }
+  if(hide) L.push(...tourActors());
   const lil=L.find(o=>o.name==="Lil"), apart=key==='town'&&bellaOut();
   if(apart) L.push(bellaWaiting(apart));                                          /* (not into the Tipsy Toad, nor near Tituba) */
   else if(lil&&(key!=='bar'||bellaInBar())) L.push(bellaHere(key,lil));          /* (her dog goes where she goes) */

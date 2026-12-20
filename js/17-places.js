@@ -761,7 +761,7 @@ function drawPlace(){
     if(p.pet){ drawBella(b,p,x,y,placeKait(p.y)); return; }                  /* Lil's dog */
     const ps=psOf(p); if(!P.room) groundShadow(b,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps);     /* (out of doors: cast by the sun) */
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y},!P.room); b.restore(); }}));
-  ents.push(...friendPlaceEnts(cam),...chestEnts(cam));          /* Tituba by the Tipsy Toad; chests (53-chests.js) */
+  ents.push(...friendPlaceEnts(cam),...chestEnts(cam),...tourEnts(cam));          /* Tituba by the Tipsy Toad; chests (53-chests.js) */
   if(G.area==='town'&&!openingOn()) ents.push({y:STALL.y,sh:c=>stallShadow(c,cam),f:()=>drawGeraldStall(cam)});       /* Gerald's stand (45-town.js) */
   if(G.area==='town') ents.push({y:BOARD.y,o:'board',f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
   if(G.area==='town'&&festNow()) ents.push({y:FEST_BOOTH.y,o:'booth',f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */

@@ -88,6 +88,9 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 - [x] (me) Dizzy joins the party on Spring 2 (Dec 20, with stand-in pictures in fights too: `tools/build_dizzy.py`), and leaves it after her
       second fall, the first night once the Heartwood's a Sapling
 - [ ] (you) Read the words for her joining and the first night (`DIZW` at the top of `js/50-dizzy.js`): they're mine, from the story notes
+- [x] (me) Dizzy's tour of the village, the first time she's there with Dizzy along (Dec 20, your idea): Sunshine's old round, and everyone
+      on it met (`js/56-tour.js`)
+- [ ] (you) Read the tour's words (`TOURW` at the top of `js/56-tour.js`): all mine but Lil's first two lines
 - [x] (me) Your notes of Dec 20: the letter a letter at a time and a quarter faster, its pages turning, the P.S. on the back, the shock from the
       church on (blur, "???"), the shake, the wind, "Ready to play?" with a lesson, the song's progress bar and score, an A for both rewards
 - [ ] (you) Kaitlyn's overwhelmed face, and her hair in the wind facing northwest (`tools/perchance-prompts.md`, "Dizzy, and the rest of the new opening")
@@ -106,6 +109,10 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 **The valley opening up** (`drafts/world-expansion-draft.md`, section 7 is what you decided)
 - [ ] (me) The brambles that block the paths until the Heartwood grows (their art is done), and a check that Starloam can be
       earned early enough for each stage
+- [ ] Brambles in the well and under the Heartwood too, some to clear on the way to the Onighee (decided Dec 20; how it works is in
+      `drafts/dungeons-draft.md`, part 4)
+- [ ] The Muramatsu as a legendary find, not for sale (decided Dec 20: aboard the Fermata, a hundred years late for the music shop;
+      `drafts/story-bible.md`, section 3)
 - [ ] The Heartwood's stages: each also needs the Branch of the Legend filled out far enough (decided: the table in `drafts/story-bible.md`,
       section 4)
 - [ ] Four or five more Starloam, no more: from the three new Legend bosses and Doc's lost films (62 with the films in, and the roots take 56; the bosses bring it to 65)

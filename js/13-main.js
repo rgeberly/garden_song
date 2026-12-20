@@ -348,7 +348,7 @@ function frame(now){
          else if(G.scene==='sleep') updateSleep(dt);
          else if(G.scene==='story'){ updateStory(dt); heartwoodTick(dt); }   /* (the seed planted: its growing plays on) */
          else if(G.msgT>0) G.msgT-=dt; }
-  if(G.scene==='world'||G.scene==='story'){ updateIvy(dt); opTick(dt); }      /* (the opening's scenes: 48-opening.js) */
+  if(G.scene==='world'||G.scene==='story'){ updateIvy(dt); opTick(dt); tourTick(dt); }      /* (the opening's scenes: 48-opening.js; Dizzy's tour of the village: 56-tour.js) */
   if(G.scene==='world'&&!openingOn()&&G.daily.rained!==G.day&&wx().water) wxMorning();      /* (a rainy day loaded or begun) */
   updateWeatherSound(); updateAmbience();
   if(G.scene==='world'&&LV_UPS.length){ G.scene='levelup'; lvT=0; padVec={x:0,y:0}; padId=null; sfx('level_up'); }

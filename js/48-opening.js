@@ -206,7 +206,7 @@ function opTick(dt){
   if(G.scene==='world') OP.zTo=1; if(OP.z!==OP.zTo){ OP.z+=(OP.zTo-OP.z)*(1-Math.exp(-dt/900)); if(Math.abs(OP.z-OP.zTo)<0.003) OP.z=OP.zTo; }
   OP.shock+=clamp(OP.shockTo-OP.shock,-dt/900,dt/SHOCK_IN); OP.shake=Math.max(0,OP.shake-dt); OP.gust=Math.max(0,OP.gust-dt);
   dizzyTick(dt); endTick(dt); endPupTick(dt);
-  if(!openingOn()&&!endingOn()&&!NIGHT1.on){ OP.musTo=1; OP.shock=OP.shockTo=0; return; }          /* (another game loaded partway through a fade: its music comes back up) */
+  if(!openingOn()&&!endingOn()&&!NIGHT1.on&&!tourOn()){ OP.musTo=1; OP.shock=OP.shockTo=0; return; }          /* (another game loaded partway through a fade: its music comes back up) */
   if(OP.rain&&OP.wet<1) OP.wet=Math.min(1,OP.wet+dt/RAIN_IN);
   const P=G.player;
   for(const v of OP.mv.slice()){ const me=v.who==='K', o=me?P:OP.actors[v.who]; if(!o){ OP.mv.splice(OP.mv.indexOf(v),1); continue; }

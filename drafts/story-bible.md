@@ -3,7 +3,7 @@
 Started Dec 19, 2026. Kept up as we talk. This is the one place to look for what's true in the story.
 
 - **Decided**: your idea, or one of mine you said yes to, or it's already in the game.
-- *Suggested*: only an idea of mine. Nothing gets built on it until you say yes. (All of them so far were approved on Dec 19, so there are none just now.)
+- *Suggested*: only an idea of mine. Nothing gets built on it until you say yes. (All of them so far have been approved, so there are none just now.)
 - **Open**: nobody has answered it yet.
 
 House rules: warm and funny with real feeling underneath. No over-explaining. Sister Colette is never explained.
@@ -72,6 +72,8 @@ The ugly truths: the well, the quiet about it, Sunshine's illness, the last lett
   weak. Her part, from one end to the other:
   1. **The opening**: she comes out to meet Kaitlyn, and falls down the porch steps (section 5).
   2. **The morning after** (Spring 2): the garden has perked up, and so has she. She joins, though it won't be for long.
+     The first time they go into the village together she shows Kaitlyn round it, on Sunshine's old round. Everyone on it knows her: she did
+     Sunshine's shopping, basket in her teeth, list in the basket. That's how Kaitlyn meets them (the user's idea, Dec 20; built: `js/56-tour.js`).
   3. **The first night** (at Sapling): she follows Kaitlyn out, and falls again. In the morning she can't get up. It's a scare, not the end.
      She leaves the party, takes to the rug, and Kaitlyn's on her own.
   4. **Without Kaitlyn**: she comes down the steps by herself, and leads (section 3). This time she doesn't fall.
@@ -244,6 +246,43 @@ Its name is the **Fermata**: the mark that means hold this note until you're tol
   first reason to think of a vampire, long before the catacombs.
 - The recipe's only an odd card in her bag, in somebody's careful hand, until Dracula says the word "quiche".
 - Beating the captain means relieving him of his watch. He's been waiting for someone to say he can stop.
+
+### The Muramatsu (the flute)
+**Decided** (Dec 20): it's a legendary thing she finds, on the ghost ship or in the catacombs, not just something to buy.
+
+**And** (Dec 20, approved): it's on the Fermata, and it's a hundred years late.
+- The music shop ordered it, long before Ginger. It's still in the old order book: "One flute, from Japan. By sea, on the Fermata. Expected."
+  Ginger shows her the page early on, as a sad little joke. It's the first time anyone says the ship's name.
+- It's in the hold, in a small locked crate beside the coffin: SWEETBAY MUSIC. FRAGILE.
+- The crew whistle only four notes because that's all they ever heard. The bosun opened the crate one night and got four notes out of it before the
+  captain took it off him. (They're the notes for the four bells.)
+- It's why the captain can't stop: he still has a delivery to make. So he's relieved of two things:
+  > **Captain:** There's a parcel for Sweetbay. It's late.
+  > **Kaitlyn:** I'm going that way. I'll take it.
+- She takes it to Ginger. A hundred years of sea air, so it needs new pads: "Come back tomorrow." The next day Ginger crosses out "Expected" and
+  writes "Arrived", **in ink**. Then she holds it out. "It was ordered for whoever would play it."
+- It's a letter that got here in the end, in a game that begins with one that came too late.
+- Dracula, when he sees it: "FOUR NOTES! The whole way across! I nearly staked MYSELF."
+- In the game: the best flute, and it teaches the Grand Finale, as now. Ginger stops selling it. A save that's already bought it keeps it.
+
+### The brambles
+**Decided**
+- Black, thorny, a faint violet glow. They block the paths until the Heartwood grows (the stages in section 4). Not built yet; their art is done.
+- They grow where the Onighee is, too: **at the bottom of the well, and under the Heartwood** (Dec 20).
+
+**Decided, if it works when it's tried** (Dec 20)
+- Under the Heartwood some of them have to be dispelled to open the way, as well as following the sounds.
+
+**And** (my ideas, approved Dec 20)
+- What they are, never said aloud: they grow wherever it's been frightened. An animal in a corner, and its thorns. Kaitlyn's "It isn't mean. It's
+  cornered" is the answer to them as well.
+- In the well they can't be moved. They cover the hole too small to follow. While the Doll's music box plays, they loosen a little. When it stops,
+  they shut. Nobody says anything about it. One thin one grows out of the hole in Bigfoot's Den.
+- Under the Heartwood, music opens them: she plays a few notes of Sunshine's Song back to the hum. How it works is in `dungeons-draft.md`, part 4.
+  On the paths above, only the Heartwood can move them.
+- Any flute will do it, so nobody's stuck without the Muramatsu. That one forgives a wrong note.
+- As she climbs out at sunrise, every bramble she passes is in flower: small and white. Nobody says a word. They were **blackberries** all along. The week after,
+  there's cobbler at Big Bro's.
 
 ### The thing at the bottom of the well
 **Decided**: at the end of a short cave of tunnels the Onighee dug, a doll, dropped down the well with them, soaked and grown huge. Nobody else would play. In the spirit of Calcabrina
