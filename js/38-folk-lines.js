@@ -18,7 +18,7 @@ const blackClothes=()=>!G.suit&&(inWear('flannel','black')||inWear('shirt','blac
 function askFolk(who,q){ ask={idx:0,top:0,kind:'folk',q:{...q,who}}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask'; }
 const folkAskChoices=()=>ask.q.answers.map(a=>({id:'folk',name:a.name,say:a.say}));
 function folkAnswer(q,c){ const L=c?c.say:q.none;
-  playStory((Array.isArray(L)?L:[L]).map(t=>typeof t==='string'?{say:'npc',who:q.who,text:t}:t.say||t.run?t:{say:'npc',who:q.who,...t})); }   /* (a step: {run}) */
+  playStory((Array.isArray(L)?L:[L]).map(t=>typeof t==='string'?{say:'npc',who:q.who,text:t}:t.say||t.run||t.text===undefined?t:{say:'npc',who:q.who,...t})); }   /* (a step: {run}) */
 /* Phil asks her to a game of chess: three answers, all of them no */
 const CHESS_ANSWERS=[{name:"No thanks",say:"*nods slowly* Smart. I'd have had you in nine moves."},
   {name:"Not today",say:"\"Not today.\" That's what Doc said. In spring."},
@@ -57,40 +57,40 @@ const chartreuseRow=()=>({name:"Green Chartreuse",cost:40,now:true,art:{icon:'ch
    taken up the drums. Each likes the other, and neither has said so. Ruby, twenty-five: clothes, hair and makeup; she
    dances, and watches the stars. She has her eye on Scooter, and Lil has hers on Phil: friends, mostly. */
 const gingerHere=()=>placePeople(curPlace()).some(p=>p.name==='Ginger'), geraldHere=()=>placePeople(curPlace()).some(p=>p.name==='Gerald');
-FOLK_TALK["Ginger"]={hello:()=>[G.area==='music'?"Oh! Hello. Welcome. I'm Ginger. This is, um. This is the music shop. You can see that."
-      :"Oh! Hello. I'm Ginger, from the music shop. I'm not usually... out.",
-    "You're Sunshine's granddaughter, with the flute. I teach flute. And piano, and violin. I won't be pushy about it. ...You have very good posture."],
+FOLK_TALK["Ginger"]={hello:()=>[G.area==='music'?"Oh. Hello. I'm Ginger. Welcome to the music shop."
+      :"Oh. Hello. Ginger, from the music shop. I don't get out much.",
+    "Sunshine's granddaughter, with the flute. I teach flute, if you ever want lessons. ...Good posture."],
   lines:[
-    {t:"New sheet music comes in all the time. Have a look, and hum if you like one.",if:()=>G.area==='music'},
+    {t:"New sheet music comes in often. Hum if you like one.",if:()=>G.area==='music'},
     {t:"That piano is older than I am, and it's had fewer repairs.",if:()=>G.area==='music'},
     {t:"Phil plays when he thinks I'm in the back. I'm never in the back.",if:()=>G.area==='music'},
-    {t:["There's a wren nesting in the gutter over that window. I've moved all my lessons to the other room.","She's a little sharp, but she's trying."],if:()=>G.area==='music'&&season()==='spring',w:2},
-    {t:["There are fresh flowers on my counter every Tuesday. No one's ever said who.","I haven't asked. What if he stops?"],if:()=>G.area==='music',w:2},
-    {t:["Gerald asked if I'd teach him to read a drum part. I said yes.","Then I went in the back and stood there for a minute."],if:()=>G.area==='music',w:2},
-    {t:"I come for the company. I just like it at a little distance.",if:atBar},
-    {t:"I was counting the ceiling beams. It's easier than starting a conversation. ...You started this one. Thank you.",if:atBar},
-    {t:"Phil played the old piano last night. Nobody knew he could. Now everybody wants a song, and he just grins.",if:atBar},
-    {t:"The frog on the sign is singing a low G. I've always thought so. Nobody believes me.",if:atBar},
-    {t:["Gerald taps on the table when he's thinking. Four-four, a little behind the beat.","I'm not listening. I only noticed."],if:()=>atBar()&&geraldHere(),w:4},
+    {t:["A wren's nesting over that window. I moved my lessons to the other room.","She's a little sharp. She's trying."],if:()=>G.area==='music'&&season()==='spring',w:2},
+    {t:["Fresh flowers on my counter every Tuesday. No one's said who.","I haven't asked. What if he stops?"],if:()=>G.area==='music',w:2},
+    {t:["Gerald asked me to teach him to read a drum part. I said yes.","Then I stood in the back for a minute."],if:()=>G.area==='music',w:2},
+    {t:"I like the company. At a little distance.",if:atBar},
+    {t:"I was counting the ceiling beams. It's easier than talking. ...Thank you for talking.",if:atBar},
+    {t:"Phil played the old piano last night. Now everyone wants a song. He just grins.",if:atBar},
+    {t:"The frog on the sign is singing a low G. Nobody believes me.",if:atBar},
+    {t:["Gerald taps the table when he's thinking. Four-four, a little behind.","I'm not listening. I only noticed."],if:()=>atBar()&&geraldHere(),w:4},
     "Practice slow. Fast is only slow that's had its breakfast.",
-    "Breathe like the water does, all the way to the end of the phrase. A flute's a river you hold in your hands.",
-    "Wildflowers press beautifully between the pages of a waltz. Never a march. Marches bruise them.",
+    "Breathe to the end of the phrase. A flute's a river you hold in your hands.",
+    "Press wildflowers in a waltz. Never a march. Marches bruise them.",
     "Scooter traded me a song for a set of strings. The song was about not having any strings.",
     "If your high notes squeak, relax your jaw. If they still squeak, relax your jaw harder.",
-    "Everybody in this town hums something when they think they're alone. Cap'n's is a lullaby.",
-    "Please don't ever bring me a puffball. One sneeze and I'm down a whole choir.",
+    "Everyone here hums when they think they're alone. Cap'n's is a lullaby.",
+    "No puffballs, please. One sneeze and I'm down a choir.",
     "A wrong note played with confidence is called a jazz note.",
     ["A mockingbird on my roof knows eleven songs. He learned four of them from my students.","With the mistakes."],
-    "A rest isn't a break. It's the part of the music where you're quiet on purpose. I'm very good at those.",
-    ["I'm sorry, was I frowning? I was counting.","...I do that."],
+    "A rest isn't a break. It's quiet on purpose. I'm very good at those.",
+    ["Was I frowning? I was counting.","...I do that."],
     "Someone told me a joke last week. I laughed this morning. It was a good one.",
-    "I have six students. Five of them want to learn the drums. I don't teach the drums.",
+    "Six students. Five want the drums. I don't teach the drums.",
     "Chickadees say their own name and not much else. It must save so much time.",
-    {t:"Hear that on the roof? Today's rain is in three-four.",if:rainy},
-    {t:"Spring! Listen. Everything out there is tuning up.",if:()=>season()==='spring'},
-    {t:"Summer's when the wood swells and every guitar goes sharp. Me too, a little.",if:()=>season()==='summer'},
+    {t:"Hear the roof? Today's rain is in three-four.",if:rainy},
+    {t:"Spring. Everything out there is tuning up.",if:()=>season()==='spring'},
+    {t:"Summer swells the wood. Every guitar goes sharp. Me too, a little.",if:()=>season()==='summer'},
     {t:"Fall is a cello. I won't be taking questions.",if:()=>season()==='fall'},
-    {t:"Cold instruments sulk. Tuck the flute inside your coat a minute before you play.",if:()=>season()==='winter'}]};
+    {t:"Cold instruments sulk. Warm the flute in your coat first.",if:()=>season()==='winter'}]};
 const geraldHome=()=>G.area==='mountain';
 FOLK_TALK["Gerald"]={hello:()=>["Well, look here! You're Sunshine's grandbaby. Gerald Baker. Folks call me Old Jerry, and I let 'em.",
     atWork('Gerald')?"I sell seeds, I buy what you grow, and I give advice. The advice is free. Some of it's even true."
@@ -212,7 +212,7 @@ const MORE_TALK={
     "...",
     "People see me and assume that I worship the Dark Lord. I mean, the devil.",
     ["Hcruhc eht ot emoclew.","...excuse me. I meant, welcome to the church."],
-    ["This tattoo? The rose with the thorns. That's for my grandmother.","The thorns part. The rose is just to be pretty."],
+    ["This tattoo? The rose with the thorns. That's for my mother.","The thorns part. The rose is just to be pretty."],
     ["The candle tattoo on my wrist is for whoever I'm praying for that day.","Today it's Cap'n. His feet, specifically."],
     ["The skull tattoo says \"memento mori.\" It means \"remember that you'll die.\"","The cupcake under it was a dare. ...I stand by the cupcake."],
     "Scooter asked if I take requests. I said I only take confessions. He's been very quiet since.",
@@ -258,10 +258,10 @@ MORE_TALK.Chason=(MORE_TALK.Chason||[]).concat([
   {t:COLETTE_ASK,if:()=>!coletteHere(),hearts:5,now:true,once:'colette'},
   {t:COLETTE_ASK,if:()=>!coletteHere(),hearts:5,w:2}]);
 MORE_TALK.Ginger=[
-  {t:["Can I tell you something? It's silly. It's about my name.","It's said \"Ghin-gher.\" Two hard Gs. Like \"gig\" or \"gingham.\" Not like the root at all.",
+  {t:["Can I tell you something? It's about my name.","It's said \"Ghin-gher.\" Two hard Gs. Like \"gig.\" Not like the root.",
     kaitSays("Ghin-gher. ...Wait. So the whole town's been saying it wrong?"),
-    "For eleven years. It's on the sign. I kept meaning to say something, and then it was much too late to say something.",
-    "You don't have to say it like that. I only wanted one person to know."],hearts:3,now:true,once:'hardg'}];
+    "For eleven years. It's on the sign. Then it was too late to say.",
+    "You don't have to say it that way. I wanted one person to know."],hearts:3,now:true,once:'hardg'}];
 const HEART_TALK={
   "Lil":{
     1:["I priced a teacup for you. Two coins. For anyone else it's six. Don't make it weird.",
@@ -322,14 +322,14 @@ const HEART_TALK={
   "Ginger":{
     1:["I wrote your name on the good music stand. In pencil. We'll see about ink.",
        "You've been practicing. Your left hand's stopped arguing with your right."],
-    2:["I put a ribbon in the book at your favorite page. You know which one. You always play it twice.",
-       ["...Chef Chason tried to call me \"sis.\" Oh, he calls you that too?","Then I guess that makes us sisters as well. And Colette! Because she's a \"sister,\" get it?"]],
-    3:[["I was going to be famous, you know. Big hall, velvet curtains. I had the dress.","Then I taught one child here to play one song, and I never did get on the train.","...that child grew up to be Scooter. I should have been famous."],
-       "Your grandmother couldn't play any instruments, but her humming was as pretty as any birdsong. I miss it terribly."],
-    4:[["I found a page of music inside that old piano. No title, no name.","It's written for a flute. I think it's been waiting for you."],
-       ["When you play in your garden at night, I open my window.","The owls stop to listen too. I'm in very good company."]],
-    5:[["I went over your name in ink today.","It's your music stand now. For good."],
-       ["I was doodling in a margin yesterday. I wrote my name with a different last name. Only to see how it looked.","It looked like somebody who plays the drums, or bakes gingerbread.","...Please don't tell Gerald."]]},
+    2:["I put a ribbon at your favorite page. You always play it twice.",
+       ["Chason called me \"sis.\" He calls you that too?","Then we're sisters. And Colette. She's a \"sister.\" ...That was a joke."]],
+    3:[["I was going to be famous. Big hall, velvet curtains. I had the dress.","Then I taught one child here one song, and missed the train.","...That child was Scooter. I should have been famous."],
+       "Your grandmother couldn't play a thing. Her humming was as pretty as birdsong. I miss it."],
+    4:[["I found a page of music inside the old piano. No title, no name.","It's for flute. I think it's been waiting for you."],
+       ["When you play in your garden at night, I open my window.","The owls listen too. Good company."]],
+    5:[["I went over your name in ink today.","It's your music stand now."],
+       ["I wrote my name in a margin yesterday. With a different last name.","It looked like somebody who plays the drums. Or bakes gingerbread.","...Don't tell Gerald."]]},
   "Gerald":{
     1:["I'd let you borrow my good hoe. I know you'd take care of it.",
        "You weed like you mean it. That's rare in a young'un."],
@@ -394,7 +394,7 @@ MORE_TALK.Ginger.push({t:["Everyone says crows. They're ravens, you know, the pa
 /* Who voted for the HOA President? Nobody (the user, Dec 19). Once she's had the pleasure of meeting him; each says it once. */
 { const ask={say:'kaitlyn',face:'kaitlyn-questioning',text:"Who did you vote for, for HOA president?"}, met=()=>knowBeast('hoa');
   const V={'Lil':["Not HIM. Ugh. Who'd I vote for? Well... I didn't go to the meeting. I was washing Bella."],'Phil':["Wasn't me.","...I didn't go. Somebody has to run the bar while nobody goes to the meeting."],'Chason':["Not that guy, sis. Come on.","I mean, I didn't VOTE vote. The meeting was on leg day."],
-    "Cap'n":["I'd sooner vote for the crab.","There was a meeting?"],'Scooter':["Wasn't me, darlin'. I ain't got an address to vote from."],'Gerald':["Not me. Never would.","...Missed the meeting. Tomatoes don't stake themselves."],'Ginger':["Oh, not him. No. I, um... I had a lesson that evening."],
+    "Cap'n":["I'd sooner vote for the crab.","There was a meeting?"],'Scooter':["Wasn't me, darlin'. I ain't got an address to vote from."],'Gerald':["Not me. Never would.","...Missed the meeting. Tomatoes don't stake themselves."],'Ginger':["Not him. I had a lesson that evening."],
     'Doc':["I assumed someone else had. Voted. For someone else.","...I was asleep. It was at two in the afternoon."],'Ruby':["Honey, I vote with my feet. And my feet were at the beach."]};
   for(const n in V) (MORE_TALK[n]||(MORE_TALK[n]=[])).push({t:[ask].concat(V[n]),once:'vote-'+n,if:met,w:2});
   (MORE_TALK['Sister Colette']||(MORE_TALK['Sister Colette']=[])).push({t:[{...ask,text:"Who did you vote for, for president, last time?"},"Warren G. Har...","...oh. You mean the HOA. I haven't voted in... a while."],once:'vote-colette',if:met,w:2}); }

@@ -142,7 +142,7 @@ function openSys(){ if(G.cast) return; G.code=exportCode();
 const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY[v].name,
   about:v=>DIFFICULTY[v].about,get:()=>G.diff,set:v=>{ G.diff=v; }},
   {id:'run',name:"Running",opts:RUN_ORDER,label:v=>HB(RUN_MODES[v]),
-   about:v=>(gearOn('boots')?"":"Needs the Sturdy Boots. ")+HB({hold:"Hold B to run, let go to walk.",walk:"Run all the time; hold B to slow to a walk.",toggle:"Press B to switch between running and walking."}[v]),
+   about:v=>HB({hold:"Hold B to run, let go to walk.",walk:"Run all the time; hold B to slow to a walk.",toggle:"Press B to switch between running and walking."}[v]),
    get:()=>G.runMode,set:v=>{ G.runMode=v; G.runOn=false; }},
   /* opens the Sound window (soundRows); left/right mutes and unmutes everything at once */
   {id:'sound',name:"Sound",opens:'sound',opts:['on','muted'],label:v=>v==='muted'?"Muted":"On",

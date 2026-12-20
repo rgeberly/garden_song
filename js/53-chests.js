@@ -15,7 +15,7 @@
    ================================================================ */
 /* a chest that needs a friend: what it's like without them, and what they do */
 const NEEDS={
-  tituba:{no:"It's locked. Whoever made this lock was very proud of it. (A burglar would help.)",yes:"(Tituba looks at the lock. The lock opens. She acts as if it had nothing to do with her.)"},
+  tituba:{no:"Oh shucks, it's locked. If only I knew a good burglar...",aloud:true,yes:"(Tituba looks at the lock. The lock opens. She acts as if it had nothing to do with her.)"},
   ivy:{no:"It's shut tight, and the latch is on the inside. There's a gap about as wide as a garden hose.",yes:"(Ivy pours herself through the gap. A click. She comes out looking very pleased.)"},
   tiny:{no:"The key's right there. On a branch. Forty feet up.",yes:"(Tiny One comes back with the key. And a worm. The worm's for him.)"},
   tex:{no:"There's a boulder leaning on the lid. It isn't in a hurry.",yes:"(Tex leans on the boulder. Nothing happens for a good long while. Then the boulder gives up.)"},
@@ -30,7 +30,7 @@ const nearChest=(f=1)=>openingOn()||endingOn()?null:chestsHere().find(q=>!chestO
 const withHer=id=>id==='song'||G.party.includes(id)&&!isHurt(id);
 function chestInteract(){
   const q=nearChest(); if(!q) return false; const N=q.need&&NEEDS[q.need];
-  if(N&&!withHer(q.need)){ sfx('cant_do_that'); playStory([{say:'kaitlyn',face:'kaitlyn-questioning',text:"("+N.no+")"}]); return true; }
+  if(N&&!withHer(q.need)){ sfx('cant_do_that'); playStory([{say:'kaitlyn',face:'kaitlyn-questioning',text:N.aloud?N.no:"("+N.no+")"}]); return true; }
   const go=[{run:()=>{ G.player.dir=dirFromVec(q.x-G.player.x,q.y-G.player.y-9); G.player.moving=false; }}];
   if(N) go.push({say:'kaitlyn',face:'kaitlyn-grin',text:N.yes});
   if(q.mimic) go.push({run:()=>{ CHEST_ANIM={id:q.id,t0:G.t}; sfx('open_door',0.5); }},{wait:700},{say:'kaitlyn',face:'kaitlyn-amazed',text:q.mimic==='raccoon'?"...Is that chest wearing a raccoon? No. Other way round.":"...That chest is looking at me."},

@@ -34,12 +34,15 @@ const GARDEN={w:864, h:864,
   wake:{x:432,y:585}, ivy:{hurt:{x:532,y:253},free:{x:287,y:253}},
   spawn:{x0:110,x1:760,y0:240,y1:620}, wander:{x0:110,x1:760,y0:240,y1:620}, roam:{x0:40,x1:824,y0:180,y1:820},
   /* (placed in the painting's perspective, Dec 17: each grid laid over its soil's corners, so rows close up toward the top) */
+  /* (what's open from the first, the user, Dec 20: the ground plot's top two rows, three across, and the raised bed's near arm; Till the
+     Back Row adds the third row, Till the Far Rows the fourth column, Second Bed Row the rest of the raised bed, Two More Rings the
+     outer rings, which are grassed over till then: drawRingCovers) */
   plots:[[200,425,'ground'],[254,425,'ground'],[134,479,'ground'],[192,479,'ground'],[250,478,'ground'],          /* 0-1: row 1 B C; 2-4: row 2 A B C */
     [122,539,'ground','bed5'],[183,539,'ground','bed5'],[244,539,'ground','bed5'],                               /* 5-7: row 3 A B C */
     [561,418,'raised'],[559,459,'raised'],[558,502,'raised'],[557,546,'raised'],                                 /* 8: U1; 9-11: L1-L3 */
     [621,418,'raised','bed6'],[682,418,'raised','bed6'],[682,459,'raised','bed6'],[686,502,'raised','bed6'],      /* 12-13: U2 U3; 14-15: R1 R2 */
     [393,320,'tree'],[469,320,'tree'],                                                                          /* 16-17: the inner rings */
-    [145,425,'ground','bed7'],[309,425,'ground','bed7'],[308,478,'ground','bed7'],[307,539,'ground','bed7'],      /* 18: row 1 A; 19-21: column D */
+    [145,425,'ground'],[309,425,'ground','bed7'],[308,478,'ground','bed7'],[307,539,'ground','bed7'],             /* 18: row 1 A; 19-21: column D */
     [690,546,'raised','bed6'],                                                                                 /* 22: R3 */
     [329,297,'tree','rings2'],[533,296,'tree','rings2']].map(([x,y,kind,lock])=>({x,y,kind,lock:lock||null}))};   /* 23-24: the outer rings */
 /* the garden's layout version, saved (gv): a save from an older layout puts her at the door (04-state.js) */
@@ -255,7 +258,17 @@ function drawMap(cam){
   const map=placeImg('garden');
   if(!map){ placeLoading=true; return; }              /* (still on its way: "Loading...", and the clock waits) */
   b.imageSmoothingEnabled=true; b.drawImage(map,-cam.x,-cam.y,GARDEN.w,GARDEN.h);
+  drawRingCovers(cam);
 }
+/* the two outer stone rings, grassed over until Two More Rings is bought (the user, Dec 20: all four are painted alike, so it
+   wasn't clear which could be used). tools/build_ring_cover.py: RING_COVER, assets/sprites/ringcover_<look>.webp */
+const RING_IMG={};
+const ringCoverImg=()=>{ const look=placeMapKey('garden'); if(!look||typeof RING_COVER==='undefined') return null; const k=look.replace('garden_',''); return RING_COVER[k]?RING_IMG[k]||(RING_IMG[k]=Object.assign(new Image(),{onerror(){ this.failed=true; },src:'assets/sprites/ringcover_'+k+'.webp'})):null; };
+const ringsReady=()=>{ if(G.yard&&G.yard.rings2) return true; const im=ringCoverImg(); return !im||imgOk(im)||im.failed; };
+function drawRingCovers(cam){
+  if(G.yard&&G.yard.rings2||typeof RING_COVER==='undefined') return;
+  const im=ringCoverImg(); if(!im||!imgOk(im)) return; const C=RING_COVER[placeMapKey('garden').replace('garden_','')];
+  C.boxes.forEach(([x,y,w,h],i)=>{ const [sx,sy,sw,sh]=C.src[i]; b.drawImage(im,sx,sy,sw,sh,x-cam.x,y-cam.y,w,h); }); }
 const inPool=(x,y)=> x>POOL.x+6&&x<POOL.x+POOL.w-6&&
                      y>POOL.y+8&&y<POOL.y+POOL.h-4;           /* (her feet in the water) */
 /* The garden's ways in and out are AREA_ZONE.garden's, as every place's (17-places.js: the paths to town, the

@@ -181,7 +181,7 @@ function areaReady(){
   if(G.indoors||!PLACES[G.area]) return imgReady(houseImg())&&propsReady('house');      /* (the house: the garden, indoors) */
   const walls=typeof PLACE_COLS==='undefined'||!PLACE_COLS.includes(G.area)||!!placeCol(G.area);
   const zones=typeof AREA_ZONES==='undefined'||!AREA_ZONES[G.area]||!!AREA_ZONE[G.area];
-  return !!placeImg(G.area)&&walls&&zones&&propsReady(propKey(G.area))&&fallsReady(G.area)&&folkReady(G.area);
+  return !!placeImg(G.area)&&walls&&zones&&propsReady(propKey(G.area))&&fallsReady(G.area)&&folkReady(G.area)&&(G.area!=='garden'||ringsReady())&&(G.area!=='music'||!!standImg()||!!IMG_STAND.failed);
 }
 function worldReady(){ return assetsReady>=IMG_TOTAL&&areaReady(); }
 /* a slot for a new game, or for a pasted code */
@@ -196,8 +196,10 @@ function beginSlot(n,how){
   TM={mode:'main',idx:0,ask:null};
   /* (through black, until her surroundings have loaded) */
   if(how==='load'){ autoLoad().then(()=>fadeThrough(()=>startGame(),worldReady)); return; }
-  if(how==='fresh'){ newGameState(); openingNew(); }      /* (the opening: 48-opening.js) */
-  fadeThrough(()=>{ startGame(); autoSave(); },worldReady);
+  const go=()=>fadeThrough(()=>{ calibDone(); startGame(); autoSave(); },worldReady);
+  /* (a new game: the rhythm timing first, on a plain screen, then the opening: 48-opening.js. The user, Dec 20) */
+  if(how==='fresh'){ newGameState(); openingNew(); if(!NO_SAVE||OPEN_TEST){ calibOpen(true,go); return; } }
+  go();
 }
 /* back to the title (from the menu's Save tab): the slots are read again */
 function toTitle(){
@@ -247,8 +249,10 @@ let playSpeed=1;
 let SHOW_FPS=(()=>{ try{ return localStorage.getItem('kgs-fps')==='1'; }catch(e){ return false; } })();
 function setShowFps(on){ SHOW_FPS=on; try{ localStorage.setItem('kgs-fps',on?'1':'0'); }catch(e){} }
 const fps={n:0,t0:0,shown:0};
+let fpsOnHud=false;           /* (drawHUD showed it this frame) */
 function fpsTick(now){
   fps.n++; if(now-fps.t0>=500){ if(fps.t0&&now-fps.t0<3000) fps.shown=Math.round(fps.n*1000/(now-fps.t0)); fps.n=0; fps.t0=now; }
+  if(fpsOnHud){ fpsOnHud=false; return; }
   if(!SHOW_FPS||!fps.shown) return;
   /* (wide: beside the menu button on the slim HUD. Tall: at the view's lower left, above the HUD and the touch buttons, and big enough to
      read: at the very bottom of a phone it was lost among the buttons, or under the phone's own bar: the user, Dec 20) */
@@ -315,11 +319,14 @@ function drawSideControls(){ m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlph
    buttons and the rhythm game are as quick as ever. */
 const HZ_USUAL=[30,48,50,60,72,75,90,100,120,144,165,180,240,360], HZ_SAMPLES=90;
 let REFRESH_HZ=60, hzSeen=[], hzLast=0, capCount=0;
+/* (the screen's frames come no quicker than it shows them, but slower whenever the game can't keep up, as while it loads: so
+   it goes by the quickest tenth of each 90, and goes on looking, as a phone measured at 60 while busy was really 120: the user, Dec 20) */
+let hzRounds=0;
 function hzTick(now){
-  if(hzSeen.length>=HZ_SAMPLES) return; if(document.hidden){ hzLast=0; return; }
+  if(hzRounds>=8) return; if(document.hidden){ hzLast=0; return; }
   if(hzLast){ const d=now-hzLast; if(d>2&&d<60) hzSeen.push(d);
-    if(hzSeen.length===HZ_SAMPLES){ const med=[...hzSeen].sort((a,b)=>a-b)[HZ_SAMPLES>>1], hz=1000/med;
-      REFRESH_HZ=HZ_USUAL.reduce((a,b2)=>Math.abs(b2-hz)<Math.abs(a-hz)?b2:a); } }
+    if(hzSeen.length===HZ_SAMPLES){ const q=[...hzSeen].sort((a,b)=>a-b)[Math.floor(HZ_SAMPLES/10)], hz=1000/q, snap=HZ_USUAL.reduce((a,b2)=>Math.abs(b2-hz)<Math.abs(a-hz)?b2:a);
+      if(!hzRounds||snap>REFRESH_HZ){ REFRESH_HZ=snap; capCount=0; } hzSeen=[]; hzRounds++; } }
   hzLast=now; }
 const capEvery=v=>Math.max(1,Math.round(REFRESH_HZ/v));                 /* (every Nth frame for a limit) */
 const fpsCaps=()=>[...[4,3,2].map(n=>Math.round(REFRESH_HZ/n)).filter(v=>v>=30),0];      /* (low to high, left to right) */

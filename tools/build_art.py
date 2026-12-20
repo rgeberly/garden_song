@@ -98,6 +98,7 @@ SHOP_CUTOUT = set()
 # photos covered in lettering: none unless listed here (their hanging holes).
 POCKET_MIN = 30
 SHOP_POCKET_MIN = {'flute polish': 0, 'shell polish': 0, 'eye drops': 0, 'fang polish': 0, 'honey mead': 0,
+                   'white undershirt': 0,   # (it's white all over, inside its outline: the user, Dec 20)
                    'frog charm': 1000, 'coffee': 1000, 'live bait': 1000,
                    'squash seed': 1000, 'sunflower seed': 1000, 'muscadine seed': 1000}
 # A soft glow round the outline, cleared up to the outline (glow_bg)
@@ -111,6 +112,8 @@ SHOP_PHOTOS = {'collard greens seed': (2.0, 6)}
 SHOP_FLOOR = {'music stand': 0.65}
 # seed packets whose white body touches the white background: filled back in (fill_packet)
 SHOP_PACKETS = {'squash seed', 'lemongrass seed'}
+# white all over, inside an outline that the background's white seeps through: cut along the outline instead (closed_cut)
+SHOP_CLOSED = {'white undershirt'}
 SHOP_HOLES = {'harvest basket': 2000, 'coffee': 2000, 'watering can': 2000, 'seed apron': 2000, 'moonstone collar': 2000,
     'lavender latte': 2000, 'chamomile tea': 2000, 'soft pretzel': 2000, 'brass whistle': 2000,   # (handles, a pretzel's holes, a whistle's cord)
     'claw charm': 5000, 'reed whistle': 5000, 'bandit mask': 5000, 'fancy collar': 5000, 'lost ring': 5000,   # (cords, eye holes, rings)
@@ -156,6 +159,9 @@ ENEMY_FLAT = {'woo'}
 ENEMY_HOLES = {'beetle': [(357, 638)], 'wasp': [(776, 608), (591, 1001)], 'crab': [(301, 486), (325, 485)],
                'goat': [(172, 433), (290, 451)], 'boar': [(796, 923)], 'hoa': [(857, 585)], 'heron': [(565, 760)]}
 SHOP_POINT_HOLES = {'shiny button': [(443, 443), (592, 443), (592, 595), (443, 595)],   # (its four holes)
+    # (the loops of their ties and bows, and between the top's strings: the user, Dec 20)
+    'red bikini': [(434, 119), (585, 119), (511, 350), (230, 648), (793, 648), (260, 695), (763, 695), (291, 730), (732, 730)],
+    'jaguar bikini': [(430, 75), (591, 75), (511, 349), (190, 633), (831, 633), (752, 725), (271, 727)],
     'heirloom melon seed': [(510, 127)],   # (its hanging hole, beside a white logo)
     'octopus': [(626, 664), (608, 765), (655, 622), (581, 708), (629, 753)],   # (the two slivers between its body and the tentacle under it)
     # (just the handle's gap: a hole size would also clear the lemon slices' and the cup's own white)
@@ -395,6 +401,17 @@ def remove_white(a, hole=0, soft_holes=False, pixel=False, pockets=0):
     return np.clip(res, 0, 255).astype(np.uint8)
 
 
+def closed_cut(im, src, thr=215, d=2):
+    """A white thing on white (the undershirt: the user, Dec 20): its outline, a little thickened so no gap lets the
+    background through, is flooded round from the edges; what's left is the thing."""
+    c = src[..., :3]; line = cv2.dilate((c.min(axis=2) < thr).astype(np.uint8), np.ones((2 * d + 1, 2 * d + 1), np.uint8))
+    ff = (1 - line).astype(np.uint8); mask = np.zeros((ff.shape[0] + 2, ff.shape[1] + 2), np.uint8)
+    cv2.floodFill(ff, mask, (0, 0), 2)
+    bg = cv2.dilate((ff == 2).astype(np.uint8), np.ones((2 * d + 1, 2 * d + 1), np.uint8)).astype(bool) & (c.min(axis=2) >= thr)
+    out = im.copy(); out[..., :3] = c; out[..., 3] = np.where(bg, 0, 255).astype(np.uint8)
+    return out
+
+
 def fill_packet(im, src, least=0.01):
     """A seed packet whose white body reaches the background's white: the cut-out leaves
     the body see-through. Its outline is its solid part's convex hull, and what was cleared
@@ -475,7 +492,8 @@ def remove_checker(a):
     return out
 
 
-def clear_holes(im, src, points, tol=40, chroma=30):
+SHOP_POINT_MOST = {'red bikini': 0.1, 'jaguar bikini': 0.1}      # (a gap that big is still background: between a bikini top's strings)
+def clear_holes(im, src, points, tol=40, chroma=30, most=0.05):
     """Clear the white (within tol of pure white, nearly colourless, in the source picture)
     joined to each point, with a 1px soft rim: background caught inside a picture."""
     c = src[..., :3].astype(np.float32)
@@ -485,7 +503,7 @@ def clear_holes(im, src, points, tol=40, chroma=30):
     for x, y in points:
         if 0 <= y < lab.shape[0] and 0 <= x < lab.shape[1] and lab[y, x] > 0:
             m = lab == lab[y, x]
-            if m.sum() < 0.05 * m.size: hole |= m           # (never a big part of the picture)
+            if m.sum() < most * m.size: hole |= m           # (never a big part of the picture)
     out = im.copy(); out[hole, 3] = 0
     rim = cv2.dilate(hole.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & ~hole
     out[rim, 3] = np.minimum(out[rim, 3], 150)
@@ -1048,8 +1066,9 @@ def build_items():
         else: im = remove_white(src, SHOP_HOLES.get(name, 0), pixel=True,
                                pockets=SHOP_POCKET_MIN.get(name, 0 if name.endswith(' seed') else POCKET_MIN))
         if name in SHOP_GLOW: im[glow_bg(src), 3] = 0
-        if name in SHOP_POINT_HOLES: im = clear_holes(im, src, SHOP_POINT_HOLES[name], 70, 40)
+        if name in SHOP_POINT_HOLES: im = clear_holes(im, src, SHOP_POINT_HOLES[name], 70, 40, SHOP_POINT_MOST.get(name, 0.05))
         if name in SHOP_PACKETS: im = fill_packet(im, src)
+        if name in SHOP_CLOSED: im = closed_cut(im, src)
         if name in SHOP_FLOOR:
             hsv = cv2.cvtColor(np.ascontiguousarray(im[..., :3]), cv2.COLOR_BGR2HSV)
             floor = (hsv[..., 2] > 140) & (hsv[..., 1] < 85); floor[:int(im.shape[0] * SHOP_FLOOR[name])] = False

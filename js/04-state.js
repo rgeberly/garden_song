@@ -24,7 +24,7 @@ const G={
   slot:1,                                /* which save slot this game lives in */
   lore:{beat:{},fish:{},inch:1},         /* pests beaten (times) and fish caught ({n, best inches}), for the Lore tab */
   rod:0,                                 /* which rod and reel she has (RODS in 18-fishing.js; 0: none yet) */
-  runMode:'hold', runOn:false,           /* how B runs (with the Sturdy Boots): RUN_MODES */
+  runMode:'hold', runOn:false,           /* how B runs: RUN_MODES */
   sheets:[],                             /* practice songs bought as sheet music (PRACTICE_SONGS ids) */
   names:{},                              /* names the player has given (id: name) */
   pawn:{},                               /* goods sold to Lil (Raisin Brands), which she'll sell back (key: how many) */
@@ -45,11 +45,11 @@ const DIFFICULTY={
   hard:   {name:"Hard",   spawn:1.1, hp:1.3, atk:1.35,xp:1,   focus:0.55,champ:1.6,smart:1.3, bossActs:0,about:"Tougher pests that hit harder, go for the weakest more and use their special moves more often."},
   extreme:{name:"Extreme",spawn:1.2, hp:1.6, atk:1.75,xp:1,   focus:0.7, champ:2.5,smart:1.6, bossActs:1,about:"For RPG veterans: pests are much tougher and smarter, more are grumpy, and bosses act once more a round."}};
 const DIFF_ORDER=['story','easy','normal','hard','extreme'];
-/* Running (with the Sturdy Boots on, twice walking speed): hold B to run, hold B to walk, or B switches */
+/* Running (twice walking speed): hold B to run, hold B to walk, or B switches */
 const RUN_MODES={hold:"Hold B to run",walk:"Hold B to walk",toggle:"B switches"}, RUN_ORDER=['hold','walk','toggle'];
 const runWanted=()=>{ const held=btnBHeld||GP.run||keys['h']||keys['escape']||keys['shift'];
   return G.runMode==='walk'?!held:G.runMode==='toggle'?G.runOn:held; };
-const running=()=>opRun()||gearOn('boots')&&(!G.swim||!!G.suit)&&runWanted();   /* (in the pool: swimming) */
+const running=()=>opRun()||(!G.swim||!!G.suit)&&runWanted();      /* (always: the Sturdy Boots are gone, the user, Dec 20) */   /* (in the pool: swimming) */
 const diff=()=>DIFFICULTY[G.diff]||DIFFICULTY.normal;
 /* an accessory works when it's owned and not switched off in the Gear tab */
 const gearOn=id=>!!G.gear[id]&&!G.gearOff[id];

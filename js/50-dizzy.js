@@ -15,7 +15,8 @@ const dizzySet=o=>Object.assign(DIZ,{on:true,path:null,t:0},o);
 const dizzyGone=()=>{ DIZ.on=false; DIZ.path=null; };
 const dizzyPose=p=>{ if(DIZ.pose!==p){ DIZ.pose=p; DIZ.t=0; } };
 const dizzyGo=(path,sp)=>{ DIZ.path=path.map(p=>p.slice()); DIZ.sp=sp||0.04; DIZ.then='stand'; dizzyPose('walk'); };
-function dizzyFall(){ DIZ.path=null; DIZ.thuds=0; dizzyPose('fall'); dizzyVoice('yelp'); }
+/* (her tumble's sound: sfx/dizzy fall.wav once it's recorded; till then a scrabble of claws on the boards and a bump on each step) */
+function dizzyFall(){ DIZ.path=null; DIZ.thuds=0; dizzyPose('fall'); dizzyVoice('yelp'); DIZ.rec=sfx('dizzy_fall')>0; if(!DIZ.rec){ scratchSound(5); sfx('whoosh',0.3); } }
 /* her voice: lower than Bella's */
 function dizzyVoice(k){ sndN++; if(!AC) return; const t=AC.currentTime, o=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain();
   const L=k==='woof'?0.16:k==='yelp'?0.24:0.75; o.type=k==='whine'?'sine':'sawtooth'; f.type='bandpass'; f.Q.value=1.1; f.frequency.value=k==='woof'?620:1100;
@@ -25,7 +26,7 @@ function dizzyVoice(k){ sndN++; if(!AC) return; const t=AC.currentTime, o=AC.cre
 function dizzyTick(dt){
   shadeTick(dt);
   if(!DIZ.on) return; DIZ.t+=dt;
-  if(DIZ.pose==='fall'){ const n=[0.22,0.5,0.8].filter(k=>DIZ.t/DIZ_FALL>k).length; while((DIZ.thuds||0)<n){ DIZ.thuds=(DIZ.thuds||0)+1; thud(); }
+  if(DIZ.pose==='fall'){ const n=[0.22,0.5,0.8].filter(k=>DIZ.t/DIZ_FALL>k).length; while((DIZ.thuds||0)<n){ DIZ.thuds=(DIZ.thuds||0)+1; if(!DIZ.rec){ thud(); if(DIZ.thuds===3) setTimeout(thud,90); } }
     if(DIZ.t>=DIZ_FALL){ [DIZ.x,DIZ.y]=DIZ_STEPS.foot; dizzyPose('lie'); } }
   else if(DIZ.pose==='up'&&DIZ.t>=DIZ_UP) dizzyPose('stand');
   if(DIZ.path){ let st=DIZ.sp*dt; while(DIZ.path.length&&st>0){ const [tx,ty]=DIZ.path[0], dx=tx-DIZ.x, dy=ty-DIZ.y, d=Math.hypot(dx,dy); if(Math.abs(dx)>1) DIZ.face=dx>0;
@@ -68,7 +69,7 @@ const dizzyCan=()=>!!(G.story&&G.story.dizzy&&!G.story.dizFell&&G.story.opened!=
 const DIZ_TEST={on:false};
 function joinDizzy(){ const was=G.story.dizLv; joinParty('dizzy',was?was.lv:1); if(was) G.allies.dizzy.xp=was.xp||0; dizzyGone(); DIZ_TEST.on=false; prebakeBattle(); }
 function dizzyLeaves(){ const A=G.allies.dizzy; if(A) G.story.dizLv={lv:A.lv,xp:A.xp}; delete G.allies.dizzy; G.party=G.party.filter(x=>x!=='dizzy'); partySlots(); if(G.equip) delete G.equip.dizzy; G.story.dizFell=G.day; }
-PARTY_INFO.dizzy={name:"Dizzy",skills:"Skills",attack:"Gum",pow:0.5,role:"Grandma's old dog · no teeth to speak of · would follow you anywhere, slowly",
+PARTY_INFO.dizzy={name:"Dizzy",skills:"Skills",attack:"Gum",pow:0.5,role:"Grandma's old dog with vertigo · can't learn new tricks · would follow you anywhere, slowly",
   base:{hp:24,mp:4,str:5,agi:2,def:3,int:2,luk:6},grow:{hp:3.5,mp:0.5,str:1.2,agi:0.4,def:0.9,int:0.4,luk:1}};
 BORN_NAMES.dizzy="Dizzy"; SPEAKER.dizzy={name:"Dizzy",col:'#e0b890'}; TALK_VOICE.dizzy=[210,'sine']; PARTY_ART.dizzy=DIZZY_ART; if(typeof PARTY_PORTRAITS!=='undefined') PARTY_PORTRAITS.push('dizzy');
 MEMBER_CLASS.dizzy="Very Good Girl"; READY_MS.dizzy=95; SPELL_COL.dizzy=['#c89a60','#ffe8c0']; ATTACK_MARK.dizzy='chomp'; ATTACK_SOUND.dizzy='chomp';
@@ -94,7 +95,7 @@ function firstNight(){
       opGo('K',[[520,346],[H.x+96,H.y+66]],{dir:7}),opNear('K',60),{run:()=>scratchSound(9)},opDone('K'),{wait:900}],DIZW.shadow,
     [{run:()=>{ NIGHT1.shade.dig=false; NIGHT1.shade.look=true; }},{wait:1100},{run:()=>scratchSound(12)},slip([[H.x-20,H.y-30],[H.x-60,H.y-96],[H.x-84,H.y-190]],0.34),gone,shade(null),{wait:900},opGo('K',[[H.x+10,H.y+40]],{run:true,dir:0}),opDone('K'),{wait:700}],DIZW.fine,
     [{wait:400},{run:()=>{ sfx('open_door'); dizzySet({x:DIZ_STEPS.door[0],y:DIZ_STEPS.door[1],face:false,pose:'stand',wet:false}); }},opFace(2),{wait:500},opWoof(),{wait:500},{run:()=>dizzyGo([DIZ_STEPS.top],0.016)}],DIZW.no,
-    [{until:()=>!DIZ.path},{run:dizzyFall},{wait:600},opGo('K',[[520,340],[566,340]],{run:true,dir:2}),opClose(1.6),opDone('K'),{until:()=>DIZ.pose!=='fall'},opWoof('whine'),{wait:1500}],DIZW.fell,[opWoof('whine'),{wait:900},{fade:'out',ms:2400},opClose(1,true),{wait:900},
+    [opFallCam,opClose(1.9),{until:()=>!DIZ.path},{run:dizzyFall},{wait:900},opLookBack,opGo('K',[[520,340],[566,340]],{run:true,dir:2}),opClose(1.6),opDone('K'),{until:()=>DIZ.pose!=='fall'},opWoof('whine'),{wait:1500}],DIZW.fell,[opWoof('whine'),{wait:900},{fade:'out',ms:2400},opClose(1,true),{wait:900},
       {run:()=>{ sleep={phase:'night',t:0,early:false,nap:0}; G.clock=NIGHT1.was; wakeUp(); sleep=null; dizzyLeaves(); dizzySet({...rug,pose:'lie'}); }},{wait:900},{fade:'in',ms:1600},{wait:500},opFace(2),{wait:500}],DIZW.morning,
     [{wait:700},opGo('K',[[256,318]],{dir:2}),opDone('K'),{run:()=>{ DIZ.pose='up'; DIZ.t=0; DIZ.try=true; }},{wait:700},{run:()=>{ DIZ.try=false; DIZ.pose='lie'; }},opWoof('whine'),{wait:800}],DIZW.cant,[{popup:DIZW.leaves},{run:()=>{ NIGHT1.on=false; NIGHT1.shade=null; dizzyGone(); }},{wait:1}]));
   story.fade=1; }

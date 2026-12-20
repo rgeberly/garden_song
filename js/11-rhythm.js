@@ -585,9 +585,11 @@ function drawRhythm(){
   if(R_.done){
     b.globalAlpha=.86; px(b,0,T0,LW,TH,'#0d1410'); b.globalAlpha=1;
     panel(36,150,288,180);
-    if(R_.frogT>0){ const bo=Math.abs(Math.sin(G.t/220))*6;
-      drawFrog(b,74,292-bo,G.t,2);                        /* (to the side of the stamp) */
-      frogNotes(74,292-bo); }
+    if(R_.frogT>0){ const bo=Math.abs(Math.sin(G.t/220))*6, gi=R_.battle&&R_.battle.ginger&&portraitImg('ginger');
+      if(gi){ const h=70, w=h*gi.naturalWidth/gi.naturalHeight; b.save(); b.imageSmoothingEnabled=true; b.beginPath(); b.roundRect(46,250-bo,56,62,8); b.clip(); b.drawImage(gi,74-w/2,250-bo,w,h); b.restore();
+        b.strokeStyle='#e6eaf6'; b.lineWidth=2; b.beginPath(); b.roundRect(46,250-bo,56,62,8); b.stroke(); frogNotes(74,292-bo); }      /* (Ginger's, when it's for her: 15-house.js) */
+      else { drawFrog(b,74,292-bo,G.t,2);                        /* (to the side of the stamp) */
+      frogNotes(74,292-bo); } }
     const acc=rhythmAcc(); drawStamp(accRank(acc),180,284);
     drawSceneGlow(16);
   }
@@ -624,7 +626,7 @@ function drawRhythm(){
     TS("Song Complete",180,183,28,WIN_TXT.title,'center',true);
     TS("Accuracy   "+Math.round(acc*100)+"%",180,213,21,WIN_TXT.body,'center');
     TS("Max combo   "+R_.maxcombo,180,236,21,WIN_TXT.body,'center');
-    if(R_.stamped&&rank==='S') TS("the frogs approve!",180,327,19,WIN_TXT.good,'center',true);
+    if(R_.stamped&&rank==='S') TS(R_.battle&&R_.battle.ginger?"Ginger approves!":"the frogs approve!",180,327,19,WIN_TXT.good,'center',true);
     else if(R_.stamped) TS("tap to continue",180,327,17,WIN_TXT.dim,'center');
   }
 }
@@ -654,13 +656,14 @@ function setLag(v){ RHYTHM_LAG=clamp(Math.round(v),-200,400); try{ localStorage.
 const songNow=()=>((AC.currentTime-R_.play.t0)*1000-RHYTHM_LAG)*(R_.play.rate||1);
 const CAL_BEAT=0.6, CAL_LEAD=4, CAL_N=16;      /* 100 per minute; 4 to settle in, then 16 counted */
 let calib=null;
-function calibOpen(){
-  initAudio(); if(!AC){ say("Sound isn't available here."); return; }
+/* (first: a new game's, before the opening, on a plain dark screen; then: what comes after it. The user, Dec 20) */
+function calibOpen(first,then){
+  initAudio(); if(!AC){ if(then) then(); else say("Sound isn't available here."); return; }
   if(AC.state==='suspended') AC.resume();
   setMusic(null);
   const t0=AC.currentTime+1.2, beats=[];
   for(let i=0;i<CAL_LEAD+CAL_N;i++){ const t=t0+i*CAL_BEAT; beats.push(t); calibClick(t,i<CAL_LEAD); }
-  calib={beats,taps:[],flash:0,result:null,was:G.scene}; G.scene='calib';
+  calib={beats,taps:[],flash:0,result:null,was:G.scene,sel:0,first:!!first,then}; G.scene='calib';
 }
 /* a woodblock click on the songs' own volume (the lead-in ones softer) */
 function calibClick(t,soft){
@@ -719,7 +722,10 @@ function drawGrip(){
   [["Left hand","from behind, fingers over the top"],["Right hand","palm down, over the bottom"],["Left thumb",PADCH.l2+" bends a long note for you"]].forEach(([a,t],i)=>{ const y=Y+306+i*22; TS(a,cx-34,y,18.5,WIN_TXT.gold,'right',true); TS(t,cx-25,y,17,WIN_TXT.body,'left'); });
   TS("Got it",cx,CAL_BTN.done.y+27,19,WIN_TXT.title,'center',true);
 }
-function calibClose(){ calibStopClicks(); const C=calib; calib=null; G.scene=C?C.was:'sys'; }
+function calibClose(){ calibStopClicks(); const C=calib;
+  if(C&&C.then){ if(!C.closing){ C.closing=true; C.then(); } return; }      /* (a new game's: it stays on screen as the opening fades in, which ends it: calibDone) */
+  calib=null; G.scene=C?C.was:'sys'; }
+const calibDone=()=>{ if(calib&&calib.then) calib=null; };
 function updateCalib(dt){
   const C=calib; if(!C||C.grip) return;
   if(C.flash>0) C.flash=Math.max(0,C.flash-dt/180);
@@ -727,15 +733,19 @@ function updateCalib(dt){
 }
 function calibKey(k){
   const C=calib; if(!C) return; if(C.grip){ if(isOk(k)||isBack(k)){ calibClose(); sfx('menu_cancel'); } return; }
+  if(C.closing) return;
   if(isBack(k)){ calibClose(); return; }
-  if(C.result){ if(isOk(k)) calibOpenAgain(); else if(isLeft(k)||isRight(k)){ setLag(RHYTHM_LAG+(isLeft(k)?-5:5)); C.result.ms=RHYTHM_LAG; C.result.ok=true; } return; }
+  /* (done or again, picked left and right, Done first so a stray press doesn't start it over: the user, Dec 20; up and down nudge it) */
+  if(C.result){ if(isOk(k)){ if(C.sel) calibOpenAgain(); else { sfx('menu_confirm'); calibClose(); } }
+    else if(isLeft(k)||isRight(k)){ C.sel=isRight(k)?1:0; sfx('menu_move'); }
+    else if(C.result.ok&&(isUp(k)||isDown(k))){ setLag(RHYTHM_LAG+(isDown(k)?-5:5)); C.result.ms=RHYTHM_LAG; } return; }
   calibTap();
 }
-function calibOpenAgain(){ const was=calib.was; calibStopClicks(); calibOpen(); calib.was=was; }
+function calibOpenAgain(){ const was=calib.was, first=calib.first, then=calib.then; calibStopClicks(); calibOpen(first,then); calib.was=was; }
 const CAL_WIN={x:20,y:24,w:LW-40,h:430};
 const CAL_BTN={done:{x:LW/2-130,y:CAL_WIN.y+CAL_WIN.h-58,w:120,h:42},again:{x:LW/2+10,y:CAL_WIN.y+CAL_WIN.h-58,w:120,h:42}};
 function calibTouch(x,y){
-  const C=calib; if(!C) return; if(C.grip){ calibClose(); sfx('menu_cancel'); return; }
+  const C=calib; if(!C||C.closing) return; if(C.grip){ calibClose(); sfx('menu_cancel'); return; }
   const inB=B2=>x>B2.x&&x<B2.x+B2.w&&y>B2.y&&y<B2.y+B2.h;
   if(inB(CAL_BTN.done)){ calibClose(); return; }
   if(C.result){ if(inB(CAL_BTN.again)) calibOpenAgain(); return; }
@@ -743,8 +753,8 @@ function calibTouch(x,y){
 }
 function drawCalib(){
   const C=calib; if(!C) return; if(C.grip){ drawGrip(); return; }
-  drawSys(); wipeBuf();
-  b.fillStyle='rgba(6,10,26,.72)'; fillAcross(-20,SCREEN_H+20);
+  if(C.first){ wipeBuf(); m.save(); m.setTransform(1,0,0,1,0,0); m.fillStyle='#060a1a'; m.fillRect(0,0,m.canvas.width,m.canvas.height); m.restore(); }
+  else { drawSys(); wipeBuf(); b.fillStyle='rgba(6,10,26,.72)'; fillAcross(-20,SCREEN_H+20); }
   const X=CAL_WIN.x,Y=CAL_WIN.y,W=CAL_WIN.w,H=CAL_WIN.h;
   panel(X,Y,W,H);
   const cx=LW/2, cy=Y+258, now=AC?AC.currentTime:0;
@@ -757,8 +767,8 @@ function drawCalib(){
   b.save(); b.globalCompositeOperation='lighter'; b.strokeStyle='rgba(255,224,138,'+(0.35+C.flash*0.6)+')'; b.lineWidth=4+C.flash*4;
   b.beginPath(); b.arc(cx,cy,r,0,7); b.stroke(); b.restore();
   b.fillStyle='rgba(255,224,138,'+(0.08+C.flash*0.25)+')'; b.beginPath(); b.arc(cx,cy,r-6,0,7); b.fill();
-  menuRow(CAL_BTN.done.x,CAL_BTN.done.y,CAL_BTN.done.w,CAL_BTN.done.h,false);
-  if(C.result) menuRow(CAL_BTN.again.x,CAL_BTN.again.y,CAL_BTN.again.w,CAL_BTN.again.h,true);
+  menuRow(CAL_BTN.done.x,CAL_BTN.done.y,CAL_BTN.done.w,CAL_BTN.done.h,!C.result||!C.sel);
+  if(C.result) menuRow(CAL_BTN.again.x,CAL_BTN.again.y,CAL_BTN.again.w,CAL_BTN.again.h,!!C.sel);
   blit();
   TS("Rhythm timing",cx,Y+34,28,WIN_TXT.title,'center',true);
   if(!C.result){
@@ -776,9 +786,9 @@ function drawCalib(){
     TS("Saved: "+(ms>0?"+":"")+ms+" ms",cx,Y+76,24,WIN_TXT.good,'center',true);
     TS(ms>=25?"Sound reaches you a little late here; notes now wait for it.":ms<=-25?"You tap a little early; notes now come sooner.":"Right on time.",cx,Y+102,15,WIN_TXT.body,'center');
     TS("Steadiness: "+(C.result.spread<25?"very steady":C.result.spread<50?"steady":"a bit uneven (try again?)"),cx,Y+124,15,WIN_TXT.note,'center');
-    TS(HT("","◀ ▶ to nudge it by 5 ms"),cx,Y+146,15,WIN_TXT.note,'center');
+    TS(HT("","▲ ▼ to nudge it by 5 ms"),cx,Y+146,15,WIN_TXT.note,'center');
     TS((ms>0?"+":"")+ms,cx,cy+9,26,WIN_TXT.title,'center',true);
   }
   TS("Done",CAL_BTN.done.x+CAL_BTN.done.w/2,CAL_BTN.done.y+26,19,WIN_TXT.title,'center',true);
-  if(C.result) TS(HT("Again","Again (A)"),CAL_BTN.again.x+CAL_BTN.again.w/2,CAL_BTN.again.y+26,19,WIN_TXT.title,'center',true);
+  if(C.result) TS("Again",CAL_BTN.again.x+CAL_BTN.again.w/2,CAL_BTN.again.y+26,19,WIN_TXT.title,'center',true);
 }

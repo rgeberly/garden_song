@@ -74,6 +74,23 @@ function leaveHouse(){
   G.indoors=false; P.x=p.x; P.y=p.y; P.dir=4; P.moving=false; P.walkT=0;
 }
 const nearStand=()=>Math.hypot(G.player.x-HOUSE_STAND.x,G.player.y-HOUSE_STAND.y-14)<46;
+/* Ginger's music stand (the user, Dec 20): the one painted in at home, cut out of the house's painting (tools/cut_music_stand.py:
+   assets/sprites/music_stand.webp, in the painting's own px, MUSIC_STAND_FOOT where its feet meet the floor), standing where the
+   user marked in Ginger's shop, beside the guitars (its px, its foot), as big against Kaitlyn as it is at home. Playing for EXP is
+   done here, for Ginger (her face on the score, "Ginger approves!": 11-rhythm.js); the one at home is for practice. */
+const SHOP_STAND={x:150,y:268}, MUSIC_STAND_FOOT=[48,159], HOUSE_PAINT=864/512;
+const nearShopStand=()=>G.area==='music'&&Math.hypot(G.player.x-SHOP_STAND.x,G.player.y+9-SHOP_STAND.y)<40;
+const shopStandSolid=(x,y)=>G.area==='music'&&Math.abs(x-SHOP_STAND.x)<13&&y>SHOP_STAND.y-7&&y<SHOP_STAND.y+4;
+let IMG_STAND=null;
+const standImg=()=>{ if(!IMG_STAND){ IMG_STAND=new Image(); IMG_STAND.onerror=()=>{ IMG_STAND.failed=true; }; IMG_STAND.src='assets/sprites/music_stand.webp'; } return imgOk(IMG_STAND)?IMG_STAND:null; };
+function drawShopStand(c,x,y){
+  const im=standImg(); if(!im) return;
+  const s=placeKait(SHOP_STAND.y)/houseKait(HOUSE_STAND.y)/HOUSE_PAINT, [fx,fy]=MUSIC_STAND_FOOT;
+  if(!hlDrawing){ c.save(); c.translate(x,y); c.scale(1,0.34);                      /* (a soft shadow under its feet: indoors, no sun) */
+    const g=c.createRadialGradient(0,0,0,0,0,32*s*1.7); g.addColorStop(0,'rgba(20,12,4,.38)'); g.addColorStop(0.6,'rgba(20,12,4,.18)'); g.addColorStop(1,'rgba(20,12,4,0)');
+    c.fillStyle=g; c.beginPath(); c.arc(0,0,32*s*1.7,0,TAU); c.fill(); c.restore(); }
+  c.imageSmoothingEnabled=true; c.drawImage(im,x-fx*s,y-fy*s,im.naturalWidth*s,im.naturalHeight*s); }
+const shopStandEnts=cam=>G.area==='music'?[{y:SHOP_STAND.y,o:'shopstand',f:()=>drawShopStand(b,SHOP_STAND.x-cam.x,SHOP_STAND.y-cam.y)}]:[];
 /* ---------- flute practice at the music stand ----------
    Once a day: the whole song, an hour of the day, and EXP worth about five fights
    with the pests about at her garden level, more the better she plays. */
@@ -118,10 +135,10 @@ function testSong(key){
    day) or for practice (any song she knows, any number of times; no time passes, no
    rewards). Either way her best for each song is kept (G.lore.songs, by song key: best
    accuracy, best combo, times played), shown in Lore > Song Scores. */
-function startPractice(song){
+function startPractice(song,ginger){
   if(G.daily.practice===G.day){ say("You've already played for EXP today. Your fingers need a rest!"); return; }
-  const min=song.min||60, key='practice_'+song.file;
-  startRhythm(null,{practice:true,notes:0,name:song.name,mp:0,song:key,cb:(acc,combo)=>{
+  const min=song.min||60, key='practice_'+song.file; if(ginger) portraitImg('ginger');        /* (her face for the score, ready) */
+  startRhythm(null,{practice:true,notes:0,name:song.name,mp:0,song:key,ginger:!!ginger,cb:(acc,combo)=>{
     G.daily.practice=G.day; G.scene='world';
     const best=recordSong(key,acc,combo), xp=practiceXp(acc,song); addXp(xp); passTime(min);
     say(song.name+" ("+Math.round(acc*100)+"%): "+xpEach(xp)+"!"+(best?" A new best!":"")+titleNews()); autoSave(); }});

@@ -23,8 +23,9 @@ function drawHUD(){
   /* party HP, MP and EXP live in the menu; out here just the garden and the purse */
   T("Garden lvl "+G.gardenLv,14,HUD_Y+51,24,'#f0e6d2',null,true);
   T(G.coins+"c",150,HUD_Y+51,26,'#e8c34a',null,true);
-  const h=harmony();
-  if(h>1.001) T("Harmony x"+h.toFixed(2),222,HUD_Y+51,20,'#8fe07a');
+  const h=harmony(), fp=SHOW_FPS&&fps.shown?fps.shown+" fps":"";
+  if(h>1.001) TSfit("Harmony x"+h.toFixed(2),222,HUD_Y+51,fp?78:130,20,'#8fe07a');
+  if(fp){ T(fp,LW-6,HUD_Y+51,16,'#c8d4ee','right'); fpsOnHud=true; }      /* (the FPS, when it's shown: on the HUD, not over the map: the user, Dec 20) */
   if(ma>0){ m.globalAlpha=ma; const L=wrapLines(G.msg,19,MB.w-14).slice(0,2);
     L.forEach((ln,i)=>TS(ln,MB.x+8,MB.y+(L.length>1?13:19)+i*12,19,'#ffffff')); m.globalAlpha=1; }
   b.restore(); m.restore();

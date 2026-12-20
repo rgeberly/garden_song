@@ -65,7 +65,7 @@ const OPW={
     ['Gerald',[N('Gerald',"Forty years we traded seeds over that fence. She'd never take my advice. She'd just grow it better and bring me one."),
                N('Gerald',"(He takes off his hat, and sets a single tulip down.)")]],
     ['Chason',[N('Chason',"She came by the bistro every Sunday. Ordered the same thing. Told me I needed to eat more vegetables. *Me.* ...She was right, too. She always was.")]],
-    ['Ginger',[N('Ginger',"She hummed in my shop every single time she came in. Same little tune. I never did find out what it was called.")]],
+    ['Ginger',[N('Ginger',"She hummed in my shop every time she came in. Same tune. I never found out what it was called.")]],
     ["Cap'n",[N("Cap'n","She had a great laugh, your grandma. Loud. Scared the fish. But she was aight. I even wore my nice flip-flops. Only pair I've got. ...She'd have laughed at that.")]],
     ['Phil',[N('Phil',"She never once paid for a drink. Never once ordered one, either. Just came in to make sure we were all behaving.")]],
     ['Doc',[N('Doc',"I'll keep looking. Whatever it was. I won't stop looking.")]],
@@ -201,11 +201,14 @@ const opFace=dir=>({run:()=>{ G.player.dir=dir; G.player.moving=false; }});
 const opLook=(x,y)=>({run:()=>{ const c=OP.cam||{x:G.player.x,y:G.player.y}; OP.cam={x:c.x,y:c.y,tx:x,ty:y}; }}), opLookBack={run:()=>{ if(OP.cam) OP.cam.back=true; }};
 const opClose=(z,now)=>({run:()=>{ OP.zTo=z; if(now) OP.z=z; }});      /* (the view comes this much closer, gently, or at once: 1 for the usual) */
 const opCam=()=>OP.cam;
+/* (the hum, after the Seed: it waits for the key item's sound to finish, then fades in gently. The user, Dec 20) */
+const HUM_WAIT=4000, HUM_FADE=4500;
+function opHumTick(){ if(!OP.humAt||G.t<OP.humAt) return; OP.humAt=0; restartTrack('sunshine_hum'); OP.mus=0; OP.musMs=HUM_FADE; OP.musTo=1; OP.hum=true; }
 function opTick(dt){
   if(OP.mus!==OP.musTo){ const d=dt/OP.musMs; OP.mus=OP.mus<OP.musTo?Math.min(OP.musTo,OP.mus+d):Math.max(OP.musTo,OP.mus-d); }
   if(G.scene==='world') OP.zTo=1; if(OP.z!==OP.zTo){ OP.z+=(OP.zTo-OP.z)*(1-Math.exp(-dt/900)); if(Math.abs(OP.z-OP.zTo)<0.003) OP.z=OP.zTo; }
   OP.shock+=clamp(OP.shockTo-OP.shock,-dt/900,dt/SHOCK_IN); OP.shake=Math.max(0,OP.shake-dt); OP.gust=Math.max(0,OP.gust-dt);
-  dizzyTick(dt); endTick(dt); endPupTick(dt);
+  dizzyTick(dt); endTick(dt); endPupTick(dt); opHumTick();
   if(!openingOn()&&!endingOn()&&!NIGHT1.on&&!tourOn()){ OP.musTo=1; OP.shock=OP.shockTo=0; return; }          /* (another game loaded partway through a fade: its music comes back up) */
   if(OP.rain&&OP.wet<1) OP.wet=Math.min(1,OP.wet+dt/RAIN_IN);
   const P=G.player;
@@ -397,12 +400,14 @@ function opGarden(){
 }
 /* Dizzy comes out to meet her, and goes down the steps on her own nose; then she's told to wait there */
 const opDog=o=>({run:()=>dizzySet(o)}), opWoof=k=>({run:()=>dizzyVoice(k||'woof')}), opDogStill={until:()=>!DIZ.path&&DIZ.pose!=='fall'&&DIZ.pose!=='up'};
-const OP_BY=[566,340];                           /* (where she kneels by her, at the foot of the steps) */
+const OP_BY=[566,340];
+/* (the view goes to her on the steps as she goes down them: the user, Dec 20) */
+const opFallCam={run:()=>{ const [a,c]=DIZ_STEPS.top, [d,e]=DIZ_STEPS.foot; OP.cam={x:G.player.x,y:G.player.y,tx:(a+d)/2,ty:(c+e)/2-14}; }};                           /* (where she kneels by her, at the foot of the steps) */
 function opDizzy(){
   OP.met=true; const P=G.player, far=Math.hypot(P.x-OP_BY[0],P.y-OP_BY[1]), [x0,y0]=DIZ_STEPS.door;
   playStory([{run:()=>sfx('open_door')},{wait:700},opDog({x:x0,y:y0,face:false,pose:'stand',wet:false}),opGo('K',far>24&&P.y<OP_BY[1]-18?[OP_BY]:[[P.x,P.y]],{dir:1}),{wait:700},opWoof(),{wait:500}].concat(OPW.dizzy,
-    [opWoof(),{run:()=>dizzyGo([DIZ_STEPS.top],0.012)},{until:()=>!DIZ.path},{wait:250},{run:dizzyFall},{wait:420}],OPW.fell,
-    [opDogStill,opGo('K',[OP_BY],{run:true,dir:2}),opClose(1.6),opDone('K'),opWoof('whine'),{wait:1300}],OPW.wait.slice(0,1),[{run:()=>dizzyPose('up')},opDogStill,{wait:400}],OPW.wait.slice(1),[opClose(1),{wait:500}]));
+    [opWoof(),{run:()=>dizzyGo([DIZ_STEPS.top],0.012)},opFallCam,opClose(1.9),{until:()=>!DIZ.path},{wait:250},{run:dizzyFall},{wait:420}],OPW.fell,
+    [opDogStill,opLookBack,opGo('K',[OP_BY],{run:true,dir:2}),opClose(1.6),opDone('K'),opWoof('whine'),{wait:1300}],OPW.wait.slice(0,1),[{run:()=>dizzyPose('up')},opDogStill,{wait:400}],OPW.wait.slice(1),[opClose(1),{wait:500}]));
 }
 function opLetter(){
   playStory([{run:()=>sfx('open_door')},{fade:'out',ms:900},
@@ -462,8 +467,8 @@ function opAfter(acc){
   playStory([{fade:'out',ms:1},{run:()=>{ opClear(); opAt('graveyard','square'); place(446,428,7); exitArmed=false; }},opReady,{fade:'in',ms:1600},{wait:songWon(acc)?1500:700}].concat(songWon(acc)?[]:OPW.soSo.concat([{wait:1500}]),[
     {run:()=>{ OP.beamTo=1; sfx('heartwood',0.9); }},{wait:BEAM_MS+600}],OPW.beams,
     songWon(acc)&&!G.gear.sunnecklace?opNecklace():[],
-    [{run:()=>{ OP.seed=1; }},{wait:900}],OPW.seed,[{run:()=>{ OP.seed=0; G.goods.hwseed=1; OP.hum=true; }},{popup:"Got the Heartwood Seed!"}],OPW.promise,
-    [{wait:1800},{fade:'out',ms:3000},{wait:900},{run:()=>{ opStage('walk'); opWalk(); }}]));
+    [{run:()=>{ OP.seed=1; }},{wait:900}],OPW.seed,[{run:()=>{ OP.seed=0; G.goods.hwseed=1; OP.humAt=G.t+HUM_WAIT; }},{popup:"Got the Heartwood Seed!"}],OPW.promise,
+    [{until:()=>!OP.humAt},{wait:1800},{fade:'out',ms:3000},{wait:900},{run:()=>{ opStage('walk'); opWalk(); }}]));
 }
 /* the walk home, by herself, at an old slow pace through the dark: the graveyard, the church square, the village, each fading into the next */
 const OP_STROLL=0.6, opStroll=(area,from,path,more)=>[{run:()=>{ OP.mv=[]; opAt(area,from); if(path[0]) place(path[0][0],path[0][1],G.player.dir); exitArmed=false; }},opReady].concat(more||[],
@@ -510,7 +515,8 @@ function opMorning(){
     [{fade:'out',ms:1300},{run:()=>{ sfx('open_door'); leaveHouse(); G.area='garden'; place(552,346,6); dizzySet({x:fx+8,y:fy+10,face:false,pose:'stand',wet:false}); }},opReady,{run:()=>sfx('close_door')},{wait:900},
       {run:()=>{ OP.mus=0; OP.musMs=5200; OP.musTo=1; OP.hum=true; }},{fade:'in',ms:4200},{wait:900}],OPW.revived,
     [opLook(H.x+10,H.y+40),opFace(7),{wait:2200}],OPW.glow,[opLookBack,opFace(6),{wait:1300},
-      {run:()=>{ OP.frog={x:430,y:392,k:1,t:0,hops:[[430,392],[462,380],[492,368],[520,358]]}; sfx('frog_hop'); }},{wait:2000},{run:()=>{ sfx('frog_croak'); G.croak={t:0,x:520,y:358}; if(OP.frog) OP.frog.happy=true; }},{wait:1500}],OPW.frog,[opWoof(),{wait:500}],DIZW.join,[{run:()=>joinDizzy()},{popup:DIZW.joined,who:'dizzy'},{wait:400}],OPW.tomatoes,
+      {run:()=>{ OP.frog={x:430,y:392,k:1,t:0,hops:[[430,392],[462,380],[492,368],[520,358]]}; sfx('frog_hop'); }},{wait:2000},{run:()=>{ sfx('frog_croak'); G.croak={t:0,x:520,y:358}; if(OP.frog) OP.frog.happy=true; }},{wait:1500}],OPW.frog,
+    [opWoof(),{run:()=>{ const P=G.player; P.dir=dirFromVec(DIZ.x-P.x,DIZ.y-P.y-9); P.moving=false; DIZ.face=P.x>DIZ.x; }},{wait:500}],DIZW.join,      /* (turned to Dizzy for it, not the frog: the user, Dec 20) */[{run:()=>joinDizzy()},{popup:DIZW.joined,who:'dizzy'},{wait:400}],OPW.tomatoes,
     [{run:()=>{ const f=OP.frog; if(f&&FROGS[0]) Object.assign(FROGS[0],{hx:FROGS[0].hx||FROGS[0].x,hy:FROGS[0].hy||FROGS[0].y,x:f.x,y:f.y,st:'hop',fx:f.x,fy:f.y,tx:FROGS[0].hx||FROGS[0].x,ty:FROGS[0].hy||FROGS[0].y,t:0}); openingEnd(); }}]));
 }
 /* and from here it's the game as it always was: the second day, the seed in the ground, and Dizzy in the party

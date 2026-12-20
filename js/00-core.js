@@ -241,7 +241,7 @@ const DIRMAP=[['up',0],['northeast',0],['east',0],['southeast',0],
 const ROWOF={};
 AM.rows.forEach((r,i)=>{ ROWOF[r.anim+'_'+r.dir]=i; });
 const ROWN=AM.rows.map(r=>r.n);
-/* --- running (B, with the Sturdy Boots): its own sheet (RUN_META), a row per direction.
+/* --- running (B): its own sheet (RUN_META), a row per direction.
    Each row is two strides, four footfalls (28 frames); RUN_CYCLE is in the same step time
    as walking (walkT runs twice as fast while she runs), so a stride takes about 0.7 s and
    her feet keep pace at double speed. Until it loads she walks. --- */

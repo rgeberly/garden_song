@@ -346,7 +346,6 @@ const STATUS={poison:{name:"Poison",tag:"PSN",col:'#a05ad8',turns:3}, blind:{nam
 /* Garden gear: always working once bought (each can be switched off in the Equip tab).
    Sold at Lil's (Raisin Brands), but the Trellis Kit at the stall's Yard tab. */
 const GEAR=[
-  {id:'boots',  name:"Sturdy Boots",   cost:240, desc:"run twice as fast with B (see Settings)"},
   {id:'can',    name:"Watering Can",   cost:300, desc:"+25% song growth"},
   {id:'charm',  name:"Frog Charm",     cost:340, desc:"frogs heal 2x as often"},
   {id:'trellis',name:"Trellis Kit",    cost:560, desc:"double harmony bonus"},
@@ -373,7 +372,7 @@ const EQUIP={
   /* clothes */
   flannel: {name:"Evergreen Flannel",slot:'clothes',who:['kaitlyn'],desc:"Her favorite green plaid shirt. +2 Defense.",own:()=>true,stats:{def:2}},
   /* her flannel in red over a black tank top (her pictures swap to tools/build_red.py's while she wears it) */
-  redflannel:{name:"Red Flannel",slot:'clothes',who:['kaitlyn'],cost:600,desc:"Her plaid in red, over a black tank top. +3 Defense, +3 Strength.",own:()=>!!G.gear.redflannel,stats:{def:3,str:3}},
+  redflannel:{name:"Red Flannel",slot:'clothes',who:['kaitlyn'],cost:600,desc:"Her plaid in red. Looks good over a black tank top. +3 Defense, +3 Strength.",own:()=>!!G.gear.redflannel,stats:{def:3,str:3}},
   sundress:{name:"Sunflower Sundress",slot:'clothes',who:['kaitlyn'],cost:700,desc:"Light, yellow and twirly. +3 Defense, +4 Agility, and the party gets 10% more EXP.",own:()=>!!G.gear.sundress,stats:{def:3,agi:4},perks:{xp:0.1}},
   saltyshirt:{name:"Fishing Shirt",pic:'reel salty shirt',slot:'clothes',who:['kaitlyn'],cost:2500,desc:"Just like Cap'n Dolph's. +2 Defense, +1 Luck, and rare fish bite twice as often (on top of live bait).",own:()=>!!G.gear.saltyshirt,stats:{def:2,luk:1},perks:{rarefish:1}},
   slicker:{name:"Rain Slicker",slot:'clothes',who:['kaitlyn'],cost:650,desc:"A bright yellow slicker with a hood. +4 Defense, +3 Luck, and she can't be Blinded.",own:()=>!!G.gear.slicker,stats:{def:4,luk:3},perks:{immune:['blind']}},
@@ -408,7 +407,7 @@ const EQUIP={
   silverfang:{name:"Silver Wolf Fang",pic:'silver fang',slot:'weapon',who:['ivy'],desc:"A wolf's silver fang, fitted for Ivy. +7 Strength, +3 Luck.",own:()=>!!G.gear.silverfang,stats:{str:7,luk:3}},
   clawcharm:{name:"Claw Charm",    slot:'acc',desc:"A badger's claw on a cord. +5 Strength.",own:()=>!!G.gear.clawcharm,stats:{str:5}},
   wishbone:{name:"Golden Wishbone",slot:'acc',desc:"Make a wish. +12 Luck.",own:()=>!!G.gear.wishbone,stats:{luk:12}},
-  sunnecklace:{name:"Sunshine Necklace",slot:'acc',desc:"Grandma's. Warm, even in the rain. Songs are 10% stronger.",own:()=>!!G.gear.sunnecklace,perks:{song:0.1}},      /* (the opening: 95% or better on Sunshine's Song) */
+  sunnecklace:{name:"Sunshine Necklace",slot:'acc',desc:"Grandma's. Warm, even in the rain. The party gets 10% more EXP.",own:()=>!!G.gear.sunnecklace,perks:{xp:0.1}},      /* (the opening: 95% or better on Sunshine's Song) */
   moonfeather:{name:"Moonlit Feather",slot:'acc',desc:"Hits 25% harder at night.",own:()=>!!G.gear.moonfeather},
   /* pests' finds that can be worn (the first one found is kept to wear: gainDrop; DROP_GEAR
      names the ones whose gear has a key of its own), each with its find's picture */
@@ -513,7 +512,7 @@ const equipStats=k=>{ const s=k&&EQUIP[k].stats||{}; return Object.keys(s).map(s
 const YARD=[
   {id:'bed5',    name:"Till the Back Row", cost:680, desc:"+3 spots in the ground plot"},
   {id:'bed6',    name:"Second Bed Row",    cost:840, desc:"+5 spots in the raised bed"},          /* (finishes the U-shaped bed: 02-world.js's GARDEN.plots) */
-  {id:'bed7',    name:"Till the Far Rows", cost:1100,desc:"+4 spots in the ground plot"},
+  {id:'bed7',    name:"Till the Far Rows", cost:1100,desc:"+3 spots in the ground plot"},
   {id:'rings2',  name:"Two More Rings",    cost:1300,desc:"+2 stone rings for fruit trees"},
   {id:'fountain',name:"Frog Fountain",    cost:520, desc:"+0.2 harmony"},
   {id:'lantern', name:"Stone Lantern",    cost:360, desc:"pests arrive 40% slower"},

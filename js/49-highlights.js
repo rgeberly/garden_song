@@ -19,7 +19,7 @@ const HL_SHAPES={
   square:{church:[[161.5,366],[156,309],[157,299],[161,289],[168,281],[177,277],[186,278],[194,284.5],[198.6,295],[198,350]],
     clinic:[[531.7,403],[533.2,345],[535.5,339],[541.5,341.2],[548,346],[554,353],[558.5,362.5],[553.8,422]]},
   beach:{boutique:[[616.9,202.2],[631.8,194.9],[631.1,243.1],[616.9,248.5]], cabana:[[105.5,484],[137.5,471],[141,514.5],[142,532.5],[123,546.5],[112.4,538.4],[105.3,533.7]]},
-  garden:{house:[[615.8,201.5],[656.3,217],[656.3,259],[617,240.5]]},
+  garden:{house:[[647.8,206.9],[672.8,217.2],[672.8,261.6],[647.8,250.6]]},      /* (the whole door, behind the porch's post that crosses it: the user's own outline, Dec 20) */
   mountain:{cabin:[[702.8,642.2],[714.7,643.8],[714.7,677.3],[702.8,674.9]]},
   cafe:{out:ARCH}, music:{out:ARCH}, fishshop:{out:ARCH}, bar:{out:ARCH}, clinic:{out:ARCH},
   church:{out:[[254.5,570],[254.5,499],[257,488],[263,477],[272,468.5],[284,462.5],[299,458.6],[314,462.5],[327,468.5],[337,477],[344,488],[347,499],[347,570]]},
@@ -73,6 +73,7 @@ function placeTarget(){
   if(nearVanity()) return shapeT('boutique','vanity');
   if(nearBoard()) return sizeT('board',BOARD.x,BOARD.y,90,110);
   if(nearBooth()) return sizeT('booth',FEST_BOOTH.x,FEST_BOOTH.y,160,160);
+  if(nearShopStand()) return sizeT('shopstand',SHOP_STAND.x,SHOP_STAND.y,80,140);
   if(who) return personT(who);
   if(nearCabin()) return shapeT('mountain','cabin');
   if(nearStall()) return null;

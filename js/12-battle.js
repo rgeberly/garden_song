@@ -3392,7 +3392,7 @@ function drawLevelUp(dt){
   m.globalAlpha=pop; TO("LEVEL UP!",180,92-(1-pop)*16,size,'#ffd24a','center',true,2.2); m.globalAlpha=1;
   TS(I.name,W.x+114,W.y+40,30,'#f4f6ff',null,true);
   TS("Lv."+U.from+"  →  Lv."+U.lv,W.x+114,W.y+70,26,'#ffe08a',null,true);
-  TS(I.role,W.x+114,W.y+92,16,'#aab6e8');
+  wrapLines(I.role,15,W.w-114-12).slice(0,2).forEach((ln,i)=>TS(ln,W.x+114,W.y+90+i*14,15,'#aab6e8'));      /* (wrapped: the user, Dec 20) */
   STATS.forEach((k,i)=>{ const y=W.y+128+i*21, d=U.gains[k]||0, now=statOf(U.id,k,U.lv);
     TS(STAT_NAME[k],W.x+24,y,20,d?'#f4f6ff':'#8a94c4',null,!!d);
     TS(String(now-d),W.x+200,y,20,'#aab6e8','right');
@@ -3400,7 +3400,7 @@ function drawLevelUp(dt){
     TS(String(now),W.x+262,y,20,d?'#ffffff':'#aab6e8','right',!!d);
     if(d) TS("+"+d,W.x+W.w-20,y,20,'#ffe08a','right',true); });
   let y=W.y+128+STATS.length*21+6;
-  if(U.learned.length) U.learned.forEach(n=>{ TS("Learned "+n+"!",180,y,21,'#b8f0a0','center',true); y+=20; });
+  if(U.learned.length) U.learned.forEach(n=>{ TSfit("Learned "+n+"!",180,y,W.w-24,21,'#b8f0a0','center',true); y+=20; });
   if(LV_UPS.length>1) TS("("+(LV_UPS.length-1)+" more)",W.x+W.w-12,W.y+W.h-10,15,'#8a94c4','right');
   if(lvT>400&&Math.floor(G.t/500)%2===0) TS(HT("tap or press A to continue","J / tap to continue"),180,W.y+W.h+22,17,'#c8d4ff','center');
 }

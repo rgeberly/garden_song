@@ -347,8 +347,9 @@ function waitFor(h){
 }
 const onClock=(x,y)=>x>CLOCK.x&&x<CLOCK.x+CLOCK.w&&y>clockY()&&y<clockY()+CLOCK.h;
 /* the same window at the music stand: the songs she knows, and what each is worth */
-function askStand(){
-  ask={idx:0,top:0,kind:'stand',mode:SONG_TEST?'test':null}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask';
+/* (where: 'home', the house's, for practice only; 'ginger', the one in her shop, also for EXP: the user, Dec 20) */
+function askStand(where){
+  ask={idx:0,top:0,kind:'stand',where:where||'home',mode:SONG_TEST?'test':where==='ginger'?null:'free'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask';
 }
 function standChoices(){
   if(SONG_TEST) return [{id:'auto',name:"Autoplay: "+(songAuto?"ON":"off")}]
@@ -413,11 +414,11 @@ function askAnswer(c){
   if(ask&&ask.kind==='stand'&&c&&c.id==='mode'){
     if(c.mode==='exp'&&G.daily.practice===G.day){ sfx('cant_do_that'); return; }
     ask.mode=c.mode; ask.idx=0; ask.top=0; return; }
-  if(ask&&ask.kind==='stand'&&ask.mode&&ask.mode!=='test'&&(!c||c.id==='back')){
+  if(ask&&ask.kind==='stand'&&ask.mode&&ask.mode!=='test'&&ask.where==='ginger'&&(!c||c.id==='back')){
     ask.idx=ask.mode==='exp'?0:1; ask.mode=null; ask.top=0; return; }
   ask=null; G.scene='world';
   if(c&&c.id==='test') testSong(c.key);
-  else if(c&&c.id==='song') startPractice(c.song);
+  else if(c&&c.id==='song') startPractice(c.song,true);
   else if(c&&c.id==='free') playForPractice(c.s);
   else if(c&&c.id==='wait') waitFor(c.h);
   else if(c&&c.id==='night') goToSleep(false);
@@ -462,7 +463,7 @@ function drawAsk(){
       b.restore(); m.restore(); return;
     }
     if(!ask.mode){                                      /* how she'll play */
-      TS("The music stand",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
+      TS("Ginger's music stand",LW/2,ASK.y+32,28,WIN_TXT.title,'center',true);
       TS("Play once a day for EXP, or practice any time.",LW/2,ASK.y+54,17,WIN_TXT.body,'center');
       TS("Your best scores are kept in Lore.",LW/2,ASK.y+73,16,WIN_TXT.note,'center');
       askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+20;
@@ -474,9 +475,9 @@ function drawAsk(){
       b.restore(); m.restore(); return;
     }
     const free=ask.mode==='free';
-    TS(free?"Practice which song?":"Play which song for EXP?",LW/2,ASK.y+32,free?30:27,WIN_TXT.title,'center',true);
+    TS(free?"Practice which song?":"Play which song for Ginger?",LW/2,ASK.y+32,free?30:27,WIN_TXT.title,'center',true);
     TS(free?"Any song you know. No time passes, no rewards.":"Once a day: the better you play, the more EXP.",LW/2,ASK.y+54,17,WIN_TXT.body,'center');
-    TS(free?"Crops' songs, Pep Rallies and sheet music.":PRACTICE_SONGS.some(s=>!songKnown(s))?"Ginger's store in town sells sheet music.":"More songs to come as sheet music in town.",LW/2,ASK.y+73,16,WIN_TXT.note,'center');
+    TS(free?(ask.where==='home'?"To play for EXP, visit Ginger's music shop.":"Crops' songs, Pep Rallies and sheet music."):PRACTICE_SONGS.some(s=>!songKnown(s))?"Ginger sells more sheet music.":"More songs to come as sheet music.",LW/2,ASK.y+73,16,WIN_TXT.note,'center');
     askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+20;
       if(c.id==='free'){ const B=songBest(c.s.key);
         TS(c.name,ASK.x+50,y,21,WIN_TXT.title,'left',true);

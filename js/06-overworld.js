@@ -194,13 +194,18 @@ function footstep(vol=1){
 const SLIDE_DEG=+(new URLSearchParams(location.search).get('slide'))||45,    /* (45 to try, the user Dec 15; ?slide=22.5 in the address for another) */
   SLIDE_LOOK=[6,9,12,16,20];                                    /* (how far ahead the way's looked for: any of these open, as the walls' grid has stairs) */
 const SLIDE_STEPS=[]; for(let d=7.5;d<SLIDE_DEG+1e-6;d+=7.5) SLIDE_STEPS.push(d); if(SLIDE_STEPS[SLIDE_STEPS.length-1]!==SLIDE_DEG) SLIDE_STEPS.push(SLIDE_DEG);
+/* (pushing on into a nook, she'd go one way along it one frame and back the next, shaking: the user, Dec 20, by the Bistro's
+   tables and a tree in town. So the side she went last is tried first while she's pushing the same way, and a slide straight
+   back against the last one is no slide: she stops) */
 function wallSlide(P,dx,dy,sp,blocked){
-  for(const deg of SLIDE_STEPS) for(const s of [1,-1]){
+  const S=P.slide&&P.slide.dx*dx+P.slide.dy*dy>0.97?P.slide:null, sides=S&&S.s===-1?[-1,1]:[1,-1];
+  const go=(mx,my,s)=>{ if(S&&S.mx*mx+S.my*my<-0.2*sp*sp) return false; P.x+=mx; P.y+=my; P.slide={dx,dy,s,mx,my}; return true; };
+  for(const deg of SLIDE_STEPS) for(const s of sides){
     const a=deg*Math.PI/180, c=Math.cos(a), sn=Math.sin(a)*s, rx=dx*c-dy*sn, ry=dx*sn+dy*c;
     if(SLIDE_LOOK.every(L=>blocked(P.x+rx*L,P.y+ry*L))) continue;
-    if(!blocked(P.x+rx*sp,P.y+ry*sp)){ P.x+=rx*sp; P.y+=ry*sp; return true; }
+    if(!blocked(P.x+rx*sp,P.y+ry*sp)){ if(go(rx*sp,ry*sp,s)) return true; continue; }
     const px=-dy*s, py=dx*s;                                    /* (a stair of the walls' grid: straight off the wall, toward the open side) */
-    if(!blocked(P.x+px*sp,P.y+py*sp)){ P.x+=px*sp; P.y+=py*sp; return true; }
+    if(!blocked(P.x+px*sp,P.y+py*sp)){ if(go(px*sp,py*sp,s)) return true; }
   }
   return false;
 }
@@ -243,6 +248,7 @@ function walk(dt,speed,blocked){
     if(!blocked(P.x,ny)) P.y=ny;
     if(Math.hypot(P.x-ox,P.y-oy)<sp*0.5){ const mx=P.x, my=P.y; P.x=ox; P.y=oy;     /* (stopped by a wall, or nearly: along it, if it's not far off her way) */
       if(!wallSlide(P,dx,dy,sp,blocked)){ P.x=mx; P.y=my; } }
+    else P.slide=null;
     P.dir=dirFromVec(dx,dy);
     // steps quicken with boots/coffee (and slow in water) so her feet don't slide
     const was=P.walkT; P.walkT+=dt*mul; P.moving=true; P.animT=P.walkT;
