@@ -197,14 +197,10 @@ function statusTouch(x,y){ const P=sysPage(), n=statusRows().length;
   if(x>P.x+statusColW(P)) return;
   if(STATUS_LOOK==='radar'){ const i=radarRowAt(P,x,y); if(i>=0){ if(sys.focus==='list'&&sys.idx===i) sysActivate(i); else sys.idx=i; } return; }
   const i=Math.floor((y-P.y-SROW.top)/SROW.h); if(i>=0&&i<n){ if(sys.idx===i&&statusRows()[i].rename) sysActivate(i); else sys.idx=i; } }
-/* the three groups of what they have going for them, as lines of words */
-function sumFx(list){ const o={}; list.forEach(fx=>Object.entries(fx||{}).forEach(([k,v])=>{ o[k]=Array.isArray(v)?(o[k]||[]).concat(v):(o[k]||0)+v; })); return o; }
-const fxLines=fx=>Object.keys(fx).length?fxWords(fx).replace(/\.$/,'').split('. '):[];
-function statusGroups(id){
-  const gear=memberEffects(id,true).map(e=>e.t);
-  const tree=typeof treeNodes==='function'?fxLines(sumFx(treeNodes(id).filter(x=>treeOf(id)[x.id]).map(x=>x.fx))):[];
-  const hw=typeof hwRootNodes==='function'?fxLines(sumFx(hwRootNodes().filter(x=>hwRoots()[x.id]).map(x=>x.fx))):[];
-  return [["From gear",gear,'#c8f0b0'],["From the Skill Tree",tree,'#a8ffe8'],["From the Heartwood",hw,'#ffe08a']].filter((g,i)=>i<2||hwPlanted()); }      /* (nothing about the Heartwood before it's planted) */
+/* what they have going for them, as lines of words: every bonus of a kind added up into one (the user, Dec 19), theirs and then
+   what's the whole party's */
+function statusGroups(id){ const L=memberEffects(id), own=L.filter(e=>!e.party).map(e=>e.t), all=L.filter(e=>e.party).map(e=>e.t);
+  return [[null,own,'#c8f0b0'],["For the whole party",all,'#ffe08a']].filter((g,i)=>i===0||g[1].length); }
 function drawStatusPanel(){
   const P=sysPage(), T=SYSW.tab, I=SYSW.info, id=whoId(), M=member(id), R=statusRows(), Ly=statusLay(P), radar=STATUS_LOOK==='radar', CW=statusColW(P);
   drawCards(b); rpgWin(P); { const B0=sysBackBtn(), J=B0?{...I,h:B0.y-6-I.y}:I; rpgWin(J); if(B0) rpgWin(B0); drawSysTabs(T); drawSysInfo(J); }
@@ -230,12 +226,12 @@ function drawStatusPanel(){
     WS(STAT_NAME[r.stat],P.x+20,y,13,'#e4e8ff','left',sel);
     WS(r.stat==='hp'?M.hp+"/"+v:r.stat==='mp'?M.mp+"/"+v:String(v),vx,y,13.5,'#ffffff','right',true);
     if(eb) WS("+"+eb,P.x+CW-2,y,12,'#b8f0a0','right',true); });
-  /* Effects: three groups, in two columns when they run long */
+  /* Effects */
   WS("Effects",Ly.ex+12,Ly.ey+20,15,'#f4f6ff','left',true);
   /* (all one size; a long one wraps onto more lines; when they're more than the panel holds, the whole list scrolls up
      slowly like a film's credits, waits at the end and starts again: the user, Dec 17) */
   const Gs=statusGroups(id), lh=15.5, top=Ly.ey+30, bot=Ly.ey+Ly.eh-6, x=Ly.ex+12, cw=Ly.ew-24, lines=[];
-  Gs.forEach(([h,L,col],gi)=>{ if(gi) lines.push({gap:true}); wideLines(h,12,cw).forEach(t=>lines.push({h:t,col}));
+  Gs.forEach(([h,L,col],gi)=>{ if(gi) lines.push({gap:true}); if(h) wideLines(h,12,cw).forEach(t=>lines.push({h:t,col}));
     (L.length?L:["None yet"]).forEach(t=>wideLines("· "+t,12,cw-6).forEach((ln,k)=>lines.push({t:(k?"   ":"")+ln,col:L.length?col:'#7c84b0'}))); });
   const H0=lines.length*lh, C=creditsAt('st:'+id,H0-(bot-top));
   clipTo(m,Ly.ex+4,top,Ly.ew-8,bot-top); m.globalAlpha=C.a;

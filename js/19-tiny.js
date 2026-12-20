@@ -72,13 +72,6 @@ function nearTinyNest(f=1){
 const tinyNestSolid=(x,y)=>{ const st=tinyStage(); return !!st&&st!=='lost'&&st!=='egg'&&Math.hypot(x-TINY_NEST.x,(y-TINY_NEST.y)*1.4)<16; };
 /* he's at home in the nest (when joined: left at home, or hurt) */
 const tinyHome=()=>!G.party.includes('tiny')||isHurt('tiny');
-function tinyLabel(){
-  const st=tinyStage();
-  if(st==='egg') return have('twig')>=TINY_NEED&&have('pinestraw')>=TINY_NEED?"Build a nest":"Nest spot";
-  if(st==='nest'||st==='hatching') return "Egg";
-  if(st==='baby') return tinyHungry()&&have('worm')?"Feed a worm":PARTY_INFO.tiny.name;
-  return st==='grown'?PARTY_INFO.tiny.name:"Talk";
-}
 function tinyInteract(){
   const st=tinyStage(), name=PARTY_INFO.tiny.name;
   if(st==='egg'){
@@ -171,7 +164,7 @@ const BABY_SHEET_H=90, TINY_SHEET_H=66;      /* their heights in party.webp (BAB
 function tinyHouseEnt(k,cam){
   const st=tinyStage();
   if(!st||st==='lost'||st==='egg') return null;
-  return {y:TINY_NEST.y,f:()=>{
+  return {y:TINY_NEST.y,o:'nest',f:()=>{
     const x=TINY_NEST.x*k, y=cam.top+(TINY_NEST.y-cam.y)*k, P=G.player;
     b.fillStyle='rgba(30,14,4,.32)'; b.beginPath(); b.ellipse(x,y+1,16,4,0,0,7); b.fill();
     const back=()=>drawShopPic('tiny nest',x,y-6,34,22);

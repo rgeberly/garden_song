@@ -171,7 +171,7 @@ function recordSong(id,acc,combo){
   return best;
 }
 /* after a song's score: a new title, if it earned one */
-function titleNews(){ if(!G.titleUp) return ""; const t=G.titleUp; G.titleUp=null; sfx('level_up'); return "  New title: "+t+"!"; }
+function titleNews(){ if(!G.titleUp) return ""; const t=G.titleUp; G.titleUp=null; sfx('fantasy_flute_stinger')>0||sfx('level_up'); return "  New title: "+t+"!"; }
 /* a little wooden music stand with a page of music on it */
 function drawStand(x,y,k){
   const s=k*2.4;
@@ -238,13 +238,14 @@ function drawHouse(){
   drawFiresUnder(at,k,pk);                       /* the hearth, stove, lamps and candles, when lit (34-hearth.js) */
   const ents=[{y:P.y,f:kait,sh:c=>{ { const hk=houseKait(); c.translate(sx,sy); c.scale(hk,hk); c.translate(-sx,-sy); } drawKaitlynShadow(c,sx,sy,P.dir,P.animT||0,P.moving,true); }}];      /* (the music stand is in the painting) */
   const bl=ivyHere();
-  if(bl&&bl.inside) ents.push({y:bl.y,f:()=>drawIvyMap(b,bl.x*k,cam.top+(bl.y-cam.y)*k,IVY_W*houseKait(bl.y),bl.mood,false,false)});
+  if(bl&&bl.inside) ents.push({y:bl.y,o:'ivy',f:()=>drawIvyMap(b,bl.x*k,cam.top+(bl.y-cam.y)*k,IVY_W*houseKait(bl.y),bl.mood,false,false)});
   const tn=tinyHouseEnt(k,cam); if(tn) ents.push(tn);
   ents.push(...friendHouseEnts(k,cam));
   ents.push(...propEnts('house',HOUSE.w,at,k,(x,y,w,h)=>drawFiresIn(at,k,pk,x,y,w,h)));   /* the furniture she can walk behind (its candles lit again over it) */
+  ents.push(...hlSet(at,k,P.y));                  /* (what A does here: 49-highlights.js) */
   propShadeReset(); drawEnts(ents);                 /* (their shadows first, as one layer: 14-daytime.js) */
   const fr=frontImg('house'); if(fr) b.drawImage(fr,0,cam.top-cam.y*k,LW,HOUSE.h*k);   /* what she walks behind */
-  opEnvelope(at,k);
+  hlOver(); opEnvelope(at,k);
   drawFiresOver(at,k,pk,cam.top-cam.y*k,HOUSE.h*k);   /* the evening's dimming round them, and their glow */
   b.restore();
   hdField(true,cam.x*cam.z,(cam.y*k-cam.top)*cam.z);                     /* the HD look (Settings > Special Effects) */
@@ -253,10 +254,6 @@ function drawHouse(){
   drawClockBack(); drawBuffsBack();
   blit();
   drawClockText(); drawBuffsText();
-  const pal=nearFriend(PROMPT_REACH);
-  const label=nearIvy(PROMPT_REACH)?ivyLabel():nearTinyNest(PROMPT_REACH*1.4)?tinyLabel():pal?friendLabel(pal):nearStand()?"Play flute":nearKitchen()?"Cook":nearWardrobe()?"Wardrobe"
-    :nearBed()?"Sleep":nearHouseDoor()?"Go outside":null;
-  if(label&&G.scene==='world') drawPrompt(label,(sx-cam.x)*cam.z,(sy-74*houseKait())*cam.z);
   drawHUD();
 }
 

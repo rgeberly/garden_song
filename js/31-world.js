@@ -80,8 +80,9 @@ const DRIFT_KIND={
   spring:{pics:[['petal','#ffe4ee','#f4a6c4',5],['petal','#fff0f5','#f8bcd2',4],['blossom','#ffe8f0','#f2a0c0',1]],n:16,size:[3.2,4.6]},
   fall:{pics:[['maple','#f08a30','#b8401a',3],['maple','#e8502a','#962a14',2],['oak','#d89a3a','#8a5a1e',2],['leaf','#f0b848','#b07020',2],['leaf','#c8602a','#7a3416',2]],n:14,size:[4,6]}};
 const DRIFT_PX=40, DRIFT_PICS={};
-const NO_DRIFT=['beach','den','cove'];          /* (no cherry blossoms or autumn leaves blowing about on the beach: the user, Dec 13) */
-const NO_BLOSSOM=['forest','deepwoods','trail','swamp'];   /* (no cherry blossoms in the woods or on the dune trail, where there are no cherry trees: the user, Dec 14; their autumn leaves still blow) */
+/* where they blow, and how thickly (the user, Dec 19): cherry blossoms only where there are cherry trees, autumn leaves there and on
+   Mount Smoky, and just a few on the dune trail; nowhere else */
+const DRIFT_AT={spring:{garden:1,town:1,square:1},fall:{garden:1,town:1,square:1,mountain:1,trail:0.3}};
 function leafPath(c,kind){
   c.beginPath();
   if(kind==='petal'){ c.moveTo(0,0.95); c.bezierCurveTo(0.75,0.45,0.66,-0.62,0.22,-0.95); c.lineTo(0,-0.7); c.lineTo(-0.22,-0.95); c.bezierCurveTo(-0.66,-0.62,-0.75,0.45,0,0.95); }
@@ -115,8 +116,8 @@ function driftPic(kind,a,z){
 }
 function drawDrift(ox,oy){
   const now=performance.now(), dt=Math.min(50,now-(drawDrift.last||now)); drawDrift.last=now;   /* (its own clock: the same speed at any frame rate) */
-  const K=DRIFT_KIND[season()], lv=typeof GFX!=='undefined'?(GFX.motes||0)/GFX_TUNED:1;
-  if(!K||G.indoors||lv<=0||opWithered()||(PLACES[G.area]&&PLACES[G.area].room)||NO_DRIFT.includes(G.area)||(season()==='spring'&&NO_BLOSSOM.includes(G.area))||['rain','storm','snow'].includes(typeof wxKey==='function'?wxKey():'')){ DRIFT=[]; driftCam=null; return; }
+  const K=DRIFT_KIND[season()], thick=(DRIFT_AT[season()]||{})[G.area]||0, lv=typeof GFX!=='undefined'?(GFX.motes||0)/GFX_TUNED:1;
+  if(!K||G.indoors||lv<=0||opWithered()||(PLACES[G.area]&&PLACES[G.area].room)||!thick||['rain','storm','snow'].includes(typeof wxKey==='function'?wxKey():'')){ DRIFT=[]; driftCam=null; return; }
   /* the camera moved, or zoomed: they stay where they were over the ground, and grow and shrink with it (a jump, to another
      place, starts afresh). z: the map's zoom, 1 the usual */
   ox=ox||0; oy=oy||0; const z=viewZ;
@@ -124,7 +125,7 @@ function drawDrift(ox,oy){
   else if(driftCam) DRIFT=[];
   driftCam={x:ox,y:oy,area:G.area,z};
   windT-=dt; if(windT<=0){ windT=rnd(5000,11000); gust=1; } gust=Math.max(0,gust-dt/2600);
-  const want=Math.round(K.n*Math.min(1.3,lv)*DRAW_W/360/z), wind=(0.018+gust*0.05)*z;             /* (fewer in view the closer it is) */
+  const want=Math.round(K.n*thick*Math.min(1.3,lv)*DRAW_W/360/z), wind=(0.018+gust*0.05)*z;             /* (fewer in view the closer it is) */
   if(DRIFT.length>want+4) DRIFT.length=want+4;
   const pick=()=>{ const tot=K.pics.reduce((a,q)=>a+q[3],0); let r=rnd(0,tot); return K.pics.find(q=>(r-=q[3])<0)||K.pics[0]; };
   while(DRIFT.length<want){ const q=pick();

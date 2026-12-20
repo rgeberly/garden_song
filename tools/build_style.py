@@ -28,11 +28,11 @@ SPR = os.path.join(ROOT, 'assets', 'sprites')
 STYLE_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles', 'bikini', 'lips', 'glasses', 'blush', 'legs']    # (as the doll's DOLL_PARTS)
 # sets where her bikini is (Dec 14: the user's bikini art in one flat lime key colour, found exactly: build_doll.lime_of;
 # the game paints it in the colour or print she wears, and always, as the lime's never shown)
-LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout', 'ptbikini', 'batlbikini')
+LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout', 'ptbikini', 'ptbikinibattle', 'batlbikini')
 # (socks and tights: never in her bikini; changing back, only once she's dressed, for her pose: 35-boutique.js POSE.everyday)
 LEGS_FROM = {'swimout': 49}
 RAISED = ('run', 'batl')                  # (sets where a boot's held up high: build_doll.raised_boots)
-ONLY_BIKINI = ('bikini', 'bikiniswim', 'bikinirun', 'ptbikini', 'batlbikini')       # (her in just her bikini: no flannel, skirt or boots)
+ONLY_BIKINI = ('bikini', 'bikiniswim', 'bikinirun', 'ptbikini', 'ptbikinibattle', 'batlbikini')       # (her in just her bikini: no flannel, skirt or boots)
 
 
 
@@ -656,7 +656,8 @@ def main():
             ('bikiniswim', 'kaitlyn_bikini_swim.webp', grid(BS['cw'], BS['ch']), False, None),
             ('bikinirun', 'kaitlyn_bikini_run.webp', grid(BR['cw'], BR['ch']), False, None),
             ('pt', 'portrait.png', lambda H, W: [(0, 0, W, H)], True, None),
-            ('ptbikini', 'portrait_bikini.png', lambda H, W: [(0, 0, W, H)], True, None)]
+            ('ptbikini', 'portrait_bikini.png', lambda H, W: [(0, 0, W, H)], True, None),
+            ('ptbikinibattle', 'portrait_bikini_battle.png', lambda H, W: [(0, 0, W, H)], True, None)]
     BBM = js_const('BATL_BIKINI_META', 'js/data/battle_bikini.js') if os.path.exists(os.path.join(ROOT, 'js', 'data', 'battle_bikini.js')) else None
     if BBM:                       # (her battle sheet in her bikini: tools/build_battle_bikini.py)
         bbf = [f for r in BBM['rows'] for f in r['f']]
@@ -689,6 +690,8 @@ def main():
         if autos is not None:     # (the build's own sock ends, for the legs editor to show)
             os.makedirs(os.path.join(LEGS_EDITS, 'auto'), exist_ok=True)
             with open(os.path.join(LEGS_EDITS, 'auto', key + '.json'), 'w', encoding='utf-8') as fh: json.dump({'lines': autos}, fh, separators=(',', ':'))
+        if key.startswith('ptbikini') and painting is None:      # (the shadow under her chin is skin, not hair)
+            x0, x1, y0, y1 = 235, 372, 384, 436; q = P[y0:y1, x0:x1, 2]; q[q == STYLE_PARTS.index('hair') + 1] = STYLE_PARTS.index('skin') + 1
         bk = P[..., 2] == STYLE_PARTS.index('bikini') + 1
         if bk.sum() > 500:        # (her height in its frames, for the size of a print on it)
             hs = [int(np.ptp(np.nonzero(im[y:y + h, x:x + w, 3].max(1) > 0)[0])) for x, y, w, h in regions(*im.shape[:2])
@@ -700,7 +703,7 @@ def main():
         made[key] = name
         counts = ', '.join('%s %d' % (k, int((P[..., 2] == i + 1).sum())) for i, k in enumerate(STYLE_PARTS) if (P[..., 2] == i + 1).any())
         print('%-22s %5.1fs  %s' % (name, time.time() - t, counts))
-    k_, x0_, top_, tx_, ty_, W_, H_ = build_doll.bikini_frame()[:7]      # (the bikini portrait on the doll's measure: doll x = px*a+bx, y = py*a+by)
+    XY = build_doll.portrait_xy()      # (the bikini portrait on the doll's measure: doll x = px*a+bx, y = py*a+by)
     write_whole(os.path.join(ROOT, 'js', 'data', 'style.js'), ''.join([
         '/* made by tools/build_style.py: the parts of each of Kaitlyn\'s picture sets, for her outfits (36-style.js) */\n',
         'const STYLE_PARTS=%s;\n' % json.dumps(STYLE_PARTS),
@@ -709,7 +712,7 @@ def main():
         'const STYLE_LIME=%s;\n' % json.dumps(lime, separators=(',', ':')),
         '/* sets whose bikini pixels hold their place in the frame (green: x+128 from its middle; blue: y + the second from her feet, or her middle swimming), for a print placed alike in every frame and on the doll */\n',
         'const STYLE_ANCHOR=%s;\n' % json.dumps({k: [128, v[1]] for k, v in ANCHOR.items() if k in lime}, separators=(',', ':')),
-        'const STYLE_XY={ptbikini:%s};\n' % json.dumps([round(1 / k_, 5), round(x0_ - tx_ - W_ / 2, 2), round(top_ - ty_ - H_, 2), H_])]))
+        'const STYLE_XY={ptbikini:%s,ptbikinibattle:%s};\n' % (json.dumps(XY), json.dumps(XY))]))
     print('done in %.0fs' % (time.time() - t0))
 
 

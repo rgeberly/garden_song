@@ -192,9 +192,26 @@ def props(a):
     hsv = cv2.cvtColor(a, cv2.COLOR_BGR2HSV); far = tidy((hsv[..., 0] >= 42) & (hsv[..., 0] <= 110) & (hsv[..., 1] > 45), 12)      # (the far woods' blue-green, between the oak's leaves)
     for k, (f, reach, sure) in LEAVES.items():
         m = cut(a, poly(a, [reach]), poly(a, sure), poly(a, sure)); L.append((k, f, tidy(m & ~far) if k == 'oak' else m))
+    L = [(k, f, m & ~pine_gaps(a, m) if k == 'pine' else m) for k, f, m in L]
     rails = np.any([m for k, f, m in L if k.startswith('rail')], 0) | poly(a, [DECK])
     for k, (f, ps) in SAND.items(): L.append((k, f, tidy(off_sand(a, ps, 950 if k == 'oats1' else 0) & ~rails, 16)))
     return L
+
+
+def pine_gaps(a, tree):
+    """what shows between the pine's branches (the user, Dec 19: she vanished behind it): the trail's pale sand, by colour, and the grass by its trunk"""
+    h, s, v = cv2.split(cv2.cvtColor(a, cv2.COLOR_BGR2HSV).astype(np.int32)); core = (v > 175) & (s < 105) & (h < 32)
+    n, lab, _, _ = cv2.connectedComponentsWithStats(((v > 150) & (s < 115) & (h < 34) & tree).astype(np.uint8), connectivity=8); k = np.zeros_like(tree)
+    for i in range(1, n):
+        if (core & (lab == i)).sum() >= 2: k |= lab == i
+    k |= (cv2.dilate(k.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & tree & (v > 118) & (s < 125) & (h < 36)
+    by = poly(a, [[(336, 221), (341, 221), (343, 226), (339, 229), (335, 229)], [(336, 243), (343, 245), (348, 250), (349, 256), (344, 261), (338, 262), (336, 252)]])
+    k |= by & tree & (v > 95)
+    # and the deep shade between its tiers of needles (the painting has the same shade, so it only shows with her behind it), not at its edge or trunk
+    trunk = np.zeros(tree.shape, np.uint8); cv2.polylines(trunk, [np.array([(329, 140), (331, 175), (332, 200), (333, 262)])], False, 1, 6)
+    dark = tree & (cv2.GaussianBlur(v.astype(np.float32), (0, 0), 0.8) < np.where(np.arange(tree.shape[1]) < 328, 113, 84)) & (h > 30) & (cv2.distanceTransform(tree.astype(np.uint8), cv2.DIST_L2, 5) > 2.2) & (trunk == 0)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(dark.astype(np.uint8), connectivity=8)
+    return k | np.isin(lab, [i for i in range(1, n) if st[i, 4] >= 6])
 
 
 def walls(a):

@@ -114,7 +114,8 @@ def sets():
          ('swimin', "Changing into her bikini", 'Changing', 'kaitlyn_swim_in.webp', strip(O['SWIM_IN_META'], 'Changing'), CLOTHES + ['bikini', 'glasses'], False),
          ('swimout', "Changing back", 'Changing', 'kaitlyn_swim_out.webp', strip(O['SWIM_OUT_META'], 'Changing back'), CLOTHES + ['bikini', 'glasses'], False),
          ('pt', "Usual", 'Portraits', 'portrait.png', None, CLOTHES[:3] + FACE + CLOTHES[3:7], False),
-         ('ptbikini', "In her bikini", 'Portraits', 'portrait_bikini.png', None, SUIT + FACE, False)]
+         ('ptbikini', "In her bikini", 'Portraits', 'portrait_bikini.png', None, SUIT + FACE, False),
+         ('ptbikinibattle', "In her bikini, battle", 'Portraits', 'portrait_bikini_battle.png', None, SUIT + FACE, False)]
     for k in sorted(made):
         if k.startswith('face:'): L.append((k, k[len('face:kaitlyn-'):].replace('-', ' ').capitalize(), 'Portraits', 'portrait_' + k[5:] + '.png', None, CLOTHES[:3] + FACE + CLOTHES[3:7], False))
     for k, (f, n) in DOLLS.items():

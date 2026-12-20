@@ -55,8 +55,9 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 - [ ] What's in the cove's sea cave: she can walk into its mouth, but it leads nowhere yet
 
 **Ambience**
-- [ ] (you) Place the new "ambience" recordings with the ambience editor: beach waves and seagulls, cave drips, fireplace,
-      fountain, mountain stream, swamp. They're built and in its list; "Make a loop" makes one repeat without a seam
+- [x] (me) The new recordings are placed: waves, gulls, the stream, the fountain, the swamp, cave drips, the fires, and a hum at
+      Sunshine's grave
+- [ ] (you) Listen as you walk about, and change what's too loud or soft in the ambience editor
 
 ## Sunshine's Song: which version plays where
 
@@ -79,6 +80,8 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 - [ ] (you) Play it through and edit the words
 - [x] (me) Your notes of Dec 19: the rain comes on slowly, the letter at Grandma's pace, black between the rain and the fog, the
       garden and its music fading up together, the dry pool, and Gerald and Ruby at the funeral
+- [ ] (me) The new end of the opening: a slower, clearer sunbeam with a sound, the slow walk home at night, planting the seed in the
+      withered garden, bed, and the garden healed on Spring 2 (`drafts/story-bible.md`, section 5)
 - [ ] (you) Sad faces for all ten of them (`tools/perchance-prompts.md`, "The opening's funeral": the first thing to make)
 - [ ] (you) Everyone holding a black umbrella, in darker clothes (27 sheets, listed there)
 - [ ] (you) The coffin, then (me) put it in
@@ -93,16 +96,29 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
       earned early enough for each stage
 - [ ] The Veil Lantern that turns the graveyard spooky: (you) its lit picture, (me) the rest
 - [ ] The catacombs under the spooky graveyard: maps, pests, a boss
-- [ ] Under the Heartwood: the caverns and the final boss (the boy from the Back Lane's well, so far)
+- [ ] The two nights: the shadow behind the Heartwood, then the chase to the Back Lane and the dungeon down the well
+- [ ] The ghost ship in the cove's sea cave: maps, crew, a boss
+- [ ] Dizzy, Sunshine's old dog: in the opening and its letter, the first to join, then the rug
+- [ ] Under the Heartwood: the caverns and the final boss (the Onighee)
 - [ ] The well's lore in the Back Lane, which sets him up
 
-**Still to settle** (3 in the order above)
+**Still to settle** (3 in the order above; what's decided is kept in `drafts/story-bible.md`)
 - [x] Grandma's real name is Sunshine
-- [ ] The final boss: is it the boy from the well? His name, when he fell, who knew, and why he's only stirring now
-- [ ] What Sunshine died of, and what Doc saw in her scans (his "draining the light out of her" is the first hint)
+- [x] The final boss: the Onighee, really a brother and sister who fell down the well, Sunshine's friends as a little girl
+- [x] Their names and ages: Din, 7, and Crystal, 5. It stirs now because the HOA President had the well's lid torn off
+- [x] What Sunshine died of: the Onighee, after warmth, drained her light without knowing it was hers. Doc's films show its shape
 - [x] Scooter grew up in Sweetbay (Ginger taught him as a child), left with his dobro, and came back. His lines only hint at it
-- [ ] What the HOA President wants, and where he fits in
+- [x] Where the HOA President fits in: the well's lid was his doing, and he's heard giggling under his floor ever since
 - [ ] How Gerald and Ginger end up, and when
+- [x] What's in Bottlenose Cove's sea cave: a ghost ship, with Dracula's wife's quiche recipe aboard
+- [ ] Panama's part in the story
+- [x] The creature in the catacombs (the red herring): Dracula, and the five-heart quiche
+- [x] What becomes of Dracula: he stays in Sweetbay, some of his powers with him
+- [ ] Whether Dracula can join the party (in the reserves), and who the player plays while he holds Kaitlyn
+- [x] The boss at the bottom of the well: the children's doll, grown huge (like Calcabrina)
+- [x] The ending: Sunshine follows the children into the tree, then her old dog Dizzy does, and it grows to its last stage
+- [ ] Sunshine's last words to Kaitlyn: (you)
+- [ ] Kaitlyn's parents and grandfather: nobody has mentioned them yet
 
 ## People
 
@@ -199,7 +215,15 @@ Tune them in the effect tester: http://localhost:8000/?fxtest. More sheets go in
 
 - [ ] Five small item pictures: the Heartwood Seed, Sprout, Starloam, Till the Far Rows, Two More Rings
 - [ ] The Bestiary's painted scarecrow
+- [ ] The villagers' other faces, a painted notice board, and the propranolol bottle
 - [ ] Optional: the Deep Forest in summer, fall and winter (the map, and its battle backgrounds)
+
+## Your idea notes
+
+- [x] All sorted into `drafts/notes-sorted.md`, the straightforward ones done (Dec 19)
+- [ ] (you) Say which music loops need fixing (http://localhost:8000/tools/loop-test.html)
+- [ ] (you) Decide the game's name
+- [ ] Three magic sounds still without a place: stone slide, floating pad, button click
 
 ## After that: the new features
 

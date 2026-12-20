@@ -157,7 +157,7 @@ function startBattle(pest,kinds,quiet){
      over:null,pops:[],fx:[],anim:null,shout:null};
   B.party.forEach(id=>B.st[id]={});
   G.scene='battle'; setMusic(boss?'boss':'battle'); if(!quiet){ sfx('battle_start'); if(boss) sfx('cinematic_impact'); } partyImg(); backdropImg();
-  if(suited()) portraitImg('kaitlyn');              /* (her portrait in her bikini, made before a cut-in wants it) */
+  if(suited()){ portraitImg('kaitlyn'); portraitImg('kaitlyn-bikini-battle'); }              /* (her portrait in her bikini, made before a cut-in wants it) */
   foeLines(); loadBattleSheets();
   if(boss) B.bigLog=B.log;                         /* (its opening line gets its moment before the menus come: BOSS_HOLD) */
   bLater(nextActor,(quiet?BI_FADE+400:900)+(boss?BOSS_HOLD-900:0));
@@ -197,7 +197,7 @@ function pop(txt,x,y,col,size){ B.pops.push({txt,x,y,t:1100,col,size,fx2:FX2}); 
 /* (Tituba's claws add PARTY_INFO crit, and some skills B.critUp for their own hits) */
 /* critBase: from Luck, her own sharpness and gear (shown in the menu); a skill's own boost on top in battle */
 const CRIT_MUL=1.75, CRIT_KEEP=0.75, critBase=id=>(0.03+statOf(id,'luk')*0.004+((PARTY_INFO[id]&&PARTY_INFO[id].crit)||0)
-  +(wears(id,'clawtips')?0.06:0)+perkOf(id,'crit'))*CRIT_KEEP;   /* (Tituba's Silver Claw Tips; CRIT_KEEP: a quarter less, as inspired skills crit too) */
+  +perkOf(id,'crit'))*CRIT_KEEP;   /* (CRIT_KEEP: a quarter less, as inspired skills crit too) */
 const critChance=id=>critBase(id)+((B&&B.critUp)||0);
 /* Inspired: now and then (INSPIRE_P) a skill or song gets the cut-in (29-camera.js), and then
    it's at its best: every hit critical, its chances certain (Hypnosis, Constrict's hold,
@@ -1124,7 +1124,7 @@ const total=got=>got.reduce((a,t)=>a+(parseInt(t)||0),0);
 function gotLogOld(by){ return Object.keys(by).filter(k=>by[k].length).map(k=>"  "+k+": "+listAnd(by[k].map(t=>t.name))+".").join(""); }
 /* Tituba's Snitch: (25 + 0.7 Luck + 0.5 Agility)% to steal from a pest, once per pest. It's
    the pest's rare thing Luck% of the time, otherwise its ordinary one. */
-const stealChance=id=>clamp((25+0.7*statOf(id,'luk')+0.5*statOf(id,'agi')+(wears(id,'mask')?STEAL_MASK:0)+(wears(id,'stickypaws')?STEAL_STICKY:0)+perkOf(id,'steal'))/100,0,1);
+const stealChance=id=>clamp((25+0.7*statOf(id,'luk')+0.5*statOf(id,'agi')+perkOf(id,'steal'))/100,0,1);
 const STEAL_MASK=15, STEAL_STICKY=25;     /* (the Bandit Mask: 15 points more; Sticky Paws: 25) */
 /* a drop or a stolen thing goes in the basket: gear the first time (EQUIP), goods after;
    the Bestiary remembers it was found (G.lore.found) */
@@ -1273,7 +1273,7 @@ function memberTicks(id){
   B.guard[id]=false;                    /* Meditate's or Focus's bracing lasts until now */
   B.shell[id]=false; if(B.cover&&B.cover.by===id) B.cover=null;     /* and Shell Up's and Cover's */
   const R=B.regen[id]; if(R&&R.n>0){ R.n--; mendMember(id,M.maxhp*R.share); }   /* A True Bird's Nest */
-  { const rg=(wears(id,'sunstone')?0.05:0)+perkOf(id,'regen'); if(rg>0&&M.hp<M.maxhp) mendMember(id,M.maxhp*rg); }   /* (and a skill tree's mending)           /* Tex's Sun-Warmed Stone */
+  { const rg=perkOf(id,'regen'); if(rg>0&&M.hp<M.maxhp) mendMember(id,M.maxhp*rg); }   /* (and a skill tree's mending)           /* Tex's Sun-Warmed Stone */
   let why=null;
   if(S.poison>0&&B.shieldAll) S.poison--;            /* (Safe and Sound keeps even poison off) */
   else if(S.poison>0){ const d=Math.max(1,Math.round(M.maxhp*0.07)); M.hp=Math.max(0,M.hp-d); S.poison--;
@@ -1556,11 +1556,14 @@ function missed(id,f){ if(dodged(f)){ if(B.anim&&!tally().hits) B.anim.missed=tr
   if(has(id,'blind')&&Math.random()<0.5){ B.log=PARTY_INFO[id].name+" misses!"; hitSound('miss');
   if(B.anim) B.anim.missed=true; return true; } return false; }      /* (its own sounds from then on don't play: moveSounds) */
 /* how hard a member hits: Weak takes 40% off; the Moonlit Feather adds 25% at night */
-const weakMul=id=>(has(id,'weak')?0.6:1)*(wears(id,'moonfeather')&&isNight()?1.25:1);
-const kickPower=pow=>statOf('kaitlyn','str')*1.5*pow*weakMul('kaitlyn')*(wears('kaitlyn','kickers')?1.25:1)*(1+perkOf('kaitlyn','kick'));
+const weakMul=id=>has(id,'weak')?0.6:1;
+/* how much harder a blow of theirs lands: every bonus they have of its kind (kick, fang, song; and at night, the Moonlit Feather's),
+   from gear and tree alike, added together into one (+30% and +20% make +50%: the user, Dec 19) */
+const hitMul=(id,kind)=>weakMul(id)*(1+(kind?perkOf(id,kind):0)+(isNight()?perkOf(id,'night'):0));
+const kickPower=pow=>statOf('kaitlyn','str')*1.5*pow*hitMul('kaitlyn','kick');
 /* Kaitlyn's kicks: the battle row (battle.png) plays, the hit lands partway through */
 /* Focus: a member's next hit (every hit of that one move) is twice as hard; this uses it up */
-function useCharge(id){ const m=B.charged[id]?(wears(id,'catnip')?2.5:2)+perkOf(id,'focus'):1; B.charged[id]=false; return m; }   /* (x2.5 with Tituba's Catnip Sachet) */
+function useCharge(id){ const m=B.charged[id]?2+perkOf(id,'focus'):1; B.charged[id]=false; return m; }   /* (x2.5 with Tituba's Catnip Sachet) */
 const KICK_SHOUT=0.25;               /* how often a kick comes with a shout */
 /* Each kick's battle row (battle.png), how long it plays (ms) and how far through it lands:
    Quick Kick's foot meets the pest on frame 9 of 20, Karate Kick's on 10 (its flash), and
@@ -1598,7 +1601,7 @@ function doAttack(f){
   hitSound('whoosh',0.6);                        /* (after its settings are in place, so they cover it) */
   anim('lunge',900,()=>{
     if(missed(id,f)) return;
-    focus(f); if(sheet) playMoveSheet(sheet,[f],id); const cm=useCharge(id), power=statOf(id,'str')*1.5*I.pow*weakMul(id)*cm*(wears(id,'fangpolish')?1.5:1);
+    focus(f); if(sheet) playMoveSheet(sheet,[f],id); const cm=useCharge(id), power=statOf(id,'str')*1.5*I.pow*hitMul(id,'fang')*cm;
     const dmg=soften(power*rnd(0.85,1.15),foeDef(f));
     if(FX2&&ATTACK_MARK[id]) markFoe(ATTACK_MARK[id],f); else burst(EX-20,EY+20,'#ffe6a0',14,0.17);
     B.hitSnd=!!ATTACK_SOUND[id]&&hitSound(ATTACK_SOUND[id]);
@@ -1620,7 +1623,7 @@ function attackFriend(to){
   const aim=()=>{ EX=s.x; EY=headOf(to)+(s.y-headOf(to))*0.4; };
   const land=()=>{ aim(); if(missed(id)) return;
     const raw=id==='kaitlyn'?kickPower(I.pow):statOf(id,'str')*1.5*I.pow;
-    hitFriend(to,soften(raw*weakMul(id)*useCharge(id)*rnd(0.85,1.15),statOf(to,'def')),id==='kaitlyn'?'kick_hit':ATTACK_SOUND[id]); };
+    hitFriend(to,soften(raw*hitMul(id)*useCharge(id)*rnd(0.85,1.15),statOf(to,'def')),id==='kaitlyn'?'kick_hit':ATTACK_SOUND[id]); };
   aim();
   if(id==='kaitlyn'){ B.kickVar='kick'; anim('kick',KICKS.kick.dur,land,{tgt:null,hitK:KICKS.kick.hit}); }
   else { hitSound('whoosh',0.6); anim('lunge',900,land,{tgt:null}); }
@@ -1661,9 +1664,9 @@ function useKarate(mv,f){
   B.turn='busy'; B.menu='cmd';
   kick(mv.all?null:f,mv.pow,mv.name,mv.id,KARATE_SHOUTS,KICK_SHOUT);
 }
-const songPower=()=>statOf('kaitlyn','int')*1.3*(wears('kaitlyn','polish')?1.3:1)*(1+perkOf('kaitlyn','song'))*weakMul('kaitlyn')*songMul();   /* (Songday: stronger) */
+const songPower=()=>statOf('kaitlyn','int')*1.3*hitMul('kaitlyn','song')*songMul();   /* (Songday: stronger) */
 /* Tiny One's healing, with the Silver Bell on */
-const healMul=id=>(wears(id,'bell')?1.2:1)*(id==='tiny'?songMul():1)*(1+perkOf(id,'heal'));     /* (Tiny One's heals are songs) */
+const healMul=id=>(id==='tiny'?songMul():1)*(1+perkOf(id,'heal'));     /* (Tiny One's heals are songs) */
 /* Kaitlyn's songs play out on their own like anyone's skill (no rhythm game): as strong
    as a song played at SONG_ACC */
 const SONG_ACC=0.82;
@@ -1858,7 +1861,7 @@ function drawUltBand(){
   for(let l=0;l<5;l++){ m.beginPath(); m.moveTo(X0,sy+l*4); m.lineTo(X0+W,sy+l*4); m.stroke(); }
   for(let n=0;n<9;n++){ const x=X0+((n*57-t*0.55)%W+W)%W; ultNote(m,x,sy+4+((n*5)%7-3)*2,11,n%2?'#fff2c0':'#ffffff',0,n%3===1); }
   /* her portrait, two afterimages trailing it */
-  const im=portraitImg('kaitlyn'); if(im){                  /* (in her bikini, her portrait in it) */
+  const im=portraitImg(suited()?'kaitlyn-bikini-battle':'kaitlyn'); if(im){                  /* (in her bikini, her portrait in it) */
     const ph=BH*1.62, pw=ph*im.naturalWidth/im.naturalHeight, pin=1-Math.pow(1-clamp((t-60)/300,0,1),3);
     const px0=-LW/2+4-(1-pin)*120+t*0.012, py=-10-0.39*ph;
     m.imageSmoothingEnabled=true;
@@ -2009,7 +2012,7 @@ function useSkill(sk,f,to){
       if(standing(to)){ const h=T.maxhp-T.hp;          /* someone who's up is filled to full */
         if(h>0) mendMember(to,h);
         B.log=h>0?"":PARTY_INFO[to].name+" was already at full HP."; return; }
-      B.st[to]={}; B.regen[to]=null; mendMember(to,T.maxhp*sk.revive*healMul(id));
+      B.st[to]={}; B.regen[to]=null; sfx('holy_spell'); mendMember(to,T.maxhp*sk.revive*healMul(id));
       B.log=big(PARTY_INFO[to].name+" is back up!"); return; }
     if(sk.pecks){
       /* quick pecks at whoever's still there, a moment apart */
@@ -2020,7 +2023,7 @@ function useSkill(sk,f,to){
         else if(FX2&&SKILL_MARK[sk.id]) markFoe(SKILL_MARK[sk.id],t,{jx:rnd(-10,10),jy:rnd(-10,10)});
         if(sk.steal&&up){ const r=trySteal(id,t); if(r.k) tally().took.push(GOODS[r.k].name); }
         if(has(id,'blind')&&Math.random()<0.5){ focus(t); pop("miss",EX,EY-10,'#e8eef8'); hitSound('miss'); }
-        else if(!(up&&dodged(t))){ const dmg=soften(statOf(id,sk.stat||'agi')*(sk.full?1.5:1)*sk.pow*weakMul(id)*cm*rnd(0.85,1.15),foeDef(t));
+        else if(!(up&&dodged(t))){ const dmg=soften(statOf(id,sk.stat||'agi')*(sk.full?1.5:1)*sk.pow*hitMul(id)*cm*rnd(0.85,1.15),foeDef(t));
           hitFoe(t,dmg,""); burst(EX-10,EY+16,'#ffe6a0',8,0.14); }
         B.log=tallyText()||B.log; if(tally().took.length) big(B.log); });
       return;
@@ -2035,7 +2038,7 @@ function useSkill(sk,f,to){
       const by={Weakened:[],Poisoned:[],Envenomed:[],Blinded:[]};
       B.critUp=sk.crit||0;
       T.forEach(t=>{ if(physical(sk)&&dodged(t)) return;
-        const dmg=soften(statOf(id,st)*1.5*sk.pow*moon*sp*cm*weakMul(id)*(sk.song?songMul():1)*rnd(0.9,1.1),foeDef(t),magic);
+        const dmg=soften(statOf(id,st)*1.5*sk.pow*moon*sp*cm*hitMul(id)*(sk.song?songMul():1)*rnd(0.9,1.1),foeDef(t),magic);
         hitFoe(t,dmg,"");
         if(t.hp<=0) return;
         if(sk.weak&&lucky(sk.weak)){ foeStatus(t,'weak'); by.Weakened.push(t); }
@@ -2065,7 +2068,7 @@ function useSkill(sk,f,to){
     if(sk.deathroll){ const cm=useCharge(id), asleep=f.st.sleep>0;
       if(FX2) markFoe('roll',f);
       if(asleep&&!f.boss){ hitFoe(f,f.hp,""); B.log=big(theFoe(f)+" never woke up."); }
-      else { const dmg=soften(statOf(id,st)*1.5*sk.pow*(asleep?6:1)*cm*weakMul(id)*rnd(0.9,1.1),foeDef(f),magic);
+      else { const dmg=soften(statOf(id,st)*1.5*sk.pow*(asleep?6:1)*cm*hitMul(id)*rnd(0.9,1.1),foeDef(f),magic);
         hitFoe(f,dmg,""); B.log=asleep?"A crushing roll! (x6)":""; }
       if(asleep) mendMember(id,M.maxhp*sk.rollHeal);
       return; }
@@ -2073,7 +2076,7 @@ function useSkill(sk,f,to){
     /* Venom Burst: x3 for Venom, x2 for Poison (x6 with both), and they're used up */
     const cm=useCharge(id); let bm=1;
     if(sk.burst){ if(f.st.venom) bm*=3; if(f.st.poison>0) bm*=2; if(bm>1){ f.st.venom=null; f.st.poison=0; } }
-    const dmg=soften(statOf(id,st)*1.5*sk.pow*cm*bm*weakMul(id)*(sk.song?songMul():1)*rnd(0.9,1.1),foeDef(f),magic);
+    const dmg=soften(statOf(id,st)*1.5*sk.pow*cm*bm*hitMul(id)*(sk.song?songMul():1)*rnd(0.9,1.1),foeDef(f),magic);
     B.critUp=sk.crit||0;
     if(FX2&&SKILL_MARK[sk.id]) markFoe(SKILL_MARK[sk.id],f);
     hitFoe(f,dmg,name+"'s "+sk.name+" hits for "+dmg+"!"+(bm>1?"  The venom bursts! (x"+bm+")":"")+(cm>1?"  A focused blow!":""));
@@ -2245,14 +2248,14 @@ function foeHits(f,sk,targets,charged,cover,sheet){
     const name=PARTY_INFO[id].name, s=slotOf(id), M=member(id);
     if(sk.miss&&Math.random()<sk.miss){ pop("miss",s.x,headOf(id),'#e8eef8'); snd.miss=true; return; }
     if(F.blind>0&&Math.random()<0.5){ pop("miss",s.x,headOf(id),'#e8eef8'); snd.miss=true; return; }
-    if(sk.pow>0&&Math.random()<(wears(id,'moonstone')?0.1:0)+perkOf(id,'dodge')){ pop("dodge",s.x,headOf(id),'#e8eef8'); snd.miss=true; if(!lines.includes(smoothly(name))) lines.push(smoothly(name)); return; }   /* (Tituba's Moonstone Collar) */
+    if(sk.pow>0&&Math.random()<perkOf(id,'dodge')){ pop("dodge",s.x,headOf(id),'#e8eef8'); snd.miss=true; if(!lines.includes(smoothly(name))) lines.push(smoothly(name)); return; }   /* (Tituba's Moonstone Collar) */
     if(sk.pow>0&&B.shieldAll){          /* Safe and Sound: nothing gets through this round */
       pop("0",s.x,headOf(id),'#bfe8ff'); snd.block=true; if(FX2) impactFx(s.x+8*s.s,(s.y+headOf(id))/2,false,'shield'); else burst(s.x,s.y-80,'#bfe8ff',8);
       if(!lines.includes("Nothing gets through!")) lines.push("Nothing gets through!"); }
     else if(sk.pow>0){
       const braced=B.guard[id];         /* braced: half damage until their next turn (a quarter in a shell) */
       const pack=1+(PESTS[f.sp].packBonus||0)*B.foes.filter(g=>g!==f&&g.sp===f.sp&&g.hp>0).length;   /* (packmates standing) */
-      const polish=cover&&cover.by===id?(wears(id,'shellpolish')?0.7:1)*(1-perkOf(id,'guard')):1;      /* (Tex's Shell Polish, while covering) */
+      const polish=cover&&cover.by===id?1-Math.min(0.8,perkOf(id,'guard')):1;      /* (Tex's Shell Polish, while covering) */
       const raw=f.atk*sk.pow*rnd(0.8,1.2)*(F.weak>0?0.6:1)*(charged?2:1)*pack*polish*(sk.pierce?1:B.shell[id]?0.25:braced?0.5:1);   /* (pierce: the heron's Spear goes through) */
       const dmg=soften(raw,statOf(id,'def'));
       M.hp=Math.max(0,M.hp-dmg); pepFill(id,dmg); dealt+=dmg; hits++; snd.hit=true; if(B.shell[id]) snd.block=true;

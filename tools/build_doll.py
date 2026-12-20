@@ -420,15 +420,44 @@ def bikini_frame():
     return k, x0, top, int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1), ref, h, w
 
 
+PT_NEW = {'portrait_bikini.png': 'kaitlyn - bikini - portrait - neutral.png', 'portrait_bikini_battle.png': 'kaitlyn - bikini - portrait - battle.png'}
+PT_BOX, PT_W, PT_H = (54, 14, 915, 1010), 598, 660      # (what of the 1024 px portraits shows, framed as portrait.png, at twice its size)
+def white_off(im):
+    """a portrait on pure white with a black line round it, cut out: the white from the edges in and the gaps between her
+    locks of hair (not her sunglasses' frames, eyes or teeth), the line's soft edge kept soft"""
+    c = im[..., :3].astype(np.int16); w = (c.min(2) > 236).astype(np.uint8); h, wd = w.shape
+    n, lab, st, _ = cv2.connectedComponentsWithStats(w, connectivity=4); out = np.zeros((h, wd), bool)
+    edge = set(np.unique(np.concatenate([lab[0], lab[:, 0], lab[:, -1]])))
+    for i in range(1, n):
+        x, y, bw, bh, ar = st[i]
+        if i in edge or (ar > 30 and y > 480 and (x + bw < 300 or x > 740) and c[lab == i].min(1).mean() > 242): out |= lab == i
+    near = cv2.dilate(out.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; grey = (c.max(2) - c.min(2) < 26)
+    a = np.where(out, 0, 255).astype(np.float32); soft = near & grey & ~out
+    a[soft] = 255 - c.mean(2)[soft]; o = np.dstack([im[..., :3], np.zeros((h, wd), np.uint8)]); o[soft, :3] = 12; o[..., 3] = np.clip(a, 0, 255).astype(np.uint8); o[out] = 0
+    return o
+
+
+def bikini_portraits():
+    """her two portraits in her bikini, calm and for battle (the user's high-res ones, Dec 18)"""
+    for f, src in PT_NEW.items():
+        im = white_off(cv2.imread(os.path.join(os.path.dirname(BIKINI), src), cv2.IMREAD_UNCHANGED)); x, y, w, h = PT_BOX
+        im = im[y:y + h, x:x + w].astype(np.float32); im[..., :3] *= im[..., 3:] / 255; im = cv2.resize(im, (PT_W, PT_H), interpolation=cv2.INTER_AREA)
+        im[..., :3] /= np.maximum(im[..., 3:], 1) / 255; cv2.imwrite(os.path.join(OUT, f), np.clip(im, 0, 255).round().astype(np.uint8)); print(f, PT_W, 'x', PT_H)
+
+
+def portrait_xy():
+    """the portraits' px on the doll's measure, for a print placed alike on both: (scale, left, top, the doll's height)"""
+    _, _, _, tx, ty, W, H, _, _, _ = bikini_frame(); k = (238 - 172) / (632 - 420); s = PT_BOX[3] / PT_H     # (eyes and chin: 172, 238 on the reference; 420, 632 here)
+    return [round(k * s, 5), round(515 + (PT_BOX[0] - 512) * k - tx - W / 2, 2), round(172 + (PT_BOX[1] - 420) * k - ty - H, 2), H]
+
+
 def main():
+    if '--portraits' in sys.argv: bikini_portraits(); return
     only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None      # (just this one, its picture as it is: the fashion editor)
     if only:
         build(only, R.load('doll_%s.png' % only), only == 'face', only == 'bikini'); return
     if os.path.exists(BIKINI):              # (her portrait in her bikini, for the menu while she wears it: framed as portrait.png,
-        k, x0, top, _, _, _, _, ref, h, w = bikini_frame()   #  her eyes 39% down and her chin 59%: from the reference's own px, eyes ~172, chin ~238)
-        pt = cv2.resize(ref[top:top + h, x0:x0 + w], (299, 330), interpolation=cv2.INTER_AREA)
-        cv2.imwrite(os.path.join(OUT, 'portrait_bikini.png'), pt)
-        print('portrait_bikini 299 x 330')
+        bikini_portraits()                  #  her eyes about 40% down)
     if os.path.exists(BIKINI):
         import build_people
         build('bikini', trim(build_people.plain_cut(cv2.imread(BIKINI, cv2.IMREAD_UNCHANGED))), False, True)

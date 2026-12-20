@@ -259,7 +259,6 @@ function dollFoundation(d,P,W,H,id){
   for(let i=0;i<W*H;i++) if(P[i*4]===Bl&&d[i*4+3]>0){ const l=toLab(d[i*4],d[i*4+1],d[i*4+2]), c=fromLab(Math.min(100,l[0]+2),ma+(l[1]-ma)*0.15,mb+(l[2]-mb)*0.3);
     d[i*4]=c[0]; d[i*4+1]=c[1]; d[i*4+2]=c[2]; }
 }
-const PT_BIKINI_UP=0;                  /* (how much of the bikini portrait's overflow goes off the top of the box) */
 const DOLL_CV={body:document.createElement('canvas'),face:document.createElement('canvas')};
 function dollRedraw(){
   DOLL.inBikini=dollInBikini();
@@ -324,16 +323,25 @@ function rowOpts(R){
   return R.seq?R.seq.map(id=>R.opts.find(o=>o.id===id)):R.opts;
 }
 const rowPick=R=>R.k==='_outfit'?dollOutfit().k:styleOptOf(R.k,boutique.sel).id;
-const styleRowsMost=()=>Math.max(MAKEOVER_ROWS.length,...DOLL_OUTFITS.map(o=>1+WARDROBE_ROWS.filter(r=>r.outfit===o.k).length));
-const BQ={x:8,y:22,w:344,rowY:168,rowH:25,list:182};          /* (rows on the right, from rowY; the doll on the left) */
+/* The screen (the user, Dec 19: her whole portrait, bigger words, and the list scrolling when it's longer than its room):
+   wide, her figure at the left, her face in the middle and the rows at the right; tall, the rows under her face.
+   bqLay: doll and face {x,y,w,h}, rows {x,y,w,rowH,n: how many show}, and the buttons' y. */
+const BQ={x:8,y:8,w:344};
 const BQ_ROWS=()=>styleRows().length+3;                        /* (Wear this, Default look, Leave) */
 const BQ_BTN={x:BQ.x+12,w:104,step:108};
-const BQ_BUY_Y=()=>BQ.rowY+styleRowsMost()*BQ.rowH+8;         /* (the buttons, under the most rows) */
+function bqLay(){
+  const H=WIDE?464:440, by=BQ.y+H-62, y0=BQ.y+34, hh=by-10-y0, PR=299/330;
+  if(WIDE){ const in_=BQ.w-36, rw=Math.round(in_*0.40), fw=Math.round(in_*0.31), dw=in_-rw-fw-20, fh=Math.round(fw/PR), rowH=55, n=Math.floor(hh/rowH);
+    return {H,by,doll:{x:BQ.x+18,y:y0,w:dw,h:hh},face:{x:BQ.x+18+dw+10,y:y0+Math.max(0,(hh-fh)/2),w:fw,h:fh},rows:{x:BQ.x+BQ.w-18-rw,y:y0+Math.round((hh-n*rowH)/2),w:rw,rowH,n}}; }
+  const rw=BQ.w-182-12, fw=136, fh=Math.round(fw/PR), ry=y0+fh+12, rowH=30;
+  return {H,by,doll:{x:BQ.x+12,y:y0,w:164,h:hh},face:{x:BQ.x+182+(rw-fw)/2,y:y0,w:fw,h:fh},rows:{x:BQ.x+182,y:ry,w:rw,rowH,n:Math.floor((by-8-ry)/rowH)}}; }
+/* the first row showing, so the one picked is among them */
+function bqTop(L){ const B=boutique, N=styleRows().length, r=Math.min(B.row,N-1); if(B.row<N){ if(r<B.top) B.top=r; if(r>=B.top+L.rows.n) B.top=r-L.rows.n+1; } return B.top=clamp(B.top||0,0,Math.max(0,N-L.rows.n)); }
 /* open a screen: mode 'wardrobe' or 'makeover', where 'boutique' or 'home' */
 function openBoutique(mode,where){
   wardrobeSync();
   mode=mode||'wardrobe'; where=where||(G.indoors?'home':'boutique');
-  boutique={mode,where,row:0,sel:Object.assign({},styleWear()),msg:"",msgT:0,outfit:0};
+  boutique={mode,where,row:0,sel:Object.assign({},styleWear()),msg:"",msgT:0,outfit:0,top:0};
   boutique.outfit=Math.max(0,dollOutfits().findIndex(o=>o.k===(G.suit?'bikini':'everyday')));
   dollLoad(); DOLL.dirty=true; G.scene='boutique'; padVec={x:0,y:0}; padId=null;
 }
@@ -375,11 +383,11 @@ function boutiqueKey(k){
   else if(isBack(k)) closeBoutique();
 }
 function boutiqueTouch(x,y){
-  const B=boutique, rx=BQ.x+BQ.list, rows=styleRows();
-  for(let i=0;i<rows.length;i++){ const ry=BQ.rowY+i*BQ.rowH;
-    if(y>=ry-4&&y<ry+BQ.rowH-4&&x>=rx-4){ B.row=i; boutiqueStep(i,x<rx+(BQ.w-BQ.list)/2?-1:1); return; } }
-  const by=BQ_BUY_Y();
-  if(y>=by&&y<by+30){ const j=clamp(Math.floor((x-BQ_BTN.x+3)/BQ_BTN.step),0,2); B.row=rows.length+j; [boutiqueBuy,boutiqueDefault,closeBoutique][j](); }
+  const B=boutique, rows=styleRows(), L=bqLay(), R=L.rows, top=bqTop(L);
+  for(let j=0;j<Math.min(R.n,rows.length);j++){ const ry=R.y+j*R.rowH, i=top+j;
+    if(y>=ry&&y<ry+R.rowH&&x>=R.x-4&&x<R.x+R.w+6){ B.row=i; boutiqueStep(i,x<R.x+R.w/2?-1:1); return; } }
+  if(rows.length>R.n&&x>=R.x-4){ if(y<R.y&&y>R.y-14&&top>0){ B.top--; B.row=clamp(B.row,B.top,B.top+R.n-1); return; } if(y>=R.y+R.n*R.rowH&&y<L.by&&top+R.n<rows.length){ B.top++; B.row=clamp(B.row,B.top,B.top+R.n-1); return; } }
+  if(y>=L.by&&y<L.by+30){ const j=clamp(Math.floor((x-BQ_BTN.x+3)/BQ_BTN.step),0,2); B.row=rows.length+j; [boutiqueBuy,boutiqueDefault,closeBoutique][j](); }
 }
 function closeBoutique(){ boutique=null; G.scene='world'; }
 function drawBoutique(dt){
@@ -387,41 +395,47 @@ function drawBoutique(dt){
   if(DOLL.ready&&(DOLL.dirty||DOLL.inBikini!==dollInBikini())) dollRedraw();
   if(B.msgT>0) B.msgT-=dt;
   if(!WIDE){ b.fillStyle='#1a1830'; b.fillRect(0,-20,LW,SCREEN_H+40); }
-  const by=BQ_BUY_Y(), H=by+58-BQ.y;
-  panel(BQ.x,BQ.y,BQ.w,H);
+  const Ly=bqLay(), by=Ly.by, D=Ly.doll, F=Ly.face, R=Ly.rows;
+  panel(BQ.x,BQ.y,BQ.w,Ly.H);
   /* the doll: her figure, on a little round stage, and her face close up */
-  const dx=BQ.x+12, dy=BQ.y+36, dw=BQ.list-18, dh=by-10-dy;
-  b.fillStyle='rgba(255,220,240,.08)'; b.beginPath(); b.roundRect(dx,dy,dw,dh,10); b.fill();
-  const g=b.createRadialGradient(dx+dw/2,dy+dh-14,4,dx+dw/2,dy+dh-14,70);
-  g.addColorStop(0,'rgba(255,200,230,.35)'); g.addColorStop(1,'rgba(255,200,230,0)'); b.fillStyle=g; b.fillRect(dx,dy,dw,dh);
+  b.fillStyle='rgba(255,220,240,.08)'; b.beginPath(); b.roundRect(D.x,D.y,D.w,D.h,10); b.fill();
+  const g=b.createRadialGradient(D.x+D.w/2,D.y+D.h-14,4,D.x+D.w/2,D.y+D.h-14,70);
+  g.addColorStop(0,'rgba(255,200,230,.35)'); g.addColorStop(1,'rgba(255,200,230,0)'); b.fillStyle=g; b.fillRect(D.x,D.y,D.w,D.h);
   if(DOLL.ready){
-    const bc=DOLL_CV.body, s=Math.min((dh-14)/bc.height,1.4), bw=bc.width*s, bh=bc.height*s;
+    const bc=DOLL_CV.body, s=Math.min((D.h-14)/bc.height,(D.w-4)/bc.width,1.4), bw=bc.width*s, bh=bc.height*s;
     b.imageSmoothingEnabled=bc.height>400;
-    b.drawImage(bc,dx+(dw-bw)/2,dy+dh-8-bh,bw,bh); b.imageSmoothingEnabled=true;
-    const pt=DOLL.inBikini&&DOLL.pt, fc=pt||DOLL_CV.face, fw0=BQ.w-BQ.list-14, fw=Math.min(fw0,162), fh=fw*fc.height/fc.width, fx=BQ.x+BQ.list+(fw0-fw)/2, fy=BQ.y+30, bh2=BQ.rowY-fy-12;
-    b.save(); b.beginPath(); b.roundRect(fx,fy,fw,Math.min(fh,bh2),8); b.clip();
-    b.fillStyle='rgba(255,220,240,.12)'; b.fillRect(fx,fy,fw,fh);
-    b.drawImage(fc,fx,pt?fy-Math.max(0,fh-bh2)*PT_BIKINI_UP:fy,fw,fh); b.restore(); }
-  /* the rows, and the buttons */
-  const rx=BQ.x+BQ.list, rw=BQ.w-BQ.list-12;
-  rows.forEach((r,i)=>{ const ry=BQ.rowY+i*BQ.rowH, on=B.row===i;
-    if(on){ b.fillStyle='rgba(255,224,138,.18)'; b.beginPath(); b.roundRect(rx-4,ry-4,rw+8,BQ.rowH-2,6); b.fill(); }
+    b.drawImage(bc,D.x+(D.w-bw)/2,D.y+D.h-8-bh,bw,bh); b.imageSmoothingEnabled=true;
+    const fc=DOLL.inBikini&&DOLL.pt||DOLL_CV.face;
+    b.save(); b.beginPath(); b.roundRect(F.x,F.y,F.w,F.h,8); b.clip();
+    b.fillStyle='rgba(255,220,240,.12)'; b.fillRect(F.x,F.y,F.w,F.h);
+    b.imageSmoothingQuality='high'; b.drawImage(fc,F.x,F.y,F.w,F.h); b.restore(); }
+  /* the rows (as many as there's room for, gliding), and the buttons */
+  const top=bqTop(Ly), vt=glide(B,'vtop',top,B.mode+dollOutfit().k), rowY=i=>R.y+(i-vt)*R.rowH, many=rows.length>R.n, sz=WIDE?[17,25]:[13,17];
+  const near=i=>i>vt-1&&i<vt+R.n, box=c=>clipTo(c,R.x-6,R.y,R.w+12,R.n*R.rowH);
+  box(b);
+  rows.forEach((r,i)=>{ if(!near(i)) return; const ry=rowY(i), on=B.row===i, cy=ry+R.rowH/2;
+    b.fillStyle=on?'rgba(255,224,138,.2)':'rgba(10,15,42,.2)'; b.beginPath(); b.roundRect(R.x-4,ry+1,R.w+8,R.rowH-2,6); b.fill();
+    if(on){ b.strokeStyle='rgba(255,224,138,.6)'; b.lineWidth=1.1; b.beginPath(); b.roundRect(R.x-3.5,ry+1.5,R.w+7,R.rowH-3,6); b.stroke(); }
     if(r.k==='_outfit'||r.k==='skin') return;
-    const o=styleOptOf(r.k,B.sel), v=o&&o.v, sw=v===null?null:Array.isArray(v)&&v[0]>2?v:v&&v.cols?v.cols[0]:v&&v.bg?v.bg:v&&(v.col||v.sheer)||null;
-    if(sw){ b.fillStyle='rgb('+sw.join(',')+')'; b.beginPath(); b.arc(rx+rw-8,ry+8,6,0,TAU); b.fill(); b.strokeStyle='rgba(255,255,255,.6)'; b.lineWidth=1; b.stroke();
-      if(v&&(v.cols||v.fg)){ b.fillStyle='rgb('+(v.fg||v.cols[v.cols.length>3?1:2]).join(',')+')'; b.beginPath(); b.arc(rx+rw-10,ry+6,2.2,0,TAU); b.arc(rx+rw-6,ry+10,1.8,0,TAU); b.fill(); } } });
+    const o=styleOptOf(r.k,B.sel), v=o&&o.v, sw=v===null?null:Array.isArray(v)&&v[0]>2?v:v&&v.cols?v.cols[0]:v&&v.bg?v.bg:v&&(v.col||v.sheer)||null, q=WIDE?8:6, sx=R.x+R.w-q-4;
+    if(sw){ b.fillStyle='rgb('+sw.join(',')+')'; b.beginPath(); b.arc(sx,cy,q,0,TAU); b.fill(); b.strokeStyle='rgba(255,255,255,.6)'; b.lineWidth=1; b.stroke();
+      if(v&&(v.cols||v.fg)){ b.fillStyle='rgb('+(v.fg||v.cols[v.cols.length>3?1:2]).join(',')+')'; b.beginPath(); b.arc(sx-q/3,cy-q/3,q*0.37,0,TAU); b.arc(sx+q/3,cy+q/3,q*0.3,0,TAU); b.fill(); } } });
+  unclip(b);
   const cost=boutiqueCost();
-  [0,1,2].forEach(j=>{ b.fillStyle=B.row===rows.length+j?'rgba(255,224,138,.35)':'rgba(200,212,255,.12)'; b.beginPath(); b.roundRect(BQ_BTN.x+j*BQ_BTN.step,by,BQ_BTN.w,28,8); b.fill(); });
+  [0,1,2].forEach(j=>winButton(BQ_BTN.x+j*BQ_BTN.step,by,BQ_BTN.w,30,B.row===rows.length+j,false));
   blit();
-  TS(boutiqueTitle(),LW/2,BQ.y+22,18,WIN_TXT.title,'center',true);
-  rows.forEach((r,i)=>{ const ry=BQ.rowY+i*BQ.rowH, L=rowOpts(r), o=L.find(o=>o.id===rowPick(r))||L[0];
-    TS(r.name,rx,ry+6,wideUp(11,1),WIN_TXT.note,'left');
-    TSfit((L.length>1?"◀ ":"")+(o?o.name:"")+(L.length>1?" ▶":""),rx,ry+18+wideUp(0,1),rw-18,wideUp(13,2),WIN_TXT.body,'left',B.row===i); });
-  const mk=B.mode==='makeover', btnX=j=>BQ_BTN.x+j*BQ_BTN.step+BQ_BTN.w/2;
-  TS(mk?(cost?"Buy  ·  "+cost+"c":"No changes"):"Wear this",btnX(0),by+19,13,G.coins>=cost?WIN_TXT.gold:WIN_TXT.bad,'center',true);
-  TS((padOn()?PADCH.square+" ":"")+"Default look",btnX(1),by+19,padOn()?11:13,WIN_TXT.body,'center',true);
-  TS("Leave",btnX(2),by+19,13,WIN_TXT.body,'center',true);
-  TS(B.msgT>0?B.msg:mk?MAKEOVER_COST+"c a change  ·  You have "+G.coins+"c":B.where==='home'?"Ruby's boutique sells more clothes":"Free: wear anything in your wardrobe",LW/2,by+44,12,B.msgT>0?WIN_TXT.good:WIN_TXT.note,'center');
+  TS(boutiqueTitle(),LW/2,BQ.y+24,WIDE?22:18,WIN_TXT.title,'center',true);
+  box(m);
+  rows.forEach((r,i)=>{ if(!near(i)) return; const ry=rowY(i), L=rowOpts(r), o=L.find(o=>o.id===rowPick(r))||L[0], arrows=L.length>1;
+    TS(r.name,R.x+4,ry+(WIDE?20:12),sz[0],WIN_TXT.note,'left');
+    TSfit((arrows?"◀ ":"")+(o?o.name:"")+(arrows?" ▶":""),R.x+4,ry+(WIDE?45:26),R.w-(WIDE?34:24),sz[1],WIN_TXT.body,'left',B.row===i); });
+  unclip(m);
+  if(many){ if(top>0) TS("▲",R.x+R.w/2,R.y-1,12,WIN_TXT.gold,'center'); if(top+R.n<rows.length) TS("▼",R.x+R.w/2,R.y+R.n*R.rowH+11,12,WIN_TXT.gold,'center'); }
+  const mk=B.mode==='makeover', btnX=j=>BQ_BTN.x+j*BQ_BTN.step+BQ_BTN.w/2, bs=WIDE?17:13.5;
+  TS(mk?(cost?"Buy  ·  "+cost+"c":"No changes"):"Wear this",btnX(0),by+20.5,bs,G.coins>=cost?WIN_TXT.gold:WIN_TXT.bad,'center',true);
+  TS((padOn()?PADCH.square+" ":"")+"Default look",btnX(1),by+20.5,WIDE?bs:padOn()?11:bs,WIN_TXT.body,'center',true);
+  TS("Leave",btnX(2),by+20.5,bs,WIN_TXT.body,'center',true);
+  TS(B.msgT>0?B.msg:mk?MAKEOVER_COST+"c a change  ·  You have "+G.coins+"c":B.where==='home'?"Ruby's boutique sells more clothes":"Free: wear anything in your wardrobe",LW/2,by+49,WIDE?15:12.5,B.msgT>0?WIN_TXT.good:WIN_TXT.note,'center');
 }
 /* ---- changing (the user, Dec 14-15): she walks to a changing spot and out of sight behind it (the boutique's
    curtain, through the open side of its booth; her wardrobe at home), keeping her old look till she's
@@ -431,7 +445,7 @@ function drawBoutique(dt){
    room out and in instead. She can't be moved meanwhile, and the clock waits. A spot's path is her place
    (not her feet in a place; her feet at home), clip: she's drawn only on that side of x while in it. ---- */
 const CHANGE_MIN=1200, CHANGE_MAX=20000, FADE_MS=450, POSE_FRAME_MS=64;
-const CHANGE_SETS=()=>typeof STYLE_MAP!=='undefined'?STYLE_MAP.concat(STYLE_REST,['bikinirun'],Object.keys(STYLE_SETS).filter(k=>/^face:/.test(k)),G.suit?['batlbikini']:[]):[];   /* (everything, her faces and bikini run too: nothing plain after) */
+const CHANGE_SETS=()=>typeof STYLE_MAP!=='undefined'?STYLE_MAP.concat(STYLE_REST,['bikinirun'],Object.keys(STYLE_SETS).filter(k=>/^face:/.test(k)),G.suit?['batlbikini','ptbikinibattle']:[]):[];   /* (everything, her faces and bikini run too: nothing plain after) */
 const CHANGE_SPOTS={boutique:{out:{x:190,y:252},door:{x:190,y:232},hide:{x:132,y:232},clipX:170,front:250},
   home:{out:{x:200,y:448},door:{x:198,y:418},hide:{x:142,y:418},clipX:181,front:432}};
 /* her pose as she comes out: in her bikini her getting-ready frames 34-64, else her done-swimming 50-64 */

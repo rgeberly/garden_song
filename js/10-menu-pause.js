@@ -173,6 +173,7 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
    about:v=>(padFound()?"Connected. ":"Connect one and press a button. ")+"The button symbols shown while you play with it.",get:()=>PAD_STYLE,set:v=>setPadStyle(v)},
   {id:'padswap',name:"Confirm button",opts:[0,1],label:v=>PAD_STYLE==='xbox'?(v?"B":"A"):(v?"Circle":"Cross"),
    about:v=>"Which button accepts on a controller; the other goes back.",get:()=>PAD_SWAP?1:0,set:v=>setPadSwap(!!v)},
+  {id:'grip',name:"Flute grip",grip:true,opts:[],label:()=>"",about:()=>"How to hold a controller like a flute for the songs. A picture.",get:()=>null,set:()=>{}},
   {id:'cap',name:"FPS limit",get opts(){ return fpsCaps(); },label:v=>v?String(v):"Full ("+REFRESH_HZ+")",
    about:v=>(v?"Every "+(capEvery(v)===2?"other":capEvery(v)===3?"third":"fourth")+" frame of this screen's "+REFRESH_HZ+" a second, so they come evenly. "+(v<=40?"Easiest on the battery.":"Smooth, and easier on the battery."):"Every frame this screen shows ("+REFRESH_HZ+" a second)."),
    get:()=>fpsCapShown(),set:v=>setFpsCap(v)},
@@ -1041,10 +1042,10 @@ function drawHomeText(P){
   TS(weekday()+", "+SEASON_NAME[season()]+" "+dayOfSeason()+"  ·  "+(festNow()?festNow().name:wx().name)+(songday()?"  ·  songs +"+Math.round((SONGDAY_MUL-1)*100)+"%":""),P.x+14,sy+22,15,'#c8d4ff');
   TS(SEASON_NAME[season()],P.x+P.w-48,sy+8,17,(SEASON_COL[season()]||SEASON_COL.spring)[1],'right',true);
   const t=sysTab(), sg=sys.sing&&sys.focus==='sing'?sys.sing.skill:null;
-  if(sg){ if(!(G.msgT>0)) TS(singAll(sg)?HT("Tap to sing "+sg.name+" for everyone",sg.name+" for everyone  ·  J: sing · H: back")
-    :HT("Tap who to sing "+sg.name+" for",sg.name+": for whom?  J: sing · H: back"),P.x+P.w/2,P.y+P.h-14,14,'#ffe08a','center'); return; }
-  const hint=sys.focus==='who'?HT("Tap whose "+t+" to see","Whose "+t+"?  J: pick · H: back")
-    :HT("Tap "+t+" again to open it","J: open "+t+" · H: close");
+  if(sg){ if(!(G.msgT>0)) TS(singAll(sg)?HT("Tap to sing "+sg.name+" for everyone",sg.name+" for everyone")
+    :HT("Tap who to sing "+sg.name+" for",sg.name+": for whom?"),P.x+P.w/2,P.y+P.h-14,14,'#ffe08a','center'); return; }
+  const hint=sys.focus==='who'?HT("Tap whose "+t+" to see","Whose "+t+"?")
+    :HT("Tap "+t+" again to open it","");
   if(!(G.msgT>0)) TS(hint,P.x+P.w/2,P.y+P.h-14,14,sys.focus==='who'?'#ffe08a':'#8a94c4','center');
 }
 /* a chance as a percent, to a tenth where it isn't whole */
@@ -1131,7 +1132,7 @@ function drawEquipText(P){
   const opt=!E&&sys.focus==='list'&&sys.idx===4, k=opt?null:E?E.list[E.idx]:equipOf(id)[eqSlotNow()];
   TS(opt?"Optimize":k?EQUIP[k].name:E?"Nothing":"Empty",F.x+64,F.y+21,ez(17,15),'#f4f6ff',null,true);
   const desc=opt?"Puts on a good set from whatever nobody else is wearing.":k?equipDesc(k):E?"Take off what's in this slot.":"Nothing in this slot yet.";
-  const hint=E?(HT("Tap again to wear it.","J: wear · H: back")):opt?HT("Tap the button to do it.","J: optimize · ◀ ▶: who"):(HT("Tap the slot again to change it.","J: change · ◀ ▶: who"));
+  const hint=E?(HT("Tap again to wear it.","")):opt?HT("Tap the button to do it.",""):(HT("Tap the slot again to change it.",""));
   let ds=ez(wideUp(13,4),12.5), lines; do lines=wrapLines(desc,ds,F.w-76); while(lines.length*ds*1.24>40&&(ds-=0.5)>7.5);       /* (a long one smaller, so it all shows) */
   lines.forEach((ln,i)=>TS(ln,F.x+64,F.y+25+(i+0.85)*ds*1.24,ds,'#c8d4ff'));
   const W=k?wearers(k):[], x1=k?wearBox(F,W.length).x:F.x+10, room=F.x+F.w-10-x1-4;
@@ -1189,7 +1190,7 @@ function sysActivate(i){
   else if(t==='Status'){ if(R.rename) renameMember(whoId()); }
   else if(t==='Skills') skillActivate(R.skill);
   else if(t==='Items') itemActivate(R);
-  else if(t==='Settings'){ if(R.set.act) sys.ask={home:true,idx:1}; else if(R.set.opens) gfxOpen(R.set.opens); else if(R.set.calib) calibOpen(); else stepSetting(R.set,1); }
+  else if(t==='Settings'){ if(R.set.act) sys.ask={home:true,idx:1}; else if(R.set.opens) gfxOpen(R.set.opens); else if(R.set.calib) calibOpen(); else if(R.set.grip) gripOpen(); else stepSetting(R.set,1); }
   else if(t==='Lore') loreActivate(R);
   else if(t==='Equip'){ if(R.opt) optimizeGear(whoId()); else openEquipPick(whoId(),R.slot); }
   else if(t==='Save'){
@@ -1306,7 +1307,7 @@ function sysKey(k){
     if(isLeft(k)&&sys.idx%2===1) sys.idx--;
     else if(isRight(k)&&sys.idx%2===0&&sys.idx+1<n) sys.idx++;
     else stepCat(isLeft(k)?-1:1); }
-  else if((isLeft(k)||isRight(k))&&t==='Settings'){ const R=sysRows().rows[sys.idx]; if(R&&!R.set.act) stepSetting(R.set,isLeft(k)?-1:1); }
+  else if((isLeft(k)||isRight(k))&&t==='Settings'){ const R=sysRows().rows[sys.idx]; if(R&&!R.set.act&&!R.set.grip) stepSetting(R.set,isLeft(k)?-1:1); }
   else if(isOk(k)) sysActivate(sys.idx);
   else if(isBack(k)){
     if(t==='Lore'&&loreBack()) return;
@@ -1395,7 +1396,7 @@ function sysTouch(x,y){
 /* what the highlighted row means, for the footer */
 function sysFoot(){
   const R=sysRows().rows[sys.idx], t=sysTab(); if(!R) return null;
-  if(t==='Status'&&R.rename) return ["Rename",HT("Tap again to give "+PARTY_INFO[whoId()].name+" a new name.","Press J to give "+PARTY_INFO[whoId()].name+" a new name.")];
+  if(t==='Status'&&R.rename) return ["Rename",HT("Tap again to give "+PARTY_INFO[whoId()].name+" a new name.","Give "+PARTY_INFO[whoId()].name+" a new name.")];
   if(t==='Status'&&R.crit) return ["Crit rate","The chance a hit is critical (x"+CRIT_MUL+" damage). Luck raises it, and so does some gear"+(PARTY_INFO[whoId()].crit?"; her claws find the soft spots too.":".")];
   if(t==='Status') return [STAT_NAME[R.stat],{hp:"Health. At 0 you're out of the fight.",mp:"Music Points, spent on songs and skills.",
     str:"Power of plain attacks.",agi:"Who moves first in battle.",def:"Softens the hits you take.",
@@ -1404,7 +1405,7 @@ function sysFoot(){
     return known?[s.name+(s.mp?"  ·  "+s.mp+" MP":""),s.desc+(s.field?(fieldUsable(s)?HB("  (A to play)"):"  (spent today)"):s.fieldUse?HB("  (A to sing it now)"):"")]
                 :["????","Learned at level "+s.lv+"."]; }
   if(t==='Lore') return loreFoot(R);
-  if(t==='Settings'&&R.set.act) return [R.set.name,R.set.about()+(HT("  Tap again to go.","  J to go."))];
+  if(t==='Settings'&&(R.set.act||R.set.grip)) return [R.set.name,R.set.about()+(HT(R.set.grip?"  Tap again to see it.":"  Tap again to go.",""))];
   if(t==='Settings'){ const S=R.set; return [S.name+":  "+S.label(S.get()),S.about(S.get())+(S.opens==='gfx'?"  ◀\u00a0▶ for a preset.":S.opens==='sound'?"  ◀\u00a0▶ to mute or unmute.":S.level?(HT("  Tap ◀ or ▶ to change.","  ◀ ▶ to change.")):HT("  Tap again to change.","  ◀ ▶ or J to change."))]; }
   return null;
 }
@@ -1527,8 +1528,8 @@ function drawSys(){
 
     else if(t==='Lore') loreRowText(r,P,y,R.h,sel);
     else if(t==='Settings'){ const S=r.set;
-      TS(S.name,P.x+38,y+28,20,S.act?'#ffe08a':'#f4f6ff',null,sel);
-      if(!S.act) TS("◀  "+S.label(S.get())+"  ▶",P.x+P.w-14,y+28,19,'#ffe08a','right',true); }
+      TS(S.name,P.x+38,y+28,20,S.act||S.grip?'#ffe08a':'#f4f6ff',null,sel);
+      if(!S.act&&!S.grip) TS("◀  "+S.label(S.get())+"  ▶",P.x+P.w-14,y+28,19,'#ffe08a','right',true); }
     else if(t==='Save') TS(SAVE_ACTIONS[r.save],P.x+P.w/2+10,y+28,21,'#f4f6ff','center',sel);
   });
   cells.forEach(({r,i})=>{ const C=itemCell(i), I2=itemInfo(r), sel=sys.focus==='list'&&i===sys.idx;
@@ -1555,7 +1556,7 @@ function drawSys(){
     else { const f=sys.focus==='list'?sysFoot():null;
       if(f){ TS(f[0],P.x+16,fy+22,ez(18,15),'#f4f6ff',null,true);
         wrapLines(f[1],ez(wideUp(15),13),P.w-36).slice(0,WIDE?2:3).forEach((ln,i)=>TS(ln,P.x+16,fy+41+wideUp(0,2)+i*(WIDE?19:15),ez(wideUp(15),13),'#c8d4ff')); }
-      else TS(HT("Tap a row to see it; tap again to use it.","Press J to look closer."),P.x+P.w/2,fy+44,15,'#8a94c4','center'); } }
+      else TS(HT("Tap a row to see it; tap again to use it.",""),P.x+P.w/2,fy+44,15,'#8a94c4','center'); } }
   if(G.msgT>0&&t!=='Equip') TS(G.msg,P.x+P.w/2,P.y+P.h-(footH()?footH()+14:12),15,'#ffe08a','center');
 }
 /* the words of the window over the page */

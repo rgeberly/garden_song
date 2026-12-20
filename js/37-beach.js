@@ -78,12 +78,6 @@ function beachInteract(){
   return false;
 }
 /* the prompt over her at the beach (undefined: the place's usual) */
-function beachLabel(){
-  if(!atBeach()) return undefined;
-  if(G.poolSeq) return null;
-  if(nearCabana()) return G.suit?"Change back":"Change into swimsuit";
-  return undefined;                                    /* (the boutique's door and the dock's fishing as usual) */
-}
 /* her at the beach in her bikini (drawPlace, in her own px round her feet, sx, sy): changing,
    swimming, or wading with the water up her legs; false to have drawPlace draw her as usual */
 function drawBeachKait(sx,sy){

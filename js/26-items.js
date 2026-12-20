@@ -64,6 +64,7 @@ Object.assign(GOODS,{
   eyedrops:  {name:"Eye Drops",          value:0, kind:'supply', col:'#8ac8f0', use:{cure:['blind']}, flavor:"Blink, blink. All clear."},
   salts:     {name:"Smelling Salts",     value:0, kind:'supply', col:'#f0f0e0', use:{cure:['sleep','confuse']}, flavor:"One whiff and you're wide awake, and you know which way is up."},
   chocolate: {name:"Chocolate Bar",      value:0, kind:'supply', col:'#6a3a1a', use:{cure:['weak','scared']}, flavor:"Courage and strength, in a wrapper."},
+  propranolol:{name:"Propranolol",       value:0, kind:'supply', noGift:true, col:'#c8b8f0', use:{steady:1200}, flavor:"From Doc, for nerves. Only on days you need one. He takes one every day."},
   tonic:     {name:"Cure-All Tonic",     value:0, kind:'supply', col:'#e85a8a', use:{cure:'all'}, flavor:"An old-timey bottle that claims to cure everything. It actually does."},
   /* Ginger's */
   lozenge:   {name:"Throat Lozenge",     value:0, kind:'supply', col:'#e8a0a0', use:{cure:['hush']}, flavor:"Honey and lemon. Gets your voice back."},
@@ -93,7 +94,7 @@ const battleOnly=e=>!!e&&['guard','guardAll','fire','fireAll','foe','foeAll','cu
 const CLOCK_FX_MIN=360;                     /* the clock items last 6 hours of the game's day */
 /* the timed effects that run in the game's minutes (passTime), and their pills */
 const MIN_BUFFS=[['clockFast',"Fast clock",'#e8a03a'],['clockSlow',"Slow clock",'#7ac8e8'],
-  ['baitMin',"Live bait",'#a8786a'],['chumMin',"Chum",'#c85a5a'],['potentMin',"Potent chum",'#8a7a2a']];   /* (new ones at the end: saved by place, tm) */
+  ['baitMin',"Live bait",'#a8786a'],['chumMin',"Chum",'#c85a5a'],['potentMin',"Potent chum",'#8a7a2a'],['steadyMin',"Steady hands",'#b8a8f0']];   /* (new ones at the end: saved by place, tm) */
 function tickMinBuffs(min){ MIN_BUFFS.forEach(([k])=>{ if(G[k]>0) G[k]=Math.max(0,G[k]-min); }); }
 const clockMul=()=>G.clockFast>0?2:G.clockSlow>0?0.5:1;
 const minText=m=>{ m=Math.ceil(m); return m>=60?Math.floor(m/60)+"h "+String(m%60).padStart(2,'0')+"m":m+"m"; };
@@ -107,6 +108,7 @@ function effText(e){
     e.clock&&(e.clock>1?"the clock runs twice as fast":"the clock runs at half speed")+" for "+CLOCK_FX_MIN/60+" hours",
     e.lure&&"more pests for "+Math.round(e.lure/60000)+" min",
     e.bait&&"twice the rare fish for "+e.bait/60+" hours", e.chum&&"fishing takes "+FISH_MIN_CHUM+" minutes for "+e.chum/60+" hours", e.potent&&"fishing takes "+FISH_MIN_POTENT+" minutes for "+e.potent/60+" hours",
+    e.steady&&"steady hands: songs are 10% slower for the rest of the day",
     e.guard&&"one friend braces (half damage until their next turn)", e.guardAll&&"everyone braces (half damage until their next turn)",
     e.fire&&"one friend gets fired up (next hit x2)", e.fireAll&&"everyone gets fired up (next hit x2)",
     e.foe&&STATUS[e.foe].name+" on one pest", e.foeAll&&STATUS[e.foeAll].name+" on every pest",
@@ -122,7 +124,7 @@ function useGood(k,id){
   const mm=memberMaxMp(id);
   let risen=null;
   if(e.revive){
-    if(fight){ if(M.hp<=0){ M.hp=pctOf(M.maxhp,e.revive); if(B.st[id]) Object.keys(B.st[id]).forEach(s=>B.st[id][s]=0); }
+    if(fight){ if(M.hp<=0){ sfx('holy_spell'); M.hp=pctOf(M.maxhp,e.revive); if(B.st[id]) Object.keys(B.st[id]).forEach(s=>B.st[id][s]=0); }
       else M.hp=Math.min(M.maxhp,M.hp+pctOf(M.maxhp,e.revive)); }
     else if(isHurt(id)){ backUp(id,e.revive/100); risen=PARTY_INFO[id].name+" is back on their feet"; }       /* (back with her, if there's room) */
     else M.hp=Math.min(M.maxhp,M.hp+pctOf(M.maxhp,e.revive)); }
@@ -136,6 +138,7 @@ function useGood(k,id){
   if(e.bait) G.baitMin=Math.max(G.baitMin||0,e.bait);
   if(e.chum) G.chumMin=Math.max(G.chumMin||0,e.chum);
   if(e.potent) G.potentMin=Math.max(G.potentMin||0,e.potent);
+  if(e.steady) G.steadyMin=Math.max(G.steadyMin||0,e.steady);
   if(fight){ const up=B.party.filter(standing), spark=m=>{ const p=slotOf(m); burst(p.x,headOf(m)+14*p.s,'#fff6c8',8,0.08); };
     if(e.guard){ B.guard[id]=true; spark(id); }
     if(e.guardAll) up.forEach(m=>{ B.guard[m]=true; spark(m); });
@@ -144,13 +147,18 @@ function useGood(k,id){
     if(e.cure&&B.st[id]){ const L=e.cure==='all'?Object.keys(STATUS):e.cure; L.forEach(s=>{ if(B.st[id][s]) B.st[id][s]=0; }); spark(id); } }
   return risen||effText(e);
 }
+/* Doc's prescription (the user, Dec 19): thirty propranolol whenever she's out, asked for in his clinic (folkOptions). The first
+   time he explains them */
+const RX_FIRST=["You get nervous before you play? Me too. Before most things.","This is propranolol. It slows your heart down a little, so your hands stay steady. The whole song feels slower.",
+  "Only take one on the days you need it. ...I take one every day."], RX_AGAIN=["Out already? That's thirty performances. Or thirty Thursdays. Here you go."];
+function docRefill(who){ const first=!G.story.rx; playStory((first?RX_FIRST:RX_AGAIN).map(text=>({say:'npc',who,text})).concat([{run:()=>{ G.story.rx=true; G.goods.propranolol=(G.goods.propranolol||0)+30; sfx('get_key_item'); say("Got 30 Propranolol!"); autoSave(); }}])); }
 function eatGood(k,id){
   const g=GOODS[k], e=goodEffect(k);
   if(!e){ say(g.kind==='quest'||g.kind==='wardrobe'?g.flavor:"Better to sell the "+g.name+"."); sfx('cant_do_that'); return; }
   if(battleOnly(e)){ say("Save the "+g.name+" for a fight."); sfx('cant_do_that'); return; }
   id=id||'kaitlyn';
   const t=useGood(k,id), who=PARTY_INFO[id].name;
-  say(e.revive?t+"! ("+g.name+")":(g.kind==='supply'?"Used the "+g.name:who+(g.kind==='food'?" had the ":" ate the ")+g.name)+": "+t+".");
+  say(e.revive?t+"! ("+g.name+")":(g.noGift?who+" took a "+g.name:g.kind==='supply'?"Used the "+g.name:who+(g.kind==='food'?" had the ":" ate the ")+g.name)+": "+t+".");
   if(g.drink) sfx('drink'); else blip(620,0.06,0.1,'sine'); autoSave();
 }
 /* what can be used in a fight: crops (by species) and goods ('g:'+key) that heal or help,
@@ -177,8 +185,11 @@ function throwInBattle(x,f){
    stacks: coin, xp, rarefish (rare fish bite that share more often: pickFish), rare (shares more: 0.15 is +15%; the party's, added up over everyone
    standing: partyPerk), steal (points), song, venom (shares more), bind (a plain hit's chance
    to Bind), twin (the Genji Gloves), immune (troubles they can't get: immuneTo). */
+/* what the older one-off gear does, as perks like any other's, so every bonus of a kind is added up in one place (Dec 19) */
+const GEAR_BONUS={kickers:{kick:0.25},fangpolish:{fang:0.5},polish:{song:0.3},bell:{heal:0.2},catnip:{focus:0.5},moonstone:{dodge:0.1},
+  clawtips:{crit:0.06},sunstone:{regen:0.05},shellpolish:{guard:0.3},moonfeather:{night:0.25},mask:{steal:STEAL_MASK},stickypaws:{steal:STEAL_STICKY}};
 function perkOf(id,k){ const E=G.equip[id]||{}; let n=0;
-  for(const [s] of EQUIP_SLOTS){ const it=EQUIP[E[s]], v=it&&it.perks&&it.perks[k]; if(typeof v==='number') n+=v; } return n+(typeof treePerk==='function'?treePerk(id,k):0); }   /* (and their skill tree's: 44-trees.js) */
+  for(const [s] of EQUIP_SLOTS){ const it=EQUIP[E[s]], v=it&&it.perks&&it.perks[k]; if(typeof v==='number') n+=v; const g=GEAR_BONUS[E[s]]; if(g&&g[k]) n+=g[k]; } return n+(typeof treePerk==='function'?treePerk(id,k):0); }   /* (and their skill tree's: 44-trees.js) */
 const partyPerk=k=>(B&&G.scene==='battle'?B.party.filter(standing):G.party).reduce((a,id)=>a+perkOf(id,k),0)+(typeof hwPerk==='function'?hwPerk(k):0);   /* (and the Heartwood's roots, once) */
 const immuneTo=(id,s)=>EQUIP_SLOTS.some(([sl])=>{ const it=EQUIP[(G.equip[id]||{})[sl]]; return !!(it&&it.perks&&it.perks.immune&&it.perks.immune.includes(s)); })||(typeof treeImmune==='function'&&treeImmune(id,s));
 /* (the Rotten Egg was briefly kept as 'egg', Tiny One's egg's key: a save holding eggs with Tiny One past
@@ -189,33 +200,25 @@ function dropsToGear(){
   Object.keys(G.goods).forEach(k=>{ const g=(typeof DROP_GEAR!=='undefined'&&DROP_GEAR[k])||k;
     if(G.goods[k]>0&&EQUIP[g]&&!EQUIP[g].cost&&!G.gear[g]&&GOODS[k]&&GOODS[k].kind==='drop'){ G.gear[g]=1; if(--G.goods[k]<=0) delete G.goods[k]; } });
 }
-/* ---------- what a member's gear does, for the Status page ----------
-   Each effect in words, and whether it's the whole party's (party: added up over everyone,
-   marked * there). The perks add up over all their gear; the older one-off effects are
-   listed by the gear that has them (WEAR_EFFECTS). */
-const WEAR_EFFECTS={kickers:"Kicks hit 25% harder",fangpolish:"Plain bites hit 50% harder",bell:"Heals 20% more",
-  catnip:"Focus charges x2.5",moonstone:"Dodges 10% of hits",dentures:"Pests go for him more",
-  sunstone:"Mends 5% HP each turn",shellpolish:"Takes 30% less while covering",moonfeather:"Hits 25% harder at night",
-  clawtips:"More critical hits"};
-const pct=v=>Math.round(v*100)+"%";
-function memberEffects(id,gearOnly){
-  const L=[], add=(t,party)=>L.push({t,party:!!party});
-  /* (gearOnly: just what their gear does, the trees' shown on their own: Status, 43-cards.js) */
-  const tp=k=>gearOnly&&typeof treePerk==='function'?treePerk(id,k):0, perkOf=(i2,k)=>window.perkOf(i2,k)-tp(k);
-  const coin=perkOf(id,'coin'), xp=perkOf(id,'xp'), rare=perkOf(id,'rare');
+/* ---------- what a member has going for them, for the Status page ----------
+   Every bonus of a kind as one line, however many things it comes from (their gear, their skill tree, the Heartwood's
+   roots): what's really added up in a fight (perkOf, partyPerk). party: everyone's. Plain stats show in the bars, but
+   for the skill tree's, listed here too. */
+const OWN_FX=['kick','fang','song','night','crit','dodge','heal','regen','guard','focus','pep','venom','venomTurns','steal','bind','rarefish'];
+const PARTY_FX=['coin','xp','rare'], pct=v=>Math.round(v*100)+"%";
+function memberEffects(id){
+  const L=[], add=(t,party)=>L.push({t,party:!!party}), words=(fx,party)=>{ if(Object.keys(fx).length) fxWords(fx).replace(/\.$/,'').split('. ').forEach(t=>add(t,party)); };
+  const own={}, all={}, worn=EQUIP_SLOTS.map(([s])=>(G.equip[id]||{})[s]).filter(Boolean);
+  OWN_FX.forEach(k=>{ const v=perkOf(id,k); if(v) own[k]=v; });
+  if(typeof treeStat==='function') TREE_STAT_KEYS.forEach(k=>{ const v=treeStat(id,k); if(v) own[k]=v; });
   if(perkOf(id,'twin')>0) add("Physical attacks land twice");
-  const song=(wears(id,'polish')?1.3:1)*(1+perkOf(id,'song'))-1; if(song>0.001) add("Songs hit "+pct(song)+" harder");
-  if(perkOf(id,'venom')) add("Venom +"+pct(perkOf(id,'venom')));
-  const steal=perkOf(id,'steal')+(wears(id,'mask')?STEAL_MASK:0)+(wears(id,'stickypaws')?STEAL_STICKY:0);
-  if(steal) add("Steal chance +"+steal);
-  if(perkOf(id,'rarefish')) add("Rare fish x"+(1+perkOf(id,'rarefish')));
-  if(perkOf(id,'bind')) add("Plain hits may Bind ("+pct(perkOf(id,'bind'))+")");
-  EQUIP_SLOTS.forEach(([s])=>{ const k=(G.equip[id]||{})[s]; if(k&&WEAR_EFFECTS[k]) add(WEAR_EFFECTS[k]); });
-  if(!gearOnly) ['crit','dodge','kick','heal','regen','guard','focus','pep','venomTurns'].forEach(k=>{ const v=typeof treePerk==='function'?treePerk(id,k):0; if(v) add(FXW[k](v)); });   /* (their skill tree's) */
-  EQUIP_SLOTS.forEach(([s])=>{ const it=EQUIP[(G.equip[id]||{})[s]]; (it&&it.perks&&it.perks.immune||[]).forEach(t=>add("Can't be "+STATUS[t].name)); });
-  if(coin) add("Coins +"+pct(coin),true); if(xp) add("EXP +"+pct(xp),true); if(rare) add("Rare finds +"+pct(rare),true);
-  return L.filter((e,i)=>L.findIndex(x=>x.t===e.t)===i);
-}
+  words(own);
+  if(worn.includes('dentures')) add("Pests go for him more");
+  Object.keys(STATUS).filter(s=>immuneTo(id,s)).forEach(s=>add("Can't be "+STATUS[s].name));
+  if(typeof hwPerk==='function'&&typeof hwRootNodes==='function') hwRootNodes().filter(x=>hwRoots()[x.id]).forEach(x=>{ for(const k in x.fx) if(!PARTY_FX.includes(k)) all[k]=(all[k]||0)+x.fx[k]; });
+  PARTY_FX.forEach(k=>{ const v=partyPerk(k); if(v) all[k]=v; });
+  words(all,true);
+  return L; }
 /* ---------- the shops' rows ---------- */
 /* (full: its flavor says just what it does, the user's own words, so that's shown instead) */
 const goodRow=(k,cost)=>({name:GOODS[k].name,cost,art:{good:k},desc:GOODS[k].full?GOODS[k].flavor:cap(effText(goodEffect(k)))+". Goes in your bag.",

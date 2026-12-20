@@ -22,6 +22,7 @@ const P100=v=>Math.round(v*100)+"%";
 const FXW={hp:v=>"+"+v+" max HP",mp:v=>"+"+v+" max MP",str:v=>"+"+v+" Strength",agi:v=>"+"+v+" Agility",def:v=>"+"+v+" Defense",int:v=>"+"+v+" Intelligence",luk:v=>"+"+v+" Luck",
   crit:v=>"+"+P100(v)+" critical hit chance",dodge:v=>"+"+P100(v)+" chance to dodge",kick:v=>"+"+P100(v)+" kick damage",heal:v=>"+"+P100(v)+" healing",
   regen:v=>"Mends +"+P100(v)+" of max HP each turn",guard:v=>"-"+P100(v)+" damage while covering",focus:v=>"+"+v+"x Focus charge",pep:v=>"+"+P100(v)+" Pep gain",
+  fang:v=>"+"+P100(v)+" plain bite damage",night:v=>"+"+P100(v)+" damage at night",rarefish:v=>"Rare fish x"+(1+v),
   song:v=>"+"+P100(v)+" song damage",venom:v=>"+"+P100(v)+" venom damage",venomTurns:v=>"Venom lasts +"+v+" turn"+(v>1?"s":""),steal:v=>"+"+v+" steal chance",bind:v=>"+"+P100(v)+" chance plain hits Bind",
   coin:v=>"+"+P100(v)+" coins",xp:v=>"+"+P100(v)+" EXP",rare:v=>"+"+P100(v)+" rare drop rate",
   immune:v=>"Can't be "+v.map(s=>STATUS[s].name).join(" or "),
@@ -102,7 +103,7 @@ function whyNot(id,x){
   return null; }
 let TREE_V=0;                      /* (bumped on any change: treeFx keeps its sums till then) */
 function growNode(id,x){ const w=whyNot(id,x); if(w){ say(w); sfx('cant_do_that'); return false; }
-  treeOf(id)[x.id]=1; TREE_V++; refitMember(id); treeBurst(x); sfx('level_up')>0||sfx('menu_confirm'); say(x.name+" grows! "+fxWords(x.fx)); autoSave(); return true; }
+  treeOf(id)[x.id]=1; TREE_V++; refitMember(id); treeBurst(x); sfx('magic_sparkle')>0||sfx('level_up'); say(x.name+" grows! "+fxWords(x.fx)); autoSave(); return true; }
 /* Pruning is Gerald's job (the user, Dec 17): talking to him opens the tree screens in his pruning mode (sys.prune,
    openPrune), where she picks the nodes to cut back, one at a time, for PRUNE_COST each (a Heartwood root twice that:
    PRUNE_HW), and gets its Sprouts or Starloam back. Only the last grown node of a line can go; a root not while the
@@ -159,7 +160,9 @@ const fishCaught=()=>sumOf(G.lore&&G.lore.fish), fishKinds=()=>Object.keys((G.lo
 const beatN=k=>(G.lore&&G.lore.beat&&G.lore.beat[k])||0, beastKinds=()=>Object.keys((G.lore&&G.lore.beat)||{}).filter(k=>beatN(k)>0).length;
 const songsAt=p=>Object.values((G.lore&&G.lore.songs)||{}).filter(s=>(s.best||s.acc||0)>=p).length;
 const treesGrown=()=>Object.keys(G.tree||{}).reduce((a,id)=>a+Object.keys(G.tree[id]).length,0);
-const hg=(id,name,need,have,loam)=>({id,name,need,have,loam:loam||1});
+const hg=(id,name,need,have,loam,hint,known)=>({id,name,need,have,loam:loam||1,hint,known});
+/* (a goal that would give a story away is only hinted at till it's reached, or she's met who it's about: hint, known. Dec 19) */
+const goalName=x=>x.hint&&!goalDone(x)&&!(x.known&&x.known())?x.hint:x.name;
 const cropKinds=()=>Object.keys(SPECIES).length, fishAll=()=>Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish').length;
 const craftKinds=()=>Object.keys((G.hw&&G.hw.n)||{}).filter(k=>/^craft_/.test(k)).length;
 const HW_BRANCHES=[
@@ -176,8 +179,8 @@ const HW_BRANCHES=[
     hg('fish10',"Catch 10 fish",10,fishCaught),hg('kinds8',"Catch 8 kinds of fish",8,fishKinds),hg('fish50',"Catch 50 fish",50,fishCaught),
     hg('kinds16',"Catch 16 kinds of fish",16,fishKinds),hg('fish150',"Catch 150 fish",150,fishCaught,2),hg('fishall',"Catch every kind of fish",fishAll,fishKinds,2)]},
   {k:'legend',name:"the Legend",col:'#ffb070',glyph:'star',goals:[
-    hg('beasts10',"Defeat 10 kinds of pest",10,beastKinds),hg('hoa',"Overrule the HOA President",1,()=>beatN('hoa'),2),hg('cancer',"Beat Cancer",1,()=>beatN('cancer'),2),
-    hg('bigfoot',"Find Bigfoot",1,()=>beatN('bigfoot'),2),hg('beasts25',"Defeat 25 kinds of pest",25,beastKinds),hg('shark',"Survive Chumgrinder",1,()=>beatN('shark'),3)]},
+    hg('beasts10',"Defeat 10 kinds of pest",10,beastKinds),hg('hoa',"Overrule the HOA President",1,()=>beatN('hoa'),2,"Someone has rules about gardens",()=>knowBeast('hoa')),hg('cancer',"Beat Cancer",1,()=>beatN('cancer'),2,"Something big lives under the dock",()=>knowBeast('cancer')),
+    hg('bigfoot',"Find Bigfoot",1,()=>beatN('bigfoot'),2,"Very large footprints, deep in the woods",()=>knowBeast('bigfoot')),hg('beasts25',"Defeat 25 kinds of pest",25,beastKinds),hg('champ10',"Beat 10 grumpy pests",10,()=>sumOf(G.lore&&G.lore.champ),3)]},
   {k:'song',name:"Melodies",col:'#e0b0ff',glyph:'note',goals:[
     hg('m200',"Flute Mastery 200",200,()=>fluteMastery()),hg('s90',"Score 90% on 3 songs",3,()=>songsAt(0.9)),hg('m1000',"Flute Mastery 1,000",1000,()=>fluteMastery()),
     hg('s95',"Score 95% on 8 songs",8,()=>songsAt(0.95),2),hg('m3000',"Flute Mastery 3,000",3000,()=>fluteMastery(),2)]},
@@ -205,13 +208,13 @@ const HW_ROOTS=[
 const hwAllCost=()=>HW_ROOTS.reduce((a,R)=>a+R.nodes.reduce((b2,x)=>b2+x.cost,0),0);
 const hwRoots=()=>{ const H=G.hw||(G.hw={n:{},roots:{}}); return H.roots||(H.roots={}); };
 const hwRootNodes=()=>HW_ROOTS.reduce((a,R,li)=>a.concat(R.nodes.map((x,i)=>({...x,id:'h'+li+'n'+i,li,i,col:R.col,branch:"Root of "+R.name}))),[]);
-const starloam=()=>((G.hw&&G.hw.gift)||0)+hwGoals().filter(goalDone).reduce((a,x)=>a+x.loam,0)-hwRootNodes().filter(x=>hwRoots()[x.id]).reduce((a,x)=>a+x.cost,0);
+const starloam=()=>Math.max(0,((G.hw&&G.hw.gift)||0)+hwGoals().filter(goalDone).reduce((a,x)=>a+x.loam,0)-hwRootNodes().filter(x=>hwRoots()[x.id]).reduce((a,x)=>a+x.cost,0));
 function hwWhyNot(x){ const R=hwRoots(); if(R[x.id]) return "Already grown.";
   if(x.i>0&&!R['h'+x.li+'n'+(x.i-1)]) return "Grow the root before it first.";
   if(starloam()<x.cost) return "Needs "+x.cost+" Starloam. Reach the Heartwood's goals to gather more.";
   return null; }
 function hwGrow(x){ const w=hwWhyNot(x); if(w){ say(w); sfx('cant_do_that'); return false; }
-  hwRoots()[x.id]=1; HW_V++; G.party.concat(Object.keys(G.allies||{})).forEach(id=>refitMember(id)); treeBurst(x); sfx('level_up')>0||sfx('menu_confirm'); say(x.name+" takes root. "+fxWords(x.fx)); autoSave(); return true; }
+  hwRoots()[x.id]=1; HW_V++; G.party.concat(Object.keys(G.allies||{})).forEach(id=>refitMember(id)); treeBurst(x); sfx('fantasy_flute_stinger')>0||sfx('level_up'); say(x.name+" takes root. "+fxWords(x.fx)); autoSave(); return true; }
 let HW_V=0, HW_SUM=null;
 function hwPerk(k){ if(!HW_SUM||HW_SUM.v!==HW_V){ HW_SUM={v:HW_V,p:{}}; hwRootNodes().forEach(x=>{ if(hwRoots()[x.id]) for(const q in x.fx) HW_SUM.p[q]=(HW_SUM.p[q]||0)+x.fx[q]; }); }
   return HW_SUM.p[k]||0; }
@@ -552,14 +555,14 @@ function drawHeartwoodPage(){
     WS((padOn()?PADCH.square:"O")+": friends' trees  ·  "+(padOn()?PADCH.circle:"H")+": done",A.x+A.w-8,L.sy+16,11*k,'#ffc0b0','right'); }
   const label=(name,br,col)=>{ const tw=TW(br,wpx(14.5*k),true); WSfit(name,F.x+12,F.y+22,F.w-36-tw,15*k,'#f4f6ff','left',true); WS(br,F.x+F.w-12,F.y+22,14.5*k,col,'right',true); };
   if(sel&&sel.goal){ const x=sel.goal, done=goalDone(x);
-    label(x.name,"Branch of "+sel.B.name,sel.B.col);
+    label(goalName(x),"Branch of "+sel.B.name,sel.B.col);
     WS(done?"Reached!":Math.min(goalHave(x),goalNeed(x)).toLocaleString()+" / "+goalNeed(x).toLocaleString(),F.x+F.w-140,F.y+46,12.5*k,done?'#b8f0a0':'#f4f6ff','left',true);
     WS("+"+x.loam+" Starloam",F.x+12,F.y+64,12*k,'#e8d0ff'); }
   else if(sel&&sel.root){ const x=sel.root, got=hwRoots()[x.id], why=pr?hwPruneWhy(x):hwWhyNot(x), bx=BT.x+BT.w/2, by=BT.y+BT.h/2+4.5;
     label(x.name,x.branch,x.col);
     treeRoll('h:'+x.id,wideLines((x.say?x.say+"  ":"")+fxWords(x.fx),12.5*k,F.w-130),2,F.x+12,F.y+42,F.w-130,16,(ln,y)=>WS(ln,F.x+12,y,12.5*k,'#c8d4ff'));
-    if(pr) WSfit(why?"":(padOn()?PADCH.cross:IS_TOUCH?"Tap":"J")+": cut · "+PRUNE_COST*PRUNE_HW+"c",bx,by,BT.w-6,11*k,'#ffb0a0','center',true);
-    else WSfit(got?"Grown":why?x.cost+" Starloam":(padOn()?PADCH.cross:IS_TOUCH?"Tap":"J")+": grow · "+x.cost+" ✦",bx,by,BT.w-6,11*k,got?'#b8f0a0':why?'#7c84b0':'#ffe08a','center',true); }
+    if(pr) WSfit(why?"":"Cut · "+PRUNE_COST*PRUNE_HW+"c",bx,by,BT.w-6,11*k,'#ffb0a0','center',true);
+    else WSfit(got?"Grown":why?x.cost+" Starloam":"Grow · "+x.cost+" ✦",bx,by,BT.w-6,11*k,got?'#b8f0a0':why?'#7c84b0':'#ffe08a','center',true); }
   if(G.msgT>0) WSfit(G.msg,A.x+A.w/2,A.y+14,A.w-20,12.5*k,'#ffe08a','center');
   hwFadeOver();
 }
@@ -786,7 +789,7 @@ function plantSeed(){
   playStory([
     {say:'kaitlyn',face:'kaitlyn-determined',text:"Right where the big tree was. That feels right."},
     {run:()=>{ if(--G.goods.hwseed<=0) delete G.goods.hwseed; G.hw.planted=true; G.hw.shown=0; hwGrowAnim={from:null,to:0,t:0};
-      sfx('get_key_item'); hwTabs();
+      sfx('magic_appear')>0||sfx('get_key_item'); hwTabs();
       for(let d=0;d<80&&heartwoodSolid(P.x,P.y+9);d+=2) P.y+=2; }},   /* (never left standing in its roots) */
     {wait:HW_GROW_MS},
     {say:'kaitlyn',face:'kaitlyn-warm-smile',text:"Grow big, okay? Grandma would want you to."}].concat(opPlanted()));      /* (and, after the opening, the tomatoes: 48-opening.js) */

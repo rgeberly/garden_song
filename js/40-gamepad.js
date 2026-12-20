@@ -9,7 +9,7 @@
    - the left stick walks like the touch pad (padVec, padAmp: boots and coffee quicken with how far
      it's pushed), the d-pad walks at full tilt; in menus either is the arrows, repeating while held
    - R1 also runs; L1 / R1 change tabs, L2 / R2 turn pages (gpShoulder)
-   - the rhythm game: d-pad left, d-pad right, square, circle are the lanes left to right (GP_LANE);
+   - the rhythm game: d-pad left, d-pad right, square, circle are the lanes left to right (GP_LANE), and L2 the thumb that bends a held note;
      Options stops the song
    - out on the map the right stick zooms (up closer, down further; pressed in, back to 100%)
    - fishing: hold L2 and press R2 to cast, wind the right stick round to reel (gpReel), the left stick up and down for the rod
@@ -107,6 +107,7 @@ function gpDown(i){
     if(i===9){ onPress('escape'); return; }
     if(R_&&R_.done){ if(i<4) onPress('enter'); return; }
     if(i in GP_LANE){ GP.lanes[i]=GP_LANE[i]; laneDown(GP_LANE[i]); }
+    else if(i===6&&R_){ R_.thumb=true; R_.thumbAt=R_.time; }      /* (the thumb bends a held note: 11-rhythm.js) */
     return; }
   if(i===11&&S==='world'){ setZoom(1); return; }              /* (the right stick pressed in) */
   if(i>=12) return;                                        /* (the d-pad: gpPoll) */
@@ -119,7 +120,7 @@ function gpDown(i){
   else if(i>=4&&i<=7){ if(S==='world'){ if(i===5&&G.runMode==='toggle') onPress('escape'); } else gpShoulder(i%2?1:-1,i>=6); }
 }
 function gpUp(i){
-  if(i===0) btnHeld=false; if(i===1) btnBHeld=false;
+  if(i===0) btnHeld=false; if(i===1) btnBHeld=false; if(i===6&&R_) R_.thumb=false;
   if(i in GP.lanes){ const l=GP.lanes[i]; delete GP.lanes[i]; if(!Object.values(GP.lanes).includes(l)) laneUp(l); }
 }
 /* L1 / R1 (tabs) and L2 / R2 (big: pages); d: -1 back, 1 on */

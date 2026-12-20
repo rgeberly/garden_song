@@ -122,7 +122,8 @@ function shadowPass(ents){
   if(any){ b.save(); b.setTransform(1,0,0,1,0,0); b.globalAlpha=SHADOW_A; b.imageSmoothingEnabled=true; b.drawImage(SHL,0,0); b.restore(); }
   SH_DEFER=true; }
 /* a map's people and things, back to front, on their shadows */
-function drawEnts(ents){ shadowPass(ents); try{ ents.sort((a,z)=>a.y-z.y).forEach(e=>e.f()); } finally { SH_DEFER=false; } }
+function drawEnts(ents){ shadowPass(ents); try{ ents.sort((a,z)=>a.y-z.y).forEach(e=>{ e.f(); if(HLT&&HLT.o) hlEnt(e); });       /* (what A acts on, outlined: 49-highlights.js) */
+   } finally { SH_DEFER=false; } }
 /* the colour of the hour, laid over the view: [hour, colour, strength]. Mornings by the
    clock; evenings in hours from sunset (golden before it, orange as it goes, then dusk
    and night) */
@@ -389,6 +390,7 @@ function askScroll(){
 /* how far the window is moved down to sit in the middle of a taller garden view */
 const askY=()=>WIDE?Math.round((SCREEN_H-askH())/2)-ASK.y:Math.max(0,Math.round(VIEW_H/2-162));
 function askTouch(x,y){
+  if(ask.kind==='board'){ boardTouch(x,y); return; }
   y-=askY();
   const L=askChoices(), j=Math.floor((y-ASK.y-ASK.top)/askRow()), i=ask.top+j;
   /* the arrows above and below a long list scroll it */
@@ -399,7 +401,7 @@ function askTouch(x,y){
 }
 function askAnswer(c){
   if(c&&c.id==='auto'){ songAuto=!songAuto; return; }       /* song test: stays open */
-  if(ask&&ask.kind==='board'&&c&&c.id==='req'){ if(handIn(c.r)) ask=null; return; }   /* (not enough yet: it stays open) */
+  if(ask&&ask.kind==='board'&&c&&c.id==='req'){ if(handIn(c.r)) ask=null; else ask.msg=G.msg; return; }   /* (not enough yet: it stays open) */
   if(ask&&ask.kind==='fest'&&c&&c.id==='enter'){ ask=null; G.scene='world'; festEnter(c.e); return; }
   if(ask&&ask.kind==='cook'&&c&&c.id==='cook'){ cook(c.R); return; }                    /* (it stays open, to cook more) */
   if(ask&&ask.kind==='wardrobe'&&c&&c.id==='look'){ pickLook(c.look); return; }
@@ -424,6 +426,7 @@ function drawAsk(){
   drawWorld();
   wipeBuf();
   colOn(); scrim(.45);
+  if(ask.kind==='board'){ drawBoardScreen(); return; }              /* (a board of its own: 23-requests.js) */
   b.save(); b.translate(0,askY()); m.save(); m.translate(0,askY()*SC);
   const L=askChoices(), stand=ask.kind==='stand', tired=stand&&!SONG_TEST&&G.daily.practice===G.day;
   /* a long list glides (glide): rows from the one at the top, ASKF of a row up, clipped to the list (askEach) */
@@ -435,7 +438,6 @@ function drawAsk(){
     if(ask.kind==='tituFish'&&c.k) drawGoodIcon(b,c.k,x+20,y+h/2,h-6); });      /* (each fish's picture, as in Items) */
   unclip(b);
   blit();
-  if(ask.kind==='board'){ drawBoardAsk(V,top); b.restore(); m.restore(); return; }
   if(ask.kind==='fest'){ drawFestAsk(V); b.restore(); m.restore(); return; }
   if(ask.kind==='cook'||ask.kind==='wardrobe'){ drawHomeAsk(V,top); b.restore(); m.restore(); return; }
   if(ask.kind==='talk'){ const n=ask.who.name, H=hasHearts(n);

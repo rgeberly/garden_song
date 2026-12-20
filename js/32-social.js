@@ -123,7 +123,7 @@ function folkTalked(name){
 }
 /* ---------- gifts ---------- */
 const giftedToday=n=>(G.daily.gifts&&G.daily.gifts.day===G.day&&G.daily.gifts[n]);
-const giftable=()=>cropList().map(sp=>({crop:sp})).concat(goodsList().filter(k=>GOODS[k].kind!=='quest').map(k=>({good:k})));   /* (a coffee for Lil, a tonic for Doc) */
+const giftable=()=>cropList().map(sp=>({crop:sp})).concat(goodsList().filter(k=>GOODS[k].kind!=='quest'&&!GOODS[k].noGift).map(k=>({good:k})));   /* (a coffee for Lil, a tonic for Doc) */
 const giftKey=x=>x.crop||x.good, giftName=x=>x.crop?SPECIES[x.crop].name:GOODS[x.good].name;
 function giftWorth(name,x){ const k=giftKey(x); if((LOVES[name]||[]).includes(k)) return 'love'; if((DISLIKES[name]||[]).includes(k)) return 'hate';
   if(PET_LIKES[name]) return PET_LIKES[name].includes(k)?'like':'fine';

@@ -5,9 +5,6 @@
 function startGame(){ if(typeof wardrobeSync==='function') wardrobeSync(); G.scene='world';   /* (her clothes in her Wardrobe: 35-boutique.js) */ initMusic(); setMusic(areaMusic());
   if(ALL_TEST) everythingTest();
   say("Plant several beds — songs carry across the garden."); preloadSeasonMaps(); shopArtImg(); partyImg(); prebakeBattle(); if(openingOn()){ G.msgT=0; openingStart(); } }
-/* "near" checks take a reach factor: 1 for what A/J acts on, PROMPT_REACH for when the
-   overhead prompt shows, so prompts only appear once she is right beside something */
-const PROMPT_REACH=0.5;
 const SEED_DROP=0.15;    /* chance a harvest also gives back a seed */
 /* the plot A would act on now: nothing else nearer in line for it (interact's order: the pool's steps, Ivy, a friend,
    the door, a frog), and none mid-song or in the pool */
@@ -28,7 +25,11 @@ function plotHighlight(p,x,y){
     b.beginPath(); b.ellipse(x,y-2,24,13,0,0,TAU); b.stroke(); b.restore(); return; }
   const draw=p.dead?c=>drawRuined(c,x,y,p.tree):p.sp?c=>drawPlant(c,x,y,p.sp,p.stage,p.tree):c=>drawSoil(c,x,y);
   const w=p.tree?150:90, h=(p.sp?plantHeight(p):14)+(p.tree?40:24);
-  const T=b.getTransform(), q0=T.transformPoint({x:x-w/2,y:y-h}), q1=T.transformPoint({x:x+w/2,y:y+12}), pad=8;
+  hlAround(draw,x-w/2,y-h,x+w/2,y+12,a);
+}
+/* a thin ring (a: how strong) round what draw(c) draws within x0, y0 to x1, y1 (b's px): it alone, over everything */
+function hlAround(draw,x0,y0,x1,y1,a){
+  const T=b.getTransform(), q0=T.transformPoint({x:x0,y:y0}), q1=T.transformPoint({x:x1,y:y1}), pad=8;
   const X0=Math.floor(Math.min(q0.x,q1.x))-pad, Y0=Math.floor(Math.min(q0.y,q1.y))-pad, W=Math.ceil(Math.abs(q1.x-q0.x))+2*pad, H=Math.ceil(Math.abs(q1.y-q0.y))+2*pad;
   if(W<=0||H<=0) return;
   if(HL_CV.width<W||HL_CV.height<H){ HL_CV.width=Math.max(HL_CV.width,W); HL_CV.height=Math.max(HL_CV.height,H); }
@@ -394,7 +395,7 @@ function drawWorld(){
       drawDecor(b,id,x-cam.x,y-cam.y,G.t); }}); });
   /* the frogs, each on its own shadow (a soft patch, and its shape laid along the ground away
      from the sun, like everything else; its feet are 13 px below its spot) */
-  (opWithered()?[]:OP.frog?FROGS.concat(OP.frog):FROGS).forEach(f=>ents.push({y:f.y,sh:c=>frogShadow(c,f,cam),f:()=>drawGardenFrog(f,cam)}));
+  (opWithered()?[]:OP.frog?FROGS.concat(OP.frog):FROGS).forEach(f=>ents.push({y:f.y,o:f,sh:c=>frogShadow(c,f,cam),f:()=>drawGardenFrog(f,cam)}));
   G.pests.forEach(p=>ents.push({y:p.y,sh:c=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y); c.translate(x,y); c.scale(s,s); c.translate(-x,-y); pestShadow(c,p.species,x,y,G.t,p.face,p.ph||0,p.moving); },
     f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y);     /* (scaled like her, round their feet) */
     b.save(); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
@@ -402,7 +403,7 @@ function drawWorld(){
   WILD.forEach(w=>ents.push({y:w.bird?GARDEN.h+80:w.y,sh:c=>wildShadow(c,w,cam),f:()=>drawWild(b,w,cam)}));
   /* Ivy, at her own size like Kaitlyn (the zoom undone around her) */
   const bl=ivyHere();
-  if(bl&&!bl.inside) ents.push({y:bl.y,f:()=>{ const sx=bl.x-cam.x, sy=bl.y-cam.y;
+  if(bl&&!bl.inside) ents.push({y:bl.y,o:'ivy',f:()=>{ const sx=bl.x-cam.x, sy=bl.y-cam.y;
     const kk=placeKait(bl.y)/WORLD_ZOOM; b.save(); b.translate(sx,sy); b.scale(kk,kk); b.translate(-sx,-sy);
     drawIvyMap(b,sx,sy,IVY_W,bl.mood,bl.flip,bl.moving); b.restore(); }});
   ents.push(...friendGardenEnts(cam));             /* Tex, stuck on the ice in winter */
@@ -436,6 +437,7 @@ function drawWorld(){
   drawWaterFx(cam,'garden',placeKait()/WORLD_ZOOM);   /* (reflections and light on the pool: 28-water.js) */
   drawPrints(cam);                                     /* (footprints in snow or sand: 31-world.js) */
   ents.push(...propEnts(propKey('garden'),GARDEN.w,(x,y)=>[x-cam.x,y-cam.y],1));     /* the trees and bushes she can walk behind, in step with everyone */
+  ents.push(...hlSet((x,y)=>[x-cam.x,y-cam.y],1,G.player.y+9));      /* (what A does here: 49-highlights.js) */
   propShadeReset(); drawEnts(ents);                 /* (their shadows first, as one layer: 14-daytime.js) */
   /* the front layer (tree tops and the like) goes over everyone */
   const fr=frontImg(placeMapKey('garden')); if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,GARDEN.w,GARDEN.h); }
@@ -463,41 +465,8 @@ function drawWorld(){
   blit();
   drawClockText(); drawBuffsText();
   if(placeLoading) TDots("Loading",1+Math.floor(G.t/400)%3,SCR_W/2,VIEW_H/2,22,'#cfe0c4');   /* (its painting still on its way) */
-  const R=PROMPT_REACH, p=nearestPlot(R), f=nearestFrog(R);
-  let label=null;
-  const pal=nearFriend(R);
-  if(openingOn()) label=opLabel();
-  else if(nearIvy(R)) label=ivyLabel();
-  else if(pal) label=friendLabel(pal);
-  else if(nearDoor(R)) label="Go inside";
-  else if(G.poolSeq||G.suit&&!atLadderWater()) label=null;
-  else if(atLadderTop()) label="Go swimming";
-  else if(atLadderWater()) label="Finish swimming";
-  else if(nearRing()) label="Plant seed";
-  else if(f) label="Frog";
-  else if(p) label=p.dead?(wormIn(p)?"Pick up worm":"Clear"):!p.sp?"Plant":p.stage>=3?"Harvest":p.growth>=plantNeed(p)?"Ripe tomorrow":p.sungDay===G.day?"Sung today":"Play song";
-  if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74*placeKait()*viewZ); }
   drawHUD();
 }
-/* What A/J will do here: a little blue speech bubble over her head that floats gently.
-   cx, by are the bubble's centre and the tip of its pointer, in logical px. */
-function drawPrompt(label,cx,by){
-  const tw=TW(label,24,true), h=19, w=tw+18;
-  const x=Math.round(cx-w/2), y=Math.round(by-h-5+Math.sin(G.t/520)*1.2);
-  m.save(); m.scale(SC,SC);
-  m.fillStyle='#0a0f2a';                            /* outline, with the pointer */
-  m.beginPath(); m.roundRect(x-1.5,y-1.5,w+3,h+3,9); m.fill();
-  m.beginPath(); m.moveTo(cx-5.5,y+h); m.lineTo(cx,y+h+6.5); m.lineTo(cx+5.5,y+h); m.fill();
-  m.fillStyle='#e6eaf6';                            /* white rim */
-  m.beginPath(); m.roundRect(x-0.5,y-0.5,w+1,h+1,8.5); m.fill();
-  m.beginPath(); m.moveTo(cx-4.5,y+h); m.lineTo(cx,y+h+5); m.lineTo(cx+4.5,y+h); m.fill();
-  const g=m.createLinearGradient(0,y,0,y+h); g.addColorStop(0,'#6a88dc'); g.addColorStop(0.45,'#33489e'); g.addColorStop(1,'#10164a');
-  m.fillStyle=g; m.beginPath(); m.roundRect(x+0.8,y+0.8,w-1.6,h-1.6,7); m.fill();
-  m.fillStyle='#10164a'; m.beginPath(); m.moveTo(cx-3,y+h-0.8); m.lineTo(cx,y+h+3); m.lineTo(cx+3,y+h-0.8); m.fill();
-  m.restore();
-  TS(label,cx,y+h/2+3.6,22,WIN_TXT.title,'center',true);
-}
-
 /* ---------- the pool's water effects (FX2: soft light, like the battles') ----------
    In garden px; they live in the scene's glow list (drawn in drawWorld). POOL_LINE: where
    the water meets her, from her y (she's drawn at her own size around her feet, her

@@ -190,7 +190,6 @@ function opInteract(){
   if(opIs('door')&&G.area==='garden'&&nearDoor()){ opStage('letter'); opLetter(); }
   else if(opIs('run')&&(G.area==='garden'?nearDoor():nearTownDoor())){ if(G.area==='garden') playStory(OPW.back.slice()); else sfx('knock_on_door'); }
 }
-const opLabel=()=>opIs('door')&&G.area==='garden'&&nearDoor(PROMPT_REACH)?"Go inside":null;
 /* a way out walked onto (goTo, 17-places.js): true if it isn't hers to take now, or a scene starts there instead */
 function opExit(to){
   const no=L=>{ exitArmed=false; playStory(L.slice()); return true; };

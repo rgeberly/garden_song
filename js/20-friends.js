@@ -69,10 +69,6 @@ function nearFriend(f=1){
   return friendsHere(where).find(fr=>fr.mood!=='sleep'&&fr.anim!=='walk'&&
     (where==='house'?Math.hypot(P.x-fr.x,P.y-fr.y)<64*f:Math.hypot(P.x-fr.x,P.y+10-fr.y)<(fr.id==='tex'?40:30)*f));
 }
-function friendLabel(fr){
-  if(fr.id==='tex'&&texStage()==='stuck') return "Help";
-  return "Talk";
-}
 function talkFriend(fr){
   const id=fr.id;
   if(id==='tituba'){ const s=tituStage();
@@ -242,9 +238,9 @@ function sleepingImg(id){
 function drawFriendMap(c,id,x,y,s,anim,mood,flip){
   const A=PARTY_ART[id], img=partyImg(), curl=anim==='curl'&&sleepingImg(id);
   if(curl&&A&&A.stance){ const k=2/SC*s, w=(A.stance.bw||A.stance.r[2])*k*SLEEP_SIZE, h=w*curl.naturalHeight/curl.naturalWidth;
-    c.globalAlpha=.22; c.fillStyle='#1a2810'; c.beginPath(); c.ellipse(x,y-h*0.08,w*0.46,Math.max(2,w*0.08),0,0,7); c.fill(); c.globalAlpha=1;
+    c.globalAlpha=hlDrawing?0:.22; c.fillStyle='#1a2810'; c.beginPath(); c.ellipse(x,y-h*0.08,w*0.46,Math.max(2,w*0.08),0,0,7); c.fill(); c.globalAlpha=1;
     c.save(); c.imageSmoothingEnabled=true; c.translate(x,y); if(flip) c.scale(-1,1); c.drawImage(curl,-w/2,-h,w,h); c.restore();
-    if(mood) drawMood(c,x+w*0.2,y-h-6,mood);
+    if(mood&&!hlDrawing) drawMood(c,x+w*0.2,y-h-6,mood);
     return; }
   let r=null, ax=0, ay=0, st=1, bw=0;                     /* st: the share of its size a loop is stored at */
   if(A&&anim==='fumble'&&A.fumble){ const f=A.fumble.f; r=f[Math.floor(G.t/180)%f.length]; ax=A.fumble.ax; ay=A.fumble.ay; st=A.fumble.k||1; }
@@ -262,15 +258,15 @@ function drawFriendMap(c,id,x,y,s,anim,mood,flip){
 }
 /* in the garden (world px, inside the world zoom): at their size like Kaitlyn's */
 function friendGardenEnts(cam){
-  return friendsHere('garden').map(fr=>({y:fr.y,f:()=>drawFriendMap(b,fr.id,fr.x-cam.x,fr.y-cam.y,FRIEND_MAP*placeKait(fr.y)/WORLD_ZOOM,fr.anim,fr.mood,fr.flip)}));   /* (scaled like her) */
+  return friendsHere('garden').map(fr=>({y:fr.y,o:'fr:'+fr.id,f:()=>drawFriendMap(b,fr.id,fr.x-cam.x,fr.y-cam.y,FRIEND_MAP*placeKait(fr.y)/WORLD_ZOOM,fr.anim,fr.mood,fr.flip)}));   /* (scaled like her) */
 }
 /* in the house (screen px; k: the painting's scale) */
 function friendHouseEnts(k,cam){
-  return friendsHere('house').map(fr=>({y:fr.y,f:()=>drawFriendMap(b,fr.id,fr.x*k,cam.top+(fr.y-cam.y)*k,FRIEND_MAP*houseKait(fr.y),fr.anim,fr.mood,fr.flip)}));
+  return friendsHere('house').map(fr=>({y:fr.y,o:'fr:'+fr.id,f:()=>drawFriendMap(b,fr.id,fr.x*k,cam.top+(fr.y-cam.y)*k,FRIEND_MAP*houseKait(fr.y),fr.anim,fr.mood,fr.flip)}));
 }
 /* in town (world px, inside the world zoom), scaled like Kaitlyn there */
 function friendPlaceEnts(cam){
-  return friendsHere(G.area).map(fr=>({y:fr.y,f:()=>drawFriendMap(b,fr.id,fr.x-cam.x,fr.y-cam.y,FRIEND_MAP*placeKait(fr.y)/WORLD_ZOOM,fr.anim,fr.mood,fr.flip)}));
+  return friendsHere(G.area).map(fr=>({y:fr.y,o:'fr:'+fr.id,f:()=>drawFriendMap(b,fr.id,fr.x-cam.x,fr.y-cam.y,FRIEND_MAP*placeKait(fr.y)/WORLD_ZOOM,fr.anim,fr.mood,fr.flip)}));
 }
 
 /* ---------- trying it out ----------

@@ -54,5 +54,14 @@
   "loop": 42.5,
   "dur": 42.5,
   "v": 1797655218
+ },
+ "sunshine_hum": {
+  "name": "sunshine hum",
+  "kind": "loop",
+  "src": "music/Sunshine Hum (duet, no backing).wav",
+  "max": 60.0,
+  "loop": 60.0,
+  "dur": 60.0,
+  "v": 1797719828
  }
 }

@@ -35,7 +35,7 @@ const IS_TOUCH=matchMedia('(pointer: coarse)').matches||'ontouchstart' in window
 const cv=document.getElementById('c');
 const m=cv.getContext('2d');
 const buf=document.createElement('canvas');
-const b=buf.getContext('2d');
+let b=buf.getContext('2d');
 /* ?fxtest (the effect tester, js/25-fxtest.js): its panel takes SIDE_W px down the right */
 const FX_TEST=/[?&]fxtest\b/.test(location.search), SIDE_W=FX_TEST?380:0;
 /* On touch screens the pad and the A/B buttons stay in a deck along the bottom of the

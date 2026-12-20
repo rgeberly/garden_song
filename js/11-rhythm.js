@@ -106,18 +106,21 @@ function songChart(D){
 /* which song a rhythm game plays: the crop's, the battle song's, or the practice piece */
 const BATTLE_SONG={sprout:'sprout',lull:'lullaby',waltz:'waltz',req:'requiem',thorn:'nocturne',hymn:'hymn'};
 const songKey=(plot,bc)=>bc?bc.song:plot&&plot.sp;
+/* steady hands (Doc's propranolol, 26-items.js): songs a tenth slower, notes and all, and the score counts just the same */
+const STEADY_RATE=0.9, songRate=()=>G.steadyMin>0?STEADY_RATE:1;
 function startStemPlayback(chart,leadMs){
   const SB=chart.bufs;                     /* the song's own recordings */
   musicLevels();                           /* (the field's music level, or a fight's: a Pep Rally) */
-  const t0=AC.currentTime+leadMs/1000;     /* song time 0 lands after the count-in */
+  const rate=songRate(), t0=AC.currentTime+leadMs/1000/rate;     /* song time 0 lands after the count-in (rate: slower on steady hands) */
   const bs=AC.createBufferSource(); bs.buffer=SB.backing;
   const bg=AC.createGain(); bg.gain.value=0.8;
   bs.connect(bg); bg.connect(songGain);
   const fs=AC.createBufferSource(); fs.buffer=SB.flute;
   const fg=AC.createGain(); fg.gain.value=1;
   fs.connect(fg); fg.connect(songGain);
+  bs.playbackRate.value=fs.playbackRate.value=rate;
   bs.start(t0,chart.offset); fs.start(t0,chart.offset);
-  return {t0,bs,fs,fg};
+  return {t0,bs,fs,fg,rate};
 }
 function stopStemPlayback(){
   if(!R_||!R_.play) return;
@@ -130,7 +133,7 @@ function stopStemPlayback(){
    comes after the note has begun.) */
 function fluteMute(n){
   if(!R_||!R_.play||!AC) return;
-  const g=R_.play.fg, now=AC.currentTime, e=R_.play.t0+(n.aEnd-R_.chart.offset);
+  const g=R_.play.fg, now=AC.currentTime, e=R_.play.t0+(n.aEnd-R_.chart.offset)/(R_.play.rate||1);
   if(e<=now+0.02) return;                  /* already over */
   g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value,now);
   g.gain.linearRampToValueAtTime(0.0001,now+0.04);
@@ -184,7 +187,7 @@ const COUNT_BEATS=4, COUNT_WORDS=['3','2','1','Go!'];
 /* which count word is showing (-1 before the count, COUNT_BEATS once it is over) */
 function countBeat(){
   /* (the count-in ticks play now, like the music: on the clock as it is, not as heard) */
-  const c=R_.count, t=R_.time+(R_.play&&AC?RHYTHM_LAG:0);
+  const c=R_.count, t=R_.time+(R_.play&&AC?RHYTHM_LAG*(R_.play.rate||1):0);
   return t<c.start?-1:Math.min(COUNT_BEATS,Math.floor((t-c.start)/c.beat));
 }
 /* a hit: a flash and a ring of light on the lane at the hit line, and sparks (gold for a
@@ -265,7 +268,7 @@ function rhythmKey(k){
 function updateRhythm(dt){
   if(!R_)return;
   if(R_.play&&AC) R_.time=songNow();
-  else R_.time+=dt;
+  else R_.time+=dt*songRate();
   /* song test autoplay: press each note right on time (and hold the long ones) */
   if(songAuto&&R_.battle&&R_.battle.test&&!R_.done) for(const n of R_.chart.notes)
     if(!n.done&&!n.auto&&n.t<=R_.time){ n.auto=1; const L=n.lane; laneDown(L);
@@ -295,8 +298,11 @@ function updateRhythm(dt){
            it left a moment ago (so a trill up a lane and back has to be followed) */
         let ok=false;
         for(let l=0;l<LANES;l++) if(R_.press[l]&&(Math.abs(l-pos)<0.75||Math.abs(l-slideAt(n,ms-150))<0.5)) ok=true;
+        /* on a controller, the thumb (L2, as a flute's thumb key: the user, Dec 19) bends a held note for her: pressed for this one
+           (from a moment before it), with any lane held, it follows the slide wherever it goes */
+        const thumb=R_.thumb&&R_.thumbAt>n.t-250&&R_.press.some(Boolean); if(thumb) ok=true;
         /* each bend (a trill's turn) has to be reached: its lane held within 150 ms of it */
-        holdPath(n).forEach((q,j)=>{ if(j&&j<n.path.length-1&&Math.abs(ms-q[0])<=150&&R_.press[q[1]]) (n.bent=n.bent||{})[j]=1; });
+        holdPath(n).forEach((q,j)=>{ if(j&&j<n.path.length-1&&Math.abs(ms-q[0])<=150&&(thumb||R_.press[q[1]])) (n.bent=n.bent||{})[j]=1; });
         n.holding=ok;
         if(ok){ n.score+=dt; if(Math.random()<dt/90) spawnFx(n.reqLane,'spark'); }
         /* not held (a moment's grace to get there): the flute goes quiet until it's held again */
@@ -567,7 +573,7 @@ function drawRhythm(){
   blit();
   if(liveHold&&!liveHold.holding){
     const gx=LANE_X0+liveHold.reqLane*LANE_W+LANE_W/2;
-    T("slide here",gx,HITLINE+38,22,'#ff9a6a','center',true);
+    T(padOn()?PADCH.l2+" bend":"slide here",gx,HITLINE+(padOn()?-34:38),22,'#ff9a6a','center',true);      /* (over the line: the buttons' symbols are under it) */
   }
   R_.pop.forEach(p=>{ m.globalAlpha=Math.min(1,p.t/300);
     T(p.txt,p.x,HITLINE-42-(700-p.t)/16,28,p.c,'center',true); m.globalAlpha=1; });
@@ -622,7 +628,7 @@ function frogNotes(x,y){
 let RHYTHM_LAG=0;
 try{ const v=parseFloat(localStorage.getItem('kgs-lag')); if(isFinite(v)) RHYTHM_LAG=clamp(Math.round(v),-200,400); }catch(e){}
 function setLag(v){ RHYTHM_LAG=clamp(Math.round(v),-200,400); try{ localStorage.setItem('kgs-lag',String(RHYTHM_LAG)); }catch(e){} }
-const songNow=()=>(AC.currentTime-R_.play.t0)*1000-RHYTHM_LAG;
+const songNow=()=>((AC.currentTime-R_.play.t0)*1000-RHYTHM_LAG)*(R_.play.rate||1);
 const CAL_BEAT=0.6, CAL_LEAD=4, CAL_N=16;      /* 100 per minute; 4 to settle in, then 16 counted */
 let calib=null;
 function calibOpen(){
@@ -657,14 +663,47 @@ function calibFinish(){
   const spread=Math.sqrt(q.reduce((a,b)=>a+(b-ms)**2,0)/q.length);
   setLag(Math.round(ms/5)*5); C.result={ok:true,ms:RHYTHM_LAG,spread:Math.round(spread)}; sfx('menu_confirm');
 }
+/* how to hold a controller as a flute (the user, Dec 19): a picture, from Settings. It borrows the calibration's scene */
+function gripOpen(){ calib={grip:true,was:G.scene}; G.scene='calib'; sfx('menu_confirm'); }
+function drawGrip(){
+  drawSys(); wipeBuf(); b.fillStyle='rgba(6,10,26,.8)'; fillAcross(-20,SCREEN_H+20);
+  const X=CAL_WIN.x-8, Y=CAL_WIN.y, W=CAL_WIN.w+16, H=CAL_WIN.h; panel(X,Y,W,H);
+  const cx=LW/2, cy=Y+166, SK='#f2c6a4', SK2='#c98f6c', ln=(f,s,w)=>{ if(f){ b.fillStyle=f; b.fill(); } if(s){ b.strokeStyle=s; b.lineWidth=w||2; b.stroke(); } };
+  const finger=(x0,y0,x1,y1,w)=>{ b.lineCap='round'; b.strokeStyle=SK2; b.lineWidth=w+3; b.beginPath(); b.moveTo(x0,y0); b.lineTo(x1,y1); b.stroke(); b.strokeStyle=SK; b.lineWidth=w; b.beginPath(); b.moveTo(x0,y0); b.lineTo(x1,y1); b.stroke();
+    b.strokeStyle='rgba(255,240,230,.75)'; b.lineWidth=w*0.4; const k=0.93; b.beginPath(); b.moveTo(x0+(x1-x0)*k,y0+(y1-y0)*k); b.lineTo(x1,y1); b.stroke(); };
+  const hand=(x,y,w,h)=>{ b.beginPath(); b.roundRect(x,y,w,h,18); ln(SK,SK2,2); };
+  /* the left thumb, round the back, on L2 (seen through the controller as a dashed line) */
+  b.beginPath(); b.roundRect(cx-96,cy-74,46,18,[9,9,3,3]); ln('#2c3560','#8fa0d8',1.6); b.beginPath(); b.roundRect(cx+50,cy-74,46,18,[9,9,3,3]); ln('#2c3560','#5a68a0',1.6);
+  /* the controller */
+  b.beginPath(); b.moveTo(cx-100,cy-58); b.quadraticCurveTo(cx,cy-70,cx+100,cy-58); b.quadraticCurveTo(cx+138,cy-40,cx+146,cy+40); b.quadraticCurveTo(cx+148,cy+78,cx+118,cy+76); b.quadraticCurveTo(cx+96,cy+68,cx+78,cy+30);
+  b.lineTo(cx-78,cy+30); b.quadraticCurveTo(cx-96,cy+68,cx-118,cy+76); b.quadraticCurveTo(cx-148,cy+78,cx-146,cy+40); b.quadraticCurveTo(cx-138,cy-40,cx-100,cy-58); b.closePath(); ln('#e8ebf6','#39406a',2.6);
+  b.beginPath(); b.roundRect(cx-44,cy-56,88,44,6); ln('#cfd5ea','#9aa3c8',1.4);
+  for(const s of [-1,1]){ b.beginPath(); b.arc(cx+s*40,cy+18,15,0,TAU); ln('#4a5280','#2b3158',2); b.beginPath(); b.arc(cx+s*40,cy+18,9,0,TAU); ln('#6a74a8'); }
+  const L=[[cx-106,cy-18],[cx-72,cy-18],[cx+70,cy-18],[cx+108,cy-18]];
+  b.beginPath(); b.roundRect(cx-96,cy-42,14,48,4); ln('#39406a'); b.beginPath(); b.roundRect(cx-113,cy-25,48,14,4); ln('#39406a');
+  for(const [x,y] of [[cx+89,cy-37],[cx+89,cy+1]]){ b.beginPath(); b.arc(x,y,8.5,0,TAU); ln('#c4cae2','#7a84b4',1.4); }
+  L.forEach(([x,y],i)=>{ b.beginPath(); b.arc(x,y,13,0,TAU); ln(holdColour(i,0),'#1a2048',1.8); });
+  /* the hands, as on a flute: the left one from behind with its fingers over the top, the right one on the other side, palm down,
+     its fingers up over the bottom (the user, Dec 19) */
+  finger(cx-116,cy-94,L[0][0],cy-37,15); finger(cx-84,cy-96,L[1][0],cy-37,15); hand(cx-140,cy-116,78,34);
+  finger(cx+78,cy+94,L[2][0],cy+1,15); finger(cx+114,cy+94,L[3][0],cy+1,15); hand(cx+58,cy+80,82,34);
+  b.setLineDash([4,3]); b.lineCap='round'; b.strokeStyle='#ffe08a'; b.lineWidth=2.4; b.beginPath(); b.moveTo(cx-61,cy-102); b.quadraticCurveTo(cx-44,cy-96,cx-50,cy-80); b.stroke(); b.setLineDash([]);
+  b.beginPath(); b.moveTo(cx-56,cy-86); b.lineTo(cx-51,cy-77); b.lineTo(cx-44,cy-85); b.stroke();
+  winButton(CAL_BTN.done.x+65,CAL_BTN.done.y,CAL_BTN.done.w,CAL_BTN.done.h,true);
+  blit();
+  TS("Hold it like a flute",cx,Y+32,27,WIN_TXT.title,'center',true);
+  T(PADCH.l2,cx-73,cy-61,12,'#ffffff','center'); [['dl',0],['dr',1],['square',2],['circle',3]].forEach(([n,i])=>padSym(m,n,L[i][0]*SC,L[i][1]*SC,20*SC));
+  [["Left hand","from behind, fingers over the top"],["Right hand","palm down, over the bottom"],["Left thumb",PADCH.l2+" bends a long note for you"]].forEach(([a,t],i)=>{ const y=Y+306+i*22; TS(a,cx-34,y,18.5,WIN_TXT.gold,'right',true); TS(t,cx-25,y,17,WIN_TXT.body,'left'); });
+  TS("Got it",cx,CAL_BTN.done.y+27,19,WIN_TXT.title,'center',true);
+}
 function calibClose(){ calibStopClicks(); const C=calib; calib=null; G.scene=C?C.was:'sys'; }
 function updateCalib(dt){
-  const C=calib; if(!C) return;
+  const C=calib; if(!C||C.grip) return;
   if(C.flash>0) C.flash=Math.max(0,C.flash-dt/180);
   if(!C.result&&AC.currentTime>C.beats[C.beats.length-1]+0.5) calibFinish();
 }
 function calibKey(k){
-  const C=calib; if(!C) return;
+  const C=calib; if(!C) return; if(C.grip){ if(isOk(k)||isBack(k)){ calibClose(); sfx('menu_cancel'); } return; }
   if(isBack(k)){ calibClose(); return; }
   if(C.result){ if(isOk(k)) calibOpenAgain(); else if(isLeft(k)||isRight(k)){ setLag(RHYTHM_LAG+(isLeft(k)?-5:5)); C.result.ms=RHYTHM_LAG; C.result.ok=true; } return; }
   calibTap();
@@ -673,14 +712,14 @@ function calibOpenAgain(){ const was=calib.was; calibStopClicks(); calibOpen(); 
 const CAL_WIN={x:20,y:24,w:LW-40,h:430};
 const CAL_BTN={done:{x:LW/2-130,y:CAL_WIN.y+CAL_WIN.h-58,w:120,h:42},again:{x:LW/2+10,y:CAL_WIN.y+CAL_WIN.h-58,w:120,h:42}};
 function calibTouch(x,y){
-  const C=calib; if(!C) return;
+  const C=calib; if(!C) return; if(C.grip){ calibClose(); sfx('menu_cancel'); return; }
   const inB=B2=>x>B2.x&&x<B2.x+B2.w&&y>B2.y&&y<B2.y+B2.h;
   if(inB(CAL_BTN.done)){ calibClose(); return; }
   if(C.result){ if(inB(CAL_BTN.again)) calibOpenAgain(); return; }
   calibTap();
 }
 function drawCalib(){
-  const C=calib; if(!C) return;
+  const C=calib; if(!C) return; if(C.grip){ drawGrip(); return; }
   drawSys(); wipeBuf();
   b.fillStyle='rgba(6,10,26,.72)'; fillAcross(-20,SCREEN_H+20);
   const X=CAL_WIN.x,Y=CAL_WIN.y,W=CAL_WIN.w,H=CAL_WIN.h;

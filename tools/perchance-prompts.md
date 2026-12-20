@@ -10,7 +10,8 @@ The order I'd make them in:
 5. Mount Smoky's fishing pictures
 6. The garden's and Mount Smoky's battle backgrounds
 7. The other backgrounds, widened for the wide screen
-8. Everything after that, whenever you like
+8. The villagers' other faces, a few at a time
+9. Everything after that, whenever you like
 
 **Where to save:** a painting that replaces one already in the game goes in a folder called `new paintings` in the art
 folder, under the name shown. Nothing in the game reads that folder, so the old art stays safe until I make the switch
@@ -454,6 +455,53 @@ In the scene it can rest on the church steps as Kaitlyn arrives, then beside the
 | `creatures/Frog idle-spritesheet.png` | the same frog sitting, throat puffing, one slow blink, looping |
 | `creatures/Frog happy-spritesheet.png` | the same frog, from the front, looking up and bouncing on the spot with its mouth open in a big smile |
 
+## The villagers' other faces: AutoSprite
+
+The same way as the sad ones above: head and shoulders from each person's own standing picture, the same clothes, on plain white.
+Save each in their folder under the name shown. The build finds them by name, and a line asks for one as `face:'lil-angry'`, so
+they can go in a few at a time. Everyone's usual face is their neutral one already.
+
+> Head and shoulders portrait of the same person in the same style and clothes, facing the viewer, <the face below>, clean cel
+> shading, thin dark outline, plain white background, no text
+
+| Folder | Save as | The face |
+|---|---|---|
+| `people/Lil Raisin/` | `portrait friendly.png` | a bright, welcoming smile, head tilted |
+| | `portrait flustered.png` | blushing hard, eyes to one side, biting a smile |
+| | `portrait furious.png` | eyebrows down, teeth showing, cheeks red |
+| | `portrait batting eyelashes.png` | lashes lowered, chin on one shoulder, a hopeful little smile |
+| `people/Cap'n Dolph/` | `portrait grin.png` | a wide, crooked, sunburned grin |
+| | `portrait chuckle.png` | eyes shut, laughing at his own joke |
+| | `portrait concentrating.png` | brows deeply furrowed, tongue at the corner of his mouth |
+| `people/Doc McSleepy/` | `portrait grin.png` | a small, surprised, delighted smile |
+| | `portrait bashful.png` | pink in the cheeks, looking down past his glasses |
+| | `portrait anxious.png` | eyes closed, a nervous smile, a drop of sweat on his brow, one hand behind his head |
+| | `portrait contemplating.png` | one eyebrow raised, a hand on his chin |
+| `people/Chason Huge/` | `portrait grin.png` | a huge, warm grin |
+| | `portrait pumped.png` | flexing, veins out, shouting with joy |
+| | `portrait just do it.png` | crouched forward, both hands out and open, yelling encouragement with his whole face |
+| | `portrait talking.png` | mouth open mid-sentence, one finger up |
+| `people/Phillip Stein/` | `portrait no drink.png` | his usual sly calm, hands empty |
+| | `portrait grin.png` | a slow, sly grin |
+| | `portrait shaking.png` | shaking a cocktail shaker by his ear, one eyebrow up |
+| | `portrait hands on chin.png` | leaning on the bar, chin on both hands, listening |
+| `people/Ruby Sephora/`, `people/Ginger Vedder/`, `people/Gerald Baker/` | `portrait happy.png` | a real smile, each their own: Ruby's dazzling, Ginger's small and surprised, Gerald's all in the eyes |
+| | `portrait blush.png` | in love and trying to hide it |
+| `people/Sister Colette/` | `portrait eyes closed.png` | exactly her usual face, eyes closed |
+| `people/Panama/` | `portrait grin.png`, `portrait laughing.png`, `portrait cigar.png`, `portrait warning.png` | his big grin; mouth wide open, laughing; smoking a cigar, pleased with himself; suddenly, completely serious |
+
+**The "eureka" face** (optional, for later): the same person, eyes huge, mouth a small round o, one finger pointing straight up as if
+they've just cracked the case. `portrait eureka.png`, for everyone who's at Raisin Hell.
+
+## The notice board: "painted anime style", Shape **Landscape**
+
+`menus/notice board.png` (the one in the game now is drawn in code):
+
+> An empty cork notice board filling the whole picture, seen straight on, a thick frame of warm, weathered wooden planks with iron
+> corner brackets, a small carved wooden sign hanging at the top middle with nothing written on it, soft light from the upper
+> left, a few old pin holes and one brass tack in the corners, hand-painted anime background style, clean ink outlines, no
+> papers, no words, no people
+
 ## Things for the world expansion
 
 **Pests and bosses** (AutoSprite, the user's way: the stance first, its first frame pinned as the attack's first and
@@ -487,6 +535,7 @@ pure white background, centered".
 | `shop items/Starloam.png` | a small handful of dark violet soil sparkling with tiny golden stars |
 | `shop items/Till the Far Rows.png` | a garden pitchfork stuck upright in a mound of fresh dark tilled soil |
 | `shop items/Two More Rings.png` | a ring of round grey garden stones around a small mound of soil with a tiny fruit tree sapling |
+| `shop items/Propranolol.png` | a small amber pharmacy pill bottle with a white cap and a blank white label, two round pale purple tablets beside it |
 | `shop items/Sunshine Necklace.png` | a fine gold chain with a small round sun-shaped pendant, a warm yellow stone in its middle (from the opening, at the grave) |
 
 ## Panama, the traveling merchant

@@ -200,7 +200,6 @@ function nearIvy(f=1){
   if(!bl||bl.mood==='sleep'||bl.inside!==G.indoors) return false;
   return G.indoors?Math.hypot(P.x-bl.x,P.y-bl.y)<52*f:Math.hypot(P.x-bl.x,P.y+10-bl.y)<34*f;
 }
-const ivyLabel=()=>ivyStage()==='hurt'?"Check":"Talk";
 function talkIvy(){
   const s=ivyStage();
   if(s==='hurt') playStory(ivyMeets());
@@ -288,7 +287,7 @@ function ivyTest(step){
    x,y is where she lies, w her length (logical px); flip faces her left. */
 function drawIvyMap(c,x,y,w,mood,flip,moving){
   const A=PARTY_ART.ivy, s=A&&A.stance, img=partyImg();
-  c.globalAlpha=.28; c.fillStyle='#1a2810';
+  c.globalAlpha=hlDrawing?0:.28; c.fillStyle='#1a2810';
   c.beginPath(); c.ellipse(x,y,w*0.46,w*0.1,0,0,7); c.fill(); c.globalAlpha=1;
   let top=y-w*0.6;
   if(s&&img){

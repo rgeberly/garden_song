@@ -2,11 +2,11 @@
    THE REQUEST BOARD
    A notice board by the village's road in (BOARD) where the townsfolk pin up little jobs: bring
    so many of something (a crop, a fish, something foraged or a pest's find) for coins and
-   sometimes a small gift. Up to REQ_MAX at a time; each morning one more goes up if
-   there's room, and one left REQ_DAYS days comes down. Each asks only for what she could
+   sometimes a small gift. There are REQ_MAX up each morning, and once she's done them all, REQ_MAX more
+   go up the same day, once (the user, Dec 19); one left REQ_DAYS days comes down. Each asks only for what she could
    get now: crops she's unlocked, forage and fish in season, finds from pests she's beaten.
    Handing one in is done at the board (the asker thanks her in the talk box).
-   G.req (save key rq): {list:[{who,type,key,n,coins,gift,posted,until,text}], seen, done:{name:n}}
+   G.req (save key rq): {list:[{who,type,key,n,coins,gift,posted,until,text}], seen, done:{name:n}, more: the day its second lot went up, today and left: how many are still to go up that day}
    ================================================================ */
 const BOARD={x:300,y:352}, REQ_MAX=3, REQ_DAYS=6;
 /* who asks for what: crops, goods (by key), or kinds of goods; their way of putting it
@@ -82,7 +82,7 @@ function reqOptions(name){
 }
 /* a new request from someone who hasn't one up already */
 function newRequest(){
-  const S=reqState(), names=Object.keys(REQUESTERS).filter(n=>!S.list.some(r=>r.who===n));
+  const S=reqState(), names=Object.keys(REQUESTERS).filter(n=>knownFolk(n)&&!S.list.some(r=>r.who===n));      /* (only people she's met: the user, Dec 19) */
   for(let tries=0;tries<10&&names.length;tries++){
     const who=names.splice(ri(0,names.length-1),1)[0], O=reqOptions(who); if(!O.length) continue;
     const o=O[ri(0,O.length-1)], v=o.type==='crop'?SPECIES[o.key].value:GOODS[o.key].value;
@@ -95,14 +95,17 @@ function newRequest(){
     S.list.push(r); return r; }
   return null;
 }
-/* the morning: old requests come down, a new one goes up if there's room */
+/* the morning: old requests come down, and new ones go up till there are REQ_MAX */
 function boardMorning(){
-  const S=reqState(); S.list=S.list.filter(r=>r.until>G.day);
-  if(S.list.length<REQ_MAX) return !!newRequest();
-  return false;
+  const S=reqState(); S.list=S.list.filter(r=>r.until>G.day&&knownFolk(r.who)); S.today=G.day; S.left=Math.max(0,REQ_MAX-S.list.length);
+  return boardPost()>0;
 }
-/* a first look at the board: it's never empty */
-function boardFill(){ const S=reqState(); S.list=S.list.filter(r=>r.until>G.day); while(S.list.length<2&&newRequest()); }
+/* what's still to go up today (S.left), as far as there are people she's met to ask: the rest goes up as she meets more */
+function boardPost(){ const S=reqState(); let n=0; while(S.left>0&&newRequest()){ S.left--; n++; } return n; }
+/* all done for today: the second lot goes up, once a day */
+function boardMore(){ const S=reqState(); let n=boardPost(); if(S.list.length||S.left>0||S.more===G.day) return n; S.more=G.day; S.left=REQ_MAX; return n+boardPost(); }
+/* opening it: a first look, or someone new met since this morning */
+function boardFill(){ const S=reqState(); if(S.today!==G.day) boardMorning(); else { S.list=S.list.filter(r=>r.until>G.day&&knownFolk(r.who)); boardPost(); } }
 const boardNew=()=>{ const S=reqState(); return !S.seen||S.list.some(r=>r.posted>S.seen); };   /* (never read yet counts too) */
 const nearBoard=(f=1)=>G.area==='town'&&Math.hypot(G.player.x-BOARD.x,G.player.y-BOARD.y-14)<26*f;
 const boardSolid=(x,y)=>G.area==='town'&&Math.abs(x-BOARD.x)<17&&y>BOARD.y-12&&y<BOARD.y+4;   /* (back to the low wall behind it: no slipping in between) */
@@ -124,7 +127,7 @@ function handIn(r){
   const W=REQUESTERS[r.who], who=personNamed(r.who), T=W.thanks[ri(0,W.thanks.length-1)];
   G.scene='world';
   playStory([{say:'npc',who,text:T},
-    {run:()=>{ if(!(sfx('correct_order')>0)) sfx('buy'); say("Request done! +"+r.coins+"c"+(r.gift?" and "+GOODS[r.gift].name:"")+"."); autoSave(); }}]);
+    {run:()=>{ if(!(sfx('correct_order')>0)) sfx('buy'); const more=boardMore(); if(more===REQ_MAX) sfx('success_notification',0.7); say("Request done! +"+r.coins+"c"+(r.gift?" and "+GOODS[r.gift].name:"")+"."+(more?" New ones are going up.":"")); autoSave(); }}]);
   return true;
 }
 
@@ -134,10 +137,10 @@ function drawBoard(c,x,y,t){
   const s=placeKait(BOARD.y);
   /* its picture (shop items/Notice Board), when there is one; drawn in code till then */
   if(typeof SHOP_ART!=='undefined'&&SHOP_ART['notice board']){
-    c.fillStyle='rgba(20,14,6,.3)'; c.beginPath(); c.ellipse(x,y+1,22*s,5*s,0,0,TAU); c.fill();
+    if(!hlDrawing){ c.fillStyle='rgba(20,14,6,.3)'; c.beginPath(); c.ellipse(x,y+1,22*s,5*s,0,0,TAU); c.fill(); }
     drawShopPic('notice board',x,y-30*s,50*s,62*s); boardBang(c,x,y,t,s); return; }
   c.save(); c.translate(x,y); c.scale(s,s);
-  c.fillStyle='rgba(20,14,6,.3)'; c.beginPath(); c.ellipse(0,1,22,5,0,0,TAU); c.fill();
+  if(!hlDrawing){ c.fillStyle='rgba(20,14,6,.3)'; c.beginPath(); c.ellipse(0,1,22,5,0,0,TAU); c.fill(); }
   c.fillStyle='#5a3a1e'; c.fillRect(-18,-34,4,35); c.fillRect(14,-34,4,35);            /* posts */
   c.fillStyle='#8a5a30'; c.fillRect(-22,-46,44,28); c.fillStyle='#6b4524'; c.fillRect(-22,-46,44,3); c.fillRect(-22,-21,44,3);
   c.fillStyle='#a8743e'; c.fillRect(-20,-43,40,22);                                    /* cork */
@@ -151,7 +154,7 @@ function drawBoard(c,x,y,t){
 }
 /* something new on it: a little note with a ribbon, floating over it (newsMark), as she comes near; not in the opening */
 function boardBang(c,x,y,t,s){
-  if(boardNew()&&!openingOn()) newsMark(c,x,y-70*s,s,nearK(BOARD.x,BOARD.y)); }
+  if(boardNew()&&!openingOn()&&!hlDrawing) newsMark(c,x,y-70*s,s,nearK(BOARD.x,BOARD.y)); }
 /* how near she is to a spot: 0 far off to 1 (so these marks come up softly rather than calling across the village) */
 const nearK=(x,y,far=230,near=120)=>clamp((far-Math.hypot(G.player.x-x,G.player.y-y))/(far-near),0,1);
 /* a folded cream note, sealed in red with a gold "!", turning a little as it floats over a soft light */
@@ -166,17 +169,58 @@ function newsMark(c,x,y,s,a=1){
   c.restore();
 }
 
-/* the board's window: drawn by drawAsk */
-function drawBoardAsk(V,top){
-  const L=askChoices(), cur=L[ask.idx];
-  TS("Notice Board",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
-  if(cur&&cur.r){ wrapLines('"'+cur.r.text+'"',15,ASK.w-30).slice(0,2).forEach((ln,i)=>TS(ln,LW/2,ASK.y+54+i*17,15,WIN_TXT.body,'center')); }
-  else TS(L.length>1?"Pick a request to hand it in.":"Nothing pinned up today. Check back tomorrow!",LW/2,ASK.y+62,16,WIN_TXT.note,'center');
-  askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+20;
-    if(c.id!=='req'){ TS(c.name,LW/2+12,y+9,22,WIN_TXT.title,'center',true); return; }
-    const r=c.r, have=reqHave(r), ok=have>=r.n, left=r.until-G.day;
-    const what=r.who+":  "+(MEASURE[r.key]?howMany(r):r.n===1?"1 "+reqName(r):r.n+" "+plural(reqName(r)));
-    TS(what,ASK.x+46,y,fitSize(what,19,ASK.w-80,true),WIN_TXT.title,'left',true);
-    TS(r.coins+"c"+(r.gift?" + "+GOODS[r.gift].name:"")+"  ·  "+(left<=1?"last day":left+" days left"),ASK.x+46,y+18,14,WIN_TXT.mp,'left');
-    TS(have+"/"+r.n,ASK.x+ASK.w-20,y+8,17,ok?WIN_TXT.good:WIN_TXT.off,'right',true); });
+/* ---------- reading it ----------
+   The board itself fills the screen (drawAsk and askTouch hand over to these): a wooden frame round cork, a note pinned up for
+   each request, side by side on a wide screen, one under another on a tall one, and a little sign to leave by. Drawn in code
+   until there's a painted one (tools/perchance-prompts.md). */
+let CORK=null;
+function corkPic(){ if(CORK) return CORK; const c=document.createElement('canvas'); c.width=480; c.height=320; const x=c.getContext('2d'); x.fillStyle='#b98a56'; x.fillRect(0,0,480,320);
+  let s=7; const r=()=>(s=(s*16807)%2147483647)/2147483647;                  /* (the same speckles every time) */
+  for(let i=0;i<5200;i++){ x.globalAlpha=0.1+r()*0.25; x.fillStyle=['#8a5f34','#d9ae78','#6f4a26','#e6c492'][Math.floor(r()*4)]; const z=0.8+r()*2.6; x.beginPath(); x.ellipse(r()*480,r()*320,z,z*(0.4+r()*0.6),r()*3,0,TAU); x.fill(); }
+  return CORK=c; }
+const NOTE_TILT=[-0.014,0.011,-0.008], NOTE_PIN=['#d8403a','#3a78c8','#4a9a4a'];
+function boardLay(){
+  const W=WIDE?Math.min(SCR_W-28,760):344, H=WIDE?384:Math.min(466,VIEW_H-8), X=LW/2-W/2, Y=Math.max(4,(VIEW_H-H)/2), L=reqState().list, n=Math.max(1,L.length), top=Y+54, bot=Y+H-58;
+  const nw=WIDE?(W-44-14*2)/3:W-40, nh=WIDE?bot-top:(bot-top-8*2)/3, x0=WIDE?LW/2-(n*nw+(n-1)*14)/2:X+20;
+  return {X,Y,W,H,notes:L.map((r,i)=>({r,x:WIDE?x0+i*(nw+14):x0,y:WIDE?top:top+i*(nh+8),w:nw,h:nh})),leave:{x:LW/2-62,y:Y+H-46,w:124,h:30}}; }
+function boardTouch(x,y){ const B=boardLay(), i=B.notes.findIndex(q=>inRect(q,x,y));
+  if(inRect(B.leave,x,y)){ askAnswer(null); return; } if(i<0) return; if(ask.idx===i) askAnswer(askChoices()[i]); else { ask.idx=i; ask.msg=null; } }
+function drawBoardScreen(){
+  const B=boardLay(), INK='#3a2614', DIM='#7a5c3a';
+  const plank=(x,y,w,h,v)=>{ const g=v?b.createLinearGradient(x,0,x+w,0):b.createLinearGradient(0,y,0,y+h); g.addColorStop(0,'#8a5a30'); g.addColorStop(0.45,'#a8743e'); g.addColorStop(1,'#5f3c1e'); b.fillStyle=g; b.beginPath(); b.roundRect(x,y,w,h,4); b.fill(); b.strokeStyle='#3a2210'; b.lineWidth=1.6; b.stroke(); };
+  b.fillStyle='rgba(0,0,0,.35)'; b.beginPath(); b.roundRect(B.X+4,B.Y+6,B.W,B.H,8); b.fill();
+  b.save(); b.beginPath(); b.rect(B.X+6,B.Y+6,B.W-12,B.H-12); b.clip(); b.imageSmoothingEnabled=true; const ck=Math.max(B.W/480,B.H/320); b.drawImage(corkPic(),B.X,B.Y,480*ck,320*ck);
+  const sh=b.createLinearGradient(0,B.Y,0,B.Y+40); sh.addColorStop(0,'rgba(40,20,5,.45)'); sh.addColorStop(1,'rgba(40,20,5,0)'); b.fillStyle=sh; b.fillRect(B.X,B.Y,B.W,40); b.restore();
+  plank(B.X,B.Y+4,13,B.H-8,true); plank(B.X+B.W-13,B.Y+4,13,B.H-8,true); plank(B.X-4,B.Y,B.W+8,14); plank(B.X-4,B.Y+B.H-14,B.W+8,14);
+  plank(LW/2-96,B.Y+7,192,34);                                     /* the name board */
+  const on=B.notes.length===ask.idx; plank(B.leave.x,B.leave.y,B.leave.w,B.leave.h); if(on){ b.strokeStyle='#ffe08a'; b.lineWidth=2; b.beginPath(); b.roundRect(B.leave.x,B.leave.y,B.leave.w,B.leave.h,4); b.stroke(); }
+  const each=(q,i,c,s,f)=>{ c.save(); const cx=(q.x+q.w/2)*s, cy=(q.y+8)*s; c.translate(cx,cy+(ask.idx===i?-2*s:0)); c.rotate(NOTE_TILT[i%3]*(WIDE?1:0.5)); c.translate(-cx,-cy); f(); c.restore(); };
+  B.notes.forEach((q,i)=>each(q,i,b,1,()=>{ const sel=ask.idx===i, r=q.r;
+    b.fillStyle=sel?'rgba(30,14,2,.5)':'rgba(30,14,2,.32)'; b.beginPath(); b.roundRect(q.x+(sel?5:3),q.y+(sel?7:4),q.w,q.h,2); b.fill();
+    b.fillStyle=NOTE_COLS[i%3]; b.beginPath(); b.roundRect(q.x,q.y,q.w,q.h,2); b.fill();
+    b.strokeStyle=sel?'#f0b830':'rgba(90,60,30,.45)'; b.lineWidth=sel?2.4:1; b.stroke();
+    b.strokeStyle='rgba(120,90,60,.13)'; b.lineWidth=1; b.beginPath(); for(let y=q.y+(WIDE?102:30);y<q.y+q.h-12;y+=WIDE?21:18){ b.moveTo(q.x+10,y); b.lineTo(q.x+q.w-10,y); } b.stroke();
+    const im=portraitImg(r.who.toLowerCase()), z=WIDE?72:Math.min(56,q.h-18), px0=q.x+10, py=q.y+(WIDE?20:q.h<96?11:12);                        /* who's asking */
+    b.fillStyle='rgba(90,60,30,.16)'; b.fillRect(px0,py,z,z); if(im){ const k=z/Math.min(im.naturalWidth,im.naturalHeight), w=im.naturalWidth*k, h=im.naturalHeight*k; b.save(); b.beginPath(); b.rect(px0,py,z,z); b.clip(); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(im,px0+(z-w)/2,py,w,h); b.restore(); }
+    b.strokeStyle='rgba(90,60,30,.5)'; b.lineWidth=1; b.strokeRect(px0,py,z,z);
+    const ix=WIDE?q.x+30:q.x+q.w-32, iy=WIDE?q.y+q.h-96:q.y+Math.min(34,q.h/2+3), box=WIDE?42:Math.min(44,q.h-18);                                       /* what for */
+    if(r.type==='crop') drawCropIcon(b,r.key,ix,iy,box); else drawGoodIcon(b,r.key,ix,iy,box);
+    const cx=q.x+q.w/2; b.fillStyle='rgba(30,14,2,.35)'; b.beginPath(); b.arc(cx+1.5,q.y+9,5,0,TAU); b.fill();          /* its pin */
+    b.fillStyle=NOTE_PIN[i%3]; b.beginPath(); b.arc(cx,q.y+6,5,0,TAU); b.fill(); b.fillStyle='rgba(255,255,255,.6)'; b.beginPath(); b.arc(cx-1.6,q.y+4.4,1.6,0,TAU); b.fill(); }));
+  blit();
+  TS("Notice Board",LW/2,B.Y+31,22,'#ffedc4','center',true); TS("Leave",LW/2,B.leave.y+21,18,on?'#ffe08a':'#ffedc4','center',true);
+  if(!B.notes.length){ T("Nothing pinned up just now.",LW/2,B.Y+B.H/2-8,20,INK,'center',true); T(Object.keys(REQUESTERS).some(knownFolk)?"Check back tomorrow!":"Say hello to a few people in town first.",LW/2,B.Y+B.H/2+18,18,INK,'center'); }
+  const fit=(t,x,y,w,size,col,al,bd)=>{ const [u,s]=fitText(t,w,size,bd); T(u,x,y,s,col,al,bd); };
+  B.notes.forEach((q,i)=>each(q,i,m,SC,()=>{ const r=q.r, have=reqHave(r), ok=have>=r.n, left=r.until-G.day, days=left<=1?"Last day":left+" days left";
+    const what=MEASURE[r.key]?cap(howMany(r)):r.n===1?reqName(r):r.n+" "+plural(reqName(r)), pay=r.coins+"c"+(r.gift?" + "+GOODS[r.gift].name:"");
+    if(WIDE){ fit(r.who,q.x+92,q.y+50,q.w-100,24,INK,'left',true); T(days,q.x+92,q.y+75,17,left<=1?'#b03020':DIM,'left');
+      wrapLines(r.text,20,q.w-24).slice(0,5).forEach((ln,k)=>T(ln,q.x+12,q.y+118+k*21,20,INK,'left'));
+      fit(what,q.x+58,q.y+q.h-98,q.w-66,21,INK,'left',true); T("You have "+have,q.x+58,q.y+q.h-77,17,ok?'#2c7a2c':DIM,'left');
+      fit(pay,q.x+q.w/2,q.y+q.h-38,q.w-20,21,'#8a5a00','center',true); if(ok) T("Ready to hand in",q.x+q.w/2,q.y+q.h-15,18,'#2c7a2c','center',true); }
+    else if(q.h<96){ const x=q.x+Math.min(56,q.h-18)+18, w=q.w-(x-q.x)-58, y=q.y+q.h/2;      /* (a short view: just the bones of it) */
+      fit(r.who+"  ·  "+(ok?"hand in":days.toLowerCase()),x,y-12,w,14.5,ok?'#2c7a2c':INK,'left',true); fit(what+"  ("+have+"/"+r.n+")",x,y+6,w,16,INK,'left',true); fit(pay,x,y+23,w,14.5,'#8a5a00','left',true); }
+    else { fit(r.who,q.x+76,q.y+26,q.w-140,18,INK,'left',true); const tl=wrapLines(r.text,13.5,q.w-140).slice(0,3); tl.forEach((ln,k)=>T(ln,q.x+76,q.y+42+k*14.5,13.5,INK,'left'));
+      const y=q.y+q.h-26; fit(what+"  ("+have+"/"+r.n+")",q.x+12,y,q.w-24,15.5,ok?'#2c7a2c':INK,'left',true);
+      fit(pay,q.x+12,y+17,q.w-110,14.5,'#8a5a00','left',true); T(ok?"Hand in":days,q.x+q.w-12,y+17,14.5,ok?'#2c7a2c':left<=1?'#b03020':DIM,'right',ok); } }));
+  if(ask.msg) TS(ask.msg,LW/2,B.leave.y-5,16,'#ffe08a','center',true);
 }

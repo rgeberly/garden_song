@@ -599,6 +599,7 @@ function folkOptions(who){
   const L=[{id:'chat',name:"Chat",mark:personMarked(who)||who.name===PRUNER&&hwPlanted()&&!G.story.peteHw,run:()=>talkPerson(who,true)}];
   if(hasHearts(who.name)&&!giftedToday(who.name)&&giftable().length) L.push({id:'gift',name:"Gift",run:()=>openTownShop('gift',who)});
   if(who.shop) L.push({id:'shop',name:TOWN_SHOPS[who.shop].act||"Shop",run:()=>openTownShop(who.shop,who)});
+  if(who.name==='Doc'&&G.area==='clinic'&&!(G.goods.propranolol>0)) L.push({id:'rx',name:"Prescription",run:()=>docRefill(who)});       /* (26-items.js) */
   if(who.name===PRUNER&&prunable()) L.push({id:'prune',name:"Prune",run:()=>askPrune(who)});       /* (Gerald prunes skill trees: 44-trees.js) */
   return L;
 }
@@ -609,7 +610,7 @@ function talkPerson(who,chat){
   const met=!!(G.story.met&&G.story.met[who.name]), more=!chat&&folkOptions(who).length>1;
   if(more&&met){ sfx('menu_confirm'); askTalk(who); return; }
   const lines=personLines(who).map(t=>typeof t==='string'?{say:'npc',who,text:t}:t.say||t.run?t:{say:'npc',who,...t});   /* (a line can be {text,face}, anyone's: {say:'kaitlyn',...}, or a step: {run}) */
-  if(who.name===PRUNER&&hwPlanted()&&!G.story.peteHw){ G.story.peteHw=true; lines.unshift(...PETE_HW.map(text=>({say:'npc',who,text}))); }   /* (the old Heartwood: 44-trees.js) */
+  if(who.name===PRUNER&&hwPlanted()&&!G.story.peteHw){ G.story.peteHw=true; const old=PETE_HW.map(text=>({say:'npc',who,text})); if(met) lines.unshift(...old); else lines.push(...old); }   /* (the old Heartwood: 44-trees.js) */
   metFolk(who.name);                                         /* (the Lore lists only those she's met) */
   if(typeof talkingWith!=='undefined') talkingWith=who.name;   /* (they stop and face her while she talks to them: 33-folk.js) */
   folkTalked(who.name);                                      /* (friendship: 32-social.js) */
@@ -644,25 +645,6 @@ function placeInteract(){
     say((two?"Found two of "+GOODS[k].name+"!":"Found "+GOODS[k].name+"!")+tinyFoundText(k)); sfx('pickup'); passTime(5); autoSave(); return; }
   if(nearPond()){ if(!G.rod) say("You'll need a rod and reel. Cap'n Dolph sells them in town."); else startFishing(); return; }
   say(G.area==='town'?"Sweetbay is bustling today.":G.area==='beach'?"The sea breeze is lovely.":"The mountain air is lovely.");
-}
-function placeLabel(){
-  if(G.changing) return null;
-  if(openingOn()) return opLabel(); if(nearGrave(PROMPT_REACH)) return "Sunshine's grave";      /* (48-opening.js) */
-  const bl=beachLabel(); if(bl!==undefined) return bl;
-  const R=PROMPT_REACH;
-  const who=nearPerson(R); if(who) return who.shop?who.name+" ("+(TOWN_SHOPS[who.shop].tag||"shop")+")":who.name;
-  const fr=nearFriend(R); if(fr) return friendLabel(fr);
-  if(nearCabin(R)) return "Knock"; if(nearStall(R)) return geraldAway()?TOWN_SHOPS.market.title+" (closed)":null;
-  const dr=nearTownDoor(R*1.6); if(dr) return doorOpen(dr)?(curPlace().room?"Go outside":PLACES[dr.to].name):"Closed";
-  if(nearTinyEgg(R)) return "Check";
-  if(nearDress(R)) return "Wardrobe";
-  if(typeof nearVanity==='function'&&nearVanity(R*2)) return "Makeover";
-  if(nearBoard(R)) return boardNew()?"Notice board (new!)":"Notice board";
-  if(nearBooth(R)) return festNow().contest;
-  if(nearSummit(R)) return "Pick";
-  if(nearGather(R)>=0) return "Gather";
-  if(nearPond(R)) return season()==='winter'&&!atSea()?"Frozen":G.rod?"Fish ("+fishMinutes()+" min)":"Fish (needs a rod)";
-  return null;
 }
 /* a shop that closes (TOWN_HOURS) with her inside: its keeper says so, then she's shown out to town */
 const CLOSING={cafe:"Sorry, we're closed now! Kitchen opens again at 8. Go eat a real dinner, sis.",
@@ -768,7 +750,7 @@ function drawPlace(){
   if(!P.room&&!P.cave){ b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); b.restore(); }   /* (under everyone) */
   const ents=[];
   const psOf=p=>Math.max(1,peopleScale(p.y));
-  placePeople(P).forEach(p=>ents.push({y:p.y,sh:c=>{ const x=p.x-cam.x, y=p.y-cam.y;
+  placePeople(P).forEach(p=>ents.push({y:p.y,o:p,sh:c=>{ const x=p.x-cam.x, y=p.y-cam.y;
       if(p.art&&(folkShadow(c,p,x,y,placeKait(p.y)/WORLD_ZOOM)||!folkSheet(p.art))) return;
       if(p.pet){ bellaShadow(c,p,x,y,placeKait(p.y)); return; }
       if(!P.room) { const ps=psOf(p); groundShadow(c,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps); } },
@@ -780,12 +762,12 @@ function drawPlace(){
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y},!P.room); b.restore(); }}));
   ents.push(...friendPlaceEnts(cam));          /* Tituba by the Tipsy Toad */
   if(G.area==='town'&&!openingOn()) ents.push({y:STALL.y,sh:c=>stallShadow(c,cam),f:()=>drawGeraldStall(cam)});       /* Gerald's stand (45-town.js) */
-  if(G.area==='town') ents.push({y:BOARD.y,f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
-  if(G.area==='town'&&festNow()) ents.push({y:FEST_BOOTH.y,f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */
-  if(nearTinyEgg(9)) ents.push({y:TINY_EGG.y,f:()=>drawTinyEgg(b,TINY_EGG.x-cam.x,TINY_EGG.y-cam.y)});   /* Tiny One's egg, under the pine */
-  if(gatherSpots()) gatherSpots().forEach(([x,y],i)=>{ const k=gatherAt(i); if(k) ents.push({y,f:()=>drawGatherSpot(b,x-cam.x,y-cam.y,k)}); });
+  if(G.area==='town') ents.push({y:BOARD.y,o:'board',f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
+  if(G.area==='town'&&festNow()) ents.push({y:FEST_BOOTH.y,o:'booth',f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */
+  if(nearTinyEgg(9)) ents.push({y:TINY_EGG.y,o:'egg',f:()=>drawTinyEgg(b,TINY_EGG.x-cam.x,TINY_EGG.y-cam.y)});   /* Tiny One's egg, under the pine */
+  if(gatherSpots()) gatherSpots().forEach(([x,y],i)=>{ const k=gatherAt(i); if(k) ents.push({y,o:'g'+i,f:()=>drawGatherSpot(b,x-cam.x,y-cam.y,k)}); });
   const sb=summitBloom();          /* the summit's rare flower, sparkling */
-  if(sb) ents.push({y:SUMMIT.y,f:()=>{ const x=SUMMIT.x-cam.x, y=SUMMIT.y-cam.y;
+  if(sb) ents.push({y:SUMMIT.y,o:'summit',f:()=>{ const x=SUMMIT.x-cam.x, y=SUMMIT.y-cam.y;
     glowAt(x,y-10,16+Math.sin(G.t/260)*3,'#fff0c0',0.45); drawGatherSpot(b,x,y,sb);
     for(let i=0;i<3;i++){ const q=(G.t/900+i/3)%1; glowAt(x+Math.sin(i*2.1+G.t/500)*12,y-8-q*22,2.2,'#ffffff',Math.sin(q*Math.PI)); } }});
   /* the pests, scaled like her here (shadow and all), around their feet */
@@ -819,17 +801,19 @@ function drawPlace(){
   if(!P.room){ drawWaterFx(cam,G.area,placeKait()/WORLD_ZOOM); drawPrints(cam); }     /* (the pond's reflections and light: 28-water.js; footprints: 31-world.js) */
   const now=performance.now(), gdt=Math.min(50,now-(drawPlace.last||now)); drawPlace.last=now;
   if(atBeach()){ b.save(); b.translate(-cam.x,-cam.y); drawSceneGlowUnder(gdt); b.restore(); }   /* (her rings in the sea, under her: 37-beach.js) */
+  ents.push(...hlSet((x,y)=>[x-cam.x,y-cam.y],1,G.player.y+9));      /* (what A does here: 49-highlights.js) */
   propShadeReset(); drawEnts(ents);                 /* (their shadows first, as one layer: 14-daytime.js) */
   if(atBeach()){ b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(gdt); drawDrips(gdt); b.restore(); }   /* (splashes and drips) */
   /* what she walks behind (maps/<place>_<season>_front: tree tops and the like) goes over everyone */
   const fr=frontImg(placeMapKey(G.area)||G.area+'_'+season());       /* (the painting's own: it may be another season's) */ if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,placeW(P),placeH(P)); }
+  hlOver();
   if(fire) drawRoomGlow(...fireAt);
   if(G.cast) drawCastFx(cam);                    /* (a field song's effect: 10-menu-pause.js) */
   drawFestDecor(cam);                            /* a festival's bunting over the plaza */
   /* no name tags over people (they're told apart by their looks, and named in the talk box);
      just a "!" over someone with something new to say */
   placePeople(P).forEach(p=>{ const ny=p.y-cam.y-(p.art?folkTall(p)*placeKait(p.y)/WORLD_ZOOM+4:p.pet?18*placeKait(p.y):36*psOf(p))-4;
-    if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
+    if(bubbleOver(p)) drawTalkBubble(b,p,p.x-cam.x,ny+1,Math.max(0.6,placeKait(p.y)/WORLD_ZOOM*1.15)); else if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();
   if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); if(!P.cave) drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); }   /* lamps are lit indoors */
   hdField(!!P.room,cam.x*ZV,cam.y*ZV);   /* the HD look (Settings > Special Effects) */
@@ -839,8 +823,6 @@ function drawPlace(){
   blit();
   drawClockText(); drawBuffsText(); if(G.changing) drawChangingBar(true);
   if(placeLoading) TDots("Loading",1+Math.floor(G.t/400)%3,SCR_W/2,VIEW_H/2,22,'#cfe0c4');
-  const label=placeLabel();
-  if(label&&G.scene==='world'){ const [fx,fy]=toView(G.player.x,G.player.y+12,cam); drawPrompt(label,fx,fy-74*placeKait()*viewZ); }
   drawHUD();
 }
 

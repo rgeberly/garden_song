@@ -413,6 +413,7 @@ function drawFolk(c,p,x,y,K){
   c.save(); c.translate(x,y);
   c.scale(K/SC,K/SC); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,ox,oy,w,h);
   c.restore();
+  if(hlDrawing) return true;
   if(p.busk) drawBuskNotes(c,p,x,y,K);
   if(p.sleepy&&folkDozing(p)){ c.save(); c.textAlign='center';                 /* (beside his head, clear of his name) */
     for(let j=0;j<3;j++){ const q=((G.t/1400)+j/3)%1; c.globalAlpha=Math.sin(q*Math.PI)*0.9;

@@ -28,7 +28,7 @@ function placeMenus(){
   if(W&&typeof shelfBox==='function'){ const S=shelfBox(), C=shelfCard(); TABS_X1=S.x+S.w-112; Object.assign(SHOP_BUY,{x:C.x+8,y:C.y+C.h-44,w:C.w-16,h:36}); }   /* (a shelf of pictures, the card at the right: 42-wide-menus.js) */
   if(G&&G.scene==='shop'){ shop.top=0; shopSee(); }        /* (the screen turned with a shop open) */
   /* the wardrobe and makeovers: the doll at the left, the rows at the right */
-  const Q=W?mid(640):{x:8,w:344}; Object.assign(BQ,Q,{list:W?Math.round(Q.w*0.46):182});
+  const Q=W?mid(780):{x:8,w:344}; Object.assign(BQ,Q);
   const gap=4, qw=W?Math.floor((Q.w-24-gap*2)/3):104; Object.assign(BQ_BTN,{x:BQ.x+12,w:qw,step:qw+gap});
 }
 /* the small print a little bigger there, to read from across a room (n: its size in a tall window, up: how much more) */

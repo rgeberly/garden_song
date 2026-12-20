@@ -169,6 +169,7 @@ const PORTRAIT_IMG={};
    have one: ?faces=portrait) */
 const FOLK_FACE=/[?&]faces=portrait/.test(location.search)?'portrait':'standing';
 function portraitImg(id){
+  if(id==='kaitlyn-bikini-battle'){ const base=styleBase('ptbikinibattle'), B=styledImg('ptbikinibattle',base); return B!==base&&B.naturalWidth?B:portraitImg('kaitlyn'); }   /* (her battle face in her bikini, for her cut-ins; her calm one till it's made) */
   if(id==='kaitlyn'&&typeof suited==='function'&&suited()&&typeof styledImg==='function'){   /* in her bikini: her portrait in it (portrait_bikini, painted in her bikini's colour: 36-style.js) */
     const B=styledImg('ptbikini',IMG_PT_BIKINI); if(B!==IMG_PT_BIKINI&&B.naturalWidth) return B; }   /* (never its plain lime: her usual one till it's made) */
   if(id==='kaitlyn'){ const PT=kaitImg(IMG_PT,'pt'); return PT.complete&&PT.naturalWidth?PT:null; }

@@ -74,8 +74,8 @@ function drawHomeCardWords(){
   /* at the right: what just happened, what to do, or the calendar's button */
   const t=sysTab(), sg=sys.sing&&sys.focus==='sing'?sys.sing.skill:null, who=sys.focus==='who', big=G.msgT>0||!!sg||who;
   const hint=G.msgT>0?G.msg
-    :sg?(singAll(sg)?HT("Tap to sing "+sg.name+" for everyone",sg.name+" for everyone · J: sing · H: back"):HT("Tap who to sing "+sg.name+" for",sg.name+": for whom? J: sing · H: back"))
-    :who?HT("Tap whose "+t+" to see","Whose "+t+"? J: pick · H: back")
+    :sg?(singAll(sg)?HT("Tap to sing "+sg.name+" for everyone",sg.name+" for everyone"):HT("Tap who to sing "+sg.name+" for",sg.name+": for whom?"))
+    :who?HT("Tap whose "+t+" to see","Whose "+t+"?")
     :padOn()?PADCH.opt+" calendar":IS_TOUCH?"Tap here: calendar":"C: calendar";
   wideHint(hint,F.x+F.w-12,my,big?room-Math.min(TW(sky,wpx(14)),room*0.46)-14:room*0.5,big?'#ffe08a':'#aab6e8');
 }
@@ -141,7 +141,7 @@ function drawCalendar(){
     calNotes(first+d).forEach((t,i)=>W(t,C.x+C.w/2,C.y+113+i*17,13,'center',strong,C.w-10)); }
   const L=calComing(), y0=P.y+CALW.low;
   WS("Coming up",P.x+26,y0+20,15,'#ffe08a','left',true);
-  WS(HT("tap to close","H: back"),P.x+P.w-26,y0+20,12,'#9aa6d8','right');
+  WS(HT("tap to close",""),P.x+P.w-26,y0+20,12,'#9aa6d8','right');
   if(!L.length) WS("Nothing planned. A quiet stretch in the garden.",P.x+26,y0+42,14,'#c8d4ff');
   L.slice(0,3).forEach(([t,col],i)=>WSfit(t,P.x+26,y0+41+i*19.5,P.w-52,14,col,'left'));
 }
