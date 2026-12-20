@@ -86,15 +86,15 @@ function interact(){
     if(G.frogT<=0){ everyoneUp().concat('kaitlyn').forEach(id=>member(id).hp=member(id).maxhp); G.frogT=gearOn('charm')?12000:25000;
       say(G.party.length>1?"A frog croaks a healing chord. Everyone's HP is full!":"A frog croaks a healing chord. HP full!");
       G.croak={t:0,x:frog.x,y:frog.y};
-      if(!(sfx('frog_croak')>0)&&AC){flute(2,AC.currentTime,.7,.6);flute(9,AC.currentTime+.05,.8,.5);} }   /* (sfx/frog croak.wav) */
-    else { say("The frog blinks sleepily."); sfx('frog_sleepy'); }
+      if(!(sfxAt('frog_heal')>0)&&AC){flute(2,AC.currentTime,.7,.6);flute(9,AC.currentTime+.05,.8,.5);} }   /* (sfx/frog croak.wav) */
+    else { say("The frog blinks sleepily."); sfxAt('frog_sleepy'); }
     return;
   }
   if(nearRing()){ plantSeed(); return; }                   /* (the Heartwood Seed, in the clearing's ring: 44-trees.js) */
   const plot=nearestPlot();
   if(!plot){ say("Nothing here. Find a garden bed."); return; }
   if(plot.dead&&wormIn(plot)){ pickWorm(plot); return; }          /* for Tiny One */
-  if(plot.dead){ plot.dead=false; plot.deadSp=null; say("Cleared away the ruined plant."); if(!(sfx('clearing_a_dead_plant')>0)) blip(260,0.08,0.12,'triangle'); return; }
+  if(plot.dead){ plot.dead=false; plot.deadSp=null; say("Cleared away the ruined plant."); if(!(sfxAt('clear_dead')>0)) blip(260,0.08,0.12,'triangle'); return; }
   if(!plot.sp){ openSeedMenu(plot); return; }
   if(plot.stage>=3){ harvest(plot); return; }
   if(plot.growth>=plantNeed(plot)){ say("Fully grown! It will be ripe for harvest tomorrow."); return; }
@@ -119,7 +119,7 @@ function harvest(plot){
   } else { xp=harvestOne(plot); n=1; }
   G.player.mp=Math.min(maxMp(),G.player.mp+2*n);
   say((n>1?"Harvested "+n+" crops!":"Harvested "+aOrAn(name)+"!")+"  "+xpEach(xp));
-  sfx('harvesting');
+  sfxAt('harvest');
   if(AC){flute(6,AC.currentTime,.3,.6);flute(11,AC.currentTime+.1,.35,.6);flute(14,AC.currentTime+.2,.5,.6);}
   autoSave();
 }
@@ -180,11 +180,12 @@ const SWIM_STEP_VOL=0.35; let swimStepN=0;
 /* swimming: a louder churn with every stroke (SWIM_STROKE_VOL), and a splash at her hands */
 const SWIM_STROKE_VOL=0.6;
 function footstep(vol=1){
-  if(G.swim&&G.player.running){ sfx('fish_churnin',vol*SWIM_STROKE_VOL,'steps'); swimSplash(); return; }
-  if(G.swim){ if(swimStepN++%2===0) sfx('fish_churnin',vol*SWIM_STEP_VOL,'steps'); return; }
+  if(G.swim&&G.player.running){ sfxAt('swim_stroke',vol*SWIM_STROKE_VOL,'steps'); swimSplash(); return; }
+  if(G.swim){ if(swimStepN++%2===0) sfxAt('swim_step',vol*SWIM_STEP_VOL,'steps'); return; }
   const g=G.area==='garden'&&G.indoors?'house':G.area, room=g==='house'||!!(PLACES[g]&&PLACES[g].room);
   const bare=!room&&typeof SNOW!=='undefined'&&SNOW[g]&&season()==='winter';      /* (its winter painting: snow, or the paths and bricks it's been cleared from) */
-  sfx(bare?snowAt(G.player.x,G.player.y+10)?'light_snow_step':'gravel_step':STEP_SOUND[g]||'grass_step',vol*STEP_VOL,'steps');
+  const sk=bare?snowAt(G.player.x,G.player.y+10)?'light_snow_step':'gravel_step':STEP_SOUND[g]||'grass_step';
+  if(STEP_MOMENT[sk]) sfxAt(STEP_MOMENT[sk],vol*STEP_VOL,'steps'); else sfx(sk,vol*STEP_VOL,'steps');      /* (its moment: 57-sfx-moments.js) */
   footPrint();                                         /* (in snow or sand: 31-world.js) */
 }
 /* following a wall (the user, Dec 15): stopped dead, she turns up to SLIDE_DEG (7.5 at a time) either way (the nearest first) and
@@ -485,7 +486,7 @@ function drawWorld(){
 const WATER_UP=29;                         /* the water comes up to her waist: her px above her feet */
 const POOL_LINE=12-WATER_UP/WORLD_ZOOM;
 function poolSplash(x,y,k){
-  if(!(sfx('splash',0.8*k)>0)&&!(k>=1&&sfx('jump_in_water')>0)&&!(sfx('fish_jump',0.5*k)>0)) blip(500,0.12,0.15,'sine');
+  if(!(sfxAt('pool_splash',k)>0)&&!(k>=1&&sfx('jump_in_water')>0)&&!(sfx('fish_jump',0.5*k)>0)) blip(500,0.12,0.15,'sine');
   if(!FX2) return;
   glow({x,y,ring:true,r0:3,r1:26*k+8,w:2.6,col:'#cfefff',life:760,a:0.9});
   glow({x,y,ring:true,r0:2,r1:16*k+6,w:1.8,col:'#9fdcff',life:560,a:0.8});
@@ -580,7 +581,7 @@ function updatePoolSeq(dt){
   P.moving=false; P.walkT=0; P.dir=4; P.idleT=(P.idleT||0)+dt; P.animT=P.idleT;
   const ready=typeof suitSetsReady!=='function'||suitSetsReady(st.change);
   if(!S.t&&!ready) return;
-  if(!S.t) sfx(SWIM_SOUND[st.change]);
+  if(!S.t) sfxAt(st.change==='in'?'swim_ready':'swim_done');
   if(S.t+dt>=SWIM_CHANGE_MS&&!ready){ S.t=SWIM_CHANGE_MS-1; return; }
   S.t+=dt;
   if(st.change==='out'&&S.t>=(DRIP_STOP_FRAME-1)/64*SWIM_CHANGE_MS) G.wet=false;
@@ -605,7 +606,7 @@ function updateFrogs(dt){
   const want=G.swim&&swimSeason();
   if(want!==frogsIn){ frogsIn=want;                       /* off they go, one after another */
     FROGS.map((f,i)=>i).sort(()=>Math.random()-0.5).forEach((i,n)=>FROGS[i].wait=(want?320:220)+n*FROG_GAP);
-    if(G.area==='garden'&&!G.indoors) setTimeout(()=>sfx('frog_hop'),want?320:220); }   /* (sfx/frog hop.wav: all of them hopping, one sound) */
+    if(G.area==='garden'&&!G.indoors) setTimeout(()=>sfxAt('frogs_hop'),want?320:220); }   /* (sfx/frog hop.wav: all of them hopping, one sound) */
   FROGS.forEach((f,i)=>{
     if(f.hx===undefined){ f.hx=f.x; f.hy=f.y; f.st='home'; }
     if(f.st==='hop'){ f.t+=dt; const k=Math.min(1,f.t/FROG_HOP_MS);

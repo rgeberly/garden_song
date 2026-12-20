@@ -1,0 +1,180 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sound effects editor</title>
+<!-- Every place outside the fights and the ambience where the game plays a sound effect (a "moment": js/57-sfx-moments.js,
+     SFX_MOMENTS), in groups, with what it plays. Change any moment's sounds, their loudness and delay, or make it play nothing;
+     hear it as the game would. Save writes js/data/sfxmap.js (serve.py's /api/sfx-save): only moments changed from how the game
+     was made. A new recording dropped on the sound list goes into the art folder's sfx/ and is built with the rest
+     (/api/sfx-add, tools/build_sfx.py). Battle moves are the effect tester's (?fxtest), the background sounds the ambience
+     editor's. -->
+<style>
+  html{color-scheme:dark} :root{--line:#e8f0ff;--ink:#f2f6ff;--dim:#a9b8e6;--gold:#ffe08a}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0e1430;color:var(--ink);font:13px Verdana,sans-serif}
+  body{display:grid;grid-template:auto minmax(0,1fr)/clamp(190px,18vw,250px) minmax(0,1fr) clamp(300px,30vw,400px);gap:8px;padding:8px}
+  .win{background:linear-gradient(#2f48a8,#15205c);border:2px solid var(--line);border-radius:10px;box-shadow:0 0 0 1px #0a1030,inset 0 0 0 1px #0a103088;min-width:0;min-height:0}
+  #top{grid-column:1/4;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px}
+  #groups{overflow-y:auto;padding:6px} #list{overflow-y:auto;padding:10px} #lib{overflow-y:auto;padding:10px;display:flex;flex-direction:column}
+  h1{font-size:16px;margin:0 6px 0 0} h2{font-size:14px;margin:0 0 6px;color:var(--gold)}
+  button{background:#3a55c0;color:#fff;border:1px solid #9fb4ff;border-radius:6px;padding:5px 9px;font:inherit;cursor:pointer}
+  button:hover{background:#4c69dc} button.on{background:#d89a30;border-color:#ffe08a;color:#1c1200;font-weight:bold} button:disabled{opacity:.45;cursor:default}
+  button.go{background:#3f8a3a;border-color:#a0e090} button.go:hover{background:#4ea048} button.red{background:#93363a;border-color:#f0a0a0}
+  button.dirty{box-shadow:0 0 0 2px var(--gold)} button.small{padding:2px 7px;font-size:12px} button.icon{padding:2px 6px;min-width:26px}
+  input[type=text],input[type=number]{background:#0b1238;color:#fff;border:1px solid #7f95e0;border-radius:5px;padding:4px 5px;font:inherit;min-width:0}
+  input[type=range]{accent-color:var(--gold);min-width:0}
+  .grp{display:flex;width:100%;text-align:left;background:none;border:1px solid transparent;padding:6px 8px;border-radius:6px;margin:0 0 2px;align-items:center;gap:6px}
+  .grp:hover{background:#ffffff18} .grp.on{background:#ffffff26;border-color:var(--gold)} .grp span{flex:1} .grp small{color:var(--dim)} .grp i{color:var(--gold);font-style:normal}
+  .m{border:1px solid #7f95e0aa;background:#0c144488;border-radius:8px;padding:8px 10px;margin:0 0 8px}
+  .m.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)} .m.ch{background:#2a2a5a99}
+  .mh{display:flex;gap:8px;align-items:center} .mh b{flex:1;font-size:14px} .ch .mh b::after{content:"  changed";color:var(--gold);font-weight:normal;font-size:11px}
+  .when{color:var(--dim);font-size:12px;margin:3px 0 6px;line-height:1.4} .note{color:#c8b8ff;font-size:11px;margin:2px 0 6px}
+  .snd{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:4px 0;background:#08103466;border-radius:6px;padding:4px 6px}
+  .snd .k{flex:1 1 calc(100% - 70px);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:bold} .snd .k.miss{color:#ff9a90}
+  .snd .ctl{display:flex;gap:6px;align-items:center;flex:1 1 100%;padding-left:34px}
+  .snd label{color:var(--dim);font-size:11px} .snd input[type=range]{width:90px} .snd output{width:34px;font-size:11px;text-align:right} .snd input[type=number]{width:62px}
+  .none{color:var(--dim);font-style:italic;font-size:12px;margin:4px 0}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  #status{color:var(--gold);flex:1;min-width:120px;text-align:right} #status.bad{color:#ff9a90}
+  .it{display:flex;gap:6px;align-items:center;padding:3px 4px;border-radius:6px} .it:hover{background:#ffffff14} .it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .it small{color:var(--dim);font-size:11px;flex:none} .it.unused span{color:#d8c890}
+  #libL{overflow-y:auto;flex:1;margin-top:6px;border-top:1px solid #7f95e066;padding-top:6px}
+  #drop{border:2px dashed #9fb4ff;border-radius:8px;padding:9px;text-align:center;color:var(--dim);margin-top:8px} #drop.over{background:#ffffff22;color:#fff}
+  #new{display:none;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  .tip{color:var(--dim);font-size:12px;line-height:1.45}
+  .veil{position:fixed;inset:0;background:#050818cc;display:none;z-index:5;align-items:center;justify-content:center;font-size:16px} .veil.up{display:flex}
+</style></head><body>
+<div id="top" class="win">
+  <h1>Sound effects editor</h1>
+  <input type="text" id="find" placeholder="Find a moment or a sound" style="width:220px">
+  <button id="onlyCh" title="Show only the moments you've changed">Changed only</button>
+  <span id="status"></span>
+  <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button><button id="save" class="go" title="Ctrl+S">Save</button>
+</div>
+<div id="groups" class="win"></div>
+<div id="list" class="win"></div>
+<div id="lib" class="win">
+  <h2 id="libH">Sounds</h2>
+  <div class="tip" id="libT">Pick a moment, then a sound here to add it. ▶ plays it.</div>
+  <input type="text" id="libF" placeholder="Find a sound" style="margin-top:6px">
+  <div id="libL"></div>
+  <div id="drop">Drop a new recording here, or <button class="small" id="pickB">choose one</button><input type="file" id="pick" accept=".wav,.mp3" style="display:none"></div>
+  <div id="new"><b id="newF" style="flex-basis:100%"></b><input type="text" id="newN" placeholder="Name it (e.g. dizzy fall)" style="flex:1"><button class="go" id="newGo">Add it</button><button id="newX">Cancel</button></div>
+</div>
+<div class="veil" id="veil"><div class="win" style="padding:18px 24px" id="veilT">Working...</div></div>
+<script src="../js/data/sounds.js"></script>
+<script src="../js/data/sfxmap.js"></script>
+<script src="../js/57-sfx-moments.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,a,...k)=>{ const e=document.createElement(t); for(const x in a||{}){ if(x==='text') e.textContent=a[x]; else if(x.startsWith('on')) e[x]=a[x]; else if(x==='cls') e.className=a[x]; else e.setAttribute(x,a[x]); } k.flat().forEach(c=>c!=null&&e.append(c)); return e; };
+/* the game's own levels for sound effects (js/03-audio.js: MASTER_VOL x SFX_GAIN), every Settings slider at full, and each sound's own SOUND_VOL */
+const MASTER=0.5*0.75; let SOUND_VOL={};
+const nice=k=>k.replace(/_/g,' ');
+/* ---------- what each moment plays: the map being edited (as SFX_MAP: only what differs from the game's own) ---------- */
+let MAP=JSON.parse(JSON.stringify(typeof SFX_MAP!=='undefined'?SFX_MAP:{})), saved=JSON.stringify(MAP), hist=[saved], hi=0;
+const same=(a,b)=>JSON.stringify(a.map(s=>[s.key,+(s.vol??1),s.delay||0]))===JSON.stringify(b.map(s=>[s.key,+(s.vol??1),s.delay||0]));
+const listOf=id=>MAP[id]||SFX_BY_ID[id].def;
+const changed=id=>!!MAP[id]&&!same(MAP[id],SFX_BY_ID[id].def);
+function setList(id,L){ if(same(L,SFX_BY_ID[id].def)) delete MAP[id]; else MAP[id]=L.map(s=>({key:s.key,vol:+(+s.vol).toFixed(2),delay:Math.round(s.delay||0)})); remember(); draw(); }
+function remember(){ const j=JSON.stringify(MAP); if(j===hist[hi]) return; hist=hist.slice(0,hi+1); hist.push(j); hi=hist.length-1; dirty(); }
+function undo(){ if(hi>0){ hi--; MAP=JSON.parse(hist[hi]); draw(); dirty(); } }
+function redo(){ if(hi<hist.length-1){ hi++; MAP=JSON.parse(hist[hi]); draw(); dirty(); } }
+function dirty(){ const d=JSON.stringify(MAP)!==saved; $('save').classList.toggle('dirty',d); $('save').textContent=d?'Save *':'Save'; }
+function say(t,bad){ $('status').textContent=t; $('status').className=bad?'bad':''; }
+/* ---------- hearing it ---------- */
+let AC=null; const BUF={};
+const audio=()=>{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); return AC; };
+async function buf(file){ if(BUF[file]) return BUF[file]; const r=await fetch('../assets/audio/sfx/'+file+'.m4a'); if(!r.ok) throw new Error('missing '+file); return BUF[file]=await audio().decodeAudioData(await r.arrayBuffer()); }
+const LAST={};
+async function playKey(key,vol=1,delay=0){ const S=SOUNDS[key]; if(!S) return 0; const ac=audio(); let fs=S.files; if(fs.length>1) fs=fs.filter(f=>f!==LAST[key]); const f=fs[Math.floor(Math.random()*fs.length)]; LAST[key]=f;
+  try{ const b=await buf(f), src=ac.createBufferSource(), g=ac.createGain(); src.buffer=b; g.gain.value=(SOUND_VOL[key]||0.6)*vol*MASTER; src.connect(g); g.connect(ac.destination); src.start(ac.currentTime+delay/1000); return b.duration; }catch(e){ say(String(e.message||e),true); return 0; } }
+function playMoment(id){ const L=listOf(id), M=SFX_BY_ID[id]; if(!L.length){ say(M.madeup?'Nothing chosen: the game makes up '+M.madeup+'.':'Nothing plays here.'); return; } L.forEach(s=>playKey(s.key,s.vol,s.delay)); say('▶ '+M.name); }
+/* ---------- which moments use a sound ---------- */
+function usedBy(key){ return SFX_MOMENTS.filter(m=>listOf(m.id).some(s=>s.key===key)); }
+/* ---------- drawing ---------- */
+let group=SFX_GROUPS[0], sel=null, onlyCh=false;
+function matches(m){ const q=$('find').value.trim().toLowerCase(); if(onlyCh&&!changed(m.id)) return false; if(!q) return true;
+  return (m.name+' '+m.when+' '+m.group+' '+listOf(m.id).map(s=>s.key).join(' ')).toLowerCase().includes(q.replace(/ /g,' ')) || listOf(m.id).some(s=>nice(s.key).includes(q)); }
+function draw(){ drawGroups(); drawList(); drawLib(); }
+function drawGroups(){ const G=$('groups'); G.innerHTML=''; const searching=$('find').value.trim()||onlyCh;
+  if(searching) G.append(el('button',{cls:'grp on'},el('span',{text:'Results'}),el('small',{text:String(SFX_MOMENTS.filter(matches).length)})));
+  SFX_GROUPS.forEach(g=>{ const L=SFX_MOMENTS.filter(m=>m.group===g), c=L.filter(m=>changed(m.id)).length;
+    G.append(el('button',{cls:'grp'+(!searching&&g===group?' on':''),onclick:()=>{ $('find').value=''; onlyCh=false; $('onlyCh').classList.remove('on'); group=g; sel=null; draw(); $('list').scrollTop=0; }},el('span',{text:g}),c?el('i',{text:c+' changed  '}):null,el('small',{text:String(L.length)}))); });
+  G.append(el('div',{cls:'tip',style:'margin:12px 6px 0'},'Battle moves are set in the effect tester (?fxtest), the background sounds and music in the ambience editor.')); }
+function drawList(){ const P=$('list'); P.innerHTML=''; const searching=$('find').value.trim()||onlyCh;
+  const L=searching?SFX_MOMENTS.filter(matches):SFX_MOMENTS.filter(m=>m.group===group);
+  P.append(el('h2',{text:searching?'Found '+L.length:group}));
+  if(!L.length) P.append(el('div',{cls:'tip',text:'Nothing here.'}));
+  L.forEach(m=>{ const S=listOf(m.id);
+    const box=el('div',{cls:'m'+(sel===m.id?' sel':'')+(changed(m.id)?' ch':''),onclick:e=>{ if(e.target.closest('button,input')) return; sel=m.id; draw(); }},
+      el('div',{cls:'mh'},el('b',{text:m.name}),searching?el('small',{style:'color:var(--dim)',text:m.group}):null,el('button',{cls:'go small',text:'▶ Play',title:'Hear it as the game plays it',onclick:()=>playMoment(m.id)})),
+      el('div',{cls:'when',text:m.when+(m.loop?' It repeats while it lasts (only its first sound).':'')}),
+      m.madeup||m.note?el('div',{cls:'note',text:(m.madeup?'With no sound of its own, the game makes up '+m.madeup+'. ':'')+(m.note||'')}):null);
+    if(!S.length) box.append(el('div',{cls:'none',text:'Plays nothing'+(m.madeup?' (the made-up sound plays instead)':'')+'.'}));
+    S.forEach((s,i)=>{ const miss=!SOUNDS[s.key];
+      const vol=el('input',{type:'range',min:0,max:200,value:Math.round((s.vol??1)*100)}), out=el('output',{text:Math.round((s.vol??1)*100)+'%'});
+      vol.oninput=()=>{ out.textContent=vol.value+'%'; }; vol.onchange=()=>{ const L2=listOf(m.id).map(x=>({...x})); L2[i].vol=vol.value/100; setList(m.id,L2); };
+      const dl=el('input',{type:'number',min:0,max:20000,step:50,value:s.delay||0,title:'Waits this long (ms) after the moment before it plays'});
+      dl.onchange=()=>{ const L2=listOf(m.id).map(x=>({...x})); L2[i].delay=Math.max(0,+dl.value||0); setList(m.id,L2); };
+      box.append(el('div',{cls:'snd'},el('button',{cls:'icon small',text:'▶',onclick:()=>playKey(s.key,s.vol)}),
+        el('span',{cls:'k'+(miss?' miss':''),text:nice(s.key)+(miss?'  (not recorded yet)':''),title:s.key}),
+        el('button',{cls:'icon small red',text:'✕',title:'Take it out',onclick:()=>{ const L2=listOf(m.id).filter((_,j)=>j!==i); setList(m.id,L2); }}),
+        el('div',{cls:'ctl'},el('label',{text:'Loud'}),vol,out,el('label',{text:'Wait ms'}),dl))); });
+    box.append(el('div',{cls:'acts'},
+      el('button',{cls:'small'+(sel===m.id?' on':''),text:sel===m.id?'Pick a sound on the right →':'+ Add or swap a sound',onclick:()=>{ sel=m.id; draw(); }}),
+      S.length?el('button',{cls:'small',text:'Play nothing',onclick:()=>setList(m.id,[])}):null,
+      changed(m.id)?el('button',{cls:'small',text:'Back to the game\'s own',onclick:()=>setList(m.id,SFX_BY_ID[m.id].def)}):null));
+    P.append(box); }); }
+function drawLib(){ const L=$('libL'); L.innerHTML=''; const q=$('libF').value.trim().toLowerCase(), M=sel&&SFX_BY_ID[sel];
+  $('libH').textContent=M?'Sounds for "'+M.name+'"':'Sounds';
+  $('libT').textContent=M?'Add: put it with what plays now. Swap: play only it.':'Pick a moment first, then a sound here. ▶ plays it.';
+  const keys=Object.keys(SOUNDS).filter(k=>!/^background_|^rain$|^thunder$/.test(k)).sort();
+  const shown=keys.filter(k=>!q||nice(k).includes(q)||k.includes(q));
+  const unused=shown.filter(k=>!usedBy(k).length&&!ELSE.has(k)), other=shown.filter(k=>!usedBy(k).length&&ELSE.has(k)), used=shown.filter(k=>usedBy(k).length);
+  const row=k=>{ const U=usedBy(k);
+    return el('div',{cls:'it'+(U.length?'':' unused')},el('button',{cls:'icon small',text:'▶',onclick:()=>playKey(k)}),
+      el('span',{text:nice(k),title:U.length?'Used by: '+U.map(m=>m.name).join(', '):ELSE.has(k)?'Plays elsewhere in the game (fights, the effect tester\'s moves...)':'Not used anywhere in the game yet'}),
+      el('small',{text:U.length?String(U.length):'',title:U.length?'Moments using it':''}),
+      M?el('button',{cls:'small',text:'Add',onclick:()=>{ setList(sel,listOf(sel).concat([{key:k,vol:1,delay:0}])); playKey(k); }}):null,
+      M?el('button',{cls:'small',text:'Swap',onclick:()=>{ setList(sel,[{key:k,vol:1,delay:0}]); playKey(k); }}):null); };
+  const head=t=>L.append(el('div',{cls:'tip',style:'color:var(--gold);margin:8px 0 4px',text:t}));
+  if(unused.length){ head('Not used anywhere yet'); unused.forEach(k=>L.append(row(k))); }
+  if(used.length){ head('In the moments here (how many)'); used.forEach(k=>L.append(row(k))); }
+  if(other.length){ head('Used elsewhere: fights and such'); other.forEach(k=>L.append(row(k))); } }
+/* sounds the game plays outside these moments (fights, the effect tester's moves, made in code): any of the game's scripts that
+   names it, but this list's own and the sound list */
+const ELSE=new Set();
+(async()=>{ try{ const ix=await (await fetch('../index.html')).text(), F=[...ix.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(f=>!/57-sfx-moments|data\/sounds\.js|data\/sfxmap/.test(f));
+  const T=(await Promise.all(F.map(f=>fetch('../'+f).then(r=>r.ok?r.text():'').catch(()=>'')))).join('\n');
+  Object.keys(SOUNDS).forEach(k=>{ if(T.includes("'"+k+"'")||T.includes('"'+k+'"')) ELSE.add(k); });
+  /* (a move's own voice: its name as a sound, Ssssss, Fury Swipes...) */
+  const names=[...T.matchAll(/name:"([^"]+)"/g)].map(m=>m[1].toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''));
+  names.forEach(n=>{ if(SOUNDS[n]) ELSE.add(n); }); drawLib(); }catch(e){} })();
+/* ---------- saving ---------- */
+async function save(){ say('Saving...');
+  try{ const r=await fetch('/api/sfx-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({map:MAP})}); const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok) throw new Error(j.error||('the server said '+r.status)); saved=JSON.stringify(MAP); dirty(); say('Saved ('+j.n+' changed). Reload the game to hear them.'); }
+  catch(e){ say('NOT SAVED: '+(e.message||e)+(location.port!=='8000'?'':' (is serve.py running?)'),true); } }
+/* ---------- a new recording ---------- */
+let dropped=null;
+function takeFile(f){ if(!f) return; if(!/\.(wav|mp3)$/i.test(f.name)){ say('A .wav or .mp3, please.',true); return; }
+  const rd=new FileReader(); rd.onload=()=>{ dropped={name:f.name,data:rd.result}; $('new').style.display='flex'; $('newF').textContent=f.name; $('newN').value=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').toLowerCase(); $('newN').focus(); }; rd.readAsDataURL(f); }
+async function addNew(){ const name=$('newN').value.trim(); if(!dropped||!name) return; $('veil').classList.add('up'); $('veilT').textContent='Adding "'+name+'" and building the sounds (about a minute)...';
+  try{ const r=await fetch('/api/sfx-add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,file:dropped.name,data:dropped.data})}); const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok) throw new Error(j.error||('the server said '+r.status));
+    const t=await (await fetch('../js/data/sounds.js?'+Date.now())).text(); (0,eval)(t.replace('const SOUNDS=','SOUNDS=')); Object.keys(BUF).forEach(k=>{ if(k.startsWith(j.key)) delete BUF[k]; });
+    dropped=null; $('new').style.display='none'; $('libF').value=nice(j.key); draw(); say('Added "'+nice(j.key)+'". Pick a moment and Add or Swap it.'); playKey(j.key); }
+  catch(e){ say('Not added: '+(e.message||e),true); }
+  $('veil').classList.remove('up'); }
+/* ---------- start ---------- */
+$('find').oninput=()=>{ sel=null; draw(); }; $('libF').oninput=drawLib;
+$('onlyCh').onclick=()=>{ onlyCh=!onlyCh; $('onlyCh').classList.toggle('on',onlyCh); draw(); };
+$('save').onclick=save; $('undo').onclick=undo; $('redo').onclick=redo;
+$('pickB').onclick=()=>$('pick').click(); $('pick').onchange=()=>takeFile($('pick').files[0]);
+const D=$('drop'); D.ondragover=e=>{ e.preventDefault(); D.classList.add('over'); }; D.ondragleave=()=>D.classList.remove('over'); D.ondrop=e=>{ e.preventDefault(); D.classList.remove('over'); takeFile(e.dataTransfer.files[0]); };
+$('newGo').onclick=addNew; $('newX').onclick=()=>{ dropped=null; $('new').style.display='none'; };
+addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); save(); } else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.matches('input[type=text]')){ e.preventDefault(); e.shiftKey?redo():undo(); } else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); } });
+addEventListener('beforeunload',e=>{ if(JSON.stringify(MAP)!==saved){ e.preventDefault(); e.returnValue=''; } });
+fetch('../js/03-audio.js').then(r=>r.text()).then(t=>{ const m=t.match(/const SOUND_VOL=(\{[^;]*?\});/); if(m) try{ SOUND_VOL=(0,eval)('('+m[1]+')'); }catch(e){} });
+draw(); dirty(); say(SFX_MOMENTS.length+' moments');
+</script>
+</body></html>

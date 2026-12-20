@@ -352,26 +352,26 @@ const wearSame=(a,b2)=>STYLE_ROWS.every(r=>styleOptOf(r.k,a).id===styleOptOf(r.k
 function boutiqueBuy(){
   const B=boutique, cost=boutiqueCost(), wear=Object.assign({},B.sel), suit=B.mode==='makeover'?!!G.suit:dollOutfit().k==='bikini';
   if(wearSame(wear,styleWear())&&suit===!!G.suit){ closeBoutique(); return; }
-  if(G.coins<cost){ B.msg="Not enough coins, darling."; B.msgT=2600; sfx('cant_do_that'); return; }
-  G.coins-=cost; if(cost) sfx('buy');
+  if(G.coins<cost){ B.msg="Not enough coins, darling."; B.msgT=2600; sfxAt('cant_do_that'); return; }
+  G.coins-=cost; if(cost) sfxAt('buy');
   const kind=B.mode==='makeover'?'makeover':B.where;
   boutique=null; G.scene='world';
   startChanging({wear,suit,kind});
 }
 function boutiqueStep(r,d){
-  const R=styleRows()[r], L=rowOpts(R); if(L.length<2){ sfx('cant_do_that'); return; }
+  const R=styleRows()[r], L=rowOpts(R); if(L.length<2){ sfxAt('cant_do_that'); return; }
   const cur=L.findIndex(o=>o.id===rowPick(R)), i=((cur<0?0:cur)+d+L.length)%L.length;
   if(R.k==='_outfit'){ boutique.outfit=dollOutfits().findIndex(o=>o.k===L[i].id); boutique.row=Math.min(boutique.row,BQ_ROWS()-1); }
   else boutique.sel[R.k]=L[i].id;
-  DOLL.dirty=true; sfx('menu_move');
+  DOLL.dirty=true; sfxAt('menu_move');
 }
 /* Default look: what's on this screen back to how she started (the clothes of the outfit shown, or in the Makeover her own hair,
    eyes, skin and freckles). Only tried on, like any other: Wear this (or Buy) puts it on. */
 const DEFAULT_ROWS=()=>styleRows().filter(r=>r.k!=='_outfit').concat(boutique.mode==='makeover'||dollOutfit().k!=='everyday'?[]:[styleRowOf('legLen')]);
 function boutiqueDefault(){
   const B=boutique, was=JSON.stringify(B.sel); DEFAULT_ROWS().forEach(r=>{ delete B.sel[r.k]; });
-  if(JSON.stringify(B.sel)===was){ B.msg="That's already her default look."; B.msgT=2200; sfx('cant_do_that'); return; }
-  DOLL.dirty=true; sfx('menu_toggle');
+  if(JSON.stringify(B.sel)===was){ B.msg="That's already her default look."; B.msgT=2200; sfxAt('cant_do_that'); return; }
+  DOLL.dirty=true; sfxAt('menu_toggle');
 }
 function boutiqueKey(k){
   const B=boutique, rows=styleRows(), n=rows.length, btn=B.row>=n;      /* (the three buttons side by side: left and right between them) */
@@ -478,7 +478,7 @@ function updateChanging(dt){
     autoSave(); C.phase='wait'; C.t=0; P.dir=4; P.moving=false; }
   C.bar=Math.max(C.bar||0,typeof styleProgress==='function'?styleProgress(CHANGE_SETS()):1);
   if(C.phase==='wait'){ C.t+=dt; P.idleT=(P.idleT||0)+dt; P.animT=P.idleT;
-    if(C.t>=CHANGE_MIN&&(C.bar>=1||C.t>=CHANGE_MAX)){ C.phase='out'; C.t=0; C.path=mk?[]:[CHANGE_SPOTS[C.kind].door,CHANGE_SPOTS[C.kind].out]; sfx('equip'); }   /* (CHANGE_MAX: out she comes whatever's still being made) */
+    if(C.t>=CHANGE_MIN&&(C.bar>=1||C.t>=CHANGE_MAX)){ C.phase='out'; C.t=0; C.path=mk?[]:[CHANGE_SPOTS[C.kind].door,CHANGE_SPOTS[C.kind].out]; sfxAt('changed_clothes'); }   /* (CHANGE_MAX: out she comes whatever's still being made) */
     return true; }
   if(C.phase==='out'){ if(mk?(C.t+=dt)<FADE_MS:boothWalk(dt,C.path)) return true; C.phase='pose'; C.t=0; P.dir=4; P.moving=false; }
   if(C.phase==='pose'){ const Q=POSE[G.suit?'bikini':'everyday']; C.t+=dt;

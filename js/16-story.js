@@ -25,7 +25,7 @@ function nextStep(){
     if(G.scene!=='story'&&story.i>=story.steps.length-1){ story=null; return; } nextStep(); return; }
   if(s.pic!==undefined){ story.pic=s.pic; if(s.pic) sceneImg(s.pic); nextStep(); return; }
   if(s.fade){ story.from=story.fade; story.to=s.fade==='out'?1:0; }
-  if(s.popup&&!sfx('get_key_item')&&AC){ flute(9,AC.currentTime,.3,.6); flute(13,AC.currentTime+.12,.3,.6); flute(16,AC.currentTime+.24,.6,.6); }
+  if(s.popup&&!sfxAt('found_popup')&&AC){ flute(9,AC.currentTime,.3,.6); flute(13,AC.currentTime+.12,.3,.6); flute(16,AC.currentTime+.24,.6,.6); }
   if(s.say){ storyVoice(s); story.blipN=0; }
 }
 /* the friends' recorded voices, on their lines that are just sounds: Tituba's "Mrrp" (or any
@@ -34,8 +34,8 @@ const tituMeow=s=>s.say==='tituba'&&(s.meow||/^m+r+/i.test(s.text));
 const voicedLine=s=>tituMeow(s)||s.say==='tiny'&&/^tweet/i.test(s.text)||!!(s.who&&s.who.pet);   /* (Bella: no letter blips, her own sounds) */
 function storyVoice(s){
   if(s.sfx) sfx(s.sfx);                                  /* (a line with a sound of its own: Sister Colette's crows) */
-  if(tituMeow(s)) sfx('tituba_meow');
-  else if(s.say==='tiny'&&/^tweet/i.test(s.text)) sfx('tiny_tweet',0.8);
+  if(tituMeow(s)) sfxAt('tituba_meow');
+  else if(s.say==='tiny'&&/^tweet/i.test(s.text)) sfxAt('tiny_tweet');
   else if(s.who&&s.who.pet&&typeof bellaVoice==='function') bellaVoice(s.text);
 }
 function updateStory(dt){
@@ -64,10 +64,10 @@ function talkBlips(s,n){
 /* a tap first finishes the line being typed, then moves on */
 function storyTap(){
   const s=story&&story.steps[story.i]; if(!s) return;
-  if(s.say){ if(typed(s)<s.text.length) story.t=1e9; else { sfx('menu_talkbox_advance'); nextStep(); } }
+  if(s.say){ if(typed(s)<s.text.length) story.t=1e9; else { sfxAt('talk_advance'); nextStep(); } }
   else if(s.popup&&story.t>450) nextStep();
-  else if(s.film!==undefined&&story.t>500){ const n=s.film==='stack'?0:(FILMS[s.film].rep.length+2)*22; if(story.t<n) story.t=n; else { sfx('menu_talkbox_advance'); nextStep(); } }      /* (one of Doc's films: 53-chests.js) */
-  else if(s.letter&&story.t>400){ if(story.t<s.letter.end) story.t=s.letter.end+LETTER_PACE.fade; else { const n=story.steps[story.i+1]; if(n&&n.letter) paperSound(); else if(!s.letter.auto) sfx('menu_talkbox_advance'); nextStep(); } }      /* (the rest of the page first: 48-opening.js) */
+  else if(s.film!==undefined&&story.t>500){ const n=s.film==='stack'?0:(FILMS[s.film].rep.length+2)*22; if(story.t<n) story.t=n; else { sfxAt('talk_advance'); nextStep(); } }      /* (one of Doc's films: 53-chests.js) */
+  else if(s.letter&&story.t>400){ if(story.t<s.letter.end) story.t=s.letter.end+LETTER_PACE.fade; else { const n=story.steps[story.i+1]; if(n&&n.letter) paperSound(); else if(!s.letter.auto) sfxAt('talk_advance'); nextStep(); } }      /* (the rest of the page first: 48-opening.js) */
 }
 /* pictures for story scenes load on first use */
 const SCENE_IMG={};
@@ -167,8 +167,8 @@ const TRAVEL_MS=1000;
 /* door: through a door (the house, a shop), so it opens, and shuts behind her on the far side
    (or a sound's key to play there instead: a shop's bell) */
 function travel(arrive,door){
-  playStory([{run:()=>{ [0,330,660].forEach(d=>setTimeout(()=>footstep(0.8),d)); if(door) sfx('open_door'); }},{fade:'out',ms:TRAVEL_MS},
-             {run:()=>{ arrive(); restartTrack('battle'); if(door) setTimeout(()=>sfx(door===true?'close_door':door),250); }},
+  playStory([{run:()=>{ [0,330,660].forEach(d=>setTimeout(()=>footstep(0.8),d)); if(door) sfxAt('door_open'); }},{fade:'out',ms:TRAVEL_MS},
+             {run:()=>{ arrive(); restartTrack('battle'); if(door) setTimeout(()=>door===true?sfxAt('door_close'):door==='enter_shop'?sfxAt('shop_enter'):sfx(door),250); }},
              {fade:'in',ms:TRAVEL_MS}]);
 }
 function place(x,y,dir){ const P=G.player; P.x=x; P.y=y; P.dir=dir; P.moving=false; P.walkT=0; G.swim=false; }

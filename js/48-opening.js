@@ -235,7 +235,7 @@ function opFolk(){
 /* A (interact, 06-overworld.js): just the house's door, and doors in town that only knock */
 function opInteract(){
   if(opIs('door')&&G.area==='garden'&&nearDoor()){ if(!OP.met){ opDizzy(); return; } opStage('letter'); opLetter(); }
-  else if(opIs('run')&&G.area==='town'&&nearTownDoor()) sfx('knock_on_door');
+  else if(opIs('run')&&G.area==='town'&&nearTownDoor()) sfxAt('door_knock');
 }
 /* a way out walked onto (goTo, 17-places.js): true if it isn't hers to take now, or a scene starts there instead */
 function opExit(to){
@@ -405,22 +405,22 @@ const OP_BY=[566,340];
 const opFallCam={run:()=>{ const [a,c]=DIZ_STEPS.top, [d,e]=DIZ_STEPS.foot; OP.cam={x:G.player.x,y:G.player.y,tx:(a+d)/2,ty:(c+e)/2-14}; }};                           /* (where she kneels by her, at the foot of the steps) */
 function opDizzy(){
   OP.met=true; const P=G.player, far=Math.hypot(P.x-OP_BY[0],P.y-OP_BY[1]), [x0,y0]=DIZ_STEPS.door;
-  playStory([{run:()=>sfx('open_door')},{wait:700},opDog({x:x0,y:y0,face:false,pose:'stand',wet:false}),opGo('K',far>24&&P.y<OP_BY[1]-18?[OP_BY]:[[P.x,P.y]],{dir:1}),{wait:700},opWoof(),{wait:500}].concat(OPW.dizzy,
+  playStory([{run:()=>sfxAt('door_open')},{wait:700},opDog({x:x0,y:y0,face:false,pose:'stand',wet:false}),opGo('K',far>24&&P.y<OP_BY[1]-18?[OP_BY]:[[P.x,P.y]],{dir:1}),{wait:700},opWoof(),{wait:500}].concat(OPW.dizzy,
     [opWoof(),{run:()=>dizzyGo([DIZ_STEPS.top],0.012)},opFallCam,opClose(1.9),{until:()=>!DIZ.path},{wait:250},{run:dizzyFall},{wait:420}],OPW.fell,
     [opDogStill,opLookBack,opGo('K',[OP_BY],{run:true,dir:2}),opClose(1.6),opDone('K'),opWoof('whine'),{wait:1300}],OPW.wait.slice(0,1),[{run:()=>dizzyPose('up')},opDogStill,{wait:400}],OPW.wait.slice(1),[opClose(1),{wait:500}]));
 }
 function opLetter(){
-  playStory([{run:()=>sfx('open_door')},{fade:'out',ms:900},
-    {run:()=>{ G.area='garden'; enterHouse(); houseImg(); OP.envelope=true; OP.seed=0; setTimeout(()=>sfx('close_door'),250); }},opReady,{fade:'in',ms:1200},
+  playStory([{run:()=>sfxAt('door_open')},{fade:'out',ms:900},
+    {run:()=>{ G.area='garden'; enterHouse(); houseImg(); OP.envelope=true; OP.seed=0; setTimeout(()=>sfxAt('door_close'),250); }},opReady,{fade:'in',ms:1200},
     opGo('K',[[256,470],[300,424],[322,404]],{dir:2}),opDone('K'),{wait:500}].concat(OPW.envelope,
-    [{run:()=>{ OP.envelope=false; sfx('menu_talkbox_advance'); }}],letterPages(OPW.letter1),OPW.clinic,
-    [opGo('K',[[300,430],[256,484]],{run:true}),{wait:350},{run:()=>sfx('open_door')},{fade:'out',ms:600},{run:()=>{ opStage('run'); opRunOut(); }}]));
+    [{run:()=>{ OP.envelope=false; sfxAt('talk_advance'); }}],letterPages(OPW.letter1),OPW.clinic,
+    [opGo('K',[[300,430],[256,484]],{run:true}),{wait:350},{run:()=>sfxAt('door_open')},{fade:'out',ms:600},{run:()=>{ opStage('run'); opRunOut(); }}]));
 }
 /* out of the door and off west, past Dizzy; then (hers to move) the village, and the rain coming on */
 function opRunOut(){
   opClear(); FOLK_PEOPLE.forEach(F=>folkSheet(F.art));            /* (everyone's, ready for the square) */
   G.area='garden'; leaveHouse(); exitArmed=false; enemySheet('woo'); const [fx,fy]=DIZ_STEPS.foot;
-  playStory([{fade:'out',ms:1},opDog({x:fx,y:fy,face:true,pose:'stand',wet:false}),opReady,{run:()=>sfx('close_door')},{fade:'in',ms:700},
+  playStory([{fade:'out',ms:1},opDog({x:fx,y:fy,face:true,pose:'stand',wet:false}),opReady,{run:()=>sfxAt('door_close')},{fade:'in',ms:700},
     opGo('K',[DIZ_STEPS.top,[586,318],[520,346],[300,348],[30,342]],{run:true}),opNear('K',500),{run:()=>{ DIZ.face=false; }},opNear('K',300),opWoof('whine'),opNear('K',110),{fade:'out',ms:800},
     {run:()=>{ dizzyGone(); OP.mv=[]; opAt('town','garden'); exitArmed=false; }},opReady,{fade:'in',ms:800},{wait:500},opThunder,{wait:1500},{run:()=>{ OP.rain=true; OP.wet=0; }}]); story.fade=1;
 }
@@ -465,7 +465,7 @@ const opNecklace=()=>[{run:()=>{ OP.seed=2; }},{wait:600}].concat(OPW.necklace,[
 function opAfter(acc){
   restartTrack('sunshine_hum');
   playStory([{fade:'out',ms:1},{run:()=>{ opClear(); opAt('graveyard','square'); place(446,428,7); exitArmed=false; }},opReady,{fade:'in',ms:1600},{wait:songWon(acc)?1500:700}].concat(songWon(acc)?[]:OPW.soSo.concat([{wait:1500}]),[
-    {run:()=>{ OP.beamTo=1; sfx('heartwood',0.9); }},{wait:BEAM_MS+600}],OPW.beams,
+    {run:()=>{ OP.beamTo=1; sfxAt('op_beams'); }},{wait:BEAM_MS+600}],OPW.beams,
     songWon(acc)&&!G.gear.sunnecklace?opNecklace():[],
     [{run:()=>{ OP.seed=1; }},{wait:900}],OPW.seed,[{run:()=>{ OP.seed=0; G.goods.hwseed=1; OP.humAt=G.t+HUM_WAIT; }},{popup:"Got the Heartwood Seed!"}],OPW.promise,
     [{until:()=>!OP.humAt},{wait:1800},{fade:'out',ms:3000},{wait:900},{run:()=>{ opStage('walk'); opWalk(); }}]));
@@ -488,11 +488,11 @@ function opHome(){
   playStory([{fade:'out',ms:1},{run:()=>{ OP.mv=[]; opClear(); OP.hum=true; OP.musTo=1; opAt('garden','town'); place(30,342,2); opPutOut(); }},opReady,
     opGo('K',[[300,348],[470,352]],{sp:OP_STROLL}),{fade:'in',ms:2200},opNear('K',60),opWoof('whine'),opDone('K'),{wait:600}].concat(OPW.soaked,
     [opClose(1.6),opGo('K',[OP_BY],{run:true,dir:2}),opDone('K'),{wait:1400}],OPW.soaked2,[opWoof('whine'),{wait:1300}],OPW.sorry,
-    [{fade:'out',ms:1500},opClose(1,true),{run:()=>{ sfx('open_door'); G.area='garden'; enterHouse(); place(334,340,6); OP.fire=true; dizzySet({x:250,y:404,face:true,pose:'stand',wet:true}); }},opReady,{wait:600},{run:()=>sfx('close_door')},{fade:'in',ms:1500},
+    [{fade:'out',ms:1500},opClose(1,true),{run:()=>{ sfxAt('door_open'); G.area='garden'; enterHouse(); place(334,340,6); OP.fire=true; dizzySet({x:250,y:404,face:true,pose:'stand',wet:true}); }},opReady,{wait:600},{run:()=>sfxAt('door_close')},{fade:'in',ms:1500},
       {run:()=>{ dizzyGo([[268,340],[DIZ_RUG.x,DIZ_RUG.y]],0.03); DIZ.then='lie'; }},{until:()=>!DIZ.path},{wait:900}],OPW.rug,letterBack(OPW.letter2,OPW.letter3),OPW.nowYouTell,
-    [{fade:'out',ms:1100},{run:()=>{ sfx('open_door'); dizzyGone(); G.area='garden'; leaveHouse(); place(H.x+70,H.y+70,7); }},opReady,{fade:'in',ms:1300},opGo('K',[[H.x+4,H.y+44],[H.x,H.y+PLANT_AT-9]],{sp:OP_STROLL,dir:0}),opDone('K'),{wait:500}],OPW.plant,
+    [{fade:'out',ms:1100},{run:()=>{ sfxAt('door_open'); dizzyGone(); G.area='garden'; leaveHouse(); place(H.x+70,H.y+70,7); }},opReady,{fade:'in',ms:1300},opGo('K',[[H.x+4,H.y+44],[H.x,H.y+PLANT_AT-9]],{sp:OP_STROLL,dir:0}),opDone('K'),{wait:500}],OPW.plant,
     plantGrow(),OPW.planted,[{wait:1500},{fade:'out',ms:1500},
-      {run:()=>{ sfx('open_door'); G.area='garden'; enterHouse(); place(244,356,0); OP.fire=true; dizzySet({...{x:DIZ_RUG.x,y:DIZ_RUG.y},face:true,pose:'lie',wet:false}); }},opReady,{fade:'in',ms:1500},
+      {run:()=>{ sfxAt('door_open'); G.area='garden'; enterHouse(); place(244,356,0); OP.fire=true; dizzySet({...{x:DIZ_RUG.x,y:DIZ_RUG.y},face:true,pose:'lie',wet:false}); }},opReady,{fade:'in',ms:1500},
       opGo('K',[[HOUSE.wake.x,HOUSE.wake.y]],{sp:OP_STROLL,dir:6}),opDone('K'),{wait:600}],OPW.night,
     opLastPhrase(),[{run:opToBed}]));
 }
@@ -512,10 +512,10 @@ function opMorning(){
   playStory([{run:()=>{ G.area='garden'; G.indoors=true; houseImg(); place(HOUSE.wake.x,HOUSE.wake.y,4); dizzySet({x:DIZ_RUG.x,y:DIZ_RUG.y,face:true,pose:'lie',wet:false}); }},{wait:2400},opFace(2)].concat(OPW.morning,
     [{run:()=>dizzyPose('up')},opDogStill,opWoof(),{wait:500},opWoof(),{wait:400}],OPW.up,
     [{run:()=>dizzyGo([[272,400],[262,478]],0.045)},{wait:500},opGo('K',[[244,340],[244,430],[238,470]],{dir:2}),opDone('K'),{until:()=>!DIZ.path},opWoof(),{wait:700}],OPW.stairs,
-    [{fade:'out',ms:1300},{run:()=>{ sfx('open_door'); leaveHouse(); G.area='garden'; place(552,346,6); dizzySet({x:fx+8,y:fy+10,face:false,pose:'stand',wet:false}); }},opReady,{run:()=>sfx('close_door')},{wait:900},
+    [{fade:'out',ms:1300},{run:()=>{ sfxAt('door_open'); leaveHouse(); G.area='garden'; place(552,346,6); dizzySet({x:fx+8,y:fy+10,face:false,pose:'stand',wet:false}); }},opReady,{run:()=>sfxAt('door_close')},{wait:900},
       {run:()=>{ OP.mus=0; OP.musMs=5200; OP.musTo=1; OP.hum=true; }},{fade:'in',ms:4200},{wait:900}],OPW.revived,
     [opLook(H.x+10,H.y+40),opFace(7),{wait:2200}],OPW.glow,[opLookBack,opFace(6),{wait:1300},
-      {run:()=>{ OP.frog={x:430,y:392,k:1,t:0,hops:[[430,392],[462,380],[492,368],[520,358]]}; sfx('frog_hop'); }},{wait:2000},{run:()=>{ sfx('frog_croak'); G.croak={t:0,x:520,y:358}; if(OP.frog) OP.frog.happy=true; }},{wait:1500}],OPW.frog,
+      {run:()=>{ OP.frog={x:430,y:392,k:1,t:0,hops:[[430,392],[462,380],[492,368],[520,358]]}; sfxAt('frogs_hop'); }},{wait:2000},{run:()=>{ sfxAt('frog_heal'); G.croak={t:0,x:520,y:358}; if(OP.frog) OP.frog.happy=true; }},{wait:1500}],OPW.frog,
     [opWoof(),{run:()=>{ const P=G.player; P.dir=dirFromVec(DIZ.x-P.x,DIZ.y-P.y-9); P.moving=false; DIZ.face=P.x>DIZ.x; }},{wait:500}],DIZW.join,      /* (turned to Dizzy for it, not the frog: the user, Dec 20) */[{run:()=>joinDizzy()},{popup:DIZW.joined,who:'dizzy'},{wait:400}],OPW.tomatoes,
     [{run:()=>{ const f=OP.frog; if(f&&FROGS[0]) Object.assign(FROGS[0],{hx:FROGS[0].hx||FROGS[0].x,hy:FROGS[0].hy||FROGS[0].y,x:f.x,y:f.y,st:'hop',fx:f.x,fy:f.y,tx:FROGS[0].hx||FROGS[0].x,ty:FROGS[0].hy||FROGS[0].y,t:0}); openingEnd(); }}]));
 }

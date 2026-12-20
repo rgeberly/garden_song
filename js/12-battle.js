@@ -796,7 +796,7 @@ function sfxFor(name,sp){
 const PACES=[1,1.5,2,4];
 let BATTLE_PACE=(()=>{ try{ const v=+localStorage.getItem('kgs-pace'); return PACES.includes(v)?v:1; }catch(e){ return 1; } })();
 function setPace(v){ BATTLE_PACE=v; try{ localStorage.setItem('kgs-pace',String(v)); }catch(e){} }
-function stepPace(){ setPace(PACES[(PACES.indexOf(BATTLE_PACE)+1)%PACES.length]); sfx('menu_toggle'); }
+function stepPace(){ setPace(PACES[(PACES.indexOf(BATTLE_PACE)+1)%PACES.length]); sfxAt('menu_toggle'); }
 const paceK=()=>B&&G.scene==='battle'&&!FX_TEST?BATTLE_PACE:1;
 /* (at the end of the info window's second line, under the hint of triangle's; its words keep clear of it: PACE_W) */
 const PACE_W=44, paceBtn=()=>{ const I=battleWins().info; return {x:I.x+I.w-PACE_W-3,y:I.y+17,w:PACE_W,h:15}; };
@@ -1178,7 +1178,7 @@ function plan(P){
 /* Back: the one before picks again (false if this is the first) */
 function unplan(){
   if(!B.inputAt) return false;
-  B.inputAt--; delete B.plan[B.inputs[B.inputAt]]; askInput(); sfx('menu_cancel'); return true;
+  B.inputAt--; delete B.plan[B.inputs[B.inputAt]]; askInput(); sfxAt('menu_cancel'); return true;
 }
 const pepReady=()=>pepKnown()&&(G.pep||0)>=PEP_MAX&&standing('kaitlyn')&&!(B.st.kaitlyn&&(B.st.kaitlyn.sleep>0||B.st.kaitlyn.bound>0||B.st.kaitlyn.gulped>0))&&pepSongs().length>0;
 /* the moves are picked: guards go up, the order is set, a Pep Rally plays, and away */
@@ -1364,30 +1364,30 @@ function subInfo(x){
 function chooseFoe(then,friends){
   const L=topDown(liveFoes()).concat(friends?topDown(B.party.filter(standing)):[]);
   B.tgt={kind:'foe',list:L,i:Math.max(0,L.indexOf(B.lastFoe)),then,back:B.menu}; B.menu='target';
-  sfx('menu_confirm');
+  sfxAt('menu_confirm');
 }
 /* a friend: anyone standing, or those in `list`; the pointer starts on `start` (or whoever's turn it is) */
 function chooseAlly(then,list,start){
   const L=topDown(list||B.party.filter(standing));
   B.tgt={kind:'ally',list:L,i:Math.max(0,L.indexOf(start||actor())),then,back:B.menu}; B.menu='target';
-  sfx('menu_confirm');
+  sfxAt('menu_confirm');
 }
 /* a move on every foe (or every friend, or those in `list`): all of them are pointed at,
    and one press lets it go */
 function chooseAll(kind,then,list){
   const L=topDown(list||(kind==='foe'?liveFoes():B.party.filter(standing)));
   B.tgt={kind,all:true,list:L,i:0,then:()=>then(),back:B.menu}; B.menu='target';
-  sfx('menu_confirm');
+  sfxAt('menu_confirm');
 }
 /* looking at anyone, pests first (kind 'look'): OK shows their info, back returns to where it came from */
 function lookRound(){ const L=topDown(liveFoes()).concat(topDown(B.party)); if(!L.length) return;
-  B.tgt={kind:'look',list:L,i:Math.max(0,L.indexOf(B.lastFoe)),then:()=>{},back:B.menu}; B.menu='target'; sfx('menu_confirm'); }
+  B.tgt={kind:'look',list:L,i:Math.max(0,L.indexOf(B.lastFoe)),then:()=>{},back:B.menu}; B.menu='target'; sfxAt('menu_confirm'); }
 function pickTarget(i){
   const t=B.tgt, x=t.list[i]; B.tgt=null; B.menu='cmd';
   if(t.kind==='foe'&&!t.all&&typeof x==='object') B.lastFoe=x;
   t.then(x);
 }
-function cancelTarget(){ B.menu=B.tgt.back; B.tgt=null; sfx('menu_cancel'); }
+function cancelTarget(){ B.menu=B.tgt.back; B.tgt=null; sfxAt('menu_cancel'); }
 /* the foe or member drawn at x,y, if any */
 function whoAt(x,y){
   for(const f of liveFoes()){ const r=foeBox(f); if(x>=r.x-6&&x<=r.x+r.w+6&&y>=r.y-6&&y<=r.y+r.h+6) return f; }
@@ -1399,7 +1399,7 @@ function whoAt(x,y){
 /* ---------- input ---------- */
 const SUB_ROWS=3, SUB_ROW=21, SUB_Y0=20;
 function setSub(i){ B.sub=i; if(i<B.top) B.top=i; if(i>=B.top+SUB_ROWS) B.top=i-SUB_ROWS+1; }
-function openSub(kind){ B.menu=kind; B.sub=0; B.top=0; sfx('menu_confirm'); }
+function openSub(kind){ B.menu=kind; B.sub=0; B.top=0; sfxAt('menu_confirm'); }
 function battleKey(k){
   if(!B)return;
   if(B.over){ if(!winSkip()&&!winGuard()) endBattle(); return; }
@@ -1407,15 +1407,15 @@ function battleKey(k){
   /* a friend's or pest's info (the user, Dec 16): I, or a controller's triangle, with someone pointed at shows theirs; else it
      goes round everyone (lookRound) to pick from. With it up, left and right go on to the next */
   if(B.inspect){ const T=B.tgt&&B.tgt.kind==='look'?B.tgt:null;
-    if(T&&(isLeft(k)||isRight(k)||isUp(k)||isDown(k))){ const n=T.list.length; T.i=(T.i+(isLeft(k)||isUp(k)?n-1:1))%n; B.inspect=T.list[T.i]; sfx('menu_move'); } else B.inspect=null;
+    if(T&&(isLeft(k)||isRight(k)||isUp(k)||isDown(k))){ const n=T.list.length; T.i=(T.i+(isLeft(k)||isUp(k)?n-1:1))%n; B.inspect=T.list[T.i]; sfxAt('menu_move'); } else B.inspect=null;
     return; }
   if(B.turn!=='player')return;
-  if(k==='i'){ const T=B.menu==='target'&&B.tgt; if(T&&!T.all){ B.inspect=T.list[T.i]; sfx('menu_confirm'); } else if(!T) lookRound(); else sfx('cant_do_that'); return; }
+  if(k==='i'){ const T=B.menu==='target'&&B.tgt; if(T&&!T.all){ B.inspect=T.list[T.i]; sfxAt('menu_confirm'); } else if(!T) lookRound(); else sfxAt('cant_do_that'); return; }
   if(B.menu==='target'){
     const n=B.tgt.list.length;
     if(isUp(k)||isLeft(k)) B.tgt.i=(B.tgt.i+n-1)%n;
     if(isDown(k)||isRight(k)) B.tgt.i=(B.tgt.i+1)%n;
-    if(isOk(k)){ if(B.tgt.kind==='look'){ B.inspect=B.tgt.list[B.tgt.i]; sfx('menu_confirm'); } else pickTarget(B.tgt.i); }
+    if(isOk(k)){ if(B.tgt.kind==='look'){ B.inspect=B.tgt.list[B.tgt.i]; sfxAt('menu_confirm'); } else pickTarget(B.tgt.i); }
     else if(isBack(k)) cancelTarget();
   } else if(B.menu==='cmd'){
     const n=CMDS.length, flee=CMDS.indexOf('flee');
@@ -1443,13 +1443,13 @@ function battleTouch(x,y){
   const W=battleWins(), who=whoAt(x,y);
   if(B.turn==='player'&&B.menu==='target'){
     const i=who?B.tgt.list.indexOf(who):-1;
-    if(i>=0&&B.tgt.kind==='look'){ B.tgt.i=i; B.inspect=who; sfx('menu_confirm'); } else if(i>=0) pickTarget(i); else cancelTarget();
+    if(i>=0&&B.tgt.kind==='look'){ B.tgt.i=i; B.inspect=who; sfxAt('menu_confirm'); } else if(i>=0) pickTarget(i); else cancelTarget();
     return;
   }
   const list=B.menu==='skills'||B.menu==='items'||B.menu==='pep';
   const onWin=B.turn==='player'&&(list?inRect(W.list,x,y)||inRect(W.linfo,x,y):inRect(W.cmd,x,y)||inRect(W.party,x,y)||inRect(W.info,x,y));
   /* a tap on anyone in the scene: what they're like and what's troubling them */
-  if(who&&!onWin){ B.inspect=who; sfx('menu_confirm'); return; }
+  if(who&&!onWin){ B.inspect=who; sfxAt('menu_confirm'); return; }
   if(B.turn!=='player')return;
   if(!list){
     /* a tap on a command uses it straight away */
@@ -1483,7 +1483,7 @@ function useSub(x){
   if(B.menu==='items'){
     const e=itemEff(x);
     if(e&&e.revive){ const down=B.party.filter(m=>!standing(m));       /* (a revive: for someone who's down) */
-      if(!down.length){ B.log="No one is down."; sfx('cant_do_that'); return; }
+      if(!down.length){ B.log="No one is down."; sfxAt('cant_do_that'); return; }
       chooseAlly(to=>plan({kind:'item',x,to}),down); }
     else if(e&&e.foeAll) chooseAll('foe',()=>plan({kind:'item',x,to:id}));
     else if(e&&e.foe) chooseFoe(f=>plan({kind:'item',x,f,to:id}));
@@ -1491,7 +1491,7 @@ function useSub(x){
     else chooseAlly(to=>plan({kind:'item',x,to}));
     return;
   }
-  if(!canPay(x,id)){ B.log=x.hpCost?"Too worn out for that!":id==='kaitlyn'?"Not enough Music Points!":"Not enough MP!"; sfx('cant_do_that'); return; }
+  if(!canPay(x,id)){ B.log=x.hpCost?"Too worn out for that!":id==='kaitlyn'?"Not enough Music Points!":"Not enough MP!"; sfxAt('cant_do_that'); return; }
   const others=B.party.filter(m=>m!==id&&standing(m));
   const go=(f,to)=>plan({kind:x.hpCost&&actor()==='kaitlyn'?'karate':x.notes?'song':'skill',x,f,to});
   if(x.hpCost){ if(x.all) chooseAll('foe',()=>go()); else chooseFoe(f=>go(f)); }
@@ -1501,7 +1501,7 @@ function useSub(x){
   else if(x.fireUp) chooseAlly(to=>go(null,to),B.party.filter(standing),others[0]||id);   /* Sage Advice: anyone up */
   else if(x.cover||x.coverAll){
     /* friends still standing, not Tex himself */
-    if(!others.length){ B.log="There's no one to cover!"; sfx('cant_do_that'); return; }
+    if(!others.length){ B.log="There's no one to cover!"; sfxAt('cant_do_that'); return; }
     if(x.cover) chooseAlly(to=>go(null,to),others,others[0]);
     else chooseAll('ally',()=>go(),others); }
   /* Wake-Up Call: anyone, down or up (the pointer starts on the first one who's down) */
@@ -1516,7 +1516,7 @@ function useSub(x){
 /* Flee: tried at once, for everyone. If it fails the party loses the round (the pests
    still get theirs). */
 function tryFlee(){
-  if(B.boss){ B.log=PESTS[B.pest.species].noFlee; sfx('cant_do_that'); return; }
+  if(B.boss){ B.log=PESTS[B.pest.species].noFlee; sfxAt('cant_do_that'); return; }
   B.turn='busy';
   if(Math.random()<fleeChance()){ B.over='flee'; B.log="You slipped away."; return; }
   B.plan={}; B.skipParty=true; startActions(); B.log="Couldn't get away!";
@@ -3370,7 +3370,7 @@ function drawResultsWords(){
    screen once she's back in the garden: who, the new level, every stat with what it
    rose by, and anything learned. A tap or A moves on. */
 let lvT=0;
-function levelUpTap(){ if(lvT<400) return; LV_UPS.shift(); lvT=0; if(!LV_UPS.length){ G.scene='world'; sfx('menu_confirm'); } else sfx('level_up'); }
+function levelUpTap(){ if(lvT<400) return; LV_UPS.shift(); lvT=0; if(!LV_UPS.length){ G.scene='world'; sfxAt('menu_confirm'); } else sfx('level_up'); }
 function drawLevelUp(dt){
   lvT+=dt;
   const U=LV_UPS[0], I=PARTY_INFO[U.id], T0=BAND_TOP(), T1=BAND_BOT();

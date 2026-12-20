@@ -46,7 +46,7 @@ const CHARTREUSE_OUT=["Sold out. I can never find it.","Sold out. I had a guy. H
 let chartN=0;
 const chartreuseRow=()=>({name:"Green Chartreuse",cost:40,now:true,art:{icon:'chartreuse'},
   desc:"Monks make it from 130 herbs and flowers. Fully restores HP and MP.",
-  buy:()=>{ const who=shop.who||FOLK_BY_NAME.Phil.obj, idx=shop.idx, top=shop.top; sfx('cant_do_that');          /* (he says so, and the menu comes back where it was) */
+  buy:()=>{ const who=shop.who||FOLK_BY_NAME.Phil.obj, idx=shop.idx, top=shop.top; sfxAt('cant_do_that');          /* (he says so, and the menu comes back where it was) */
     playStory([{say:'npc',who,text:CHARTREUSE_OUT[(G.day+chartN++)%CHARTREUSE_OUT.length]},{run:()=>{ openTownShop('bar',who); shop.idx=idx; shop.top=top; }}]);
     return false; }});
 

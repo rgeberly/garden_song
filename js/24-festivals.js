@@ -98,7 +98,7 @@ function festJudge(F,e,what){
   if(place>3) steps.push(line("Thank you for entering, Kaitlyn! Here's a little something for taking part."));
   steps.push({say:'kaitlyn',face:place===1?'kaitlyn-big-smile':place===2?'kaitlyn-grin':'kaitlyn-warm-smile',
     text:place===1?"I won?! Oh, wow!":place===2?"Second place! Not bad at all.":place===3?"Third! I'll take it.":"Next year, for sure."});
-  steps.push({run:()=>{ G.coins+=prize; sfx(place===1?'level_up':'buy');
+  steps.push({run:()=>{ G.coins+=prize; sfxAt(place===1?'festival_win':'festival_place');
     say((place===1?"1st place":place===2?"2nd place":place===3?"3rd place":"Thanks for entering")+" at the "+F.name+"! +"+prize+"c"); autoSave(); }});
   G.scene='world'; playStory(steps);
 }

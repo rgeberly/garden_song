@@ -112,7 +112,7 @@ function startFishing(){
      lift:0,liftWant:0,rodId:null,rodY0:0,
      side:rnd(-0.3,0.3),sideTo:0,drops:[],rings:[],leap:null};
   padVec={x:0,y:0}; padId=null;
-  sfx('fishing_start');
+  sfxAt('fish_start');
   /* through black, until the pond, the rod and the reel have loaded (so their pictures
      are there from the first frame) */
   fadeThrough(()=>{ G.scene='fishing'; },()=>fishArtReady()&&imgReady(fishImg()===null?FISH_IMG[pondKey()]:fishImg()));
@@ -123,18 +123,18 @@ function endFishing(msg){ reelSound(true); FS=null; G.scene='world'; if(msg) say
 function reelSound(off){
   if(!FS) return;
   const k=FS.phase==='reel'&&!off?clamp(FS.reel,0,1.2):0;
-  if(k>0.08){ if(!FS.reelSnd) FS.reelSnd=sfxLoop('fishing_reeling',0,1);
+  if(k>0.08){ if(!FS.reelSnd) FS.reelSnd=sfxLoopAt('fish_reel',0,1);
               if(FS.reelSnd) FS.reelSnd.set(Math.min(1,k),0.85+0.25*k); }
   else if(FS.reelSnd){ FS.reelSnd.stop(); FS.reelSnd=null; }
 }
 /* the cast: power 0..1 decides how far out the line lands */
 function fishCast(power){
   FS.phase='cast'; FS.t=0; FS.dist=0.55+0.45*clamp(power,0,1); FS.charge=0;
-  sfx('fishing_casting');
+  sfxAt('fish_cast');
 }
 /* pulling the rod: sets the hook on a bite, scares the fish off before one */
 function fishPull(){
-  if(FS.phase==='bite'){ FS.phase='reel'; FS.t=0; FS.lift=0.55; FS.zc=0.55; FS.zTo=0.55; FS.tension=0.55; FS.leaps=leapsFor(FS.fish); FS.leapAt=rnd(500,1300); sfx('fishing_set_the_hook'); fishSplash(0.6,'fish_churnin',undefined,splashZ(FS.fish)); return; }
+  if(FS.phase==='bite'){ FS.phase='reel'; FS.t=0; FS.lift=0.55; FS.zc=0.55; FS.zTo=0.55; FS.tension=0.55; FS.leaps=leapsFor(FS.fish); FS.leapAt=rnd(500,1300); sfxAt('fish_hook'); fishSplash(0.6,'fish_churnin',undefined,splashZ(FS.fish)); return; }
   if(FS.phase==='wait'){ FS.phase='lost'; FS.t=0; FS.msg="Too soon — you scared it off."; }
 }
 function fishHook(){
@@ -208,7 +208,7 @@ function updateFishing(dt){
     else if(FS.held){ FS.held=0; fishCast(0.3+FS.charge*0.7); } }
   if(FS.phase==='cast'&&FS.t>THROW_MS){ FS.phase='wait'; FS.t=0; fishSplash(0.3,'droplet'); }
   else if(FS.phase==='wait'&&FS.t>FS.wait){ FS.phase='bite'; FS.t=0; FS.fish=pickFish(); fishJumps(FS.fish);      /* (its leaps load while it nibbles) */
-    for(let i=0;i<8;i++) FS.splash.push({a:i*0.8,t:500}); sfx('fishing_bite'); fishBuzz(); }
+    for(let i=0;i<8;i++) FS.splash.push({a:i*0.8,t:500}); sfxAt('fish_bite'); fishBuzz(); }
   else if(FS.phase==='bite'&&FS.t>HOOK_MS){ FS.phase='lost'; FS.t=0; FS.msg="It nibbled the bait and swam off."; }
   else if(FS.phase==='reel'){
     const g=GOODS[FS.fish], s=dt/1000;
@@ -247,11 +247,11 @@ function updateFishing(dt){
        fish runs line out; it fights a little in its runs even so */
     FS.dist=clamp(FS.dist-FS.reel*(FS.inZone?0.13:0.03)*RD.reel*s+(under?(0.08+0.05*g.power)*s:0)+(FS.burst>0?0.035*g.power*s:0),strong?0.3:0,LINE_OUT);
     /* a fish too strong for this rod can't be landed: it wins in the end */
-    if(strong&&FS.t>9000){ FS.phase='lost'; FS.t=0; FS.msg="Snap! That "+g.name+" was too strong for this rod."; sfx('fishing_line_break'); return; }
+    if(strong&&FS.t>9000){ FS.phase='lost'; FS.t=0; FS.msg="Snap! That "+g.name+" was too strong for this rod."; sfxAt('fish_snap'); return; }
     FS.snapT=over?FS.snapT+dt:Math.max(0,FS.snapT-dt*1.5);
-    if(FS.snapT>SNAP_MS){ FS.phase='lost'; FS.t=0; FS.msg="Snap! The line broke."; sfx('fishing_line_break'); }
-    else if(FS.dist>=LINE_OUT){ FS.phase='lost'; FS.t=0; FS.msg="It ran off with the line and got away."; sfx('fishing_casting'); }
-    else if(FS.dist<=0){ FS.phase='caught'; FS.t=0; const L0=fishLength(FS.fish); FS.size=L0.len; FS.lunker=L0.big; fishSplash(1.2,'fish_jump',CATCH_SPLASH,splashZ(FS.fish)); setTimeout(()=>sfx('catch_fish'),CATCH_SOUND_MS);
+    if(FS.snapT>SNAP_MS){ FS.phase='lost'; FS.t=0; FS.msg="Snap! The line broke."; sfxAt('fish_snap'); }
+    else if(FS.dist>=LINE_OUT){ FS.phase='lost'; FS.t=0; FS.msg="It ran off with the line and got away."; sfxAt('fish_away'); }
+    else if(FS.dist<=0){ FS.phase='caught'; FS.t=0; const L0=fishLength(FS.fish); FS.size=L0.len; FS.lunker=L0.big; fishSplash(1.2,'fish_jump',CATCH_SPLASH,splashZ(FS.fish)); setTimeout(()=>sfxAt('fish_caught'),CATCH_SOUND_MS);
       G.goods[FS.fish]=(G.goods[FS.fish]||0)+1;
       const L=G.lore.fish[FS.fish]||(G.lore.fish[FS.fish]={n:0,best:0}); L.n++; L.best=Math.max(L.best,FS.size);
     }

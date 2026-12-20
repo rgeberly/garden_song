@@ -188,7 +188,7 @@ function recordSong(id,acc,combo){
   return best;
 }
 /* after a song's score: a new title, if it earned one */
-function titleNews(){ if(!G.titleUp) return ""; const t=G.titleUp; G.titleUp=null; sfx('fantasy_flute_stinger')>0||sfx('level_up'); return "  New title: "+t+"!"; }
+function titleNews(){ if(!G.titleUp) return ""; const t=G.titleUp; G.titleUp=null; sfxAt('flute_title')>0||sfxAt('level_up'); return "  New title: "+t+"!"; }
 /* a little wooden music stand with a page of music on it */
 function drawStand(x,y,k){
   const s=k*2.4;
@@ -372,10 +372,10 @@ function shareCard(){
 function saveCard(S){
   const a=document.createElement('a'); a.href=URL.createObjectURL(S.blob); a.download='garden-song-flute-mastery.png';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-  S.msg="Saved as garden-song-flute-mastery.png"; sfx('menu_confirm');
+  S.msg="Saved as garden-song-flute-mastery.png"; sfxAt('menu_confirm');
 }
 function openShareCard(){
-  sys.share={busy:true}; sfx('menu_confirm');
+  sys.share={busy:true}; sfxAt('menu_confirm');
   makeShareCard().then(o=>{ if(sys&&sys.share) Object.assign(sys.share,o,{busy:false}); })
     .catch(()=>{ if(sys&&sys.share) sys.share={busy:false,msg:"Couldn't make the picture."}; });
 }
@@ -393,8 +393,8 @@ function drawShareCard(){
   TS("Close",Bt.close.x+Bt.close.w/2,Bt.close.y+26,19,WIN_TXT.title,'center',true);
   if(S.msg&&S.cv) TS(S.msg,LW/2,Bt.go.y-8,14,'#ffe08a','center');
 }
-function shareKey(k){ if(isOk(k)) shareCard(); else if(isBack(k)){ sys.share=null; sfx('menu_cancel'); } }
+function shareKey(k){ if(isOk(k)) shareCard(); else if(isBack(k)){ sys.share=null; sfxAt('menu_cancel'); } }
 function shareTouch(x,y){
   const Bt=SHARE_BTN(), inB=R=>x>R.x&&x<R.x+R.w&&y>R.y&&y<R.y+R.h;
-  if(inB(Bt.go)) shareCard(); else if(inB(Bt.close)){ sys.share=null; sfx('menu_cancel'); }
+  if(inB(Bt.go)) shareCard(); else if(inB(Bt.close)){ sys.share=null; sfxAt('menu_cancel'); }
 }

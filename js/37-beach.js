@@ -46,7 +46,7 @@ const nearCabana=k=>atBeach()&&!G.poolSeq&&Math.hypot(G.player.x-CABANA.x,G.play
 const NEED_CHANGE=["I can't go anywhere in just my swimsuit! I'd better change at the cabana first.",
   "Whoa, not dressed like this! Back to the cabana to change first.",
   "I should change out of my swimsuit at the cabana before I go."];
-function needChange(){ say(NEED_CHANGE[Math.floor(Math.random()*NEED_CHANGE.length)]); sfx('cant_do_that'); }
+function needChange(){ say(NEED_CHANGE[Math.floor(Math.random()*NEED_CHANGE.length)]); sfxAt('cant_do_that'); }
 /* updatePlace's: true while she's changing (nothing else happens) */
 function updateBeach(dt){
   if(!atBeach()) return false;

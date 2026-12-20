@@ -64,7 +64,7 @@ function dockTick(){
   const at=!G.swim&&atDockEnd(); if(!at){ dockArmed=true; return false; }
   if(!dockArmed) return false; dockArmed=false;
   if(crabBeaten()||G.daily.dock===G.day||partyLevel()<CANCER_READY||G.poolSeq||G.cast) return false;
-  G.daily.dock=G.day; enemySheet('cancer'); sfx('cinematic_impact',0.5);
+  G.daily.dock=G.day; enemySheet('cancer'); sfxAt('cancer_appears');
   playStory([{say:'kaitlyn',face:'kaitlyn-concerned',text:"Whoa! The whole dock just moved."},
     {say:'kaitlyn',face:'kaitlyn-concerned',text:"There's something under there. Something big. Is it... wearing armor?"},{run:askDock}]);
   return true;

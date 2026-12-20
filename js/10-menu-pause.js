@@ -14,11 +14,11 @@ const pestsHere=()=>G.indoors?null:G.area==='garden'?G.pests:ROAM_MAX[G.area]?ro
 const WARD_WHERE={garden:"the garden",mountain:"the mountain",forest:"the forest",deepwoods:"the deep woods",beach:"the beach",trail:"the trail"}, WARD_QUIET=12000;
 function castField(f){
   const ward=f.id==='ward';                /* (Pest Ward works on any map with pests, the rest are the garden's: the user, Dec 16) */
-  if(G.indoors){ say("Play field songs outdoors."); sfx('cant_do_that'); return; }
-  if(ward&&!(pestsHere()||[]).length){ say("There are no pests here to drive off."); sfx('cant_do_that'); return; }
-  if(G.poolSeq||G.swim||G.suit&&!(ward&&G.area==='beach')){ say(G.suit&&!G.swim&&!G.poolSeq?"Not in her swimsuit!":"Not while swimming!"); sfx('cant_do_that'); return; }
-  if(!fieldUsable(f)){ say("Growth Reprise is spent for today. Try again tomorrow!"); sfx('cant_do_that'); return; }
-  if(G.player.mp<f.mp){ say("Not enough Music Points."); sfx('cant_do_that'); return; }
+  if(G.indoors){ say("Play field songs outdoors."); sfxAt('cant_do_that'); return; }
+  if(ward&&!(pestsHere()||[]).length){ say("There are no pests here to drive off."); sfxAt('cant_do_that'); return; }
+  if(G.poolSeq||G.swim||G.suit&&!(ward&&G.area==='beach')){ say(G.suit&&!G.swim&&!G.poolSeq?"Not in her swimsuit!":"Not while swimming!"); sfxAt('cant_do_that'); return; }
+  if(!fieldUsable(f)){ say("Growth Reprise is spent for today. Try again tomorrow!"); sfxAt('cant_do_that'); return; }
+  if(G.player.mp<f.mp){ say("Not enough Music Points."); sfxAt('cant_do_that'); return; }
   G.player.mp-=f.mp;
   if(f.id==='reprise') G.daily.reprise=G.day;
   /* its own recording (sfx/<song name>): she plays it through, the music stepping back, and
@@ -115,7 +115,7 @@ function eatCrop(sp,id){
   if(!(G.crops[sp]>0)) return;
   id=id||'kaitlyn';
   say(PARTY_INFO[id].name+" ate a "+SPECIES[sp].name+": "+applyFood(sp,id)+".");
-  if(!(sfx('eat_crop')>0)&&AC){ blip(620,0.06,0.1,'sine'); flute(9,AC.currentTime+.06,.25,.4); }
+  if(!(sfxAt('eat')>0)&&AC){ blip(620,0.06,0.1,'sine'); flute(9,AC.currentTime+.06,.25,.4); }
   autoSave();
 }
 
@@ -190,8 +190,8 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
 const HOME_COST=60;
 function returnHome(){
   sys.ask=null;
-  if(openingOn()){ sfx('cant_do_that'); return; }
-  if(G.indoors&&G.area==='garden'){ say("You're already home."); sfx('cant_do_that'); return; }
+  if(openingOn()){ sfxAt('cant_do_that'); return; }
+  if(G.indoors&&G.area==='garden'){ say("You're already home."); sfxAt('cant_do_that'); return; }
   if(typeof beachSuit==='function'&&beachSuit()){ G.scene='world'; needChange(); return; }     /* (in her bikini at the beach: 37-beach.js) */
   G.scene='world'; G.cast=null; passTime(HOME_COST); if(G.scene!=='world') return;
   placeImg('garden');
@@ -219,8 +219,8 @@ function soundRows(){
 /* d: +1 or -1. Levels stop at their ends; the other choices go round. */
 function stepSetting(S,d){ const o=S.opts, i=o.indexOf(S.get());
   const j=S.level?clamp(i+d,0,o.length-1):(i+d+o.length)%o.length;
-  if(j===i){ sfx('cant_do_that'); return; }
-  S.set(o[j]); sfx('menu_toggle'); if(!S.level) autoSave(); }
+  if(j===i){ sfxAt('cant_do_that'); return; }
+  S.set(o[j]); sfxAt('menu_toggle'); if(!S.level) autoSave(); }
 const allMembers=()=>['kaitlyn'].concat(Object.keys(G.allies));
 /* everyone, in the order the menu shows them: the party top to bottom, then anyone at home */
 const memberOrder=()=>G.party.concat(Object.keys(G.allies).filter(id=>!G.party.includes(id)));
@@ -264,14 +264,14 @@ function loreRows(){
   return {h:56,rows:loreKinds().map(L=>({lore:L}))};
 }
 function loreActivate(R){
-  if(R.lore){ sys.lore=R.lore.id; sys.idx=0; sys.top=0; sfx('menu_confirm'); return; }
+  if(R.lore){ sys.lore=R.lore.id; sys.idx=0; sys.top=0; sfxAt('menu_confirm'); return; }
   if(R.share){ openShareCard(); return; }
   if(R.song) return;                                    /* (its score is all on its row) */
-  if(R.folk){ sys.loreSel={kind:'folk',k:R.folk}; sfx('menu_confirm'); return; }   /* (their page: who they are, what they like) */
-  if(R.mem){ if(!R.mem.seen()){ sfx('cant_do_that'); return; } playMemory(R.mem); return; }
+  if(R.folk){ sys.loreSel={kind:'folk',k:R.folk}; sfxAt('menu_confirm'); return; }   /* (their page: who they are, what they like) */
+  if(R.mem){ if(!R.mem.seen()){ sfxAt('cant_do_that'); return; } playMemory(R.mem); return; }
   const k=R.beast||R.fish;
-  if(!(R.beast?knowBeast(k):knowFish(k))){ sfx('cant_do_that'); return; }
-  sys.loreSel={kind:R.beast?'beast':'fish',k}; sys.loreMove=null; sys.loreAnim=null; sys.loreCrow=null; sys.loreFx=null; sys.loreFight=null; sys.loreFight=null; sfx('menu_confirm');
+  if(!(R.beast?knowBeast(k):knowFish(k))){ sfxAt('cant_do_that'); return; }
+  sys.loreSel={kind:R.beast?'beast':'fish',k}; sys.loreMove=null; sys.loreAnim=null; sys.loreCrow=null; sys.loreFx=null; sys.loreFight=null; sys.loreFight=null; sfxAt('menu_confirm');
 }
 /* left/right on a page: the next pest or fish she knows, round the list (the list's
    pointer follows, so B lands on it) */
@@ -437,7 +437,7 @@ const LORE_ANIM_MS=900, SELF_KINDS=['guard','charge','heal','hide'];
    sheet: sheetFor, fxUse, drawSheet; a move with none gets a flash), and the scarecrow wobbles when it's hit. */
 const CROW_POP=380;
 function crowUp(){ const sp=sys.loreSel&&sys.loreSel.k; if(!sp||sys.loreCrow&&sys.loreCrow.sp===sp) return false;
-  sys.loreCrow={sp,t0:performance.now(),hit:0}; sys.loreFight=null; sfx('pickup',0.6); return true; }
+  sys.loreCrow={sp,t0:performance.now(),hit:0}; sys.loreFight=null; sfxAt('lore_scarecrow'); return true; }
 /* where things stand in its box: the pest (its feet and middle), the scarecrow (its feet, height, middle) */
 function loreSpots(P){ const Bx=lorePicBox(), bx=P.x+Bx.x, by=P.y+Bx.y, sp=sys.loreSel.k, s=beastScale(sp), e=beastExt(sp);
   const fy=PESTS[sp].fly?Math.min(by+Bx.h-BEAST_BOX.pad,by+Bx.h/2+e.top*s/2):by+Bx.h-BEAST_BOX.pad;
@@ -545,7 +545,7 @@ function loreTextLines(P){ const out=[]; let y=20;
 function loreScrollMax(P){ const B=loreTextBox(P); return Math.max(0,loreTextLines(P).h-(B.y1-B.y0)+4); }
 function loreScrollBy(d){ const P=sysPage(), S=sys.loreSel; if(!S||S.kind==='beast') return false;
   const mx=loreScrollMax(P), was=sys.loreScroll||0; sys.loreScroll=clamp(was+d*LORE_STEP,0,mx);
-  if(sys.loreScroll!==was) sfx('menu_move'); return true; }
+  if(sys.loreScroll!==was) sfxAt('menu_move'); return true; }
 function loreDetailText(P){
   const S=sys.loreSel, Bx=lorePicBox();
   if(S.kind==='beast'){ const L=sys.loreLay||beastLayoutFit(P);
@@ -671,14 +671,14 @@ function itemInfo(r){
 function itemActivate(R){
   if(R.cat){ sys.cat=R.cat.id; sys.idx=0; sys.top=0; return; }
   if(R.gear){ const g=R.gear; G.gearOff[g.id]=!G.gearOff[g.id];
-    say(g.name+(G.gearOff[g.id]?" switched off.":" switched on.")); sfx('menu_toggle'); autoSave(); return; }
-  if(R.seed){ say("Plant seeds from the garden: walk up to an empty spot."); sfx('cant_do_that'); return; }
+    say(g.name+(G.gearOff[g.id]?" switched off.":" switched on.")); sfxAt('menu_toggle'); autoSave(); return; }
+  if(R.seed){ say("Plant seeds from the garden: walk up to an empty spot."); sfxAt('cant_do_that'); return; }
   if(R.key){ say(R.key.name+": "+R.key.desc); return; }
   const k=R.crop||'g:'+R.good;
   if(R.good&&(!goodEffect(R.good)||battleOnly(goodEffect(R.good)))){ eatGood(R.good); return; }
   /* a revive, out of a fight: for a friend resting at home (who, if more than one) */
   if(R.good&&goodEffect(R.good).revive){ const L=restingFriends();
-    if(!L.length){ say("Everyone's on their feet."); sfx('cant_do_that'); return; }
+    if(!L.length){ say("Everyone's on their feet."); sfxAt('cant_do_that'); return; }
     if(L.length>1){ sys.pick={k,idx:0,list:L}; return; }
     feed(k,L[0]); return; }
   /* something that helps one person: choose who (if there's a choice); anything else
@@ -690,7 +690,7 @@ function itemActivate(R){
 function ownedGearList(){ return GEAR.filter(g=>G.gear[g.id]); }
 /* ---------- Tiny One's songs outside battle (fieldUse): the same as in battle ---------- */
 function fieldSkill(id,s,to){
-  const M=member(id), nm=n=>PARTY_INFO[n].name, no=t=>{ say(t); sfx('cant_do_that'); };
+  const M=member(id), nm=n=>PARTY_INFO[n].name, no=t=>{ say(t); sfxAt('cant_do_that'); };
   if(M.lv<s.lv) return no("Not learned yet.");
   if(isHurt(id)||M.hp<=0) return no(nm(id)+" is in no shape to sing.");
   if(M.mp<s.mp) return no(nm(id)+" doesn't have enough MP.");
@@ -711,12 +711,12 @@ function fieldSkill(id,s,to){
   else return no(s.name+" is used in battle.");
   M.mp-=s.mp; sys.pick=null; say(msg);
   const v=SKILL_SOUND[s.id]||(id==='tiny'&&s.song?'tiny_songs':null)||skillVoice(s);
-  if(!(v&&sfx(v)>0)) sfx('menu_confirm');
+  if(!(v&&sfx(v)>0)) sfxAt('menu_confirm');
   autoSave();
 }
 function skillActivate(s){
   const id=whoId();
-  if(member(id).lv<s.lv){ sfx('cant_do_that'); return; }
+  if(member(id).lv<s.lv){ sfxAt('cant_do_that'); return; }
   if(s.field){ castField(s); return; }
   if(!s.fieldUse){ say(s.name+" is used in battle."); return; }
   openSing(id,s);
@@ -810,17 +810,17 @@ function partyRows(){ return partySlots().map((id,slot)=>({slot,id})).concat(par
 function resLayout(){ const n=partyReserves().length+1, size=Math.min(PTY.res,Math.floor((SYSW.page.w-28)/n)-8); return {n,size,step:size+8}; }
 function partyPick(i){
   const R=partyRows();
-  if(sys.held==null){ sys.held=i; sfx('menu_confirm'); return; }
+  if(sys.held==null){ sys.held=i; sfxAt('menu_confirm'); return; }
   const a=R[sys.held], z=R[i]; sys.held=null;
   if(a&&z&&a!==z&&!(a.res&&z.res&&a.res===z.res)) partySwap(a,z);
 }
 function partySwap(a,z){
-  const S=G.slots, nm=id=>PARTY_INFO[id].name, no=t=>{ say(t); sfx('cant_do_that'); };
+  const S=G.slots, nm=id=>PARTY_INFO[id].name, no=t=>{ say(t); sfxAt('cant_do_that'); };
   if(a.home||z.home){ const o=a.home?z:a;                /* Home: whoever's in that spot goes home */
     if(o.home||o.res){ no(o.res?nm(o.res)+" is already at home.":"Pick someone in the team to send home."); return; }
     if(!o.id){ no("No one's in that spot."); return; }
     if(o.id==='kaitlyn'){ no("Kaitlyn always leads the way."); return; }
-    S[o.slot]=null; say(nm(o.id)+" heads home to rest."); G.party=S.filter(Boolean); partySlots(); sfx('menu_confirm'); autoSave(); return; }
+    S[o.slot]=null; say(nm(o.id)+" heads home to rest."); G.party=S.filter(Boolean); partySlots(); sfxAt('menu_confirm'); autoSave(); return; }
   if(a.res&&z.res){ no("Pick a spot in the team for them."); return; }
   if(a.res) [a,z]=[z,a];                         /* a is a spot from here on */
   if(!z.res){ const i=a.slot, j=z.slot, x=S[i], y=S[j]; if(!x&&!y) return;
@@ -830,7 +830,7 @@ function partySwap(a,z){
     if(isHurt(r)){ no(nm(r)+" is still recovering at home."); return; }
     if(out==='kaitlyn'){ no("Kaitlyn always leads the way."); return; }
     S[a.slot]=r; say(nm(r)+" joins the team!"+(out?" "+nm(out)+" will wait at home.":"")); }
-  G.party=S.filter(Boolean); partySlots(); sfx('menu_confirm'); autoSave();
+  G.party=S.filter(Boolean); partySlots(); sfxAt('menu_confirm'); autoSave();
 }
 /* which row is at x,y on the page (-1 for none) */
 function partyAt(x,y){
@@ -1063,9 +1063,9 @@ const ez=(n,l)=>typeof cardMode==='function'&&cardMode()?wpx(l):n;
 const eqFit=()=>Math.floor((SYSW.page.h-EQP.listY-EQP.foot-8)/EQP.row);
 function openEquipPick(id,slot){
   const L=equipChoices(id,slot);
-  if(L.length<2&&!equipOf(id)[slot]){ say("Nothing to wear here yet."); sfx('cant_do_that'); return; }
+  if(L.length<2&&!equipOf(id)[slot]){ say("Nothing to wear here yet."); sfxAt('cant_do_that'); return; }
   const i=Math.max(0,L.indexOf(equipOf(id)[slot]||null));
-  sys.eq={id,slot,list:L,idx:i,top:Math.max(0,i-eqFit()+1)}; sfx('menu_confirm');
+  sys.eq={id,slot,list:L,idx:i,top:Math.max(0,i-eqFit()+1)}; sfxAt('menu_confirm');
 }
 function eqSee(){ const E=sys.eq, n=eqFit(); if(E.idx<E.top) E.top=E.idx; if(E.idx>=E.top+n) E.top=E.idx-n+1; }
 function eqWear(){ const E=sys.eq; sys.eq=null; wearEquip(E.id,E.slot,E.list[E.idx]); }
@@ -1171,7 +1171,7 @@ const footH=()=>{ const t=sysTab();
 const rowsFit=()=>{ const R=sysRows(); return Math.max(1,Math.floor((SYSW.page.h-pageRowsY()-footH()-8)/R.h)-(twoCol()?1:0)); };   /* (two columns: a line kept for the message) */
 function sysSee(i){ const n=rowsFit(); if(twoCol()) i=Math.floor(i/2); if(i<sys.top) sys.top=i; if(i>=sys.top+n) sys.top=i-n+1; }
 /* the Special Effects or Sound window (sys.gfx: 'gfx' or 'sound'), opened from Settings, and B back out of it */
-function gfxOpen(w){ sys.gfx=w||'gfx'; sys.idx=0; sys.top=0; sfx('menu_confirm'); }
+function gfxOpen(w){ sys.gfx=w||'gfx'; sys.idx=0; sys.top=0; sfxAt('menu_confirm'); }
 function gfxBack(){ if(!sys.gfx) return false; const w=sys.gfx; sys.gfx=false; sys.idx=SETTINGS.findIndex(S=>S.opens===w); sys.top=0; sysSee(sys.idx); return true; }
 function sysSetTab(t){ if(sys.prune&&!['Skill Tree','Heartwood'].includes(SYSTABS[(t+SYSTABS.length)%SYSTABS.length])) return;   /* (Gerald's pruning: just the trees) */
   sys.tab=(t+SYSTABS.length)%SYSTABS.length; sys.idx=0; sys.top=0; sys.lore=null; sys.gfx=false; sys.loreSel=null; sys.held=null; sys.eq=null; sys.cat=null; }
@@ -1232,7 +1232,7 @@ function slotSave(n){
   sys.slotPick=null; const code=exportCode();
   if(cur){ autoSave(); say("Saved in slot "+n+"."); }
   else { storeSet(slotKey(n),code); say("Saved a copy in slot "+n+". You're still playing in slot "+(G.slot||1)+"."); }
-  SLOTS[n-1]=peekSave(code); sfx('save')>0||sfx('menu_confirm');
+  SLOTS[n-1]=peekSave(code); sfxAt('save_game')>0||sfxAt('menu_confirm');
 }
 const slotLine=s=>s?"Lv."+s.lv+" · Day "+s.day+" · "+s.coins+"c"+(s.pt?" · "+Math.floor(s.pt/3600)+":"+String(Math.floor(s.pt/60)%60).padStart(2,'0'):""):"Empty";
 /* the ask window's Yes: eat the thing, or go home */

@@ -33,7 +33,7 @@ function askHow(R){ const g=GOODS[R.id], best=bestStars(R.id);
   askFolk(null,{title:g.name,sub:best?"Your best: "+starText(best):"Cooked by hand it can come out better.",answers:[{name:"Cook it myself",say:{run:()=>startCooking(R)}},{name:best>=3?"Cook it ★★★ ("+(COOK_MIN+CHEF_MIN)+" min)":"Cook it",say:{run:quick}}],none:{run:askCook}}); }
 /* (what the kitchen always did, with how well it came out: 30-home.js's cook) */
 { const plain=cook; cook=function(R,stars=1,more=0){ if(stars<2) return plain(R); if(!canCook(R)||G.clock+COOK_MIN+more>=DAY_END) return plain(R);
-    R.needs.forEach(([k,n])=>ingTake(k,n)); const id=R.id+'_'+stars; addGood(id); (G.lore.cooked||(G.lore.cooked={}))[R.id]=(G.lore.cooked[R.id]||0)+1; passTime(COOK_MIN+more); sfx('correct_order');
+    R.needs.forEach(([k,n])=>ingTake(k,n)); const id=R.id+'_'+stars; addGood(id); (G.lore.cooked||(G.lore.cooked={}))[R.id]=(G.lore.cooked[R.id]||0)+1; passTime(COOK_MIN+more); sfxAt('cook_done');
     say("Made "+aOrAn(GOODS[id].name)+"! "+cap(effText(goodEffect(id)))+"."); autoSave(); return true; }; }
 
 /* ---------- the game ---------- */
@@ -44,19 +44,19 @@ function startCooking(R){ if(G.clock+COOK_MIN>=DAY_END){ cook(R); return; }
 const ckStep=()=>CKG.steps[CKG.i];
 function ckBegin(){ const s=ckStep(); Object.assign(CKG,{st:'go',t:0,hop:0}); ckQuiet();
   if(s==='chop') CKG.marks=CHOP_AT.map(t=>({t,hit:0}));
-  if(s==='flip') Object.assign(CKG,{n:0,zone:0.7,fl:[],needle:0,ph:0,loop:sfxLoop('cook_on_stove',0.5)});
-  if(s==='stir') Object.assign(CKG,{v:0.1,band:0.5,good:0,ang:0,loop:COOK_COLD.includes(CKG.R.id)?null:sfxLoop('boil_water',0.5)});
+  if(s==='flip') Object.assign(CKG,{n:0,zone:0.7,fl:[],needle:0,ph:0,loop:sfxLoopAt('cook_sizzle')});
+  if(s==='stir') Object.assign(CKG,{v:0.1,band:0.5,good:0,ang:0,loop:COOK_COLD.includes(CKG.R.id)?null:sfxLoopAt('cook_boil')});
   if(s==='season') Object.assign(CKG,{pour:0,goal:0.6+Math.random()*0.26,poured:false}); }
 function ckQuiet(){ if(CKG&&CKG.loop){ CKG.loop.stop(); CKG.loop=null; } }
 const ckPop=(text,col)=>CKG.pops.push({text,col,t:0});
 function ckFinish(p){ CKG.S.push(clamp(Math.round(p),0,100)); ckQuiet(); CKG.st='done'; CKG.t=0; const s=cookStars(p); ckPop(s===3?"Perfect!":s===2?"Nice!":"Well, it's food.",s===3?'#ffe08a':s===2?'#b8f0a0':'#ffb0a0'); sfx(s===3?'correct_order':s===2?'menu_confirm':'burn_food',s===1?0.6:1); }
 function ckEnd(){ const p=CKG.S.reduce((a,v)=>a+v,0)/CKG.S.length, n=cookStars(p), R=CKG.R; CKG.st='end'; CKG.t=0; CKG.stars=n; CKG.was=bestStars(R.id); ckQuiet();
-  if(n>CKG.was) (G.lore.chef||(G.lore.chef={}))[R.id]=n; cook(R,n); CKG.made=GOODS[n>1?R.id+'_'+n:R.id]; sfx(n===3?'level_up':'get_key_item'); }
+  if(n>CKG.was) (G.lore.chef||(G.lore.chef={}))[R.id]=n; cook(R,n); CKG.made=GOODS[n>1?R.id+'_'+n:R.id]; sfxAt(n===3?'cook_perfect':'cook_good'); }
 function ckPress(){ if(!CKG) return; if(CKG.st==='ready'){ if(CKG.t>250) ckBegin(); return; }
-  if(CKG.st==='end'){ if(CKG.t>700){ CKG=null; G.scene='world'; sfx('menu_confirm'); askCook(); } return; }
+  if(CKG.st==='end'){ if(CKG.t>700){ CKG=null; G.scene='world'; sfxAt('menu_confirm'); askCook(); } return; }
   if(CKG.st!=='go') return; CKG.hold=true; const s=ckStep();
-  if(s==='chop'){ CKG.hop=140; sfx('chop_food',0.9); let best=null, bd=190; CKG.marks.forEach(m=>{ const d=Math.abs(m.t-CKG.t); if(!m.hit&&d<bd){ bd=d; best=m; } }); if(best){ best.hit=bd<75?100:bd<130?70:35; if(bd<75) ckPop("!",'#ffe08a'); } else CKG.miss=(CKG.miss||0)+1; }
-  else if(s==='flip'){ const d=Math.abs(CKG.needle-CKG.zone), p=d<0.06?100:d<0.13?68:20; CKG.fl.push(p); CKG.n++; CKG.hop=430; sfx('cooking_stir',0.8); ckPop(p===100?"Golden!":p===68?"Nice flip":"Oops",p===100?'#ffe08a':p===68?'#b8f0a0':'#ff9a8a'); CKG.zone=0.25+Math.random()*0.55; if(CKG.n>=3) ckFinish(CKG.fl.reduce((a,v)=>a+v,0)/3); } }
+  if(s==='chop'){ CKG.hop=140; sfxAt('cook_chop'); let best=null, bd=190; CKG.marks.forEach(m=>{ const d=Math.abs(m.t-CKG.t); if(!m.hit&&d<bd){ bd=d; best=m; } }); if(best){ best.hit=bd<75?100:bd<130?70:35; if(bd<75) ckPop("!",'#ffe08a'); } else CKG.miss=(CKG.miss||0)+1; }
+  else if(s==='flip'){ const d=Math.abs(CKG.needle-CKG.zone), p=d<0.06?100:d<0.13?68:20; CKG.fl.push(p); CKG.n++; CKG.hop=430; sfxAt('cook_flip'); ckPop(p===100?"Golden!":p===68?"Nice flip":"Oops",p===100?'#ffe08a':p===68?'#b8f0a0':'#ff9a8a'); CKG.zone=0.25+Math.random()*0.55; if(CKG.n>=3) ckFinish(CKG.fl.reduce((a,v)=>a+v,0)/3); } }
 function ckRelease(){ if(!CKG) return; CKG.hold=false; if(CKG.st==='go'&&ckStep()==='season'&&CKG.pour>0.04&&!CKG.poured){ CKG.poured=true; const d=Math.abs(CKG.pour-CKG.goal); ckFinish(d<0.035?100:d<0.08?82:d<0.16?60:25); } }
 function updateCooking(dt){
   if(!CKG) return; const C=CKG; C.t+=dt; C.hop=Math.max(0,(C.hop||0)-dt); C.pops.forEach(p=>p.t+=dt); C.pops=C.pops.filter(p=>p.t<900);
@@ -66,9 +66,9 @@ function updateCooking(dt){
     if(s==='chop'&&C.t>CHOP_MS){ const m=C.miss||0; C.miss=0; ckFinish(C.marks.reduce((a,q)=>a+q.hit,0)/C.marks.length-m*5); }
     else if(s==='flip'){ C.ph+=dt/(560-C.n*80); C.needle=0.5+0.5*Math.sin(C.ph); if(C.t>15000) ckFinish(C.fl.reduce((a,v)=>a+v,0)/3); }
     else if(s==='stir'){ C.band=0.52+0.24*Math.sin(C.t/900)+0.08*Math.sin(C.t/370); C.v=clamp(C.v+(C.hold?1:-1)*dt/1150,0,1); C.ang+=C.v*dt/70; const d=Math.abs(C.v-C.band); if(C.t>700) C.good+=(d<0.12?1:d<0.2?0.5:0)*dt;
-      if(C.loop) C.loop.set(0.3+C.v*0.5,0.85+C.v*0.4); if(C.hold&&(C.stirT=(C.stirT||0)-dt)<=0){ C.stirT=620; sfx('cooking_stir',0.5); } if(C.t>STIR_MS) ckFinish(C.good/(STIR_MS-700)*112); }
+      if(C.loop) C.loop.set(0.3+C.v*0.5,0.85+C.v*0.4); if(C.hold&&(C.stirT=(C.stirT||0)-dt)<=0){ C.stirT=620; sfxAt('cook_stir'); } if(C.t>STIR_MS) ckFinish(C.good/(STIR_MS-700)*112); }
     else if(s==='season'&&C.hold&&!C.poured){ C.pour=Math.min(1,C.pour+dt/1500); if(C.pour>=1) ckRelease(); if((C.stirT=(C.stirT||0)-dt)<=0){ C.stirT=130; blip(2400+Math.random()*900,0.03,0.02,'triangle'); } } } }
-function ckKey(k){ if(isBack(k)&&CKG&&CKG.st!=='end'){ ckQuiet(); CKG=null; G.scene='world'; sfx('menu_cancel'); askCook(); return; } if(isOk(k)||k==='e'||k===' ')ckPress(); }
+function ckKey(k){ if(isBack(k)&&CKG&&CKG.st!=='end'){ ckQuiet(); CKG=null; G.scene='world'; sfxAt('menu_cancel'); askCook(); return; } if(isOk(k)||k==='e'||k===' ')ckPress(); }
 addEventListener('keyup',e=>{ if(G&&G.scene==='cooking'&&['j','enter',' ','e'].includes((e.key||'').toLowerCase())) ckRelease(); });      /* (a tap's and a controller's: onTouchEnd, gpUp) */
 function ckTouch(x,y){ const C=ckBox(); if(CKG&&CKG.st!=='end'&&y>C.y+C.h+2&&y<C.y+C.h+40&&Math.abs(x-LW/2)<60){ ckKey('escape'); return; } ckPress(); }
 

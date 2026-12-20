@@ -121,6 +121,38 @@ class H(http.server.SimpleHTTPRequestHandler):
                     raise ValueError('that is not the effect list')
                 with open(os.path.join('js','data','fxuse.js'),'w',encoding='utf-8',newline='\n') as f: f.write(text)
                 self.reply(200,{'ok':True}); return
+            # the sound editor (tools/sfx-editor.html) saves what each sound moment plays (js/data/sfxmap.js)
+            if self.path=='/api/sfx-save':
+                M=body.get('map')
+                if not isinstance(M,dict) or len(M)>1000: raise ValueError('that is not the sound map')
+                out={}
+                for k,L in M.items():
+                    if not re.match(r'^[a-z0-9_]{1,40}$',str(k)) or not isinstance(L,list) or len(L)>8: raise ValueError('a moment that is not right: %s'%k)
+                    out[k]=[]
+                    for s in L:
+                        key=str(s.get('key','')); vol=float(s.get('vol',1)); delay=int(s.get('delay',0))
+                        if not re.match(r'^[a-z0-9_]{1,60}$',key) or not 0<=vol<=4 or not 0<=delay<=20000: raise ValueError('a sound that is not right in %s'%k)
+                        out[k].append({'key':key,'vol':round(vol,2),'delay':delay})
+                with open(os.path.join('js','data','sfxmap.js'),'w',encoding='utf-8',newline='\n') as f:
+                    f.write("/* made by the sound editor (tools/sfx-editor.html): what each sound moment plays, where it's been changed (js/57-sfx-moments.js) */\n")
+                    f.write('const SFX_MAP='+json.dumps(out,separators=(',',':'),sort_keys=True)+';\n')
+                self.reply(200,{'ok':True,'n':len(out)}); return
+            # ...and adds a new recording: into the art folder's sfx/, then every sound built again (tools/build_sfx.py, under a minute)
+            if self.path=='/api/sfx-add':
+                import base64
+                name=re.sub(r'\s+',' ',str(body.get('name',''))).strip(); ext=os.path.splitext(str(body.get('file','')))[1].lower()
+                if not re.match(r'^[A-Za-z0-9][A-Za-z0-9 \-]{0,50}$',name): raise ValueError('a name of letters, numbers and spaces, please')
+                if ext not in ('.wav','.mp3'): raise ValueError('a .wav or .mp3, please')
+                sys.path.insert(0,'tools'); import build_sfx as BS
+                key=BS.key_of(name); have=json.loads(open(os.path.join('js','data','sounds.js'),encoding='utf-8').read().split('const SOUNDS=',1)[1].rsplit(';',1)[0])
+                dest=os.path.join(BS.ART,name+ext)
+                if os.path.exists(dest) or (key in have and not re.search(r'\d+$',name)): raise ValueError('there is already a sound called "%s" (to add another take of it, end the name with a number)'%name)
+                data=base64.b64decode(str(body.get('data','')).split(',',1)[-1])
+                if not 100<len(data)<100000000: raise ValueError('that file is empty or too big')
+                with open(dest,'wb') as f: f.write(data)
+                r=subprocess.run([sys.executable,os.path.join('tools','build_sfx.py')],capture_output=True,text=True,timeout=600)
+                if r.returncode: raise ValueError('the build failed: '+(r.stderr or r.stdout)[-300:])
+                self.reply(200,{'ok':True,'key':key}); return
             # the prop editor's Chests layer saves every chest (js/data/chests.js)
             if self.path=='/api/chests-save':
                 import chest_data as CD; self.reply(200,{'ok':True,'chests':CD.save(body.get('chests'),body.get('was'))}); return

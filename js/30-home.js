@@ -50,11 +50,11 @@ function ingTake(k,n){
   const bag=SPECIES[k]?G.crops:G.goods; bag[k]-=n; if(bag[k]<=0) delete bag[k];
 }
 function cook(R){
-  if(!canCook(R)){ sfx('cant_do_that'); say("Not enough for "+GOODS[R.id].name+" yet."); return false; }
-  if(G.clock+COOK_MIN>=DAY_END){ sfx('cant_do_that'); say("Too late to cook. Time for bed!"); return false; }   /* (it would send her to sleep mid-recipe) */
+  if(!canCook(R)){ sfxAt('cant_do_that'); say("Not enough for "+GOODS[R.id].name+" yet."); return false; }
+  if(G.clock+COOK_MIN>=DAY_END){ sfxAt('cant_do_that'); say("Too late to cook. Time for bed!"); return false; }   /* (it would send her to sleep mid-recipe) */
   R.needs.forEach(([k,n])=>ingTake(k,n)); addGood(R.id);
   (G.lore.cooked||(G.lore.cooked={}))[R.id]=(G.lore.cooked[R.id]||0)+1;
-  passTime(COOK_MIN); sfx('eat_crop')>0||sfx('menu_confirm');
+  passTime(COOK_MIN); sfxAt('cook_quick')>0||sfxAt('menu_confirm');
   say("Made "+aOrAn(GOODS[R.id].name)+"! "+cap(effText(goodEffect(R.id)))+".");
   autoSave(); return true;
 }
@@ -69,7 +69,7 @@ function askWardrobe(){ openBoutique('wardrobe','home'); }     /* (the Home Ward
 const wardrobeChoices=()=>[{id:'look',look:null,name:"Match my clothes",about:"Whatever she has on in the Equip menu."}]
   .concat(OUTFITS.filter(outfitOwned).map(o=>({id:'look',look:o.id,name:o.name,about:o.about}))).concat([{id:'no',name:"Done"}]);
 function pickLook(look){
-  G.look=look; sfx(SOUNDS&&SOUNDS.equip?'equip':'menu_confirm');
+  G.look=look; sfxAt('wardrobe_look')>0||sfxAt('menu_confirm');
   if(look&&typeof RED_IMG!=='undefined') Object.values(RED_IMG).forEach(im=>{ if(im.decode) im.decode().catch(()=>{}); });
   say(look?"Kaitlyn changes into the "+OUTFITS.find(o=>o.id===look).name+".":"Kaitlyn will wear whatever she has on.");
   autoSave();

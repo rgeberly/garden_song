@@ -93,18 +93,18 @@ function menuClick(k,run){
   if(sndN!==n) return;                       /* it made its own sound */
   const b=menuState(), menuish=s=>MENU_SCENES.includes(s);
   if(a.scene!==b.scene){
-    if(a.scene==='title') sfx('menu_confirm');                /* into the game */
-    else if(b.scene==='calendar') sfx('menu_confirm');
-    else if(a.scene==='calendar') sfx('menu_cancel');
-    else if(a.scene==='world'&&(b.scene==='sys'||b.scene==='shop'||b.scene==='menu')) sfx('menu_confirm');
-    else if(b.scene==='world'&&(a.scene==='sys'||a.scene==='shop'||a.scene==='menu'||a.scene==='ask')) sfx(k&&isOk(k)?'menu_confirm':'menu_cancel');
+    if(a.scene==='title') sfxAt('menu_confirm');                /* into the game */
+    else if(b.scene==='calendar') sfxAt('menu_confirm');
+    else if(a.scene==='calendar') sfxAt('menu_cancel');
+    else if(a.scene==='world'&&(b.scene==='sys'||b.scene==='shop'||b.scene==='menu')) sfxAt('menu_confirm');
+    else if(b.scene==='world'&&(a.scene==='sys'||a.scene==='shop'||a.scene==='menu'||a.scene==='ask')) sfxAt(k&&isOk(k)?'menu_confirm':'menu_cancel');
     return; }
   if(!menuish(b.scene)) return;
-  if(a.tab!==b.tab) sfx('menu_tab');
-  else if(b.step>a.step) sfx('menu_confirm');               /* a move picked: on to the next one */
-  else if(b.depth>a.depth) sfx('menu_confirm');
-  else if(b.depth<a.depth) sfx('menu_cancel');
-  else if(a.cur!==b.cur) sfx('menu_move');
+  if(a.tab!==b.tab) sfxAt('menu_tab');
+  else if(b.step>a.step) sfxAt('menu_confirm');               /* a move picked: on to the next one */
+  else if(b.depth>a.depth) sfxAt('menu_confirm');
+  else if(b.depth<a.depth) sfxAt('menu_cancel');
+  else if(a.cur!==b.cur) sfxAt('menu_move');
 }
 const onPress=k=>menuClick(k,()=>pressKey(k));
 const onTouch=(x,y,id,hy)=>menuClick(null,()=>touchAt(x,y,id,hy));

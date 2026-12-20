@@ -113,13 +113,13 @@ const boardSolid=(x,y)=>G.area==='town'&&Math.abs(x-BOARD.x)<17&&y>BOARD.y-12&&y
 /* reading it: the ask window, one row a request */
 function openBoard(){
   boardFill(); reqState().seen=G.day;
-  ask={idx:0,top:0,kind:'board'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask'; sfx('menu_confirm');
+  ask={idx:0,top:0,kind:'board'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask'; sfxAt('menu_confirm');
 }
 const boardChoices=()=>reqState().list.map(r=>({id:'req',name:r.who,r})).concat([{id:'no',name:"Not now"}]);
 /* handing one in: the things go, the asker thanks her, and pays */
 function handIn(r){
   const have=reqHave(r);
-  if(have<r.n){ say(r.who+" needs "+howMany(r)+". You have "+have+"."); sfx('cant_do_that'); return false; }
+  if(have<r.n){ say(r.who+" needs "+howMany(r)+". You have "+have+"."); sfxAt('cant_do_that'); return false; }
   if(r.type==='crop'){ G.crops[r.key]-=r.n; if(G.crops[r.key]<=0) delete G.crops[r.key]; }
   else { G.goods[r.key]-=r.n; if(G.goods[r.key]<=0) delete G.goods[r.key]; }
   const S=reqState(); S.list=S.list.filter(q=>q!==r); S.done[r.who]=(S.done[r.who]||0)+1; befriend(r.who,REQ_PTS,'request');   /* (32-social.js) */
@@ -127,7 +127,7 @@ function handIn(r){
   const W=REQUESTERS[r.who], who=personNamed(r.who), T=W.thanks[ri(0,W.thanks.length-1)];
   G.scene='world';
   playStory([{say:'npc',who,text:T},
-    {run:()=>{ if(!(sfx('correct_order')>0)) sfx('buy'); const more=boardMore(); if(more===REQ_MAX) sfx('success_notification',0.7); say("Request done! +"+r.coins+"c"+(r.gift?" and "+GOODS[r.gift].name:"")+"."+(more?" New ones are going up.":"")); autoSave(); }}]);
+    {run:()=>{ if(!(sfxAt('request_done')>0)) sfxAt('buy'); const more=boardMore(); if(more===REQ_MAX) sfxAt('requests_more'); say("Request done! +"+r.coins+"c"+(r.gift?" and "+GOODS[r.gift].name:"")+"."+(more?" New ones are going up.":"")); autoSave(); }}]);
   return true;
 }
 

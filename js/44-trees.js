@@ -102,8 +102,8 @@ function whyNot(id,x){
   if(sproutsOf(id)<nodeCost(x)) return "Needs "+nodeCost(x)+" Sprout"+(nodeCost(x)>1?"s":"")+". "+PARTY_INFO[id].name+" earns one every level.";
   return null; }
 let TREE_V=0;                      /* (bumped on any change: treeFx keeps its sums till then) */
-function growNode(id,x){ const w=whyNot(id,x); if(w){ say(w); sfx('cant_do_that'); return false; }
-  treeOf(id)[x.id]=1; TREE_V++; refitMember(id); treeBurst(x); sfx('magic_sparkle')>0||sfx('level_up'); say(x.name+" grows! "+fxWords(x.fx)); autoSave(); return true; }
+function growNode(id,x){ const w=whyNot(id,x); if(w){ say(w); sfxAt('cant_do_that'); return false; }
+  treeOf(id)[x.id]=1; TREE_V++; refitMember(id); treeBurst(x); sfxAt('tree_node')>0||sfxAt('level_up'); say(x.name+" grows! "+fxWords(x.fx)); autoSave(); return true; }
 /* Pruning is Gerald's job (the user, Dec 17): talking to him opens the tree screens in his pruning mode (sys.prune,
    openPrune), where she picks the nodes to cut back, one at a time, for PRUNE_COST each (a Heartwood root twice that:
    PRUNE_HW), and gets its Sprouts or Starloam back. Only the last grown node of a line can go; a root not while the
@@ -116,16 +116,16 @@ function pruneWhy(id,x){ const T=treeOf(id); if(!T[x.id]) return "Nothing grown 
   if(x.line==='r'&&grownOn(id,'b')>branchRoom(id,x.id)) return "The branches are leaning on this root. Cut a branch first.";
   if(G.coins<PRUNE_COST) return "Pruning costs "+PRUNE_COST+"c.";
   return null; }
-function pruneNode(id,x){ const w=pruneWhy(id,x); if(w){ say(w); sfx('cant_do_that'); return false; }
-  G.coins-=PRUNE_COST; delete treeOf(id)[x.id]; TREE_V++; refitMember(id); treeBurst(x); sfx('menu_cancel');
+function pruneNode(id,x){ const w=pruneWhy(id,x); if(w){ say(w); sfxAt('cant_do_that'); return false; }
+  G.coins-=PRUNE_COST; delete treeOf(id)[x.id]; TREE_V++; refitMember(id); treeBurst(x); sfxAt('menu_cancel');
   say("Snip! "+x.name+" is cut back: "+nodeCost(x)+" Sprout"+(nodeCost(x)>1?"s":"")+" back for "+PARTY_INFO[id].name+"."); autoSave(); return true; }
 function hwPruneWhy(x){ const R=hwRoots(); if(!R[x.id]) return "Nothing grown here to cut.";
   if(R['h'+x.li+'n'+(x.i+1)]) return "Cut the one past it first.";
   if(x.fx.sprout){ const short=memberOrder().filter(id=>TREES[id]&&sproutsOf(id)<x.fx.sprout); if(short.length) return listAnd(short.map(id=>PARTY_INFO[id].name))+" spent those Sprouts. Cut back their trees first."; }
   if(G.coins<PRUNE_COST*PRUNE_HW) return "Pruning the Heartwood costs "+PRUNE_COST*PRUNE_HW+"c a root.";
   return null; }
-function hwPrune(x){ const w=hwPruneWhy(x); if(w){ say(w); sfx('cant_do_that'); return false; }
-  G.coins-=PRUNE_COST*PRUNE_HW; delete hwRoots()[x.id]; HW_V++; G.party.concat(Object.keys(G.allies||{})).forEach(id=>refitMember(id)); treeBurst(x); sfx('menu_cancel');
+function hwPrune(x){ const w=hwPruneWhy(x); if(w){ say(w); sfxAt('cant_do_that'); return false; }
+  G.coins-=PRUNE_COST*PRUNE_HW; delete hwRoots()[x.id]; HW_V++; G.party.concat(Object.keys(G.allies||{})).forEach(id=>refitMember(id)); treeBurst(x); sfxAt('menu_cancel');
   say("Snip! "+x.name+" is cut back: "+x.cost+" Starloam back."); autoSave(); return true; }
 /* Gerald's pruning: the tree screens, his way (page: 'Skill Tree' or 'Heartwood') */
 function openPrune(page){
@@ -215,8 +215,8 @@ function hwWhyNot(x){ const R=hwRoots(); if(R[x.id]) return "Already grown.";
   if(x.i>0&&!R['h'+x.li+'n'+(x.i-1)]) return "Grow the root before it first.";
   if(starloam()<x.cost) return "Needs "+x.cost+" Starloam. Reach the Heartwood's goals to gather more.";
   return null; }
-function hwGrow(x){ const w=hwWhyNot(x); if(w){ say(w); sfx('cant_do_that'); return false; }
-  hwRoots()[x.id]=1; HW_V++; G.party.concat(Object.keys(G.allies||{})).forEach(id=>refitMember(id)); treeBurst(x); sfx('fantasy_flute_stinger')>0||sfx('level_up'); say(x.name+" takes root. "+fxWords(x.fx)); autoSave(); return true; }
+function hwGrow(x){ const w=hwWhyNot(x); if(w){ say(w); sfxAt('cant_do_that'); return false; }
+  hwRoots()[x.id]=1; HW_V++; G.party.concat(Object.keys(G.allies||{})).forEach(id=>refitMember(id)); treeBurst(x); sfxAt('hw_root')>0||sfxAt('level_up'); say(x.name+" takes root. "+fxWords(x.fx)); autoSave(); return true; }
 let HW_V=0, HW_SUM=null;
 function hwPerk(k){ if(!HW_SUM||HW_SUM.v!==HW_V){ HW_SUM={v:HW_V,p:{}}; hwRootNodes().forEach(x=>{ if(hwRoots()[x.id]) for(const q in x.fx) HW_SUM.p[q]=(HW_SUM.p[q]||0)+x.fx[q]; }); }
   return HW_SUM.p[k]||0; }
@@ -522,7 +522,7 @@ const hwSelOf=L=>L.out.find(o=>(o.goal?o.goal.id+':'+o.B.k:o.root?o.root.id:'')=
    rising shimmer on the flute), and no ordinary melt (the user, Dec 17) */
 const HW_FADE=2000;                     /* (2 s with its own sound: the user, Dec 17) */
 function hwOpened(){ if(typeof melt!=='undefined') melt=null; sys.hwT=performance.now(); hwCamReset();
-  if(!(sfx('heartwood')>0)&&AC){ const t0=AC.currentTime; [9,13,16,21,25,28].forEach((n,i)=>flute(n,t0+i*0.13,1.4-i*0.12,0.35)); } }
+  if(!(sfxAt('hw_open')>0)&&AC){ const t0=AC.currentTime; [9,13,16,21,25,28].forEach((n,i)=>flute(n,t0+i*0.13,1.4-i*0.12,0.35)); } }
 function hwFadeOver(){ const k=(performance.now()-(sys.hwT||0))/HW_FADE; if(k>=1) return; m.save(); m.setTransform(1,0,0,1,0,0); m.fillStyle='rgba(2,3,10,'+(1-k*k*(3-2*k))+')'; m.fillRect(0,0,cv.width,cv.height); m.restore(); }
 function drawHeartwoodPage(){
   if(!sys.hwT) hwOpened(); hwCamTick(sysPage());
@@ -645,7 +645,7 @@ function heartwoodTick(dt){
   if(G.scene!=='world'||!hwPlanted()) return;
   const s=heartwoodStage(), was=heartwoodShown();
   if(s>was&&IMG_HEARTWOOD.complete&&IMG_HEARTWOOD.naturalWidth){
-    hwGrowAnim={from:was,to:s,t:0}; G.hw.shown=s; sfx('get_key_item');
+    hwGrowAnim={from:was,to:s,t:0}; G.hw.shown=s; sfxAt('hw_stage');
     say("The Heartwood has grown: "+HW_STAGES[s][1]+"!"); autoSave(); }
   else if(s<was) G.hw.shown=s;           /* (a save made from a later one: no going back to grow again) */
 }
@@ -800,7 +800,7 @@ function plantSeed(){
 /* (the seed into the ground and its first glow: the opening's too, at night: 48-opening.js) */
 const plantGrow=()=>{ const P=G.player; return [
     {run:()=>{ if(--G.goods.hwseed<=0) delete G.goods.hwseed; G.hw.planted=true; G.hw.shown=0; hwGrowAnim={from:null,to:0,t:0};
-      sfx('magic_appear')>0||sfx('get_key_item'); hwTabs();
+      sfxAt('seed_planted')>0||sfxAt('found_popup'); hwTabs();
       for(let d=0;d<80&&heartwoodSolid(P.x,P.y+9);d+=2) P.y+=2; }},   /* (never left standing in its roots) */
     {wait:HW_GROW_MS}]; };
 /* the menu's tabs, only those there's something in yet: the Heartwood once it's planted, the Party once a friend has joined, the

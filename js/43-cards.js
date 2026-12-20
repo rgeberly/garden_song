@@ -16,7 +16,7 @@ const FLIP_CV=document.createElement('canvas');
 function statusFlip(){
   const Q=cardPanel(), x=(Q.x+sceneX())*SC, y=(Q.y+sceneOff()-4)*SC, w=Q.w*SC, h=(Q.h+8)*SC;
   FLIP_CV.width=Math.ceil(w); FLIP_CV.height=Math.ceil(h); FLIP_CV.getContext('2d').drawImage(cv,x,y,w,h,0,0,w,h);
-  STATUS_LOOK=STATUS_LOOK==='radar'?'bars':'radar'; leaf={kind:'flip',t0:performance.now()}; sfx('page_turn')>0||sfx('menu_tab');
+  STATUS_LOOK=STATUS_LOOK==='radar'?'bars':'radar'; leaf={kind:'flip',t0:performance.now()}; sfxAt('status_flip')>0||sfxAt('menu_tab');
 }
 const flipBtn=P=>({x:P.x+150,y:P.y+14,w:118,h:26});
 const cardMode=()=>WIDE&&!!sys&&pagesWho()&&!onHome();

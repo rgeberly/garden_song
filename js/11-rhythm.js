@@ -345,7 +345,7 @@ function updateRhythm(dt){
 /* the rating: blank for STAMP_MS after the song, then stamped on */
 const STAMP_MS=1000, STAMP_IN=170;
 function stampThump(){
-  sfx('stamp')>0||(()=>{ if(!AC) return; const t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain();
+  sfxAt('rank_stamp')>0||(()=>{ if(!AC) return; const t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain();
     o.type='sine'; o.frequency.setValueAtTime(160,t); o.frequency.exponentialRampToValueAtTime(55,t+0.14);
     g.gain.setValueAtTime(0.45,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.2); o.connect(g); g.connect(fxOut()); o.start(t); o.stop(t+0.22);
     const nz=AC.createBufferSource(), f=AC.createBiquadFilter(), ng=AC.createGain(); nz.buffer=noiseBuf; f.type='lowpass'; f.frequency.value=900;
@@ -687,10 +687,10 @@ function calibFinish(){
   /* the middle half's average: steady against a stray early or late tap */
   const q=L.slice(Math.floor(L.length/4),Math.ceil(L.length*3/4)), ms=q.reduce((a,b)=>a+b,0)/q.length;
   const spread=Math.sqrt(q.reduce((a,b)=>a+(b-ms)**2,0)/q.length);
-  setLag(Math.round(ms/5)*5); C.result={ok:true,ms:RHYTHM_LAG,spread:Math.round(spread)}; sfx('menu_confirm');
+  setLag(Math.round(ms/5)*5); C.result={ok:true,ms:RHYTHM_LAG,spread:Math.round(spread)}; sfxAt('menu_confirm');
 }
 /* how to hold a controller as a flute (the user, Dec 19): a picture, from Settings. It borrows the calibration's scene */
-function gripOpen(){ calib={grip:true,was:G.scene}; G.scene='calib'; sfx('menu_confirm'); }
+function gripOpen(){ calib={grip:true,was:G.scene}; G.scene='calib'; sfxAt('menu_confirm'); }
 function drawGrip(){
   drawSys(); wipeBuf(); b.fillStyle='rgba(6,10,26,.8)'; fillAcross(-20,SCREEN_H+20);
   const X=CAL_WIN.x-8, Y=CAL_WIN.y, W=CAL_WIN.w+16, H=CAL_WIN.h; panel(X,Y,W,H);
@@ -732,12 +732,12 @@ function updateCalib(dt){
   if(!C.result&&AC.currentTime>C.beats[C.beats.length-1]+0.5) calibFinish();
 }
 function calibKey(k){
-  const C=calib; if(!C) return; if(C.grip){ if(isOk(k)||isBack(k)){ calibClose(); sfx('menu_cancel'); } return; }
+  const C=calib; if(!C) return; if(C.grip){ if(isOk(k)||isBack(k)){ calibClose(); sfxAt('menu_cancel'); } return; }
   if(C.closing) return;
   if(isBack(k)){ calibClose(); return; }
   /* (done or again, picked left and right, Done first so a stray press doesn't start it over: the user, Dec 20; up and down nudge it) */
-  if(C.result){ if(isOk(k)){ if(C.sel) calibOpenAgain(); else { sfx('menu_confirm'); calibClose(); } }
-    else if(isLeft(k)||isRight(k)){ C.sel=isRight(k)?1:0; sfx('menu_move'); }
+  if(C.result){ if(isOk(k)){ if(C.sel) calibOpenAgain(); else { sfxAt('menu_confirm'); calibClose(); } }
+    else if(isLeft(k)||isRight(k)){ C.sel=isRight(k)?1:0; sfxAt('menu_move'); }
     else if(C.result.ok&&(isUp(k)||isDown(k))){ setLag(RHYTHM_LAG+(isDown(k)?-5:5)); C.result.ms=RHYTHM_LAG; } return; }
   calibTap();
 }
@@ -745,7 +745,7 @@ function calibOpenAgain(){ const was=calib.was, first=calib.first, then=calib.th
 const CAL_WIN={x:20,y:24,w:LW-40,h:430};
 const CAL_BTN={done:{x:LW/2-130,y:CAL_WIN.y+CAL_WIN.h-58,w:120,h:42},again:{x:LW/2+10,y:CAL_WIN.y+CAL_WIN.h-58,w:120,h:42}};
 function calibTouch(x,y){
-  const C=calib; if(!C||C.closing) return; if(C.grip){ calibClose(); sfx('menu_cancel'); return; }
+  const C=calib; if(!C||C.closing) return; if(C.grip){ calibClose(); sfxAt('menu_cancel'); return; }
   const inB=B2=>x>B2.x&&x<B2.x+B2.w&&y>B2.y&&y<B2.y+B2.h;
   if(inB(CAL_BTN.done)){ calibClose(); return; }
   if(C.result){ if(inB(CAL_BTN.again)) calibOpenAgain(); return; }

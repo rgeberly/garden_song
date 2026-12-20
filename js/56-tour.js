@@ -118,11 +118,11 @@ function tourStop(i){
   const meet={run:()=>{ const a=OP.actors[n], P=G.player; P.moving=false; P.running=false; if(!a) return;
     P.dir=dirFromVec(a.x-P.x,a.y-P.y-9); a.dir=dirFromVec(P.x-a.x,P.y+9-a.y); DIZ.face=a.x>DIZ.x; }};
   if(S.door) steps.push({run:()=>{ DIZ.face=S.door[0]>DIZ.x; G.player.moving=false; scratchSound(5); }},{wait:1000},
-    {run:()=>{ sfx('open_door'); opPut(n,S.door[0],S.door[1],4); }},opGo(n,[[S.door[0],S.door[1]+TOUR_OUT]]),opDone(n));
+    {run:()=>{ sfxAt('door_open'); opPut(n,S.door[0],S.door[1],4); }},opGo(n,[[S.door[0],S.door[1]+TOUR_OUT]]),opDone(n));
   if(S.board) steps.push({run:()=>{ const P=G.player; P.moving=false; P.dir=dirFromVec(BOARD.x-P.x,BOARD.y-P.y-9); DIZ.face=BOARD.x>DIZ.x; }},tourLook,...TOURW.stops.board,
     {run:()=>{ if(typeof boardFill==='function') boardFill(); }},...TOURW.end,{run:()=>dizzyPose('lie')},TWHINE,{popup:TOURW.rest},opLookBack,{until:()=>!OP.cam},{run:tourEnd});
   else { steps.push(meet,tourLook,...TOURW.stops[n],{run:()=>{ metFolk(n); folkTalked(n); }},{wait:200});
-    if(S.door) steps.push(opGo(n,[S.door]),opDone(n),{run:()=>{ sfx('close_door'); delete OP.actors[n]; }});
+    if(S.door) steps.push(opGo(n,[S.door]),opDone(n),{run:()=>{ sfxAt('door_close'); delete OP.actors[n]; }});
     else steps.push({run:()=>{ delete OP.actors[n]; }});
     steps.push(opLookBack,{run:()=>{ G.story.tour=i+1; tourLeg(i+1); }}); }
   playStory(steps);

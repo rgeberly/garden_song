@@ -412,7 +412,7 @@ function askAnswer(c){
   if(ask&&ask.kind==='tituFish'&&c&&c.id==='fish'){ ask=null; G.scene='world'; tituFishGive(c.k); return; }   /* (Tituba: 20-friends.js) */
   /* the music stand: how she'll play, then which song; B or Back from the songs goes back */
   if(ask&&ask.kind==='stand'&&c&&c.id==='mode'){
-    if(c.mode==='exp'&&G.daily.practice===G.day){ sfx('cant_do_that'); return; }
+    if(c.mode==='exp'&&G.daily.practice===G.day){ sfxAt('cant_do_that'); return; }
     ask.mode=c.mode; ask.idx=0; ask.top=0; return; }
   if(ask&&ask.kind==='stand'&&ask.mode&&ask.mode!=='test'&&ask.where==='ginger'&&(!c||c.id==='back')){
     ask.idx=ask.mode==='exp'?0:1; ask.mode=null; ask.top=0; return; }

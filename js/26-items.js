@@ -124,7 +124,7 @@ function useGood(k,id){
   const mm=memberMaxMp(id);
   let risen=null;
   if(e.revive){
-    if(fight){ if(M.hp<=0){ sfx('holy_spell'); M.hp=pctOf(M.maxhp,e.revive); if(B.st[id]) Object.keys(B.st[id]).forEach(s=>B.st[id][s]=0); }
+    if(fight){ if(M.hp<=0){ sfxAt('revive_item'); M.hp=pctOf(M.maxhp,e.revive); if(B.st[id]) Object.keys(B.st[id]).forEach(s=>B.st[id][s]=0); }
       else M.hp=Math.min(M.maxhp,M.hp+pctOf(M.maxhp,e.revive)); }
     else if(isHurt(id)){ backUp(id,e.revive/100); risen=PARTY_INFO[id].name+" is back on their feet"; }       /* (back with her, if there's room) */
     else M.hp=Math.min(M.maxhp,M.hp+pctOf(M.maxhp,e.revive)); }
@@ -151,15 +151,15 @@ function useGood(k,id){
    time he explains them */
 const RX_FIRST=["You get nervous before you play? Me too. Before most things.","This is propranolol. It slows your heart down a little, so your hands stay steady. The whole song feels slower.",
   "Only take one on the days you need it. ...I take one every day."], RX_AGAIN=["Out already? That's thirty performances. Or thirty Thursdays. Here you go."];
-function docRefill(who){ const first=!G.story.rx; playStory((first?RX_FIRST:RX_AGAIN).map(text=>({say:'npc',who,text})).concat([{run:()=>{ G.story.rx=true; G.goods.propranolol=(G.goods.propranolol||0)+30; sfx('get_key_item'); say("Got 30 Propranolol!"); autoSave(); }}])); }
+function docRefill(who){ const first=!G.story.rx; playStory((first?RX_FIRST:RX_AGAIN).map(text=>({say:'npc',who,text})).concat([{run:()=>{ G.story.rx=true; G.goods.propranolol=(G.goods.propranolol||0)+30; sfxAt('prescription'); say("Got 30 Propranolol!"); autoSave(); }}])); }
 function eatGood(k,id){
   const g=GOODS[k], e=goodEffect(k);
-  if(!e){ say(g.kind==='quest'||g.kind==='wardrobe'?g.flavor:"Better to sell the "+g.name+"."); sfx('cant_do_that'); return; }
-  if(battleOnly(e)){ say("Save the "+g.name+" for a fight."); sfx('cant_do_that'); return; }
+  if(!e){ say(g.kind==='quest'||g.kind==='wardrobe'?g.flavor:"Better to sell the "+g.name+"."); sfxAt('cant_do_that'); return; }
+  if(battleOnly(e)){ say("Save the "+g.name+" for a fight."); sfxAt('cant_do_that'); return; }
   id=id||'kaitlyn';
   const t=useGood(k,id), who=PARTY_INFO[id].name;
   say(e.revive?t+"! ("+g.name+")":(g.noGift?who+" took a "+g.name:g.kind==='supply'?"Used the "+g.name:who+(g.kind==='food'?" had the ":" ate the ")+g.name)+": "+t+".");
-  if(g.drink) sfx('drink'); else blip(620,0.06,0.1,'sine'); autoSave();
+  if(g.drink) sfxAt('drink'); else if(!(sfxAt('eat_item')>0)) blip(620,0.06,0.1,'sine'); autoSave();
 }
 /* what can be used in a fight: crops (by species) and goods ('g:'+key) that heal or help,
    or that can be thrown at a pest */

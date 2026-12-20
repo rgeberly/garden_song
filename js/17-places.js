@@ -608,7 +608,7 @@ function askTalk(who){ if(typeof talkingWith!=='undefined') talkingWith=who.name
 /* talking to someone (chat: picked from the window, so just their lines) */
 function talkPerson(who,chat){
   const met=!!(G.story.met&&G.story.met[who.name]), more=!chat&&folkOptions(who).length>1;
-  if(more&&met){ sfx('menu_confirm'); askTalk(who); return; }
+  if(more&&met){ sfxAt('menu_confirm'); askTalk(who); return; }
   const lines=personLines(who).map(t=>typeof t==='string'?{say:'npc',who,text:t}:t.say||t.run?t:{say:'npc',who,...t});   /* (a line can be {text,face}, anyone's: {say:'kaitlyn',...}, or a step: {run}) */
   if(who.name===PRUNER&&hwPlanted()&&!G.story.peteHw){ G.story.peteHw=true; const old=PETE_HW.map(text=>({say:'npc',who,text})); if(met) lines.unshift(...old); else lines.push(...old); }   /* (the old Heartwood: 44-trees.js) */
   metFolk(who.name);                                         /* (the Lore lists only those she's met) */
@@ -630,7 +630,7 @@ function placeInteract(){
   if(who&&who.waiting) return talkPerson(who);                 /* (Bella waiting by its door: before the door too) */
   const dr=nearTownDoor();
   if(dr){ if(doorOpen(dr)){ goTo(dr.to); return; }
-    say(dr.to==='bar'?PLACES.bar.name+" opens at 6 PM.":PLACES[dr.to].name+" is closed. Open 8 AM to 6 PM."); sfx('knock_on_door'); return; }
+    say(dr.to==='bar'?PLACES.bar.name+" opens at 6 PM.":PLACES[dr.to].name+" is closed. Open 8 AM to 6 PM."); sfxAt('door_knock'); return; }
   if(nearTinyEgg()){ playStory(tinyEggFound()); return; }
   if(nearDress()){ openBoutique('wardrobe','boutique'); return; }
   if(typeof nearVanity==='function'&&nearVanity()){ openBoutique('makeover','boutique'); return; }
@@ -639,12 +639,12 @@ function placeInteract(){
   if(nearShopStand()){ askStand('ginger'); return; }               /* (Ginger's music stand: 15-house.js) */
   if(who) return talkPerson(who);
   if(nearCabin()){ cabinKnock(); return; }
-  if(nearStall()&&geraldAway()){ say("Gerald's stand is open 8 AM to 6 PM."); sfx('cant_do_that'); return; }
+  if(nearStall()&&geraldAway()){ say("Gerald's stand is open 8 AM to 6 PM."); sfxAt('cant_do_that'); return; }
   if(nearSummit()){ const k=summitBloom(); (G.daily.picked||(G.daily.picked=[])).push('summit'); G.goods[k]=(G.goods[k]||0)+1;
-    const nm=GOODS[k].name; say("Found "+(/^[aeiou]/i.test(nm)?"an ":"a ")+nm+"! A rare flower from the top of the mountain."); sfx('get_key_item'); passTime(5); autoSave(); return; }
+    const nm=GOODS[k].name; say("Found "+(/^[aeiou]/i.test(nm)?"an ":"a ")+nm+"! A rare flower from the top of the mountain."); sfxAt('summit_flower'); passTime(5); autoSave(); return; }
   const g=nearGather();
   if(g>=0){ const k=gatherAt(g), two=Math.random()<hwPerk('gather'); gatherPicked().push(g); G.goods[k]=(G.goods[k]||0)+(two?2:1);   /* (two: the Heartwood's Forager's Fortune) */
-    say((two?"Found two of "+GOODS[k].name+"!":"Found "+GOODS[k].name+"!")+tinyFoundText(k)); sfx('pickup'); passTime(5); autoSave(); return; }
+    say((two?"Found two of "+GOODS[k].name+"!":"Found "+GOODS[k].name+"!")+tinyFoundText(k)); sfxAt('gather'); passTime(5); autoSave(); return; }
   if(nearPond()){ if(!G.rod) say("You'll need a rod and reel. Cap'n Dolph sells them in town."); else startFishing(); return; }
   say(G.area==='town'?"Sweetbay is bustling today.":G.area==='beach'?"The sea breeze is lovely.":"The mountain air is lovely.");
 }

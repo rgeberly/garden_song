@@ -32,7 +32,7 @@ const qtyMax=it=>it&&it.stock&&!it.sell?Math.max(1,Math.min(it.stock,SHOP_MAX_QT
 function shopDigit(pos,d){
   const m=qtyMax(shop.confirm), t=Math.floor(shop.qty/10), o=shop.qty%10;
   const want=pos===2?((t+d+10)%10)*10+o:t*10+(o+d+10)%10, q=clamp(want,1,m);
-  if(q!==want) sfx('cant_do_that');
+  if(q!==want) sfxAt('cant_do_that');
   shop.qty=q;
 }
 const CONFIRM_ORDER=[2,3,0,1];                         /* left to right: tens, ones, Buy, Cancel */
@@ -80,7 +80,7 @@ function sellAll(){
   let got=0, n=0; cropList().forEach(sp=>{ n+=G.crops[sp]; got+=sellCrop(sp,G.crops[sp]); });
   say("Sold "+n+" things for "+got+"c!"); coinChime(); autoSave();
 }
-function coinChime(){ sfx('sell'); }
+function coinChime(){ sfxAt('sell'); }
 /* A tab's list is one list that scrolls (PER_PAGE rows show): shop.idx is the highlighted
    row in the whole list, shop.top the first row showing, drawn gliding there (glide). The
    highlight is kept in view (shopSee); prev/next (Q/E, or the buttons) scroll by a whole
@@ -111,18 +111,18 @@ function askBuy(i){
   if(it.type==='crop'){ sellCrop(it.id,1); say("Sold a "+it.name+" for "+it.cost+"c.");
     coinChime(); shopClampIdx(); autoSave(); return; }
   if(it.type==='sellall'){ shop.confirm=it; shop.cIdx=0; return; }
-  if(G.coins<it.cost){ say("Not enough coins."); sfx('cant_do_that'); return; }
+  if(G.coins<it.cost){ say("Not enough coins."); sfxAt('cant_do_that'); return; }
   shop.confirm=it; shop.cIdx=0; shop.qty=1;
 }
 /* a town shop's buy or sell (its buy() does it; a sale adds its own coins) */
 function townDeal(it,n){
-  if(!it.sell&&G.coins<it.cost){ say("Not enough coins."); sfx('cant_do_that'); return; }
+  if(!it.sell&&G.coins<it.cost){ say("Not enough coins."); sfxAt('cant_do_that'); return; }
   let got=0;
   for(let i=0;i<(it.sell?1:n||1);i++){ if(!it.sell&&G.coins<it.cost||it.buy()===false) break;
     if(!it.sell) G.coins-=it.cost; got++; }
   if(!got) return;
   if(it.sell){ say(it.done||(it.all?"Sold everything for "+it.cost+"c!":"Sold a "+it.name+" for "+it.cost+"c.")); coinChime(); }
-  else { say(it.done||"Bought "+(it.count!==undefined?"back ":"")+it.name+(got>1?" x"+got:"")+"."); sfx('buy'); }   /* (done: its own words, e.g. a craft) */
+  else { say(it.done||"Bought "+(it.count!==undefined?"back ":"")+it.name+(got>1?" x"+got:"")+"."); sfxAt('buy'); }   /* (done: its own words, e.g. a craft) */
   shopClampIdx(); autoSave();
 }
 function doBuy(){
@@ -139,7 +139,7 @@ function doBuy(){
     if(it.id==='dizi') G.flute='dizi'; }
   else if(it.type==='yard'&&it.gear){ G.gear[it.id]=true; say(it.name+" — "+it.desc+"."); }
   else if(it.type==='yard'){ G.yard[it.id]=true; buildWorld(); say(it.name+" installed!"); }
-  sfx('buy');
+  sfxAt('buy');
   shopClampIdx(); autoSave();
 }
 function shopSetTab(t){ const n=shopTabs().length; shop.tab=(t+n)%n; shop.idx=0; shop.top=0; }

@@ -161,7 +161,7 @@ const tituTalkLines=T=>T.lines().concat([{run:()=>{ G.story[T.flag]=true; tituCu
 /* a "!" over the next one in her story: battle_start and enter_shop together */
 function tituCue(){
   if(!Object.keys(TITU_TALK).some(tituTalkFor)) return;
-  sfx('battle_start',0.55); sfx('enter_shop',0.9);
+  sfxAt('tituba_cue');
 }
 
 /* ---------- Tituba ---------- */

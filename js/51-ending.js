@@ -141,13 +141,13 @@ function endDawn(){
   playStory([{fade:'out',ms:1},{run:()=>{ END.part='dawn'; END.g={}; END.oni=null; G.area='garden'; G.indoors=false; G.clock=5*60+40; placeImg('garden'); place(H.x-14,H.y+96,1); exitArmed=false; dizzyGone(); END.spark={x:foot[0],y:foot[1],a:1}; }},{until:()=>areaReady()||story.t>12000},{wait:900},{fade:'in',ms:4200},{wait:2200}].concat(ENDW.glow,
     [opFace(2),{wait:1600}],ENDW.light,
     /* the first few notes, and indoors somebody's ears come up */
-    [{wait:900},endPlay('sunshine_hum',0.9),endAt(4.6),{run:()=>{ END.mus=null; }},{wait:1400},{run:()=>sfx('open_door')},{wait:700},opDog({x:dx,y:dy,face:false,pose:'stand',wet:false}),opFace(2),opWoof(),{wait:800},
+    [{wait:900},endPlay('sunshine_hum',0.9),endAt(4.6),{run:()=>{ END.mus=null; }},{wait:1400},{run:()=>sfxAt('door_open')},{wait:700},opDog({x:dx,y:dy,face:false,pose:'stand',wet:false}),opFace(2),opWoof(),{wait:800},
      {run:()=>dizzyGo([DIZ_STEPS.top],0.012)},{until:()=>!DIZ.path},{wait:250},{run:dizzyFall},{wait:420}],ENDW.fell,
     [opDogStill,opGo('K',[[516,330],OP_BY],{run:true,dir:2}),opClose(1.6),opDone('K'),{wait:1500},opWoof('whine'),{wait:900}],ENDW.dizzy,
     /* she closes her eyes; her spirit stands up beside her, still old; then a puppy, and off to the tree */
-    [{wait:2200},{run:()=>{ DIZ.asleep=true; }},{wait:2200},endPup({x:fx-4,y:fy+20,face:false,aTo:0.95}),{run:()=>sfx('mystical_chime',0.7)},{wait:2600},{say:'npc',who:GHOSTS.Sunshine,label:ENDW.thanks.label,text:ENDW.thanks.text,dog:true},{wait:500},
+    [{wait:2200},{run:()=>{ DIZ.asleep=true; }},{wait:2200},endPup({x:fx-4,y:fy+20,face:false,aTo:0.95}),{run:()=>sfxAt('end_pup')},{wait:2600},{say:'npc',who:GHOSTS.Sunshine,label:ENDW.thanks.label,text:ENDW.thanks.text,dog:true},{wait:500},
      {run:()=>{ END.pup.sTo=0.5; END.pup.young=true; dizzyVoice('yelp'); }},{wait:1900},opClose(1),{run:()=>{ END.pup.path=[[500,330],[470,300],foot]; END.pup.sp=0.11; END.pup.pose='walk'; dizzyVoice('yelp'); }},{until:()=>!END.pup.path},{wait:900},
-     {run:()=>{ END.spark.tx=H.x; END.spark.ty=H.y-30; END.pup.path=[[H.x+6,H.y+6]]; END.pup.pose='walk'; END.pup.aTo=0; }},{wait:2600},{run:()=>{ END.spark=null; END.pup=null; END.treeTo=1; sfx('heartwood',1); }},opFace(7),{wait:END_GROW_MS+2400},{fade:'out',ms:4200},{wait:2200},{run:endTown}]));
+     {run:()=>{ END.spark.tx=H.x; END.spark.ty=H.y-30; END.pup.path=[[H.x+6,H.y+6]]; END.pup.pose='walk'; END.pup.aTo=0; }},{wait:2600},{run:()=>{ END.spark=null; END.pup=null; END.treeTo=1; sfxAt('end_tree'); }},opFace(7),{wait:END_GROW_MS+2400},{fade:'out',ms:4200},{wait:2200},{run:endTown}]));
 }
 /* ---------- the day after ---------- */
 const END_CROWD={'Lil':[356,352,1],'Ruby':[392,372,0],'Doc':[312,344,1],'Gerald':[470,366,7],'Ginger':[498,352,7],'Phil':[336,378,1],'Chason':[536,366,7],'Scooter':[296,362,1],"Cap'n":[580,346,7],'Sister Colette':[276,322,2]};

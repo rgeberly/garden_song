@@ -475,7 +475,7 @@ function wearEquip(id,slot,k){
   const cur=equipOf(id)[slot]||null; if(k===cur) return;
   equipOf(id)[slot]=k; refitMember(id);
   say(k?PARTY_INFO[id].name+" puts on the "+EQUIP[k].name+".":PARTY_INFO[id].name+" takes off the "+EQUIP[cur].name+".");
-  if(!(sfx('equip')>0)) sfx('menu_confirm');            /* (sfx/equip.wav, once it's recorded) */
+  if(!(sfxAt('equip')>0)) sfxAt('menu_confirm');            /* (sfx/equip.wav, once it's recorded) */
   autoSave();
 }
 /* ---------- Optimize (the user, Dec 16): the Equip page's button puts on a sensible set from what's free ----------
@@ -503,9 +503,9 @@ function optimizeGear(id){
   want.acc1=acc.includes(E.acc1)?E.acc1:null; want.acc2=acc.includes(E.acc2)?E.acc2:null;
   acc.filter(k=>k!==want.acc1&&k!==want.acc2).forEach(k=>{ if(!want.acc1) want.acc1=k; else if(!want.acc2) want.acc2=k; });
   const n=EQUIP_SLOTS.filter(([s])=>(E[s]||null)!==want[s]).length, nm=PARTY_INFO[id].name;
-  if(!n){ say(nm+" already has the best of what's free."); sfx('cant_do_that'); return; }
+  if(!n){ say(nm+" already has the best of what's free."); sfxAt('cant_do_that'); return; }
   EQUIP_SLOTS.forEach(([s])=>{ E[s]=want[s]; }); refitMember(id);
-  say(nm+"'s gear is optimized: "+n+" change"+(n===1?"":"s")+"."); if(!(sfx('equip')>0)) sfx('menu_confirm'); autoSave();
+  say(nm+"'s gear is optimized: "+n+" change"+(n===1?"":"s")+"."); if(!(sfxAt('equip')>0)) sfxAt('menu_confirm'); autoSave();
 }
 /* what a piece of equipment adds, in short: "+3 Int  +4 MP" */
 const equipStats=k=>{ const s=k&&EQUIP[k].stats||{}; return Object.keys(s).map(st=>(s[st]>0?"+":"")+s[st]+" "+(st==='hp'||st==='mp'?st.toUpperCase():STAT_NAME[st].slice(0,3))).join("  "); };

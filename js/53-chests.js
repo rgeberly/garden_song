@@ -30,12 +30,12 @@ const nearChest=(f=1)=>openingOn()||endingOn()?null:chestsHere().find(q=>!chestO
 const withHer=id=>id==='song'||G.party.includes(id)&&!isHurt(id);
 function chestInteract(){
   const q=nearChest(); if(!q) return false; const N=q.need&&NEEDS[q.need];
-  if(N&&!withHer(q.need)){ sfx('cant_do_that'); playStory([{say:'kaitlyn',face:'kaitlyn-questioning',text:N.aloud?N.no:"("+N.no+")"}]); return true; }
+  if(N&&!withHer(q.need)){ sfxAt('cant_do_that'); playStory([{say:'kaitlyn',face:'kaitlyn-questioning',text:N.aloud?N.no:"("+N.no+")"}]); return true; }
   const go=[{run:()=>{ G.player.dir=dirFromVec(q.x-G.player.x,q.y-G.player.y-9); G.player.moving=false; }}];
   if(N) go.push({say:'kaitlyn',face:'kaitlyn-grin',text:N.yes});
-  if(q.mimic) go.push({run:()=>{ CHEST_ANIM={id:q.id,t0:G.t}; sfx('open_door',0.5); }},{wait:700},{say:'kaitlyn',face:'kaitlyn-amazed',text:q.mimic==='raccoon'?"...Is that chest wearing a raccoon? No. Other way round.":"...That chest is looking at me."},
+  if(q.mimic) go.push({run:()=>{ CHEST_ANIM={id:q.id,t0:G.t}; sfxAt('chest_mimic'); }},{wait:700},{say:'kaitlyn',face:'kaitlyn-amazed',text:q.mimic==='raccoon'?"...Is that chest wearing a raccoon? No. Other way round.":"...That chest is looking at me."},
     {run:()=>{ CHEST_ANIM=null; markChest(q); giveChest(q); G.scene='world'; startBattle({species:q.mimic,lv:Math.round(partyLevel())+1,x:q.x,y:q.y,champ:true},[q.mimic]); }});
-  else go.push({run:()=>{ CHEST_ANIM={id:q.id,t0:G.t}; sfx('open_door',0.4); setTimeout(()=>sfx('get_key_item',0.7),380); }},{wait:1250},{run:()=>{ markChest(q); CHEST_ANIM=null; }},...giveChest(q));
+  else go.push({run:()=>{ CHEST_ANIM={id:q.id,t0:G.t}; sfxAt('chest_open'); }},{wait:1250},{run:()=>{ markChest(q); CHEST_ANIM=null; }},...giveChest(q));
   playStory(go); return true; }
 const markChest=q=>{ (G.lore.chests||(G.lore.chests={}))[q.id]=G.day; };
 /* what's in it, into her bag: the steps that show it */
@@ -106,7 +106,7 @@ function handFilms(who){
   const L=filmsHeld(), before=filmsIn(), S=t=>({say:'npc',who,text:t}), out=[]; if(!L.length) return;
   out.push(S(L.length>1?"You've got... that's "+L.length+" of them. Oh. Oh, good. Let me get the hooks.":"Is that one of mine? ...It is. It is. Let me get a hook."));
   if(!G.story.films) out.push(S("The storm, the day of the funeral. It blew the window in. My whole library went out over the valley."),S("I haven't told anyone. It's only films. It's only... everybody I've ever looked after."),{run:()=>{ G.story.films=G.day; }});
-  out.push({run:()=>{ const M=G.lore.filmsIn||(G.lore.filmsIn={}); L.forEach(i=>M[i]=G.day); befriend('Doc',L.length); sfx('correct_order'); autoSave(); }},{popup:"Doc hangs "+(L.length>1?"them":"it")+" up: "+(before+L.length)+" of "+FILMS.length});
+  out.push({run:()=>{ const M=G.lore.filmsIn||(G.lore.filmsIn={}); L.forEach(i=>M[i]=G.day); befriend('Doc',L.length); sfxAt('films_hung'); autoSave(); }},{popup:"Doc hangs "+(L.length>1?"them":"it")+" up: "+(before+L.length)+" of "+FILMS.length});
   FILM_GIFTS.filter(([n])=>n>before&&n<=before+L.length).forEach(([n,g,t])=>out.push(S(t),{run:()=>{ if(g.coins) G.coins+=g.coins; else if(g.gear) G.gear[g.gear]=1; else if(g.light) G.gear.lightbox=1; else G.goods[g.good]=(G.goods[g.good]||0)+g.n; }},
     {popup:g.coins?"Got "+g.coins+" coins!":g.gear?"Got the "+EQUIP[g.gear].name+"!":g.light?"Chests left in a place now show with its name":"Got "+(g.n>1?g.n+" x ":"a ")+GOODS[g.good].name+"!"}));
   const M=G.lore.filmsIn||{}, was=SCANS.every(i=>M[i]), now=SCANS.every(i=>M[i]||L.includes(i));

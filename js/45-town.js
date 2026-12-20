@@ -112,5 +112,5 @@ function stallPic(c,k){ const A=CROP_ART.stand, im=IMG_CROPS; if(!A||!cropsReady
 function stallShadow(c,cam){ if(!cropsReady()) return; const x=STALL.x-cam.x, y=STALL.y-cam.y; groundShadow(c,g=>stallPic(g,1),x,y,36,'stall'); }
 function drawGeraldStall(cam){ b.save(); b.translate(STALL.x-cam.x,STALL.y-cam.y); b.imageSmoothingEnabled=true; stallPic(b,1); b.restore(); }
 const nearCabin=(f=1)=>G.area==='mountain'&&!openingOn()&&Math.hypot(G.player.x-CABIN_DOOR.x,G.player.y+9-CABIN_DOOR.y)<CABIN_DOOR.r*f;
-function cabinKnock(){ sfx('knock_on_door'); const s=folkSeg(FOLK_BY_NAME.Gerald), late=!s&&G.clock>=22*60;
+function cabinKnock(){ sfxAt('door_knock'); const s=folkSeg(FOLK_BY_NAME.Gerald), late=!s&&G.clock>=22*60;
   say(late?"*Boom. Tssh. Boom-boom. Tssh.* He can't hear you over the drums.":s&&s.place==='mountain'?"No answer. He's out in the yard.":"No answer. Gerald must be in town."); }

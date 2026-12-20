@@ -281,7 +281,7 @@ function bellaWhines(dt){
   if(Math.hypot(G.player.x-TITU_TOWN.x,G.player.y-TITU_TOWN.y)>150) return;
   if((bellaWhineT-=dt)>0) return;
   bellaWhineT=rnd(5000,10000);
-  if(typeof SOUNDS!=='undefined'&&SOUNDS.bella_whine) sfx('bella_whine',0.6); else whineSound();
+  if(!(sfxAt('bella_whine',0.6)>0)) whineSound();
 }
 function bellaHere(key,lil){
   const R=BELLA_RT; BELLA.waiting=null; BELLA.pose=null; R.apart=null; R.path=null;
@@ -331,11 +331,11 @@ function drawBella(c,p,x,y,s){
    made-up ones until then */
 function bellaVoice(text){
   const has=k=>typeof SOUNDS!=='undefined'&&SOUNDS[k];
-  if(/yap|bark|arf|woof/i.test(text)){ if(has('bella_bark')) return sfx('bella_bark');
+  if(/yap|bark|arf|woof/i.test(text)){ if(sfxAt('bella_bark')>0) return 1;
     const n=Math.min(3,(text.match(/yap|bark|arf|woof/gi)||[1]).length); for(let i=0;i<n;i++) yapSound(i*0.16); return; }
-  if(/whine|whimper/i.test(text)){ if(has('bella_whine')) return sfx('bella_whine'); return whineSound(); }
-  if(/growl/i.test(text)) return sfx('dog_growl',0.3);
-  if(/tilt/i.test(text)){ if(has('bella_tilt')) return sfx('bella_tilt'); return chirpSound(); }
+  if(/whine|whimper/i.test(text)){ if(sfxAt('bella_whine')>0) return 1; return whineSound(); }
+  if(/growl/i.test(text)) return sfxAt('bella_growl');
+  if(/tilt/i.test(text)){ if(sfxAt('bella_tilt')>0) return 1; return chirpSound(); }
   if(/sneez/i.test(text)) return sneezeSound();
   if(/yawn/i.test(text)) return whineSound(true);
 }

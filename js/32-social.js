@@ -113,7 +113,7 @@ function befriend(name,pts,why){
   if(pts>0) pts=Math.round(pts*(1+hwPerk('hearts')));            /* (the Heartwood's Warm Welcome) */
   const H=G.hearts||(G.hearts={}), was=heartsOf(name);
   H[name]=clamp((H[name]||0)+pts,HEART_AT[was],HEART_TOP);   /* (a dislike takes points, but never a heart) */
-  if(heartsOf(name)>was&&why!=='gift') setTimeout(()=>{ say(name+" likes you more!  "+heartText(name)); sfx('level_up'); },why==='talk'?0:1400);   /* (a gift's card shows it: drawGiftCard) */
+  if(heartsOf(name)>was&&why!=='gift') setTimeout(()=>{ say(name+" likes you more!  "+heartText(name)); sfxAt('heart_up'); },why==='talk'?0:1400);   /* (a gift's card shows it: drawGiftCard) */
 }
 /* talking: once a day each */
 function folkTalked(name){
@@ -129,7 +129,7 @@ function giftWorth(name,x){ const k=giftKey(x); if((LOVES[name]||[]).includes(k)
   if(PET_LIKES[name]) return PET_LIKES[name].includes(k)?'like':'fine';
   if(x.good&&GOODS[x.good].cooked) return 'like'; return 'fine'; }
 function giveGift(name,x){
-  if(giftedToday(name)){ say(name+" already got a gift today."); sfx('cant_do_that'); return false; }
+  if(giftedToday(name)){ say(name+" already got a gift today."); sfxAt('cant_do_that'); return false; }
   const k=giftKey(x), bag=x.crop?G.crops:G.goods; if(!(bag[k]>0)) return false;
   bag[k]--; if(bag[k]<=0) delete bag[k]; hwAdd('gift');
   const D=G.daily.gifts&&G.daily.gifts.day===G.day?G.daily.gifts:(G.daily.gifts={day:G.day}); D[name]=1;
@@ -143,7 +143,7 @@ function giveGift(name,x){
     head:pet?{love:name+" goes wild for it!",like:name+" wolfs it down!",fine:name+" wags politely.",hate:name+" backs away. Not for dogs!"}[w]
             :w==='hate'&&HATE_MOST[name]&&HATE_MOST[name].keys.includes(k)?HATE_MOST[name].head
             :{love:name+" loves it!",like:name+" is delighted!",fine:name+" thanks you.",hate:"Not a favorite..."}[w]};
-  sfx(w==='love'?'get_key_item':w==='hate'?'cant_do_that':'buy'); autoSave(); return true;
+  sfxAt(w==='love'?'gift_love':w==='hate'?'gift_hate':'gift_ok'); autoSave(); return true;
 }
 /* How much a gift meant, shown over whatever's on screen for GIFT_CARD_MS: what they made of
    it, then their hearts and a bar of the points toward the next one filling up by what it
@@ -157,7 +157,7 @@ function drawGiftCard(dt){
   C.t+=dt; if(C.t>GIFT_CARD_MS){ giftCard=null; return; }
   const a=Math.min(1,C.t/180,(GIFT_CARD_MS-C.t)/300), k=clamp((C.t-GIFT_FILL.at)/GIFT_FILL.ms,0,1), e=1-Math.pow(1-k,3);
   const pts=C.from+(C.to-C.from)*e, hearts=heartsAt(pts), full=hearts>=HEART_MAX;
-  if(C.pop&&!C.popped&&hearts>heartsAt(C.from)){ C.popped=C.t; sfx('level_up'); }
+  if(C.pop&&!C.popped&&hearts>heartsAt(C.from)){ C.popped=C.t; sfxAt('heart_up'); }
   const W=272, H=118, X=(DRAW_W-W)/2, Y=118, bx=X+22, bw=W-44, by=Y+86;
   m.save(); { const q=m.getTransform(); m.setTransform(SC,0,0,SC,q.e,q.f); } m.globalAlpha=a;      /* (moved down with the scene, like its words: a shop sits lower) */
   m.fillStyle='rgba(14,20,52,.92)'; m.strokeStyle='#e6eaf6'; m.lineWidth=2;
@@ -216,7 +216,7 @@ function craftRows(){
     const need=C.needs.map(([k,n])=>n+" "+GOODS[k].name+" ("+Math.min(G.goods[k]||0,n)+"/"+n+")").join(", ");
     return {name:g.name,cost:C.fee,art:{good:C.make},desc:"Needs "+need+"."+(wear&&!G.gear[gear]?" The first one is yours to wear.":""),
       btn:craftOk(C)?"Craft  ·  "+C.fee+"c":"Not enough yet",
-      buy:()=>{ if(!craftOk(C)){ say("Not enough to make "+aOrAn(g.name)+" yet."); sfx('cant_do_that'); return false; }
+      buy:()=>{ if(!craftOk(C)){ say("Not enough to make "+aOrAn(g.name)+" yet."); sfxAt('cant_do_that'); return false; }
         C.needs.forEach(([k,n])=>{ G.goods[k]-=n; if(G.goods[k]<=0) delete G.goods[k]; });
         gainDrop(C.make); hwAdd('craft'); hwAdd('craft_'+C.make); return true; },done:"Sister Colette made "+aOrAn(g.name)+" for you."}; });
 }

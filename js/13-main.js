@@ -141,14 +141,14 @@ function titleTouch(x,y){
 function titlePick(i){
   TM.err=null;
   if(TM.mode==='main'){ const it=titleItems()[i]; if(!it) return;
-    sfx('menu_confirm');
+    sfxAt('menu_confirm');
     if(it.id==='continue'){ beginSlot(lastSlot,'load'); return; }
     const empty=SLOTS.findIndex(s=>!s), used=SLOTS.findIndex(s=>s);
     TM={mode:'slots',for:it.id,ask:null,idx:it.id==='load'?Math.max(0,used):Math.max(0,empty)};
     return; }
   if(i===SAVE_SLOTS){ TM={mode:'main',idx:0,ask:null}; return; }          /* Back */
   const n=i+1, used=!!SLOTS[i];
-  if(TM.for==='load'){ if(used) beginSlot(n,'load'); else sfx('cant_do_that'); return; }
+  if(TM.for==='load'){ if(used) beginSlot(n,'load'); else sfxAt('cant_do_that'); return; }
   if(used){ TM.ask={n,idx:1}; return; }                                    /* start over in a used slot? */
   slotChosen(n);
 }
@@ -188,7 +188,7 @@ function worldReady(){ return assetsReady>=IMG_TOTAL&&areaReady(); }
 function slotChosen(n){
   if(TM.for==='new'){ beginSlot(n,'fresh'); return; }
   const s=askText("Paste your save code:"); if(!s) return;
-  if(importCode(s)) beginSlot(n,'have'); else { TM.err="That code didn't work."; sfx('cant_do_that'); }
+  if(importCode(s)) beginSlot(n,'have'); else { TM.err="That code didn't work."; sfxAt('cant_do_that'); }
 }
 /* play slot n: load it, start it fresh, or keep the game just pasted in */
 function beginSlot(n,how){
@@ -358,7 +358,7 @@ function frame(now){
   if(G.scene==='world'||G.scene==='story'){ updateIvy(dt); opTick(dt); tourTick(dt); }      /* (the opening's scenes: 48-opening.js; Dizzy's tour of the village: 56-tour.js) */
   if(G.scene==='world'&&!openingOn()&&G.daily.rained!==G.day&&wx().water) wxMorning();      /* (a rainy day loaded or begun) */
   updateWeatherSound(); updateAmbience();
-  if(G.scene==='world'&&LV_UPS.length){ G.scene='levelup'; lvT=0; padVec={x:0,y:0}; padId=null; sfx('level_up'); }
+  if(G.scene==='world'&&LV_UPS.length){ G.scene='levelup'; lvT=0; padVec={x:0,y:0}; padId=null; sfxAt('level_up'); }
   padRepeat(dt); keyRepeat(dt);
   /* out and about (and in the menus over it), the music follows the place and season */
   if(musicOn&&AREA_SCENES.includes(G.scene)){ setMusic(areaMusic()); updateNightMusic(); }   /* (fading out late at night outdoors) */

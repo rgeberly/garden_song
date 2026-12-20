@@ -16,7 +16,7 @@ const dizzyGone=()=>{ DIZ.on=false; DIZ.path=null; };
 const dizzyPose=p=>{ if(DIZ.pose!==p){ DIZ.pose=p; DIZ.t=0; } };
 const dizzyGo=(path,sp)=>{ DIZ.path=path.map(p=>p.slice()); DIZ.sp=sp||0.04; DIZ.then='stand'; dizzyPose('walk'); };
 /* (her tumble's sound: sfx/dizzy fall.wav once it's recorded; till then a scrabble of claws on the boards and a bump on each step) */
-function dizzyFall(){ DIZ.path=null; DIZ.thuds=0; dizzyPose('fall'); dizzyVoice('yelp'); DIZ.rec=sfx('dizzy_fall')>0; if(!DIZ.rec){ scratchSound(5); sfx('whoosh',0.3); } }
+function dizzyFall(){ DIZ.path=null; DIZ.thuds=0; dizzyPose('fall'); dizzyVoice('yelp'); DIZ.rec=sfxAt('dizzy_fall')>0; if(!DIZ.rec){ scratchSound(5); sfx('whoosh',0.3); } }
 /* her voice: lower than Bella's */
 function dizzyVoice(k){ sndN++; if(!AC) return; const t=AC.currentTime, o=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain();
   const L=k==='woof'?0.16:k==='yelp'?0.24:0.75; o.type=k==='whine'?'sine':'sawtooth'; f.type='bandpass'; f.Q.value=1.1; f.frequency.value=k==='woof'?620:1100;
@@ -91,10 +91,10 @@ function firstNight(){
   playStory([{fade:'out',ms:1},{run:()=>{ setMusic(null); G.clock=25*60+20; G.area='garden'; G.indoors=true; G.poolSeq=null; G.suit=G.wet=G.swim=false; houseImg(); place(HOUSE.wake.x,HOUSE.wake.y,4); dizzySet({...rug,pose:'lie'}); }},opReady,{wait:1500},
     {run:()=>scratchSound(8)},{wait:1900},{run:()=>scratchSound(11)},{wait:900},{fade:'in',ms:1600},{wait:600}].concat(DIZW.noise,
     [{run:()=>scratchSound(6)},{wait:900},{run:()=>dizzyPose('up')},{until:()=>DIZ.pose!=='up'},opWoof()],DIZW.stay,
-    [opGo('K',[[244,430],[256,484]]),opDone('K'),{run:()=>sfx('open_door')},{fade:'out',ms:800},{run:()=>{ leaveHouse(); G.area='garden'; place(566,352,6); dizzyGone(); NIGHT1.shade={x:H.x+26,y:H.y+14,dig:true}; }},opReady,{run:()=>sfx('close_door')},{fade:'in',ms:1300},
+    [opGo('K',[[244,430],[256,484]]),opDone('K'),{run:()=>sfxAt('door_open')},{fade:'out',ms:800},{run:()=>{ leaveHouse(); G.area='garden'; place(566,352,6); dizzyGone(); NIGHT1.shade={x:H.x+26,y:H.y+14,dig:true}; }},opReady,{run:()=>sfxAt('door_close')},{fade:'in',ms:1300},
       opGo('K',[[520,346],[H.x+96,H.y+66]],{dir:7}),opNear('K',60),{run:()=>scratchSound(9)},opDone('K'),{wait:900}],DIZW.shadow,
     [{run:()=>{ NIGHT1.shade.dig=false; NIGHT1.shade.look=true; }},{wait:1100},{run:()=>scratchSound(12)},slip([[H.x-20,H.y-30],[H.x-60,H.y-96],[H.x-84,H.y-190]],0.34),gone,shade(null),{wait:900},opGo('K',[[H.x+10,H.y+40]],{run:true,dir:0}),opDone('K'),{wait:700}],DIZW.fine,
-    [{wait:400},{run:()=>{ sfx('open_door'); dizzySet({x:DIZ_STEPS.door[0],y:DIZ_STEPS.door[1],face:false,pose:'stand',wet:false}); }},opFace(2),{wait:500},opWoof(),{wait:500},{run:()=>dizzyGo([DIZ_STEPS.top],0.016)}],DIZW.no,
+    [{wait:400},{run:()=>{ sfxAt('door_open'); dizzySet({x:DIZ_STEPS.door[0],y:DIZ_STEPS.door[1],face:false,pose:'stand',wet:false}); }},opFace(2),{wait:500},opWoof(),{wait:500},{run:()=>dizzyGo([DIZ_STEPS.top],0.016)}],DIZW.no,
     [opFallCam,opClose(1.9),{until:()=>!DIZ.path},{run:dizzyFall},{wait:900},opLookBack,opGo('K',[[520,340],[566,340]],{run:true,dir:2}),opClose(1.6),opDone('K'),{until:()=>DIZ.pose!=='fall'},opWoof('whine'),{wait:1500}],DIZW.fell,[opWoof('whine'),{wait:900},{fade:'out',ms:2400},opClose(1,true),{wait:900},
       {run:()=>{ sleep={phase:'night',t:0,early:false,nap:0}; G.clock=NIGHT1.was; wakeUp(); sleep=null; dizzyLeaves(); dizzySet({...rug,pose:'lie'}); }},{wait:900},{fade:'in',ms:1600},{wait:500},opFace(2),{wait:500}],DIZW.morning,
     [{wait:700},opGo('K',[[256,318]],{dir:2}),opDone('K'),{run:()=>{ DIZ.pose='up'; DIZ.t=0; DIZ.try=true; }},{wait:700},{run:()=>{ DIZ.try=false; DIZ.pose='lie'; }},opWoof('whine'),{wait:800}],DIZW.cant,[{popup:DIZW.leaves},{run:()=>{ NIGHT1.on=false; NIGHT1.shade=null; dizzyGone(); }},{wait:1}]));
