@@ -14,7 +14,7 @@
      square   the mourners outside the church
      funeral  the graveyard: each says something at the grave and leaves
      grave    alone, the rain stopped, fog: the rest of the letter, then Sunshine's Song (the rhythm game; it can't be
-              failed, and NECKLACE_ACC or better finds her necklace)
+              failed, and an A or better finds her necklace: songWon)
      after    the sunbeam, and the Heartwood's seed; the humming starts
      walk     night: she walks home by herself, slowly, through the dark village
      home     Dizzy, still waiting, wet through; the rug, the back of the letter, the seed planted, and bed as the song ends
@@ -77,24 +77,29 @@ const OPW={
     ['Scooter',[N('Scooter',"...she might as well've been my grandma too. Aww, shit...it's not gonna be the same around town without ol' MeeMaw.")]]],
   /* (after Doc's words at the grave, he turns to her) */
   docAsks:[N('Doc',"I, um. There's a form. For next of kin. It needs a signature, and I don't... where are your parents?"),
-    K('furious',"I DON'T KNOW!"),
+    /* (she shakes, out on the map: opTremble) */
+    {say:'kaitlyn',face:'kaitlyn-overwhelmed',face2:'kaitlyn-furious',text:"...I said I DON'T KNOW!"},      /* (face2: till the first is drawn) */
     N('Doc',"...Right. Sorry. I'm... I'm so sorry."),
     K('sad',"...I'll sign it.")],
   colette:[N('Sister Colette',"Take all the time you need, Kaitlyn.")],
   alone:[K('crying',"I'm sorry I wasn't here, Grandma."),
     K('crying',"I was so busy being proud of myself. I should have called more. I should have known something was wrong."),
     K('sad',"...You'd tell me to stop that. \"No moping in the garden, the plants can hear you.\""),
-    K('sad',"I never finished reading it.")],
+    /* (a gust of wind, and nothing said: opGust) */
+    K('sad',"...I never finished reading your letter.")],
   letter2:["...and if I'm not at the clinic, well. Then I guess I've gone on ahead, and I'm sorry I couldn't wait for you. I tried, sweetheart. I did.",
     "Now listen to me. There's something wrong in this valley. I've felt it coming for a few years now. The pests get bolder every spring. The garden fights me harder every season. Folks in town feel it too, even if they'd never say so. Something dark is creeping in where it doesn't belong.",
     "I think the village could use your help. And I think you're exactly what it needs: someone with a song in her heart, and a soft spot for every critter that crawls, swims, or flies. (See? I knew those two degrees would come in handy together.)",
-    "The farm is yours now. All of it, the house, the garden, the frogs, and whatever's been eating my tomatoes. Take good care of it, and let it take care of you.",
+    "The farm is yours now. All of it, the house, the garden, the frogs, and whatever's been eating my tomatoes. I've left you a few seeds for the garden, too. Take good care of it all, and let it take care of you.",
     "And Kaitlyn, whatever comes...always spread a little sunshine where you go.",
     "All my love, forever and ever,",
     "Grandma Sunshine"],
   flute:[K('crying',"\"Always spread a little sunshine where you go.\""),
     K('sad',"You used to hum me a song. When I couldn't sleep. When I skinned my knee. When the thunder was too loud."),
     K('determined',"I never got a chance to play it for you. It was gonna be a little surprise. Well...here it is. Forgive me if it's not my best--it's been a rough day.")],
+  /* before the song, and if it doesn't come to an A */
+  notReady:[K('sad',"...I need to do this.")],
+  soSo:[K('sad',"Ugh...I guess that'll have to do for now. I'll come back and play for you again after I've practiced.")],
   beams:[K('amazed',"...Oh."),K('warm-smile',"Was that you, Grandma?")],
   necklace:[K('questioning',"What's this? Grandma's necklace, out here?")],
   seed:[K('questioning',"Something's shining..."),K('amazed',"A seed? It's... warm.")],
@@ -140,15 +145,15 @@ const GRAVE_LINES=[
   {t:"The Heartwood's growing, Grandma. Gerald says you'd be pleased.",if:()=>hwPlanted()&&heartwoodStage()>0},
   {t:"I won at the festival! First place! You'd have been so loud about it.",if:()=>Object.values(G.fest||{}).some(p=>p&&p.place===1)},
 ];
-const NECKLACE_ACC=0.95;
+const songWon=acc=>['S','A'].includes(accRank(acc));          /* (an A or better finds her necklace as well as the seed) */
 
 /* ---------- how far along it is ---------- */
 const OPEN_TEST=location.search.match(/[?&]opening\b(?:=(\w+))?/);
 const openingOn=()=>!!(G.story&&G.story.op), opIs=(...L)=>openingOn()&&L.includes(G.story.op);
 /* who's in the scene, who's walking where, and the look of it (none of it saved: each stage sets its own) */
-const OP={actors:{},mv:[],cam:null,beam:0,beamTo:0,seed:0,envelope:false,frog:null,wet:0,mus:1,musTo:1,musMs:2600,met:false,hum:false,fire:false,z:1,zTo:1};
+const OP={actors:{},mv:[],cam:null,beam:0,beamTo:0,seed:0,envelope:false,frog:null,wet:0,mus:1,musTo:1,musMs:2600,met:false,hum:false,fire:false,z:1,zTo:1,shock:0,shockTo:0,shake:0,gust:0};
 const opWithered=()=>openingOn()&&!opIs('morning');
-const opWx=()=>endingOn()?endWx():!openingOn()?(G.story&&G.story.opDay===G.day?'sunny':null):opIs('garden','door','letter')?'cloudy':opIs('run')?(OP.rain?'rain':'cloudy'):opIs('square','funeral')?'rain':opIs('grave')?'fog':opIs('after')?'cloudy':'sunny';   /* (and fair weather the rest of that first day) */
+const opWx=()=>NIGHT1.on&&G.clock>24*60?'rain':endingOn()?endWx():!openingOn()?(G.story&&G.story.opDay===G.day?'sunny':null):opIs('garden','door','letter')?'cloudy':opIs('run')?(OP.rain?'rain':'cloudy'):opIs('square','funeral')?'rain':opIs('grave')?'fog':opIs('after')?'cloudy':'sunny';   /* (and fair weather the rest of that first day) */
 /* the rain comes on over RAIN_IN ms (OP.wet: opTick), from the cloudy sky before it; and the music's own level meanwhile (OP.mus, toward
    OP.musTo over OP.musMs), for a tune to fade right out before the next fades in */
 const RAIN_IN=3200; let opWxO=null;
@@ -177,7 +182,7 @@ function openingStart(){
     askFolk(null,{title:"A new beginning",sub:"You've played before. See the opening again?",answers:[{name:"Yes, from the start",say:{run:go}},{name:"Skip to the garden",say:{run:opSkip}}],none:{run:go}}); return; }
   go();
 }
-function opSkip(){ OP.mus=OP.musTo=1; G.story.op=null; G.story.opened=true; G.story.dizzy=G.day; G.goods.hwseed=1; G.clock=6*60; opClear(); dizzySet({x:DIZ_STEPS.foot[0]-2,y:DIZ_STEPS.foot[1]+14,face:false,pose:'lie',wet:false}); place(GARDEN.wake.x,GARDEN.wake.y,0); G.scene='world'; autoSave(); }
+function opSkip(){ OP.mus=OP.musTo=1; G.story.op=null; G.story.opened=true; G.story.dizzy=G.day; G.goods.hwseed=1; G.clock=6*60; opClear(); joinDizzy(); place(GARDEN.wake.x,GARDEN.wake.y,0); G.scene='world'; autoSave(); }
 function opClear(){ OP.actors={}; OP.mv=[]; OP.cam=null; OP.beam=OP.beamTo=0; OP.seed=0; OP.envelope=false; OP.frog=null; OP.fire=false; dizzyGone(); }
 /* into an area, as if by its way from another */
 function opAt(area,from){ G.area=area; G.indoors=false; G.swim=false; placeImg(area); const z=zoneArrival(area,from), a=z?{x:z.x,y:z.y-9,dir:z.dir}:PLACES[area].arrive[from]||Object.values(PLACES[area].arrive)[0]; place(a.x,a.y,a.dir); exitArmed=false; }
@@ -191,7 +196,7 @@ const opGo=(who,path,o={})=>({run:()=>{ OP.mv=OP.mv.filter(v=>v.who!==who); OP.m
 const opNear=(who,px)=>({until:()=>{ const v=OP.mv.find(v=>v.who===who); if(!v) return true; const o=who==='K'?G.player:OP.actors[who]; let x=o.x, y=o.y, d=0; v.path.forEach(([a,c])=>{ d+=Math.hypot(a-x,c-y); x=a; y=c; }); return d<px; }});
 const opDone=(...who)=>({until:()=>!OP.mv.some(v=>!who.length||who.includes(v.who))});
 /* (black till the place, everyone in it and their faces have loaded, or it's been long enough) */
-const opReady={until:()=>areaReady()&&Object.keys(OP.actors).map(n=>n==='Bella'||!!folkSheet(FOLK_BY_NAME[n].art)&&!!portraitImg(n.toLowerCase())).every(Boolean)||story.t>12000};
+const opReady={until:()=>areaReady()&&Object.keys(OP.actors).map(n=>(n==='Bella'?!!enemySheet('woo'):!!folkSheet(FOLK_BY_NAME[n].art))&&!!portraitImg(n.toLowerCase())).concat(opIs('square','funeral')?['kaitlyn-furious','kaitlyn-crying','kaitlyn-sad','kaitlyn-amazed'].map(f=>!!portraitImg(f)):[]).every(Boolean)||story.t>12000};
 const opFace=dir=>({run:()=>{ G.player.dir=dir; G.player.moving=false; }});
 const opLook=(x,y)=>({run:()=>{ const c=OP.cam||{x:G.player.x,y:G.player.y}; OP.cam={x:c.x,y:c.y,tx:x,ty:y}; }}), opLookBack={run:()=>{ if(OP.cam) OP.cam.back=true; }};
 const opClose=(z,now)=>({run:()=>{ OP.zTo=z; if(now) OP.z=z; }});      /* (the view comes this much closer, gently, or at once: 1 for the usual) */
@@ -199,8 +204,9 @@ const opCam=()=>OP.cam;
 function opTick(dt){
   if(OP.mus!==OP.musTo){ const d=dt/OP.musMs; OP.mus=OP.mus<OP.musTo?Math.min(OP.musTo,OP.mus+d):Math.max(OP.musTo,OP.mus-d); }
   if(G.scene==='world') OP.zTo=1; if(OP.z!==OP.zTo){ OP.z+=(OP.zTo-OP.z)*(1-Math.exp(-dt/900)); if(Math.abs(OP.z-OP.zTo)<0.003) OP.z=OP.zTo; }
+  OP.shock+=clamp(OP.shockTo-OP.shock,-dt/900,dt/SHOCK_IN); OP.shake=Math.max(0,OP.shake-dt); OP.gust=Math.max(0,OP.gust-dt);
   dizzyTick(dt); endTick(dt); endPupTick(dt);
-  if(!openingOn()&&!endingOn()){ OP.musTo=1; return; }          /* (another game loaded partway through a fade: its music comes back up) */
+  if(!openingOn()&&!endingOn()&&!NIGHT1.on){ OP.musTo=1; OP.shock=OP.shockTo=0; return; }          /* (another game loaded partway through a fade: its music comes back up) */
   if(OP.rain&&OP.wet<1) OP.wet=Math.min(1,OP.wet+dt/RAIN_IN);
   const P=G.player;
   for(const v of OP.mv.slice()){ const me=v.who==='K', o=me?P:OP.actors[v.who]; if(!o){ OP.mv.splice(OP.mv.indexOf(v),1); continue; }
@@ -239,9 +245,12 @@ function opExit(to){
 /* ---------- the letter ----------
    A step {letter:{lines,first}}: a sheet of paper over the view with Grandma's hand on it, a page at a time (A turns it) */
 const LETTER_FONT="'Segoe Script','Bradley Hand','Snell Roundhand','Dancing Script','Apple Chancery',cursive", LETTER_PX=15.5, LETTER_LH=23, LETTER_W=268, LETTER_ROWS=()=>Math.max(8,Math.floor((Math.min(VIEW_H,430)-110)/LETTER_LH));
-/* how fast the words come, at about the pace a grandmother would read them aloud (ms: before the first, each word and each letter
-   in it, and the breath after a comma, a sentence and a paragraph); a tap shows the rest of the page, another turns it */
-const LETTER_PACE={first:500,word:105,letter:48,comma:240,stop:620,para:700,fade:420};
+/* how fast the writing comes, a letter at a time, at about the pace a grandmother would read it aloud (ms: before the first, each
+   letter, each space, and the breath after a comma, a sentence and a paragraph; fade: each letter's own); a tap shows the rest of
+   the page, another turns it. Dec 20: by the letter, and a quarter faster than it was by the word */
+const LETTER_PACE={first:400,letter:38,space:84,comma:190,stop:495,para:560,fade:240};
+/* a page turned over from its left edge, and (the P.S.) the sheet turned round to its back: ms */
+const LEAF_MS=760, OVER_MS=1000;
 function letterPages(paras){
   const out=[]; m.save(); m.setTransform(1,0,0,1,0,0); m.font=LETTER_PX*4+'px '+LETTER_FONT; const wide=t=>m.measureText(t).width/4; let page=[];
   const N0=LETTER_ROWS(), push=()=>{ if(page.length) out.push(page); page=[]; };
@@ -249,25 +258,59 @@ function letterPages(paras){
     p.split(' ').forEach(w=>{ const t=ln?ln+' '+w:w; if(wide(t)>LETTER_W&&ln){ L.push(ln); ln=w; } else ln=t; }); if(ln) L.push(ln);
     if(page.length&&(N0-page.length<4||L.length<3&&page.length+L.length+1>N0)) push(); else if(page.length) page.push('');      /* (a paragraph runs on to the next page, but not for a line or two) */
     L.forEach(x=>{ if(page.length>=N0) push(); page.push(x); }); });
-  push();
-  const pages=out.map((lines,i)=>{ let t=LETTER_PACE.first; const words=[];
-    lines.forEach((ln,r)=>{ let x=0; if(!ln){ t+=LETTER_PACE.para; return; }
-      ln.split(' ').forEach(w=>{ words.push({w,x,r,at:t}); x+=wide(w+' '); const n=w.replace(/[^a-z0-9]/gi,'').length;
-        t+=LETTER_PACE.word+n*LETTER_PACE.letter+(/[.!?]["')]*$/.test(w)?LETTER_PACE.stop:/[,;:]["')]*$/.test(w)?LETTER_PACE.comma:0); }); });
-    return {letter:{lines,words,end:t,last:i===out.length-1}}; });
+  push(); let from=null;
+  const pages=out.map((lines,i)=>{ const D=letterDone(lines,i?LEAF_MS:0,wide); D.from=from; D.turn=from?'leaf':null; from=D; return {letter:D}; });
   m.restore(); return pages;
 }
-function drawLetter(D){
-  const t=story.t, a=Math.min(1,t/320), rows=LETTER_ROWS(), w=LETTER_W+52, h=rows*LETTER_LH+58, x=(LW-w)/2, y=Math.max(8,(VIEW_H-h)/2)+(1-a)*10;
-  wipeBuf(); scrim(0.42); blit();
-  m.save(); m.scale(SC,SC); m.globalAlpha=a; m.translate(x+w/2,y+h/2); m.rotate(-0.012); m.translate(-w/2,-h/2);
-  m.save(); m.shadowColor='rgba(0,0,0,.55)'; m.shadowBlur=18*SC; m.shadowOffsetY=5*SC; const g=m.createLinearGradient(0,0,w,h); g.addColorStop(0,'#fbf3dc'); g.addColorStop(0.55,'#f4e7c4'); g.addColorStop(1,'#e6d3a6');
+/* a page: its rows, each with where every letter goes and when it's written (at, ms into the page; lead: ms of the page before it
+   turning first) */
+function letterDone(lines,lead,wide){
+  let t=lead+LETTER_PACE.first; const rows=[];
+  lines.forEach((ln,r)=>{ if(!ln){ t+=LETTER_PACE.para; return; } const at=[], x=[];
+    for(let k=0;k<ln.length;k++){ at.push(t); x.push(wide(ln.slice(0,k))); const ch=ln[k], end=k===ln.length-1||/[\s"')]/.test(ln[k+1]);
+      t+=ch===' '?LETTER_PACE.space:LETTER_PACE.letter; if(end&&/[.!?]/.test(ch)) t+=LETTER_PACE.stop; else if(end&&/[,;:]/.test(ch)) t+=LETTER_PACE.comma; }
+    t+=LETTER_PACE.space; rows.push({ln,r,at,x,end:t}); });
+  return {lines,rows,lead,end:t}; }
+/* the P.S.: the last page's front again for a moment, then the sheet turned over, and what's on its back */
+function letterBack(front,back){
+  const F=letterPages(front).pop().letter; m.save(); m.setTransform(1,0,0,1,0,0); m.font=LETTER_PX*4+'px '+LETTER_FONT; const wide=t=>m.measureText(t).width/4;
+  const lines=letterPages(back)[0].letter.lines, B2=letterDone(lines,OVER_MS,wide); m.restore(); B2.from=F; B2.turn='over';
+  return [{letter:{...F,from:null,turn:null,still:true,end:0,auto:2000}},{run:paperSound},{letter:B2}]; }
+/* a page rustling as it's turned */
+function paperSound(){ if(!AC) return; const t=AC.currentTime, v=0.22*volK('other');
+  [[0,0.30,2600,1],[0.16,0.34,3800,0.7],[0.4,0.22,2000,0.5]].forEach(([d,L,f0,k])=>{ const n=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain(); n.buffer=noiseBuf; n.loop=true; f.type='bandpass'; f.Q.value=0.7;
+    f.frequency.setValueAtTime(f0,t+d); f.frequency.linearRampToValueAtTime(f0*1.5,t+d+L*0.5); f.frequency.linearRampToValueAtTime(f0*0.7,t+d+L);
+    g.gain.setValueAtTime(0.0001,t+d); g.gain.linearRampToValueAtTime(v*k,t+d+L*0.25); g.gain.linearRampToValueAtTime(v*k*0.4,t+d+L*0.55); g.gain.linearRampToValueAtTime(0.0001,t+d+L);
+    n.connect(f); f.connect(g); g.connect(AC.destination); n.start(t+d); n.stop(t+d+L+0.02); }); }
+/* one sheet, its top left at 0,0: t ms into being written (Infinity: all of it), a how solid; blank: its back. ghost: the writing on
+   its other side showing faintly through */
+function drawSheetOf(D,w,h,t,a,ghost){
+  m.save(); m.globalAlpha=a; m.save(); m.shadowColor='rgba(0,0,0,.55)'; m.shadowBlur=18*SC; m.shadowOffsetY=5*SC; const g=m.createLinearGradient(0,0,w,h); g.addColorStop(0,'#fbf3dc'); g.addColorStop(0.55,'#f4e7c4'); g.addColorStop(1,'#e6d3a6');
   m.fillStyle=g; m.beginPath(); m.moveTo(3,1); m.lineTo(w-2,3); m.lineTo(w,h-3); m.lineTo(w*0.5,h); m.lineTo(1,h-2); m.closePath(); m.fill(); m.restore();
   m.strokeStyle='rgba(120,88,40,.35)'; m.lineWidth=0.8; m.stroke();
   m.strokeStyle='rgba(150,120,70,.13)'; m.lineWidth=1; for(const q of [1/3,2/3]){ m.beginPath(); m.moveTo(6,h*q); m.lineTo(w-6,h*q+1); m.stroke(); }          /* (its folds) */
   m.fillStyle='#3b2a52'; m.font=LETTER_PX+'px '+LETTER_FONT; m.textAlign='left';
-  D.words.forEach(q=>{ const k=clamp((t-q.at)/LETTER_PACE.fade,0,1); if(k<=0) return; m.globalAlpha=a*k; m.fillText(q.w,26+q.x,38+q.r*LETTER_LH); });
-  if(t>D.end+300&&Math.floor(G.t/400)%2===0){ m.globalAlpha=0.7*a; m.fillStyle='#8a6a3a'; m.beginPath(); m.moveTo(w-30,h-18); m.lineTo(w-18,h-18); m.lineTo(w-24,h-11); m.fill(); }
+  if(ghost){ m.save(); m.globalAlpha=a*0.07; m.translate(w,0); m.scale(-1,1); ghost.rows.forEach(q=>m.fillText(q.ln,26,38+q.r*LETTER_LH)); m.restore(); }
+  if(D) D.rows.forEach(q=>{ const y=38+q.r*LETTER_LH; if(t>=q.end+LETTER_PACE.fade){ m.globalAlpha=a; m.fillText(q.ln,26,y); return; }
+    for(let k=0;k<q.ln.length&&q.at[k]<t;k++){ if(q.ln[k]===' ') continue; m.globalAlpha=a*clamp((t-q.at[k])/LETTER_PACE.fade,0,1); m.fillText(q.ln[k],26+q.x[k],y); } });
+  m.restore();
+}
+function drawLetter(D){
+  const t=D.still?Infinity:story.t, a=D.turn?1:Math.min(1,story.t/320), rows=LETTER_ROWS(), w=LETTER_W+52, h=rows*LETTER_LH+58, x=(LW-w)/2, y=Math.max(8,(VIEW_H-h)/2)+(1-a)*10;
+  wipeBuf(); scrim(0.42); blit();
+  m.save(); m.scale(SC,SC); m.translate(x+w/2,y+h/2); m.rotate(-0.012); m.translate(-w/2,-h/2);
+  const u=D.turn?clamp(story.t/D.lead,0,1):1, q=u*u*(3-2*u), C=Math.cos(q*Math.PI), S=Math.sin(q*Math.PI);
+  if(D.turn==='over'&&u<1){            /* (round to its back, about its middle) */
+    m.save(); m.translate(w/2,0); m.transform(Math.max(0.004,Math.abs(C)),0.05*S*(C>0?1:-1),0,1,0,-6*S); m.translate(-w/2,0);
+    if(C>0) drawSheetOf(D.from,w,h,Infinity,1); else drawSheetOf(null,w,h,0,1,D.from); m.fillStyle='rgba(40,24,8,'+(0.28*S).toFixed(3)+')'; m.fillRect(1,2,w-2,h-4); m.restore();
+  } else {
+    drawSheetOf(D,w,h,t,a,D.turn==='over'?D.from:null);
+    if(D.turn==='leaf'&&u<1){          /* (the page before lifts by its right edge and goes over to the left, its shadow crossing this one) */
+      const ex=w*Math.max(0,C), g=m.createLinearGradient(ex,0,ex+70*S+1,0); g.addColorStop(0,'rgba(50,30,10,'+(0.34*S).toFixed(3)+')'); g.addColorStop(1,'rgba(50,30,10,0)'); m.fillStyle=g; m.save(); m.beginPath(); m.rect(1,2,w-2,h-4); m.clip(); m.fillRect(ex,0,w-ex,h); m.restore();
+      m.save(); m.transform(Math.abs(C)<0.004?0.004:C,-0.10*S,0,1,0,0); const al=C>0?1:clamp(1+C*1.15,0,1);
+      if(C>0) drawSheetOf(D.from,w,h,Infinity,al); else drawSheetOf(null,w,h,0,al,null);
+      m.globalAlpha=al; m.fillStyle='rgba(40,24,8,'+(0.22*S).toFixed(3)+')'; m.fillRect(1,2,w-2,h-4); m.restore(); } }
+  if(!D.auto&&t>D.end+300&&Math.floor(G.t/400)%2===0){ m.globalAlpha=0.7; m.fillStyle='#8a6a3a'; m.beginPath(); m.moveTo(w-30,h-18); m.lineTo(w-18,h-18); m.lineTo(w-24,h-11); m.fill(); }
   m.restore();
 }
 
@@ -307,6 +350,42 @@ function opEnvelope(at,k){
   b.beginPath(); b.moveTo(-w/2,-h/2); b.lineTo(0,h*0.1); b.lineTo(w/2,-h/2); b.stroke(); b.fillStyle='#b0404c'; b.beginPath(); b.arc(0,h*0.06,1.5*k,0,TAU); b.fill(); b.restore();
 }
 
+/* ---------- the shock (the user, Dec 20) ----------
+   From "...No." outside the church till everyone's gone, all of it's a blur to her: the view out of focus and doubled, dark but for a
+   tunnel round her, and nobody has a name or a face (unnamed: the talk box, 16-story.js), as she knows none of them yet. Someone
+   who's played before can tell who said what. The graveyard's first seen clearly once the rain has stopped. OP.shock, 0 to 1. */
+const SHOCK_IN=2600, opShock=k=>({run:()=>{ OP.shockTo=k; }}), unnamed=s=>openingOn()&&s.say==='npc'&&OP.shockTo>0;
+const SHOCK_CV=[0,1,2].map(()=>document.createElement('canvas'));
+function drawShock(){
+  const k=OP.shock; if(k<0.01||G.indoors) return; const W=SCR_W*SC, H=Math.round(VIEW_H*SC), e=k*k*(3-2*k), t=G.t/1000, beat=Math.pow(Math.max(0,Math.sin(t*TAU*0.95)),6);
+  const [A,B2,C]=SHOCK_CV, fit=(c,w,h)=>{ if(c.width!==w||c.height!==h){ c.width=w; c.height=h; } const g=c.getContext('2d'); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.globalCompositeOperation='copy'; return g; };
+  /* the view small, and smaller still: spread back up, they're soft */
+  const aw=Math.round(W/7), ah=Math.round(H/7), bw=Math.round(W/26), bh=Math.round(H/26);
+  fit(A,aw,ah).drawImage(cv,0,0,W,H,0,0,aw,ah); fit(B2,bw,bh).drawImage(A,0,0,bw,bh);
+  const P=G.player, [px_,py_]=toView(P.x,P.y-18,camera()), cx=clamp(px_,SCR_W*0.25,SCR_W*0.75)*SC, cy=clamp(py_,VIEW_H*0.25,VIEW_H*0.62)*SC, R=Math.max(LW*SC*0.62,Math.min(W,H)*0.6)*(1+0.035*beat+0.02*Math.sin(t*0.7));
+  m.save(); m.setTransform(1,0,0,1,0,0); m.beginPath(); m.rect(0,0,W,H); m.clip(); m.imageSmoothingEnabled=true; m.imageSmoothingQuality='high';
+  const sway=(5+4*Math.sin(t*0.9))*SC*0.5*e, dy=Math.sin(t*0.6)*SC*1.2*e;
+  m.globalAlpha=0.78*e; m.drawImage(A,-sway,dy,W,H); m.globalAlpha=0.42*e; m.drawImage(A,sway,-dy,W,H);                      /* (doubled) */
+  /* out from the middle, no more than shapes */
+  const g=fit(C,aw,ah); g.drawImage(B2,0,0,aw,ah); g.globalCompositeOperation='destination-in'; let r=g.createRadialGradient(cx/7,cy/7,R/7*0.3,cx/7,cy/7,R/7*0.85); r.addColorStop(0,'rgba(0,0,0,0)'); r.addColorStop(1,'#000'); g.fillStyle=r; g.fillRect(0,0,aw,ah);
+  m.globalAlpha=e; m.drawImage(C,0,0,W,H);
+  r=m.createRadialGradient(cx,cy,R*0.22,cx,cy,R); r.addColorStop(0,'rgba(8,10,20,'+(0.1*e).toFixed(3)+')'); r.addColorStop(0.5,'rgba(8,10,20,'+(0.34*e).toFixed(3)+')'); r.addColorStop(1,'rgba(6,8,16,'+(0.9*e).toFixed(3)+')');
+  m.globalAlpha=1; m.fillStyle=r; m.fillRect(0,0,W,H); m.restore();
+}
+/* a face she can't take in: the portrait, a few px across, spread up again (made once each) */
+const FACE_BLUR={};
+function blurredFace(im){ const k=im.src||im.width+'x'+im.height; if(FACE_BLUR[k]) return FACE_BLUR[k];
+  let c=im; for(const w of [96,40,16,9,20,60]){ const n=document.createElement('canvas'); n.width=w; n.height=Math.round(w*im.naturalHeight/im.naturalWidth); const g=n.getContext('2d'); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(c,0,0,n.width,n.height); c=n; }
+  const g=c.getContext('2d'); g.globalCompositeOperation='source-atop'; g.fillStyle='rgba(16,20,44,.38)'; g.fillRect(0,0,c.width,c.height); c.naturalWidth=c.width; c.naturalHeight=c.height; return FACE_BLUR[k]=c; }
+/* she shakes for a second where she stands (drawPlace: kaitShake) */
+const SHAKE_MS=1100, opTremble=[{run:()=>{ OP.shake=SHAKE_MS; }},{wait:SHAKE_MS+150}], kaitShake=()=>OP.shake>0?Math.sin(G.t/13)*1.7*Math.min(1,OP.shake/250,(SHAKE_MS-OP.shake)/200+0.25):0;
+/* the wind gets up and dies down again (the fog goes faster with it: gustK, 22-weather.js). Her hair blowing in it is still to be drawn */
+const GUST_MS=3000, opGust={run:()=>{ OP.gust=GUST_MS; windSound(GUST_MS/1000+0.8); }}, gustK=()=>OP.gust>0?Math.sin(Math.PI*OP.gust/GUST_MS):0;
+function windSound(L){ if(!AC) return; const t=AC.currentTime, n=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain(), hp=AC.createBiquadFilter(); n.buffer=wxNoise(); n.loop=true;
+  f.type='bandpass'; f.Q.value=0.9; f.frequency.setValueAtTime(260,t); f.frequency.linearRampToValueAtTime(620,t+L*0.4); f.frequency.linearRampToValueAtTime(430,t+L*0.55); f.frequency.linearRampToValueAtTime(700,t+L*0.68); f.frequency.linearRampToValueAtTime(240,t+L);
+  hp.type='highpass'; hp.frequency.value=160; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.75,t+L*0.35); g.gain.linearRampToValueAtTime(0.45,t+L*0.55); g.gain.linearRampToValueAtTime(0.8,t+L*0.68); g.gain.linearRampToValueAtTime(0.0001,t+L);
+  n.connect(f); f.connect(hp); hp.connect(g); g.connect(catOut('weather')); n.start(t); n.stop(t+L+0.1); }
+
 /* ---------- the scenes ---------- */
 const opThunder={run:()=>{ WX.flash=1; WX.double=true; setTimeout(()=>thunder(true),450); }};
 function opGarden(){
@@ -344,7 +423,7 @@ function opSquare(){
   playStory([{fade:'out',ms:700},{run:()=>{ opClear(); opAt('square','town');
       opPut('Sister Colette',193,426,4); opPut('Chason',146,470,1); opPut("Cap'n",190,486,0); opPut('Ginger',268,442,7); opPut('Phil',228,500,0); opPut('Scooter',282,478,7);
       opPut('Lil',246,470,1); opPut('Gerald',300,456,7); opPut('Ruby',166,500,1); opPut('Bella',262,480,6,{face:false}); opPut('Doc',216,452,1); }},opReady,{fade:'in',ms:900},
-    opGo('K',[[500,640],[430,560],[368,512]],{run:true,dir:6}),opDone('K'),{wait:700}].concat(OPW.no,
+    opGo('K',[[500,640],[430,560],[368,512]],{run:true,dir:6}),opDone('K'),{wait:700},opShock(1),{wait:500}].concat(OPW.no,
     [opGo('Lil',[[300,492],[338,506]],{dir:2}),opGo('Bella',[[290,500],[322,516]],{dir:2}),opDone('Lil')],OPW.lil,
     [opGo('Doc',[[260,492],[326,478]],{dir:3}),opDone('Doc')],OPW.doc,
     [{fade:'out',ms:1500},{run:()=>{ opStage('funeral'); opFuneral(true); }}]));
@@ -353,21 +432,25 @@ function opSquare(){
 const OP_STAND={'Chason':[518,424,7],'Ginger':[506,464,7],"Cap'n":[536,386,7],'Phil':[446,508,0],'Doc':[336,446,1],'Lil':[372,478,1],'Scooter':[408,504,0],'Gerald':[480,490,7],'Ruby':[430,536,0]};
 const OP_WAY=[[440,470],[462,520],[500,560],[540,620],[556,706]], OP_FRONT=[402,432];
 function opFuneral(dark){
-  const G0=OPW.goodbyes, steps=[{fade:'out',ms:1},{run:()=>{ opClear(); opAt('graveyard','square'); place(454,420,7); exitArmed=false;
+  const G0=OPW.goodbyes, steps=[{fade:'out',ms:1},{run:()=>{ OP.shock=OP.shockTo=1; opClear(); opAt('graveyard','square'); place(454,420,7); exitArmed=false;
       opPut('Sister Colette',342,388,3); for(const n in OP_STAND) opPut(n,...OP_STAND[n]); opPut('Bella',354,486,0,{face:true}); }},opReady,{wait:500},{fade:'in',ms:1800},{wait:700}].concat(OPW.service);
   G0.forEach(([n,L])=>{ const leave=[opGo(n,OP_WAY,{leave:true})]; if(n==='Lil') leave.push(opGo('Bella',[[376,486]].concat(OP_WAY.map(([x,y])=>[x-12,y+4])),{leave:true}));
-    const asks=n==='Doc'?[{run:()=>{ OP.actors.Doc.dir=2; }},opFace(6),{wait:500},...OPW.docAsks,{wait:700},opFace(7)]:[];
+    const asks=n==='Doc'?[{run:()=>{ OP.actors.Doc.dir=2; }},opFace(6),{wait:500},OPW.docAsks[0],...opTremble,...OPW.docAsks.slice(1),{wait:700},opFace(7)]:[];
     steps.push(opGo(n,[OP_FRONT],{dir:1}),opDone(n),{wait:250},...L,...asks,...leave,{wait:500}); });
   steps.push(opGo('Sister Colette',[[372,428],[424,438]],{dir:3}),opDone('Sister Colette'),{wait:300},...OPW.colette,opGo('Sister Colette',OP_WAY,{leave:true}),{wait:2600},
     {fade:'out',ms:2400},{wait:900},{run:()=>{ opStage('grave'); opGrave(); }});
   playStory(steps); if(dark) story.fade=1;
 }
 function opGrave(){
-  loadSong('sunshine'); placeImg('garden');
-  playStory([{fade:'out',ms:1},{run:()=>{ opClear(); opAt('graveyard','square'); place(446,428,7); exitArmed=false; }},opReady,{wait:2600},{fade:'in',ms:3800},{wait:1200}].concat(OPW.alone,      /* (black a good while: the rain's had time to stop) */
-
-    letterPages(OPW.letter2),OPW.flute,[{fade:'out',ms:900},{run:()=>playSunshine(acc=>{ G.story.opAcc=acc; opStage('after'); opAfter(acc); })},{until:()=>false}]));      /* (black till the song has loaded) */
+  loadSong('sunshine'); placeImg('garden'); const A=OPW.alone, last=A.length-1;
+  playStory([{fade:'out',ms:1},{run:()=>{ OP.shock=OP.shockTo=0; opClear(); opAt('graveyard','square'); place(446,428,7); exitArmed=false; }},opReady,{wait:2600},{fade:'in',ms:3800},{wait:1200}].concat(A.slice(0,last),      /* (black a good while: the rain's had time to stop; and the first she really sees of the place) */
+    [{wait:500},opGust,{wait:GUST_MS}],A.slice(last),letterPages(OPW.letter2),OPW.flute,
+    [{run:()=>opAskSong(()=>playStory([{fade:'out',ms:900},{run:()=>playSunshine(acc=>{ G.story.opAcc=acc; opStage('after'); opAfter(acc); })},{until:()=>false}]))}]));      /* (black till the song has loaded) */
 }
+/* "Ready to play?": the song starts when she says so. Show me how: a short lesson (playLesson, 11-rhythm.js), then asked again */
+function opAskSong(go){
+  const again=()=>opAskSong(go), no=OPW.notReady.concat([{run:again}]);
+  askFolk(null,{title:"Sunshine's Song",sub:"Ready to play?",answers:[{name:"I'm ready",say:{run:go}},{name:"Show me how to play",say:{run:()=>playLesson(again)}},{name:"Not yet",say:no}],none:no}); }
 /* her song for Grandma, over the graveyard's painting (bg: drawRhythm, 11-rhythm.js) */
 function playSunshine(done){
   startRhythm(null,{practice:true,free:true,notes:0,name:"Sunshine's Song",mp:0,song:'sunshine',bg:()=>{ const im=placeImg('graveyard'); return im; },stop:()=>{ G.scene='world'; done(0); },      /* (Stop, partway: the story goes on) */
@@ -376,9 +459,9 @@ function playSunshine(done){
 const opNecklace=()=>[{run:()=>{ OP.seed=2; }},{wait:600}].concat(OPW.necklace,[{run:()=>{ OP.seed=0; G.gear.sunnecklace=1; }},{popup:"Got the Sunshine Necklace!"}]);
 function opAfter(acc){
   restartTrack('sunshine_hum');
-  playStory([{fade:'out',ms:1},{run:()=>{ opClear(); opAt('graveyard','square'); place(446,428,7); exitArmed=false; }},opReady,{fade:'in',ms:1600},{wait:1500},
-    {run:()=>{ OP.beamTo=1; sfx('heartwood',0.9); }},{wait:BEAM_MS+600}].concat(OPW.beams,
-    acc>=NECKLACE_ACC&&!G.gear.sunnecklace?opNecklace():[],
+  playStory([{fade:'out',ms:1},{run:()=>{ opClear(); opAt('graveyard','square'); place(446,428,7); exitArmed=false; }},opReady,{fade:'in',ms:1600},{wait:songWon(acc)?1500:700}].concat(songWon(acc)?[]:OPW.soSo.concat([{wait:1500}]),[
+    {run:()=>{ OP.beamTo=1; sfx('heartwood',0.9); }},{wait:BEAM_MS+600}],OPW.beams,
+    songWon(acc)&&!G.gear.sunnecklace?opNecklace():[],
     [{run:()=>{ OP.seed=1; }},{wait:900}],OPW.seed,[{run:()=>{ OP.seed=0; G.goods.hwseed=1; OP.hum=true; }},{popup:"Got the Heartwood Seed!"}],OPW.promise,
     [{wait:1800},{fade:'out',ms:3000},{wait:900},{run:()=>{ opStage('walk'); opWalk(); }}]));
 }
@@ -401,7 +484,7 @@ function opHome(){
     opGo('K',[[300,348],[470,352]],{sp:OP_STROLL}),{fade:'in',ms:2200},opNear('K',60),opWoof('whine'),opDone('K'),{wait:600}].concat(OPW.soaked,
     [opClose(1.6),opGo('K',[OP_BY],{run:true,dir:2}),opDone('K'),{wait:1400}],OPW.soaked2,[opWoof('whine'),{wait:1300}],OPW.sorry,
     [{fade:'out',ms:1500},opClose(1,true),{run:()=>{ sfx('open_door'); G.area='garden'; enterHouse(); place(334,340,6); OP.fire=true; dizzySet({x:250,y:404,face:true,pose:'stand',wet:true}); }},opReady,{wait:600},{run:()=>sfx('close_door')},{fade:'in',ms:1500},
-      {run:()=>{ dizzyGo([[268,340],[DIZ_RUG.x,DIZ_RUG.y]],0.03); DIZ.then='lie'; }},{until:()=>!DIZ.path},{wait:900}],OPW.rug,letterPages(OPW.letter3),OPW.nowYouTell,
+      {run:()=>{ dizzyGo([[268,340],[DIZ_RUG.x,DIZ_RUG.y]],0.03); DIZ.then='lie'; }},{until:()=>!DIZ.path},{wait:900}],OPW.rug,letterBack(OPW.letter2,OPW.letter3),OPW.nowYouTell,
     [{fade:'out',ms:1100},{run:()=>{ sfx('open_door'); dizzyGone(); G.area='garden'; leaveHouse(); place(H.x+70,H.y+70,7); }},opReady,{fade:'in',ms:1300},opGo('K',[[H.x+4,H.y+44],[H.x,H.y+PLANT_AT-9]],{sp:OP_STROLL,dir:0}),opDone('K'),{wait:500}],OPW.plant,
     plantGrow(),OPW.planted,[{wait:1500},{fade:'out',ms:1500},
       {run:()=>{ sfx('open_door'); G.area='garden'; enterHouse(); place(244,356,0); OP.fire=true; dizzySet({...{x:DIZ_RUG.x,y:DIZ_RUG.y},face:true,pose:'lie',wet:false}); }},opReady,{fade:'in',ms:1500},
@@ -427,12 +510,12 @@ function opMorning(){
     [{fade:'out',ms:1300},{run:()=>{ sfx('open_door'); leaveHouse(); G.area='garden'; place(552,346,6); dizzySet({x:fx+8,y:fy+10,face:false,pose:'stand',wet:false}); }},opReady,{run:()=>sfx('close_door')},{wait:900},
       {run:()=>{ OP.mus=0; OP.musMs=5200; OP.musTo=1; OP.hum=true; }},{fade:'in',ms:4200},{wait:900}],OPW.revived,
     [opLook(H.x+10,H.y+40),opFace(7),{wait:2200}],OPW.glow,[opLookBack,opFace(6),{wait:1300},
-      {run:()=>{ OP.frog={x:430,y:392,k:1,t:0,hops:[[430,392],[462,380],[492,368],[520,358]]}; sfx('frog_hop'); }},{wait:2000},{run:()=>{ sfx('frog_croak'); G.croak={t:0,x:520,y:358}; if(OP.frog) OP.frog.happy=true; }},{wait:1500}],OPW.frog,[opWoof(),{wait:600}],OPW.tomatoes,
+      {run:()=>{ OP.frog={x:430,y:392,k:1,t:0,hops:[[430,392],[462,380],[492,368],[520,358]]}; sfx('frog_hop'); }},{wait:2000},{run:()=>{ sfx('frog_croak'); G.croak={t:0,x:520,y:358}; if(OP.frog) OP.frog.happy=true; }},{wait:1500}],OPW.frog,[opWoof(),{wait:500}],DIZW.join,[{run:()=>joinDizzy()},{popup:DIZW.joined,who:'dizzy'},{wait:400}],OPW.tomatoes,
     [{run:()=>{ const f=OP.frog; if(f&&FROGS[0]) Object.assign(FROGS[0],{hx:FROGS[0].hx||FROGS[0].x,hy:FROGS[0].hy||FROGS[0].y,x:f.x,y:f.y,st:'hop',fx:f.x,fy:f.y,tx:FROGS[0].hx||FROGS[0].x,ty:FROGS[0].hy||FROGS[0].y,t:0}); openingEnd(); }}]));
 }
-/* and from here it's the game as it always was: the second day, the seed in the ground, Dizzy lying in the sun by the steps till
-   tonight and on her rug after that (dizzyHere, 50-dizzy.js) */
-function openingEnd(){ opClear(); G.story.mourned=1; OP.musTo=1; G.story.op=null; G.story.opened=true; G.story.opDay=G.day; G.story.dizzy=G.day; dizzySet({x:DIZ_STEPS.foot[0]-2,y:DIZ_STEPS.foot[1]+14,face:false,pose:'lie',wet:false});
+/* and from here it's the game as it always was: the second day, the seed in the ground, and Dizzy in the party
+   (50-dizzy.js) */
+function openingEnd(){ opClear(); G.story.mourned=1; OP.musTo=1; G.story.op=null; G.story.opened=true; G.story.opDay=G.day; G.story.dizzy=G.day; if(!G.allies.dizzy) joinDizzy();
   G.frogT=0; exitArmed=false; say("Plant several beds — songs carry across the garden."); }
 
 /* ---------- the grave, after ---------- */
@@ -441,6 +524,6 @@ function graveInteract(){
   if(!nearGrave()) return false;
   const L=GRAVE_LINES.filter(e=>!e.if||e.if()), e=L[(G.day*7+(G.graveN=(G.graveN||0)+1))%L.length];
   playStory([{say:'kaitlyn',face:'kaitlyn-'+(e.face||'warm-smile'),text:e.t},{run:()=>askFolk(null,{title:"Sunshine's Song",sub:"Play it for her?",
-    answers:[{name:"Play it",say:{run:()=>playSunshine(acc=>{ const L2=[K('warm-smile',"...I hope you heard that.")]; playStory(acc>=NECKLACE_ACC&&!G.gear.sunnecklace?L2.concat(opNecklace()):L2); })}},{name:"Not today",say:{run:()=>{}}}],none:{run:()=>{}}})}]);
+    answers:[{name:"Play it",say:{run:()=>playSunshine(acc=>{ const L2=[K('warm-smile',"...I hope you heard that.")]; playStory(songWon(acc)&&!G.gear.sunnecklace?L2.concat(opNecklace()):L2); })}},{name:"Not today",say:{run:()=>{}}}],none:{run:()=>{}}})}]);
   return true;
 }

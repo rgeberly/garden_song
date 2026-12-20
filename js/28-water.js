@@ -223,16 +223,18 @@ function rainTiles(){
 /* (masks: [picture, sx, sy, sw, sh, x, y, w, h], world px; or path: a function drawing its outline) */
 function rainOver(cam,masks,path){
   const rain=wx().rain; if(!rain||G.indoors) return; const T=b.getTransform(), W=b.canvas.width, H=b.canvas.height, F=rainTiles(), {w,k,n,s}=RAIN_TILE, t=G.t/1000/s;
-  const lay=g=>{ for(const i of [0,1]){ const u=t+i*0.5, c=Math.floor(u), h=(m)=>Math.abs(Math.sin(c*91.7+i*37.3+m)*43758.5)%1*w; const p=F[Math.floor((u-c)*n)%n], q=g.createPattern(p,'repeat');
-      q.setTransform(new DOMMatrix([1/k,0,0,1/k,h(1),h(2)])); g.fillStyle=q; g.fillRect(cam.x-4,cam.y-4,SCR_W/ZV+8,VIEW_H/ZV+8); } };
+  const lay=(g,box)=>{ for(const i of [0,1]){ const u=t+i*0.5, c=Math.floor(u), h=(m)=>Math.abs(Math.sin(c*91.7+i*37.3+m)*43758.5)%1*w; const p=F[Math.floor((u-c)*n)%n], q=g.createPattern(p,'repeat');
+      q.setTransform(new DOMMatrix([1/k,0,0,1/k,h(1),h(2)])); g.fillStyle=q; if(box) g.fillRect(...box); else g.fillRect(cam.x-4,cam.y-4,SCR_W/ZV+8,VIEW_H/ZV+8); } };
   if(path){ b.save(); b.translate(-cam.x,-cam.y); path(b); b.clip(); b.globalAlpha=0.55+0.45*Math.min(1,rain); b.imageSmoothingEnabled=true; lay(b); b.restore(); return; }
   if(RAIN_CV.width!==W||RAIN_CV.height!==H){ RAIN_CV.width=W; RAIN_CV.height=H; }
   for(const M of masks){ const [im,sx,sy,sw,sh,x,y,mw,mh]=M; if(!im||!im.complete&&im.complete!==undefined) continue;
     const x0=Math.max(x,cam.x), y0=Math.max(y,cam.y), x1=Math.min(x+mw,cam.x+SCR_W/ZV), y1=Math.min(y+mh,cam.y+VIEW_H/ZV); if(x1<=x0||y1<=y0) continue;      /* (only what's in view) */
-    const g=RAIN_CV.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-over'; g.clearRect(0,0,W,H); g.setTransform(T); g.translate(-cam.x,-cam.y); g.imageSmoothingEnabled=true;
-    g.save(); g.beginPath(); g.rect(x0,y0,x1-x0,y1-y0); g.clip(); lay(g); g.globalCompositeOperation='destination-in';
+    const g=RAIN_CV.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-over';
+    const P0=T.transformPoint({x:x0-cam.x,y:y0-cam.y}), P1=T.transformPoint({x:x1-cam.x,y:y1-cam.y}), rx=clamp(Math.floor(P0.x)-2,0,W), ry=clamp(Math.floor(P0.y)-2,0,H), rw=clamp(Math.ceil(P1.x)+2,0,W)-rx, rh=clamp(Math.ceil(P1.y)+2,0,H)-ry; if(rw<1||rh<1) continue;      /* (and only that much of the canvas: a whole screen of it, for the village's little fountain, slowed phones: Dec 20) */
+    g.clearRect(rx,ry,rw,rh); g.setTransform(T); g.translate(-cam.x,-cam.y); g.imageSmoothingEnabled=true;
+    g.save(); g.beginPath(); g.rect(x0,y0,x1-x0,y1-y0); g.clip(); lay(g,[x0,y0,x1-x0,y1-y0]); g.globalCompositeOperation='destination-in';
     const qx=sw/mw, qy=sh/mh; g.drawImage(im,sx+(x0-x)*qx,sy+(y0-y)*qy,(x1-x0)*qx,(y1-y0)*qy,x0,y0,x1-x0,y1-y0); g.restore();
-    b.save(); b.setTransform(1,0,0,1,0,0); b.globalAlpha=0.55+0.45*Math.min(1,rain); b.drawImage(RAIN_CV,0,0); b.restore(); }
+    b.save(); b.setTransform(1,0,0,1,0,0); b.globalAlpha=0.55+0.45*Math.min(1,rain); b.drawImage(RAIN_CV,rx,ry,rw,rh,rx,ry,rw,rh); b.restore(); }
 }
 /* the same over a fishing picture's open water (18-fishing.js): in bands, the rings bigger the nearer they are */
 function rainOnPond(){

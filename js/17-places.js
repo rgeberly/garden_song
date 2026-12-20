@@ -780,11 +780,11 @@ function drawPlace(){
     drawPestWorld(b,p.species,x,y,G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ); b.restore(); }}));
   ents.push(...sharkEnts(cam));                 /* (the fin of Summer 4: 39-sea-pests.js) */
   if(!(typeof kaitInBooth==='function'&&kaitInBooth())) ents.push({y:G.player.y+9,sh:c=>{ if(G.swim) return;
-      const sx=G.player.x-cam.x, sy=G.player.y+12-cam.y, K=placeKait()/WORLD_ZOOM, sp=atBeach()&&kaitlynSpecial();
+      const sx=G.player.x-cam.x+kaitShake(), sy=G.player.y+12-cam.y, K=placeKait()/WORLD_ZOOM, sp=atBeach()&&kaitlynSpecial();
       c.translate(sx,sy); c.scale(K,K); c.translate(-sx,-sy);
       drawKaitlynShadow(c,sx,sy,G.player.dir,G.player.animT||0,sp?false:G.player.moving,!sp&&!!(PLACES[G.area]&&PLACES[G.area].room)); },
     f:()=>{
-    const sx=G.player.x-cam.x, sy=G.player.y+12-cam.y;
+    const sx=G.player.x-cam.x+kaitShake(), sy=G.player.y+12-cam.y;          /* (kaitShake: 48-opening.js) */
     const K=placeKait()/WORLD_ZOOM;                 /* her size here, around her feet */
     const bc=typeof boothClipX==='function'?boothClipX():null;   /* (behind the boutique's changing curtain: only right of its edge) */
     if(bc!==null){ b.save(); b.beginPath(); b.rect(bc-cam.x,sy-400,800,800); b.clip(); }

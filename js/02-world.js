@@ -153,7 +153,9 @@ function propKey(area){
 function propEnts(key,aw,at,s,after){
   const P=typeof PROPS!=='undefined'&&PROPS[key], im=propImg(key); if(!P||!im) return [];
   const f=aw/P.w;
-  return P.list.map(([sx,sy,w,h,x,y,base],i)=>({y:base*f,f:()=>{ const [X,Y]=at(x*f,y*f); b.imageSmoothingEnabled=true;
+  return P.list.map(([sx,sy,w,h,x,y,base],i)=>({y:base*f,f:()=>{ const [X,Y]=at(x*f,y*f), T=b.getTransform(), l=T.a*X+T.e, t=T.d*Y+T.f, k=f*s;
+    if(l>b.canvas.width||t>b.canvas.height||l+w*k*T.a<0||t+h*k*T.d<0) return;                  /* (out of view) */
+    b.imageSmoothingEnabled=true;
     if(SHADE.her) propShade(tintOf(key),i,im,sx,sy,w,h,X,Y,w*f*s,h*f*s);      /* (she's drawn already: it's in front of her) */
     b.drawImage(im,sx,sy,w,h,X,Y,w*f*s,h*f*s);
     if(after) after(x,y,w,h); }}));          /* (after: what's lit on it, drawn again over it: the house's candles) */
@@ -260,6 +262,7 @@ const inPool=(x,y)=> x>POOL.x+6&&x<POOL.x+POOL.w-6&&
    mountain and the dune trail, walked onto; the house's door, on its porch, with A) */
 /* is x,y blocked in the garden: its edge, a yard decoration, the Heartwood's foot (44-trees.js) or its walls
    (maps/garden/garden_collision, read as every place's: placeSolidIn) */
+const FALLEN_BIRDHOUSE=[[124,267],[157,250],[180,242],[197,239],[197,257],[174,264],[135,277],[124,277]];      /* (knocked over in the withered garden) */
 function solidAt(x,y){
   if(x<8||y<8||x>GARDEN.w-8||y>GARDEN.h-8) return true;
   for(const id in DECOR_SOLID){ if(!G.yard[id]) continue;
@@ -267,5 +270,6 @@ function solidAt(x,y){
     for(const [dx,dy,r] of DECOR_SOLID[id]) if(Math.hypot(x-sx-dx,y-sy-dy)<r) return true; }
   if(typeof heartwoodSolid==='function'&&heartwoodSolid(x,y)) return true;
   if(chestSolid(x,y)) return true;                          /* (53-chests.js) */
+  if(gardenLook()==='withered'&&inPoly(FALLEN_BIRDHOUSE,x,y)) return true;
   return placeSolidIn('garden',x,y);
 }

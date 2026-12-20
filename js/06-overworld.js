@@ -373,6 +373,7 @@ function drawCroakFx(cam){
 }
 function drawWorld(){
   if(endingOn()&&END.part==='roots'){ drawEndRoots(); return; }      /* (51-ending.js) */
+  viewOn();                                            /* (straight onto the screen: 00-core.js) */
   if(G.area!=='garden'){ drawPlace(); return; }
   if(G.indoors){ drawHouse(); return; }
   const cam=camera(); placeLoading=false;

@@ -166,7 +166,7 @@ function startRhythm(plot,bc,waited){
   const count=bc?bc.notes:SPECIES[plot.sp].notes;
   const bpm=bc?112:96+G.gardenLv*2;
   const seed=(plot?plot.x*7+plot.y*13:917)+count*31;
-  const chart=D?songChart(D):makeChart(bc&&bc.practice?64:count,seed,bc&&bc.practice?100:bpm);
+  const chart=bc&&bc.chart?bc.chart():D?songChart(D):makeChart(bc&&bc.practice?64:count,seed,bc&&bc.practice?100:bpm);
   if(D){ if(SB&&SB.ready) chart.bufs=SB; else chart.stem=false; }    /* hits play a drawn flute instead */
   /* Count-in: "3, 2, 1, Go!" one beat each, ending just before the first note
      starts to fall, so there is time to get your fingers on H J K L. */
@@ -181,8 +181,22 @@ function startRhythm(plot,bc,waited){
   G.scene='rhythm'; initAudio();
   setMusic(null);
   if(chart.stem&&AC) R_.play=startStemPlayback(chart,lead);
-  else if(AC) scheduleAccomp(chart,AC.currentTime+lead/1000);
+  else if(AC&&!chart.quiet) scheduleAccomp(chart,AC.currentTime+lead/1000);
 }
+/* ---------- how to play (the user, Dec 20) ----------
+   A short lesson, before the opening's song if she'd like one: each kind of note in turn, her own flute and no music, what to do
+   written over it (LESSON: from when, ms, and the words: on a touch screen, and by keys or a controller). Then done(). */
+const LESSON=[[-9e9,"Notes fall toward the flute. Tap a lane just as its note reaches it.","Notes fall toward the flute. Press a lane's key just as its note reaches it."],
+  [6100,"Good! The closer, the better. Now a long one: hold it till it ends.","Good! The closer, the better. Now a long one: hold it till it ends."],
+  [10600,"This one bends. Slide your finger along with it.","This one bends. Go with it, from lane to lane."],
+  [15200,"A missed note only costs a few points. The song goes on. That's all there is to it!","A missed note only costs a few points. The song goes on. That's all there is to it!"]];
+function lessonChart(){
+  const tap=(t,lane,semi)=>({t,lane,semi,type:'tap',done:false}), hold=(t,lane,end,dur,semi,path)=>({t,lane,semi,type:'hold',dur,endLane:end,path:path||[[0,lane],[dur,end]],done:false,score:0,reqLane:lane});
+  return {quiet:true,beat:600,bpm:100,end:18200,notes:[tap(2600,0,0),tap(3200,1,4),tap(3800,2,7),tap(4400,3,12),tap(5000,2,7),tap(5600,1,4),
+    hold(8000,1,1,1700,7),hold(12400,0,3,2200,9,[[0,0],[700,1],[1450,2],[2200,3]]),tap(16000,3,12),tap(16500,2,9),tap(17000,0,0)]};
+}
+function playLesson(done){
+  startRhythm(null,{practice:true,free:true,lesson:true,notes:0,name:"How to play",mp:0,song:null,chart:lessonChart,bg:()=>placeImg('graveyard'),stop:()=>{ G.scene='world'; done(); },cb:()=>{ G.scene='world'; done(); }}); }
 const COUNT_BEATS=4, COUNT_WORDS=['3','2','1','Go!'];
 /* which count word is showing (-1 before the count, COUNT_BEATS once it is over) */
 function countBeat(){
@@ -323,6 +337,7 @@ function updateRhythm(dt){
     }
   }
   if(R_.done&&!R_.stamped&&R_.time-R_.doneAt>=STAMP_MS){ R_.stamped=true; stampThump(); }
+  if(!R_.done&&R_.time>R_.chart.end&&R_.battle&&R_.battle.lesson){ finishRhythm(); return; }      /* (a lesson isn't scored) */
   if(!R_.done&&R_.time>R_.chart.end){ R_.done=true; R_.doneAt=R_.time;
     if(rhythmAcc()>0.93){ R_.frogT=4000; if(AC){flute(21,AC.currentTime,.4,.7);
       flute(26,AC.currentTime+.14,.5,.7); flute(30,AC.currentTime+.28,.8,.7);} } }
@@ -557,7 +572,13 @@ function drawRhythm(){
     else glowAt(f.x,f.y,4,'#c8ffb0',a); });
   if(!R_.done) drawSceneGlow(16);          /* (once the song's over, over the rating panel instead) */
   px(b,0,T0,LW,46,'#101820'); px(b,0,T0+46,LW,2,'#2a3a48');   /* header pinned to the top edge */
-  drawFluteIcon(b,LW-52,T0+26,1.3);
+  /* how far along the song is, along the header's foot (the user, Dec 20) */
+  { const x=6, w=LW-12, y=T0+44.5, f=clamp(R_.time/(R_.chart.end-400),0,1), g=b.createLinearGradient(x,0,x+w,0); g.addColorStop(0,'#c98a2a'); g.addColorStop(1,'#ffe08a');
+    b.fillStyle='#05080c'; b.beginPath(); b.roundRect(x-1,y-1,w+2,7,3.5); b.fill(); b.fillStyle='#2c3c4c'; b.beginPath(); b.roundRect(x,y,w,5,2.5); b.fill();
+    if(f>0){ b.fillStyle=g; b.beginPath(); b.roundRect(x,y,Math.max(5,w*f),5,2.5); b.fill(); } b.fillStyle='#fff8dc'; b.beginPath(); b.arc(x+Math.max(2.5,w*f),y+2.5,4,0,TAU); b.fill(); }
+  const sc=R_.done||R_.battle&&R_.battle.lesson?null:R_.perfect+R_.good+R_.miss?rhythmAcc():-1;      /* (her score so far: as the Lore keeps them) */
+  if(sc!==null) rpgWin({x:6,y:CANCEL.y+T0,w:88,h:CANCEL.h});
+  drawFluteIcon(b,LW-52,T0+22,1.3);
   if(!R_.done) rpgWin({x:CANCEL.x,y:CANCEL.y+T0,w:CANCEL.w,h:CANCEL.h});
   let liveHold=null;
   for(const n of R_.chart.notes) if(n.type==='hold'&&R_.time>=n.t&&R_.time<=n.t+n.dur) liveHold=n;
@@ -579,8 +600,10 @@ function drawRhythm(){
     T(p.txt,p.x,HITLINE-42-(700-p.t)/16,28,p.c,'center',true); m.globalAlpha=1; });
   T(R_.battle?R_.battle.name:("Growing "+SPECIES[R_.plot.sp].name),9,T0+19,26,'#f0e6d2');
   T("Combo "+R_.combo+"    Max "+R_.maxcombo+"    P"+R_.perfect+" G"+R_.good+" M"+R_.miss,
-    9,T0+37,20,'#e8c34a');
-  T(FLUTE_INFO[G.flute||'recorder'].name,LW-52,T0+44,15,'#9fb2c6','center');
+    9,T0+36,19,'#e8c34a');
+  T(FLUTE_INFO[G.flute||'recorder'].name,LW-52,T0+39,14,'#9fb2c6','center');
+  if(sc!==null){ const y=CANCEL.y+T0+18, r=sc<0?'':accRank(sc); TS(sc<0?"0%":Math.round(sc*100)+"%",r?56:50,y,19,WIN_TXT.title,r?'right':'center',true); if(r) TS(r,74,y,20,r==='S'?'#ffe08a':r==='A'?'#ffb0a0':r==='B'?'#a8d0ff':'#c0c8d8','center',true); }
+  if(R_.battle&&R_.battle.lesson){ const q=LESSON.filter(l=>R_.time>=l[0]).pop(), L=wrapLines(IS_TOUCH&&!padOn()?q[1]:q[2],20,LW-70); L.forEach((ln,i)=>TO(ln,LW/2,T0+112+i*24,20,'#fff6d8','center',true,2)); }
   if(!R_.done&&padOn()) GP_LANE_SYM.forEach((n,i)=>padSym(m,n,(LANE_X0+i*LANE_W+LANE_W/2)*SC,(HITLINE+30)*SC,24*SC/3*1.6));      /* (which button plays which lane) */
   if(!R_.done) TS("✕  Stop",CANCEL.x+CANCEL.w/2,CANCEL.y+T0+18,18,WIN_TXT.title,'center',true);
   /* the count-in, and which key plays which lane until the first note arrives */

@@ -21,7 +21,7 @@ const NEEDS={
   tex:{no:"There's a boulder leaning on the lid. It isn't in a hurry.",yes:"(Tex leans on the boulder. Nothing happens for a good long while. Then the boulder gives up.)"},
   song:{no:"It's asleep.",yes:"(It's a chest, and it's asleep. She plays it something gentle. The lid comes up with a yawn.)"}};
 const CHEST_R={w:15,h:8};                        /* px either side of its foot, and up from it, that's solid */
-const chestOpen=id=>!!(G.lore.chests&&G.lore.chests[id]), chestsHere=()=>G.area==='garden'&&G.indoors?[]:CHESTS.filter(q=>q.area===G.area);
+const chestOpen=id=>!!(G.lore.chests&&G.lore.chests[id]), chestsHere=()=>G.area==='garden'&&G.indoors||openingOn()?[]:CHESTS.filter(q=>q.area===G.area);
 const chestsOpened=()=>Object.keys(G.lore.chests||{}).length, chestsLeft=()=>chestsHere().filter(q=>!chestOpen(q.id)).length;
 let CHEST_ANIM=null;                              /* {id, t0} while one's opening */
 const inChest=(q,x,y)=>Math.abs(x-q.x)<CHEST_R.w&&y>q.y-CHEST_R.h&&y<q.y+3;

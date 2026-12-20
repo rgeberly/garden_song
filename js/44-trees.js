@@ -392,6 +392,7 @@ function drawTreePage(){
   else { WS(PARTY_INFO[id].name,P.x+86,P.y+30,20*k,'#f4f6ff','left',true); WS("Skill Tree"+(many?"   ◀ ▶":""),P.x+86,P.y+52,13*k,'#ffe08a'); }
   WS("🌱 "+sp+" Sprout"+(sp===1?"":"s"),P.x+P.w-16,P.y+(card?58:74),14*k,'#b8f0a0','right',true);
   lay.forEach(({x,px,py})=>inRect(A,px,py)&&T_(GLYPH[x.kind]||"",px,py+4*k,10*k,tree[x.id]?'rgba(42,26,48,.7)':'rgba(200,210,255,.4)'));
+  if(!sel) WS("Nothing left to grow. "+PARTY_INFO[id].name+"'s as good as she gets.",F.x+F.w/2,F.y+42,15*k,'#f4f6ff','center',true);
   if(sel){ const tw=TW(sel.branch,wpx(14.5*k),true); WSfit(sel.name,F.x+12,F.y+22,F.w-36-tw,15*k,'#f4f6ff','left',true); WS(sel.branch,F.x+F.w-12,F.y+22,14.5*k,sel.col,'right',true);
     const DL=wideLines((sel.say?sel.say+"  ":"")+fxWords(sel.fx),12.5*k,F.w-130), first=sel.say?wideLines(sel.say,12.5*k,F.w-130).length:0;
     treeRoll('t:'+id+':'+sel.id,DL,2,F.x+12,F.y+42,F.w-130,16,(ln,y)=>WS(ln,F.x+12,y,12.5*k,'#c8d4ff'));
@@ -460,6 +461,8 @@ function treeStepNode(id,x,k){
 }
 function treeKey(k){
   const id=whoId(), L=treeLay(sysPage(),id), cur=L.find(o=>o.x.id===sys.tnode)||L[0];
+  if(!cur&&(isUp(k)||isDown(k)||isOk(k))) return;                     /* (Dizzy: no tree of her own) */
+  if(!cur&&(isLeft(k)||isRight(k))){ stepWho(isLeft(k)?-1:1); return; }
   if(isUp(k)||isDown(k)||isLeft(k)||isRight(k)){ TCUR.on=false; const nx=treeStepNode(id,cur.x,k);
     if(nx){ sys.tnode=nx.id; TCAM.want=true; } return; }
   if(isBack(k)&&TCAM.want){ TCAM.want=false; return; }                 /* (back: first the whole tree again) */

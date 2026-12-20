@@ -243,16 +243,18 @@ const AREA_SCENES=['world','sys','calendar','shop','menu','ask','fishing','story
 let last=performance.now();
 /* how fast the game runs (1; the effect tester's slow motion: playSpeed) */
 let playSpeed=1;
-/* frames a second, small in the bottom right corner, on the HUD out on the map (Settings > Show FPS, kept on this device: kgs-fps) */
+/* frames a second, small (in the bottom right corner on a wide screen, at the view's lower left on a tall one) (Settings > Show FPS, kept on this device: kgs-fps) */
 let SHOW_FPS=(()=>{ try{ return localStorage.getItem('kgs-fps')==='1'; }catch(e){ return false; } })();
 function setShowFps(on){ SHOW_FPS=on; try{ localStorage.setItem('kgs-fps',on?'1':'0'); }catch(e){} }
 const fps={n:0,t0:0,shown:0};
 function fpsTick(now){
   fps.n++; if(now-fps.t0>=500){ if(fps.t0&&now-fps.t0<3000) fps.shown=Math.round(fps.n*1000/(now-fps.t0)); fps.n=0; fps.t0=now; }
   if(!SHOW_FPS||!fps.shown) return;
-  const fx=WIDE&&G.scene==='world'?SCR_W-38:SCR_W-6;            /* (beside the menu button on the slim HUD) */
-  m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=0.6; m.font=(7.5*SC)+'px '+FONT; m.textAlign='right';
-  m.fillStyle='#0a0f2a'; m.fillText(fps.shown,(fx+0.6)*SC,(SCREEN_H-1.4)*SC); m.fillStyle='#e8f0ff'; m.fillText(fps.shown,fx*SC,(SCREEN_H-2)*SC); m.restore();
+  /* (wide: beside the menu button on the slim HUD. Tall: at the view's lower left, above the HUD and the touch buttons, and big enough to
+     read: at the very bottom of a phone it was lost among the buttons, or under the phone's own bar: the user, Dec 20) */
+  const s=WIDE?7.5:12, fx=WIDE?G.scene==='world'?SCR_W-38:SCR_W-6:8, fy=WIDE?SCREEN_H-2:fullScene()?VIEW_H-7-(G.scene==='world'?activeBuffs().length*20:0):deckShown()?SCREEN_H-DECK_H-7:SCREEN_H-14, t=fps.shown+(WIDE?"":" fps");
+  m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=WIDE?0.6:0.9; m.font=(WIDE?'':'bold ')+(s*SC)+'px '+FONT; m.textAlign=WIDE?'right':'left'; m.lineJoin='round';
+  m.lineWidth=(WIDE?1:3)*SC; m.strokeStyle='#0a0f2a'; m.strokeText(t,fx*SC,fy*SC); m.fillStyle='#e8f0ff'; m.fillText(t,fx*SC,fy*SC); m.restore();
 }
 /* one frame; an error in it is logged and the game carries on (it used to stop the loop for
    good, freezing the screen): the canvases are reset, as it may have left a clip or a
@@ -333,7 +335,7 @@ let loopErrs=0;
 function loop(now){
   try{ hzTick(now); gpPoll(now);                          /* (the screen's rate, measured; a controller's sticks and buttons: 40-gamepad.js) */
     if(capDue(now)){ frame(now); fpsTick(now); } }
-  catch(e){ if(loopErrs++<5) console.error(e);
+  catch(e){ viewOff(); if(loopErrs++<5) console.error(e);
     [m,b].forEach(c=>{ if(c.reset) c.reset(); c.imageSmoothingEnabled=false; }); }
   requestAnimationFrame(loop);
 }

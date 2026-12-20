@@ -116,10 +116,10 @@ const shK=c=>c===SHLG?1/SHADOW_A:1;               /* (in the layer: solid, so it
 const shSkip=c=>SH_DEFER&&c!==SHLG;               /* (drawn into the layer before anyone instead) */
 function shadowPass(ents){
   const B=b.canvas; if(SHL.width!==B.width||SHL.height!==B.height){ SHL.width=B.width; SHL.height=B.height; }
-  SHLG.setTransform(1,0,0,1,0,0); SHLG.globalAlpha=1; SHLG.globalCompositeOperation='source-over'; SHLG.clearRect(0,0,SHL.width,SHL.height);
+  SHLG.setTransform(1,0,0,1,0,0); SHLG.globalAlpha=1; SHLG.globalCompositeOperation='source-over'; const sh=Math.min(SHL.height,Math.ceil(VIEW_H*SC)); SHLG.clearRect(0,0,SHL.width,sh);      /* (the view's rows, not the HUD's) */
   let any=false;
   ents.forEach(e=>{ if(!e.sh) return; SHLG.save(); SHLG.setTransform(b.getTransform()); SHLG.imageSmoothingEnabled=true; try{ e.sh(SHLG); }catch(err){} SHLG.restore(); any=true; });
-  if(any){ b.save(); b.setTransform(1,0,0,1,0,0); b.globalAlpha=SHADOW_A; b.imageSmoothingEnabled=true; b.drawImage(SHL,0,0); b.restore(); }
+  if(any){ b.save(); b.setTransform(1,0,0,1,0,0); b.globalAlpha=SHADOW_A; b.imageSmoothingEnabled=true; b.drawImage(SHL,0,0,SHL.width,sh,0,0,SHL.width,sh); b.restore(); }
   SH_DEFER=true; }
 /* a map's people and things, back to front, on their shadows */
 function drawEnts(ents){ shadowPass(ents); try{ ents.sort((a,z)=>a.y-z.y).forEach(e=>{ e.f(); if(HLT&&HLT.o) hlEnt(e); });       /* (what A acts on, outlined: 49-highlights.js) */
@@ -544,6 +544,7 @@ function wakeUp(){
   if(sleep.early) G.coffeeT=120000;                /* (early to bed: a free coffee) */
   wxMorning();
   boardMorning();                                  /* (a new request on the town board) */
+  if(sleep.ko){ G.player.hp=1; sleep.talk=sleep.ko; return; }          /* (knocked out yesterday: carriedHome, 12-battle.js) */
   sleep.talk=morningTalk({season:season()!==before?season():null,coffee:sleep.early,back});
 }
 /* ---------- her good morning ----------
@@ -607,6 +608,7 @@ function updateSleep(dt){
 }
 function sleepNext(){
   const next={yawn:'out',out:'night',night:'in',in:null}[sleep.phase];
+  if(next==='night'&&!sleep.nap&&!sleep.ko&&dizzyNight()){ sleep=null; firstNight(); return; }      /* (something's out there: 50-dizzy.js) */
   if(next==='night'){ if(sleep.nap) napDone(); else wakeUp(); }    /* swap the day (or the hour) while the screen is dark */
   if(!next&&openingOn()){ sleep=null; opMorning(); return; }      /* (the opening's night: 48-opening.js) */
   if(!next){ G.scene='world'; const talk=sleep.talk; if(talk) playStory(talk); else say(sleep.say); sleep=null; autoSave(); return; }   /* (a morning: her good morning, 'story') */

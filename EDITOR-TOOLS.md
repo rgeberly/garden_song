@@ -70,6 +70,7 @@ python serve.py
 | `?hwstage=1` | The Heartwood in the garden at that stage, 1 (seed) to 6 (ancient), to look at each. |
 | `?duffel` | Kaitlyn with her duffel bag from the opening. |
 | `?opening` | The opening from the start, with New Game. Nothing is saved. `?opening=funeral` starts at a scene: garden, letter, run, square, funeral, grave, after, walk, home, morning. Its words are at the top of `js/48-opening.js`. |
+| `?alltest`, then `dizzyTest('night')` in the console | The first night: the shadow by the Heartwood, and Dizzy's second fall. `dizzyTest('join')` has her ready to join: pat her. Nothing is saved. |
 | `?ending` | The first draft of the ending (stand-ins for most of it), with New Game. Nothing is saved. `?ending=dawn` and `?ending=town` start further on. Its words are at the top of `js/51-ending.js`. |
 | `?alltest&dracula` | `?alltest` with Dracula in Tex's place (in plain `?alltest` he's at home). Console: `draculaTest(3)` starts a fight with that many pests. Also works with `?fxtest`, to tune his moves. |
 | `?faces=portrait` | The townsfolk's portraits in the talk box instead of their standing pictures. |

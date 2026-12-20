@@ -16,6 +16,8 @@ The order I'd make them in:
 **New, Dec 20** (for what was built overnight, each with a stand-in in the game until then). I'd slip Dizzy in right after the village:
 - **Dizzy** ("Dizzy, and the rest of the new opening"): the new opening leans on her
 - **Dracula** ("Dracula: AutoSprite"), as he's playable now
+- **Kaitlyn, overwhelmed** (one portrait) and **her hair in the wind** ("Dizzy, and the rest of the new opening"), both for the opening
+- **Everyone knocked out** ("Knocked out": one picture each), now that Kaitlyn can fall in a fight and the others carry on
 - The ending's people and the Onighee, the chests, and the four dungeons' maps and bosses: later, as the story reaches them
 
 **Where to save:** a painting that replaces one already in the game goes in a folder called `new paintings` in the art
@@ -565,6 +567,35 @@ with her tongue out), and `Dizzy-puppy stairs.png` (running up steps, not trippi
 |---|---|
 | `Kaitlyn-kneel right.png` | drops to one knee, facing right, and strokes something in front of her, low down (the petting loops) |
 | `Kaitlyn-kneel up.png` | kneels with her back to us, pushes a seed into the ground with both hands, pats it down |
+| `Kaitlyn-wind nw.png` | at the grave: standing still, seen from behind and to the side, facing up and to the left (northwest, the same view as her northwest idle), her long hair and her flannel blown out to the left by a gust, then settling again (once, about 3 seconds). Start it from her northwest idle picture so she doesn't jump |
+
+Only northwest is needed for the wind, unless we use it somewhere else later.
+
+**Her face when Doc asks again where her parents are** (Perchance, "painted anime style" as her other faces, saved as
+`party/Kaitlyn/kaitlyn-portrait-overwhelmed.jpg`; until it's there she uses her furious one):
+
+> Head and shoulders portrait of the same young woman in the same style and clothes, long wavy ginger hair, green eyes, freckles, green plaid
+> flannel over a white shirt, facing the viewer, overwhelmed, angry and crying at once, eyebrows drawn hard together, eyes wide and
+> brimming, tears running down both cheeks, mouth open mid-shout, cheeks flushed, hair a little wet from the rain, clean cel shading,
+> dark outline, plain white background, no text
+
+## Knocked out: one picture each (AutoSprite or Perchance)
+
+Kaitlyn can be knocked out in a fight now, and the others fight on (Dec 20). These are still pictures, shown where they fell until someone
+wakes them. Start each from that friend's own battle picture so the size and colours match, side on, facing **right**, on plain white, nothing
+on the ground under them, no shadow. Funny and cozy rather than sad: nobody's badly hurt. Until then Kaitlyn uses her kneeling picture, and
+the friends their usual stance, faint. Tell me when some are in and I'll put them in the game.
+
+| Save as | Description |
+|---|---|
+| `party/Kaitlyn/kaitlyn - knocked out.png` | flat on her back with her knees up, one arm flung out, her flute rolled out of her hand, eyes as swirls, hair fanned out, a leaf stuck in it |
+| `party/Kaitlyn/outfits/lime bikini/kaitlyn - knocked out.png` | the same pose in her bikini (the lime one, as her other sheets), the flute beside her |
+| `party/Ivy/ivy - knocked out.png` | on her back in a loose S, pale belly up, tongue out, eyes as swirls |
+| `party/Tiny One/tiny one - knocked out.png` | flat on his back, both feet straight up, wings spread, beak open, one loose feather |
+| `party/Tituba/tituba - knocked out.png` | flopped on her side, all four legs stuck out stiffly, tongue tip showing, one eye open a crack to see if anyone's watching |
+| `party/Tex/tex - knocked out.png` | upside down on his shell, legs in the air, head hanging out, looking resigned (close to his `fumble` pose) |
+| `party/Dizzy/dizzy - knocked out.png` | lying flat on her side, legs stretched out, tongue on the ground, tail up a little as if still wagging |
+| `party/Dracula/dracula - knocked out.png` | stretched out very straight on his back, arms crossed on his chest, as if it were on purpose, cape spread neatly |
 
 ## The ending's people: AutoSprite
 

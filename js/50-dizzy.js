@@ -1,7 +1,8 @@
 /* ================================================================
    DIZZY, Sunshine's old brindle dog (Dec 19, 2026; her whole part: drafts/story-bible.md, section 2)
-   For now she's in the opening (48-opening.js) and at home on the rug afterward. Joining the party comes once she has her
-   own art: until then she's a stand-in, Bella's own pictures made brown, striped and bigger (dizzyPic).
+   She's in the opening (48-opening.js), and joins the party the morning after it (joinDizzy), slow and a little weak, till her second fall: the
+   first night once the Heartwood's a Sapling (firstNight, below), after which she keeps to the rug. She's a stand-in till she has art of
+   her own: Bella's pictures made brown, striped and bigger (dizzyPic; in a fight tools/build_dizzy.py's).
    DIZ is where she is and what she's doing: x, y her feet (the garden's or the house's px), face (true: to the right), pose
    ('stand', 'walk', 'fall', 'lie', 'up'), wet (soaked through), t (ms into the pose), path (the points she's walking to).
    ================================================================ */
@@ -22,6 +23,7 @@ function dizzyVoice(k){ sndN++; if(!AC) return; const t=AC.currentTime, o=AC.cre
   g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(k==='woof'?0.5:k==='yelp'?0.2:0.12,t+0.03); g.gain.exponentialRampToValueAtTime(0.0001,t+L);
   if(k==='whine') o.connect(g); else { o.connect(f); f.connect(g); } g.connect(fxOut()); o.start(t); o.stop(t+L+0.02); }
 function dizzyTick(dt){
+  shadeTick(dt);
   if(!DIZ.on) return; DIZ.t+=dt;
   if(DIZ.pose==='fall'){ const n=[0.22,0.5,0.8].filter(k=>DIZ.t/DIZ_FALL>k).length; while((DIZ.thuds||0)<n){ DIZ.thuds=(DIZ.thuds||0)+1; thud(); }
     if(DIZ.t>=DIZ_FALL){ [DIZ.x,DIZ.y]=DIZ_STEPS.foot; dizzyPose('lie'); } }
@@ -34,14 +36,83 @@ function dizzyTick(dt){
    day and on her rug from then on (G.story.dizzy: the day it was) */
 function dizzyHere(){
   if(G.area!=='garden') return null;
-  if(openingOn()||endingOn()) return DIZ.on?DIZ:null;
+  if(openingOn()||endingOn()||NIGHT1.on) return DIZ.on?DIZ:null;
   const D=G.story&&G.story.dizzy; if(!D) return null;
+  if(G.party.includes('dizzy')&&!isHurt('dizzy')) return G.indoors&&G.clock>=20*60?{...DIZ_RUG,face:false,pose:'lie',t:0}:null;      /* (out with her; asleep on the rug at night) */
   if(D===G.day&&DIZ.on) return G.indoors?null:DIZ;
   return G.indoors?{...DIZ_RUG,face:false,pose:'lie',t:0}:null;
 }
-const nearDizzy=()=>{ const d=!openingOn()&&dizzyHere(); return !!d&&Math.hypot(G.player.x-d.x,G.player.y+(G.indoors?0:9)-d.y)<34; };
+const nearDizzy=()=>{ const d=!openingOn()&&!NIGHT1.on&&dizzyHere(); return !!d&&Math.hypot(G.player.x-d.x,G.player.y+(G.indoors?0:9)-d.y)<34; };
 const DIZZY_PATS=["Good girl.","Who's a good girl? ...Yes. It's still you.","(Her tail thumps the floor, twice.)","You just rest, baby."];
-function patDizzy(){ dizzyVoice('whine'); playStory([{say:'kaitlyn',face:'kaitlyn-warm-smile',text:DIZZY_PATS[(G.day+(G.dizN=(G.dizN||0)+1))%DIZZY_PATS.length]}]); }
+function patDizzy(){ dizzyVoice('whine');
+  if(dizzyCan()){ playStory(DIZW.join.concat([{run:()=>joinDizzy()},{popup:DIZW.joined,who:'dizzy'}])); return; }          /* (a game from before she could come along) */
+  playStory([{say:'kaitlyn',face:'kaitlyn-warm-smile',text:DIZZY_PATS[(G.day+(G.dizN=(G.dizN||0)+1))%DIZZY_PATS.length]}]); }
+
+/* ---------- in the party, for a while (the user, Dec 20) ----------
+   Every word of it's in DIZW, to edit. G.story.dizFell: the day of her second fall; what level she'd got to is kept in G.story.dizLv, for
+   when she leads (drafts/story-bible.md, "Without Kaitlyn"). dizzyTest('join'|'night') in the console tries them. */
+const DIZW={
+  join:[K('questioning',"What is it, girl? You want to come with me?"),K('big-smile',"Okay, okay! You can come along. But we take it slow. And no more stairs.")],
+  joined:"Dizzy joins the party!",
+  /* the first night */
+  noise:[K('questioning',"...What was that?")],
+  stay:[K('determined',"(Something's out there. By the Heartwood.)"),K('warm-smile',"Stay here, Dizzy. I'll be right back.")],
+  shadow:[K('furious',"HEY! Get away from there!")],
+  fine:[K('concerned',"It's okay. The little tree's okay. ...But something's been digging at its roots."),K('questioning',"That wasn't a raccoon.")],
+  no:[K('amazed',"Dizzy, no! Wait there, I'm com-")],
+  fell:[K('crying',"Oh no, no, no. Easy, girl. I've got you. I've got you.")],
+  morning:[K('warm-smile',"Morning, Dizzy. ...Dizzy?")],
+  cant:[K('concerned',"You can't get up, can you?"),K('sad',"It's okay. You've done enough looking out for me. You stay here by the fire, and I'll see to the garden.")],
+  leaves:"Dizzy needs to rest. She stays home from here on."};
+const dizzyCan=()=>!!(G.story&&G.story.dizzy&&!G.story.dizFell&&G.story.opened!==false&&!G.allies.dizzy&&!NO_SAVE||DIZ_TEST.on);
+const DIZ_TEST={on:false};
+function joinDizzy(){ const was=G.story.dizLv; joinParty('dizzy',was?was.lv:1); if(was) G.allies.dizzy.xp=was.xp||0; dizzyGone(); DIZ_TEST.on=false; prebakeBattle(); }
+function dizzyLeaves(){ const A=G.allies.dizzy; if(A) G.story.dizLv={lv:A.lv,xp:A.xp}; delete G.allies.dizzy; G.party=G.party.filter(x=>x!=='dizzy'); partySlots(); if(G.equip) delete G.equip.dizzy; G.story.dizFell=G.day; }
+PARTY_INFO.dizzy={name:"Dizzy",skills:"Skills",attack:"Gum",pow:0.5,role:"Grandma's old dog · no teeth to speak of · would follow you anywhere, slowly",
+  base:{hp:24,mp:4,str:5,agi:2,def:3,int:2,luk:6},grow:{hp:3.5,mp:0.5,str:1.2,agi:0.4,def:0.9,int:0.4,luk:1}};
+BORN_NAMES.dizzy="Dizzy"; SPEAKER.dizzy={name:"Dizzy",col:'#e0b890'}; TALK_VOICE.dizzy=[210,'sine']; PARTY_ART.dizzy=DIZZY_ART; if(typeof PARTY_PORTRAITS!=='undefined') PARTY_PORTRAITS.push('dizzy');
+MEMBER_CLASS.dizzy="Very Good Girl"; READY_MS.dizzy=95; SPELL_COL.dizzy=['#c89a60','#ffe8c0']; ATTACK_MARK.dizzy='chomp'; ATTACK_SOUND.dizzy='chomp';
+CUTIN_COL.dizzy=['#2a1c10','#7a5630','#ffe8c8']; PORT_COL.dizzy=['#e0c8a0','#4a3018']; PORT_Z.dizzy=1.2; OPT_STATS.dizzy={str:1.3,int:0.1,def:1.2,agi:0.5,luk:0.4,mp:0.1,hp:0.4}; OPT_TWIN.dizzy=10;
+ALLY_SKILLS.dizzy=[{id:'rest',name:"Rest",lv:1,mp:0,heal:0.35,desc:"She turns round twice, lies down, and sighs. Heals 35% of her own max HP."}];
+let IMG_DIZZY=null; function dizzySheet(){ if(!IMG_DIZZY){ IMG_DIZZY=new Image(); IMG_DIZZY.src='assets/sprites/dizzy.webp'; } return IMG_DIZZY.complete&&IMG_DIZZY.naturalWidth?IMG_DIZZY:null; }
+
+/* ---------- the first night ----------
+   The next time she goes to bed once the Heartwood's a Sapling (3 roots) and Dizzy's with her: scratching, rain, something low and quick
+   by the tree; Dizzy comes out after her, and falls. What it was is never said. */
+const NIGHT1={on:false,shade:null};
+const dizzyNight=()=>!openingOn()&&!endingOn()&&!!G.allies.dizzy&&!isHurt('dizzy')&&!G.story.dizFell&&hwPlanted()&&heartwoodStage()>=2;
+function scratchSound(n){ if(!AC) return; const t0=AC.currentTime, v=0.5*volK('other'); for(let i=0;i<(n||7);i++){ const t=t0+i*0.13+Math.random()*0.05, s=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain(); s.buffer=noiseBuf; f.type='bandpass'; f.Q.value=3; f.frequency.setValueAtTime(1500+Math.random()*700,t); f.frequency.linearRampToValueAtTime(800,t+0.08);
+    g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v*(0.5+Math.random()*0.5),t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+0.1); s.connect(f); f.connect(g); g.connect(AC.destination); s.start(t); s.stop(t+0.12); } }
+function firstNight(){
+  const H=GARDEN.heartwood, [fx,fy]=DIZ_STEPS.foot, rug={x:DIZ_RUG.x,y:DIZ_RUG.y,face:false,wet:false}; enemySheet('woo'); placeImg('garden');
+  const shade=o=>({run:()=>{ NIGHT1.shade=o; }}), slip=(path,sp)=>({run:()=>{ NIGHT1.shade=Object.assign(NIGHT1.shade||{},{path:path.map(p=>p.slice()),sp}); }}), gone={until:()=>!NIGHT1.shade||!NIGHT1.shade.path};
+  NIGHT1.on=true; NIGHT1.was=G.clock; NIGHT1.shade=null; OP.mv=[]; G.msgT=0;
+  playStory([{fade:'out',ms:1},{run:()=>{ setMusic(null); G.clock=25*60+20; G.area='garden'; G.indoors=true; G.poolSeq=null; G.suit=G.wet=G.swim=false; houseImg(); place(HOUSE.wake.x,HOUSE.wake.y,4); dizzySet({...rug,pose:'lie'}); }},opReady,{wait:1500},
+    {run:()=>scratchSound(8)},{wait:1900},{run:()=>scratchSound(11)},{wait:900},{fade:'in',ms:1600},{wait:600}].concat(DIZW.noise,
+    [{run:()=>scratchSound(6)},{wait:900},{run:()=>dizzyPose('up')},{until:()=>DIZ.pose!=='up'},opWoof()],DIZW.stay,
+    [opGo('K',[[244,430],[256,484]]),opDone('K'),{run:()=>sfx('open_door')},{fade:'out',ms:800},{run:()=>{ leaveHouse(); G.area='garden'; place(566,352,6); dizzyGone(); NIGHT1.shade={x:H.x+26,y:H.y+14,dig:true}; }},opReady,{run:()=>sfx('close_door')},{fade:'in',ms:1300},
+      opGo('K',[[520,346],[H.x+96,H.y+66]],{dir:7}),opNear('K',60),{run:()=>scratchSound(9)},opDone('K'),{wait:900}],DIZW.shadow,
+    [{run:()=>{ NIGHT1.shade.dig=false; NIGHT1.shade.look=true; }},{wait:1100},{run:()=>scratchSound(12)},slip([[H.x-20,H.y-30],[H.x-60,H.y-96],[H.x-84,H.y-190]],0.34),gone,shade(null),{wait:900},opGo('K',[[H.x+10,H.y+40]],{run:true,dir:0}),opDone('K'),{wait:700}],DIZW.fine,
+    [{wait:400},{run:()=>{ sfx('open_door'); dizzySet({x:DIZ_STEPS.door[0],y:DIZ_STEPS.door[1],face:false,pose:'stand',wet:false}); }},opFace(2),{wait:500},opWoof(),{wait:500},{run:()=>dizzyGo([DIZ_STEPS.top],0.016)}],DIZW.no,
+    [{until:()=>!DIZ.path},{run:dizzyFall},{wait:600},opGo('K',[[520,340],[566,340]],{run:true,dir:2}),opClose(1.6),opDone('K'),{until:()=>DIZ.pose!=='fall'},opWoof('whine'),{wait:1500}],DIZW.fell,[opWoof('whine'),{wait:900},{fade:'out',ms:2400},opClose(1,true),{wait:900},
+      {run:()=>{ sleep={phase:'night',t:0,early:false,nap:0}; G.clock=NIGHT1.was; wakeUp(); sleep=null; dizzyLeaves(); dizzySet({...rug,pose:'lie'}); }},{wait:900},{fade:'in',ms:1600},{wait:500},opFace(2),{wait:500}],DIZW.morning,
+    [{wait:700},opGo('K',[[256,318]],{dir:2}),opDone('K'),{run:()=>{ DIZ.pose='up'; DIZ.t=0; DIZ.try=true; }},{wait:700},{run:()=>{ DIZ.try=false; DIZ.pose='lie'; }},opWoof('whine'),{wait:800}],DIZW.cant,[{popup:DIZW.leaves},{run:()=>{ NIGHT1.on=false; NIGHT1.shade=null; dizzyGone(); }},{wait:1}]));
+  story.fade=1; }
+/* the thing by the tree: low, long-limbed, a little like a child on its hands and knees, and never clear */
+function shadeTick(dt){ const s=NIGHT1.shade; if(!s||!s.path) return; let st=s.sp*dt; while(s.path.length&&st>0){ const [tx,ty]=s.path[0], dx=tx-s.x, dy=ty-s.y, d=Math.hypot(dx,dy); s.left=dx<0; if(d<=st){ s.x=tx; s.y=ty; st-=d; s.path.shift(); } else { s.x+=dx/d*st; s.y+=dy/d*st; st=0; } } if(!s.path.length) s.path=null; }
+function drawShade(c,s,x,y,k){
+  const t=G.t, run=!!s.path, q=run?Math.sin(t/38):s.dig?Math.sin(t/70):0, dir=s.left===false?1:-1; c.save(); c.translate(x,y); c.scale(k*dir,k); c.globalAlpha=0.9;
+  const g=c.createRadialGradient(0,-11,2,0,-11,26); g.addColorStop(0,'rgba(8,6,16,.75)'); g.addColorStop(1,'rgba(8,6,16,0)'); c.fillStyle=g; c.beginPath(); c.ellipse(0,-9,26,17,0,0,TAU); c.fill();
+  c.strokeStyle='#07060d'; c.lineCap='round'; c.lineJoin='round'; c.lineWidth=2.6;                                       /* (its limbs, too many joints in them) */
+  [[7,-12,14+q*5,-15-Math.abs(q)*3,15+q*7,0],[5,-11,10-q*5,-14,8-q*7,0],[-8,-11,-14-q*4,-16,-15-q*7,0],[-6,-10,-9+q*4,-13,-6+q*7,0]].forEach(([a,b1,c1,d,e,f])=>{ c.beginPath(); c.moveTo(a,b1); c.quadraticCurveTo(c1,d,e,f); c.stroke(); });
+  c.fillStyle='#07060d'; c.beginPath(); c.ellipse(-1,-12,10.5,6+Math.sin(t/240)*0.5,-0.12,0,TAU); c.fill(); c.beginPath(); c.arc(10,-16+(s.dig?3+q*1.6:0),5.6,0,TAU); c.fill();
+  for(let i=0;i<5;i++){ c.beginPath(); c.moveTo(7+i*1.3,-20); c.quadraticCurveTo(2-i,-21+i*2,-3+i+Math.sin(t/160+i)*1.6,-13+i*1.4); c.lineWidth=1.1; c.stroke(); }                     /* (hair, hanging) */
+  if(s.look||run){ c.fillStyle='#d8f0ff'; c.globalAlpha=0.9; c.beginPath(); c.arc(11.5,-16.5,1,0,TAU); c.arc(8,-16.3,1,0,TAU); c.fill(); }
+  c.restore(); }
+function dizzyTest(step){ if(!ALL_TEST&&!PARTY_TEST) return "Open the game with ?alltest first."; G.story.dizzy=G.story.dizzy||Math.max(1,G.day-1); delete G.story.dizFell;
+  if(step==='join'){ DIZ_TEST.on=true; delete G.allies.dizzy; if(G.party.length>=PARTY_MAX) G.party=G.party.slice(0,PARTY_MAX-1); G.area='garden'; G.indoors=true; houseImg(); place(DIZ_RUG.x-24,DIZ_RUG.y+14,2); G.scene='world'; return "Pat her."; }
+  if(step==='night'){ if(!G.allies.dizzy){ if(G.party.length>=PARTY_MAX) G.party=G.party.filter(x=>x!=='tex'); partySlots(); joinDizzy(); } firstNight(); return "The first night."; }
+  return "Steps: join, night"; }
 
 /* ---------- drawing her ---------- */
 /* a frame of Bella's sheet made hers, once: brown, brindled, darker when she's wet */
@@ -62,7 +133,7 @@ function drawDizzy(c,d,x,y,s){
   const i=d.pose==='stand'||walk?Math.floor(G.t*enemyFps('woo',kind)*(walk?0.6:0.5)/1000)%A.f.length:0, P=dizzyPic(kind,i,d.wet), k=0.36*DIZ_S*s;
   let rot=0, sq=1, up=0;
   if(d.pose==='lie') sq=0.66+(d.asleep?0:0.015*Math.sin(G.t/700));                                  /* (breathing) */
-  else if(d.pose==='up'){ const q=clamp(d.t/DIZ_UP,0,1); sq=0.66+0.34*q*q*(3-2*q); }
+  else if(d.pose==='up'){ const q=clamp(d.t/DIZ_UP,0,1); sq=0.66+(d.try?0.1*Math.sin(q*Math.PI*1.4):0.34*q*q*(3-2*q)); }           /* (try: she can't, quite) */
   else if(d.pose==='fall'){ const q=clamp(d.t/DIZ_FALL,0,1), [x0,y0]=DIZ_STEPS.top, [x1,y1]=DIZ_STEPS.foot, e=q*q*(3-2*q);
     x+=x0+(x1-x0)*e-d.x; y+=y0+(y1-y0)*e-d.y; up=Math.abs(Math.sin(q*Math.PI*3))*7*s*(1-q); rot=-e*TAU; sq=1-0.34*clamp((q-0.75)*4,0,1); }
   if(d.wet) x+=Math.sin(G.t/26)*0.3*s;                                                    /* (shivering) */
@@ -73,5 +144,5 @@ function drawDizzy(c,d,x,y,s){
   c.scale(k*P.k,k*P.k*sq); c.imageSmoothingEnabled=true; c.drawImage(P.cv,-P.ax,-P.ay); c.restore();
 }
 /* among everyone in the garden (its px) or the house (at: its px to the view's, k: view px a house px) */
-function dizzyGardenEnts(cam){ const d=!G.indoors&&dizzyHere(); return d?[{y:d.y,o:'dizzy',f:()=>{ drawDizzy(b,d,d.x-cam.x,d.y-cam.y,placeKait(d.y)); }}]:[]; }
+function dizzyGardenEnts(cam){ const S=NIGHT1.shade, L=S&&!G.indoors?[{y:S.y,f:()=>drawShade(b,S,S.x-cam.x,S.y-cam.y,placeKait(S.y)/WORLD_ZOOM*1.15)}]:[], d=!G.indoors&&dizzyHere(); return d?L.concat([{y:d.y,o:'dizzy',f:()=>{ drawDizzy(b,d,d.x-cam.x,d.y-cam.y,placeKait(d.y)); }}]):L; }
 function dizzyHouseEnts(at){ const d=dizzyHere(); if(!d) return []; const [x,y]=at(d.x,d.y); return [{y:d.y,o:'dizzy',f:()=>drawDizzy(b,d,x,y,houseKait(d.y)*WORLD_ZOOM)}]; }

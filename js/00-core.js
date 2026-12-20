@@ -89,7 +89,17 @@ const BAND_TOP=()=>-sceneOff();
 const BAND_BOT=()=>(deckShown()?SCREEN_H-DECK_H:SCREEN_H)-sceneOff();
 /* Scenes draw shapes into buf and text straight onto the screen (m), both shifted to
    where the scene sits; blit copies buf onto the screen as is (it is already shifted). */
-function blit(){ m.save(); m.setTransform(1,0,0,1,0,0); m.drawImage(buf,0,0); m.restore(); }
+/* The map is drawn straight onto the screen: viewOn, at its start, has b be m itself (in buf's place and size) till the blit that
+   would have laid it on (Dec 20: laying a whole screen of picture on another, twice a frame, was half of what a phone had to do).
+   Words on the map must wait till after the blit, as they always have: T writes at m's own scale. */
+const BUF_G=b;
+function viewOn(){ if(b===m) return; const t=b.getTransform(); m.save(); m.setTransform(t); b=m; }
+function viewOff(){ b=BUF_G; }
+/* (a, z: only the rows between, screen px from the top, when that's all that was drawn) */
+function blit(a,z){ if(b===m){ viewOff(); m.restore(); return; }
+  m.save(); m.setTransform(1,0,0,1,0,0);
+  if(a===undefined) m.drawImage(buf,0,0); else { const y=Math.max(0,Math.floor(a*SC)), h=Math.min(buf.height,Math.ceil(z*SC))-y; if(h>0) m.drawImage(buf,0,y,buf.width,h,0,y,buf.width,h); }
+  m.restore(); }
 function wipeBuf(){ b.save(); b.setTransform(1,0,0,1,0,0); b.clearRect(0,0,buf.width,buf.height); b.restore(); }
 /* fill the whole screen, whatever the scene's shift */
 function fillScreen(c,col,alpha){

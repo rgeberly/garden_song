@@ -42,6 +42,7 @@ function updateStory(dt){
   const s=story.steps[story.i]; story.t+=dt;
   if(s.fade){ const k=clamp(story.t/(s.ms||600),0,1); story.fade=story.from+(story.to-story.from)*k; if(k>=1) nextStep(); }
   else if(s.until){ if(s.until()) nextStep(); }          /* until: something's done (someone's walked somewhere: 48-opening.js) */
+  else if(s.letter&&s.letter.auto&&story.t>=s.letter.auto) nextStep();      /* (a page shown for a moment, then turned over by itself) */
   else if(s.wait&&story.t>=s.wait) nextStep();          /* wait: ms of the scene playing on its own (an animation) */
 }
 const typed=s=>Math.min(s.text.length,Math.floor(story.t/TALK_MS));
@@ -66,7 +67,7 @@ function storyTap(){
   if(s.say){ if(typed(s)<s.text.length) story.t=1e9; else { sfx('menu_talkbox_advance'); nextStep(); } }
   else if(s.popup&&story.t>450) nextStep();
   else if(s.film!==undefined&&story.t>500){ const n=s.film==='stack'?0:(FILMS[s.film].rep.length+2)*22; if(story.t<n) story.t=n; else { sfx('menu_talkbox_advance'); nextStep(); } }      /* (one of Doc's films: 53-chests.js) */
-  else if(s.letter&&story.t>400){ if(story.t<s.letter.end) story.t=s.letter.end+LETTER_PACE.fade; else { sfx('menu_talkbox_advance'); nextStep(); } }      /* (the rest of the page first: 48-opening.js) */
+  else if(s.letter&&story.t>400){ if(story.t<s.letter.end) story.t=s.letter.end+LETTER_PACE.fade; else { const n=story.steps[story.i+1]; if(n&&n.letter) paperSound(); else if(!s.letter.auto) sfx('menu_talkbox_advance'); nextStep(); } }      /* (the rest of the page first: 48-opening.js) */
 }
 /* pictures for story scenes load on first use */
 const SCENE_IMG={};
@@ -94,7 +95,7 @@ function drawStory(){
       b.drawImage(im,(LW-w)/2,whole?(room-h)/2:(bottom-h)/2,w,h); b.restore(); }
     if(!story.pic){ b.fillStyle='rgba(20,14,30,.62)'; b.fillRect(0,0,LW,bottom); }
     blit(); drawSides();
-  } else { drawWorld(); colOn(); }
+  } else { drawWorld(); drawShock(); colOn(); }          /* (the opening's blur: 48-opening.js) */
   const s=story.steps[story.i];
   if(s&&s.say) drawTalk(s,bottom);
   if(s&&s.popup) drawPopup(s.popup,s.who);
@@ -123,21 +124,21 @@ function talkPages(steps){
   return out;
 }
 function drawTalk(s,bottom){
-  const {x,w}=TALK_BOX, L=wrapLines(s.text,TALK_FONT,TALK_W()).slice(0,TALK_LINES), h=112, y=bottom-h-12, who=s.who?{name:s.who.name,col:'#c8b8ff'}:SPEAKER[s.say];   /* (always this size: talkPages) */
+  const {x,w}=TALK_BOX, L=wrapLines(s.text,TALK_FONT,TALK_W()).slice(0,TALK_LINES), h=112, y=bottom-h-12, dim=unnamed(s), who=dim?{name:"???",col:'#9aa0c0'}:s.who?{name:s.who.name,col:'#c8b8ff'}:SPEAKER[s.say];   /* (always this size: talkPages) */
   wipeBuf();
   panel(x,y,w,h);
   b.fillStyle='rgba(10,15,42,.55)'; b.beginPath(); b.roundRect(x+9,y+9,86,h-18,4); b.fill();
   /* townsfolk by name; face: another portrait (a baby's, or Kaitlyn's expressions: kaitlyn-<expression>),
      their usual one if it hasn't loaded */
-  const im=(s.face&&portraitImg(s.face))||portraitImg(s.who?s.who.name.toLowerCase():s.say);
+  const id=s.who?s.who.name.toLowerCase():s.say, im=(s.face&&portraitImg(s.face))||(s.face2&&portraitImg(s.face2))||portraitImg(id);      /* (face2: another while the first's still to be drawn) */
   talkBlips(s,typed(s));
   if(im){ const ph=h-22, pw=ph*im.naturalWidth/im.naturalHeight;
     b.save(); b.beginPath(); b.rect(x+9,y+9,86,h-18); b.clip(); b.imageSmoothingEnabled=true;
-    b.drawImage(im,x+9+(86-pw)/2,y+11,pw,ph); b.restore(); }
+    b.drawImage(dim?blurredFace(im):im,x+9+(86-pw)/2,y+11,pw,ph); b.restore(); }
   else if(s.who&&s.who.ghost) endFace(s.who,x+9,y+9,86,h-18);        /* (51-ending.js) */
-  else if(s.who){ b.save(); b.translate(x+52,y+h-8); b.scale(2.6,2.6); drawPerson(b,{...s.who,x:0,y:0}); b.restore(); }
+  else if(s.who&&!hasFace(id)){ b.save(); b.translate(x+52,y+h-8); b.scale(2.6,2.6); drawPerson(b,{...s.who,x:0,y:0}); b.restore(); }
   blit();
-  TS(s.label||who.name,x+108,y+26,20,who.col,'left',true);       /* label: a one-off name for this line */
+  TS(dim?who.name:s.label||who.name,x+108,y+26,20,who.col,'left',true);       /* label: a one-off name for this line */
   /* (a line they say for how well they know her: the hearts it goes with, like a gift's card: folkLines) */
   if(s.hearts) TS("♥".repeat(s.hearts)+"♡".repeat(Math.max(0,HEART_MAX-s.hearts)),x+w-12,y+25,19,'#ff9ab8','right',true);
   const n=typed(s);
@@ -154,6 +155,7 @@ function drawPopup(text,who){
   panel(x,y,w,h);
   b.fillStyle='rgba(255,224,138,.7)'; b.fillRect(x+10,y+8,w-20,1.5);
   if(who==='ivy') drawIvyMap(b,LW/2,y+62,64,null,false,false);
+  if(who==='dizzy') drawDizzy(b,{pose:'stand',face:true},LW/2,y+72,1.5);
   if(who==='tiny') drawTinyBird(b,LW/2,y+70,52,false);
   if(who==='tituba'||who==='tex') drawFriendMap(b,who,LW/2,y+76,who==='tex'?0.5:0.75);
   blit();

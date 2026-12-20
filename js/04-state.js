@@ -234,6 +234,7 @@ function applySave(o){
   MIN_BUFFS.forEach(([k],i)=>{ G[k]=(o.tm&&o.tm[i])||0; });     /* (the clock, bait and chum timers, in game minutes: 26-items.js) */                                 /* (festival placings, 24-festivals.js) */
   G.story=o.st||{}; G.daily=o.dl||{};
   for(const M of [G.hearts,G.lovesFound,G.hatesFound,G.story.met,G.story.hl,G.daily.talked,G.daily.gifts]) for(const [was,is] of [['Jason','Chason'],['Rosa','Ginger'],['Old Pete','Gerald']]) if(M&&M[was]!==undefined){ M[is]=M[was]; delete M[was]; }   /* (Jason is Chason now; Rosa, Dec 18, Ginger; Old Pete, Dec 19, Gerald) */ G.tree=o.tr||{}; G.hw=o.hw||{n:{},roots:{}}; if(typeof TREE_V!=='undefined'){ TREE_V++; HW_V++; }   /* (skill trees and the Heartwood: 44-trees.js) */ if(o.xv!==2) xpRecurve(); if(o.hv!==2) heartsUpgrade(G.hearts);   /* (friendship's points from before hearts grew: 32-social.js) */ G.gearOff=o.gf||{}; G.diff=DIFFICULTY[o.df]?o.df:'normal';
+  if(!(G.player.hp>0)) G.player.hp=1;
   if(o.t){ [G.day,G.clock]=o.t; G.indoors=!!o.t[2]; G.area=PLACES[o.t[3]]?o.t[3]:'garden'; preloadSeasonMaps(); }
   G.goods=o.gd||{}; dropsToGear(); rottenEggFix();          /* (finds that can be worn now: 26-items.js) */
   G.lore=o.lr||{beat:{},fish:{},inch:1};

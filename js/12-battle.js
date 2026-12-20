@@ -1290,10 +1290,11 @@ function memberTicks(id){
 function freeGulped(){ const g=B.gulped; if(!g) return; B.gulped=null; if(B.st[g.id]) B.st[g.id].gulped=0;
   const s=slotOf(g.id); pop("Ptoo!",s.x,headOf(g.id),'#ffe0b0',20); burst(s.x,s.y-30,'#bfe8ff',12,0.12); if(!hitSound('splash',0.4)) blip(240,0.12,0.18); }
 const canGulp=()=>!B.gulped&&B.party.filter(standing).length>1;
-/* a party member at 0 HP: Kaitlyn losing ends the fight */
+/* a party member at 0 HP, Kaitlyn too: the fight goes on while anyone's still standing (the user, Dec 20; until then her falling ended it),
+   and she can be brought back like the others (Wake-Up Call, Angel Food Cake). Still down at its end, she's taken home to bed: carriedHome */
+function wornOut(){ if(B.over||B.party.some(standing)) return false; B.over='lose'; B.log=B.party.length>1?"Everyone is worn out...":"Kaitlyn is worn out..."; return true; }
 function downed(id){
-  if(id==='kaitlyn'){ B.over='lose'; B.log="Kaitlyn is worn out..."; return; }
-  big(B.log=((B.log||"")+"  "+PARTY_INFO[id].name+" is down!").trim());
+  big(B.log=((B.log||"")+"  "+PARTY_INFO[id].name+" is down!").trim()); wornOut();
 }
 /* the next one acts (or the fight is over); called when a move's animation ends */
 function afterAction(){
@@ -1636,7 +1637,7 @@ function hitFriend(to,dmg,snd){
   else burst(s.x,s.y-80,'#ff9a8a',8);
   if(!(snd&&hitSound(snd))) hitSound('heavy_hit',0.8);
   const S=B.st[to]; if(S&&M.hp>0){ if(S.sleep>0) S.sleep=0; if(S.confuse>0&&Math.random()<CONFUSE_CLEAR) S.confuse=0; }
-  B.log=""; if(!standing(to)){ B.log=big(PARTY_INFO[to].name+" is down!"); if(to==='kaitlyn'){ B.over='lose'; B.log="Kaitlyn is worn out..."; } }
+  B.log=""; if(!standing(to)){ B.log=big(PARTY_INFO[to].name+" is down!"); wornOut(); }
 }
 /* Confused: each turn it counts down, and half the time (instead of their move) a member hits
    a teammate or themself, a pest one of the pests (itself too) with its plain hit; Tiny One, whose
@@ -2275,7 +2276,7 @@ function foeHits(f,sk,targets,charged,cover,sheet){
     }
     if(standing(id)&&sk.st&&Math.random()<sk.p) addStatus(id,sk.st);
     if(standing(id)&&sk.gulp&&canGulp()){ B.gulped={id,f}; (B.st[id]||(B.st[id]={})).gulped=1; pop("Gulp!",s.x,headOf(id)-14,'#ffe0b0',22); }
-    if(!standing(id)){ lines.push(name+" is down!"); B.fell=true; if(id==='kaitlyn'){ B.over='lose'; } }
+    if(!standing(id)){ lines.push(name+" is down!"); B.fell=true; wornOut(); }
   };
   /* its blow's own sound (FOE_HIT_SOUND), a block, a miss */
   const sounds=snd=>{ if(snd.hit&&!hitSound(FOE_HIT_SOUND[sk.fx]||'heavy_hit')) blip(180,0.09,0.2);
@@ -2284,7 +2285,7 @@ function foeHits(f,sk,targets,charged,cover,sheet){
   const say=()=>{ const L=lines.slice();
     if(hits>1||hits&&sk.kind==='multi'&&targets.length>1) L.unshift(dealt+" damage in all!");   /* (a flurry's from its first hit, as the party's) */
     if(cover) L.unshift(PARTY_INFO[cover.by].name+" takes it for "+listAnd(cover.to.map(m=>PARTY_INFO[m].name))+"!");
-    B.log=B.over==='lose'?"Kaitlyn is worn out...":L.join("  "); if(B.fell){ B.fell=false; big(B.log); } };
+    if(B.over!=='lose') B.log=L.join("  "); if(B.fell){ B.fell=false; big(B.log); } };
   if(sk.kind==='multi'&&targets.length>1){
     /* a move of several hits lands them one after another, a moment apart (as the party's flurries):
        each with its sound and its share of the sheet, the move's own sounds set to play with every
@@ -2360,22 +2361,30 @@ function xpShown(id){
 const CALM_MIN=10;
 const pestCalm=p=>!!p&&p.calmDay===G.day&&G.clock<(p.calmTill||0);
 function endBattle(){
+  const out=!standing('kaitlyn'), by=B.party.filter(id=>id!=='kaitlyn'&&standing(id)); let lost=0;          /* (out: she's still down) */
   if(B.over==='win'){ const w=B.win;      /* rewards were given when the fight was won */
     say((B.boss?PESTS[B.pest.species].outro:"Won!  ")+"+"+w.coins+"c"+(w.bonus?" (lucky!)":"")+"  +"+w.xp+"xp"+(w.seed?"  + a seed":"")); }
   else if(B.over==='lose'){
-    G.player.hp=Math.max(4,Math.floor(G.player.maxhp*0.4));
-    G.pests=G.pests.filter(p=>p!==B.pest); roamLists().forEach(k=>G[k]=G[k].filter(p=>p!==B.pest)); G.player.x=GARDEN.wake.x; G.player.y=GARDEN.wake.y; G.indoors=false; G.area='garden';
-    const lost=Math.floor(G.coins*0.5); G.coins-=lost;
-    say("A frog nudged you awake by the pool. You dropped "+lost+"c."); }
+    G.pests=G.pests.filter(p=>p!==B.pest); roamLists().forEach(k=>G[k]=G[k].filter(p=>p!==B.pest));
+    lost=Math.floor(G.coins*0.5); G.coins-=lost; }
   else { B.pest.x+=rnd(-60,60); B.pest.y+=rnd(-60,60); say("You slipped away. It'll leave you be for a little while.");
     B.pest.enc=B.foes.map(f=>({sp:f.sp,lv:f.lv,champ:f.champ}));       /* (the same lot, if she meets it again) */
     B.pest.calmDay=G.day; B.pest.calmTill=G.clock+CALM_MIN; B.pest.roam=null; }   /* (and it leaves her alone for a while: pestCalm) */
   /* friends who fell go home to recover */
   const hurt=B.party.filter(id=>id!=='kaitlyn'&&!standing(id));
-  hurt.forEach(id=>{ const A=G.allies[id]; A.hurtUntil=G.day+HURT_DAYS; A.hp=0; G.party=G.party.filter(x=>x!==id); });
+  hurt.forEach(id=>{ const A=G.allies[id]; A.hurtUntil=G.day+HURT_DAYS+(out?1:0); A.hp=0; G.party=G.party.filter(x=>x!==id); });
   if(hurt.length) say(hurt.map(id=>PARTY_INFO[id].name).join(" and ")+" got hurt and went home to rest (back in "+HURT_DAYS+" days).");
-  B=null; releaseSheets(); G.scene='world'; setMusic(areaMusic()); autoSave();
+  B=null; releaseSheets(); if(out){ carriedHome(by,lost); return; }
+  G.scene='world'; setMusic(areaMusic()); autoSave();
 }
+/* still down when it ended, won or lost: home to bed, and up again the next morning with 1 HP (the user, Dec 20). by: who was left standing
+   to take her there; lost: coins dropped, if everyone fell. What she says then: KO_TALK (wakeUp, 14-daytime.js) */
+const KO_TALK={won:[["concerned","Ow... ow. Okay. I'm in bed."],["warm-smile","{who} must have got me home. Good {team}."]],
+  lost:[["concerned","Ow... ow. Okay. I'm in bed."],["questioning","How did I get home?"],["sad","...And I've dropped {n} coins somewhere."]]};
+function carriedHome(by,lost){
+  G.player.hp=1; G.poolSeq=null; G.suit=G.wet=G.swim=false; G.msgT=0; const t=s=>s.replace('{who}',listAnd(by.map(id=>PARTY_INFO[id].name))).replace('{team}',by.length>1?'team':'friend').replace('{n}',lost);
+  sleep={phase:'out',t:1e6,early:false,nap:0,ko:(by.length?KO_TALK.won:KO_TALK.lost.slice(0,lost>0?3:2)).map(([f,x])=>({say:'kaitlyn',face:'kaitlyn-'+f,text:t(x)}))};
+  setMusic(null); G.scene='sleep'; }
 
 /* ---------- drawing the party ----------
    Out of turn a member holds their battle stance (Kaitlyn's is pose.png, the others'
@@ -2388,9 +2397,11 @@ function partyImg(){
   return IMG_PARTY.complete&&IMG_PARTY.naturalWidth?IMG_PARTY:null;
 }
 const READY_MS={kaitlyn:70,ivy:50,tituba:60,tex:80}, READY_FADE=220;
+/* (a frame's fifth number: whose own sheet it's in, 1 Dracula's (52-dracula.js), 2 Dizzy's (50-dizzy.js)) */
+const OWN_SHEET={1:()=>draculaImg(),2:()=>dizzySheet()};
 /* a party.webp frame at 2 device px per sheet px, its ax,ay on the given feet */
 function partyFrame(c,r,ax,ay,x,y){
-  let img=r&&r[4]?draculaImg():partyImg(); if(!img||!r) return false;       /* (a fifth number: in a sheet of its own, 52-dracula.js) */
+  let img=r&&r[4]?OWN_SHEET[r[4]]():partyImg(); if(!img||!r) return false;       /* (a fifth number: in a sheet of its own, 52-dracula.js) */
   let [sx,sy,w,h]=r;
   /* (one of Kaitlyn's, in her Red Flannel: from its own sheet) */
   const q=!r[4]&&typeof RED_PARTY!=='undefined'&&RED_PARTY[sx+','+sy];

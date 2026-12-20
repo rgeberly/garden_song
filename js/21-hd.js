@@ -153,7 +153,7 @@ function hdLight(dt,k,T0,T1,indoors,ox=0,oy=0,z=1){           /* (z: the map's z
      along itself, so going up or down it shifts sideways by the slant) */
   const gap=HD_BEAM.gap*z, u=ox-oy*HD_BEAM.slant, n0=Math.floor((u-H*HD_BEAM.slant-60*z)/gap), n1=Math.ceil((u+DRAW_W+60*z)/gap);
   if(!indoors&&day>0.02&&GFX.shafts>0) for(let i=n0;i<=n1;i++){ const sw=Math.sin(G.t/4200+i*1.7), x=-30*z+i*gap-u+sw*10*z, w=(34+(((i*23)%3+3)%3)*16)*z;
-    b.globalAlpha=Math.min(1,HD_SHAFTS*gfxK('shafts'))*k*day*wxSun()*(0.55+0.45*Math.sin(G.t/3100+i*2.3));
+    const al=Math.min(1,HD_SHAFTS*gfxK('shafts'))*k*day*wxSun()*(0.55+0.45*Math.sin(G.t/3100+i*2.3)); if(al<0.012) continue; b.globalAlpha=al;      /* (too faint to see, as in the rain: not drawn at all) */
     b.save(); b.translate(x,T0-10); b.rotate(-0.42+sw*0.025); b.drawImage(im,-w/2,0,w,H*1.15); b.restore(); }
   b.restore();
   /* motes: dust in the light by day, fireflies at night */
@@ -223,7 +223,9 @@ function hdSoften(T0,H,tilt){
     g.addColorStop(0,'rgba(0,0,0,'+(top>0?a:0)+')'); g.addColorStop(Math.max(top,0.001),'rgba(0,0,0,0)');
     g.addColorStop(Math.min(1-bot,0.999),'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,'+(bot>0?a*0.85:0)+')');
     m.fillStyle=g; m.fillRect(0,0,F.mask.width,F.mask.height); m.globalCompositeOperation='source-over';
-    b.save(); b.imageSmoothingEnabled=true; b.drawImage(F.mask,0,T0,DRAW_W,H); b.restore(); }
+    /* (laid on only where there's any of it, the top and the bottom) */
+    b.save(); b.imageSmoothingEnabled=true; const mw=F.mask.width, mh=F.mask.height, n0=top>0?Math.min(mh,Math.ceil(mh*top)+1):0, n1=bot>0?Math.max(n0,Math.floor(mh*(1-bot))-1):mh;
+    if(n0>0) b.drawImage(F.mask,0,0,mw,n0,0,T0,DRAW_W,H*n0/mh); if(n1<mh) b.drawImage(F.mask,0,n1,mw,mh-n1,0,T0+H*n1/mh,DRAW_W,H*(mh-n1)/mh); b.restore(); }
   if(bk>0){
     /* bloom: the small copy times itself (three times: only the brightest stays), spread up as light */
     const gc=F.glow.getContext('2d'); gc.globalCompositeOperation='copy'; gc.drawImage(F.small,0,0);

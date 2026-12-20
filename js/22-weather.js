@@ -81,6 +81,7 @@ let WX_BITS=null;
 function wxBits(){
   if(WX_BITS) return WX_BITS; const mk=(w,h,f)=>{ const cv=document.createElement('canvas'); cv.width=w; cv.height=h; f(cv.getContext('2d')); return cv; };
   return WX_BITS={streak:mk(26,88,g=>{ g.strokeStyle='rgb(215,232,255)'; g.lineWidth=3.6; g.beginPath(); g.moveTo(3.6,0); g.lineTo(22.4,88); g.stroke(); }),
+    ring:mk(64,32,g=>{ g.strokeStyle='rgba(220,236,255,.75)'; g.lineWidth=6; g.beginPath(); g.ellipse(32,16,28,12.5,0,0,TAU); g.stroke(); }),
     flake:mk(32,32,g=>{ g.fillStyle='#fff'; g.beginPath(); g.arc(16,16,15,0,TAU); g.fill(); })}; }
 let WX_FOG_IMG=null;
 function wxFogImg(){
@@ -104,7 +105,7 @@ function drawWeather(c,y0,y1,ox=0,oy=0,z=1){
   if(fk>0){ const im=wxFogImg();
     while(WX.fog.length<18*DRAW_W/LW/z) WX.fog.push({x:rnd(-60,DRAW_W+60)+ox,wy:rnd(y0-80,y1+80)+oy,s:rnd(110,200),v:rnd(0.004,0.012),ph:rnd(0,TAU)});
     c.globalAlpha=0.2*fk*(1-night*0.4); c.fillStyle='#e6ecf4'; c.fillRect(-20,y0,DRAW_W+40,H);
-    WX.fog.forEach(f=>{ f.x+=f.v*dt; let x=f.x-ox; const span=DRAW_W+260;
+    const gu=1+gustK()*16; WX.fog.forEach(f=>{ f.x+=f.v*dt*gu; let x=f.x-ox; const span=DRAW_W+260;
       if(x>DRAW_W+130){ f.x-=span; x-=span; } if(x<-130){ f.x+=span; x+=span; }
       /* (kept on the ground up and down too, wrapping round smoothly: it was placed by the view's height with a remainder,
          so every screenful she ran up the trail, or zoomed, every bank jumped: the user, Dec 17) */
@@ -156,9 +157,9 @@ function drawRainGround(c,y0,y1,ox=0,oy=0,z=1){
   const now=performance.now(), dt=Math.min(50,now-(WX.lastG||now)); WX.lastG=now;
   let k=dt*0.05*w.rain*DRAW_W/LW/z; while(k>0){ if(Math.random()<k) WX.splash.push({wx:rnd(-10,DRAW_W+10)+ox,wy:rnd(y0,y1)+oy,t:0}); k-=1; }
   WX.splash=WX.splash.filter(s=>(s.t+=dt)<340);
-  c.save(); c.strokeStyle='rgba(220,236,255,.7)'; c.lineWidth=0.8;
+  const ring=wxBits().ring; c.save(); c.imageSmoothingEnabled=true;
   WX.splash.forEach(s=>{ const q=s.t/340, x=s.wx-ox, y=s.wy-oy; if(y<y0-6||y>y1+6) return;
-    c.globalAlpha=(1-q)*0.9; c.beginPath(); c.ellipse(x,y,(1+q*4.5)*z,(0.5+q*1.7)*z,0,0,TAU); c.stroke(); });
+    const rx=(1+q*4.5)*z*1.12, ry=(0.5+q*1.7)*z*1.3; c.globalAlpha=(1-q)*0.9; c.drawImage(ring,x-rx,y-ry,rx*2,ry*2); });
   c.restore();
 }
 /* thunder: a recording if there is one (sfx/thunder.wav), else a made-up rumble; as loud as it's heard where she is (its layer in the

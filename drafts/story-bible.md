@@ -451,7 +451,7 @@ It has two heads. Doc wrote the second one off as motion. "I told her to hold st
 - **Kaitlyn's parents.** Kept for after the ending. If it's ever "Your parents are still alive" (yours), it's only a letter under Dizzy's rug,
   in Sunshine's hand, that Kaitlyn finds when she finally lifts it. Nothing before that has to change.
 
-**Built so far** (Dec 20): the new opening, all but Dizzy joining the party (it waits for her art); a first draft of the ending (`?ending`); Dracula as a
+**Built so far** (Dec 20): the new opening; Dizzy in the party from Spring 2 until her second fall, and the first night as a draft; a first draft of the ending (`?ending`); Dracula as a
 party member (`?alltest&dracula`); chests and Doc's lost films, with the five of Sunshine's. The four dungeons are planned in `drafts/dungeons-draft.md`.
 
 **Needs from you, in time**: the distorted hum (one voice, then two); the Heartwood's last stage (a seventh, as the Ancient one is

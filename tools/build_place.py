@@ -34,7 +34,8 @@ def props(areas):
 
 def place(key):
     A = ME.AREAS[key]; ss = A['seasons'] or [None]; W, H = BA.AREA_ZONE_SIZE[key]
-    for s in ss: BA.save_jpg(ME.TP.find_map(A['paint'](s)), os.path.join(ME.ROOT, 'assets', 'places', (key + '_' + s if s else key) + '.jpg'), 2160)
+    if key != 'garden':           # (the garden's paintings are full size, as WebP: build_art.py --maps)
+      for s in ss: BA.save_jpg(ME.TP.find_map(A['paint'](s)), os.path.join(ME.ROOT, 'assets', 'places', (key + '_' + s if s else key) + '.jpg'), 2160)
     for n in dict.fromkeys(A['walls'](s) for s in ss): ME.game_walls(key, next(s for s in ss if A['walls'](s) == n), cv2.imread(ME.TP.find_map(n), cv2.IMREAD_GRAYSCALE))
     cv2.imwrite(os.path.join(ME.SPRITES, key + '_zones.png'), cv2.resize(ME.ways_index(key, ss[0]), (W // 4, H // 4), interpolation=cv2.INTER_NEAREST))
     byrank = lambda D, table: dict(sorted(D.items(), key=lambda kv: list(table).index(kv[0])))

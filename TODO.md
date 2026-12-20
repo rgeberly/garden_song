@@ -85,7 +85,15 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
       brown and striped). The letter's P.S. is on its back, found at home that night (settled)
 - [ ] (you) Play the new opening (`?opening`) and change any words (the top of `js/48-opening.js`)
 - [ ] (you) **Dizzy's art**, and Kaitlyn kneeling (`tools/perchance-prompts.md`, "Dizzy, and the rest of the new opening")
-- [ ] (me) Dizzy joining the party on Spring 2, once she has art to fight and walk with
+- [x] (me) Dizzy joins the party on Spring 2 (Dec 20, with stand-in pictures in fights too: `tools/build_dizzy.py`), and leaves it after her
+      second fall, the first night once the Heartwood's a Sapling
+- [ ] (you) Read the words for her joining and the first night (`DIZW` at the top of `js/50-dizzy.js`): they're mine, from the story notes
+- [x] (me) Your notes of Dec 20: the letter a letter at a time and a quarter faster, its pages turning, the P.S. on the back, the shock from the
+      church on (blur, "???"), the shake, the wind, "Ready to play?" with a lesson, the song's progress bar and score, an A for both rewards
+- [ ] (you) Kaitlyn's overwhelmed face, and her hair in the wind facing northwest (`tools/perchance-prompts.md`, "Dizzy, and the rest of the new opening")
+- [x] (me) Kaitlyn can be knocked out and the fight goes on; still down at the end, she wakes at home the next day with 1 HP (Dec 20)
+- [ ] (you) Everyone's knocked-out picture (`tools/perchance-prompts.md`, "Knocked out"), then (me) put them in
+- [ ] (you) How fast is it on your phone now? Settings > Show FPS, in the village in the rain, and again with Special Effects at Off
 - [ ] (you) Sad faces for all ten of them (`tools/perchance-prompts.md`, "The opening's funeral": the first thing to make)
 - [ ] (you) Everyone holding a black umbrella, in darker clothes (27 sheets, listed there)
 - [ ] (you) The coffin, then (me) put it in
@@ -110,9 +118,9 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 - [ ] (you, optional) A raven's croak in `sfx/crows.mp3`'s place
 - [ ] The Veil Lantern that turns the graveyard spooky: (you) its lit picture, (me) the rest
 - [ ] The catacombs under the spooky graveyard: maps, pests, a boss, and a wall that breaks to show a pot roast ((you) its picture)
-- [ ] The two nights: the shadow behind the Heartwood (at Sapling), then the chase (at Young) to the Back Lane and the dungeon down the well
+- [ ] The two nights: the first is built (Dec 20: `firstNight`, `js/50-dizzy.js`, a draft); the second is the chase (at Young) to the Back Lane and the dungeon down the well
 - [ ] The ghost ship in the cove's sea cave: maps, crew, a boss
-- [ ] Dizzy, Sunshine's old dog: falling on the porch steps in the opening, the letter's line about her, the first to join, then the rug
+- [x] Dizzy, Sunshine's old dog: falling on the porch steps in the opening, the letter's line about her, the first to join, then the rug
 - [ ] (you) Dizzy's art, and Tituba walking about the map: both lead the party for a while
 - [ ] Without Kaitlyn: Tituba leads, then Dizzy (`drafts/story-bible.md`, section 3). The biggest piece of building in the story
 - [ ] Dracula as a party member, with the Nyltiak sword: (me) he's playable, with stand-in pictures (`?alltest&dracula`, Dec 20); (you) his

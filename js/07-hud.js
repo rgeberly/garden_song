@@ -10,16 +10,15 @@ function bar(x,y,w,h,v,max,col,bg){
 function drawHUD(){
   if(WIDE){ drawHudWide(); return; }
   wipeBuf();
-  px(b,0,VIEW_H,LW,SCREEN_H-VIEW_H,'#2b241c');
+  m.save(); m.scale(SC,SC); px(m,0,VIEW_H,LW,SCREEN_H-VIEW_H,'#2b241c'); m.translate(0,hudOff());      /* (the strip itself straight onto the screen) */
+  px(m,0,HUD_Y,LW,LH-HUD_Y,'#2b241c'); px(m,0,HUD_Y,LW,3,'#4a3d2e');
+  px(m,0,357,LW,2,'#4a3d2e');
+  px(m,SYS.x,SYS.y,SYS.w,SYS.h,'#4a3d2e');
+  for(let i=0;i<3;i++) px(m,SYS.x+9,SYS.y+7+i*6,18,3,'#cdbfa6'); m.restore();
   b.save(); b.translate(0,hudOff()); m.save(); m.translate(0,hudOff()*SC);
-  px(b,0,HUD_Y,LW,LH-HUD_Y,'#2b241c'); px(b,0,HUD_Y,LW,3,'#4a3d2e');
-  px(b,0,357,LW,2,'#4a3d2e');
-  px(b,SYS.x,SYS.y,SYS.w,SYS.h,'#4a3d2e');
-  for(let i=0;i<3;i++) px(b,SYS.x+9,SYS.y+7+i*6,18,3,'#cdbfa6');
   /* messages (EXP from practice, a harvest...) pop up in a blue box along the top */
   const MB={x:6,y:HUD_Y+5,w:SYS.x-12,h:30}, ma=G.msgT>0?Math.min(1,G.msgT/400):0;
-  if(ma>0){ b.globalAlpha=ma; rpgWin(MB); b.globalAlpha=1; }
-  blit();
+  if(ma>0){ b.globalAlpha=ma; rpgWin(MB); b.globalAlpha=1; blit(HUD_Y+hudOff(),HUD_Y+hudOff()+40); }
   if(!deckGone()) drawControls();
   /* party HP, MP and EXP live in the menu; out here just the garden and the purse */
   T("Garden lvl "+G.gardenLv,14,HUD_Y+51,24,'#f0e6d2',null,true);
@@ -34,11 +33,10 @@ function drawHUD(){
 function drawHudWide(){
   wipeBuf();
   const y=VIEW_H, by=y+18.5, h=harmony(), hx=h>1.001?TW("Harmony x"+h.toFixed(2),17)+18:0, g="Garden lvl "+G.gardenLv, gw=TW(g,18,true), c=G.coins+"c", cw=TW(c,19,true);
-  px(b,0,y,SCR_W,WIDE_HUD,'#2b241c'); px(b,0,y,SCR_W,2,'#4a3d2e');
-  px(b,SYS.x,SYS.y,SYS.w,SYS.h,'#4a3d2e'); for(let i=0;i<3;i++) px(b,SYS.x+6,SYS.y+4+i*5,15,2.4,'#cdbfa6');
+  m.save(); m.scale(SC,SC); px(m,0,y,SCR_W,WIDE_HUD,'#2b241c'); px(m,0,y,SCR_W,2,'#4a3d2e');
+  px(m,SYS.x,SYS.y,SYS.w,SYS.h,'#4a3d2e'); for(let i=0;i<3;i++) px(m,SYS.x+6,SYS.y+4+i*5,15,2.4,'#cdbfa6'); m.restore();
   const x1=14+gw+20, x2=x1+cw+20, mx=x2+hx, M={x:mx,y:y+3,w:Math.min(460,SYS.x-26-mx),h:WIDE_HUD-5}, ma=G.msgT>0?Math.min(1,G.msgT/400):0;
-  if(ma>0){ b.globalAlpha=ma; rpgWin(M); b.globalAlpha=1; }
-  blit();
+  if(ma>0){ b.globalAlpha=ma; rpgWin(M); b.globalAlpha=1; blit(VIEW_H-2,SCREEN_H); }
   T(g,14,by,18,'#f0e6d2',null,true); T(c,x1,by,19,'#e8c34a',null,true); if(hx) T("Harmony x"+h.toFixed(2),x2,by,17,'#8fe07a');
   if(ma>0){ m.globalAlpha=ma; TSfit(G.msg,M.x+10,M.y+14.5,M.w-20,17,'#ffffff',null,false,0.7); m.globalAlpha=1; }
 }
@@ -184,6 +182,8 @@ function portraitImg(id){
   if(!PORTRAIT_IMG[id]){ PORTRAIT_IMG[id]=new Image(); PORTRAIT_IMG[id].src=src; }
   const im=PORTRAIT_IMG[id]; return im.complete&&im.naturalWidth?kaitFace(id,im):null;
 }
+/* (they have a picture, loaded or still on its way: no stand-in figure in its place meanwhile, which flashed up on Bella's first line: Dec 20) */
+const hasFace=id=>typeof FOLK_FACES!=='undefined'&&!!FOLK_FACES[id]||!!ASSET_PORTRAITS[id]||typeof PARTY_PORTRAITS!=='undefined'&&PARTY_PORTRAITS.includes(id)||typeof PEOPLE_PORTRAITS!=='undefined'&&!!PEOPLE_PORTRAITS[id];
 /* one of her expressions in her outfit from the boutique (36-style.js) */
 const kaitFace=(id,im)=>{ if(!/^kaitlyn-/.test(id)||typeof styledImg!=='function') return im;
   const s=styledImg('face:'+id,im); if(s!==im||!styleOn()) return s;
