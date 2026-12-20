@@ -74,7 +74,7 @@ const ctrlOn=()=>IS_TOUCH&&!deckGone()&&G.scene!=='rhythm'&&G.scene!=='fishing'&
 const TAP_SCENES=['sys','shop','calendar'];             /* (wide, these fill the screen and all of them can be tapped: the buttons would be in the way) */
 const deckShown=()=>!WIDE&&ctrlOn();
 /* the garden scenes use the whole screen (their HUD holds the deck) */
-const fullScene=()=>G.scene==='world'||G.scene==='sleep'||G.scene==='ask'||G.scene==='story';
+const fullScene=()=>G.scene==='world'||G.scene==='sleep'||G.scene==='ask'||G.scene==='story'||G.scene==='cooking';
 /* how far down a centred scene's 360x480 layout sits: in the middle of the screen, or
    on touch screens in the middle of the space above the deck (at the top if the space
    is short, when the deck covers the bottom of the layout) */

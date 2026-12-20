@@ -127,6 +127,8 @@ The ugly truths: the well, the quiet about it, Sunshine's illness, the last lett
 - The arguing is the biggest clue, in plain sight: "You let go!" "YOU let go!" It only means something the second time through.
 - It's what's been eating the tomatoes. We find out in the last hour of the game.
 - It didn't know it was draining Sunshine. It's still dangerous: it fights like a cornered wild animal.
+- **Two ways to win** (Dec 20): stop, and hum; or keep fighting, and it gets stronger. That's a very difficult fight, but it can be done.
+  Humming never leaves the list of commands. The ending's the same.
 
 **And** (my ideas, all approved Dec 19)
 - Kaitlyn's a wildlife rehabilitator. She's the one person who'd see it: "It isn't mean. It's cornered." That's her second degree
@@ -245,7 +247,8 @@ Its name is the **Fermata**: the mark that means hold this note until you're tol
 
 ### The thing at the bottom of the well
 **Decided**: at the end of a short cave of tunnels the Onighee dug, a doll, dropped down the well with them, soaked and grown huge. Nobody else would play. In the spirit of Calcabrina
-in Final Fantasy IV.
+in Final Fantasy IV. A long crawl joins the bottom of the well to its room, with small holes up to the garden, the President's floor and the Back Lane:
+that's how the Onighee gets about (Dec 20).
 
 **And** (my ideas, all approved Dec 19)
 - **It's the one doll they fought over, pulled in two.** The halves fight apart, and join into one. Calcabrina does much the same, and so
@@ -357,8 +360,10 @@ It has two heads. Doc wrote the second one off as motion. "I told her to hold st
 6. The funeral, as before, with one thing more:
    - **Lil** asks, "Where are your parents?" "I don't know."
    - Later **Doc** asks her the same thing. "I DON'T KNOW!" He's taken aback. Nobody asks again until after the ending.
-7. The letter's second half, at the grave, ends with a **P.S.**, after "All my love, forever and ever": "Please watch out for
-   old Dizzy. Keep her away from the stairs."
+7. The letter's second half, at the grave.
+   *The **P.S.** about Dizzy was to come here. It's on the **back** of the letter instead, and Kaitlyn finds it that night, once Dizzy's on the rug:
+   "Please watch out for old Dizzy. Keep her away from the stairs." "...NOW you tell me." Read at the grave, she'd have remembered Dizzy there and
+   then, and gone straight home. (Built that way, and settled, Dec 20.)*
 
 **Decided: the end** (changing what's built now)
 1. After Sunshine's Song the sunbeam comes slowly and plainly, with a dramatic sound (the Heartwood's, perhaps).
@@ -445,6 +450,9 @@ It has two heads. Doc wrote the second one off as motion. "I told her to hold st
 **Open**
 - **Kaitlyn's parents.** Kept for after the ending. If it's ever "Your parents are still alive" (yours), it's only a letter under Dizzy's rug,
   in Sunshine's hand, that Kaitlyn finds when she finally lifts it. Nothing before that has to change.
+
+**Built so far** (Dec 20): the new opening, all but Dizzy joining the party (it waits for her art); a first draft of the ending (`?ending`); Dracula as a
+party member (`?alltest&dracula`); chests and Doc's lost films, with the five of Sunshine's. The four dungeons are planned in `drafts/dungeons-draft.md`.
 
 **Needs from you, in time**: the distorted hum (one voice, then two); the Heartwood's last stage (a seventh, as the Ancient one is
 reached before the end); the Onighee; Din, Crystal and Sunshine as children; the doll, whole and in two

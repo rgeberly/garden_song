@@ -1521,7 +1521,7 @@ function drawSys(){
     else if(t==='Skills'){ const s=r.skill, known=member(whoId()).lv>=s.lv;
       TS(known?s.name:"????",P.x+44,y+R.h*0.68,ez(18,14.5),known?(s.field||s.fieldUse?'#b8f0a0':'#f4f6ff'):'#7c84b0',null,sel);
       if(!known) TS("Lv."+s.lv,P.x+P.w-12,y+R.h*0.68,ez(14,12.5),'#8a94c4','right');
-      else if(s.mp) TS(s.mp+" MP",P.x+P.w-12,y+R.h*0.68,ez(15,13),'#a8d8ff','right'); }
+      else if(s.mp||s.hpCost) TS(costText(s,whoId()),P.x+P.w-12,y+R.h*0.68,ez(15,13),'#a8d8ff','right'); }
     else if(t==='Items'&&r.cat){ const c=catCount(r.cat.id);
       TS(r.cat.name,P.x+44,y+19,20,c?'#f4f6ff':'#8a94c4',null,sel); TS(r.cat.about,P.x+44,y+35+wideUp(0,1),wideUp(13),'#aab6e8');
       TS(c?String(c):"—",P.x+P.w-14,y+26,16,c?'#ffe08a':'#7c84b0','right',true); }

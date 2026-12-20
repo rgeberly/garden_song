@@ -44,7 +44,7 @@ function nightK(t){
   return clamp((t.a-0.3)/0.4,0,1)*lightsK();
 }
 function lightsHere(area){
-  const L=(LIGHTS[area]||[]).slice();
+  const L=area==='garden'&&openingOn()&&!OP.fire&&!opIs('morning')?[]:(LIGHTS[area]||[]).slice();      /* (nobody home: 48-opening.js) */
   if(area==='garden'&&typeof heartwoodLights==='function') L.push(...heartwoodLights());   /* (the Heartwood's glow: 44-trees.js) */
   if(area==='garden'&&yardOn('lantern')){ const [x,y]=DECOR_SPOT.lantern; L.push({x,y:y-4,r:100,col:'#ffcf80',a:1,fl:1,gy:-36,core:0.35},{x,y:y-38,r:13,col:'#ffa848',a:1.1,fl:1,core:2.6}); }   /* (its light round its foot, and the flame in its firebox) */
   if(area==='town'&&typeof festNow==='function'&&festNow()) L.push({x:FEST_BOOTH.x,y:FEST_BOOTH.y,r:70,col:'#ffd080',a:0.9,fl:1});

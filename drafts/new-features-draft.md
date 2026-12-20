@@ -1,5 +1,9 @@
 # New things to do: a draft
 
+**Dec 20: chests, Doc's films and cooking by hand are in the game now** as first drafts (`js/53-chests.js`, `js/54-cooking.js`), a little smaller than
+planned below: 35 chests in the places there are and 14 waiting for the dungeons, and 25 films, not 40. The boy in the last scans became two heads. Still only
+ideas: the check-ups, Big Bro's Backyard, and sections 6 to 8.
+
 Dec 19, 2026. Nothing here is in the game. Four of these can be tried on a page of their own:
 http://localhost:8000/tools/tryouts.html (keyboard, taps or a controller).
 

@@ -389,5 +389,14 @@ const HEART_TALK={
     5:[["*falls asleep against your leg. Her paws twitch. She's chasing something wonderful.*"],
        "*looks at you, tilts her head, and howls. It's nearly in tune with your flute.*"]}
 };
+/* The ravens (the user, Dec 19): Ginger's the only one who ever says so. Everyone else calls them crows, and nobody brings it up again. */
+MORE_TALK.Ginger.push({t:["Everyone says crows. They're ravens, you know, the pair on the church.","...We don't get ravens here.",{say:'kaitlyn',face:'kaitlyn-questioning',text:"I thought it was just me."}],once:'ravens',if:()=>!!(G.story.met&&G.story.met['Sister Colette']),w:3});
+/* Who voted for the HOA President? Nobody (the user, Dec 19). Once she's had the pleasure of meeting him; each says it once. */
+{ const ask={say:'kaitlyn',face:'kaitlyn-questioning',text:"Who did you vote for, for HOA president?"}, met=()=>knowBeast('hoa');
+  const V={'Lil':["Not HIM. Ugh. Who'd I vote for? Well... I didn't go to the meeting. I was washing Bella."],'Phil':["Wasn't me.","...I didn't go. Somebody has to run the bar while nobody goes to the meeting."],'Chason':["Not that guy, sis. Come on.","I mean, I didn't VOTE vote. The meeting was on leg day."],
+    "Cap'n":["I'd sooner vote for the crab.","There was a meeting?"],'Scooter':["Wasn't me, darlin'. I ain't got an address to vote from."],'Gerald':["Not me. Never would.","...Missed the meeting. Tomatoes don't stake themselves."],'Ginger':["Oh, not him. No. I, um... I had a lesson that evening."],
+    'Doc':["I assumed someone else had. Voted. For someone else.","...I was asleep. It was at two in the afternoon."],'Ruby':["Honey, I vote with my feet. And my feet were at the beach."]};
+  for(const n in V) (MORE_TALK[n]||(MORE_TALK[n]=[])).push({t:[ask].concat(V[n]),once:'vote-'+n,if:met,w:2});
+  (MORE_TALK['Sister Colette']||(MORE_TALK['Sister Colette']=[])).push({t:[{...ask,text:"Who did you vote for, for president, last time?"},"Warren G. Har...","...oh. You mean the HOA. I haven't voted in... a while."],once:'vote-colette',if:met,w:2}); }
 for(const n in MORE_TALK) FOLK_TALK[n].lines.push(...MORE_TALK[n]);
 for(const n in HEART_TALK) for(const h in HEART_TALK[n]) FOLK_TALK[n].lines.push(...HEART_TALK[n][h].map(t=>({t,hearts:+h})));

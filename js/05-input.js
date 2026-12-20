@@ -117,6 +117,7 @@ function touchAt(x,y,id,hy){
   if(G.scene==='sys'){ sysTouch(x,y); return; }
   if(G.scene==='calendar'){ calendarClose(); return; }
   if(G.scene==='calib'){ calibTouch(x,y); return; }
+  if(G.scene==='cooking'){ ckTouch(x,y); return; }          /* (54-cooking.js) */
   if(G.scene==='boutique'){ boutiqueTouch(x,y); return; }
   if(G.scene==='sleep'){ sleepTap(); return; }
   if(G.scene==='ask'){ askTouch(x,y); return; }
@@ -148,6 +149,7 @@ function onTouchEnd(id){
   if(G.scene==='fishing') fishUp(id);
   if(G.scene==='menu') menuUp(id);
   if(G.scene==='rhythm') rhythmRelease(id);
+  if(G.scene==='cooking') ckRelease();
 }
 /* the pad's direction, and how far it's pushed (padAmp, 0 just past the dead zone to 1
    near the rim): boots and coffee only kick in as it's pushed further */
@@ -171,6 +173,7 @@ function pressKey(k){
   else if(G.scene==='sys') sysKey(k);
   else if(G.scene==='calendar') calendarKey(k);
   else if(G.scene==='calib') calibKey(k);
+  else if(G.scene==='cooking') ckKey(k);
   else if(G.scene==='boutique') boutiqueKey(k);
   else if(G.scene==='battle') battleKey(k);
   else if(G.scene==='rhythm') rhythmKey(k);

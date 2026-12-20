@@ -65,6 +65,7 @@ function storyTap(){
   const s=story&&story.steps[story.i]; if(!s) return;
   if(s.say){ if(typed(s)<s.text.length) story.t=1e9; else { sfx('menu_talkbox_advance'); nextStep(); } }
   else if(s.popup&&story.t>450) nextStep();
+  else if(s.film!==undefined&&story.t>500){ const n=s.film==='stack'?0:(FILMS[s.film].rep.length+2)*22; if(story.t<n) story.t=n; else { sfx('menu_talkbox_advance'); nextStep(); } }      /* (one of Doc's films: 53-chests.js) */
   else if(s.letter&&story.t>400){ if(story.t<s.letter.end) story.t=s.letter.end+LETTER_PACE.fade; else { sfx('menu_talkbox_advance'); nextStep(); } }      /* (the rest of the page first: 48-opening.js) */
 }
 /* pictures for story scenes load on first use */
@@ -98,8 +99,10 @@ function drawStory(){
   if(s&&s.say) drawTalk(s,bottom);
   if(s&&s.popup) drawPopup(s.popup,s.who);
   if(s&&s.letter) drawLetter(s.letter);
+  if(s&&s.film!==undefined) drawFilm(s.film);
   if(story.fade>0){ m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=story.fade;
     m.fillStyle='#0d1410'; m.fillRect(0,0,SCR_W*SC,SCREEN_H*SC); m.restore(); }
+  drawEndCard();                                     /* (51-ending.js) */
 }
 /* the talk box along the bottom of the view: portrait, name, the line typing out */
 /* The talk box is always the same size (TALK_LINES rows of words), so the portrait in it stays
@@ -131,6 +134,7 @@ function drawTalk(s,bottom){
   if(im){ const ph=h-22, pw=ph*im.naturalWidth/im.naturalHeight;
     b.save(); b.beginPath(); b.rect(x+9,y+9,86,h-18); b.clip(); b.imageSmoothingEnabled=true;
     b.drawImage(im,x+9+(86-pw)/2,y+11,pw,ph); b.restore(); }
+  else if(s.who&&s.who.ghost) endFace(s.who,x+9,y+9,86,h-18);        /* (51-ending.js) */
   else if(s.who){ b.save(); b.translate(x+52,y+h-8); b.scale(2.6,2.6); drawPerson(b,{...s.who,x:0,y:0}); b.restore(); }
   blit();
   TS(s.label||who.name,x+108,y+26,20,who.col,'left',true);       /* label: a one-off name for this line */

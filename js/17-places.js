@@ -400,7 +400,7 @@ function pestsLevel(){
 }
 function drawAreaTag(){
   const here=G.area==='garden'&&G.indoors?'home':G.area;
-  if(openingOn()){ areaTagWas=here; areaTag=null; return; }
+  if(openingOn()||endingOn()){ areaTagWas=here; areaTag=null; return; }
   if(areaTagWas!==here){ const was=areaTagWas; areaTagWas=here; areaTag=null;
     if(here==='home'){ if(G.story.opened!==false) areaTag={name:HOME_TAG,lv:0}; }   /* (not in the opening, when she finds it empty) */
     else if(!(here==='garden'&&was==='home')){                  /* (stepping out of the house: no) */
@@ -410,7 +410,7 @@ function drawAreaTag(){
   if(areaTag.t0===undefined) areaTag.t0=G.t;      /* (going by a path, the map shows only once the fade's done) */
   const t=G.t-areaTag.t0, a=Math.min(t/AREA_TAG_IN,1,(AREA_TAG_MS-t)/AREA_TAG_OUT);
   if(t>=AREA_TAG_MS){ areaTag=null; return; } if(a<=0) return;
-  const x=8, y=20, name=areaTag.name, lv=areaTag.lv?"Lv "+areaTag.lv:"";
+  const x=8, y=20, name=areaTag.name, left=G.gear.lightbox?chestsLeft():0, lv=[areaTag.lv?"Lv "+areaTag.lv:"",left?left+" chest"+(left>1?"s":""):""].filter(Boolean).join("   ");      /* (chests: once Doc's worked out where they came down, 53-chests.js) */
   const sz=26, lz=20, gap=12, nw=TW(name,sz,true), w=nw+(lv?gap+TW(lv,lz,true):0);
   m.save(); m.globalAlpha=a; m.scale(SC,SC);
   const g=m.createLinearGradient(0,0,x+w+50,0);
@@ -449,7 +449,7 @@ function placeSolid(x,y,alone){                        /* (alone: the walls, wit
   const C=placeCol(G.area);
   if(C){ const cx=Math.floor(x/PLACE_GRID), cy=Math.floor(y/PLACE_GRID);
     if(cx<0||cy<0||cx>=C.w||cy>=C.h||C.M[cy*C.w+cx]===1) return true;
-    return boardSolid(x,y)||boothSolid(x,y)||stallSolid(x,y)||!alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
+    return chestSolid(x,y)||boardSolid(x,y)||boothSolid(x,y)||stallSolid(x,y)||!alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
   if(P.cliffs&&y<150) return true;
   if(P.room&&(y<P.wall+14||(P.furn||[]).some(([fx,fy,fw,fh])=>x>fx-8&&x<fx+fw+8&&y>fy-2&&y<fy+fh+8))) return true;
   if(P.fountain&&Math.hypot(x-P.fountain.x,y-P.fountain.y)<P.fountain.r+6) return true;
@@ -622,6 +622,7 @@ const nearDress=(f=1)=>{ const d=curPlace().dress; return !!d&&Math.hypot(G.play
 function placeInteract(){
   if(G.changing) return;
   if(graveInteract()) return;                        /* (Sunshine's grave: 48-opening.js) */
+  if(chestInteract()) return;                        /* (53-chests.js) */
   if(beachInteract()) return;                        /* (the cabana; nowhere to go in her bikini: 37-beach.js) */
   const ex=nearPlaceExit(); if(ex){ goTo(ex.to); return; }
   const who=nearPerson();
@@ -760,7 +761,7 @@ function drawPlace(){
     if(p.pet){ drawBella(b,p,x,y,placeKait(p.y)); return; }                  /* Lil's dog */
     const ps=psOf(p); if(!P.room) groundShadow(b,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps);     /* (out of doors: cast by the sun) */
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y},!P.room); b.restore(); }}));
-  ents.push(...friendPlaceEnts(cam));          /* Tituba by the Tipsy Toad */
+  ents.push(...friendPlaceEnts(cam),...chestEnts(cam));          /* Tituba by the Tipsy Toad; chests (53-chests.js) */
   if(G.area==='town'&&!openingOn()) ents.push({y:STALL.y,sh:c=>stallShadow(c,cam),f:()=>drawGeraldStall(cam)});       /* Gerald's stand (45-town.js) */
   if(G.area==='town') ents.push({y:BOARD.y,o:'board',f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
   if(G.area==='town'&&festNow()) ents.push({y:FEST_BOOTH.y,o:'booth',f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */

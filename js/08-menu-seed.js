@@ -14,14 +14,7 @@ function openSeedMenu(plot){
   if(!items.length){ say(plot.tree?"No saplings. Gerald sells them in town.":"No seeds for this bed."); return; }
   menu={items,idx:0,top:0,plot}; G.scene='menu';
 }
-/* a crop's name for more than one: Strawberries, Radishes, Tomatoes; Lemongrass and
-   Collard Greens stay as they are */
-function plural(name){
-  if(/(s|grass)$/i.test(name)) return name;
-  if(/[^aeiou]y$/i.test(name)) return name.slice(0,-1)+"ies";
-  if(/(sh|ch|x)$/i.test(name)||/tomato$/i.test(name)) return name+"es";
-  return name+"s";
-}
+/* (a crop's name for more than one: plural, in 23-requests.js) */
 function menuChoose(i){
   const sp=menu.items[i]; if(!sp)return;
   let n=0;

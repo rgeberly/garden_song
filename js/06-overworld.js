@@ -4,7 +4,7 @@
 /* into the garden with whatever game is loaded (see the title's menu in 13-main.js) */
 function startGame(){ if(typeof wardrobeSync==='function') wardrobeSync(); G.scene='world';   /* (her clothes in her Wardrobe: 35-boutique.js) */ initMusic(); setMusic(areaMusic());
   if(ALL_TEST) everythingTest();
-  say("Plant several beds — songs carry across the garden."); preloadSeasonMaps(); shopArtImg(); partyImg(); prebakeBattle(); if(openingOn()){ G.msgT=0; openingStart(); } }
+  say("Plant several beds — songs carry across the garden."); preloadSeasonMaps(); shopArtImg(); partyImg(); prebakeBattle(); if(openingOn()){ G.msgT=0; openingStart(); } else if(END_TEST){ G.msgT=0; endingStart(END_TEST[1]); } }
 const SEED_DROP=0.15;    /* chance a harvest also gives back a seed */
 /* the plot A would act on now: nothing else nearer in line for it (interact's order: the pool's steps, Ivy, a friend,
    the door, a frog), and none mid-song or in the pool */
@@ -78,6 +78,8 @@ function interact(){
   if(G.suit) return;                       /* (swimming: nothing else to do from the water) */
   if(nearIvy()){ talkIvy(); return; }
   const fr=nearFriend(); if(fr){ talkFriend(fr); return; }       /* Tex, stuck on the ice */
+  if(nearDizzy()){ patDizzy(); return; }                  /* (50-dizzy.js) */
+  if(chestInteract()) return;                             /* (53-chests.js) */
   if(nearDoor()){ travel(enterHouse,true); return; }
   const frog=nearestFrog();
   if(frog){
@@ -342,7 +344,7 @@ function updateWorld(dt){
 /* The camera works in world px; the view shows SCR_W/ZV by VIEW_H/ZV of
    them (VIEW_H grows on tall screens). */
 const viewWW=()=>SCR_W/ZV;
-function camera(){ viewZ=zoomView(zoomCur); ZV=WORLD_ZOOM*viewZ;
+function camera(){ viewZ=zoomView(zoomCur*OP.z);        /* (OP.z: a scene coming closer: 48-opening.js) */ ZV=WORLD_ZOOM*viewZ;
   const vw=viewWW(), vh=VIEW_H/ZV, [W,H]=areaSize(), n=viewZ>1.2?SC:1, at=v=>Math.round(v*n)/n;      /* (zoomed in, in finer steps, so it scrolls smoothly) */
   const F=opCam()||G.player;                   /* (the opening looks about: 48-opening.js) */
   return {x:camAlong(at(F.x-vw/2),W,vw),
@@ -370,6 +372,7 @@ function drawCroakFx(cam){
   b.globalAlpha=1;
 }
 function drawWorld(){
+  if(endingOn()&&END.part==='roots'){ drawEndRoots(); return; }      /* (51-ending.js) */
   if(G.area!=='garden'){ drawPlace(); return; }
   if(G.indoors){ drawHouse(); return; }
   const cam=camera(); placeLoading=false;
@@ -406,6 +409,7 @@ function drawWorld(){
   if(bl&&!bl.inside) ents.push({y:bl.y,o:'ivy',f:()=>{ const sx=bl.x-cam.x, sy=bl.y-cam.y;
     const kk=placeKait(bl.y)/WORLD_ZOOM; b.save(); b.translate(sx,sy); b.scale(kk,kk); b.translate(-sx,-sy);
     drawIvyMap(b,sx,sy,IVY_W,bl.mood,bl.flip,bl.moving); b.restore(); }});
+  ents.push(...dizzyGardenEnts(cam),...endGardenEnts(cam),...chestEnts(cam));      /* (50-dizzy.js, 51-ending.js, 53-chests.js) */
   ents.push(...friendGardenEnts(cam));             /* Tex, stuck on the ice in winter */
   ents.push(...heartwoodEnts(cam));                /* the Heartwood in its clearing (44-trees.js) */
   /* Kaitlyn is drawn at her size in the garden (placeKait: 0.8 since Dec 13, as in town), the zoom

@@ -81,10 +81,11 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 - [ ] (you) Play it through and edit the words
 - [x] (me) Your notes of Dec 19: the rain comes on slowly, the letter at Grandma's pace, black between the rain and the fog, the
       garden and its music fading up together, the dry pool, and Gerald and Ruby at the funeral
-- [ ] (me) The new start of the opening: Dizzy's fall, "Just wait here", the rain only once Kaitlyn's on her way to town, and Lil and then
-      Doc asking about her parents (`drafts/story-bible.md`, section 5)
-- [ ] (me) The new end of the opening: a slower, clearer sunbeam with a sound, the slow walk home at night, Dizzy still waiting and soaked,
-      planting the seed in the withered garden, bed, and the garden healed on Spring 2, when Dizzy joins
+- [x] (me) The new start and end of the opening, as settled in `drafts/story-bible.md`, section 5 (Dec 20). Dizzy's a stand-in (Bella, made
+      brown and striped). The letter's P.S. is on its back, found at home that night (settled)
+- [ ] (you) Play the new opening (`?opening`) and change any words (the top of `js/48-opening.js`)
+- [ ] (you) **Dizzy's art**, and Kaitlyn kneeling (`tools/perchance-prompts.md`, "Dizzy, and the rest of the new opening")
+- [ ] (me) Dizzy joining the party on Spring 2, once she has art to fight and walk with
 - [ ] (you) Sad faces for all ten of them (`tools/perchance-prompts.md`, "The opening's funeral": the first thing to make)
 - [ ] (you) Everyone holding a black umbrella, in darker clothes (27 sheets, listed there)
 - [ ] (you) The coffin, then (me) put it in
@@ -99,13 +100,14 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
       earned early enough for each stage
 - [ ] The Heartwood's stages: each also needs the Branch of the Legend filled out far enough (decided: the table in `drafts/story-bible.md`,
       section 4)
-- [ ] Four or five more Starloam, no more: from the three new Legend bosses and Doc's lost films (60 now, and the roots take 56)
+- [ ] Four or five more Starloam, no more: from the three new Legend bosses and Doc's lost films (62 with the films in, and the roots take 56; the bosses bring it to 65)
 - [ ] No friends to find until after the first night, Ivy the first a day or two later (she and Dizzy share the rug)
 - [ ] Tex: if he's still on the ice on the last day of winter, Kaitlyn goes and helps him by herself (the five-hearts door needs him)
 - [ ] Sapling: Cancer first, then the HOA President's summons on the porch, the talk at his door, and the inspection (he stops turning up by
       luck). Everyone in town denying they voted for him
 - [ ] Panama and his boat: the swamp, the photo of Bigfoot, then out to the Fermata from the end of the cove's sea cave
-- [ ] Sister Colette's crows are ravens: their sound, and a line where Ginger points it out
+- [x] Ginger points out that Sister Colette's crows are ravens, and nobody voted for the HOA President (Dec 20)
+- [ ] (you, optional) A raven's croak in `sfx/crows.mp3`'s place
 - [ ] The Veil Lantern that turns the graveyard spooky: (you) its lit picture, (me) the rest
 - [ ] The catacombs under the spooky graveyard: maps, pests, a boss, and a wall that breaks to show a pot roast ((you) its picture)
 - [ ] The two nights: the shadow behind the Heartwood (at Sapling), then the chase (at Young) to the Back Lane and the dungeon down the well
@@ -113,7 +115,14 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 - [ ] Dizzy, Sunshine's old dog: falling on the porch steps in the opening, the letter's line about her, the first to join, then the rug
 - [ ] (you) Dizzy's art, and Tituba walking about the map: both lead the party for a while
 - [ ] Without Kaitlyn: Tituba leads, then Dizzy (`drafts/story-bible.md`, section 3). The biggest piece of building in the story
-- [ ] Dracula as a party member, with the Nyltiak sword: (you) his pictures and animations, both as the boss and after; (me) the rest
+- [ ] Dracula as a party member, with the Nyltiak sword: (me) he's playable, with stand-in pictures (`?alltest&dracula`, Dec 20); (you) his
+      pictures and animations, both as the boss and after; (me) the story that brings him in
+- [x] (you) The four dungeons' plan (`drafts/dungeons-draft.md`): its three questions answered (Dec 20). The well has a third screen, the crawl
+- [ ] (me) The Onighee's fight both ways: humming, or fighting on against a much stronger one (very difficult, but doable)
+- [ ] (both) Six screens each for the catacombs and the roots: see how they play, then decide
+- [ ] (you) Their 20 maps, bosses and pests (`tools/perchance-prompts.md`, "The story's dungeons"), the well's three first
+- [ ] The ending: (me) a first draft is in (`?ending`, Dec 20); (you) its people, the Onighee and the tree's last stage; the creature's own hum, one
+      voice and then two (a stand-in is made from the duet)
 - [ ] Under the Heartwood: the caverns and the final boss (the Onighee)
 - [ ] The well's lore in the Back Lane, which sets him up
 
@@ -249,11 +258,12 @@ Tune them in the effect tester: http://localhost:8000/?fxtest. More sheets go in
 
 You liked these on Dec 19; they wait until the maps, the opening, the story and the loose ends are done. Details and what's
 decided: `drafts/new-features-draft.md`. To try four of them: http://localhost:8000/tools/tryouts.html
-- [ ] Treasure chests, with Doc's lost X-ray films in some of them: (you) a chest closed and open, and any film reports you'd
-      like to write; (me) the rest
+- [x] (me) Treasure chests and Doc's lost films, a first draft (Dec 20): 35 chests, 25 films, Doc's rewards, two new Heartwood goals
+- [x] (me) A Chests layer in the prop editor: move them, add them, change what's in them (Dec 20)
+- [ ] (you) A chest, closed and open; nine small gear pictures; and change any film report you like (`FILMS` in `js/53-chests.js`)
 - [ ] Doc's check-ups, each giving a small boost for good
 - [ ] Big Bro's Backyard, the kicking game
-- [ ] Cooking by hand
+- [x] (me) Cooking by hand, a first draft (Dec 20): try it at the stove. Say if any step feels too easy, hard or long
 - [ ] People (section 7) and smaller things (section 8): some of them; you'll pick which
 
 ## Optional

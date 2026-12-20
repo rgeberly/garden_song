@@ -10,7 +10,8 @@
      and walked about (WASD or the arrows, Shift runs) against the walls being edited, drawn in
      step with the props as the game does. Save (serve.py's /api/props-save, room_maps.py
      --set-layer) backs up each changed file in the art folder's backup/, writes it and makes the
-     game's copy. -->
+     game's copy. The Chests layer is every treasure chest (js/data/chests.js, saved through
+     /api/chests-save, tools/chest_data.py): dragged about, and what's in them. -->
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#141a2e;color:#e8ecfa;font:13px Verdana,sans-serif}
   #side{position:absolute;left:0;top:0;bottom:0;width:272px;padding:12px 14px;box-sizing:border-box;background:#1b2240;border-right:1px solid #2f3a6a;overflow-y:auto}
@@ -29,6 +30,9 @@
   label.ck{display:block;margin:3px 0;cursor:pointer}
   .keys{color:#9aa6d0;font-size:11px;line-height:1.6}
   .keys kbd{background:#0e1430;border:1px solid #4a5690;border-radius:3px;padding:0 4px;color:#fff;font:11px monospace}
+  .fld{display:block;margin:6px 0 0;color:#9aa6d0;font-size:11px} .fld select,.fld input,.fld textarea{margin-top:2px}
+  input[type=number],textarea{background:#0e1430;color:#fff;border:1px solid #4a5690;border-radius:4px;padding:4px;font:13px Verdana,sans-serif;width:100%;box-sizing:border-box}
+  textarea{height:62px;resize:vertical} .warn{color:#ffb060;font-size:12px;line-height:1.4;margin-top:6px}
   #status{color:#e8d070;min-height:2.6em;line-height:1.3}
   #pos{color:#9aa6d0;font-family:monospace}
   #box{display:none;position:absolute;left:50%;top:30%;transform:translateX(-50%);z-index:10;background:#1e2644;border:2px solid #e0b050;border-radius:10px;padding:16px 18px;max-width:420px;box-shadow:0 8px 30px #000a;line-height:1.4}
@@ -40,7 +44,25 @@
   <div class="grp"><b>Editing</b>
     <button id="lProps" class="on">Props</button><button id="lWalls">Walls</button><button id="lFront">Front layer</button>
     <button id="lGroups" title="Which props are drawn together as one piece, and where each piece stands">Groups</button><button id="lWays" title="The ways in and out: doors and paths to other places">Ways in/out</button>
+    <button id="lChests" title="The treasure chests: where they stand and what's in them">Chests</button>
   </div>
+  <div class="grp" id="cPanel" style="display:none"><b>Chests</b>
+    <div class="keys" style="margin-bottom:6px">Click a chest to pick it and drag it to move it (arrows nudge, with <kbd>Shift</kbd> by 10). It's shown as the game will, so one behind a tree is behind a tree. Chests are the same in every season.</div>
+    <button id="cNew">New chest</button><button id="cDel">Delete</button>
+    <select id="cList" style="margin-top:4px"></select>
+    <div id="cForm">
+      <label class="fld">Place<select id="cPlace"></select></label>
+      <button id="cGo" style="margin-top:4px">Go to it</button>
+      <label class="fld">What's in it<select id="cKind"><option value="coins">Coins</option><option value="good">An item</option><option value="gear">Gear</option><option value="film">One of Doc's lost films</option></select></label>
+      <label class="fld" id="cWhatL">Which<select id="cWhat"></select></label>
+      <div id="cAbout" class="keys" style="margin-top:3px"></div>
+      <label class="fld" id="cNumL"><span id="cNumT">How many</span><input type="number" id="cNum" min="1" max="99999"></label>
+      <label class="fld">Who has to help open it<select id="cNeed"></select></label>
+      <label class="fld">A pest hiding in it<select id="cMimic"></select></label>
+      <label class="fld" id="cSayL">Her words on opening it (none for most)<textarea id="cSay" maxlength="400"></textarea></label>
+    </div>
+    <div id="cWarn" class="warn"></div>
+    <div id="cNote" class="keys" style="margin-top:8px"></div></div>
   <div class="grp" id="gPanel" style="display:none"><b>Groups</b>
     <div class="keys" style="margin-bottom:6px">Each piece is drawn in front of Kaitlyn or behind her by its foot (the dashed line under it): behind her when its foot is above hers. Pick a piece (or <kbd>Alt</kbd>+click) to make it a group of your own, then Add paints more props into it; Erase gives pixels back to the automatic pieces.</div>
     <button id="gPick">Pick a piece</button><button id="gNew">New group</button><br>
@@ -49,28 +71,28 @@
   <div class="grp" id="wPanel" style="display:none"><b>Leads to</b>
     <select id="wDest"></select>
     <div class="keys" style="margin-top:6px">Add paints a patch that leads to this place (paths are walked into, doors take A); Erase takes patches away. She arrives in the middle of the patch for where she came from.</div></div>
-  <div class="grp"><b>Tool</b>
+  <div class="grp" id="toolGrp"><b>Tool</b>
     <button id="tBrush" class="on">Brush</button><button id="tShape">Shape</button><button id="tSmart">Smart shape</button><button id="tSplit">Split</button><br>
     <button id="mAdd" class="on">Add</button><button id="mErase">Erase</button>
     <div style="margin-top:6px">Brush size <span id="sizeV">8</span> px</div>
     <input type="range" id="size" min="1" max="80" value="8">
   </div>
   <div class="grp"><b>Show</b>
-    <button id="vEdit" class="on">Editing</button><button id="vPaint">Painting</button><button id="vOnly">Layer only</button>
+    <div class="noCh"><button id="vEdit" class="on">Editing</button><button id="vPaint">Painting</button><button id="vOnly">Layer only</button>
     <div style="margin-top:4px">Dim the rest <span id="dimV">60</span>%</div>
     <input type="range" id="dim" min="0" max="90" value="60">
-    <label class="ck"><input type="checkbox" id="edges" checked> Outline round what's edited</label>
+    <label class="ck"><input type="checkbox" id="edges" checked> Outline round what's edited</label></div>
     <label class="ck"><input type="checkbox" id="walls"> Walls (where she can't walk)</label>
     <label class="ck"><input type="checkbox" id="front"> Front layer (always over her)</label>
     <label class="ck"><input type="checkbox" id="kait"> Kaitlyn (<kbd>K</kbd> puts her at the mouse)</label>
-    <div style="margin-top:4px">Edge on Kaitlyn, where a prop covers her (the game's is the 4th)</div>
+    <div class="noCh"><div style="margin-top:4px">Edge on Kaitlyn, where a prop covers her (the game's is the 4th)</div>
     <select id="edge">
       <option value="black">Black outline + shadow</option>
       <option value="half">Outline halfway to black from the prop's colour</option>
       <option value="smooth">Halfway, round solid parts only (no specks)</option>
       <option value="tint">Halfway, solid parts, shadow in the prop's colour (the game's)</option>
       <option value="none">None (as it was)</option>
-    </select>
+    </select></div>
   </div>
   <div class="grp">
     <button id="undo">Undo</button><button id="redo">Redo</button><button id="fit">Fit</button>
@@ -121,11 +143,11 @@ function isDirty(l){ const o=L[l]; if(!o) return false; if(o.dirty!==undefined) 
   if(o.splits&&JSON.stringify(o.splits)!==o.savedSplits) return o.dirty=true;
   if(o.feet&&JSON.stringify(o.feet)!==o.savedFeet) return o.dirty=true;
   const m=o.mask, v=o.saved; for(let i=0;i<m.length;i++) if(m[i]!==v[i]) return o.dirty=true; return o.dirty=false; }
-const anyDirty=()=>LAYERS.some(isDirty);
+const anyDirty=()=>LAYERS.some(isDirty);      // (this place's maps; the chests are every place's, and stay as they are from one to the next: chDirty)
 function markDirty(){
   for(const l of ALL_LAYERS){ if(L[l]) L[l].dirty=undefined; $('l'+l[0].toUpperCase()+l.slice(1)).classList.toggle('changed',isDirty(l)); }
-  const d=LAYERS.filter(isDirty); $('save').classList.toggle('dirty',d.length>0);
-  $('save').textContent=d.length?'Save ('+d.map(l=>LAYER_NAME[l]).join(', ')+')':'Save';
+  const d=LAYERS.filter(isDirty).map(l=>LAYER_NAME[l]); if(chDirty()) d.push('chests'); $('lChests').classList.toggle('changed',chDirty());
+  $('save').classList.toggle('dirty',d.length>0); $('save').textContent=d.length?'Save ('+d.join(', ')+')':'Save';
 }
 
 /* ---------- loading a place ---------- */
@@ -135,7 +157,9 @@ async function init(){
   for(const a of areas){ const o=document.createElement('option'); o.value=a.key; o.textContent=a.name; $('area').appendChild(o); }
   const q=new URLSearchParams(location.search), want=q.get('place');
   if(want&&areas.some(a=>a.key===want)) $('area').value=want;
+  try{ await loadChests(); }catch(e){ setStatus('The chests could not be read: '+e.message); }
   await openArea($('area').value,q.get('season'));
+  if(q.get('layer')==='chests') setLayer('chests');
 }
 function seasonList(a,want){
   const sel=$('season'); sel.innerHTML=''; sel.style.display=a.seasons.length>1?'':'none';
@@ -171,7 +195,7 @@ async function openArea(k,want){
     L.walls={mask, src:null}; }
   for(const l of ALL_LAYERS) $('l'+l[0].toUpperCase()+l.slice(1)).style.display=has(l)?'':'none';
   $('walls').parentNode.style.display=has('walls')?'':'none'; $('front').parentNode.style.display=has('front')?'':'none';
-  if(!has(layer)) setLayer(LAYERS[0]);
+  if(layer!=='chests'&&!has(layer)) setLayer(LAYERS[0]);
   undoMax=Math.max(8,Math.min(40,Math.floor(160e6/(W*H))));
   for(const l of LAYERS){ const o=L[l]; o.saved=o.mask.slice(); o.undo=[]; o.redo=[]; o.cv=mk(W,H); o.data=o.cv.getContext('2d').createImageData(W,H);
     o.edge=mk(W,H); o.edata=o.edge.getContext('2d').createImageData(W,H); refresh(l,0,0,W,H); }
@@ -180,7 +204,7 @@ async function openArea(k,want){
   if(a.outlines){ try{ const j=await (await fetch(u('regions'))).json();
     if(j.regions){ const im=await loadImg(j.regions), d=pixels(im,W,H).data; regions=new Uint8Array(W*H); for(let i=0;i<W*H;i++) regions[i]=d[i*4]; regionBases=j.bases||[]; } }catch(e){} }
   wallGrid=null; bands=null; kait=null; $('kait').checked=false; shape=[]; smart=null;
-  fit(); markDirty(); setStatus('');
+  fit(); markDirty(); setStatus(''); CH.reach=null; if(layer==='chests') chestPanel();
   history.replaceState(null,'','?place='+k+(ss?'&season='+ss:''));
 }
 // the pieces as last built (js/data/props.js), for drawing Kaitlyn in step with them as the game does
@@ -219,7 +243,7 @@ function refresh(l,x0,y0,x1,y1){
   }
   o.cv.getContext('2d').putImageData(o.data,0,0,x0,y0,x1-x0,y1-y0);
   o.edge.getContext('2d').putImageData(o.edata,0,0,x0,y0,x1-x0,y1-y0);
-  if(l==='props'){ bands=null; cGroups=null; } if(l==='walls') wallGrid=null;
+  if(l==='props'){ bands=null; cGroups=null; } if(l==='walls'){ wallGrid=null; CH.reach=null; }
   need=true;
 }
 const wayCol=v=>{ const d=A&&A.dests&&A.dests.find(x=>x[0]===v); return d?d[2]:[255,255,255]; };
@@ -236,8 +260,8 @@ let undoMax=40;      // (fewer for a big painting: each is a copy of the whole m
 const snapOf=o=>({m:o.mask.slice(), sp:o.splits?JSON.parse(JSON.stringify(o.splits)):null});
 function pushUndo(){ const o=cur(); o.undo.push(snapOf(o)); if(o.undo.length>undoMax) o.undo.shift(); o.redo=[]; }
 function swapIn(st){ const o=cur(); o.mask=st.m; if(st.sp) o.splits=st.sp; refresh(layer,0,0,W,H); bands=null; markDirty(); }
-function undo(){ const o=cur(); if(shape.length||smart&&smart.pts.length||splitAt){ backPoint(); return; } if(!o.undo.length) return; const now=snapOf(o); swapIn(o.undo.pop()); o.redo.push(now); }
-function redo(){ const o=cur(); if(!o.redo.length) return; const now=snapOf(o); swapIn(o.redo.pop()); o.undo.push(now); }
+function undo(){ if(layer==='chests'){ chStep(CH.undo,CH.redo); return; } const o=cur(); if(shape.length||smart&&smart.pts.length||splitAt){ backPoint(); return; } if(!o.undo.length) return; const now=snapOf(o); swapIn(o.undo.pop()); o.redo.push(now); }
+function redo(){ if(layer==='chests'){ chStep(CH.redo,CH.undo); return; } const o=cur(); if(!o.redo.length) return; const now=snapOf(o); swapIn(o.redo.pop()); o.undo.push(now); }
 const curMode=()=>mode;
 function stamp(cx,cy){
   const r=size/2, v=curMode()==='add'?addVal():0, m=cur().mask;
@@ -584,23 +608,25 @@ function draw(){
   vc.setTransform(1,0,0,1,0,0); vc.fillStyle='#0b1028'; vc.fillRect(0,0,view.width,view.height);
   if(!cPaint) return;
   vc.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy); vc.imageSmoothingEnabled=s<1;
-  const kOn=$('kait').checked&&kait, o=cur(), lay=layer==='groups'?(groupsView()||o.cv):o.cv;
-  if(show==='only'){
+  const inCh=layer==='chests', kOn=$('kait').checked&&kait, o=inCh?(L.props||L.walls):cur(), lay=layer==='groups'?(groupsView()||o.cv):o.cv;
+  if(show==='only'&&!inCh){
     if(!checker){ const c=mk(16,16), x=c.getContext('2d'); x.fillStyle='#777'; x.fillRect(0,0,16,16); x.fillStyle='#999'; x.fillRect(0,0,8,8); x.fillRect(8,8,8,8); checker=vc.createPattern(c,'repeat'); }
     if(layer==='walls'){ vc.fillStyle='#fff'; vc.fillRect(0,0,W,H); vc.filter='brightness(0)'; for(let i=0;i<4;i++) vc.drawImage(o.cv,0,0); vc.filter='none'; }
     else { vc.fillStyle=checker; vc.fillRect(0,0,W,H); vc.drawImage(lay,0,0); }
   } else {
     // the room as the game draws it when Kaitlyn's out (the painting, her, the props in front of her,
     // the front layer); otherwise the painting with what isn't being edited dimmed
-    if(kOn||show==='paint'||layer==='walls') vc.drawImage(cPaint,0,0); else vc.drawImage(cDim,0,0);
+    if(kOn||show==='paint'||layer==='walls'||inCh) vc.drawImage(cPaint,0,0); else vc.drawImage(cDim,0,0);
     if(layer==='walls'&&show==='edit'&&!kOn){ vc.globalAlpha=dimK*0.6; vc.drawImage(cDim,0,0); vc.globalAlpha=1; }
-    if(!kOn&&show==='edit'&&layer!=='walls') vc.drawImage(lay,0,0);
-    if(kOn){ drawKait(vc); if(!bands&&!painting) makeBands(); const ky=kait.y+gameOf().foot*H/gameOf().h, fronts=(bands||[]).filter(b=>b.b>ky);
-      drawPropShade(vc,fronts); for(const b of fronts) vc.drawImage(b.c,b.x,b.y); if(L.front) vc.drawImage(L.front.cv,0,0); }
+    if(!kOn&&show==='edit'&&layer!=='walls'&&!inCh) vc.drawImage(lay,0,0);
+    if((kOn||inCh)&&!bands&&!painting) makeBands();
+    if(inCh&&!kOn){ chestsAmong(-1,1e9); if(L.front) vc.drawImage(L.front.cv,0,0); }
+    if(kOn){ const kf=kait.y+gameOf().foot*H/gameOf().h; chestsAmong(-1,kf); drawKait(vc); const ky=kait.y+gameOf().foot*H/gameOf().h, fronts=(bands||[]).filter(b=>b.b>ky);
+      drawPropShade(vc,fronts); for(const b of fronts) vc.drawImage(b.c,b.x,b.y); chestsAmong(ky,1e9); if(L.front) vc.drawImage(L.front.cv,0,0); }
     if(layer==='walls'&&show==='edit') vc.drawImage(o.cv,0,0);
     else if($('walls').checked&&L.walls) vc.drawImage(L.walls.cv,0,0);
     if($('front').checked&&L.front&&layer!=='front'){ vc.globalAlpha=0.5; vc.filter='sepia(1) hue-rotate(160deg) saturate(3)'; vc.drawImage(L.front.cv,0,0); vc.filter='none'; vc.globalAlpha=1; vc.drawImage(L.front.edge,0,0); }
-    if($('edges').checked) vc.drawImage(o.edge,0,0);
+    if($('edges').checked&&!inCh) vc.drawImage(o.edge,0,0);
     if(layer==='groups'&&show!=='paint'&&pieceInfo){            // (each piece's foot: a dashed line under it, in its colour)
       vc.save(); vc.setLineDash([6/s,4/s]);
       for(const [k,e] of pieceInfo){ if(e.n<30&&!e.group) continue; const col=labCol(k), on=e.group&&e.group===groupSel;
@@ -612,6 +638,7 @@ function draw(){
   if(kOn&&L.walls&&(layer==='walls'||$('walls').checked)){       // (where the walls are tested, under her feet)
     const g=gameOf(), y=kait.y+g.foot*H/g.h; vc.fillStyle=blocked(kait.x,kait.y)?'#ff4040':'#60ff90';
     vc.beginPath(); vc.arc(ox+kait.x*s,oy+y*s,3,0,7); vc.fill(); }
+  if(inCh) chestMarks();
   vc.lineWidth=1.5; vc.strokeStyle='#ffe060';
   if(shape.length){
     vc.beginPath(); shape.forEach((p,i)=>{ const X=ox+p.x*s, Y=oy+p.y*s; i?vc.lineTo(X,Y):vc.moveTo(X,Y); });
@@ -632,11 +659,11 @@ function draw(){
     const f=smart.pts[0]; vc.strokeStyle='#ffe060'; vc.strokeRect(ox+(f.x+0.5)*s-6,oy+(f.y+0.5)*s-6,12,12);
   }
   if(mouse&&!panning){
-    const add=curMode()==='add', col=add?'#60ff90':'#ff6070';
+    const add=curMode()==='add'||inCh, col=inCh?'#ffe060':add?'#60ff90':'#ff6070';
     vc.strokeStyle='#000'; vc.lineWidth=3;
-    if(tool==='brush'){ const r=Math.max(2,size/2*s); vc.beginPath(); vc.arc(mouse.sx,mouse.sy,r,0,7); vc.stroke(); vc.strokeStyle=col; vc.lineWidth=1.5; vc.stroke(); }
+    if(tool==='brush'&&!inCh){ const r=Math.max(2,size/2*s); vc.beginPath(); vc.arc(mouse.sx,mouse.sy,r,0,7); vc.stroke(); vc.strokeStyle=col; vc.lineWidth=1.5; vc.stroke(); }
     vc.strokeStyle=col; vc.lineWidth=1.5; vc.beginPath(); vc.moveTo(mouse.sx-5,mouse.sy); vc.lineTo(mouse.sx+5,mouse.sy); vc.moveTo(mouse.sx,mouse.sy-5); vc.lineTo(mouse.sx,mouse.sy+5); vc.stroke();
-    if(tool==='smart'){ vc.beginPath(); vc.arc(mouse.sx,mouse.sy,7,0,7); vc.stroke(); }
+    if(tool==='smart'&&!inCh){ vc.beginPath(); vc.arc(mouse.sx,mouse.sy,7,0,7); vc.stroke(); }
   }
 }
 let lastT=performance.now();
@@ -657,11 +684,12 @@ function sizeStep(k){ const i=k>0?SIZES.findIndex(v=>v>size):SIZES.length-1-[...
 view.addEventListener('contextmenu',e=>e.preventDefault());
 view.addEventListener('pointerdown',e=>{
   if(!W) return; view.setPointerCapture(e.pointerId); const p=toPx(e); mouse=p;
-  if(e.button===2){ e.preventDefault(); setMode(mode==='add'?'erase':'add');
-    if(pressedTwice(2,e)) setLayer(LAYERS[(LAYERS.indexOf(layer)+1)%LAYERS.length]); return; }
+  if(e.button===2){ e.preventDefault(); setMode(mode==='add'?'erase':'add'); const all=[...LAYERS,'chests'];
+    if(pressedTwice(2,e)) setLayer(all[(all.indexOf(layer)+1)%all.length]); return; }
   if(e.button===1){ e.preventDefault(); if(pressedTwice(1,e)){ fit(); return; } }
   if(e.button===1||(e.button===0&&spaceDown)){ e.preventDefault(); panning={x:e.clientX,y:e.clientY,ox,oy}; return; }
   if(e.button!==0) return;
+  if(layer==='chests'){ chestPress(p); need=true; return; }
   if(layer==='groups'&&gFootNext){ setFoot(p); return; }
   if(layer==='groups'&&(gPickNext||e.altKey)){ pickGroup(p); return; }
   if(tool==='brush'){ pushUndo(); painting=true; last=null; strokeTo(p); }
@@ -674,6 +702,7 @@ view.addEventListener('pointermove',e=>{
   const p=toPx(e); mouse=p;
   if(panning){ ox=panning.ox+e.clientX-panning.x; oy=panning.oy+e.clientY-panning.y; }
   else if(painting) strokeTo(p);
+  else if(CH.drag) chestDrag(p);
   let what='';
   if(W&&p.x>=0&&p.y>=0&&p.x<W&&p.y<H){ const i=Math.floor(p.y)*W+Math.floor(p.x);
     if(layer==='ways'&&L.ways&&L.ways.mask[i]){ const d=A.dests.find(x=>x[0]===L.ways.mask[i]); what='  · to '+(d?d[1]:'?'); }
@@ -681,11 +710,11 @@ view.addEventListener('pointermove',e=>{
   $('pos').textContent=W?('x '+Math.floor(p.x)+'  y '+Math.floor(p.y)+'  zoom '+Math.round(s*100)+'%'+what):'';
   need=true;
 });
-const endDrag=()=>{ if(painting){ painting=false; last=null; markDirty(); } panning=null; need=true; };
+const endDrag=()=>{ if(CH.drag){ if(CH.drag.moved){ markDirty(); chestPanel(); } CH.drag=null; } if(painting){ painting=false; last=null; markDirty(); } panning=null; need=true; };
 view.addEventListener('pointerup',endDrag); view.addEventListener('pointercancel',endDrag);
 view.addEventListener('pointerleave',()=>{ if(!painting&&!panning){ mouse=null; need=true; } });
 view.addEventListener('auxclick',e=>{ if(e.button===1) e.preventDefault(); });
-view.addEventListener('dblclick',()=>{
+view.addEventListener('dblclick',()=>{ if(layer==='chests') return;
   if(tool==='shape'&&shape.length){ shape.pop(); closeShape(); }
   if(tool==='smart'&&smart){ smart.pts.pop(); smart.segs.pop(); if(smart.pts.length) smart.win=livewire(smart.pts[smart.pts.length-1]); smartClose(); }
 });
@@ -708,7 +737,8 @@ view.addEventListener('wheel',e=>{
 },{passive:false});
 function zoomBy(k){ const r=view.getBoundingClientRect(), cx=r.width/2, cy=r.height/2, px=(cx-ox)/s, py=(cy-oy)/s; s=Math.min(24,Math.max(0.1,s*k)); ox=cx-px*s; oy=cy-py*s; need=true; }
 
-function setLayer(l){ layer=l; shape=[]; smart=null; for(const x of ALL_LAYERS) $('l'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on',x===l);
+function setLayer(l){ layer=l; $('lChests').classList.toggle('on',l==='chests'); $('cPanel').style.display=l==='chests'?'':'none'; $('toolGrp').style.display=l==='chests'?'none':''; for(const e of document.querySelectorAll('.noCh')) e.style.display=l==='chests'?'none':''; CH.put=false;
+  if(l==='chests'){ chestPanel(); chestLists(); } shape=[]; smart=null; for(const x of ALL_LAYERS) $('l'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on',x===l);
   $('gPanel').style.display=l==='groups'?'':'none'; $('wPanel').style.display=l==='ways'?'':'none';
   if(l==='groups'){ if(tool==='split') setTool('brush'); groupInfo(); }
   $('mAdd').textContent=l==='walls'?'Block':'Add'; $('mErase').textContent=l==='walls'?'Open':'Erase'; need=true; }
@@ -719,6 +749,7 @@ function setShow(v){ show=v; for(const [id,w] of [['vEdit','edit'],['vPaint','pa
 function setSize(v){ size=Math.max(1,Math.min(80,v|0)); $('size').value=size; $('sizeV').textContent=size; need=true; }
 $('lProps').onclick=()=>setLayer('props'); $('lWalls').onclick=()=>setLayer('walls'); $('lFront').onclick=()=>setLayer('front');
 $('lGroups').onclick=()=>setLayer('groups'); $('lWays').onclick=()=>setLayer('ways');
+$('lChests').onclick=()=>setLayer('chests');
 $('gPick').onclick=()=>{ gPickNext=!gPickNext; gFootNext=false; $('gPick').classList.toggle('on',gPickNext); $('gFoot').classList.remove('on'); setStatus(gPickNext?'Click a piece.':''); };
 $('gNew').onclick=()=>{ newGroup(); setStatus('Group '+groupSel+': Add paints props into it.'); };
 $('gFoot').onclick=()=>{ gFootNext=!gFootNext; gPickNext=false; $('gFoot').classList.toggle('on',gFootNext); $('gPick').classList.remove('on'); setStatus(gFootNext?'Click where group '+groupSel+' stands (its foot\'s y).':''); };
@@ -752,23 +783,26 @@ $('area').onchange=e=>{ const want=e.target.value; e.target.value=key; askUnsave
 $('season').onchange=e=>{ const want=e.target.value; e.target.value=season; askUnsaved(()=>openArea(key,want),()=>{}); };
 // put the map back as it was last saved (every layer of this place and season)
 $('revert').onclick=()=>{
-  if(!anyDirty()){ setStatus('Nothing to revert: it\'s as last saved.'); return; }
-  showBox('Put this map back as it was last saved? Your changes since then will be lost.',[
-    ['Revert',async()=>{ for(const l of LAYERS) L[l].dirty=false; const k=kait&&{...kait}, view={s,ox,oy}; await openArea(key,season);
+  if(!anyDirty()&&!chDirty()){ setStatus('Nothing to revert: it\'s as last saved.'); return; }
+  showBox('Put this map'+(chDirty()?', and every chest,':'')+' back as it was last saved? Your changes since then will be lost.',[
+    ['Revert',async()=>{ for(const l of LAYERS) L[l].dirty=false; if(CH.was&&chDirty()){ chKeep(); CH.list=JSON.parse(CH.was); CH.sel=null; } const k=kait&&{...kait}, view={s,ox,oy}; await openArea(key,season);
       ({s,ox,oy}=view); if(k){ kait=k; $('kait').checked=true; } need=true; setStatus('Reverted to the last save.'); }],
     ['Cancel',()=>{}]]);
 };
-addEventListener('beforeunload',e=>{ if(anyDirty()){ e.preventDefault(); e.returnValue=''; } });
+addEventListener('beforeunload',e=>{ if(anyDirty()||chDirty()){ e.preventDefault(); e.returnValue=''; } });
 addEventListener('resize',resize);
 const WALK_KEYS=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'];
 addEventListener('keydown',e=>{
-  if(e.target.tagName==='SELECT') return;
-  const k=e.key.toLowerCase();
+  const k=e.key.toLowerCase(), words=e.target.tagName==='TEXTAREA'||e.target.type==='number';
+  if(words&&(e.ctrlKey||e.metaKey)&&k==='s'){ e.preventDefault(); e.target.blur(); save(); return; }
+  if(e.target.tagName==='SELECT'||words) return;
   if(k==='shift') held.add('shift');
   if(e.ctrlKey||e.metaKey){
     if(k==='z'&&!e.shiftKey){ e.preventDefault(); undo(); } else if(k==='y'||(k==='z'&&e.shiftKey)){ e.preventDefault(); redo(); }
     else if(k==='s'){ e.preventDefault(); save(); } return;
   }
+  if(layer==='chests'&&CH.sel&&k.startsWith('arrow')&&!(kait&&$('kait').checked)){ e.preventDefault(); chestNudge(k,e.shiftKey?10:1,e.repeat); return; }
+  if(layer==='chests'&&e.key==='Delete'){ e.preventDefault(); $('cDel').click(); return; }
   if(WALK_KEYS.includes(k)){ e.preventDefault(); if(kait&&$('kait').checked) held.add(k); return; }
   if(e.key===' '){ spaceDown=true; e.preventDefault(); return; }
   if(e.key==='[') sizeStep(-1); else if(e.key===']') sizeStep(1);
@@ -776,15 +810,148 @@ addEventListener('keydown',e=>{
   else if(k==='k'&&mouse) putKait(mouse);
   else if(e.key==='Enter'){ if(shape.length) closeShape(); else if(smart) smartClose(); }
   else if(e.key==='Backspace'){ e.preventDefault(); backPoint(); }
-  else if(e.key==='Escape'){ shape=[]; smart=null; splitAt=null; need=true; }
+  else if(e.key==='Escape'){ if(CH.put){ CH.put=false; $('cNew').classList.remove('on'); setStatus(''); } shape=[]; smart=null; splitAt=null; need=true; }
 });
 addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); held.delete(k); if(e.key===' ') spaceDown=false; need=true; });
 addEventListener('blur',()=>{ spaceDown=false; held.clear(); });
 
+/* ---------- the Chests layer ----------
+   Every chest of every place (CH.list, as js/data/chests.js has them: game px), so one can be moved from place to
+   place; saved all together, apart from the place's maps. What can go in one (the goods, gear, films, pests) and how
+   big one's drawn where it stands are asked of the game itself, opened out of sight for a moment (chestLists). */
+const CH={list:[],was:null,sel:null,drag:null,put:false,undo:[],redo:[],K:null,loading:false,reach:null};
+const SOONS=[['well','Down the well'],['ship','The Fermata'],['catacombs','The catacombs'],['roots','Under the Heartwood'],['later','No place yet']];
+const NEED_NAMES=[['','No one'],['tituba','Tituba (a lock to pick)'],['ivy','Ivy (a gap to go in by)'],['tiny','Tiny One (a key up a tree)'],['tex','Tex (a boulder on the lid)'],['song','A song of Kaitlyn\'s (it\'s asleep)']];
+const chDirty=()=>CH.was!==null&&JSON.stringify(CH.list)!==CH.was;
+const chKeep=()=>{ CH.undo.push(JSON.stringify({l:CH.list,s:CH.sel})); if(CH.undo.length>200) CH.undo.shift(); CH.redo=[]; };
+function chStep(from,to){ if(!from.length) return; to.push(JSON.stringify({l:CH.list,s:CH.sel})); const o=JSON.parse(from.pop()); CH.list=o.l; CH.sel=o.s; markDirty(); chestPanel(); need=true; }
+const chSel=()=>CH.list.find(q=>q.id===CH.sel)||null, chHere=()=>CH.list.filter(q=>q.area===key);
+const placeName=k=>{ const a=areas.find(x=>x.key===k); return a?a.name:(SOONS.find(x=>x[0]===k)||[k,k])[1]; };
+async function loadChests(){ const t=await (await fetch('/js/data/chests.js?t='+Date.now())).text();
+  CH.list=JSON.parse(t.slice(t.indexOf('const CHESTS=')+13,t.lastIndexOf(';'))); CH.was=JSON.stringify(CH.list); CH.undo=[]; CH.redo=[]; }
+async function saveChests(){ setStatus('Saving the chests...');
+  try{ const r=await fetch('/api/chests-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chests:CH.list,was:JSON.parse(CH.was)})}), j=await r.json();
+    if(!j.ok) throw new Error(/^no song called/.test(j.error)?'serve.py was started before it could save chests. Stop it and start it again (python serve.py), then Save: nothing here is lost':j.error);
+    CH.list=j.chests; CH.was=JSON.stringify(CH.list); markDirty(); chestPanel(); return true; }
+  catch(e){ setStatus('The chests were not saved: '+e.message); markDirty(); return false; } }
+// what the game has, read from the game (nothing's saved in ?alltest)
+function chestLists(){ if(CH.K||CH.loading) return; CH.loading=true; setStatus('Reading the game\'s items...');
+  const f=document.createElement('iframe'); f.style.cssText='position:absolute;width:10px;height:10px;left:-50px;border:0;visibility:hidden'; f.src='/?alltest'; document.body.appendChild(f); const t0=performance.now();
+  const iv=setInterval(()=>{ let r=null;
+    try{ r=f.contentWindow.eval(`typeof FILMS==='undefined'||typeof GOODS==='undefined'||document.readyState==='loading'?'':JSON.stringify({
+      goods:Object.keys(GOODS).filter(k=>GOODS[k].name&&!['wardrobe','quest','key'].includes(GOODS[k].kind)).map(k=>[k,GOODS[k].name,GOODS[k].kind||'other']),
+      gear:Object.keys(EQUIP).filter(k=>EQUIP[k].name&&String(EQUIP[k].own||'').includes('G.gear.'+k)).map(k=>[k,EQUIP[k].name,EQUIP[k].who||null,EQUIP[k].desc||'',!!EQUIP[k].cost]),
+      films:FILMS.map(F=>[F.who,F.rep]), pests:Object.keys(PESTS).filter(k=>!PESTS[k].boss).map(k=>[k,PESTS[k].name]), depth:PLACE_DEPTH, kait:PLACE_KAIT, room:ROOM_KAIT})`); }catch(e){}
+    if(!r&&performance.now()-t0<20000) return; clearInterval(iv); f.remove(); CH.loading=false;
+    if(r){ CH.K=JSON.parse(r); setStatus(''); } else setStatus('The game\'s items could not be read: reload the page to try again.');
+    chestPanel(); need=true; },150); }
+const nameIn=(l,k)=>{ const a=CH.K&&CH.K[l].find(x=>x[0]===k); return a?a[1]:k; };
+function chestHas(q){ const g=q.get; return g.coins!==undefined?g.coins+' coins':g.film!==undefined?'Film '+(g.film+1)+(CH.K&&CH.K.films[g.film]?': '+CH.K.films[g.film][0].toLowerCase():''):g.gear!==undefined?nameIn('gear',g.gear):(g.n>1?g.n+' x ':'')+nameIn('goods',g.good); }
+
+/* where one stands: its size there (the game's placeKait), what hides it, and whether she can get to it */
+const chK=()=>W/gameOf().w;
+function chestSize(q){ const D=CH.K&&CH.K.depth[key]; if(D) return D[1]+(D[3]-D[1])*Math.max(0,Math.min(1,(q.y-D[0])/(D[2]-D[0]))); return CH.K?CH.K.kait[key]||1:hk/chK()/69; }
+const chestBox=q=>{ const k=chK(), z=chestSize(q)*k; return {x:q.x*k-13.5*z,y:q.y*k-26*z,w:27*z,h:27*z}; };
+function chestHidden(q){ const bx=chestBox(q), cy=q.y*chK(), m=L.props&&L.props.mask, f=L.front&&L.front.mask; let n=0, hid=0; const st=Math.max(1,bx.w/24);
+  for(let y=bx.y+bx.h*0.15;y<bx.y+bx.h;y+=st) for(let x=bx.x;x<bx.x+bx.w;x+=st){ const X=x|0, Y=y|0; if(X<0||Y<0||X>=W||Y>=H) continue; const i=Y*W+X; n++;
+    if(f&&f[i]) hid++; else if(m&&m[i]&&pieceLab&&pieceLab[i]){ const e=pieceInfo.get(pieceLab[i]); if(e&&e.base>cy) hid++; } }
+  return n?hid/n:0; }
+// the ground she can get to: the walls' open cells joined to a way in (or the biggest stretch of them)
+function reachable(){ if(CH.reach) return CH.reach; if(!L.walls) return null;
+  const g=gameOf(), {gw,gh,M}=walls(), lab=new Int32Array(gw*gh), ok=(x,y)=>{ const wx=(x+0.5)*g.grid, wy=(y+0.5)*g.grid; return !M[y*gw+x]&&wx>=16&&wy>=20&&wx<=g.w-16&&wy<=g.h-14; };
+  let n=0, big=0, bigN=0; const way=new Set(), st=[];
+  for(let y=0;y<gh;y++) for(let x=0;x<gw;x++){ if(lab[y*gw+x]||!ok(x,y)) continue; n++; let c=0; st.push(x,y); lab[y*gw+x]=n;
+    while(st.length){ const yy=st.pop(), xx=st.pop(); c++;
+      if(L.ways&&L.ways.mask[Math.min(H-1,Math.floor((yy+0.5)*H/gh))*W+Math.min(W-1,Math.floor((xx+0.5)*W/gw))]) way.add(n);
+      for(const [a,b] of [[xx-1,yy],[xx+1,yy],[xx,yy-1],[xx,yy+1]]) if(a>=0&&b>=0&&a<gw&&b<gh&&!lab[b*gw+a]&&ok(a,b)){ lab[b*gw+a]=n; st.push(a,b); } }
+    if(c>bigN){ bigN=c; big=n; } }
+  way.add(big); return CH.reach={gw,gh,lab,way,grid:g.grid}; }
+function chestReach(q){ const r=reachable(); if(!r) return true;
+  for(let y=Math.max(0,Math.floor((q.y-32)/r.grid));y<=Math.min(r.gh-1,(q.y+32)/r.grid);y++) for(let x=Math.max(0,Math.floor((q.x-32)/r.grid));x<=Math.min(r.gw-1,(q.x+32)/r.grid);x++){
+    const wx=(x+0.5)*r.grid, wy=(y+0.5)*r.grid; if(!r.way.has(r.lab[y*r.gw+x])||Math.hypot(wx-q.x,wy-q.y)>31) continue;
+    if(!(Math.abs(wx-q.x)<15&&wy>q.y-8&&wy<q.y+3)) return true; }                     // (31: 34 is the game's, nearChest; not from inside the chest)
+  return false; }
+function chestWrong(q){ const out=[]; if(q.area!==key) return out;
+  if(!chestReach(q)) out.push('She can\'t get near enough to open it here.');
+  const h=chestHidden(q); if(h>0.6) out.push('It\'s almost all behind something here: hard to find.');
+  if(CH.list.some(o=>o!==q&&o.area===key&&Math.hypot(o.x-q.x,o.y-q.y)<34)) out.push('It\'s very close to another chest.');
+  if(L.ways&&L.ways.mask[Math.min(H-1,Math.floor(q.y*chK()))*W+Math.min(W-1,Math.floor(q.x*chK()))]) out.push('It\'s standing in a way out.');
+  return out; }
+
+/* drawing: the game's own chest (53-chests.js's drawChest, shut), among the props as the game sorts them */
+function drawChest(c,x,y,z){ const w=27*z, h=15*z, lw=1.3*z; c.save(); c.lineJoin='round';
+  c.globalAlpha=0.26; c.fillStyle='#1a2810'; c.beginPath(); c.ellipse(x,y,w*0.62,w*0.17,0,0,7); c.fill(); c.globalAlpha=1; c.lineWidth=lw; c.strokeStyle='#2c1a0e';
+  c.fillStyle='#8a5226'; c.beginPath(); c.roundRect(x-w/2,y-h,w,h,2*z); c.fill(); c.stroke(); c.fillStyle='#e8b84a'; c.fillRect(x-10*z,y-h,3*z,h); c.fillRect(x+7*z,y-h,3*z,h);
+  c.save(); c.translate(x,y-h); c.fillStyle='#a8662e'; c.beginPath(); c.moveTo(-w/2,0); c.lineTo(-w/2,-5*z); c.quadraticCurveTo(0,-15*z,w/2,-5*z); c.lineTo(w/2,0); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle='#e8b84a'; [-10,7].forEach(a=>c.fillRect(a*z,-9.5*z,3*z,9.5*z)); c.restore();
+  c.lineWidth=lw*0.8; c.fillStyle='#ffe08a'; c.beginPath(); c.roundRect(x-3*z,y-h-2*z,6*z,7*z,1.2*z); c.fill(); c.stroke(); c.restore(); }
+// this place's chests with their feet from `lo` to `hi` (painting px), and the props in front of them
+function chestsAmong(lo,hi){ const k=chK(), C=chHere().map(q=>({b:q.y*k,q})).filter(e=>e.b>lo&&e.b<=hi); if(!C.length) return; const top=Math.min(...C.map(e=>e.b));
+  for(const e of C.concat((bands||[]).filter(b=>b.b>top&&b.b<=hi)).sort((a,z)=>a.b-z.b)) if(e.q) drawChest(vc,e.q.x*k,e.b,chestSize(e.q)*k); else vc.drawImage(e.c,e.x,e.y); }
+function chestMarks(){ vc.save(); vc.font='bold 12px Verdana,sans-serif'; vc.textAlign='center'; vc.lineJoin='round';
+  for(const q of chHere()){ const bx=chestBox(q), on=q.id===CH.sel, bad=chestWrong(q).length>0, x=ox+bx.x*s-3, y=oy+bx.y*s-3, w=bx.w*s+6, h=bx.h*s+6;
+    vc.setLineDash(on?[]:[5,4]); vc.lineWidth=on?4:3; vc.strokeStyle='#000a'; vc.strokeRect(x,y,w,h); vc.lineWidth=on?2.5:1.5; vc.strokeStyle=bad?'#ff6a5a':on?'#ffe060':'#ffffffc0'; vc.strokeRect(x,y,w,h); vc.setLineDash([]);
+    let t=(bad?'! ':'')+chestHas(q); if(t.length>26&&!on) t=t.slice(0,25)+'…'; if(q.need) t+=' · '+(q.need==='song'?'song':nameOfNeed(q.need)); if(q.mimic) t+=' · '+nameIn('pests',q.mimic);
+    const tw=vc.measureText(t).width/2+4, tx=Math.max(tw,Math.min(view.width/devicePixelRatio-tw,x+w/2)), ty=y<18?y+h+15:y-6; vc.lineWidth=4; vc.strokeStyle='#000d'; vc.strokeText(t,tx,ty); vc.fillStyle=bad?'#ffb0a0':on?'#ffe060':'#fff'; vc.fillText(t,tx,ty); }
+  vc.restore(); }
+const nameOfNeed=n=>(NEED_NAMES.find(x=>x[0]===n)||[n,n])[1].split(' (')[0];
+
+/* moving them */
+function chestAt(p){ let best=null, bd=1e9; const pad=8/s;
+  for(const q of chHere()){ const b=chestBox(q); if(p.x<b.x-pad||p.x>b.x+b.w+pad||p.y<b.y-pad||p.y>b.y+b.h+pad) continue; const d=Math.hypot(p.x-b.x-b.w/2,p.y-b.y-b.h/2); if(d<bd){ bd=d; best=q; } } return best; }
+function chestPut(q,x,y){ const g=gameOf(); q.x=Math.round(Math.max(0,Math.min(g.w,x))); q.y=Math.round(Math.max(0,Math.min(g.h,y))); }
+function chestPress(p){ const k=chK();
+  if(CH.put){ CH.put=false; $('cNew').classList.remove('on'); chKeep(); const q={id:key+'_'+Date.now().toString(36),area:key,x:0,y:0,get:{coins:50}}; chestPut(q,p.x/k,p.y/k); CH.list.push(q); CH.sel=q.id; markDirty(); chestPanel(); setStatus('Pick what\'s in it on the left.'); return; }
+  const q=chestAt(p); CH.sel=q?q.id:null; if(q) CH.drag={q,dx:q.x-p.x/k,dy:q.y-p.y/k,sx:p.sx,sy:p.sy,moved:false}; chestPanel(); }
+function chestDrag(p){ const D=CH.drag, k=chK(); if(!D.moved){ if(Math.hypot(p.sx-D.sx,p.sy-D.sy)<4) return; chKeep(); D.moved=true; } chestPut(D.q,p.x/k+D.dx,p.y/k+D.dy); chestWhere(); }
+function chestNudge(k,d,again){ const q=chSel(); if(!q||q.area!==key) return; if(!again) chKeep(); chestPut(q,q.x+(k==='arrowright'?d:k==='arrowleft'?-d:0),q.y+(k==='arrowdown'?d:k==='arrowup'?-d:0)); markDirty(); chestWhere(); need=true; }
+
+/* the panel */
+function fill(sel,groups,val){ sel.innerHTML=''; let has=false;
+  for(const [g,opts] of groups){ const to=g?sel.appendChild(Object.assign(document.createElement('optgroup'),{label:g})):sel; for(const [v,t] of opts){ const o=document.createElement('option'); o.value=v; o.textContent=t; to.appendChild(o); if(String(v)===String(val)) has=true; } }
+  if(!has&&val!==undefined&&val!==null){ const o=document.createElement('option'); o.value=val; o.textContent=val===''?'':val+' (not in the game)'; sel.insertBefore(o,sel.firstChild); } sel.value=val; }
+const KIND_NAMES={food:'Food and drink',supply:'Supplies',drop:'What pests drop',fish:'Fish',forage:'Found outdoors'};
+const byName=l=>l.slice().sort((a,z)=>a[1].localeCompare(z[1]));
+function chestWhere(){ const q=chSel(), w=q?chestWrong(q):[]; $('cWarn').innerHTML=''; for(const t of w){ const d=document.createElement('div'); d.textContent=t; $('cWarn').appendChild(d); } }
+function chestPanel(){ if(layer!=='chests') return; const q=chSel(), K=CH.K;
+  const groups=areas.map(a=>[a.name,CH.list.filter(c=>c.area===a.key)]).concat(SOONS.map(([k,n])=>[n+' (to come)',CH.list.filter(c=>c.soon===k)])).filter(g=>g[1].length).map(([n,l])=>[n,l.map(c=>[c.id,chestHas(c)])]);
+  fill($('cList'),[['',[['','Every chest ('+CH.list.length+')']]]].concat(groups),q?q.id:'');
+  $('cNew').disabled=key==='house'; $('cNew').title=key==='house'?'Chests can\'t go inside the house':'Then click where it goes'; $('cDel').disabled=!q; $('cForm').style.display=q?'':'none';
+  if(q){ const g=q.get, kind=g.coins!==undefined?'coins':g.film!==undefined?'film':g.gear!==undefined?'gear':'good';
+    fill($('cPlace'),[['',areas.filter(a=>a.key!=='house').map(a=>[a.key,a.name])],['To come',SOONS]],q.area||q.soon); $('cGo').style.display=q.area&&q.area!==key?'':'none';
+    $('cKind').value=kind; $('cWhatL').style.display=kind==='coins'?'none':''; $('cNumL').style.display=kind==='coins'||kind==='good'?'':'none'; $('cNumT').textContent=kind==='coins'?'How many coins':'How many'; $('cNum').max=kind==='coins'?99999:99; $('cNum').value=kind==='coins'?g.coins:g.n||1;
+    const used=f=>CH.list.some(c=>c!==q&&c.get.film===f);
+    if(kind==='film') fill($('cWhat'),[['',K?K.films.map((F,i)=>[i,(i+1)+'. '+F[0]+(used(i)?'  (in another chest)':'')]):[]]],g.film);
+    else if(kind==='gear') fill($('cWhat'),K?[['Found only in chests',byName(K.gear.filter(e=>!e[4]))],['Sold in the shops too',byName(K.gear.filter(e=>e[4]))]]:[],g.gear);
+    else if(kind==='good') fill($('cWhat'),K?Object.keys(KIND_NAMES).concat('other').map(k=>[KIND_NAMES[k]||'Other',byName(K.goods.filter(e=>k==='other'?!KIND_NAMES[e[2]]:e[2]===k))]).filter(x=>x[1].length):[],g.good);
+    const ge=K&&kind==='gear'&&K.gear.find(e=>e[0]===g.gear); $('cAbout').textContent=kind==='film'&&K&&K.films[g.film]?K.films[g.film][1]:ge?ge[3]+(ge[2]?' ('+ge[2].map(n=>n[0].toUpperCase()+n.slice(1)).join(', ')+' only.)':''):'';
+    fill($('cNeed'),[['',NEED_NAMES]],q.need||''); fill($('cMimic'),[['',[['','None']]],['',K?byName(K.pests):[]]],q.mimic||''); $('cSay').value=q.say||''; $('cSayL').style.display=q.mimic||kind==='film'?'none':''; }
+  chestWhere(); const note=['This place: '+chHere().length+'. In all: '+CH.list.filter(c=>c.area).length+' out in the world, '+CH.list.filter(c=>c.soon).length+' waiting for a place.'];
+  if(K){ const lost=K.films.map((F,i)=>i).filter(i=>!CH.list.some(c=>c.get.film===i)), twice=K.films.map((F,i)=>i).filter(i=>CH.list.filter(c=>c.get.film===i).length>1), gears=CH.list.filter(c=>c.get.gear).map(c=>c.get.gear), gt=[...new Set(gears.filter((g,i)=>gears.indexOf(g)!==i))];
+    if(lost.length) note.push('Films in no chest (Doc can\'t get all '+K.films.length+' back): '+lost.map(i=>i+1).join(', ')+'.'); if(twice.length) note.push('Films in more than one chest: '+twice.map(i=>i+1).join(', ')+'.'); if(gt.length) note.push('Gear in more than one chest (the second gives nothing new): '+gt.map(k=>nameIn('gear',k)).join(', ')+'.'); }
+  $('cNote').innerHTML=''; for(const t of note){ const d=document.createElement('div'); d.textContent=t; $('cNote').appendChild(d); } need=true; }
+function chEdit(f){ const q=chSel(); if(!q) return; chKeep(); f(q); markDirty(); chestPanel(); }
+const first=(l,f)=>CH.K?byName(CH.K[l].filter(f||(()=>true)))[0][0]:'';
+$('cNew').onclick=()=>{ CH.put=!CH.put; $('cNew').classList.toggle('on',CH.put); setStatus(CH.put?'Click where the new chest stands.':''); };
+$('cDel').onclick=()=>{ const q=chSel(); if(!q) return; chKeep(); CH.list=CH.list.filter(c=>c!==q); CH.sel=null; markDirty(); chestPanel(); setStatus('Took out the chest with '+chestHas(q)+' (Undo brings it back).'); };
+$('cList').onchange=e=>{ CH.sel=e.target.value||null; e.target.blur(); chestPanel(); };
+$('cGo').onclick=()=>{ const q=chSel(); if(q&&q.area) askUnsaved(()=>openArea(q.area,season),()=>{}); };
+$('cPlace').onchange=e=>{ const v=e.target.value; e.target.blur(); chEdit(q=>{ delete q.soon; delete q.area; delete q.x; delete q.y;
+  if(SOONS.some(x=>x[0]===v)){ q.soon=v; return; } const a=areas.find(x=>x.key===v); q.area=v; q.x=Math.round(a.game.w/2); q.y=Math.round(a.game.h/2);
+  if(v===key){ const r=view.getBoundingClientRect(); chestPut(q,(r.width/2-ox)/s/chK(),(r.height/2-oy)/s/chK()); setStatus('It\'s in the middle of the view: drag it where you want it.'); } else setStatus('It\'s in the middle of '+a.name+': press Go to it, and drag it where you want it.'); }); };
+$('cKind').onchange=e=>{ const v=e.target.value; e.target.blur(); chEdit(q=>{ if(v==='film'){ const n=CH.K?CH.K.films.length:25; let i=0; while(i<n-1&&CH.list.some(c=>c!==q&&c.get.film===i)) i++; q.get={film:i}; }
+  else q.get=v==='coins'?{coins:100}:v==='gear'?{gear:first('gear',x=>!x[4])}:{good:'tonic',n:1}; }); };
+$('cWhat').onchange=e=>{ const v=e.target.value; e.target.blur(); chEdit(q=>{ const g=q.get; if(g.film!==undefined) g.film=+v; else if(g.gear!==undefined) g.gear=v; else g.good=v; }); };
+$('cNum').onchange=e=>{ const mx=+e.target.max, v=Math.max(1,Math.min(mx,Math.round(+e.target.value)||1)); chEdit(q=>{ if(q.get.coins!==undefined) q.get.coins=v; else q.get.n=v; }); };
+$('cNeed').onchange=e=>{ const v=e.target.value; e.target.blur(); chEdit(q=>{ if(v) q.need=v; else delete q.need; }); };
+$('cMimic').onchange=e=>{ const v=e.target.value; e.target.blur(); chEdit(q=>{ if(v) q.mimic=v; else delete q.mimic; }); };
+$('cSay').onchange=e=>{ const v=e.target.value.trim(); chEdit(q=>{ if(v) q.say=v; else delete q.say; }); };
+
 async function save(){
   if(!W) return;
-  const todo=LAYERS.filter(isDirty);
-  if(!todo.length){ setStatus('Nothing has changed.'); return; }
+  const todo=LAYERS.filter(isDirty), ch=chDirty();
+  if(ch&&!await saveChests()) return;
+  if(!todo.length){ setStatus(ch?'Saved the chests (the old list is in the art folder\'s backup/). Reload the game to see it.':'Nothing has changed.'); return; }
   for(const l of todo){
     setStatus('Saving the '+LAYER_NAME[l]+'...');
     const c=mk(W,H), x=c.getContext('2d'), d=x.createImageData(W,H), m=L[l].mask;
@@ -798,7 +965,7 @@ async function save(){
     }catch(e){ setStatus('The '+LAYER_NAME[l]+' were not saved: '+e.message); markDirty(); return; }
   }
   markDirty(); if(todo.includes('props')||todo.includes('groups')){ await loadPieces(); bands=null; cGroups=null; } need=true;
-  setStatus('Saved the '+todo.map(l=>LAYER_NAME[l]).join(' and ')+' (the old ones are in the art folder\'s backup/). Reload the game to see it.');
+  setStatus('Saved the '+todo.map(l=>LAYER_NAME[l]).concat(ch?['chests']:[]).join(' and ')+' (the old ones are in the art folder\'s backup/). Reload the game to see it.');
 }
 resize(); init();
 </script>

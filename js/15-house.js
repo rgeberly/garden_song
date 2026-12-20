@@ -194,6 +194,7 @@ function houseInteract(){
   if(nearIvy()){ talkIvy(); return; }
   if(nearTinyNest()){ tinyInteract(); return; }
   const fr=nearFriend(); if(fr){ talkFriend(fr); return; }       /* Tituba and Tex at home */
+  if(nearDizzy()){ patDizzy(); return; }                  /* (50-dizzy.js) */
   if(nearStand()){ askStand(); return; }
   if(nearKitchen()){ askCook(); return; }                  /* (30-home.js) */
   if(nearWardrobe()){ askWardrobe(); return; }
@@ -240,7 +241,7 @@ function drawHouse(){
   const bl=ivyHere();
   if(bl&&bl.inside) ents.push({y:bl.y,o:'ivy',f:()=>drawIvyMap(b,bl.x*k,cam.top+(bl.y-cam.y)*k,IVY_W*houseKait(bl.y),bl.mood,false,false)});
   const tn=tinyHouseEnt(k,cam); if(tn) ents.push(tn);
-  ents.push(...friendHouseEnts(k,cam));
+  ents.push(...friendHouseEnts(k,cam),...dizzyHouseEnts(at));
   ents.push(...propEnts('house',HOUSE.w,at,k,(x,y,w,h)=>drawFiresIn(at,k,pk,x,y,w,h)));   /* the furniture she can walk behind (its candles lit again over it) */
   ents.push(...hlSet(at,k,P.y));                  /* (what A does here: 49-highlights.js) */
   propShadeReset(); drawEnts(ents);                 /* (their shadows first, as one layer: 14-daytime.js) */

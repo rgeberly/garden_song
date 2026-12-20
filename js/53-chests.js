@@ -1,0 +1,179 @@
+/* ================================================================
+   TREASURE CHESTS, and Doc's lost X-ray films (Dec 20, 2026; the plan: drafts/new-features-draft.md, sections 1 and 2)
+   CHESTS is every chest: where it stands (its place's own px, its foot), and what's in it:
+     get    {film:n} one of Doc's films (FILMS, by its place in the list), {good:key,n}, {gear:key} or {coins:n}
+     need   a friend who has to be with her to get it open (NEEDS: what it says without them, and with them)
+     say    words of its own as it's opened
+     mimic  a pest wearing it: a fight
+     soon   its place isn't made yet (well, ship, catacombs, roots; later: none picked): x, y to be given then
+   The list itself is js/data/chests.js, made in the prop editor's Chests layer (tools/prop-editor.html: drag them about, change
+   what's in them). An id is never used again for another chest: it's how a save knows which have been opened.
+   Each opens once and stays open (G.lore.chests, saved with the rest of the Lore). A chest is solid.
+   FILMS are the reports, every word the user's to edit. A found film (G.lore.films) is Doc's once she's handed it in
+   (G.lore.filmsIn: talk to him, Films), and he pays by how many he's got back (FILM_GIFTS). The last five are Sunshine's.
+   The pictures on them are stand-ins but for five (assets/sprites/xray_*.webp): someone's own picture turned into an X-ray (filmPic).
+   ================================================================ */
+/* a chest that needs a friend: what it's like without them, and what they do */
+const NEEDS={
+  tituba:{no:"It's locked. Whoever made this lock was very proud of it. (A burglar would help.)",yes:"(Tituba looks at the lock. The lock opens. She acts as if it had nothing to do with her.)"},
+  ivy:{no:"It's shut tight, and the latch is on the inside. There's a gap about as wide as a garden hose.",yes:"(Ivy pours herself through the gap. A click. She comes out looking very pleased.)"},
+  tiny:{no:"The key's right there. On a branch. Forty feet up.",yes:"(Tiny One comes back with the key. And a worm. The worm's for him.)"},
+  tex:{no:"There's a boulder leaning on the lid. It isn't in a hurry.",yes:"(Tex leans on the boulder. Nothing happens for a good long while. Then the boulder gives up.)"},
+  song:{no:"It's asleep.",yes:"(It's a chest, and it's asleep. She plays it something gentle. The lid comes up with a yawn.)"}};
+const CHEST_R={w:15,h:8};                        /* px either side of its foot, and up from it, that's solid */
+const chestOpen=id=>!!(G.lore.chests&&G.lore.chests[id]), chestsHere=()=>G.area==='garden'&&G.indoors?[]:CHESTS.filter(q=>q.area===G.area);
+const chestsOpened=()=>Object.keys(G.lore.chests||{}).length, chestsLeft=()=>chestsHere().filter(q=>!chestOpen(q.id)).length;
+let CHEST_ANIM=null;                              /* {id, t0} while one's opening */
+const inChest=(q,x,y)=>Math.abs(x-q.x)<CHEST_R.w&&y>q.y-CHEST_R.h&&y<q.y+3;
+const chestSolid=(x,y)=>chestsHere().some(q=>inChest(q,x,y)&&!inChest(q,G.player.x,G.player.y+9));      /* (never holding her, if she's somehow in one) */
+const nearChest=(f=1)=>openingOn()||endingOn()?null:chestsHere().find(q=>!chestOpen(q.id)&&Math.hypot(G.player.x-q.x,G.player.y+9-q.y)<34*f)||null;
+const withHer=id=>id==='song'||G.party.includes(id)&&!isHurt(id);
+function chestInteract(){
+  const q=nearChest(); if(!q) return false; const N=q.need&&NEEDS[q.need];
+  if(N&&!withHer(q.need)){ sfx('cant_do_that'); playStory([{say:'kaitlyn',face:'kaitlyn-questioning',text:"("+N.no+")"}]); return true; }
+  const go=[{run:()=>{ G.player.dir=dirFromVec(q.x-G.player.x,q.y-G.player.y-9); G.player.moving=false; }}];
+  if(N) go.push({say:'kaitlyn',face:'kaitlyn-grin',text:N.yes});
+  if(q.mimic) go.push({run:()=>{ CHEST_ANIM={id:q.id,t0:G.t}; sfx('open_door',0.5); }},{wait:700},{say:'kaitlyn',face:'kaitlyn-amazed',text:q.mimic==='raccoon'?"...Is that chest wearing a raccoon? No. Other way round.":"...That chest is looking at me."},
+    {run:()=>{ CHEST_ANIM=null; markChest(q); giveChest(q); G.scene='world'; startBattle({species:q.mimic,lv:Math.round(partyLevel())+1,x:q.x,y:q.y,champ:true},[q.mimic]); }});
+  else go.push({run:()=>{ CHEST_ANIM={id:q.id,t0:G.t}; sfx('open_door',0.4); setTimeout(()=>sfx('get_key_item',0.7),380); }},{wait:1250},{run:()=>{ markChest(q); CHEST_ANIM=null; }},...giveChest(q));
+  playStory(go); return true; }
+const markChest=q=>{ (G.lore.chests||(G.lore.chests={}))[q.id]=G.day; };
+/* what's in it, into her bag: the steps that show it */
+const FILM_FIRST=[{say:'kaitlyn',face:'kaitlyn-questioning',text:"An X-ray? Out here? \"Property of Sunshine Radiology. If found, please don't look at it. If you've looked at it, please come and talk to me about it.\""},{say:'kaitlyn',face:'kaitlyn-grin',text:"I think Doc's missing something."}];
+function giveChest(q){ const g=q.get;
+  if(g.film!==undefined) return [{run:()=>{ (G.lore.films||(G.lore.films={}))[g.film]=G.day; }},{film:g.film},{popup:"Found one of Doc's lost films!"}].concat(filmsFound()?[]:FILM_FIRST);
+  const give=()=>{ if(g.coins) G.coins+=g.coins; else if(g.gear) G.gear[g.gear]=1; else G.goods[g.good]=(G.goods[g.good]||0)+(g.n||1); };
+  if(q.mimic){ give(); return []; }
+  return [{run:give},{popup:g.coins?"Found "+g.coins+" coins!":g.gear?"Found the "+EQUIP[g.gear].name+"!":"Found "+(g.n>1?g.n+" x ":"")+GOODS[g.good].name+"!"}].concat(q.say?[{say:'kaitlyn',face:'kaitlyn-warm-smile',text:"("+q.say+")"}]:[]); }
+
+/* gear found nowhere else */
+Object.assign(EQUIP,{
+  metronome: {name:"Tiny Metronome",slot:'acc',who:['kaitlyn'],desc:"It ticks a hair ahead of the beat, to keep you honest. Her songs hit 15% harder.",own:()=>!!G.gear.metronome,perks:{song:0.15}},
+  yarnball:  {name:"Ball of Yarn",slot:'acc',who:['tituba'],desc:"She'd like it known that she's only holding it. +4 Agility, and her steals work more often.",own:()=>!!G.gear.yarnball,stats:{agi:4},perks:{steal:8}},
+  tuningfork:{name:"Tuning Fork",slot:'acc',who:['tiny'],desc:"He perches on it, humming. His songs heal 15% more.",own:()=>!!G.gear.tuningfork,perks:{heal:0.15}},
+  heatrock:  {name:"Heat Rock",slot:'acc',who:['ivy'],desc:"Always warm. Nobody knows why. She mends 4% of her max HP each turn.",own:()=>!!G.gear.heatrock,perks:{regen:0.04}},
+  mossshell: {name:"Moss Blanket",slot:'clothes',who:['tex'],desc:"A hundred years of moss, off somebody else's shell. +6 Defense, +15 HP.",own:()=>!!G.gear.mossshell,stats:{def:6,hp:15}},
+  fourleaf:  {name:"Four-Leaf Clover",slot:'acc',desc:"Pressed flat in an old hymnal. +8 Luck.",own:()=>!!G.gear.fourleaf,stats:{luk:8}},
+  leadapron: {name:"Lead Apron",slot:'clothes',desc:"Doc insists. +5 Defense, -1 Agility, and no Poison gets through it.",own:()=>!!G.gear.leadapron,stats:{def:5,agi:-1},perks:{immune:['poison']}},
+  reflexhammer:{name:"Reflex Hammer",slot:'weapon',who:['tex'],desc:"A little rubber hammer. In the right jaws it's a big one. +12 Strength, and his bite may Bind.",own:()=>!!G.gear.reflexhammer,stats:{str:12},perks:{bind:0.1}},
+  stethoscope:{name:"Stethoscope",slot:'acc',desc:"You can hear just where it'll hurt. +8% critical hit chance.",own:()=>!!G.gear.stethoscope,perks:{crit:0.08}},
+});
+
+/* ---------- Doc's films ----------
+   who: whose it is (the small line at the top); rep: the report; pic: an X-ray there is (cat, bird, snake, turtle, woman), or whose
+   picture to make one from: folk:<art id>, pest:<species>, or scan:<1-5>, Sunshine's */
+const FILMS=[
+  {who:"FOOT, THREE VIEWS",rep:"Indication: \"stepped on something.\" Findings: fishhook, fishhook, fishhook, sand dollar. IMPRESSION: Cap'n.",pic:'folk:capn'},
+  {who:"CAT, AP",rep:"Indication: won't eat. Findings: there is a key in the stomach. IMPRESSION: 1. Key. 2. The cat is not sorry.",pic:'cat'},
+  {who:"CHEST",rep:"Indication: none given. Findings: no image obtained. Equipment normal. Repeated. No image obtained. IMPRESSION: Sister Colette. Will not repeat.",pic:'none'},
+  {who:"CHEST",rep:"Indication: curiosity. Findings: the patient would not stop flexing. IMPRESSION: Chason. Please book a longer slot.",pic:'folk:chason'},
+  {who:"HAND, BOTH",rep:"Findings: ring, ring, ring, ring, price tag, ring. IMPRESSION: Lil. She offered me a deal on one of them during the exposure.",pic:'folk:lil'},
+  {who:"SKULL, LATERAL",rep:"Indication: \"bet you can't find anything.\" Findings: one raised eyebrow. IMPRESSION: Phil. He says it doesn't count.",pic:'folk:phil'},
+  {who:"KNEE, LEFT",rep:"Indication: \"it's fine.\" Findings: it is not fine. IMPRESSION: Gerald. Advised rest. He's gone back to digging. I can see him from the window.",pic:'folk:gerald'},
+  {who:"HANDS, BOTH",rep:"Findings: very long fingers. No arthritis. She played a scale on the plate. IMPRESSION: Ginger. I asked her to hold still. She asked what key.",pic:'folk:ginger'},
+  {who:"TORTOISE",rep:"Findings: a tortoise. Inside it, the same tortoise. IMPRESSION: Very good tortoise. Follow up in fifty years.",pic:'turtle'},
+  {who:"SNAKE, ELEVEN VIEWS",rep:"One would not fit. Findings: ribs. IMPRESSION: More ribs.",pic:'snake'},
+  {who:"BIRD, AP",rep:"The bones are HOLLOW. I ran all the way to the front desk. IMPRESSION: Normal, for a bird. I have apologized to the front desk.",pic:'bird'},
+  {who:"DOG, ABDOMEN",rep:"Findings: one earring. Three buttons. A receipt, legible. IMPRESSION: 1. Bella. 2. Lil overcharged somebody for a lamp.",pic:'pest:woo'},
+  {who:"UNKNOWN, WALK-IN",rep:"The patient arrived alone, wearing my spare coat. Findings: my sandwich. IMPRESSION: Raccoon.",pic:'pest:raccoon'},
+  {who:"CHEST",rep:"Indication: \"something's rattlin'.\" Findings: harmonica, left shirt pocket. IMPRESSION: Scooter. We were both so relieved.",pic:'folk:scooter'},
+  {who:"FEET, STANDING",rep:"Findings: I have never seen heels from this angle. IMPRESSION: Ruby. Do not attempt at home. I attempted it at home.",pic:'folk:ruby'},
+  {who:"SPINE",rep:"Indication: \"prove it.\" Findings: spine present. I checked twice. IMPRESSION: The HOA President. He has billed me for the time.",pic:'pest:hoa'},
+  {who:"FRUIT",rep:"Indication: he insisted. Findings: pineapple. Wearing a hat. IMPRESSION: A gentleman with a cart. He paid in pineapple.",pic:'none'},
+  {who:"LARGE FOOT, ONE VIEW",rep:"Found on the step with the film already in it. No name. No shoe size, either: I ran out of ruler. IMPRESSION: Motion blur.",pic:'pest:bigfoot'},
+  {who:"CHEST, SELF, 3 AM",rep:"Findings: normal heart. Repeated. Normal heart. IMPRESSION: Then I don't know what it is.",pic:'folk:doc'},
+  {who:"HAND, RIGHT",rep:"Indication: \"Go on, do mine. I've always wondered.\" Findings: arthritis. Two old breaks. Good dirt under every nail. IMPRESSION: A gardener. She wanted a copy for the fridge.",pic:'woman'},
+  /* Sunshine's own, in the order he took them */
+  {who:"CHEST. SUNSHINE. NOVEMBER",rep:"Indication: a cough. Findings: a small dark patch, low on the left. I don't know that shape. IMPRESSION: Probably nothing. Six weeks.",pic:'scan:1'},
+  {who:"CHEST. SUNSHINE. DECEMBER",rep:"The dark patch is larger. It has no edges. It isn't tissue. It isn't air. It isn't in any of my books. She brought me soup.",pic:'scan:2'},
+  {who:"CHEST. SUNSHINE. JANUARY",rep:"Repeated on the other machine. The same. I've asked everyone I know. I told her to hold still. She said she was.",pic:'scan:3'},
+  {who:"CHEST. SUNSHINE. FEBRUARY",rep:"There's less of her on the film every time. She hummed all through it. She told me not to look like that.",pic:'scan:4'},
+  {who:"CHEST. SUNSHINE. MARCH",rep:"Findings: none. The film's dark from edge to edge. IMPRESSION:",pic:'scan:5'},
+];
+const SCANS=[20,21,22,23,24];
+const filmsHeld=()=>Object.keys(G.lore.films||{}).map(Number).filter(i=>!(G.lore.filmsIn||{})[i]), filmsIn=()=>Object.keys(G.lore.filmsIn||{}).length, filmsFound=()=>Object.keys(G.lore.films||{}).length;
+/* what Doc gives, by how many he's got back */
+const FILM_GIFTS=[
+  [1,{good:'tonic',n:1},"You found one. You FOUND one. Um. Here. It isn't much. I wasn't expecting anybody to find one."],
+  [4,{good:'tonic',n:3},"Four! I've got four hooks filled. I keep looking over at them."],
+  [7,{gear:'leadapron'},"You should have this. For safety. I have another one. I have several. I worry."],
+  [10,{coins:600},"The insurance sent a check for the lost ones. They aren't lost now, so it's... I think it's yours."],
+  [14,{gear:'reflexhammer'},"This is my good reflex hammer. I thought... a tortoise looked at it, once. With interest."],
+  [17,{light:true},"I've been looking at where you found them all. The wind, that day. I think I can work out where the rest came down."],
+  [20,{gear:'stethoscope'},"It was my first one. You can have it. I'd only listen to my own with it."],
+];
+function handFilms(who){
+  const L=filmsHeld(), before=filmsIn(), S=t=>({say:'npc',who,text:t}), out=[]; if(!L.length) return;
+  out.push(S(L.length>1?"You've got... that's "+L.length+" of them. Oh. Oh, good. Let me get the hooks.":"Is that one of mine? ...It is. It is. Let me get a hook."));
+  if(!G.story.films) out.push(S("The storm, the day of the funeral. It blew the window in. My whole library went out over the valley."),S("I haven't told anyone. It's only films. It's only... everybody I've ever looked after."),{run:()=>{ G.story.films=G.day; }});
+  out.push({run:()=>{ const M=G.lore.filmsIn||(G.lore.filmsIn={}); L.forEach(i=>M[i]=G.day); befriend('Doc',L.length); sfx('correct_order'); autoSave(); }},{popup:"Doc hangs "+(L.length>1?"them":"it")+" up: "+(before+L.length)+" of "+FILMS.length});
+  FILM_GIFTS.filter(([n])=>n>before&&n<=before+L.length).forEach(([n,g,t])=>out.push(S(t),{run:()=>{ if(g.coins) G.coins+=g.coins; else if(g.gear) G.gear[g.gear]=1; else if(g.light) G.gear.lightbox=1; else G.goods[g.good]=(G.goods[g.good]||0)+g.n; }},
+    {popup:g.coins?"Got "+g.coins+" coins!":g.gear?"Got the "+EQUIP[g.gear].name+"!":g.light?"Chests left in a place now show with its name":"Got "+(g.n>1?g.n+" x ":"a ")+GOODS[g.good].name+"!"}));
+  const M=G.lore.filmsIn||{}, was=SCANS.every(i=>M[i]), now=SCANS.every(i=>M[i]||L.includes(i));
+  if(now&&!was) out.push(...scanScene(who)); else if(L.some(i=>SCANS.includes(i))) out.push(S("...One of these is hers. Put that down. No. Sorry. Give it to me. I'll hang it at the end."));
+  playStory(out); }
+/* all five of hers, one over another, with the lights off */
+const scanScene=who=>{ const S=t=>({say:'npc',who,text:t}); return [S("That's all five of hers."),S("I hung them up in order, once. I couldn't look at them again."),{say:'kaitlyn',face:'kaitlyn-sad',text:"...What if you don't hang them in order? What if you put them all on at once?"},S("One over the other? That isn't... nobody does that."),{wait:400},{film:'stack'},
+  {say:'kaitlyn',face:'kaitlyn-amazed',text:"...It's a shape."},S("It's motion. It's two exposures. I told her to hold still."),{say:'kaitlyn',face:'kaitlyn-concerned',text:"Doc. She did hold still."},{wait:700},S("...There was somebody else in the room."),{run:()=>{ G.story.scans=G.day; }}]; };
+function lookFilms(who){ const L=Object.keys(G.lore.filmsIn||{}).map(Number).sort((a,z)=>a-z); askFolk(who,{title:"The light box",sub:L.length+" of "+FILMS.length+" hooks filled",
+    answers:L.map(i=>({name:FILMS[i].who.replace('. ',', '),say:[{film:i},{run:()=>lookFilms(who)}]})).concat(G.story.scans?[{name:"All five of hers",say:[{film:'stack'},{run:()=>lookFilms(who)}]}]:[]),none:{run:()=>{}}}); }
+{ const opts=folkOptions; folkOptions=function(who){ const L=opts(who); if(who.name==='Doc'){ const n=filmsHeld().length; if(n) L.push({id:'films',name:"Films ("+n+")",mark:true,run:()=>handFilms(who)}); if(filmsIn()&&G.area==='clinic') L.push({id:'look',name:"The light box",run:()=>lookFilms(who)}); } return L; }; }
+
+/* ---------- a film on the light box ---------- */
+const FILM_PICS={};
+/* someone's picture as an X-ray: their outline a pale glow, what's light in it bone */
+function filmPic(p){
+  if(FILM_PICS[p]) return FILM_PICS[p]; const [k,id]=p.split(':');
+  if(!id&&k!=='none'){ const im=FILM_PICS['@'+p]||(FILM_PICS['@'+p]=Object.assign(new Image(),{src:'assets/sprites/xray_'+p+'.webp'})); return imgOk(im)?im:null; }
+  if(k==='scan'||k==='stack') return FILM_PICS[p]=scanPic(k==='stack'?9:+id);
+  const cv=document.createElement('canvas'); cv.width=300; cv.height=400; const c=cv.getContext('2d'); c.fillStyle='#05080f'; c.fillRect(0,0,300,400);
+  if(k==='none'){ const g=c.createRadialGradient(150,200,10,150,200,220); g.addColorStop(0,'#101a28'); g.addColorStop(1,'#04060c'); c.fillStyle=g; c.fillRect(0,0,300,400); return FILM_PICS[p]=cv; }
+  const t=document.createElement('canvas'); t.width=300; t.height=400; const g=t.getContext('2d'); g.imageSmoothingEnabled=true;
+  if(k==='folk'){ const A=FOLK_ART[id], im=A&&folkSheet(id); if(!im) return null; const [sx,sy,w,h]=A.rows.idle_down[0], s=570/h; g.drawImage(im,sx,sy,w,h,150-w*s/2,14,w*s,h*s); }
+  else { if(!imgOk(IMG_EN)||!ENEMY_ART[id]) return null; const [sx,sy,w,h]=ENEMY_ART[id].r, s=Math.min(270/w,330/h); g.drawImage(IMG_EN,sx,sy,w,h,150-w*s/2,200-h*s/2,w*s,h*s); }
+  const d=g.getImageData(0,0,300,400), D=d.data;
+  for(let i=0;i<D.length;i+=4){ const a=D[i+3]/255; if(!a) continue; const l=(D[i]*0.3+D[i+1]*0.59+D[i+2]*0.11)/255, v=0.16+0.75*Math.pow(Math.max(0,1-Math.abs(l-0.55)*1.2),2); D[i]=255*v*0.72; D[i+1]=255*v*0.9; D[i+2]=255*Math.min(1,v*1.08); D[i+3]=255*a*0.86; }
+  g.putImageData(d,0,0); c.filter='blur(5px)'; c.globalAlpha=0.7; c.drawImage(t,0,0); c.filter='blur(0.7px)'; c.globalAlpha=1; c.drawImage(t,0,0); c.filter='none';
+  if(k==='folk'){ c.lineCap='round'; c.strokeStyle='rgba(214,238,255,.34)'; c.lineWidth=6;                    /* (ribs, roughly) */
+    for(let i=0;i<7;i++) for(const q of [-1,1]){ c.beginPath(); c.moveTo(150,196+i*20); c.quadraticCurveTo(150+q*40,186+i*20,150+q*54,220+i*20); c.stroke(); } c.fillStyle='rgba(224,242,255,.4)'; c.fillRect(146,160,8,200); }
+  return FILM_PICS[p]=cv; }
+/* Sunshine's scans: her chest, and the dark in it growing (n: 1-5); 9: all five over each other, the lights off: two heads */
+function scanPic(n){
+  const cv=document.createElement('canvas'); cv.width=300; cv.height=400; const c=cv.getContext('2d'), st=n===9, a=st?0.16:Math.max(0.03,1-(n-1)*0.24);
+  c.fillStyle='#05080f'; c.fillRect(0,0,300,400); c.globalAlpha=a; c.lineCap='round'; c.strokeStyle='#cfe6ff'; c.filter='blur(1.2px)'; c.lineWidth=15; c.beginPath(); c.moveTo(150,40); c.lineTo(150,370); c.stroke(); c.lineWidth=8;
+  for(const q of [-1,1]){ c.beginPath(); c.moveTo(150,78); c.quadraticCurveTo(150+q*60,58,150+q*118,82); c.stroke(); for(let i=0;i<8;i++){ c.beginPath(); c.moveTo(150,100+i*28); c.quadraticCurveTo(150+q*(88+i*3),84+i*28,150+q*(104+i*2),138+i*28); c.stroke(); } }
+  c.filter='blur(14px)'; c.globalAlpha=a*0.5; c.fillStyle='#9ac4ee'; c.beginPath(); c.ellipse(128,236,50,66,0.4,0,TAU); c.fill(); c.globalAlpha=1;
+  if(!st){ c.filter='blur(16px)'; c.fillStyle='#010204'; c.beginPath(); c.ellipse(186-n*5,258-n*10,18+n*27,22+n*40,0.2,0,TAU); c.fill(); }
+  else { c.filter='blur(8px)'; c.fillStyle='rgba(120,150,190,.5)'; c.fillRect(0,0,300,400); c.globalAlpha=0.9; c.fillStyle='#020308'; c.strokeStyle='#020308';      /* (hunched, long-armed, and two heads close together, leaning apart) */
+    c.beginPath(); c.moveTo(112,250); c.quadraticCurveTo(150,200,188,250); c.quadraticCurveTo(206,330,190,400); c.lineTo(110,400); c.quadraticCurveTo(94,330,112,250); c.fill();
+    for(const q of [-1,1]){ c.lineWidth=17; c.beginPath(); c.moveTo(150+q*10,236); c.lineTo(150+q*25,192); c.stroke(); c.beginPath(); c.ellipse(150+q*31,164+q*5,21,27,q*0.3,0,TAU); c.fill();
+      c.lineWidth=5; for(let h=-2;h<=2;h++){ c.beginPath(); c.moveTo(150+q*31+h*9,150); c.quadraticCurveTo(150+q*36+h*11,196,150+q*33+h*12,236); c.stroke(); }
+      c.lineWidth=11; c.beginPath(); c.moveTo(150+q*36,250); c.quadraticCurveTo(150+q*92,262,150+q*88,340); c.lineTo(150+q*78,388); c.stroke(); c.lineWidth=4; for(let h=-1;h<=1;h++){ c.beginPath(); c.moveTo(150+q*78,384); c.lineTo(150+q*76+h*9,400); c.stroke(); } } c.globalAlpha=1; }
+  c.filter='none'; return cv; }
+const FILM_BOX={w:212,h:283};
+const filmRows=(F,tw)=>F.rep?wrapLines('"'+F.rep+'"',19,tw-28):[];
+function drawFilm(n){
+  const t=story.t, k=clamp(t/700,0,1), on=k<1?(Math.sin(k*40)>0?1:0.35)*k:0.97+0.03*Math.sin(performance.now()/90), F=n==='stack'?{who:"CHEST. SUNSHINE. ALL FIVE",rep:"",pic:'stack:1'}:FILMS[n];
+  const im=filmPic(F.pic), W=FILM_BOX.w, H=FILM_BOX.h, x=WIDE?LW/2-W-22:(LW-W)/2, y=WIDE?Math.max(14,(VIEW_H-H)/2):26;
+  wipeBuf(); scrim(0.62); colOn();
+  b.save(); b.fillStyle='#2a3040'; b.strokeStyle='#0a0e1c'; b.lineWidth=3; b.beginPath(); b.roundRect(x-9,y-9,W+18,H+18,7); b.fill(); b.stroke(); b.fillStyle='rgb('+[214,232,250].map(v=>Math.round(v*on*(n==='stack'?0.5:1))).join()+')'; b.fillRect(x,y,W,H);
+  if(im){ const iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height, s=Math.min((W-12)/iw,(H-12)/ih), e=1-Math.pow(1-k,3); b.globalAlpha=k; b.imageSmoothingEnabled=true; b.drawImage(im,x+(W-iw*s)/2,y+(H-ih*s)/2-(1-e)*40,iw*s,ih*s); b.globalAlpha=1; }
+  b.fillStyle='#8a94a8'; b.fillRect(x+W*0.2,y-6,W*0.6,5); b.restore();
+  const tx=WIDE?LW/2+2:16, ty=WIDE?y+10:y+H+22, tw=WIDE?Math.min(270,SCR_W/2-24):LW-32, L=filmRows(F,tw), th=40+L.length*20+18; panel(tx,ty,tw,th); blit();
+  TS(F.who,tx+14,ty+25,18,'#ffe08a','left',true); const shown=Math.floor(t/22); let c=0; L.forEach((l,i)=>{ const q=l.slice(0,Math.max(0,shown-c)); c+=l.length; if(q) TS(q,tx+14,ty+48+i*20,19,'#f4f6ff'); });
+  if(t>900&&Math.floor(G.t/400)%2===0) TS("▼",tx+tw-14,ty+th-9,15,WIN_TXT.gold,'center'); }
+
+/* ---------- drawing a chest ---------- */
+/* (a stand-in, in code, until there's a picture. x, y its foot; s the size of things there) */
+function drawChest(c,q,x,y,s){
+  const A=CHEST_ANIM&&CHEST_ANIM.id===q.id?G.t-CHEST_ANIM.t0:null, done=chestOpen(q.id), e=done?1:A===null?0:1-Math.pow(1-clamp(A/420,0,1),3), w=27*s, h=15*s, lw=1.3*s; c.save(); c.lineJoin='round';
+  if(!hlDrawing){ c.globalAlpha=0.26; c.fillStyle='#1a2810'; c.beginPath(); c.ellipse(x,y,w*0.62,w*0.17,0,0,TAU); c.fill(); c.globalAlpha=1; }
+  c.lineWidth=lw; c.strokeStyle='#2c1a0e';
+  const lid=()=>{ c.save(); c.translate(x,y-h); c.scale(1,1-e*1.7); c.fillStyle=e>0.59?'#5a3418':'#a8662e'; c.beginPath(); c.moveTo(-w/2,0); c.lineTo(-w/2,-5*s); c.quadraticCurveTo(0,-15*s,w/2,-5*s); c.lineTo(w/2,0); c.closePath(); c.fill(); c.stroke(); c.fillStyle='#e8b84a'; [-10,7].forEach(a=>c.fillRect(a*s,-9.5*s,3*s,9.5*s)); c.restore(); };
+  if(e>0.59) lid(); c.fillStyle='#8a5226'; c.beginPath(); c.roundRect(x-w/2,y-h,w,h,2*s); c.fill(); c.stroke(); if(e>0.3){ c.fillStyle='#2a1408'; c.fillRect(x-w/2+lw,y-h+lw*0.4,w-lw*2,3*s); }
+  c.fillStyle='#e8b84a'; c.fillRect(x-10*s,y-h,3*s,h); c.fillRect(x+7*s,y-h,3*s,h); if(e<=0.59) lid();
+  c.lineWidth=lw*0.8; c.fillStyle='#ffe08a'; c.beginPath(); c.roundRect(x-3*s,y-h-2*s,6*s,7*s,1.2*s); c.fill(); c.stroke(); c.restore();
+  if(hlDrawing) return;
+  if(A!==null) glowAt(x,y-h-6*s,46*s*clamp(A/420,0,1),'#fff0b4',0.8);
+  else if(!done&&q.need==='song') for(let i=0;i<2;i++){ const z=((G.t/1700)+i/2)%1; c.save(); c.globalAlpha=Math.sin(z*Math.PI)*0.9; c.font='bold '+(6+z*4)*s+'px '+FONT; c.fillStyle='#eef4ff'; c.fillText('z',x+(8+z*9)*s,y-h-(8+z*13)*s); c.restore(); } }
+const chestEnts=cam=>chestsHere().map(q=>({y:q.y,o:'chest'+q.id,f:()=>drawChest(b,q,q.x-cam.x,q.y-cam.y,placeKait(q.y))}));

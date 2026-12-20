@@ -10,7 +10,7 @@ python serve.py
 
 | Tool | Address | What it's for |
 |---|---|---|
-| Prop editor | http://localhost:8000/tools/prop-editor.html | Touch up each map's walls, front layer and props (what Kaitlyn walks behind) for every place, indoors and out, in every season. Split long things like rails into lengths. Groups: see which props are drawn together as one piece and where each stands (its foot, the dashed line: she's drawn in front of it when her feet are lower), pick a piece (or Alt+click) to make it a group of your own, paint props into it, set its foot by hand. Ways in/out: paint the patches that lead to other places, picking where each goes. Walk Kaitlyn about to try them. |
+| Prop editor | http://localhost:8000/tools/prop-editor.html | Touch up each map's walls, front layer and props (what Kaitlyn walks behind) for every place, indoors and out, in every season. Split long things like rails into lengths. Groups: see which props are drawn together as one piece and where each stands (its foot, the dashed line: she's drawn in front of it when her feet are lower), pick a piece (or Alt+click) to make it a group of your own, paint props into it, set its foot by hand. Ways in/out: paint the patches that lead to other places, picking where each goes. **Chests: drag the treasure chests about, add and delete them, and change what's in them.** Walk Kaitlyn about to try them. |
 | Fashion editor | http://localhost:8000/tools/fashion-editor.html | See and correct which part of Kaitlyn is which (hair, eyes, skin, flannel, cuffs, undershirt, skirt, legs, boots, bikini, sunglasses, and freckles, lips and blush on her portraits), so the right things change colour. Every picture of her is in the list on the left: walking, running, battle, bikini, changing, all her portraits and the boutique doll. Pick a part on the right and paint it; painting a part replaces what was there. Erase hands pixels to whatever is beside them, Whole patch changes a whole joined patch in one click, Automatic takes hand work away, and right click does the opposite. Show > Try on colours previews dyes and outfits (a preview only). **Legs:** pick Legs to set where socks go and, with the coloured lines (crew green, knee yellow, thigh pink), where each length ends: drag a line to push it, an end to tilt it, its middle square to bend it; right click takes one away or brings the automatic one back. **Fill in between:** editing a frame marks it yours (or tick My frame); Fill in between works out every other frame from your nearest ones, following how she moves, and never changes yours. It fills her legs when Legs is picked, and the painted parts otherwise. A bar shows how far a fill or save has got, and a green message says when it's done. **Revert frame** puts back only the frame you're on. Ctrl+Z undoes, Ctrl+S saves. (The old legs editor address leads here.) |
 | Song editor | http://localhost:8000/tools/song-editor.html?song=NAME | Fix the notes of a rhythm-game song by hand. |
 | Ambience editor | http://localhost:8000/tools/ambience-editor.html | Hear what each place sounds like at any hour, season and weather, and change it: which sounds play, how loud, left or right, when, and the music. Put a sound on the map (a fountain, along a stream, a fireplace) and it gets louder as Kaitlyn comes near. Drop your own recordings on it; Save, then reload the game. |
@@ -24,7 +24,7 @@ python serve.py
 - **Left click:** use the tool (Brush, Shape, Smart shape or Split).
 - **Split** (props only): click one end, then the other, of a line across a piece. It's cut in two, so each part goes in front of or behind Kaitlyn by its own foot (a long rail into lengths). With Erase, click a line to take it away.
 - **Right click:** swap Add and Erase (Block and Open on walls).
-- **Double right click:** next layer (props, walls, front layer).
+- **Double right click:** next layer (props, groups, walls and so on, round to chests).
 - **Tilt the wheel left or right:** last or next tool.
 - **Shift+wheel:** brush size (also `[` and `]`).
 - **Wheel:** zoom. **Middle-drag:** pan. **Double middle click:** fit.
@@ -32,6 +32,17 @@ python serve.py
 - **K** puts Kaitlyn at the mouse. **WASD** or the arrows walk her, **Shift** runs.
 - **Ctrl+Z** undo, **Ctrl+Y** redo, **Ctrl+S** save. Reload the game to see what you saved.
 - **Revert map to last save** throws away your changes to this place and season. Switching to another place with unsaved changes asks first.
+
+### The prop editor's Chests layer
+- Press **Chests**, or open http://localhost:8000/tools/prop-editor.html?place=town&layer=chests.
+- **Click** a chest to pick it, **drag** it to move it. The **arrows** nudge it, with **Shift** by 10. **Delete** takes it out.
+- **New chest**, then click where it goes.
+- On the left: what's in it (coins, an item, gear, or one of Doc's films), how many, who has to help open it, a pest hiding in it, and what Kaitlyn says.
+- **Place** moves it to another map, or puts it aside for a place that isn't made yet. The long list at the top has every chest, those waiting for the dungeons too.
+- Chests are drawn as the game draws them, so one behind a tree is behind a tree. A **red box** means something's wrong: she can't reach it, it's almost all hidden, it's in a way out, or it's on top of another.
+- It also says if one of Doc's films is in no chest, or in two.
+- The garden's pool, Heartwood and decorations aren't on this map, and the red box doesn't know about them. Chests can't go inside the house.
+- A chest you've already opened in your save stays open, wherever you move it and whatever you put in it. A new chest starts shut.
 
 ### Ambience editor controls
 - **Space** listens or stops. **M** turns the music on or off (only in the editor), with its own volume beside it.
@@ -58,7 +69,9 @@ python serve.py
 | `?withered` | The withered garden from the opening. |
 | `?hwstage=1` | The Heartwood in the garden at that stage, 1 (seed) to 6 (ancient), to look at each. |
 | `?duffel` | Kaitlyn with her duffel bag from the opening. |
-| `?opening` | The opening from the start, with New Game. Nothing is saved. `?opening=funeral` starts at a scene: garden, letter, run, square, funeral, grave, after, walk, home. Its words are at the top of `js/48-opening.js`. |
+| `?opening` | The opening from the start, with New Game. Nothing is saved. `?opening=funeral` starts at a scene: garden, letter, run, square, funeral, grave, after, walk, home, morning. Its words are at the top of `js/48-opening.js`. |
+| `?ending` | The first draft of the ending (stand-ins for most of it), with New Game. Nothing is saved. `?ending=dawn` and `?ending=town` start further on. Its words are at the top of `js/51-ending.js`. |
+| `?alltest&dracula` | `?alltest` with Dracula in Tex's place (in plain `?alltest` he's at home). Console: `draculaTest(3)` starts a fight with that many pests. Also works with `?fxtest`, to tune his moves. |
 | `?faces=portrait` | The townsfolk's portraits in the talk box instead of their standing pictures. |
 | `?oldfx` | The old square-pixel battle effects, to compare. |
 | `?cal=1` | The menu's old one-row calendar. |

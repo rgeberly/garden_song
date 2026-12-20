@@ -128,6 +128,12 @@ def ways_dests(key):
     return [[BA.ZONE_DESTS.index(d) + 1, names[d], list(BA.ZONE_COLS[d])] for d in ds]
 
 
+def ways_paint(key, season):
+    """the painting the ways were painted over: spring's where there are seasons, as build_art.py has it (against
+    another season's, snow and dry leaves were taken for patches: Dec 20)"""
+    return files(key, 'spring' if 'spring' in (AREAS[key]['seasons'] or ()) else season)['paint']
+
+
 def ways_index(key, season, size_=None):
     """each pixel's place as the build reads the file (build_art.py: its colour, near enough, where it differs
     from the painting), at the file's size or size_ (w, h)"""
@@ -137,7 +143,7 @@ def ways_index(key, season, size_=None):
     idx = np.zeros((h, w), np.uint8)
     if True:
         changed = np.ones((h, w), bool)
-        o = cv2.imread(F['paint'])
+        o = cv2.imread(ways_paint(key, season))
         if o is not None:
             o = cv2.resize(o, (w, h), interpolation=cv2.INTER_AREA) if o.shape[:2] != (h, w) else o
             d = np.abs(t - o[..., ::-1].astype(int)).sum(2) > 60
@@ -159,7 +165,7 @@ def set_ways(key, season, new):
     t = cv2.imread(path); h, w = t.shape[:2]
     if new.shape != (h, w): new = cv2.resize(new, (w, h), interpolation=cv2.INTER_NEAREST)
     old = ways_index(key, season)
-    o = cv2.imread(F['paint']); o = cv2.resize(o, (w, h), interpolation=cv2.INTER_AREA) if o.shape[:2] != (h, w) else o
+    o = cv2.imread(ways_paint(key, season)); o = cv2.resize(o, (w, h), interpolation=cv2.INTER_AREA) if o.shape[:2] != (h, w) else o
     faded = (o.astype(np.float32) * 0.5 + 255 * 0.5).astype(np.uint8)
     ch = new != old
     if not ch.any(): print(os.path.basename(path), 'unchanged'); return

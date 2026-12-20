@@ -37,7 +37,7 @@ function portBox(id,im){
     for(let y=0;y<h;y+=2) for(let x=0;x<w;x+=2) if(d[(y*w+x)*4+3]>40){ if(x<x0) x0=x; if(x>x1) x1=x; if(y<y0) y0=y; if(y>y1) y1=y; } }catch(e){}
   return PORT_BOX[key]=x1>x0?[x0,y0,x1-x0+1,y1-y0+1]:[0,0,w,h];
 }
-function portFill(id,x,y,w,h,{z=1,cover=id==='kaitlyn'||!PORT_COL[id],top=false,r=5}={},c=b){
+function portFill(id,x,y,w,h,{z=1,cover=id==='kaitlyn'||id==='dracula'||!PORT_COL[id],top=false,r=5}={},c=b){
   const C=PORT_COL[id]||['#c8b8e8','#3a2a58'], im=portraitImg(id);
   c.save(); c.beginPath(); c.roundRect(x,y,w,h,r); c.clip();
   const g=c.createLinearGradient(0,y,0,y+h); g.addColorStop(0,C[0]); g.addColorStop(1,C[1]); c.fillStyle=g; c.fillRect(x,y,w,h);

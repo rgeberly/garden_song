@@ -8,7 +8,7 @@ and the ambience editor at http://localhost:8000/tools/ambience-editor.html"""
 import http.server, os, sys, json, re, subprocess, webbrowser, urllib.parse, threading, contextlib
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0,'tools'); import songs_data
-PORT=8000
+PORT=int(os.environ.get('PORT') or 8000)      # (a second one beside the first: PORT=8001 python serve.py)
 LOCAL=('127.0.0.1','::1','::ffff:127.0.0.1')
 # the fish jump sheets being tried out, in the art folder (tools/fish-jump-test.html)
 JUMPS=os.path.abspath(os.path.join('..','kaitlyns-garden-song-art','fishing','jumps'))
@@ -121,6 +121,9 @@ class H(http.server.SimpleHTTPRequestHandler):
                     raise ValueError('that is not the effect list')
                 with open(os.path.join('js','data','fxuse.js'),'w',encoding='utf-8',newline='\n') as f: f.write(text)
                 self.reply(200,{'ok':True}); return
+            # the prop editor's Chests layer saves every chest (js/data/chests.js)
+            if self.path=='/api/chests-save':
+                import chest_data as CD; self.reply(200,{'ok':True,'chests':CD.save(body.get('chests'),body.get('was'))}); return
             # the ambience editor (tools/ambience-editor.html) saves what plays where
             if self.path=='/api/ambience-save':
                 import ambience_data as AD; AD.save_places(body.get('places')); self.reply(200,{'ok':True}); return

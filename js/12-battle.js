@@ -566,7 +566,8 @@ function drawMarks(dt){
   L.forEach(M=>{ M.t+=dt; const T=MARK_MS[M.type], q=M.t/T; if(q>=1) return;
     const x=M.x, y=M.y, s=M.s, dir=M.dir, out=q<0.55?1:1-(q-0.55)/0.45;     /* out: fades over the last part */
     b.save(); b.lineCap='round'; b.lineJoin='round';
-    if(M.type==='roll'){
+    if(M.type==='nyltiak') drawNyltiak(M,x,y,s,out);          /* (52-dracula.js) */
+    else if(M.type==='roll'){
       /* a death roll: a coil of dark green and violet spins round the pest, tighter and
          tighter, then bursts as it crushes */
       const q=M.t/T, spin=q*14, r=(30-q*16)*s;
@@ -1023,7 +1024,7 @@ function defeatFx(f,as){                  /* (as: which one, for the tester's Pr
 const TWIN_GAP=260;
 /* the physical skills the Genji Gloves double (by id): Shell Slam, Constrict, Peck Peck Peck, Pounce,
    Fury Swipes, Moonlight Slash, Cat Burglar */
-const TWIN_SKILLS=['slam','constrict','peck','pounce','swipes','moonslash','burglar'];
+const TWIN_SKILLS=['snack','behind','slam','constrict','peck','pounce','swipes','moonslash','burglar'];
 function twinHit(onHit,extra){
   return ()=>{ onHit(); if(!B||B.over) return;
     B.pending=(B.pending||0)+1;
@@ -1271,7 +1272,7 @@ function memberTicks(id){
   const S=B.st[id], M=member(id), name=PARTY_INFO[id].name, s=slotOf(id);
   B.wane=S;                              /* Blind and Weak count this turn when it's over */
   B.guard[id]=false;                    /* Meditate's or Focus's bracing lasts until now */
-  B.shell[id]=false; if(B.cover&&B.cover.by===id) B.cover=null;     /* and Shell Up's and Cover's */
+  B.shell[id]=false; if(B.bats) B.bats[id]=false; if(B.cover&&B.cover.by===id) B.cover=null;     /* and Shell Up's and Cover's */
   const R=B.regen[id]; if(R&&R.n>0){ R.n--; mendMember(id,M.maxhp*R.share); }   /* A True Bird's Nest */
   { const rg=perkOf(id,'regen'); if(rg>0&&M.hp<M.maxhp) mendMember(id,M.maxhp*rg); }   /* (and a skill tree's mending)           /* Tex's Sun-Warmed Stone */
   let why=null;
@@ -1491,7 +1492,7 @@ function useSub(x){
   }
   if(!canPay(x,id)){ B.log=x.hpCost?"Too worn out for that!":id==='kaitlyn'?"Not enough Music Points!":"Not enough MP!"; sfx('cant_do_that'); return; }
   const others=B.party.filter(m=>m!==id&&standing(m));
-  const go=(f,to)=>plan({kind:x.hpCost?'karate':x.notes?'song':'skill',x,f,to});
+  const go=(f,to)=>plan({kind:x.hpCost&&actor()==='kaitlyn'?'karate':x.notes?'song':'skill',x,f,to});
   if(x.hpCost){ if(x.all) chooseAll('foe',()=>go()); else chooseFoe(f=>go(f)); }
   else if(x.notes){ if(x.pow>0&&!x.all&&!x.hits) chooseFoe(f=>go(f));
     else chooseAll(x.pow>0?'foe':'ally',()=>go()); }
@@ -1951,7 +1952,9 @@ function doTweet(onFoes){
 function useSkill(sk,f,to){
   const id=actor(), M=member(id), name=PARTY_INFO[id].name;
   const sings=sk.song?" sings ":" uses ", st=sk.stat||'int', magic=!sk.stat;   /* power from Intelligence is magic */
-  M.mp-=sk.mp; B.turn='busy'; B.menu='cmd';
+  if(sk.hpCost) M.hp-=hpCostOf(sk,id); else M.mp-=sk.mp; B.turn='busy'; B.menu='cmd';
+  /* (Dracula: what he's drained comes back to him) */
+  const drain=n=>{ if(sk.drain&&n>0&&standing(id)) mendMember(id,n*(sk.drain+perkOf(id,'drain'))); };
   const spell=PARTY_ART[id]&&PARTY_ART[id].spell;      /* their own spell animation, when they have one */
   const kind=sk.graze?'meditate':sk.deathroll||sk.steal&&!sk.pecks?'lunge':spell?'spell':sk.song?'sing':sk.heal?'meditate':'lunge';
   const kind_heal=!!(sk.heal||sk.mend||sk.mendAll||sk.cureAll||sk.guardAll||sk.clear||sk.revive||sk.shell||sk.cover||sk.coverAll||sk.graze||sk.fireUp);
@@ -2017,13 +2020,13 @@ function useSkill(sk,f,to){
     if(sk.pecks){
       /* quick pecks at whoever's still there, a moment apart */
       /* (full: each at a single hit's full power; steal: each also tries to steal first) */
-      const cm=useCharge(id); let hitN=0;
+      const cm=useCharge(id); let hitN=0; if(sk.bats) (B.bats||(B.bats={}))[id]=true;        /* (a cloud of bats: hard to hit till his next turn) */
       flurry(sk.pecks,(t,up)=>{
         if(sheet) sheetHit(sheet,t,hitN++,sk.pecks);
         else if(FX2&&SKILL_MARK[sk.id]) markFoe(SKILL_MARK[sk.id],t,{jx:rnd(-10,10),jy:rnd(-10,10)});
         if(sk.steal&&up){ const r=trySteal(id,t); if(r.k) tally().took.push(GOODS[r.k].name); }
         if(has(id,'blind')&&Math.random()<0.5){ focus(t); pop("miss",EX,EY-10,'#e8eef8'); hitSound('miss'); }
-        else if(!(up&&dodged(t))){ const dmg=soften(statOf(id,sk.stat||'agi')*(sk.full?1.5:1)*sk.pow*hitMul(id)*cm*rnd(0.85,1.15),foeDef(t));
+        else if(!(up&&!sk.sureHit&&dodged(t))){ const dmg=soften(statOf(id,sk.stat||'agi')*(sk.full?1.5:1)*sk.pow*hitMul(id)*cm*rnd(0.85,1.15),foeDef(t));
           hitFoe(t,dmg,""); burst(EX-10,EY+16,'#ffe6a0',8,0.14); }
         B.log=tallyText()||B.log; if(tally().took.length) big(B.log); });
       return;
@@ -2036,10 +2039,10 @@ function useSkill(sk,f,to){
     if(sk.all&&sk.pow){
       const cm=useCharge(id), T=liveFoes(), moon=sk.night&&isNight()?sk.night:1, sp=spreadMul(T.length);
       const by={Weakened:[],Poisoned:[],Envenomed:[],Blinded:[]};
-      B.critUp=sk.crit||0;
+      B.critUp=sk.crit||0; let got=0;
       T.forEach(t=>{ if(physical(sk)&&dodged(t)) return;
         const dmg=soften(statOf(id,st)*1.5*sk.pow*moon*sp*cm*hitMul(id)*(sk.song?songMul():1)*rnd(0.9,1.1),foeDef(t),magic);
-        hitFoe(t,dmg,"");
+        got+=hitFoe(t,dmg,"")||0;
         if(t.hp<=0) return;
         if(sk.weak&&lucky(sk.weak)){ foeStatus(t,'weak'); by.Weakened.push(t); }
         /* Snakespit: a separate chance of each */
@@ -2047,7 +2050,7 @@ function useSkill(sk,f,to){
           if(lucky(sk.spit)){ foeStatus(t,'poison'); by.Poisoned.push(t); }
           if(lucky(sk.spit)){ foeStatus(t,'venom',venomDmg(id),id); by.Envenomed.push(t); }
           if(lucky(sk.spit)){ foeStatus(t,'blind'); by.Blinded.push(t); } } });
-      B.critUp=0;
+      B.critUp=0; drain(got);
       B.log=[tallyText(),moon>1?"The moon makes it stronger!":""].filter(Boolean).join("  ");
       return;
     }
@@ -2072,15 +2075,15 @@ function useSkill(sk,f,to){
         hitFoe(f,dmg,""); B.log=asleep?"A crushing roll! (x6)":""; }
       if(asleep) mendMember(id,M.maxhp*sk.rollHeal);
       return; }
-    if(physical(sk)&&dodged(f)) return;
+    if(physical(sk)&&!sk.sureHit&&dodged(f)) return;
     /* Venom Burst: x3 for Venom, x2 for Poison (x6 with both), and they're used up */
     const cm=useCharge(id); let bm=1;
     if(sk.burst){ if(f.st.venom) bm*=3; if(f.st.poison>0) bm*=2; if(bm>1){ f.st.venom=null; f.st.poison=0; } }
     const dmg=soften(statOf(id,st)*1.5*sk.pow*cm*bm*hitMul(id)*(sk.song?songMul():1)*rnd(0.9,1.1),foeDef(f),magic);
     B.critUp=sk.crit||0;
     if(FX2&&SKILL_MARK[sk.id]) markFoe(SKILL_MARK[sk.id],f);
-    hitFoe(f,dmg,name+"'s "+sk.name+" hits for "+dmg+"!"+(bm>1?"  The venom bursts! (x"+bm+")":"")+(cm>1?"  A focused blow!":""));
-    B.critUp=0; B.log=tally().hits>1?tallyText():B.log;
+    const got=hitFoe(f,dmg,name+"'s "+sk.name+" hits for "+dmg+"!"+(bm>1?"  The venom bursts! (x"+bm+")":"")+(cm>1?"  A focused blow!":""));
+    B.critUp=0; B.log=tally().hits>1?tallyText():B.log; drain(got);
     if(f.hp>0&&sk.bind&&lucky(sk.bind)){ f.st.bound=1; troubleFx(f,'bound'); }
   },{heal:kind_heal,tgt:f,twinAll:!!sk.all,hold:Math.max(len*1000-200,poseLen),sheet:!!sheet,multi:sk.pecks>1,pose:sk.pose||null,poseMs:sk.poseMs,poseFrames:PF,...(poseLen>len*1000-200?{atEnd:true}:{})});
 }
@@ -2248,7 +2251,7 @@ function foeHits(f,sk,targets,charged,cover,sheet){
     const name=PARTY_INFO[id].name, s=slotOf(id), M=member(id);
     if(sk.miss&&Math.random()<sk.miss){ pop("miss",s.x,headOf(id),'#e8eef8'); snd.miss=true; return; }
     if(F.blind>0&&Math.random()<0.5){ pop("miss",s.x,headOf(id),'#e8eef8'); snd.miss=true; return; }
-    if(sk.pow>0&&Math.random()<perkOf(id,'dodge')){ pop("dodge",s.x,headOf(id),'#e8eef8'); snd.miss=true; if(!lines.includes(smoothly(name))) lines.push(smoothly(name)); return; }   /* (Tituba's Moonstone Collar) */
+    if(sk.pow>0&&Math.random()<perkOf(id,'dodge')+(B.bats&&B.bats[id]?0.5:0)){ pop("dodge",s.x,headOf(id),'#e8eef8'); snd.miss=true; if(!lines.includes(smoothly(name))) lines.push(smoothly(name)); return; }   /* (Tituba's Moonstone Collar) */
     if(sk.pow>0&&B.shieldAll){          /* Safe and Sound: nothing gets through this round */
       pop("0",s.x,headOf(id),'#bfe8ff'); snd.block=true; if(FX2) impactFx(s.x+8*s.s,(s.y+headOf(id))/2,false,'shield'); else burst(s.x,s.y-80,'#bfe8ff',8);
       if(!lines.includes("Nothing gets through!")) lines.push("Nothing gets through!"); }
@@ -2387,10 +2390,10 @@ function partyImg(){
 const READY_MS={kaitlyn:70,ivy:50,tituba:60,tex:80}, READY_FADE=220;
 /* a party.webp frame at 2 device px per sheet px, its ax,ay on the given feet */
 function partyFrame(c,r,ax,ay,x,y){
-  let img=partyImg(); if(!img||!r) return false;
+  let img=r&&r[4]?draculaImg():partyImg(); if(!img||!r) return false;       /* (a fifth number: in a sheet of its own, 52-dracula.js) */
   let [sx,sy,w,h]=r;
   /* (one of Kaitlyn's, in her Red Flannel: from its own sheet) */
-  const q=typeof RED_PARTY!=='undefined'&&RED_PARTY[sx+','+sy];
+  const q=!r[4]&&typeof RED_PARTY!=='undefined'&&RED_PARTY[sx+','+sy];
   if(q&&kaitRed()&&redOk('party')){ img=RED_IMG.party; [sx,sy]=q; }
   /* (her frames from their own sheet, with her thin black line round her (tools/outline.py), recoloured in her
      outfit once that's made: 36-style.js; party.webp's only until it has loaded) */

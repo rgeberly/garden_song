@@ -189,6 +189,8 @@ const HW_BRANCHES=[
     hg('cook25',"Cook 25 dishes",25,()=>sumOf(G.lore&&G.lore.cooked),2),hg('recipes',"Cook every dish",()=>RECIPES.length,()=>Object.keys((G.lore&&G.lore.cooked)||{}).length,2)]},
   {k:'craft',name:"Craftsmanship",col:'#c8d0e0',glyph:'hammer',goals:[
     hg('craftk3',"Craft 3 different items",3,craftKinds),hg('craftk7',"Craft 7 different items",7,craftKinds),hg('craftk15',"Craft 15 different items",15,craftKinds,2)]},
+  {k:'wonder',name:"Curiosity",col:'#ffe89a',glyph:'star',goals:[       /* (chests and Doc's films: 53-chests.js; the user, Dec 19: four or five more Starloam in all, these and the story's bosses) */
+    hg('chest12',"Open 12 treasure chests",12,()=>chestsOpened()),hg('films10',"Bring Doc 10 lost films",10,()=>filmsIn())]},
 ];
 const goalNeed=x=>typeof x.need==='function'?x.need():x.need;
 const goalHave=x=>{ try{ return Math.max(0,x.have()||0); }catch(e){ return 0; } };
@@ -757,6 +759,9 @@ function heartwoodEnts(cam){
   if(!hwImgWanted){ hwImgWanted=true; fetchImg(hwSheet(),IMG_HEARTWOOD); fetchImg('assets/sprites/heartwood_parts.png',IMG_HW_PARTS); }
   if(!IMG_HEARTWOOD.complete||!IMG_HEARTWOOD.naturalWidth) return [];
   const H=GARDEN.heartwood;
+  const big=endTreeK();              /* (its last stage, after the ending: 51-ending.js) */
+  if(big!==1) return [{y:H.y,sh:c=>{ c.translate(H.x-cam.x,H.y-cam.y); c.scale(big,big); hwShadow(c,heartwoodShown(),0,0); },f:()=>{ const x=H.x-cam.x, y=H.y-cam.y; b.save(); b.translate(x,y); b.scale(big,big); hwDrawStage(heartwoodShown(),0,0,1); b.restore();
+    if(END.on&&END.tree<1) for(let i=0;i<26;i++){ const q=(END.tree*2.4+i/26)%1; glowAt(x+Math.sin(i*2.3+q*3)*(60+i*7),y-q*330-10,3.4,i%2?'#a8ffe8':'#fff4c8',Math.sin(q*Math.PI)*0.9); } }}];
   return [{y:H.y,sh:c=>hwShadow(c,hwGrowAnim?hwGrowAnim.to:heartwoodShown(),H.x-cam.x,H.y-cam.y),f:()=>{ const x=H.x-cam.x, y=H.y-cam.y, g=hwGrowAnim;
     if(g){ const k=clamp(g.t/HW_GROW_MS,0,1), e=k*k*(3-2*k);
       if(g.from!==null) hwDrawStage(g.from,x,y,1-e); hwDrawStage(g.to,x,y,e);   /* (from null: just planted) */
@@ -786,14 +791,15 @@ const PLANT_AT=30;                     /* (where she kneels: garden px in front 
 function plantSeed(){
   const P=G.player, H=GARDEN.heartwood; P.moving=false; P.walkT=0;
   if(!solidAt(H.x,H.y+PLANT_AT)){ P.x=H.x; P.y=H.y+PLANT_AT-9; } P.dir=dirFromVec(H.x-P.x,H.y-P.y-9);
-  playStory([
-    {say:'kaitlyn',face:'kaitlyn-determined',text:"Right where the big tree was. That feels right."},
+  playStory([{say:'kaitlyn',face:'kaitlyn-determined',text:"Right where the big tree was. That feels right."}].concat(plantGrow(),
+    [{say:'kaitlyn',face:'kaitlyn-warm-smile',text:"Grow big, okay? Grandma would want you to."}]));
+}
+/* (the seed into the ground and its first glow: the opening's too, at night: 48-opening.js) */
+const plantGrow=()=>{ const P=G.player; return [
     {run:()=>{ if(--G.goods.hwseed<=0) delete G.goods.hwseed; G.hw.planted=true; G.hw.shown=0; hwGrowAnim={from:null,to:0,t:0};
       sfx('magic_appear')>0||sfx('get_key_item'); hwTabs();
       for(let d=0;d<80&&heartwoodSolid(P.x,P.y+9);d+=2) P.y+=2; }},   /* (never left standing in its roots) */
-    {wait:HW_GROW_MS},
-    {say:'kaitlyn',face:'kaitlyn-warm-smile',text:"Grow big, okay? Grandma would want you to."}].concat(opPlanted()));      /* (and, after the opening, the tomatoes: 48-opening.js) */
-}
+    {wait:HW_GROW_MS}]; };
 /* the menu's tabs, only those there's something in yet: the Heartwood once it's planted, the Party once a friend has joined, the
    Lore once any of it's known (the user, Dec 19: no spoilers) */
 const TABS_ALL=SYSTABS.slice(), TAB_OPEN={Heartwood:()=>hwPlanted(),Party:()=>Object.keys(G.allies||{}).length>0,Lore:()=>loreKinds().length>0};

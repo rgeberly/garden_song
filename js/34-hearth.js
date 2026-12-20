@@ -35,7 +35,7 @@ const wetDay=()=>{ const w=typeof wxKey==='function'?wxKey():''; return w==='rai
 /* lit or not: the hearth always but on a summer's day; lamps and candles from 5 PM till morning,
    and on a grey day; the stove at breakfast and supper time */
 function fireLit(f){
-  if(openingOn()) return false;                            /* (a cold, empty house) */
+  if(openingOn()&&!opIs('morning')) return OP.fire&&f.kind==='hearth';      /* (a cold, empty house, till she lights the fire for Dizzy) */
   const h=hourNow(), dark=h>=17||h<7;
   if(f.kind==='hearth') return !(season()==='summer'&&h>=7&&h<18);
   if(f.kind==='stove') return (h>=6&&h<9)||(h>=17&&h<20);

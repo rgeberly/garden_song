@@ -273,7 +273,7 @@ function storeGet(k){
   try{ return Promise.resolve(localStorage.getItem(k)); }catch(e){ return Promise.resolve(null); }
 }
 /* the party test (?partytest, see 12-battle.js) never saves anything */
-const NO_SAVE=/[?&](partytest|alltest|fxtest|opening)\b/.test(location.search);
+const NO_SAVE=/[?&](partytest|alltest|fxtest|opening|ending)\b/.test(location.search);
 /* ?alltest: the same, and any game started or loaded has everyone at Lv.14 and every item
    (everythingTest, 12-battle.js); the effect tester (?fxtest) too */
 const ALL_TEST=/[?&](alltest|fxtest)\b/.test(location.search);

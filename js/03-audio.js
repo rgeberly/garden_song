@@ -341,6 +341,7 @@ function cueTrack(a,k){
    spring_village_old) are kept on standby, for somewhere new later. */
 function areaMusic(){
   if(openingOn()) return opMusic();                       /* (48-opening.js) */
+  if(endingOn()) return endMusic();                       /* (51-ending.js) */
   const own=typeof ambMusic==='function'?ambMusic():undefined; if(own!==undefined) return own;       /* (as set in the ambience editor; null: none) */
   const s=season();
   if(G.indoors&&G.area==='garden') return 'home';

@@ -45,6 +45,8 @@ function actTarget(){
   if(G.suit) return null;
   if(nearIvy()){ const v=ivyHere(); return sizeT('ivy',v.x,v.y,120,90); }
   const fr=nearFriend(); if(fr) return sizeT('fr:'+fr.id,fr.x,fr.y,140,110);
+  if(nearDizzy()){ const d=dizzyHere(); return sizeT('dizzy',d.x,d.y,110,80); }
+  { const q=nearChest(); if(q) return sizeT('chest'+q.id,q.x,q.y,70,50); }
   if(nearDoor()) return shapeT('garden','house');
   const f=nearestFrog(); if(f) return sizeT(f,f.x,f.y+16,60,60);
   if(nearRing()) return {oval:[GARDEN.heartwood.x,GARDEN.heartwood.y,30,16]};
@@ -54,10 +56,12 @@ function houseTarget(){
   if(nearIvy()){ const v=ivyHere(); return sizeT('ivy',v.x,v.y,130,90); }
   if(nearTinyNest()) return tinyStage()==='egg'?{oval:[TINY_NEST.x,TINY_NEST.y,20,8]}:sizeT('nest',TINY_NEST.x,TINY_NEST.y,90,90);
   const fr=nearFriend(); if(fr) return sizeT('fr:'+fr.id,fr.x,fr.y,150,120);
+  if(nearDizzy()){ const d=dizzyHere(); return sizeT('dizzy',d.x,d.y,110,80); }
   return shapeT('house',nearStand()?'stand':nearKitchen()?'stove':nearWardrobe()?'wardrobe':nearBed()?'bed':'')||(nearHouseDoor()?shapeT('house','out',{over:true}):null);
 }
 function placeTarget(){
   if(nearGrave()) return shapeT('graveyard','grave');
+  { const q=nearChest(); if(q) return sizeT('chest'+q.id,q.x,q.y,70,50); }      /* (53-chests.js) */
   if(atBeach()&&nearCabana(1.2)) return shapeT('beach','cabana');
   if(nearPlaceExit()) return null;
   const who=nearPerson(), fr=nearFriend();

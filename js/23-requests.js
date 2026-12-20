@@ -54,7 +54,7 @@ const SAME_PLURAL=['Trout','Perch','Bass','Catfish','Shad','Mullet','Flounder','
 function plural(name){
   if(/[^u]s$/.test(name)||SAME_PLURAL.some(w=>name.endsWith(w))) return name;
   if(/[^aeiou]y$/.test(name)) return name.slice(0,-1)+'ies';
-  if(/(ch|sh|x)$/.test(name)||/[^aeiou]o$/.test(name)||name.endsWith('Octopus')) return name+'es';      /* (Tomatoes) */
+  if(/(ch|sh|x)$/.test(name)||/(tomato|potato)$/i.test(name)||name.endsWith('Octopus')) return name+'es';      /* (Tomatoes, but Avocados) */
   return name+'s';
 }
 const aOrAn=w=>(/^([aeiou]|heir|hour|hon)/i.test(w)?'an ':'a ')+w;

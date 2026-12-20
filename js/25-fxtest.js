@@ -14,7 +14,7 @@ function fxMoves(){
   const L=[], seen=new Set(), add=o=>{ o.key=o.key||soundKey(o.name); if(seen.has(o.grp+o.key)) return; seen.add(o.grp+o.key); L.push(o); };
   /* (mv: Kaitlyn's move; attack: a plain attack; pep: a Pep Rally; sps: the pests that have it) */
   MOVES.forEach(mv=>add({grp:"Kaitlyn",name:mv.name,user:'kaitlyn',mv,attack:mv.id==='kick',tg:mv.pow>0?(mv.all||mv.hits?'foes':'foe'):'party',hits:mv.hits||0}));
-  ['ivy','tiny','tituba','tex'].forEach(id=>{ const I=PARTY_INFO[id];
+  ['ivy','tiny','tituba','tex','dracula'].forEach(id=>{ const I=PARTY_INFO[id];
     add({grp:I.name,name:I.attack,user:id,attack:true,tg:id==='tiny'?'party':'foe'});
     (ALLY_SKILLS[id]||[]).forEach(sk=>add({grp:I.name,name:sk.name,user:id,sk,hits:sk.pecks||0})); });
   PEP_SONGS.forEach(s=>add({grp:"Pep Rallies",name:s.name,user:'kaitlyn',pep:s,tg:s.pow||s.bindAll?'foes':'party'}));
@@ -144,7 +144,7 @@ function fxPlayNow(o){
     const x=battleFood().find(x=>isDrink(x)===(o.act==='drink')); if(!x){ B.turn='player'; return fxSay("There's nothing to "+(o.act==='drink'?"drink.":"eat.")); }
     const M=member(id); M.hp=Math.round(M.maxhp*0.65); B.plan[id]={kind:'item',x,to:id}; runPlan(id); return; }
   const x=o.mv&&!o.attack?o.mv:o.sk||null;
-  const kind=o.attack?(PARTY_INFO[id].tweet?'tweet':'attack'):x.hpCost?'karate':x.notes?'song':'skill';
+  const kind=o.attack?(PARTY_INFO[id].tweet?'tweet':'attack'):x.hpCost&&id==='kaitlyn'?'karate':x.notes?'song':'skill';
   B.plan[id]={kind,x,f:foe0,to:'kaitlyn'};
   runPlan(id);
 }

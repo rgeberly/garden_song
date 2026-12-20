@@ -236,7 +236,7 @@ function sleepingImg(id){
   return im.complete&&im.naturalWidth?im:null;
 }
 function drawFriendMap(c,id,x,y,s,anim,mood,flip){
-  const A=PARTY_ART[id], img=partyImg(), curl=anim==='curl'&&sleepingImg(id);
+  const A=PARTY_ART[id], img=id==='dracula'?draculaImg():partyImg(), curl=anim==='curl'&&sleepingImg(id);
   if(curl&&A&&A.stance){ const k=2/SC*s, w=(A.stance.bw||A.stance.r[2])*k*SLEEP_SIZE, h=w*curl.naturalHeight/curl.naturalWidth;
     c.globalAlpha=hlDrawing?0:.22; c.fillStyle='#1a2810'; c.beginPath(); c.ellipse(x,y-h*0.08,w*0.46,Math.max(2,w*0.08),0,0,7); c.fill(); c.globalAlpha=1;
     c.save(); c.imageSmoothingEnabled=true; c.translate(x,y); if(flip) c.scale(-1,1); c.drawImage(curl,-w/2,-h,w,h); c.restore();

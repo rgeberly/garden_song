@@ -262,7 +262,7 @@ function fpsTick(now){
    over MELT_MS (a page of the pause menu over MELT_PAGE): its last frame is kept as the change comes (meltKeep, at the
    start of a frame, before it's wiped) and laid over the new one, fading (drawMelt). Nothing waits for it. Going into a
    fight, a place, the pond or a saved game has its own. */
-const MELT_MS=200, MELT_PAGE=120, MELT_SCENES=['world','sys','calendar','shop','menu','boutique','calib','levelup','ask','story','rhythm'];
+const MELT_MS=200, MELT_PAGE=120, MELT_SCENES=['world','sys','calendar','shop','menu','boutique','calib','levelup','ask','story','rhythm','cooking'];
 const MELT_CV=document.createElement('canvas'); let melt=null, meltWas=null, meltPage='';
 const pageKey=()=>G.scene==='sys'?[onHome()?'home':sys.tab,sys.cat,sys.lore,sys.loreSel&&sys.loreSel.k,sys.gfx,modal()?1:0,!!sys.share].join('|'):'';
 function meltKeep(now){
@@ -369,6 +369,7 @@ function frame(now){
   else if(G.scene==='sys'){ drawSys(); cardsAfter(); }        /* (the cards' moves over it: 43-cards.js) */
   else if(G.scene==='calendar') drawCalendar();                /* (the wide screen's calendar: 42-wide-menus.js) */
   else if(G.scene==='calib'){ updateCalib(dt); drawCalib(); }
+  else if(G.scene==='cooking') drawCooking(dt);              /* (54-cooking.js) */
   else if(G.scene==='boutique') drawBoutique(dt);              /* (the beach boutique's dress-up doll: 35-boutique.js) */
   else if(G.scene==='rhythm') drawRhythm();
   else if(G.scene==='battle') drawBattle(dt);

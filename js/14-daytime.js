@@ -44,7 +44,7 @@ function clockText(){
    times its first size */
 const CK=1.5, CLOCK={w:84*CK,h:27*CK,get x(){ return SCR_W-84*CK-5; }}, CLOCK_GLASS=0.7;
 const clockY=()=>WIDE&&IS_TOUCH&&!deckGone()?5:VIEW_H-CLOCK.h-5;       /* (up top on a wide touch screen: the buttons are at the bottom) */           /* bottom-right corner of the garden view */
-function drawClockBack(){ if(openingOn()) return;
+function drawClockBack(){ if(openingOn()||endingOn()) return;
   const {x,w,h}=CLOCK, y=clockY();
   rpgWin({x,y,w,h},CLOCK_GLASS);
   const hr=G.clock/60, cx=x+12*CK, cy=y+h/2;
@@ -63,7 +63,7 @@ function drawClockBack(){ if(openingOn()) return;
   }
   b.restore();
 }
-function drawClockText(){ if(openingOn()) return;
+function drawClockText(){ if(openingOn()||endingOn()) return;
   const {x}=CLOCK, y=clockY(), t=clockText();
   /* the colon blinks once a game minute; the hours and minutes keep their places either way */
   const R=x+52*CK, sz=27*CK, mw=TW(t.mm,sz,true), cw=TW(':',sz,true);
@@ -403,7 +403,7 @@ function askAnswer(c){
   if(c&&c.id==='auto'){ songAuto=!songAuto; return; }       /* song test: stays open */
   if(ask&&ask.kind==='board'&&c&&c.id==='req'){ if(handIn(c.r)) ask=null; else ask.msg=G.msg; return; }   /* (not enough yet: it stays open) */
   if(ask&&ask.kind==='fest'&&c&&c.id==='enter'){ ask=null; G.scene='world'; festEnter(c.e); return; }
-  if(ask&&ask.kind==='cook'&&c&&c.id==='cook'){ cook(c.R); return; }                    /* (it stays open, to cook more) */
+  if(ask&&ask.kind==='cook'&&c&&c.id==='cook'){ askHow(c.R); return; }                  /* (by hand, or as it was: 54-cooking.js) */
   if(ask&&ask.kind==='wardrobe'&&c&&c.id==='look'){ pickLook(c.look); return; }
   if(ask&&ask.kind==='talk'){ ask=null; G.scene='world'; if(c&&c.run) c.run(); return; }        /* (chat, gift, shop...: folkOptions, 17-places.js) */
   if(ask&&ask.kind==='dock'){ ask=null; G.scene='world'; dockAnswer(c); return; }        /* (what's under the beach's dock: 39-sea-pests.js) */
@@ -608,6 +608,7 @@ function updateSleep(dt){
 function sleepNext(){
   const next={yawn:'out',out:'night',night:'in',in:null}[sleep.phase];
   if(next==='night'){ if(sleep.nap) napDone(); else wakeUp(); }    /* swap the day (or the hour) while the screen is dark */
+  if(!next&&openingOn()){ sleep=null; opMorning(); return; }      /* (the opening's night: 48-opening.js) */
   if(!next){ G.scene='world'; const talk=sleep.talk; if(talk) playStory(talk); else say(sleep.say); sleep=null; autoSave(); return; }   /* (a morning: her good morning, 'story') */
   sleep.phase=next; sleep.t=0;
 }
