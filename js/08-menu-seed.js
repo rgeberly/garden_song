@@ -81,7 +81,7 @@ function drawMenu(){
     TSfit(S.name,x,y+16,vx-x-TW(S.value+"c",20,true)-6,22,WIN_TXT.title,null,i===menu.idx);
     TS(S.notes+"-note song",x,y+29,16,WIN_TXT.note);
     TS(S.value+"c",vx,y+16,20,WIN_TXT.gold,'right',true);
-    TS(S.xp+" xp",vx,y+29,16,WIN_TXT.good,'right');
+    TS(cropXp(s)+" xp",vx,y+29,16,WIN_TXT.good,'right');
     TS("x"+G.seeds[s],X0+XW-20,y+23,19,WIN_TXT.body,'right'); });
   unclip(m);
   /* more above or below */

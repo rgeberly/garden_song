@@ -2,7 +2,7 @@
    SKILL TREES AND THE HEARTWOOD (the user, Dec 17, 2026)
    Each friend has a Skill Tree (pause menu, Skill Tree; beside the deck of cards on a wide screen): three
    branches of what they do and three roots of what holds them up, a node for a Sprout (a fruit at a
-   branch's tip for two). They earn a Sprout a level (sproutsOf: their level less one, plus the Heartwood's
+   branch's tip for two). They earn a Sprout every second level (sproutsOf: half their level, plus the Heartwood's
    Kinship roots, less what's grown, so nothing is stored and an older save has its Sprouts at once). A
    tree can't grow taller than its roots hold up: a branch node needs as many root nodes grown as branch
    nodes (TREE_FREE more), and each node the one before it on its line.
@@ -93,13 +93,13 @@ function branchRoom(id,without){ const T=treeOf(id), on=x=>T[x.id]&&x.id!==witho
   return TREE_FREE+R.filter(on).length+full; }
 const NEED_ROOTS="Your tree needs stronger roots to hold more branches.";
 function sproutsOf(id){ const M=member(id); if(!M||!TREES[id]) return 0;
-  return Math.max(0,M.lv-1)+Math.round(hwPerk('sprout'))-treeNodes(id).filter(x=>treeOf(id)[x.id]).reduce((a,x)=>a+nodeCost(x),0); }
+  return Math.max(0,Math.floor(M.lv/2)+Math.round(hwPerk('sprout'))-treeNodes(id).filter(x=>treeOf(id)[x.id]).reduce((a,x)=>a+nodeCost(x),0)); }
 /* can it grow? null if so, else why not, in words */
 function whyNot(id,x){
   const T=treeOf(id); if(T[x.id]) return "Already grown.";
   if(x.i>0&&!T[x.id.replace(/n\d+$/,'n'+(x.i-1))]) return "Grow the "+(x.line==='r'?"root":"branch")+" before it first.";
   if(x.line==='b'&&grownOn(id,'b')>=branchRoom(id)) return NEED_ROOTS;
-  if(sproutsOf(id)<nodeCost(x)) return "Needs "+nodeCost(x)+" Sprout"+(nodeCost(x)>1?"s":"")+". "+PARTY_INFO[id].name+" earns one every level.";
+  if(sproutsOf(id)<nodeCost(x)) return "Needs "+nodeCost(x)+" Sprout"+(nodeCost(x)>1?"s":"")+". "+PARTY_INFO[id].name+" earns one every second level.";
   return null; }
 let TREE_V=0;                      /* (bumped on any change: treeFx keeps its sums till then) */
 function growNode(id,x){ const w=whyNot(id,x); if(w){ say(w); sfxAt('cant_do_that'); return false; }
@@ -174,7 +174,7 @@ const HW_BRANCHES=[
     hg('h3x3',"Two hearts with 3 friends",3,()=>heartsAtLeast(2)),hg('req20',"Finish 20 requests",20,()=>sumOf(G.req&&G.req.done),2),hg('h5',"Five hearts with someone",1,()=>heartsAtLeast(5),2)]},
   {k:'party',name:"Friendship",col:'#ffd890',glyph:'paw',goals:[
     hg('join2',"Two friends join you",2,()=>Object.keys(G.allies||{}).length),hg('nodes10',"Grow 10 skill tree nodes",10,treesGrown),hg('win50',"Win 50 fights",50,()=>sumOf(G.lore&&G.lore.beat)),
-    hg('join4',"Four friends join you",4,()=>Object.keys(G.allies||{}).length,2),hg('lv15',"A friend reaches Lv.15",15,()=>Math.max(1,...Object.values(G.allies||{}).map(A=>A.lv))),hg('nodes40',"Grow 40 skill tree nodes",40,treesGrown,2)]},
+    hg('join4',"Four friends join you",4,()=>Object.keys(G.allies||{}).length,2),hg('lv15',"A friend reaches Lv.24",24,()=>Math.max(1,...Object.values(G.allies||{}).map(A=>A.lv))),hg('nodes40',"Grow 40 skill tree nodes",40,treesGrown,2)]},
   {k:'water',name:"Waters",col:'#8ad8ff',glyph:'fish',goals:[
     hg('fish10',"Catch 10 fish",10,fishCaught),hg('kinds8',"Catch 8 kinds of fish",8,fishKinds),hg('fish50',"Catch 50 fish",50,fishCaught),
     hg('kinds16',"Catch 16 kinds of fish",16,fishKinds),hg('fish150',"Catch 150 fish",150,fishCaught,2),hg('fishall',"Catch every kind of fish",fishAll,fishKinds,2)]},

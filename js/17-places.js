@@ -466,7 +466,7 @@ function placeSolid(x,y,alone){                        /* (alone: the walls, wit
 const MTN_MAX=4, MTN_ALSO=['crow','raccoon','seagull','wasp','rat'];
 /* The Deep Forest has its own (where:'forest'), a few more at once, and now and then Bigfoot
    himself (one at a time, BIGFOOT_P of new ones). Each area keeps its own list. */
-const ROAM_MAX={mountain:MTN_MAX,forest:5,deepwoods:5,beach:5,trail:4}, BIGFOOT_P=0.06;
+const ROAM_MAX={mountain:MTN_MAX,forest:5,deepwoods:5,beach:5,trail:4}, BIGFOOT_P=0.06, BIGFOOT_READY=28;   /* (READY: the party's level before Bigfoot, Lv.32, turns up) */
 /* (Dec 15: the Deeper Woods and the beach have pests of their own too, each area's list kept apart) */
 const ROAM_KEY={forest:'fstPests',deepwoods:'dwPests',beach:'bchPests',trail:'trlPests'}, BEACH_ALSO=['crab','seagull'];
 /* the dune trail's (the user, Dec 16), by the ground they like: under the pines at the garden's end, or on the
@@ -490,7 +490,7 @@ function areaPool(y){
 const inSea=(x,fy)=>G.area==='beach'&&typeof seaVal==='function'&&seaVal(x,fy)>=1;
 function forestPool(){
   const L=Object.keys(PESTS).filter(k=>PESTS[k].where==='forest'&&!PESTS[k].boss);
-  if(!roamList().some(p=>PESTS[p.species].boss)&&Math.random()<BIGFOOT_P) return ['bigfoot'];
+  if(partyLevel()>=BIGFOOT_READY&&!roamList().some(p=>PESTS[p.species].boss)&&Math.random()<BIGFOOT_P) return ['bigfoot'];
   return L;
 }
 function mtnPool(){

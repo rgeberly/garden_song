@@ -92,8 +92,8 @@ function drawShopStand(c,x,y){
   c.imageSmoothingEnabled=true; c.drawImage(im,x-fx*s,y-fy*s,im.naturalWidth*s,im.naturalHeight*s); }
 const shopStandEnts=cam=>G.area==='music'?[{y:SHOP_STAND.y,o:'shopstand',f:()=>drawShopStand(b,SHOP_STAND.x-cam.x,SHOP_STAND.y-cam.y)}]:[];
 /* ---------- flute practice at the music stand ----------
-   Once a day: the whole song, an hour of the day, and EXP worth about five fights
-   with the pests about at her garden level, more the better she plays. */
+   Once a day: the whole song, an hour of the day, and a share of a level, more the better she
+   plays (practiceXp). */
 /* The songs she can practice. Each one's recordings go in the art folder as
    rhythm/songs/practice_<file>_flute.wav and practice_<file>_backing.wav.
    xp: times the usual practice EXP · min: minutes of the day it takes ·
@@ -111,8 +111,9 @@ const PRACTICE_SONGS=[
 const songKnown=s=>!s.cost||G.sheets.includes(s.id);
 const knownSongs=()=>PRACTICE_SONGS.filter(songKnown);
 function practiceXp(acc,song){
-  const L=Object.values(PESTS).filter(P=>!P.boss&&P.min<=G.gardenLv), avg=L.reduce((a,P)=>a+P.xp,0)/L.length;
-  return Math.round(5*avg*(0.3+acc*0.9)*((song&&song.xp)||1));
+  /* (a fifth of a level at the party's, played perfectly, times the song's xp; until Dec 20 it averaged every pest's EXP, the
+     forests' too, and one song on the first day was worth three levels) */
+  return Math.round(xpNeed(Math.round(partyLevel()))*(0.05+acc*0.15)*((song&&song.xp)||1));
 }
 /* Song test: open the game with ?songtest on the end of its address, and the music stand
    lists every recorded song (SONG_DATA) to play any number of times, for no EXP or time.

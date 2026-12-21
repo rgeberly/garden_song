@@ -1401,7 +1401,7 @@ function sysFoot(){
   if(t==='Status') return [STAT_NAME[R.stat],{hp:"Health. At 0 you're out of the fight.",mp:"Music Points, spent on songs and skills.",
     str:"Power of plain attacks.",agi:"Who moves first in battle.",def:"Softens the hits you take.",
     int:"Power of songs, spells and special moves.",luk:"Better odds of seeds and bonus coins."}[R.stat]];
-  if(t==='Skills'){ const s=R.skill, known=member(whoId()).lv>=s.lv;
+  if(t==='Skills'){ const s=R.skill, known=knowsSkill(whoId(),s);
     return known?[s.name+(s.mp?"  ·  "+s.mp+" MP":""),s.desc+(s.field?(fieldUsable(s)?HB("  (A to play)"):"  (spent today)"):s.fieldUse?HB("  (A to sing it now)"):"")]
                 :["????","Learned at level "+s.lv+"."]; }
   if(t==='Lore') return loreFoot(R);
@@ -1518,7 +1518,7 @@ function drawSys(){
       TS(STAT_NAME[r.stat],P.x+38,y+15,17,'#e4e8ff',null,sel);
       TS(r.stat==='hp'?member(id).hp+"/"+v:r.stat==='mp'?member(id).mp+"/"+v:String(v),P.x+142,y+15,17,'#ffffff','right',true);
       if(eb) TS("+"+eb,P.x+P.w-12,y+15,14,'#b8f0a0','right'); }
-    else if(t==='Skills'){ const s=r.skill, known=member(whoId()).lv>=s.lv;
+    else if(t==='Skills'){ const s=r.skill, known=knowsSkill(whoId(),s);
       TS(known?s.name:"????",P.x+44,y+R.h*0.68,ez(18,14.5),known?(s.field||s.fieldUse?'#b8f0a0':'#f4f6ff'):'#7c84b0',null,sel);
       if(!known) TS("Lv."+s.lv,P.x+P.w-12,y+R.h*0.68,ez(14,12.5),'#8a94c4','right');
       else if(s.mp||s.hpCost) TS(costText(s,whoId()),P.x+P.w-12,y+R.h*0.68,ez(15,13),'#a8d8ff','right'); }

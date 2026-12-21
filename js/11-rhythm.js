@@ -369,7 +369,7 @@ function finishRhythm(){
   const share=Math.round(gain*0.32); let spread=0;
   plots.forEach(q=>{ if(q!==plot&&active(q)&&q.sp&&q.stage<3){
     setGrowth(q,q.growth+share); spread++; } });
-  addXp(Math.round(6+acc*S.xp)); addGardenXp(Math.round(4+acc*8));
+  addXp(Math.max(1,Math.round(cropXp(plot.sp)*(0.4+1.4*acc)))); addGardenXp(Math.round(4+acc*8));
   G.player.mp=Math.min(maxMp(),G.player.mp+1);
   let msg="+"+gain+" growth"+(plot.raised?" (raised +30%)":"");
   if(h>1.001) msg+=" · harmony x"+h.toFixed(2);

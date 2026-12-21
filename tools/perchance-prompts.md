@@ -868,3 +868,78 @@ style. Pixel art with an outline may stand out there, so they're left as they ar
 
 - More garden wildlife (`creatures/<Name>-spritesheet.png`, like the bluebird, monarch, bumblebee and
   hummingbird: frames in a grid of 256 px cells, facing right): a dragonfly or a ladybug would join in on their own.
+## Gear for the level-50 plan: AutoSprite items
+
+What each is and where it's found: `drafts/level-50-balance-draft.md`, section 6. The usual item words go on the end ("high quality pixel art, thin black outline,
+isolated on pure white background, centered").
+
+| File | Description |
+|---|---|
+| `shop items/Rosewood Flute.png` | a dark reddish rosewood flute with silver keys, polished |
+| `shop items/Bone Flute.png` | a pale old flute carved from a long bone, finger holes ringed with faded red paint |
+| `shop items/Mourning Veil.png` | a long black lace mourning veil, folded, with a few fine pale roots woven through it |
+| `shop items/Ink Pot.png` | a small round glass ink pot full of dark purple octopus ink, a tiny tentacle curling over its lip |
+| `shop items/Cottonmouth Fang.png` | a pair of fang caps made from a cottonmouth's fangs, bone white, a drop of venom at the tip |
+| `shop items/Blackthorn Fang.png` | a pair of fang caps made from black thorns, glossy, wickedly sharp |
+| `shop items/Shed Silk.png` | a little wrap made from a snake's shed skin, translucent, stitched with silk thread |
+| `shop items/Iguana Spine Crest.png` | a row of green iguana spines on a thin leather strap, to wear down a back |
+| `shop items/Spanish Moss Shawl.png` | a small shawl woven of grey-green Spanish moss, soft and draping |
+| `shop items/Bark Sleeve.png` | a small curled sleeve of dark living bark, with a sprig of new green leaves on it |
+| `shop items/Rattle Charm.png` | a rattlesnake's rattle on a leather cord, with a turquoise bead |
+| `shop items/Ouroboros Ring.png` | a small silver ring shaped like a snake eating its own tail, green gem eyes |
+| `shop items/Tin Whistle.png` | a small tin penny whistle with a green mouthpiece |
+| `shop items/Clay Ocarina.png` | a little round clay ocarina painted with sea-blue waves, a cord through it |
+| `shop items/Bosun's Whistle.png` | an old brass bosun's call whistle on a chain, tarnished green |
+| `shop items/Dawn Whistle.png` | a small whistle of pale golden wood with a sunrise carved on it, softly glowing |
+| `shop items/Thimble Helmet.png` | a silver sewing thimble made into a tiny bird's helmet, with a chin strap |
+| `shop items/Pirate's Plume.png` | a tiny pirate's hat with a long black frigatebird feather and a red band |
+| `shop items/Moth-Wing Cloak.png` | a tiny cloak made of two pale glowing moth wings, dusty, with eye spots |
+| `shop items/Hummingbird Feather.png` | a single iridescent green and ruby hummingbird feather, shimmering |
+| `shop items/Moray Tooth Claws.png` | a set of cat claw caps made from moray eel teeth, curved and needle sharp |
+| `shop items/Thornclaws.png` | a set of cat claw caps made from black bramble thorns |
+| `shop items/Captain's Tricorn.png` | a small battered black tricorn hat with tarnished gold trim, a little seaweed on it |
+| `shop items/Little Velvet Cape.png` | a tiny black velvet cape with a red lining and a silver clasp, cat sized |
+| `shop items/Silent Collar.png` | a soft black velvet cat collar with no bell, a small moonstone at the front |
+| `shop items/Gator Tooth.png` | one huge yellowed alligator tooth on a leather thong |
+| `shop items/Ironwood Knot.png` | a heavy dark knot of root wood, gnarled and polished by teeth marks |
+| `shop items/Barnacle Shell.png` | a tortoise shell cover crusted with barnacles and little shells |
+| `shop items/Pocket Watch.png` | an old brass pocket watch on a chain, its glass cracked, stopped at four o'clock |
+| `shop items/Old Spectacles.png` | a pair of small round wire spectacles with one cracked lens |
+| `shop items/Muramasa.png` | a long curved katana with a black and crimson wrapped hilt and a dark wavy temper line along the blade, a faint red gleam |
+| `shop items/Crissaegrim.png` | a slender, very light silver sword with a swept wing-shaped guard, faint after-images of the blade beside it |
+| `shop items/Smoking Jacket.png` | a burgundy velvet smoking jacket with black silk lapels, folded |
+| `shop items/Rusty Cutlass.png` | an old sailor's cutlass, rusted and chipped, a scrap of seaweed on its brass guard |
+| `shop items/Violet Wax.png` | a lump of melted violet candle wax with drips down its side and a stub of black wick, a tiny violet flame on it |
+| `shop items/Twilight Cloak.png` | a long cloak with a high collar, deep violet fading to midnight blue at the hem like the sky after sunset, tiny stars in the lining |
+| `shop items/Signet Ring.png` | a heavy gold signet ring with a bat engraved on a black stone |
+| `shop items/Empty Mirror.png` | an ornate silver hand mirror whose glass shows nothing but grey mist |
+| `shop items/Bouncy Ball.png` | a small lime green rubber bouncy ball with a goofy smiling face on it |
+| `shop items/Palmetto Charm.png` | a shiny brown palmetto bug wing case on a little chain, polished like a gem |
+
+## New pests: the cove, the well, the Fermata, the catacombs, under the Heartwood: AutoSprite
+
+What each does: `drafts/new-pests-draft.md`. The usual pest words round each: "high quality pixel art, <description>, facing toward the left side of the screen. RPG enemy
+sprite, thin black outline, plain empty background, no shadow". Animations: stance, walk, attack.
+
+| Folder | Description |
+|---|---|
+| `enemies/bingbong/` | a small round lime green fuzzy ball creature with stubby little arms and feet, big round eyes and a huge goofy grin, bouncing |
+| `enemies/iguana/` | a big green iguana with a spiny crest and a dewlap, lounging, smug |
+| `enemies/frigatebird/` | a black frigatebird with long hooked beak and a puffed-up red throat pouch, wings spread like a pirate's flag |
+| `enemies/moray/` | a green moray eel leaning out of a hole in a rock, mouth open, needle teeth |
+| `enemies/octopus/` | a reddish reef octopus with curling arms, one arm holding a bottle cap, crafty eyes |
+| `enemies/palmetto/` | a huge brown palmetto bug cockroach, shiny wings, long feelers, unbothered |
+| `enemies/mudpuppy/` | a speckled brown salamander with feathery red gills, wet and grinning |
+| `enemies/jackbox/` | a battered old jack-in-the-box with a grinning clown on its spring, paint peeling, the crank turning by itself |
+| `enemies/cannon/` | an old iron ship's cannon on a wooden carriage with wheels, rolling, a wisp of smoke from the muzzle |
+| `enemies/weevils/` | a round ship's biscuit crawling with tiny black weevils, a few peeking out of holes |
+| `enemies/bookworm/` | a fat pale bookworm in tiny round glasses chewing through an old book's pages |
+| `enemies/hornworm/` | a huge fat green tomato hornworm with white stripes and a little red horn at its tail, munching a tomato leaf |
+| `enemies/mourner/` | a tall stooped faceless figure of wet grey clay with arms hanging past its knees, a veil of fine pale roots over its head like a widow's, a dark hollow for a mouth, sorrowful, eerie |
+| `enemies/molecricket/` | a big brown mole cricket with velvety fur, huge spade-like digging front claws, small eyes, dirt crumbs on it |
+| `enemies/brambleknot/` | a rolling tangled ball of black thorny bramble vines, no face, sharp thorns sticking out, a few dark leaves |
+| `enemies/pillbug/` | a giant grey pill bug roly-poly with shiny banded armour plates, many little legs, a mild face |
+| `enemies/echo/` | a pale see-through ghostly shape of a small child made of faint sound waves, hollow inside, no features, glowing softly |
+| `enemies/cicada/` | a hunched brown cicada nymph with dirt on it and big digging forelegs, its shell splitting down the back to show green wings inside |
+| `enemies/tindrummer/` | an old wind-up tin toy soldier with a drum and drumsticks, chipped red and blue paint, a big key turning in its back |
+| `enemies/claychild/` | two small crude figures of grey clay shaped like little children holding hands, thumbprints in the clay, simple scratched faces, eerie but sweet |

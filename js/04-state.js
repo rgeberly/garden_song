@@ -55,8 +55,10 @@ const diff=()=>DIFFICULTY[G.diff]||DIFFICULTY.normal;
 const gearOn=id=>!!G.gear[id]&&!G.gearOff[id];
 /* a yard upgrade works when it's built and not switched off (Items > Garden Gear) */
 const yardOn=id=>!!G.yard[id]&&!G.gearOff[id];
-const moveList=()=>MOVES.filter(mv=>mv.lv<=G.player.lv);
-const fieldList=()=>FIELD.filter(f=>f.lv<=G.player.lv);
+/* a move, song or skill they can use: by their level, or (Kaitlyn's) one she knew before Dec 20's new order put it later (G.story.knew) */
+const knowsSkill=(id,s)=>member(id).lv>=s.lv||id==='kaitlyn'&&!!(G.story&&G.story.knew&&G.story.knew.includes(s.id));
+const moveList=()=>MOVES.filter(mv=>knowsSkill('kaitlyn',mv));
+const fieldList=()=>FIELD.filter(f=>knowsSkill('kaitlyn',f));
 const growingCount=()=>plots.filter(p=>active(p)&&p.sp&&p.stage<3).length;
 function harmony(){
   const n=growingCount(), per=gearOn('trellis')?0.24:0.12;
@@ -149,13 +151,28 @@ function partySlots(){
    that level is worth (PEST_ATK_CURVE, as pestStats' xp); it was 60 x 1.45^(lv-1), which climbed away from what the
    pests give (Lv.14 took 70 fights). The first levels are much as they were. A save from before keeps how far along
    each level it was (xpRecurve, save key xv). */
-const xpNeed=lv=>Math.round(20*PEST_ATK_CURVE(lv)/PEST_ATK_CURVE(2)*(2.2+1.05*lv)/5)*5;
+/* Dec 20 (the user: the story ends near Lv.50, about 500 battles in; drafts/level-50-balance-draft.md): the first eight levels as
+   they were, then each a good deal longer up to Lv.20, and a little longer each time after. XP_PACE: 1.2 is a fifth more battles
+   past Lv.8, 0.8 a fifth fewer. */
+const XP_PACE=1;
+const xpPests=lv=>lv<=8?2.2+1.05*lv:(lv<=20?10.6+3.1*(lv-8):47.8+1.1*(lv-20))*XP_PACE;
+const xpNeed=lv=>Math.round(pestWorth(lv)*xpPests(lv)/5)*5;
+const xpNeed2=lv=>Math.round(pestWorth(lv)*(2.2+1.05*lv)/5)*5;      /* (as it was Dec 16 to 20: a save with xv 2) */
 const xpNeedOld=lv=>Math.round(60*Math.pow(1.45,lv-1));
-function xpRecurve(){ for(const id of ['kaitlyn'].concat(Object.keys(G.allies||{}))){ const M=member(id); if(!M) continue;
-  const k=clamp((M.xp||0)/xpNeedOld(M.lv),0,0.999); M.next=xpNeed(M.lv); M.xp=Math.floor(k*M.next); } }
+/* A save from before Dec 20 (xv under 3): the places and their pests moved up the levels, so everyone's lifted to match where they were in
+   the story (liftLv), keeping their share of the level and of their HP and MP. Friends' skills moved by the same rule, so they keep
+   theirs; of Kaitlyn's, whose order changed as well, those she knew are remembered (G.story.knew). */
+const liftLv=lv=>lv<=6?lv:2*lv-6;
+const KAIT_WAS={karate:10,moon:14,sprout:1,lull:3,waltz:5,req:7,thorn:9,hymn:11,reprise:4,ward:6,shower:8};      /* (the levels she learned them at) */
+function xpRecurve(xv){
+  const was=G.player.lv, now=liftLv(was), knew=MOVES.concat(FIELD).filter(s=>KAIT_WAS[s.id]<=was&&s.lv>now).map(s=>s.id); if(knew.length) G.story.knew=knew;
+  for(const id of ['kaitlyn'].concat(Object.keys(G.allies||{}))){ const M=member(id); if(!M) continue;
+    const k=clamp((M.xp||0)/(xv===2?xpNeed2:xpNeedOld)(M.lv),0,0.999), hp=clamp((M.hp||0)/Math.max(1,statOf(id,'hp')),0,1), mp=clamp((M.mp||0)/Math.max(1,statOf(id,'mp')),0,1);
+    M.lv=liftLv(M.lv); M.next=xpNeed(M.lv); M.xp=Math.floor(k*M.next); M.maxhp=statOf(id,'hp'); M.hp=Math.round(hp*M.maxhp); M.mp=Math.round(mp*statOf(id,'mp')); }
+  const D=G.story.dizLv; if(D){ const k=clamp((D.xp||0)/xpNeed2(D.lv),0,0.999); D.lv=liftLv(D.lv); D.xp=Math.floor(k*xpNeed(D.lv)); } }
 /* what a member learns on reaching a level (names) */
 function learnedAt(id,lv){
-  return skillBook(id).filter(s=>s.lv===lv).map(s=>s.name);
+  return skillBook(id).filter(s=>s.lv===lv&&!(id==='kaitlyn'&&G.story.knew&&G.story.knew.includes(s.id))).map(s=>s.name);
 }
 /* every skill a member has or will have, in order: {name,lv,mp,desc,field?} */
 function skillBook(id){
@@ -197,7 +214,7 @@ function saveObj(){
     Math.round(G.player.x),Math.round(G.player.y)],
     c:G.coins,g:[G.gardenLv,G.gardenXp,G.gardenNext,G.harvests],
     s:G.seeds,u:G.unlocked,ge:G.gear,y:G.yard,fl:G.flute,cr:G.crops,t:[G.day,Math.floor(G.clock),G.indoors?1:0,G.area],gd:G.goods,
-    pa:G.party,ps:partySlots(),pp:G.pep,al:G.allies,st:G.story,dl:G.daily,gf:G.gearOff,df:G.diff,lr:G.lore,rd:G.rod,jm:G.runMode,nm:G.names,sh:G.sheets,pw:G.pawn,eq:G.equip,xv:2,gv:GARDEN_V,tr:G.tree||{},hw:G.hw||{n:{},roots:{}},pt:Math.round((G.play||0)/1000),wx:G.wxSeed,rq:G.req,fs:G.fest,lk:G.look||null,sy:G.style||null,hr:G.hearts||{},hv:2,lf:G.lovesFound||{},hf:G.hatesFound||{},tm:MIN_BUFFS.map(([k])=>Math.round(G[k]||0)),
+    pa:G.party,ps:partySlots(),pp:G.pep,al:G.allies,st:G.story,dl:G.daily,gf:G.gearOff,df:G.diff,lr:G.lore,rd:G.rod,jm:G.runMode,nm:G.names,sh:G.sheets,pw:G.pawn,eq:G.equip,xv:3,gv:GARDEN_V,tr:G.tree||{},hw:G.hw||{n:{},roots:{}},pt:Math.round((G.play||0)/1000),wx:G.wxSeed,rq:G.req,fs:G.fest,lk:G.look||null,sy:G.style||null,hr:G.hearts||{},hv:2,lf:G.lovesFound||{},hf:G.hatesFound||{},tm:MIN_BUFFS.map(([k])=>Math.round(G[k]||0)),
     /* a plot: species index, -1 empty; ruined: -10-index of what it was (-2 if unknown) */
     pl:plots.map(p=>[p.dead?(p.deadSp?-10-SPECIES_ORDER.indexOf(p.deadSp):-2):p.sp?SPECIES_ORDER.indexOf(p.sp):-1,p.stage,Math.round(p.growth),Math.round(p.health),p.sungDay||0,p.fullDay||0,p.deadDay||0])};
 }
@@ -233,7 +250,7 @@ function applySave(o){
   G.fest=o.fs||null; G.look=o.lk||null; G.style=o.sy||null;   /* (G.style: the boutique's colours, owned and worn: 35-boutique.js) */ G.hearts=o.hr||{}; G.lovesFound=o.lf||{}; G.hatesFound=o.hf||{};   /* (her look, from the wardrobe: 30-home.js; friendship: 32-social.js) */
   MIN_BUFFS.forEach(([k],i)=>{ G[k]=(o.tm&&o.tm[i])||0; });     /* (the clock, bait and chum timers, in game minutes: 26-items.js) */                                 /* (festival placings, 24-festivals.js) */
   G.story=o.st||{}; G.daily=o.dl||{};
-  for(const M of [G.hearts,G.lovesFound,G.hatesFound,G.story.met,G.story.hl,G.daily.talked,G.daily.gifts]) for(const [was,is] of [['Jason','Chason'],['Rosa','Ginger'],['Old Pete','Gerald']]) if(M&&M[was]!==undefined){ M[is]=M[was]; delete M[was]; }   /* (Jason is Chason now; Rosa, Dec 18, Ginger; Old Pete, Dec 19, Gerald) */ G.tree=o.tr||{}; G.hw=o.hw||{n:{},roots:{}}; if(typeof TREE_V!=='undefined'){ TREE_V++; HW_V++; }   /* (skill trees and the Heartwood: 44-trees.js) */ if(o.xv!==2) xpRecurve(); if(o.hv!==2) heartsUpgrade(G.hearts);   /* (friendship's points from before hearts grew: 32-social.js) */ G.gearOff=o.gf||{}; G.diff=DIFFICULTY[o.df]?o.df:'normal';
+  for(const M of [G.hearts,G.lovesFound,G.hatesFound,G.story.met,G.story.hl,G.daily.talked,G.daily.gifts]) for(const [was,is] of [['Jason','Chason'],['Rosa','Ginger'],['Old Pete','Gerald']]) if(M&&M[was]!==undefined){ M[is]=M[was]; delete M[was]; }   /* (Jason is Chason now; Rosa, Dec 18, Ginger; Old Pete, Dec 19, Gerald) */ G.tree=o.tr||{}; G.hw=o.hw||{n:{},roots:{}}; if(typeof TREE_V!=='undefined'){ TREE_V++; HW_V++; }   /* (skill trees and the Heartwood: 44-trees.js) */ if((o.xv||0)<3) xpRecurve(o.xv); if(o.hv!==2) heartsUpgrade(G.hearts);   /* (friendship's points from before hearts grew: 32-social.js) */ G.gearOff=o.gf||{}; G.diff=DIFFICULTY[o.df]?o.df:'normal';
   if(!(G.player.hp>0)) G.player.hp=1;
   if(o.t){ [G.day,G.clock]=o.t; G.indoors=!!o.t[2]; G.area=PLACES[o.t[3]]?o.t[3]:'garden'; preloadSeasonMaps(); }
   G.goods=o.gd||{}; dropsToGear(); rottenEggFix();          /* (finds that can be worn now: 26-items.js) */
@@ -290,7 +307,7 @@ function autoLoad(){ return storeGet(slotKey(G.slot||1)).then(s=>!!(s&&importCod
 const SLOTS=Array(SAVE_SLOTS).fill(null); let lastSlot=1;
 function peekSave(s){
   try{ const o=JSON.parse(decodeURIComponent(escape(atob(s.trim())))); if(!o||o.v!==7) return null;
-    return {lv:o.p[0],coins:o.c,day:o.t?o.t[0]:1,pt:o.pt||0}; }catch(e){ return null; }
+    return {lv:(o.xv||0)<3?liftLv(o.p[0]):o.p[0],coins:o.c,day:o.t?o.t[0]:1,pt:o.pt||0}; }catch(e){ return null; }
 }
 function readSlots(){
   return Promise.all(SLOTS.map((_,i)=>storeGet(slotKey(i+1)))).then(L=>{ L.forEach((s,i)=>SLOTS[i]=s?peekSave(s):null); })

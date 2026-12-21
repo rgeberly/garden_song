@@ -140,17 +140,17 @@ const PESTS={
     {name:"Curse",kind:'hit',pow:0.5,w:1,st:'weak',p:1,fx:'curse'},
     {name:"Gather Gloom",kind:'charge',w:1,fx:'gloom'}]},
   /* the mountain's own (where:'mountain': never in the garden) */
-  goat   :{name:"Mountain Goat",hp:74, atk:10, def:5, agi:10, xp:34, coin:13,min:1, col:'#d8d0c0',lv:5,where:'mountain',
+  goat   :{name:"Mountain Goat",hp:116, atk:18, def:6.2, agi:12, xp:60, coin:20,min:1, col:'#d8d0c0',lv:9,where:'mountain',
           about:"Will eat your hat, your map and your lunch. Then headbutt you for dessert.",skills:[
     {name:"Headbutt",kind:'hit',pow:1,w:3,fx:'bash'},
     {name:"Bleat",kind:'all',pow:0.3,w:2,st:'scared',p:0.4,fx:'caw'},
     {name:"Ram Charge",kind:'charge',w:1,fx:'gloom'}]},
-  boar   :{name:"Wild Boar",    hp:109, atk:14,def:6, agi:6,  xp:46, coin:18,min:1, col:'#6a5040',lv:7,where:'mountain',
+  boar   :{name:"Wild Boar",    hp:157, atk:23,def:7.4, agi:8,  xp:75, coin:26,min:1, col:'#6a5040',lv:11,where:'mountain',
           about:"Bristly, grumpy and built like a fridge. Snorts at everything, especially you.",skills:[
     {name:"Gore",kind:'hit',pow:1.1,w:3,fx:'bash'},
     {name:"Tusk Toss",kind:'hit',pow:1.5,w:1,miss:0.25,fx:'claw'},
     {name:"Mud Wallow",kind:'guard',w:1,fx:'shell'}]},
-  bear   :{name:"Black Bear",   hp:176,atk:22,def:7, agi:5,  xp:80, coin:30,min:1, col:'#2e2a2a',lv:10,where:'mountain',
+  bear   :{name:"Black Bear",   hp:235,atk:33,def:8.7, agi:7,  xp:121, coin:40,min:1, col:'#2e2a2a',lv:14,where:'mountain',
           about:"Mostly wants berries and naps. You are standing between it and both.",skills:[
     {name:"Swipe",kind:'hit',pow:1.1,w:3,fx:'claw'},
     {name:"Maul",kind:'hit',pow:1.7,w:1,fx:'bite'},
@@ -160,46 +160,46 @@ const PESTS={
      its kind come with it; packBonus: each packmate still standing makes its hits that much harder;
      furyAt: the share of HP it gets furious at (FURY_AT otherwise); intro/noFlee/outro: a boss's lines;
      back: stands on the back row in battle; one: never more than one in a fight */
-  wolf   :{name:"Timber Wolf",  hp:116,atk:21,def:6, agi:13, xp:70, coin:24,min:1, col:'#7a7a80',lv:11,where:'forest',pack:[1,2],packBonus:0.15,
+  wolf   :{name:"Timber Wolf",  hp:187,atk:43,def:8.9, agi:17, xp:143, coin:39,min:1, col:'#7a7a80',lv:19,where:'forest',pack:[1,2],packBonus:0.15,
           about:"Never alone. If you see one, count again.",skills:[
     {name:"Bite",kind:'hit',pow:1,w:3,fx:'bite'},
     {name:"Pack Howl",kind:'charge',w:1,fx:'megaphone'},
     {name:"Lunge",kind:'hit',pow:1.5,w:1,fx:'bite'}]},
-  turkey :{name:"Wild Turkey",  hp:109,atk:20,def:5, agi:18, xp:68, coin:22,min:1, col:'#8a5a3a',lv:11,where:'forest',
+  turkey :{name:"Wild Turkey",  hp:176,atk:41,def:7.4, agi:22, xp:139, coin:36,min:1, col:'#8a5a3a',lv:19,where:'forest',
           about:"Thinks it's the apex predator. Is extremely loud about it.",skills:[
     {name:"Peck",kind:'hit',pow:1,w:3,fx:'peck'},
     {name:"Peck Peck Peck",kind:'multi',pow:0.5,hits:3,w:2,fx:'peck'},
     {name:"Gobble",kind:'all',pow:0.3,w:1,st:'scared',p:0.3,fx:'megaphone'},
     {name:"Strut",kind:'guard',w:1,fx:'shell'}]},
-  toadstool:{name:"Toadstool Sprite",hp:132,atk:21,def:7,agi:6,xp:76, coin:26,min:1, col:'#d04a3a',lv:12,where:'forest',
+  toadstool:{name:"Toadstool Sprite",hp:207,atk:42,def:10.4,agi:10,xp:151, coin:41,min:1, col:'#d04a3a',lv:20,where:'forest',
           about:"Mushrooms, mushrooms, crawlin' on your body.",skills:[
     {name:"Puff",kind:'hit',pow:0.8,w:3,st:'confuse',p:0.35,fx:'gloom'},
     {name:"Spore Cloud",kind:'all',pow:0.5,w:2,st:'poison',p:0.5,fx:'gloom'},
     {name:"Soak Up Rain",kind:'heal',heal:0.2,w:1,fx:'snack'}]},
-  badger :{name:"Honey Badger", hp:162,atk:26,def:10,agi:9,  xp:85, coin:30,min:1, col:'#5a5a5a',lv:12,where:'forest',furyAt:0.5,
+  badger :{name:"Honey Badger", hp:266,atk:55,def:15.4,agi:13.5,  xp:181, coin:49,min:1, col:'#5a5a5a',lv:21,where:'forest',furyAt:0.5,
           about:"Doesn't care. About anything. Especially you.",skills:[
     {name:"Claw",kind:'hit',pow:1.1,w:3,fx:'claw'},
     {name:"Frenzy",kind:'multi',pow:0.6,hits:3,w:2,fx:'claw'},
     {name:"Dig In",kind:'guard',w:1,fx:'shell'}]},
-  owl    :{name:"Great Horned Owl",hp:134,atk:28,def:5,agi:14,xp:90, coin:32,min:1, col:'#8a6a4a',lv:13,where:'forest',night:true,fly:true,
+  owl    :{name:"Great Horned Owl",hp:214,atk:58,def:7.7,agi:18.5,xp:186, coin:51,min:1, col:'#8a6a4a',lv:22,where:'forest',night:true,fly:true,
           about:"Asks 'who?' but already knows. It's you.",skills:[
     {name:"Silent Swoop",kind:'hit',pow:1.3,w:3,fx:'dive'},
     {name:"Glare",kind:'hit',pow:0.6,w:2,st:'blind',p:0.5,fx:'caw'},
     {name:"Hoot",kind:'all',pow:0.3,w:1,st:'hush',p:0.4,fx:'caw'}]},
-  moose  :{name:"Bull Moose",   hp:252,atk:32,def:12,agi:7,  xp:120,coin:45,min:1, col:'#5a3a2a',lv:14,where:'forest',back:true,one:true,
+  moose  :{name:"Bull Moose",   hp:394,atk:64,def:18.5,agi:11.5,  xp:240,coin:70,min:1, col:'#5a3a2a',lv:23,where:'forest',back:true,one:true,
           about:"Half a ton of bad mood on stilts.",skills:[
     {name:"Hoof",kind:'hit',pow:1,w:3,fx:'kick'},
     {name:"Antler Charge",kind:'hit',pow:1.4,w:2,st:'bound',p:0.3,fx:'zoom'},
     {name:"Stomp",kind:'all',pow:0.6,w:2,st:'weak',p:0.3,fx:'bash'},
     {name:"Bellow",kind:'charge',w:1,fx:'megaphone'}]},
-  bigfoot:{name:"Bigfoot",proper:true,      hp:1150,acts:2,atk:58,def:10,agi:9,  xp:1500,coin:150,min:1,col:'#6a4a30',lv:16,where:'forest',boss:true,size:1.5,
+  bigfoot:{name:"Bigfoot",proper:true,      hp:2250,acts:2,atk:168,def:17,agi:17,  xp:16500,coin:285,min:1,col:'#6a4a30',lv:32,where:'forest',boss:true,size:1.5,
           intro:"Bigfoot crashes out of the trees!",noFlee:"Bigfoot blocks the trail!",outro:"Bigfoot vanishes into the trees! ",
           about:"Real. Known as \"Meter\" in Europe.",skills:[
     {name:"Big Slap",kind:'hit',pow:1,w:3,fx:'bash'},
     {name:"Boulder Toss",kind:'hit',pow:1.5,w:2,fx:'bash'},
     {name:"Ground Pound",kind:'all',pow:0.8,w:2,st:'weak',p:0.4,fx:'bash'},
     {name:"Camera Shy",kind:'hide',heal:0.15,w:1,fx:'fade'}]},
-  hoa    :{name:"HOA President",intro:"The HOA President demands a word!",noFlee:"The HOA President blocks the gate!",outro:"The HOA President retreats! ",hp:760,acts:2,atk:36,def:6, agi:6,  xp:800,coin:60,min:5, col:'#c9b48a',boss:true,size:1.4,lv:12,
+  hoa    :{name:"HOA President",intro:"The HOA President demands a word!",noFlee:"The HOA President blocks the gate!",outro:"The HOA President retreats! ",hp:1250,acts:2,atk:73,def:8, agi:9,  xp:4750,coin:85,min:5, col:'#c9b48a',boss:true,size:1.4,lv:18,
           about:"Clipboard in hand and a bylaw for everything. Even your gnomes.",skills:[
     {name:"Citation",kind:'hit',pow:1.2,w:3,fx:'paper'},
     {name:"Noise Complaint",kind:'all',pow:0.8,w:2,fx:'megaphone'},
@@ -212,7 +212,7 @@ const PESTS={
     {name:"Pinch Pinch",kind:'multi',pow:0.55,hits:2,w:2,fx:'pinch'},
     {name:"Burrow",kind:'guard',w:1,fx:'shell'}]},
   /* pierce: the blow ignores bracing and shells */
-  heron  :{name:"Great Blue Heron",hp:60,atk:8,def:3, agi:9,  xp:26, coin:10,min:1, col:'#7a8aa8',lv:4,where:'beach',
+  heron  :{name:"Great Blue Heron",hp:70,atk:10,def:3.2, agi:9.5,  xp:31, coin:12,min:1, col:'#7a8aa8',lv:5,where:'beach',
           about:"Stands perfectly still for an hour. Then, suddenly, beak.",skills:[
     {name:"Jab",kind:'hit',pow:1,w:3,fx:'peck'},
     {name:"Spear",kind:'hit',pow:1.4,w:2,pierce:true,fx:'peck'},
@@ -220,29 +220,29 @@ const PESTS={
   /* (the rest of the beach's, Dec 16.) dodge: how often a physical blow misses it (dodged, 12-battle.js); noShadow: too small to cast one; gulp: swallows one
      of the party, who loses a turn and is spat back out; songWeak: how much harder songs hit it; sea: it also
      drifts about in the sea, the one pest that bothers her while she swims (39-sea-pests.js) */
-  jelly  :{name:"Moon Jellyfish",hp:60, atk:8, def:3, agi:10, xp:28, coin:11,min:1, col:'#9ab8f0',lv:5,where:'beach',fly:true,dodge:0.2,sea:true,
+  jelly  :{name:"Moon Jellyfish",hp:69, atk:9, def:3.2, agi:10.5, xp:33, coin:13,min:1, col:'#9ab8f0',lv:6,where:'beach',fly:true,dodge:0.2,sea:true,
           about:"No brain, no heart, no bones. Somehow still rude.",skills:[
     {name:"Sting",kind:'hit',pow:0.9,w:3,st:'poison',p:0.5,fx:'sting'},
     {name:"Tentacle Tangle",kind:'multi',pow:0.5,hits:3,w:2,st:'poison',p:0.15,fx:'sting'},
     {name:"Drift",kind:'guard',w:1,fx:'fade'}]},
-  pelican:{name:"Brown Pelican", hp:105,atk:9, def:4, agi:4,  xp:36, coin:14,min:1, col:'#8a6a4a',lv:6,where:'beach',
+  pelican:{name:"Brown Pelican", hp:118,atk:10, def:4.2, agi:4.5,  xp:42, coin:16,min:1, col:'#8a6a4a',lv:7,where:'beach',
           about:"Its beak can hold more than its belly can. It's willing to test that on you.",skills:[
     {name:"Beak Bonk",kind:'hit',pow:1,w:3,fx:'peck'},
     {name:"Gulp",kind:'hit',pow:0.6,w:2,gulp:true,fx:'bite'},
     {name:"Belly Flop",kind:'all',pow:0.6,w:1,fx:'bash'}]},
-  horseshoe:{name:"Horseshoe Crab",hp:90,atk:10,def:15,agi:4,  xp:40, coin:15,min:1, col:'#8a5a30',lv:7,where:'beach',
+  horseshoe:{name:"Horseshoe Crab",hp:100,atk:11,def:15.9,agi:4.5,  xp:46, coin:17,min:1, col:'#8a5a30',lv:8,where:'beach',
           about:"Older than the dinosaurs, and it has seen off worse than you.",skills:[
     {name:"Tail Poke",kind:'hit',pow:0.9,w:3,fx:'sting'},
     {name:"Shell Bash",kind:'hit',pow:1.4,w:2,fx:'bash'},
     {name:"Dig In",kind:'guard',w:2,fx:'shell'}]},
-  fleas  :{name:"Sand Flea Swarm",hp:85,atk:12,def:4, agi:17, xp:44, coin:16,min:1, col:'#d8b070',lv:8,where:'beach',songWeak:1.5,noShadow:true,
+  fleas  :{name:"Sand Flea Swarm",hp:94,atk:14,def:4.2, agi:17.5, xp:50, coin:18,min:1, col:'#d8b070',lv:9,where:'beach',songWeak:1.5,noShadow:true,
           about:"One is nothing. This isn't one. They can't stand a good tune.",skills:[
     {name:"Nibble",kind:'multi',pow:0.4,hits:3,w:3,fx:'bite'},
     {name:"Bite Bite Bite",kind:'multi',pow:0.35,hits:5,w:2,st:'blind',p:0.15,fx:'bite'},
     {name:"Scatter",kind:'guard',w:1,fx:'fade'}]},
   /* Cancer: under the dock the first time, always Lv.10 (dockTick, 39-sea-pests.js), then now and then on summer
      nights, at the party's level */
-  cancer :{name:"Cancer",proper:true,        hp:640,acts:2,atk:29,def:9, agi:8,  xp:600,coin:90,min:1, col:'#3a6ab0',lv:10,where:'beach',boss:true,size:1.25,night:true,
+  cancer :{name:"Cancer",proper:true,        hp:800,acts:2,atk:39,def:10, agi:9,  xp:1550,coin:105,min:1, col:'#3a6ab0',lv:12,where:'beach',boss:true,size:1.25,night:true,
           intro:"Cancer, king of the dock, rises from the deep!",noFlee:"Cancer's claws block the way!",outro:"Cancer sinks back into the dark! ",
           about:"A blue crab the size of a truck, in armor it took from something bigger.",skills:[
     {name:"Big Pinch",kind:'hit',pow:1,w:3,fx:'pinch'},
@@ -250,7 +250,7 @@ const PESTS={
     {name:"Sideways Slam",kind:'all',pow:0.7,w:2,fx:'bash'},
     {name:"Hunker Down",kind:'guard',w:1,fx:'shell'}]},
   /* the shark of Summer 4, the only day it comes in (sharkTick, 39-sea-pests.js); trophy: always leaves its rare find */
-  shark  :{name:"Chumgrinder",proper:true,     hp:4800,acts:2,furyActs:3,atk:125,def:16,agi:18,xp:6000,coin:1500,min:1, col:'#4a5a70',lv:30,where:'beach',boss:true,size:1.35,trophy:true,
+  shark  :{name:"Chumgrinder",proper:true,     hp:9300,acts:2,furyActs:3,atk:400,def:28,agi:33,xp:96000,coin:2900,min:1, col:'#4a5a70',lv:60,where:'beach',boss:true,size:1.35,trophy:true,
           intro:"The water goes quiet. Then Chumgrinder comes up!",noFlee:"Chumgrinder is between you and the shore!",outro:"Chumgrinder slips away, until next summer! ",
           about:"Comes in once a year, on the busiest beach day of the summer. The mayor says the water's fine.",skills:[
     {name:"Bite",kind:'hit',pow:1,w:3,fx:'bite'},
@@ -265,32 +265,32 @@ const PESTS={
     {name:"Circle",kind:'charge',w:1,fx:'fade'}]},
   /* the Deeper Woods' own (where:'deepwoods', Dec 15): Lv.15-17. day: only out by day (night: only after
      dark); lure: harder to run from (FLEE_LURE) */
-  jaguar :{name:"Jaguar",       hp:175,atk:32,def:8, agi:16, xp:130,coin:48,min:1, col:'#d8a040',lv:15,where:'deepwoods',day:true,dodge:0.25,
+  jaguar :{name:"Jaguar",       hp:268,atk:62,def:12.3, agi:20.5, xp:253,coin:73,min:1, col:'#d8a040',lv:24,where:'deepwoods',day:true,dodge:0.25,
           about:"Gold by the creek in the daylight. The spots are there so you don't see it coming.",skills:[
     {name:"Claw",kind:'hit',pow:1.1,w:3,fx:'claw'},
     {name:"Maul",kind:'hit',pow:1.7,w:1,st:'bound',p:0.4,fx:'bite'},
     {name:"Stalk",kind:'guard',w:1,fx:'fade'}]},
-  panther:{name:"Panther",      hp:160,atk:33,def:7, agi:20, xp:130,coin:48,min:1, col:'#2a2a34',lv:15,where:'deepwoods',night:true,dodge:0.25,
+  panther:{name:"Panther",      hp:245,atk:64,def:10.8, agi:24.5, xp:253,coin:73,min:1, col:'#2a2a34',lv:24,where:'deepwoods',night:true,dodge:0.25,
           about:"The jaguar's shadow twin. At night you only see the eyes.",skills:[
     {name:"Claw",kind:'hit',pow:1.1,w:3,fx:'claw'},
     {name:"Pounce",kind:'hit',pow:1.5,w:2,fx:'dive'},
     {name:"Melt Into Shadow",kind:'guard',w:1,fx:'fade'}]},
-  copperhead:{name:"Copperhead",hp:150,atk:30,def:8, agi:15, xp:125,coin:46,min:1, col:'#c07040',lv:15,where:'deepwoods',
+  copperhead:{name:"Copperhead",hp:221,atk:55,def:11.8, agi:19, xp:229,coin:68,min:1, col:'#c07040',lv:23,where:'deepwoods',
           about:"Ivy's rival. Coppery, coiled and every bit as venomous as it looks.",skills:[
     {name:"Bite",kind:'hit',pow:0.9,w:3,st:'poison',p:0.5,fx:'bite'},
     {name:"Venom Strike",kind:'hit',pow:1.3,w:2,st:'poison',p:0.9,fx:'sting'},
     {name:"Coil",kind:'guard',w:1,fx:'shell'}]},
-  snapper:{name:"Snapping Turtle",hp:235,atk:31,def:15,agi:5, xp:140,coin:52,min:1, col:'#5a6a3a',lv:16,where:'deepwoods',
+  snapper:{name:"Snapping Turtle",hp:352,atk:59,def:23.1,agi:9.5, xp:266,coin:78,min:1, col:'#5a6a3a',lv:25,where:'deepwoods',
           about:"Older than the trees and grumpier than all of them. It doesn't let go.",skills:[
     {name:"Snap",kind:'hit',pow:1.1,w:3,st:'bound',p:0.3,fx:'bite'},
     {name:"Death Grip",kind:'hit',pow:1.6,w:1,st:'bound',p:0.6,fx:'bite'},
     {name:"Pull In",kind:'guard',w:2,fx:'shell'}]},
-  nightjar:{name:"Chuck-will's-widow",hp:150,atk:31,def:6,agi:17,xp:135,coin:50,min:1, col:'#7a6248',lv:16,where:'deepwoods',night:true,
+  nightjar:{name:"Chuck-will's-widow",hp:225,atk:59,def:9.2,agi:21.5,xp:257,coin:75,min:1, col:'#7a6248',lv:25,where:'deepwoods',night:true,
           about:"Sings its own name all night long. Nobody knows who Chuck was, or what he left.",skills:[
     {name:"Peck",kind:'hit',pow:1,w:3,fx:'peck'},
     {name:"Good Mourning",kind:'all',pow:0.6,w:2,st:'scared',p:0.4,fx:'caw'},
     {name:"Lullaby",kind:'all',pow:0.3,w:1,st:'sleep',p:0.25,fx:'wail'}]},
-  willo  :{name:"Will-o'-the-Wisp",hp:145,atk:33,def:5,agi:18,xp:145,coin:54,min:1, col:'#8ae8d8',lv:17,where:'deepwoods',night:true,fly:true,lure:true,
+  willo  :{name:"Will-o'-the-Wisp",hp:214,atk:61,def:7.7,agi:22.5,xp:270,coin:80,min:1, col:'#8ae8d8',lv:26,where:'deepwoods',night:true,fly:true,lure:true,
           about:"A light in the trees that wants to be followed. Don't.",skills:[
     {name:"Will-o'-Light",kind:'hit',pow:0.8,w:3,st:'confuse',p:0.5,fx:'gloom'},
     {name:"Lead Astray",kind:'all',pow:0.5,w:2,st:'confuse',p:0.25,fx:'wail'},
@@ -304,10 +304,12 @@ const PEST_ATK_CURVE=L=>(4+L)*(18+1.4*L);
 /* Past the first levels pests hit harder and last a little longer (PEST_LATE_ATK, PEST_LATE_HP a level from PEST_LATE),
    as the party's gear, skills and friends make it far stronger than its levels alone (the user, Dec 16: too easy
    later on). Bosses are set by hand. */
-const PEST_LATE=6, PEST_LATE_ATK=0.05, PEST_LATE_HP=0.03;
+/* (Dec 20, for a story that ends near Lv.50: it stops growing PEST_LATE_CAP levels in, at Lv.17, or a pest at Lv.50 would hit
+   three times as hard; later gear and the skill trees make up the rest: drafts/level-50-balance-draft.md) */
+const PEST_LATE=6, PEST_LATE_ATK=0.05, PEST_LATE_HP=0.03, PEST_LATE_CAP=11;
 function pestStats(sp,lv){
   const P=PESTS[sp], b=P.lv, L=Math.max(b,lv||b), d=L-b, kh=(L+2)/(b+2), ka=PEST_ATK_CURVE(L)/PEST_ATK_CURVE(b);
-  const late=P.boss?0:Math.max(0,L-PEST_LATE), la=1+PEST_LATE_ATK*late, lh=1+PEST_LATE_HP*Math.max(0,late-2);
+  const late=P.boss?0:clamp(L-PEST_LATE,0,PEST_LATE_CAP), la=1+PEST_LATE_ATK*late, lh=1+PEST_LATE_HP*Math.max(0,late-2);
   return {hp:Math.round(P.hp*kh*lh),atk:P.atk*ka*la,def:P.def*(1+0.06*d),agi:P.agi+d*0.5,xp:Math.round(P.xp*ka),coin:Math.round(P.coin*kh)};
 }
 /* the party's level: the average of who's out */
@@ -316,6 +318,8 @@ const partyLevel=()=>{ const L=(G.party||[]).map(id=>member(id)&&member(id).lv).
    at most PEST_LV_REACH above it, so the first garden pests stay small; or its own plus a
    little as the garden grows, whichever is more. */
 const PEST_LV_REACH=8;
+/* what one pest at a level is worth in EXP, about (the levels are counted in it: xpNeed; so are harvests and crop songs) */
+const pestWorth=L=>20*PEST_ATK_CURVE(Math.max(1,L))/PEST_ATK_CURVE(2);
 function pestLevel(sp){
   const b=PESTS[sp].lv, grown=b+ri(0,Math.min(3,Math.floor((G.gardenLv-1)/2)));
   return Math.max(grown,Math.min(Math.round(partyLevel())-ri(0,2),b+PEST_LV_REACH));
@@ -335,6 +339,7 @@ const PEST_DROPS={wolf:['wolffur','silverfang'],turkey:['turkeyfeather','wishbon
 const DROP_P=0.45, RARE_P=0.06;
 /* the troubles anyone can be in, with how long they last (turns) and a tag colour */
 const STATUS={poison:{name:"Poison",tag:"PSN",col:'#a05ad8',turns:3}, blind:{name:"Blind",tag:"BLD",col:'#5a5a6a',turns:3},
+  burn:{name:"Burned",tag:"BRN",col:'#e0702a',turns:3},          /* (pests only: Tex's Slow Cooker, {n turns left, dmg each}) */
   sleep:{name:"Asleep",tag:"SLP",col:'#5a8ad8',turns:2}, weak:{name:"Weak",tag:"WK",col:'#d88a3a',turns:3},
   hush:{name:"Hushed",tag:"HSH",col:'#8a9ab0',turns:2},      /* no songs or skills (the owl's Hoot) */
   scared:{name:"Scared",tag:"SCR",col:'#6a4aa8',turns:2}, bound:{name:"Bound",tag:"BND",col:'#8a6a3a',turns:1},
@@ -530,22 +535,30 @@ const MOVES=[
   {id:'kick',  name:"Quick Kick",      lv:1, mp:0,  notes:0,  pow:0.55, heal:0, fx:'kick',
    flavor:"A quick, no-nonsense boot to the pest."},
   /* Karate Kick first, before the songs, so it reads as a move of its own */
-  {id:'karate',name:"Karate Kick",     lv:10,mp:0,  hpCost:0.1, pow:1.1, heal:0, fx:'kick',
+  {id:'karate',name:"Karate Kick",     lv:8, mp:0,  hpCost:0.1, pow:1.1, heal:0, fx:'kick',
    flavor:"Hi-YAH! She puts her whole heart (and a little of her health) into it."},
   {id:'moon',  name:"Harvest Moon",    lv:14,mp:0,  hpCost:0.15,pow:1.1, heal:0, fx:'kick', all:true,
    flavor:"A flying flip kick that sweeps through every pest in reach. Hard on the landing."},
+  /* (spins: goes through them all that many times; row: whose battle row it plays) */
+  {id:'hurricane',name:"Hurricane Kick",lv:26,mp:0, hpCost:0.2, pow:0.85,heal:0, fx:'kick', all:true, spins:2, row:'moon',
+   flavor:"Round and round and round. Somebody board up the windows."},
   {id:'sprout',name:"Sprout Strike",   lv:1, mp:3,  notes:4,  pow:0.9,  heal:0, fx:'sprout', song:true, weak:0.75,
    flavor:"A peppy tune that makes roots burst up underfoot."},
   {id:'lull',  name:"Frog Lullaby",    lv:3, mp:4,  notes:4,  pow:0,    heal:0.25,fx:'lull', song:true,
    flavor:"A croaky little bedtime song. The frogs harmonize, mostly in tune."},
   {id:'waltz', name:"Bramble Waltz",   lv:5, mp:6,  notes:6,  pow:1.5,  heal:0, fx:'waltz', song:true, bind:0.25,
    flavor:"One-two-three, thorns-thorns-thorns! Brambles whirl into the foe."},
-  {id:'req',   name:"Wasp Requiem",    lv:7, mp:7,  notes:6,  pow:1.2,  heal:0, fx:'req', song:true, all:true, poison:0.75,
+  {id:'req',   name:"Wasp Requiem",    lv:10,mp:7,  notes:6,  pow:1.2,  heal:0, fx:'req', song:true, all:true, poison:0.75,
    flavor:"Summons an angry swarm."},
-  {id:'thorn', name:"Thorn Nocturne",  lv:9, mp:9,  notes:8,  pow:0.5,  heal:0, fx:'thorn', song:true, hits:5,
+  {id:'thorn', name:"Thorn Nocturne",  lv:16,mp:9,  notes:8,  pow:0.5,  heal:0, fx:'thorn', song:true, hits:5,
    flavor:"A moody midnight melody that grows a forest of thorns."},
-  {id:'hymn',  name:"Harvest Hymn",    lv:11,mp:12, notes:10, pow:2.0,  heal:0.25,fx:'hymn', song:true, all:true,
+  {id:'hymn',  name:"Harvest Hymn",    lv:22,mp:12, notes:10, pow:2.0,  heal:0.25,fx:'hymn', song:true, all:true,
    flavor:"A golden anthem of plenty: smites the foe and feeds the soul."},
+  /* (sleepEach: each foe's chance to nod off, half for a boss; healPer: everyone gets that share back for each foe it hits) */
+  {id:'moonflower',name:"Moonflower Serenade",lv:34,mp:16,notes:10,pow:1.7,heal:0, fx:'lull', song:true, all:true, sleepEach:0.35,
+   flavor:"Slow, white and sweet. It only opens after dark."},
+  {id:'heartsong',name:"Heartwood Hymn",lv:44,mp:22,notes:12, pow:2.8,  heal:0, fx:'hymn', song:true, all:true, healPer:0.06,
+   flavor:"The old tree hums along, very low. Every root for miles can feel it."},
 ];
 /* Pep Rally songs. Kaitlyn learns them once she has a friend to fight beside (pepKnown),
    and more as friends join and when she finds the Muramatsu (learn). The Pep meter
@@ -578,10 +591,12 @@ const pepSongs=()=>PEP_SONGS.filter(s=>s.learn());
    weak, bind, poison: the chance of each on every foe it hits */
 function moveDesc(mv){
   const L=[], pct=p=>Math.round(p*100)+"%";
-  if(mv.pow>0) L.push((mv.hits?mv.hits+" hits at random foes":mv.all?"every foe":"one foe")+", power x"+mv.pow+(mv.hits?" each":""));
+  if(mv.pow>0) L.push((mv.hits?mv.hits+" hits at random foes":mv.all?"every foe":"one foe")+(mv.spins?", "+mv.spins+" kicks each":"")+", power x"+mv.pow+(mv.hits||mv.spins?" each":""));
   if(mv.weak) L.push(pct(mv.weak)+" chance to weaken");
   if(mv.bind) L.push(pct(mv.bind)+" chance to bind");
   if(mv.poison) L.push(pct(mv.poison)+" chance to poison each one");
+  if(mv.sleepEach) L.push(pct(mv.sleepEach)+" chance to put each one to sleep");
+  if(mv.healPer) L.push("heals the whole party "+pct(mv.healPer)+" of their max HP for each foe it hits");
   if(mv.heal) L.push("heals the whole party "+pct(mv.heal)+" of their max HP");
   if(mv.hpCost) L.push("costs "+Math.round(mv.hpCost*100)+"% of max HP");
   const what=L.join(", ");
@@ -599,14 +614,22 @@ const ALLY_SKILLS={
      desc:"She rears up and hisses her very scariest hiss. One foe is scared."},
     {id:'shed',     name:"Shed Skin",  lv:6, mp:4, heal:0.4, cure:true,
      desc:"Out with the old scales! Heals 40% of HP and cures poison, blindness and weakness."},
-    {id:'spit',     name:"Snakespit",  lv:9, mp:8, pow:0.55, all:true, stat:'str', spit:0.5,
+    {id:'spit',     name:"Snakespit",  lv:12,mp:8, pow:0.55, all:true, stat:'str', spit:0.5,
      desc:"Ptoo! A spray of venom over every foe, about as hard as her bite. Each one may be poisoned, envenomed or blinded (50% each)."},
-    {id:'hypno',    name:"Hypnosis",   lv:11,mp:5, sleep:0.75,
+    {id:'hypno',    name:"Hypnosis",   lv:16,mp:5, sleep:0.75,
      desc:"Look into my eyesss... Puts one foe to sleep for 2-3 turns."},
-    {id:'burst',    name:"Venom Burst",lv:12,mp:10, pow:1.1, burst:true,
+    {id:'burst',    name:"Venom Burst",lv:18,mp:10, pow:1.1, burst:true,
      desc:"Wakes up all that venom at once. Ouch. One foe, power x1.1: triple if it has Venom, double if Poison, six times with both. Uses them up."},
-    {id:'deathroll',name:"Deathroll", lv:14,mp:14, pow:1.4, stat:'str', deathroll:true, rollHeal:0.3,
+    {id:'deathroll',name:"Deathroll", lv:22,mp:14, pow:1.4, stat:'str', deathroll:true, rollHeal:0.3,
      desc:"She coils tight and spins. A sleeping foe never wakes up (a boss takes six times the damage), and Ivy gets back 30% of her HP. Awake, a crushing hit, power x1.4 from Strength."},
+    /* (bindOne: the chance one of those it hit is held; toxin: venom, weak and hushed at once, a boss hushed half the time;
+       ouro: up again at once with that share of her HP when she'd fall, once: reborn, 12-battle.js) */
+    {id:'coillash', name:"Coil Lash",  lv:26,mp:11, pow:0.95, all:true, stat:'str', bindOne:0.8,
+     desc:"Turns out most of her is tail. Every foe, power x0.95 from Strength, and an 80% chance to hold one of them still for a turn."},
+    {id:'neurotoxin',name:"Neurotoxin",lv:34,mp:13, pow:1.2, toxin:true,
+     desc:"The good stuff. She's been saving it. One foe, power x1.2, and it's envenomed, weakened and hushed all at once."},
+    {id:'ouroboros',name:"Ouroboros",  lv:44,mp:16, ouro:0.5,
+     desc:"The end is only the beginning, with a tail in its mouth. If Ivy would fall, she's up again at once with half her HP and no troubles. Lasts until then, or until the fight's over."},
   ],
   /* Tiny One (fieldUse: can be sung from the menu's Skills page too, to the same effect).
      mend (one friend) and mendAll (everyone standing) heal that share of their
@@ -623,12 +646,20 @@ const ALLY_SKILLS={
      desc:"One pure, ringing note that shakes off whatever's wrong. Cures all of one friend's troubles."},
     {id:'chorus', name:"Dawn Chorus",   lv:6, mp:7, mendAll:0.3, song:true, fieldUse:true,
      desc:"The whole morning's worth of birdsong at once. Heals everyone 30% of their max HP."},
-    {id:'trill',  name:"Disarming Trill",lv:8, mp:5, pow:0.7, all:true, weak:0.75, song:true,
+    {id:'trill',  name:"Disarming Trill",lv:10,mp:5, pow:0.7, all:true, weak:0.75, song:true,
      desc:"Small bird, very big voice. Every foe, power x0.7, and a 75% chance each one is weakened."},
-    {id:'nest',   name:"A True Bird's Nest",lv:10,mp:10, mendAll:0.15, regen:{n:3,share:0.15}, song:true,
+    {id:'nest',   name:"A True Bird's Nest",lv:14,mp:10, mendAll:0.15, regen:{n:3,share:0.15}, song:true,
      desc:"A song about home, and everyone in it. Heals everyone 15% of their max HP, then 15% more at the start of each of their next 3 turns."},
-    {id:'wake',   name:"Wake-Up Call",  lv:12,mp:8, revive:0.3, song:true, fieldUse:true,
+    {id:'wake',   name:"Wake-Up Call",  lv:18,mp:8, revive:0.3, song:true, fieldUse:true,
      desc:"The loudest, most insistent good morning. Brings a friend who's down back into the fight with 30% of their max HP, or fills a friend who's still up to full HP."},
+    /* (mendLow: that share of what each one's missing too; mock: the last song or skill a friend used this round, again, as his own
+       (he waits for theirs): doMock, 12-battle.js; reviveAll: everyone who's down, with that share of their HP) */
+    {id:'lark',   name:"Lark Ascending",lv:26,mp:15, mendAll:0.2, mendLow:0.5, song:true,
+     desc:"Up, and up, and up, until he's only a sound. Heals everyone 20% of their max HP, and half of whatever they're still missing."},
+    {id:'mock',   name:"Mockingbird",   lv:34,mp:10, mock:true, song:true,
+     desc:"He's been listening. He waits, then sings back the last song or skill a friend used this round as his own, with his own Intelligence. Not guards, kicks or blessings."},
+    {id:'hallelujah',name:"Hallelujah Morning",lv:44,mp:32, reviveAll:0.5, song:true,
+     desc:"Everybody up. EVERYBODY up. Every friend who's down is back in the fight with half their HP."},
   ],
   /* Tituba. stat: the stat a skill's power comes from (Intelligence if not given; Strength
      and Defense hits are physical, so Defense softens them fully); crit: added chance of a
@@ -644,12 +675,20 @@ const ALLY_SKILLS={
      desc:"Ears back, fur up, very rude noise. Each foe may be scared (50%) and weakened (50%)."},
     {id:'swipes',  name:"Fury Swipes",    lv:6, mp:5, pecks:4, pow:0.5, stat:'str', full:true,
      desc:"A blur of claws. Four slashes at random foes, power x0.5 each from Strength."},
-    {id:'ninelives',name:"Nine Lives",    lv:9, mp:6, heal:0.35, cure:true, pose:'victory', poseFrames:[17,32], poseMs:80,
+    {id:'ninelives',name:"Nine Lives",    lv:12,mp:6, heal:0.35, cure:true, pose:'victory', poseFrames:[17,32], poseMs:80,
      desc:"A cat always lands on her feet. Heals 35% of her HP and shakes off poison, blindness and weakness."},
-    {id:'moonslash',name:"Moonlight Slash",lv:11,mp:9, pow:1.0, all:true, stat:'str', crit:0.15, night:1.25,
+    {id:'moonslash',name:"Moonlight Slash",lv:16,mp:9, pow:1.0, all:true, stat:'str', crit:0.15, night:1.25,
      desc:"One silver arc under the moon. Every foe, power x1.0 from Strength, with more critical hits. 25% stronger at night."},
-    {id:'burglar', name:"Cat Burglar",    lv:12,mp:10, pecks:3, pow:0.75, stat:'str', full:true, steal:true,
+    {id:'burglar', name:"Cat Burglar",    lv:18,mp:10, pecks:3, pow:0.75, stat:'str', full:true, steal:true,
      desc:"In, out, and nobody saw a thing. Three hits at random foes, power x0.75 each from Strength, each trying to steal."},
+    /* (zoom: she picks two moves, and does both; prowl: nothing can hit her until her next turn, and her next blow is
+       sure to be critical; critX: that many times as likely to be critical) */
+    {id:'zoomies', name:"Zoomies",        lv:26,mp:12, zoom:true,
+     desc:"It's three in the morning somewhere. She does two things this round, one straight after the other."},
+    {id:'prowl',   name:"Midnight Prowl", lv:34,mp:10, prowl:true,
+     desc:"There was a cat here a second ago. Nothing can hit her until her next turn, and her next blow is sure to be a critical hit."},
+    {id:'catastrophe',name:"Catastrophe", lv:44,mp:20, pecks:5, pow:0.8, stat:'str', full:true, critX:2,
+     desc:"Everything on the shelf, and then the shelf. Five slashes at random foes, power x0.8 each from Strength, each twice as likely to be critical."},
   ],
   /* Tex. shell: hits on him are quartered until his next turn; cover: until his next turn
      he takes the hits aimed at the friend he picks (braced); coverAll: at everyone;
@@ -663,14 +702,22 @@ const ALLY_SKILLS={
      desc:"He plods in front of a friend. Until his next turn, hits meant for them hit Tex instead, and he's braced."},
     {id:'steady',  name:"Slow and Steady",lv:6, mp:6, guardAll:true,
      desc:"A calm old voice: no rush, no panic. Hits on everyone are halved until their next turn."},
-    {id:'sage',    name:"Sage Advice",    lv:8, mp:5, fireUp:true,
+    {id:'sage',    name:"Sage Advice",    lv:10,mp:5, fireUp:true,
      desc:"A few slow words of wisdom from a hundred winters. One friend is fired up: their next hit is twice as hard."},
-    {id:'slam',    name:"Shell Slam",     lv:9, mp:6, pow:1.4, stat:'def',
+    {id:'slam',    name:"Shell Slam",     lv:12,mp:6, pow:1.4, stat:'def',
      desc:"All that shell, all at once. One foe, power x1.4 from Defense."},
-    {id:'graze',   name:"Graze",          lv:11,mp:5, graze:{n:3,share:0.15}, pose:'attack',
+    {id:'graze',   name:"Graze",          lv:16,mp:5, graze:{n:3,share:0.15}, pose:'attack',
      desc:"A slow, thoughtful munch on some grass. Tex gets back 15% of his max HP at the start of each of his next 3 turns."},
-    {id:'vitashell',name:"VitaShell",     lv:12,mp:9, coverAll:true,
+    {id:'vitashell',name:"VitaShell",     lv:18,mp:9, coverAll:true,
      desc:"The biggest, bravest shell there ever was. Until his next turn, hits meant for anyone else hit Tex instead, and he's braced."},
+    /* (burn: every foe it hits burns for three turns, at that power; bossBind: the chance on a boss; soul: for that many
+       rounds blows on the party are halved, and he takes a fifth of each one meant for a friend) */
+    {id:'cooker',  name:"Slow Cooker",    lv:26,mp:15, pow:0.5, all:true, stat:'str', burn:0.4,
+     desc:"Lava. It isn't in any hurry either. Every foe, power x0.5 from Strength, and then they burn: power x0.4 more each turn for three turns."},
+    {id:'shock',   name:"Shell Shock",    lv:34,mp:13, pow:1.7, stat:'def', bind:1, bossBind:0.4,
+     desc:"You'd be surprised how fast he can turn round. One foe, power x1.7 from Defense, and it's too dazed to do anything next turn (a boss, 40% of the time)."},
+    {id:'oldsoul', name:"Old Soul",       lv:44,mp:22, soul:3,
+     desc:"He's seen worse. For three rounds, blows on the whole party are halved, and he quietly takes a fifth of each one meant for somebody else."},
   ],
 };
 const FIELD=[
@@ -678,7 +725,7 @@ const FIELD=[
    flavor:"An encore for the garden. The plants can't help but grow along."},
   {id:'ward',   name:"Pest Ward",     lv:6, mp:8, desc:"drives every pest away, on any map",
    flavor:"A shrill, off-putting trill. Pests suddenly remember they left the stove on."},
-  {id:'shower', name:"Sun Shower",    lv:8, mp:7, desc:"heals plants · ruined ones sprout again",
+  {id:'shower', name:"Sun Shower",    lv:12,mp:7, desc:"heals plants · ruined ones sprout again",
    flavor:"Rain and sunshine at once, like the sky can't make up its mind."},
 ];
 

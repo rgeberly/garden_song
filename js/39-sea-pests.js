@@ -6,14 +6,14 @@
      jellyfish. The fight is the beach's usual.
    - Cancer, the giant blue crab, under the dock: once the party's up to it (CANCER_READY), walking out to
      the dock's end the first time she feels it move and is asked whether to look (the ask window, kind
-     'dock'; not again that day if she backs off). Always Lv.10 that time. Once he's been beaten he
+     'dock'; not again that day if she backs off). Always Lv.12 that time. Once he's been beaten he
      turns up now and then on summer nights, at the party's level (crabNight), gone by morning.
    - Chumgrinder, the great white, on Summer 4 only: its fin (shop items/Shark Fin) goes up and down out in
      the deep water. Swimming into it starts the fight, and very rarely (SHARK_HUNT a second she's
      swimming) it comes for her; out of the water she's safe. Beaten, it's gone till next summer
      (G.story.shark: the day it was). */
 const SEA_JELLIES=2, JELLY_GAP=[16000,30000], JELLY_SPEED=0.017, SEA_PEST_MIN=14;
-const CANCER_LV=10, CANCER_READY=7, CANCER_P=0.08;
+const CANCER_LV=12, CANCER_READY=9, CANCER_P=0.08;
 const SHARK_DAY=4, SHARK_DEEP=[125,185], SHARK_SPEED=0.032, SHARK_CHASE=0.06, SHARK_HUNT=1/240;
 let jellyT=6000, SHARK=null, dockArmed=true;
 /* in the sea where a pest can be: out past the wet sand, as far as she can go */

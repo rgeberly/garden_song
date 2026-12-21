@@ -46,9 +46,9 @@ EQUIP.nyltiak={name:"Nyltiak",slot:'weapon',who:['dracula'],desc:"A straight, na
 
 const joinDracula=lv=>{ const first=!G.allies.dracula; joinParty('dracula',lv||Math.max(...G.party.map(id=>member(id).lv))); if(first){ equipOf('dracula').weapon='nyltiak'; refitMember('dracula'); } };
 /* ?alltest: he's there with everything else (everythingTest, 12-battle.js) */
-{ const all=everythingTest; everythingTest=function(lv){ const r=all.apply(this,arguments); joinDracula(lv||14); G.allies.dracula.hp=G.allies.dracula.maxhp; G.allies.dracula.mp=memberMaxMp('dracula');
+{ const all=everythingTest; everythingTest=function(lv){ const r=all.apply(this,arguments); joinDracula(lv||G.player.lv); G.allies.dracula.hp=G.allies.dracula.maxhp; G.allies.dracula.mp=memberMaxMp('dracula');
     if(/[?&]dracula\b/.test(location.search)){ G.slots=G.slots.map(id=>id==='tex'?'dracula':id); G.party=G.slots.slice(); partySlots(); } return r; }; }
-function draculaTest(n){ if(!ALL_TEST) return "Open the game with ?alltest&dracula first."; startBattle({species:'wolf',lv:14,x:0,y:0},['wolf','owl','toadstool','badger','turkey'].slice(0,clamp(n||3,1,5))); }
+function draculaTest(n){ if(!ALL_TEST) return "Open the game with ?alltest&dracula first."; startBattle({species:'wolf',lv:pestLevel('wolf'),x:0,y:0},['wolf','owl','toadstool','badger','turkey'].slice(0,clamp(n||3,1,5))); }
 
 /* his own sheet (a frame with a fifth number is in it: partyFrame, 12-battle.js) */
 let IMG_DRACULA=null; function draculaImg(){ if(!IMG_DRACULA){ IMG_DRACULA=new Image(); IMG_DRACULA.src='assets/sprites/dracula.webp'; } return IMG_DRACULA.complete&&IMG_DRACULA.naturalWidth?IMG_DRACULA:null; }

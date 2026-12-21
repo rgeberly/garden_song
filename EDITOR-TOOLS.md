@@ -60,7 +60,7 @@ python serve.py
 
 | Add | What it does |
 |---|---|
-| `?alltest` | Everything unlocked: the whole party at Lv.14, every item, 50,000 coins, and all the Starloam the Heartwood's roots take, to watch the garden's Heartwood grow. Nothing is saved. |
+| `?alltest` | Everything unlocked: the whole party at Lv.44 (add `&lv=20` for another level), every item, 50,000 coins, and all the Starloam the Heartwood's roots take, to watch the garden's Heartwood grow. Nothing is saved. |
 | `?partytest` | Big fights: Kaitlyn at Lv.6 with four Ivys, in spring. Nothing is saved. Console: `partyTestFight(5,'rows')`. |
 | `&pest=raccoon` | With `?alltest` or `?partytest`: keeps one of that pest in the garden beside her. |
 | `?songtest` | Every recorded song at the music stand, playing by itself, with no EXP or time passing. |

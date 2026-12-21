@@ -104,13 +104,16 @@ function interact(){
 }
 /* Harvest goes into the basket (G.crops) for selling at the stall or eating;
    it earns XP, not coins. Returns the XP gained. */
+/* a crop's EXP, at the party's level: its xp in twenty-fifths of what a pest there is worth (a Radish a quarter of a pest, an Avocado nearly one),
+   so gardening stays a little extra all the way (Dec 20; it was the crop's xp itself, nothing by Lv.10) */
+const cropXp=sp=>Math.max(1,Math.round(SPECIES[sp].xp/25*pestWorth(Math.round(partyLevel()))));
 function harvestOne(plot){
-  const S=SPECIES[plot.sp];
+  const S=SPECIES[plot.sp], xp=cropXp(plot.sp);
   G.crops[plot.sp]=(G.crops[plot.sp]||0)+1;
-  addXp(S.xp); addGardenXp(Math.round(S.xp*1.2)); G.harvests++; hwAdd('crop_'+plot.sp);   /* (the Heartwood's garden goals) */
+  addXp(xp); addGardenXp(Math.round(S.xp*1.2)); G.harvests++; hwAdd('crop_'+plot.sp);   /* (the Heartwood's garden goals) */
   if(Math.random()<SEED_DROP) G.seeds[plot.sp]=(G.seeds[plot.sp]||0)+1;   /* seeds are mostly bought */
   Object.assign(plot,{sp:null,stage:0,growth:0,health:100,sungDay:0,fullDay:0});
-  return S.xp;
+  return xp;
 }
 function harvest(plot){
   let xp=0,n=0; const name=SPECIES[plot.sp].name;
@@ -126,6 +129,7 @@ function harvest(plot){
 /* the pests that can turn up now (ghosts only come out after dark) */
 const pestPool=()=>G.area==='mountain'?mtnPool():G.area==='forest'?Object.keys(PESTS).filter(k=>PESTS[k].where==='forest'&&!PESTS[k].boss):ROAM_KEY[G.area]?areaPool():
   Object.keys(PESTS).filter(k=>!PESTS[k].boss&&!PESTS[k].where&&PESTS[k].min<=G.gardenLv&&(!PESTS[k].night||isNight()));
+const HOA_READY=14;           /* (the party's level before the HOA President, Lv.18, comes round: you can't run from him) */
 function spawnPest(){
   if(G.pests.length>=(G.lureT>0?5:3)) return;
   /* with nothing growing, pests still turn up now and then and just wander, so
@@ -134,7 +138,7 @@ function spawnPest(){
   if(!planted.length&&Math.random()>WANDER_SPAWN) return;
   const pool=pestPool();
   let sp=pool[ri(0,pool.length-1)];
-  if(G.gardenLv>=5&&Math.random()<0.07) sp='hoa';
+  if(G.gardenLv>=5&&partyLevel()>=HOA_READY&&Math.random()<0.07) sp='hoa';
 
   let x,y,guard=0;
   do{ const e=ri(0,3);
