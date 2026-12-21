@@ -71,7 +71,7 @@ const clamp=(v,a,z)=>v<a?a:v>z?z:v;
 fit();
 /* (ctrlOn: the touch pad and buttons are out, in the deck or, wide, at the sides over everything) */
 const ctrlOn=()=>IS_TOUCH&&!deckGone()&&G.scene!=='rhythm'&&G.scene!=='fishing'&&!(WIDE&&TAP_SCENES.includes(G.scene));
-const TAP_SCENES=['sys','shop','calendar'];             /* (wide, these fill the screen and all of them can be tapped: the buttons would be in the way) */
+const TAP_SCENES=['sys','shop','calendar','battle'];             /* (wide, these fill the screen and all of them can be tapped: the buttons would be in the way) */
 const deckShown=()=>!WIDE&&ctrlOn();
 /* the garden scenes use the whole screen (their HUD holds the deck) */
 const fullScene=()=>G.scene==='world'||G.scene==='sleep'||G.scene==='ask'||G.scene==='story'||G.scene==='cooking';

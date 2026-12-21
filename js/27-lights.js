@@ -23,12 +23,8 @@ const LIGHTS={
   garden:[lit([[619,203],[632,207],[632,219],[619,215]],0.95),lit([[691,219],[707,223],[707,245],[691,239]],0.95),   /* the house's windows, */
     {x:632,y:246,r:30,col:PANE,a:0.4,core:0.2},{x:704,y:268,r:30,col:PANE,a:0.4,core:0.2},             /* and their light on the porch's boards */
     {x:300,y:698,r:84,col:'#6ad8ff',a:0.85},{x:432,y:702,r:90,col:'#6ad8ff',a:0.85},{x:565,y:698,r:84,col:'#6ad8ff',a:0.85}],   /* the pool's underwater lights */
-  square:[...lampPost(255,587,652,40),...lampPost(506,479,562),
-    {x:142.5,y:315.5,r:34,col:'#ffb860',a:1,fl:1},{x:215.5,y:282.5,r:34,col:'#ffb860',a:1,fl:1},         /* the church's wall lanterns */
-    lit([[87,335],[93,319],[99,317],[107,322],[110,335],[110,366],[87,376]],0.7,'#7ab8ff'),             /* its stained glass, */
-    lit([[227,268],[232,255],[238,252],[244,257],[246,268],[246,301],[227,308]],0.7,'#7ab8ff'),
-    lit([[501,312],[504,303],[508,302],[513,308],[515,320],[515,351],[501,345]],0.9),                   /* the clinic's windows (Doc works late) */
-    lit([[585,375],[589,366],[594,367],[600,376],[601,388],[601,413],[585,405]],0.9)],
+  square:[...lampPost(274.5,478,577),...lampPost(545,434,518),               /* (its new painting, Dec 20: the lamps, the church's long windows, the clinic's) */
+    lit([[52.7,297.7],[67.5,302.3],[67.5,339.8],[52.0,332.8]],0.7),lit([[105.0,321.1],[121.4,328.1],[121.4,369.1],[104.5,362.1]],0.7),lit([[471.1,295.3],[486.3,302.3],[486.3,328.1],[471.1,321.1]],0.75),lit([[547.3,328.1],[563.7,334.0],[563.7,358.6],[547.3,351.6]],0.75),lit([[601.2,325.8],[618.8,318.8],[618.8,346.9],[601.2,353.9]],0.75),lit([[652.7,302.3],[670.3,294.1],[670.3,325.8],[652.7,332.8]],0.75),lit([[628.1,227.3],[644.5,221.5],[644.5,243.8],[628.1,248.4]],0.6)],
   beach:[ /* the boutique's windows: under the left and middle awnings, the door's glass and the light over it, the side wall's, the gable's */
     lit([[464,194],[488,199],[488,222],[464,210]],0.85),lit([[527,226],[549,234],[549,257],[527,243]],0.85),lit([[502,206],[513,211],[513,234],[502,228]],0.75),lit([[498,189],[515,197],[515,205],[498,197]],0.6),
     lit([[575,227],[600,224],[600,239],[575,253]],0.85),lit([[646,187],[657,181],[657,209],[646,214]],0.75),lit([[503,145],[511,149],[511,161],[503,157]],0.6),
@@ -43,6 +39,10 @@ function nightK(t){
   const h=G.clock/60; if(!(h>=sunsetHour()-0.4||h<6.6)) return 0;
   return clamp((t.a-0.3)/0.4,0,1)*lightsK();
 }
+/* strings of little lights painted along the eaves (the village's in winter: tools/town_winter.py): their glow is one picture, laid over
+   that part of the painting (x,y,w,h in the place's px), the darkness thinned under it */
+const STRING_LIGHTS={town:{season:'winter',src:'assets/sprites/string_lights.webp',x:22.5,y:126.5625,w:686.25,h:253.125}};
+function stringLights(area){ const S=STRING_LIGHTS[area]; if(!S||season()!==S.season) return null; if(!S.img) S.img=fetchImg(S.src); return S.img.complete&&S.img.naturalWidth?S:null; }
 function lightsHere(area){
   const L=area==='garden'&&openingOn()&&!OP.fire&&!opIs('morning')?[]:(LIGHTS[area]||[]).slice();      /* (nobody home: 48-opening.js) */
   if(area==='garden'&&typeof heartwoodLights==='function') L.push(...heartwoodLights());   /* (the Heartwood's glow: 44-trees.js) */
@@ -75,7 +75,10 @@ function nightView(c,cam,area){
     const g=LMC.createRadialGradient(x*s,y*s,0,x*s,y*s,r*s), a=Math.min(1,l.a*k)*(l.p?0.45:1);
     g.addColorStop(0,'rgba(0,0,0,'+(a*0.92)+')'); g.addColorStop(0.45,'rgba(0,0,0,'+(a*0.6)+')'); g.addColorStop(1,'rgba(0,0,0,0)');
     LMC.fillStyle=g; LMC.beginPath(); LMC.arc(x*s,y*s,r*s,0,TAU); LMC.fill(); });
+  const G1=stringLights(area), [gx,gy]=G1?toS(G1.x,G1.y):[0,0];
+  if(G1){ LMC.globalAlpha=0.8*k; LMC.drawImage(G1.img,gx*s,gy*s,G1.w*z*s,G1.h*z*s); LMC.globalAlpha=1; }
   c.save(); c.globalCompositeOperation='multiply'; c.globalAlpha=t.a; c.drawImage(LM,0,0,SCR_W,VIEW_H); c.restore();
+  if(G1){ c.save(); c.globalCompositeOperation='lighter'; c.globalAlpha=k*(0.62+0.05*Math.sin(G.t/900)); c.drawImage(G1.img,gx,gy,G1.w*z,G1.h*z); c.restore(); }
   /* the lights' own colour, laid on as light */
   L.forEach(l=>{ if(l.off) return; const [x,y]=toS(l.x,l.y+(l.gy||0));
     if(l.p){ c.save(); c.globalAlpha=Math.min(0.8,0.5*l.a*k); c.fillStyle=l.col; panes(c,l,1); c.restore();          /* (the panes lit up, their bars still showing) */

@@ -73,7 +73,7 @@ function reqOptions(name){
   (W.crops||[]).forEach(k=>{ if(SPECIES[k]&&G.unlocked.includes(k)) L.push({type:'crop',key:k}); });
   const goodOk=k=>{ const g=GOODS[k]; if(!g||!g.value) return false;
     if(g.kind==='forage') return !g.rare&&g.season===s;
-    if(g.kind==='fish') return s!=='winter'&&(!g.seasons||g.seasons.includes(s));      /* (the pond's frozen in winter) */
+    if(g.kind==='fish') return !g.seasons||g.seasons.includes(s);
     if(g.kind==='drop') return Object.keys(PEST_DROPS).some(p=>PEST_DROPS[p][0]===k&&knowBeast(p))||(G.goods[k]>0);
     return false; };
   (W.goods||[]).forEach(k=>{ if(goodOk(k)) L.push({type:'good',key:k}); });

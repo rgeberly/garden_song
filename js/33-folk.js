@@ -26,7 +26,7 @@ const RUN_RING=(laps,r)=>{ const L=[]; for(let i=0;i<=laps*16;i++){ const a=i/16
 /* the church square's ways (square px): the path to town at the bottom right, the church's
    steps and the clinic's, and the middle of the square; the town's way west to it (TOWN_SPOTS.west).
    Rooms' doorways (their px, 600 square): ROOM_DOOR */
-const SQ={town:[545,706],in:[492,633],mid:[316,506],church:[181,372],churchFoot:[193,430],clinic:[542,432],clinicFoot:[506,480]};
+const SQ={town:[676,688],in:[572,609],mid:[363,445],church:[260,389],churchFoot:[291,437],clinic:[504,398],clinicFoot:[487,421]};     /* (its new painting's, Dec 20) */
 const ROOM_DOOR=[300,477];
 /* (from Big Bro's door down round its terrace and flower boxes, then up the lane west: not across them) */
 const TO_SQUARE=[TOWN_SPOTS.cafe,[163,258],[104,300],[42,248],[40,236],TOWN_SPOTS.west], FROM_SQUARE=TO_SQUARE.slice().reverse();
@@ -48,7 +48,7 @@ const COL_TABLE=[428,404];
 const COL_TO_LUNCH=trip(12*60,[['church',[COL_TABLE,ROOM_DOOR]],['square',back(SQ_TO_CHURCH)],['town',FROM_SQUARE],['cafe',[ROOM_DOOR,[363,340]]]]);
 const COL_FROM_LUNCH=trip(13*60+15,[['cafe',[[363,340],ROOM_DOOR]],['town',TO_SQUARE],['square',SQ_TO_CHURCH],['church',[ROOM_DOOR,COL_TABLE]]]);
 /* (some afternoons she's at Doc's clinic, waiting by the chairs: COL_CLINIC, the user, Dec 16) */
-const COL_CHAIRS=[372,424], SQ_CHURCH_CLINIC=[SQ.church,SQ.churchFoot,[300,490],[440,512],SQ.clinicFoot,SQ.clinic], COL_CLINIC=['Monday','Friday'], colClinic=()=>COL_CLINIC.includes(weekdayOf(G.day));
+const COL_CHAIRS=[372,424], SQ_CHURCH_CLINIC=[SQ.church,SQ.churchFoot,[330,452],[420,442],SQ.clinicFoot,SQ.clinic], COL_CLINIC=['Monday','Friday'], colClinic=()=>COL_CLINIC.includes(weekdayOf(G.day));
 const COL_TO_CLINIC=trip(14*60+30,[['church',[COL_TABLE,ROOM_DOOR]],['square',SQ_CHURCH_CLINIC],['clinic',[ROOM_DOOR,COL_CHAIRS]]],{on:()=>colClinic()});
 const COL_FROM_CLINIC=trip(16*60+15,[['clinic',[COL_CHAIRS,ROOM_DOOR]],['square',back(SQ_CHURCH_CLINIC)],['church',[ROOM_DOOR,COL_TABLE]]],{on:()=>colClinic()});
 const COL_OUT=trip(19*60,[['church',[COL_TABLE,ROOM_DOOR]],['square',[SQ.church,SQ.churchFoot]]]);
@@ -544,7 +544,7 @@ const FOLK_TALK={
       {t:"Caught a dolphin once. Huh, mahi-mahi? Yeah, I caught loads of them too.",hearts:1},
       {t:["Is a tarpon good to eat? Oh yeah, great eating fish.","They're illegal to keep, and they taste bad, mostly bones and scales. But they have a lot of volume, can feed you all week."],hearts:1},
       {t:"Well, aren't you a sight for sore eyes. Mine are always sore. Salt water.",hearts:2},
-      {t:"Pond's frozen solid. I'm landlocked. Tell me a fish story, I'm dying here.",if:()=>season()==='winter'},
+      {t:"Pond's iced up round the edges. Cast for the middle. Tell me a fish story, I'm dying here.",if:()=>season()==='winter'},
       {t:"Barefoot season! ...Every season's barefoot season.",if:()=>G.area==='town'},
       {t:["Phil! Another round, and whatever's in that pot. I don't need to know.","Want a fry? Found it on the way over. Still warm, from being in my pocket.","What do you say you have a couple drinks, and slip off those shoes?"],if:atBar,now:true},
       "Rule of the water, googan: a slack line loses the fish. Too tight loses the lure. You gotta find the sweet spot.",

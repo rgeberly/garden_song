@@ -781,8 +781,8 @@ const PTY={top:40,row:56,resY:330,res:52,resStep:60};
    ringed, the one picked first in gold, empty spots dashed; tapping someone there picks them too. */
 const partyRowW=P=>WIDE?Math.round(P.w*0.5):P.w;
 const partyStage=P=>{ const x=P.x+partyRowW(P)+6; return {x,y:P.y+PTY.top,w:P.x+P.w-8-x,h:PARTY_MAX*PTY.row-4}; };
-function partyStageView(R){ const ys=PARTY_SPOTS.map(s=>fieldY(s[1])), top=Math.min(...ys)-120, bot=Math.max(...ys)+26;
-  const k=Math.min(R.w/220,R.h/(bot-top)); return {k,ox:R.x-Math.max(0,(220*k-R.w)/2),oy:R.y+(R.h-(bot-top)*k)/2-top*k}; }
+function partyStageView(R){ const ys=PARTY_SPOTS.map(s=>fieldY(s[1])), top=Math.min(...ys)-120, bot=Math.max(...ys)+26, xs=PARTY_SPOTS.map(s=>s[0]), x0=Math.min(...xs), x1=Math.max(...xs);
+  const k=Math.min(R.w/(x1-x0+90),R.h/(bot-top)); return {k,ox:R.x+R.w/2-(x0+x1)/2*k,oy:R.y+(R.h-(bot-top)*k)/2-top*k}; }
 const stageAt=(V,i)=>{ const [sx,sy]=PARTY_SPOTS[i]; return [V.ox+sx*V.k,V.oy+fieldY(sy)*V.k]; };
 function drawPartyStage(P){
   const R=partyStage(P), V=partyStageView(R);

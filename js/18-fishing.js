@@ -56,17 +56,24 @@ let FS=null;
 /* Where the line can meet the water: 'near' 0 (far away) to 1 (close by), 'side' -1..1
    across it. In each pond picture's own pixels (FISH_WATER, from the far end of the water
    to the near water). */
-const RIVER_WATER={far:{x:470,y:850,half:120},near:{x:830,y:1340,half:210}};   /* the river pictures */
+const RIVER_WATER={far:{x:540,y:1062,half:180},near:{x:575,y:1250,half:225}},   /* the mountain pond (Dec 20: a tall piece of the wide paintings) */
+  RIVER_WIDE={far:{x:1190,y:797,half:150},near:{x:1130,y:1000,half:290}};       /* the same whole, on a wide screen (scenes wide/): kept off its rocks */
 const FISH_WATER={fishing:{far:{x:565,y:845,half:85},near:{x:760,y:1340,half:250}},
-                  fishing_spring:RIVER_WATER, fishing_summer:RIVER_WATER, fishing_fall:RIVER_WATER,
+                  fishing_spring:RIVER_WATER, fishing_summer:RIVER_WATER, fishing_fall:RIVER_WATER, fishing_winter:RIVER_WATER,
+                  fishing_spring_wide:RIVER_WIDE, fishing_summer_wide:RIVER_WIDE, fishing_fall_wide:RIVER_WIDE, fishing_winter_wide:RIVER_WIDE,
                   /* off the beach's dock (scenes/fishing_gulf, Dec 13): the open water between the dock's
                      two posts, from out by the horizon in to just off the dock's edge */
                   fishing_gulf:{far:{x:540,y:780,half:300},near:{x:540,y:1105,half:320}}};
-/* where the pond picture sits on the screen: covering it, its bottom on the band's */
+/* where the pond picture sits on the screen: covering it, its bottom on the band's; the pond's, on a tall screen, from the top
+   down to a little above the bottom, where the reel and rod are, its last stretch mirrored under it (drawBackPic), so its water
+   is higher; on a wide screen across it all, a little closer than whole */
+const pondName=()=>pondKey()+(fishWide()?'_wide':'');
 function fishPic(){ const im=fishImg(), T0=BAND_TOP(), T1=BAND_BOT(), r=im.naturalWidth/im.naturalHeight;
+  if(fishWide()){ const h=Math.max(T1-T0,SCR_W/r)*1.1, w=h*r; return {x:LW/2-w/2,y:T1-h,w,h,s:h/im.naturalHeight}; }
+  if(!atSea()){ const h=Math.max((T1-T0)*0.85,LW/r), w=h*r; return {x:(LW-w)/2,y:T0,w,h,s:h/im.naturalHeight}; }
   const h=Math.max(T1-T0,LW/r), w=h*r; return {x:(LW-w)/2,y:T1-h,w,h,s:h/im.naturalHeight}; }
 function waterPt(near,side){
-  const im=fishImg(), W=FISH_WATER[pondKey()]||FISH_WATER.fishing, k=clamp(near,0,1);
+  const im=fishImg(), W=FISH_WATER[pondName()]||FISH_WATER.fishing, k=clamp(near,0,1);
   let x=W.far.x+(W.near.x-W.far.x)*k+side*(W.far.half+(W.near.half-W.far.half)*k), y=W.far.y+(W.near.y-W.far.y)*k;
   if(!im) return {x:LW/2,y:300,s:1};     /* (the fishing fades in only once it has loaded) */
   { const P=fishPic(); x=P.x+x*P.s; y=P.y+y*P.s; }
@@ -105,17 +112,16 @@ function pickFish(){
   for(const k of L){ t-=w(k); if(t<=0) return k; } return L[0];
 }
 function startFishing(){
-  if(season()==='winter'&&!atSea()){ say("The pond is frozen solid. Come back in spring!"); return; }     /* (the sea doesn't freeze) */
   passTime(fishMinutes()); if(G.scene!=='world') return;          /* it might have got late */
   FS={phase:'ready',t:0,wait:rnd(1800,5200)/wxBite()/(1+hwPerk('bite'))/(G.potentMin>0?3:G.chumMin>0?2:1),fish:null,dist:1,tension:0.15,pull:0,burst:0,charge:0,sw:null,lunker:false,inT:0,
      snapT:0,slackT:0,reel:0,ang:0,reelId:null,lastA:null,spin:0,size:0,splash:[],
      lift:0,liftWant:0,rodId:null,rodY0:0,
      side:rnd(-0.3,0.3),sideTo:0,drops:[],rings:[],leap:null};
   padVec={x:0,y:0}; padId=null;
-  sfxAt('fish_start');
+  sfxAt('fish_start'); placeFishing();                   /* (the reel and the meter, tall or wide: 58-wide-fields.js) */
   /* through black, until the pond, the rod and the reel have loaded (so their pictures
      are there from the first frame) */
-  fadeThrough(()=>{ G.scene='fishing'; },()=>fishArtReady()&&imgReady(fishImg()===null?FISH_IMG[pondKey()]:fishImg()));
+  fadeThrough(()=>{ G.scene='fishing'; },()=>fishArtReady()&&imgReady(fishImg()===null?FISH_IMG[pondName()]:fishImg()));
 }
 function endFishing(msg){ reelSound(true); FS=null; G.scene='world'; if(msg) say(msg); autoSave(); }
 /* the reel's clicking while she winds it: louder and a little faster the harder she reels,
@@ -467,14 +473,14 @@ function gulfNight(){ if(typeof SCENES==='undefined'||!SCENES.includes('fishing_
   if(!FISH_IMG.gulfNight){ FISH_IMG.gulfNight=new Image(); FISH_IMG.gulfNight.src='assets/scenes/fishing_gulf_night.jpg'; }
   const im=FISH_IMG.gulfNight; return im.complete&&im.naturalWidth?im:null; }
 function fishImg(){
-  const k=pondKey();
+  const k=pondName();
   if(!FISH_IMG[k]){ FISH_IMG[k]=new Image(); FISH_IMG[k].src='assets/scenes/'+k+'.jpg'; }
   return FISH_IMG[k].complete&&FISH_IMG[k].naturalWidth?FISH_IMG[k]:null;
 }
 function drawFishing(dt){
   updateFishing(dt);
   const T0=BAND_TOP(), T1=BAND_BOT(), im=fishImg();
-  if(im){ const P=fishPic(); b.save(); b.imageSmoothingEnabled=true; b.drawImage(im,P.x,P.y,P.w,P.h);
+  if(im){ const P=fishPic(); b.save(); b.imageSmoothingEnabled=true; drawBackPic(b,im,P.x,P.y,P.w,P.h,T1);
     const nk=pondKey()==='fishing_gulf'?gulfDark():0;
     if(nk>0){ const nim=gulfNight();                        /* (the gulf after dark: its night picture, once painted, blended in) */
       if(nim){ b.globalAlpha=nk; b.drawImage(nim,P.x,P.y,P.w,P.h); b.globalAlpha=1; }
@@ -483,8 +489,9 @@ function drawFishing(dt){
         g.addColorStop(0,'rgba(8,14,40,'+(0.62*nk)+')'); g.addColorStop(1,'rgba(14,22,52,'+(0.42*nk)+')');
         b.fillStyle=g; b.fillRect(P.x,P.y,P.w,hz-P.y); } }
     b.restore(); }
-  else { b.fillStyle='#000'; b.fillRect(0,T0,LW,T1-T0); }                     /* (still loading) */
-  if(im&&HD()) hdSoften(T0,T1-T0,{top:1,bot:0});           /* the HD look: the far shore soft, the water's shine glowing */
+  else { b.fillStyle='#000'; b.fillRect(FX0(),T0,SCR_W,T1-T0); }                     /* (still loading) */
+  const wide=fn=>fishWide()?across(fn):fn();                 /* (what's drawn by DRAW_W, across it all) */
+  if(im&&HD()) wide(()=>hdSoften(T0,T1-T0,{top:1,bot:0}));           /* the HD look: the far shore soft, the water's shine glowing */
   /* where the line meets the water: far away at first, closer as it's reeled, and
      wherever the fish has taken it across */
   const W=waterPt(lineNear(),FS.side);
@@ -492,7 +499,7 @@ function drawFishing(dt){
   const LP=FS.leap&&FS.fish?leapPose(fx,fy,ws):null;        /* a fish leaping clear, the line on its mouth */
   /* the rod, from the bottom left; its tip swings up as it is pulled back */
   const wind=FS.phase==='ready'?FS.charge:0;               /* winding up a cast tips the rod back */
-  const baseX=26, baseY=T1-36, tipX=74+FS.lift*8-wind*40, tipY=T1-290-FS.lift*50+wind*30;   /* (its picture is long and slim) */
+  const wd=fishWide(), baseX=wd?-44:26, baseY=T1-(wd?4:36), tipX=(wd?34:74)+FS.lift*8-wind*40, tipY=T1-(wd?330:290)-FS.lift*50+wind*30;   /* (its picture is long and slim) */
   const eye=rodEye(baseX,baseY,tipX,tipY);                 /* where the line leaves the rod */
   /* in the air: the line's end (the lure) arcs from the rod tip out to where it lands */
   let lureA=0;
@@ -544,10 +551,10 @@ function drawFishing(dt){
       b.beginPath(); b.arc(d.x,d.y,(1.3*ws+0.4)*(d.r||1),0,7); b.fill(); });
     b.globalAlpha=1;
   }
-  drawRainGround(b,T0+(T1-T0)*0.3,T1); rainOnPond();      /* (rings on the pond: 28-water.js) */
-  tintBand(b,T0,T1);                       /* the hour's light, as in the garden (under the gauges) */
+  wide(()=>{ drawRainGround(b,T0+(T1-T0)*0.3,T1); }); rainOnPond();      /* (rings on the pond: 28-water.js) */
+  wide(()=>{ tintBand(b,T0,T1);            /* the hour's light, as in the garden (under the gauges) */
   drawWeather(b,T0,T1);
-  if(HD()){ hdLight(dt,1,T0,T1); hdVignette(T0,T1); }     /* the HD look's light, motes and vignette */
+  if(HD()){ hdLight(dt,1,T0,T1); hdVignette(T0,T1); } });     /* the HD look's light, motes and vignette */
   /* tension (left) and distance (top) gauges */
   if(FS.phase==='reel'){
     drawLineMeter(LINE_METER.x,LINE_METER.y,LINE_METER.h);
@@ -579,7 +586,7 @@ function drawFishing(dt){
     rpgWin(pic?{x:40,y:112,w:280,h:168}:{x:40,y:150,w:280,h:130});
     if(pic) drawShopPic(key,180,144,60,40); }      /* its picture (shop items/<name>), when there is one */
   /* coming in: a short fade from black */
-  if(FS.inT<FISH_FADE){ FS.inT+=dt; b.fillStyle='rgba(0,0,0,'+(1-FS.inT/FISH_FADE)+')'; b.fillRect(0,T0,LW,T1-T0); }
+  if(FS.inT<FISH_FADE){ FS.inT+=dt; b.fillStyle='rgba(0,0,0,'+(1-FS.inT/FISH_FADE)+')'; b.fillRect(FX0(),T0,SCR_W,T1-T0); }
   blit();
   TS("Stop",FSTOP.x+FSTOP.w/2,FSTOP.y+T0+18,18,'#f4f6ff','center',true);
   const say2=(t,y,sz,col)=>TS(t,180,y,sz,col||'#f4f6ff','center',true);

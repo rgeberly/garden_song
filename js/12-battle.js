@@ -25,11 +25,11 @@ const BATTLE_LAYOUTS={
   arrow:{4:[[232,262],[276,214],[276,310],[320,262]],              /* an arrowhead pointing at the party */
          5:[[232,262],[276,214],[276,310],[318,238],[320,288]]}};
 let BATTLE_LAYOUT='rows';
-const foeForm=n=>n>3?BATTLE_LAYOUTS[BATTLE_LAYOUT][n]:FOE_FORM[n];
+const foeForm=n=>WIDE?wideFoes(n):n>3?BATTLE_LAYOUTS[BATTLE_LAYOUT][n]:FOE_FORM[n];
 const FOE_SCALE={1:1,2:0.9,3:0.8,4:0.74,5:0.68}, FLY_LIFT=30;   /* flyers hover this high over their shadow */
 /* the backdrop's depth: anyone standing further back (higher up) is drawn a little smaller,
    anyone nearer a little bigger, all the same at Kaitlyn's usual spot */
-const DEPTH_Y=262, DEPTH_K=0.0013;
+let DEPTH_Y=262, DEPTH_K=0.0013;                    /* (these, HORIZON, PARTY_SPOTS and BWIN have wide numbers too: placeBattle, 58-wide-fields.js) */
 const depthScale=y=>clamp(1+(y-DEPTH_Y)*DEPTH_K,0.8,1.1);
 /* The spots above are for a screen of LH. On a taller one (the windows sit lower) the
    field stretches down to fill the space: everyone spreads out top to bottom, keeping the
@@ -166,7 +166,7 @@ function startBattle(pest,kinds,quiet){
    back in the middle of drawing one, each cost that frame tens of milliseconds */
 function foeLines(){
   B.foes.forEach(f=>{ const p=foeSpot(f); if(p.lift) return;
-    if(enemyAnim(f.sp,'stance')){ foeLine(f.sp,p.s); return; }
+    if(foeLine(f.sp,p.s)||enemyAnim(f.sp,'stance')) return;
     const art=c=>drawEnemyArt(c,f.sp,0,0,p.s), rec=[]; silhouette(art,'#000',rec,true);
     const key=rec.join('|'); if(!GROUND_LINE.has(key)){ const g=groundLine(art); if(g) GROUND_LINE.set(key,g); } });
 }
@@ -180,7 +180,7 @@ const headOf=id=>{ const s=slotOf(id); return s.y-(id==='kaitlyn'?110:36*(MEMBER
 function slotOf(id){ const [x,y]=PARTY_SPOTS[B.spot[id]!==undefined?B.spot[id]:2]; return {x,y:fieldY(y),s:depthScale(y)}; }
 /* where a foe stands: feet, size and how high it hovers */
 function foeSpot(f){ const n=B.foes.length, [x,y]=foeForm(n)[f.slot];
-  return {x,y:fieldY(y),s:FOE_SCALE[n]*(PESTS[f.sp].size||1)*depthScale(y),lift:PESTS[f.sp].fly?FLY_LIFT:0}; }
+  return {x,y:fieldY(y),s:(WIDE?WIDE_FOE_SCALE:FOE_SCALE)[n]*(PESTS[f.sp].size||1)*depthScale(y),lift:PESTS[f.sp].fly?FLY_LIFT:0}; }
 /* each side numbered top to bottom on the screen: the order Up and Down step through */
 /* (a flyer counts where it's drawn, up in the air) */
 const shownY=x=>{ if(typeof x!=='object') return slotOf(x).y; const p=foeSpot(x); return p.y-p.lift; };
@@ -804,7 +804,7 @@ function setPace(v){ BATTLE_PACE=v; try{ localStorage.setItem('kgs-pace',String(
 function stepPace(){ setPace(PACES[(PACES.indexOf(BATTLE_PACE)+1)%PACES.length]); sfxAt('menu_toggle'); }
 const paceK=()=>B&&G.scene==='battle'&&!FX_TEST?BATTLE_PACE:1;
 /* (at the end of the info window's second line, under the hint of triangle's; its words keep clear of it: PACE_W) */
-const PACE_W=44, paceBtn=()=>{ const I=battleWins().info; return {x:I.x+I.w-PACE_W-3,y:I.y+17,w:PACE_W,h:15}; };
+const PACE_W=44, paceBtn=()=>{ const W=battleWins(), I=WIDE&&B&&['skills','items','pep'].includes(B.menu)&&B.turn==='player'?W.linfo:W.info; return {x:I.x+I.w-PACE_W-3,y:WIDE?I.y+I.h-18:I.y+17,w:PACE_W,h:15}; };
 const gameMs=ms=>(ms||0)/((typeof playSpeed==='number'&&playSpeed>0?playSpeed:1)*paceK());
 /* a timer for this fight only: it does nothing if the fight has ended or another has begun */
 function bLater(fn,ms){ const me=B; return setTimeout(()=>{ if(B===me) fn(); },gameMs(ms)); }
@@ -887,7 +887,7 @@ function playUse(U,targets,user,part){
     const spread=Math.max(...P.map(q=>Math.hypot(q.x-x,q.y-y)));
     put({x,y},clamp(spread*2+140,140,340)*U.size); return; }
   if(U.at==='screen'){ const P=B.party.map(sheetSpot).concat(B.foes.map(sheetSpot));
-    put({x:LW/2,y:P.reduce((s,q)=>s+q.y,0)/P.length},LW*U.size); return; }
+    put({x:LW/2,y:P.reduce((s,q)=>s+q.y,0)/P.length},LW*(WIDE?1.7:1)*U.size); return; }
   if(U.at==='fly'&&user!=null){ const from=sheetSpot(user);
     T.forEach(t=>{ const q=sheetSpot(t); put(from,q.size*U.size,q); }); return; }
   T.forEach(t=>{ const q=sheetSpot(t); put(q,q.size*U.size); });
@@ -1459,6 +1459,7 @@ function battleKey(k){
     const n=CMDS.length, flee=CMDS.indexOf('flee');
     if(isUp(k)) setCmd((B.idx+n-1)%n);
     if(isDown(k)) setCmd((B.idx+1)%n);
+    if(WIDE&&(isLeft(k)||isRight(k))) setCmd((B.idx+CMD_COL)%n);        /* (two columns of three) */
     if(isOk(k)) pickCmd(CMDS[B.idx]);
     /* cancel goes back to the one before; for the first, it points at Flee first, so a
        stray press doesn't run away */
@@ -1485,14 +1486,13 @@ function battleTouch(x,y){
     return;
   }
   const list=B.menu==='skills'||B.menu==='items'||B.menu==='pep';
-  const onWin=B.turn==='player'&&(list?inRect(W.list,x,y)||inRect(W.linfo,x,y):inRect(W.cmd,x,y)||inRect(W.party,x,y)||inRect(W.info,x,y));
+  const onWin=B.turn==='player'&&(list?inRect(W.list,x,y)||inRect(W.linfo,x,y)||WIDE&&inRect(W.party,x,y):inRect(W.cmd,x,y)||inRect(W.party,x,y)||inRect(W.info,x,y));
   /* a tap on anyone in the scene: what they're like and what's troubling them */
   if(who&&!onWin){ B.inspect=who; sfxAt('menu_confirm'); return; }
   if(B.turn!=='player')return;
   if(!list){
     /* a tap on a command uses it straight away */
-    const C=W.cmd; if(x<C.x||x>C.x+C.w) return;
-    const j=Math.floor((y-cmdTop(W))/CMD_ROW), i=j>=0&&j<CMD_VIS?j+(B.ctop||0):-1;
+    const i=cmdAt(W,x,y);
     if(i>=0&&i<CMDS.length){ setCmd(i); pickCmd(CMDS[i]); }
   } else {
     /* a tap on a row uses it; anywhere outside the list goes back */
@@ -1840,10 +1840,10 @@ function drawUltStage(a){
   const U=B.ult, T0=BAND_TOP(), T1=BAND_BOT(), H=T1-T0, P=slotOf('kaitlyn'), cx=P.x, cy=P.y-44*P.s;
   b.save(); b.globalAlpha=a*0.94;
   const g=b.createRadialGradient(cx,cy,8,cx,cy,H*0.85); g.addColorStop(0,'#4a1a5e'); g.addColorStop(0.45,'#1a0a28'); g.addColorStop(1,'#040208');
-  b.fillStyle=g; b.fillRect(-10,T0,LW+20,H);
+  b.fillStyle=g; b.fillRect(FX0()-10,T0,SCR_W+20,H);
   let sd=Math.floor(U.t/55)*7919+U.seed; const r=()=>(sd=(sd*16807+11)%2147483647)/2147483647;
   b.fillStyle='#ffffff';
-  for(let i=0;i<58;i++){ const an=r()*TAU, w=0.004+r()*0.014, r0=62+r()*80, R=H*1.3;
+  for(let i=0;i<58;i++){ const an=r()*TAU, w=0.004+r()*0.014, r0=62+r()*80, R=Math.max(H*1.3,SCR_W);
     b.globalAlpha=a*(0.1+r()*0.28);
     b.beginPath(); b.moveTo(cx+Math.cos(an)*r0,cy+Math.sin(an)*r0);
     b.lineTo(cx+Math.cos(an-w)*R,cy+Math.sin(an-w)*R); b.lineTo(cx+Math.cos(an+w)*R,cy+Math.sin(an+w)*R); b.fill(); }
@@ -1851,8 +1851,8 @@ function drawUltStage(a){
   b.globalAlpha=1; b.globalCompositeOperation='lighter'; b.lineWidth=0.9;
   for(let k=0;k<2;k++){ const y0=T0+H*(0.2+k*0.36), ph=U.t/320+k*2.2, dir=k?-1:1, wav=x=>Math.sin(x/62+ph)*15*dir;
     b.strokeStyle=k?'rgba(255,130,200,'+(0.4*a)+')':'rgba(255,215,120,'+(0.4*a)+')';
-    for(let l=0;l<5;l++){ b.beginPath(); for(let x=-12;x<=LW+12;x+=8){ const y=y0+l*4.2+wav(x); x===-12?b.moveTo(x,y):b.lineTo(x,y); } b.stroke(); }
-    for(let n=0;n<6;n++){ const span=LW+80, x=((n*67+U.t*0.3*dir)%span+span)%span-40;
+    for(let l=0;l<5;l++){ b.beginPath(); for(let x=FX0()-12;x<=FX1()+12;x+=8){ const y=y0+l*4.2+wav(x); x===FX0()-12?b.moveTo(x,y):b.lineTo(x,y); } b.stroke(); }
+    for(let n=0;n<Math.round(6*SCR_W/LW);n++){ const span=SCR_W+80, x=FX0()+((n*67+U.t*0.3*dir)%span+span)%span-40;
       notes.push([x,y0+8.4+wav(x)+((n*3)%5-2)*2.1,k,n]); } }
   b.restore();
   notes.forEach(([x,y,k,n])=>{ glowAt(x,y-4,9,k?'#ff8ac8':'#ffd860',a*0.55); b.globalAlpha=a; ultNote(b,x,y,10,k?'#ffd0ea':'#fff2c0',0,n%3===0); });
@@ -1864,7 +1864,7 @@ function drawUltFront(dt,a){
   if(U.played&&U.lit===null){
     if(Math.random()<dt/55) U.notes.push({x:fx,y:fy,vx:rnd(-0.02,0.2),vy:rnd(-0.16,-0.03),t:0,life:rnd(650,1050),col:ULT_COLS[ri(0,3)],rot:rnd(-0.5,0.5),vr:rnd(-0.004,0.004),sz:rnd(8,13)});
     if(U.t-U.lastPop>330&&U.pops.length<3){ U.lastPop=U.t;
-      U.pops.push({x:rnd(36,LW-36),y:rnd(T0+30,T0+H*0.55),t:0,r:rnd(18,26),rot:rnd(-0.35,0.35),col:ULT_COLS[ri(0,3)],word:['♪','♫','!!','♪!'][ri(0,3)]}); }
+      U.pops.push({x:rnd(FX0()+36,FX1()-36),y:rnd(T0+30,T0+H*0.55),t:0,r:rnd(18,26),rot:rnd(-0.35,0.35),col:ULT_COLS[ri(0,3)],word:['♪','♫','!!','♪!'][ri(0,3)]}); }
   }
   U.notes.forEach(n=>{ n.t+=dt; n.x+=n.vx*dt; n.y+=n.vy*dt; n.rot+=n.vr*dt; const q=1-n.t/n.life;
     glowAt(n.x+2,n.y-n.sz*0.5,n.sz,n.col,q*a*0.7); b.globalAlpha=Math.max(0,q*a); ultNote(b,n.x,n.y,n.sz,n.col,n.rot,n.sz>11); });
@@ -1889,9 +1889,9 @@ function drawUltBand(){
   const U=B.ult; if(!U||U.t>=ULT_GONE) return;
   const t=U.t, T0=BAND_TOP(), T1=BAND_BOT(), cy=T0+(T1-T0)*0.4, BH=96;
   const e=1-Math.pow(1-clamp(t/ULT_IN,0,1),3), o=clamp((t-ULT_OUT)/(ULT_GONE-ULT_OUT),0,1);
-  const h=BH*(1-o*o), slide=(1-e)*LW*1.35-o*o*LW*0.25; if(h<1) return;
+  const h=BH*(1-o*o), slide=(1-e)*SCR_W*1.35-o*o*SCR_W*0.25; if(h<1) return;
   m.save(); m.scale(SC,SC); m.translate(LW/2+slide,cy); m.rotate(-0.075);
-  const X0=-LW*0.75, W=LW*1.5;
+  const X0=-SCR_W*0.75, W=SCR_W*1.5;
   /* its glow and rims */
   m.fillStyle='rgba(255,240,200,.9)'; m.fillRect(X0,-h/2-3,W,h+6);
   m.fillStyle='#ffd24a'; m.fillRect(X0,-h/2-1.6,W,h+3.2);
@@ -1901,7 +1901,7 @@ function drawUltBand(){
   m.fillStyle=g; m.fillRect(X0,-h/2,W,h);
   /* slanted darker bars and white streaks racing left */
   m.fillStyle='rgba(20,0,30,.16)';
-  for(let i=0;i<20;i++){ const x=X0+((i*34-t*0.22)%(34*20)+34*20)%(34*20); m.beginPath(); m.moveTo(x,-h/2); m.lineTo(x+14,-h/2); m.lineTo(x-8,h/2); m.lineTo(x-22,h/2); m.fill(); }
+  for(let i=0,n=Math.ceil(W/34)+2;i<n;i++){ const x=X0+((i*34-t*0.22)%(34*n)+34*n)%(34*n); m.beginPath(); m.moveTo(x,-h/2); m.lineTo(x+14,-h/2); m.lineTo(x-8,h/2); m.lineTo(x-22,h/2); m.fill(); }
   let sd=U.seed; const r=()=>(sd=(sd*16807+11)%2147483647)/2147483647;
   m.fillStyle='#ffffff';
   for(let i=0;i<30;i++){ const y=(r()-0.5)*h*0.95, len=30+r()*90, sp=1.1+r()*1.4, x=X0+((r()*W-t*sp)%W+W)%W;
@@ -1910,7 +1910,7 @@ function drawUltBand(){
   /* a staff across its lower part, notes racing along it */
   const sy=h*0.16; m.strokeStyle='rgba(255,236,170,.55)'; m.lineWidth=0.7;
   for(let l=0;l<5;l++){ m.beginPath(); m.moveTo(X0,sy+l*4); m.lineTo(X0+W,sy+l*4); m.stroke(); }
-  for(let n=0;n<9;n++){ const x=X0+((n*57-t*0.55)%W+W)%W; ultNote(m,x,sy+4+((n*5)%7-3)*2,11,n%2?'#fff2c0':'#ffffff',0,n%3===1); }
+  for(let n=0;n<9*SCR_W/LW;n++){ const x=X0+((n*57-t*0.55)%W+W)%W; ultNote(m,x,sy+4+((n*5)%7-3)*2,11,n%2?'#fff2c0':'#ffffff',0,n%3===1); }
   /* her portrait, two afterimages trailing it */
   const im=portraitImg(suited()?'kaitlyn-bikini-battle':'kaitlyn'); if(im){                  /* (in her bikini, her portrait in it) */
     const ph=BH*1.62, pw=ph*im.naturalWidth/im.naturalHeight, pin=1-Math.pow(1-clamp((t-60)/300,0,1),3);
@@ -2595,10 +2595,10 @@ function groundLine(draw){
 /* its shadow on the ground at x,y; lift: how high it hovers (the shadow drops further
    away and fainter). Folded along the ground line through its feet (see groundLine). */
 const SHADOW_K=0.55, SHADOW_T=0.26;
-/* line: a ground line to fold along (a party member's, from their stance), instead of
-   working one out from this frame */
+/* line: their feet (foeLine, memberLine), or a ground line to fold along, instead of working one out from this frame */
 function castShadow(draw,x,y,lift,a,line){
   const rec=lift?null:[], S=silhouette(draw,'#14200c',rec,true), l=lift||0;
+  if(!l&&line&&line.foot){ footShadow(S,line.foot,line.s,x,y,a); return; }
   b.save(); b.globalAlpha=a*(l?0.75:1);
   if(l){ b.translate(x+l*0.45,y+l*0.12); b.transform(1,0,-SHADOW_K,-SHADOW_T*0.8,0,0); }
   else {
@@ -2609,38 +2609,11 @@ function castShadow(draw,x,y,lift,a,line){
   }
   b.drawImage(S,-SHAPE_FX,-SHAPE_FY,SHAPE_W,SHAPE_H); b.restore();
 }
-/* A party member's ground line, worked out once from their standing pose and kept for
-   every pose. Worked out frame by frame, a raised foot, a lowered head or a tail could
-   pass for a foot and tip the whole shadow to a new angle (Tex's shifting as only his
-   foot moved, Ivy's going to a thin slit, Tiny One's to a long streak). */
-const MEMBER_LINE=new Map();
-/* the same for a pest with animations: one line from the first frame of its battle stance, worked out
-   at its own size and scaled (a line y=a+b*x scales to y=a*s+b*x); null for one without */
-const FOE_LINE=new Map();
-/* lines measured by hand, where the automatic one goes wrong (Bigfoot's feet are far apart, at
-   different heights, and it tipped his shadow the wrong way; the Hermit Crab's lowest points are
-   its claws, held up off the ground, so it stood above its shadow; Cancer's one long front leg did the same): [a, b] at size 1 */
-/* (Dec 16: the jaguar's, heron's, pelican's, Chuck's and turkey's tipped into a thin streak) */
-const FOE_GROUND={bigfoot:[-6,0.076], crab:[-12,0], cancer:[-17,0], jaguar:[-10,-0.12], panther:[-8,-0.12], copperhead:[-7,0],
-  snapper:[-7,-0.08], nightjar:[-3,0], heron:[-4,0], pelican:[-4,0], horseshoe:[-8,0], shark:[-12,0], raccoon:[-6,-0.12],
-  turkey:[-4,0], wolf:[-5,0], boar:[-5,0]};
-const FOE_UP=5;            /* (the others': the line worked out from their feet, up this much so their feet meet it) */
-function foeLine(sp,s){
-  if(FOE_GROUND[sp]) return [FOE_GROUND[sp][0]*s,FOE_GROUND[sp][1]];
-  if(!enemyAnim(sp,'stance')||!enemySheet(sp)) return null;     /* (worked out once its frames have loaded) */
-  let g=FOE_LINE.get(sp);
-  if(!g){ g=groundLine(c=>drawEnemyArt(c,sp,0,0,1,{kind:'stance',f:0})); if(!g) return null;
-    if(Math.abs(g[1])>0.3) g=[0,0]; FOE_LINE.set(sp,g); }
-  return [(g[0]-FOE_UP)*s,g[1]];
-}
-function memberLine(id,s){
-  if(s===undefined) s=slotOf(id).s*(MEMBER_SIZE[id]||1);
-  const key=id+':'+s.toFixed(3);
-  let g=MEMBER_LINE.get(key); if(g) return g;
-  g=groundLine(c=>{ c.save(); c.scale(s,s); drawStance(c,id,0,0); c.restore(); }); if(!g) return null;                     /* the art isn't loaded yet */
-  if(Math.abs(g[1])>0.3) g=[0,0];          /* a steep one is a tail taken for a foot (Tiny One's): level instead */
-  MEMBER_LINE.set(key,g); return g;
-}
+/* what a friend's or a pest's shadow is laid along: their feet, found once from their stance and kept for every pose
+   (59-footing.js, which also has the ones set by hand; worked out frame by frame, a raised foot, a lowered head or a tail
+   could pass for a foot and tip the whole shadow to a new angle); null till their pictures have loaded */
+const foeLine=(sp,s)=>{ const g=foeFooting(sp); return g&&{foot:g,s}; };
+const memberLine=(id,s)=>{ const g=memberFooting(id); return g&&{foot:g,s:s===undefined?slotOf(id).s*(MEMBER_SIZE[id]||1):s}; };
 /* a grumpy pest's red edge: its shape in red, a little out on every side, under it */
 function champOutline(draw,x,y,a){
   if(a<=0) return;
@@ -2757,7 +2730,7 @@ function drawSpellFx(kind,k,ax,ay){
 const BWIN={msg:{x:8,y:8,w:344,h:42}, foe:{x:8,y:56,w:196,h:32},
             cmd:{x:8,y:348,w:128,h:126}, party:{x:142,y:348,w:210,h:86}, info:{x:142,y:440,w:210,h:34},
             list:{x:8,y:348,w:344,h:86}, linfo:{x:8,y:440,w:344,h:34}};
-const CMD_ROW=23, HORIZON=150, PARTY_ROW=27, FOE_ROW=24;
+const CMD_ROW=23, PARTY_ROW=27, FOE_ROW=24; let HORIZON=150;
 /* the message along the top shows each new line for this long, then goes; centred, in
    MSG_FONT, the window growing for a second line */
 const MSG_MS=3000, MSG_FONT=30;
@@ -2781,12 +2754,13 @@ function rollLines(slot,key,lines,vis,x,y,w,lh,draw,dt){
 const msgLines=W=>wrapLines(B.log||"",MSG_FONT,W.msg.w-24).slice(0,2);
 const msgWin=W=>({...W.msg,h:msgLines(W).length>1?62:W.msg.h});
 /* with more than three in the party, its rows shrink to fit (one line each) */
-const partyRow=()=>B.party.length>3?16:PARTY_ROW;
+const partyRow=()=>WIDE?Math.min(PARTY_ROW,Math.floor((WIDE_STRIP-6)/B.party.length)):B.party.length>3?16:PARTY_ROW;
 /* The top windows sit at the top of the scene and the bottom ones at its bottom edge,
    so on tall screens the fight fills the space (above the deck on touch screens). */
 function battleWins(){
   const t=BAND_TOP(), dn=BAND_BOT()-LH, s=(r,d)=>({x:r.x,y:r.y+d,w:r.w,h:r.h}), W={dn};
   for(const k in BWIN) W[k]=s(BWIN[k],k==='msg'||k==='foe'?t:dn);
+  W.k=W.party.w/210;                               /* (the party's columns, spread over a wider window) */
   return W;
 }
 const cmdTop=W=>W.cmd.y+6;
@@ -2830,21 +2804,25 @@ function TO(t,x,y,size,col,align,bold,w){ const o=w||1.2;
    backdrops/mountain_<season>), placed so where its ground begins (BACK_HORIZON, a share of
    its height) lines up with HORIZON, and big enough to cover the whole scene (black until
    it loads; it's made ready ahead, see prebakeBattle). */
-const BACK_HORIZON={spring:0.50,summer:0.53,fall:0.53,winter:0.57,
-  mountain_spring:0.56,mountain_summer:0.56,mountain_fall:0.50,mountain_winter:0.60,
+const BACK_HORIZON={spring:0.60,summer:0.60,fall:0.60,winter:0.60,
+  mountain_spring:0.60,mountain_summer:0.60,mountain_fall:0.60,mountain_winter:0.60,
   forest_spring:0.55, deepwoods_spring:0.60, beach_spring:0.56, beach_winter:0.56,
   trail_spring:0.58, trail_summer:0.58, trail_fall:0.58, trail_winter:0.58}, BACK_IMG={};
-/* a backdrop raised that many scene px from there, for more of its field: summer's grass
-   starts below its fence and sunflowers, so the top spot stood on them. Its bottom then
-   stops short of the band's (behind the command windows), and a mirrored copy of its last
-   stretch fills the rest (drawBackPic). */
-const BACK_LIFT={summer:114};
+/* The garden's and mountain's (Dec 20: pieces of the wide paintings) and every one on a wide screen stop that many scene px
+   short of the band's bottom, behind the command windows, so more of the painting shows; a mirrored copy of its last stretch
+   fills the rest (drawBackPic). WIDE_BACK: a wide painting's own horizon (f), how much closer than it must be (z), and where
+   it's cut when it's wider than the screen (x: 0 keeps its left edge, 1 its right): the beach's sand, not its sea. */
+const BACK_TAIL=s=>WIDE?88:/^(mountain_)?(spring|summer|fall|winter)$/.test(s)?118:0;
+const WIDE_BACK={beach_spring:{f:0.6,z:1.2,x:0}, trail_spring:{f:0.62}, trail_summer:{f:0.62}, trail_fall:{f:0.62}, trail_winter:{f:0.62}};
 function drawBackPic(c,im,x,y,w,h,bot){
   c.drawImage(im,x,y,w,h);
   const gap=bot-(y+h); if(gap<=0) return;
   const k=Math.min(1,gap/h)*im.naturalHeight;                  /* (the picture's last rows, upside down) */
   c.save(); c.translate(0,2*(y+h)); c.scale(1,-1);
   c.drawImage(im,0,im.naturalHeight-k,im.naturalWidth,k,x,y+h-gap,w,gap); c.restore();
+  /* (and a soft shade down over it, for when the windows aren't there to cover it) */
+  const g=c.createLinearGradient(0,bot-gap*1.4,0,bot); g.addColorStop(0,'rgba(8,12,28,0)'); g.addColorStop(0.35,'rgba(8,12,28,.3)'); g.addColorStop(1,'rgba(8,12,28,.72)');
+  c.fillStyle=g; c.fillRect(x,bot-gap*1.4,w,gap*1.4);
 }
 /* (a place's own for the season, else its own spring's, else any of its own: the beach's, the
    trail's, the forests'; the Deep Forest and Deeper Woods else the mountain's; else the garden's) */
@@ -2882,8 +2860,9 @@ function prebakeBattle(){
 }
 /* a backdrop's picture (loading it the first time it's asked for) */
 function backImgFor(s){
-  if(!BACK_IMG[s]){ BACK_IMG[s]=new Image(); BACK_IMG[s].src='assets/scenes/backdrop_'+s+'.jpg'; }
-  return BACK_IMG[s];
+  const k='backdrop_'+s+(hasWidePic('backdrop_'+s)?'_wide':'');       /* (its wide painting, on a wide screen) */
+  if(!BACK_IMG[k]){ BACK_IMG[k]=new Image(); BACK_IMG[k].src='assets/scenes/'+k+'.jpg'; }
+  return BACK_IMG[k];
 }
 function backdropImg(){
   if(!hasBackdrop()) return null; const im=backImgFor(backdropKey());
@@ -2892,19 +2871,20 @@ function backdropImg(){
 /* where backdrop s's picture goes for the band T0..T1: covering it, its ground line
    (BACK_HORIZON) on HORIZON. [x,y,w,h] in scene px. */
 function backPlace(im,s,T0,T1){
-  const f=BACK_HORIZON[s]||0.5, r=im.naturalWidth/im.naturalHeight;
-  const h=Math.max((T1-HORIZON)/(1-f),(HORIZON-T0)/f,LW/r), w=h*r;
-  return [(LW-w)/2,HORIZON-f*h-(BACK_LIFT[s]||0),w,h];
+  const D=hasWidePic('backdrop_'+s)&&WIDE_BACK[s]||{}, f=D.f||BACK_HORIZON[s]||0.5, r=im.naturalWidth/im.naturalHeight;
+  const h=Math.max((T1-BACK_TAIL(s)-HORIZON)/(1-f),(HORIZON-T0)/f,SCR_W/r)*(D.z||1), w=h*r;
+  return [FX0()-(w-SCR_W)*(D.x===undefined?0.5:D.x),HORIZON-f*h,w,h];
 }
 function drawBattleBackdrop(dt,part){
   const P=BACKDROP[season()]||BACKDROP.spring, T0=BAND_TOP(), T1=BAND_BOT(), im=backdropImg();
   if(im){
     const [x,y,w,h]=backPlace(im,backdropKey(),T0,T1);
     b.save(); b.imageSmoothingEnabled=true;
+    { const z=1+12/SCR_W; b.translate(LW/2,HORIZON); b.scale(z,z); b.translate(-LW/2,-HORIZON); }      /* (a little over the edges, as the camera drifts) */
     /* with depth of field and bloom (Settings > Special Effects; made ahead, hdPrebake) */
-    if(GFX.dof||GFX.bloom) b.drawImage(hdBackdrop(im,x,y,w,h,T0,T1),0,T0,LW,T1-T0);
+    if(GFX.dof||GFX.bloom) b.drawImage(hdBackdrop(im,x,y,w,h,T0,T1),FX0(),T0,SCR_W,T1-T0);
     else drawBackPic(b,im,x,y,w,h,T1); b.restore();
-  } else { b.fillStyle='#000'; b.fillRect(0,T0,LW,T1-T0); }      /* its painting is still loading */
+  } else { b.fillStyle='#000'; b.fillRect(FX0(),T0,SCR_W,T1-T0); }      /* its painting is still loading */
   if(part!=='far') backdropLife(P,T0,T1,dt);       /* (the camera's far layer: just the picture) */
 }
 /* over the backdrop: drifting petals/leaves/snow, the hour */
@@ -2912,7 +2892,7 @@ function backdropLife(P,T0,T1,dt){
   /* petals, leaves or snow drifting across */
   if(P.drift){
     if(!B.amb) B.amb=[];
-    if(B.amb.length<18&&Math.random()<dt/260) B.amb.push({x:rnd(-20,LW),y:T0-6,vx:rnd(0.004,0.02),vy:rnd(0.012,0.03),
+    if(B.amb.length<18*SCR_W/LW&&Math.random()<dt/260*SCR_W/LW) B.amb.push({x:rnd(FX0()-20,FX1()),y:T0-6,vx:rnd(0.004,0.02),vy:rnd(0.012,0.03),
       a:rnd(0,6.3),t:0});
     const col=P.drift==='snow'?'#ffffff':P.drift==='leaf'?'#d8642a':'#f6b8d0';
     B.amb.forEach(p=>{ p.t+=dt; p.x+=p.vx*dt+Math.sin((p.t+p.a*300)/500)*0.12; p.y+=p.vy*dt;
@@ -2970,7 +2950,7 @@ function drawFoeFx(fx,k,targets){
   } else if(['boo','wail','gloom','curse','chill'].includes(fx)){
     /* ghostly wisps around them (and the drain back to the pest) */
     const col=fx==='chill'?'#bfe8ff':fx==='curse'?'#a05ad8':'#8a7ad8';
-    if(fx==='wail'){ b.globalAlpha=Math.sin(k*Math.PI)*0.25; px(b,0,BAND_TOP(),LW,BAND_BOT()-BAND_TOP(),'#2a1a4a'); b.globalAlpha=1; }
+    if(fx==='wail'){ b.globalAlpha=Math.sin(k*Math.PI)*0.25; px(b,FX0(),BAND_TOP(),SCR_W,BAND_BOT()-BAND_TOP(),'#2a1a4a'); b.globalAlpha=1; }
     (fx==='gloom'?[{x:EX,y:EY}]:T).forEach(p=>{ for(let i=0;i<7;i++){ const an=G.t/220+i*0.9, r=10+Math.sin(G.t/150+i)*6+(1-Math.min(1,k*2))*20;
       dot(p.x+Math.cos(an)*r,p.y+Math.sin(an)*r*0.7,fx==='chill'?2:3,col,Math.sin(k*Math.PI)*0.85); } });
     if(fx==='chill'&&k>0.6) T.forEach(p=>{ const q=(k-0.6)/0.4; for(let i=0;i<4;i++) dot(p.x+(from.x-p.x)*q+Math.sin(i+k*9)*6,p.y+(from.y-p.y)*q+i*3,2,'#8fe07a',1-q*0.5); });
@@ -2980,7 +2960,7 @@ function drawFoeFx(fx,k,targets){
       b.fillStyle='#ff8ab8'; b.beginPath(); b.arc(x-2,y,2.6,0,7); b.arc(x+2,y,2.6,0,7); b.fill();
       b.beginPath(); b.moveTo(x-4.6,y+1); b.lineTo(x,y+6); b.lineTo(x+4.6,y+1); b.fill(); } });
   } else if(fx==='zoom'){
-    for(let i=0;i<8;i++){ const y=200+i*16, x=LW-(k*1.4%1)*LW*1.2+i*14; line(x,y,x+46,y,'#ffffff',2,0.6); }
+    for(let i=0;i<8;i++){ const y=200+i*16, x=FX1()-(k*1.4%1)*SCR_W*1.2+i*14; line(x,y,x+46,y,'#ffffff',2,0.6); }
   } else if(fx==='shell'){
     b.globalAlpha=Math.sin(k*Math.PI)*0.5; b.fillStyle='#c8ccd8'; b.beginPath(); b.ellipse(EX,EY+20,46,44,0,Math.PI,0); b.fill(); b.globalAlpha=1;
     if(FX2){ const P=[]; for(let j=0;j<=20;j++){ const a=Math.PI+Math.PI*j/20; P.push([EX+Math.cos(a)*46,EY+20+Math.sin(a)*44]); }
@@ -3132,7 +3112,7 @@ function drawBattleScene(dt){
   b.save(); b.translate(qx,qy);
   camBackdrop(dt,CAM);
   if(CAM.on) camApply(b,CAM,1);
-  drawRainGround(b,BAND_TOP()+(BAND_BOT()-BAND_TOP())*0.5,BAND_BOT());   /* (on the ground, under everyone) */
+  across(()=>drawRainGround(b,BAND_TOP()+(BAND_BOT()-BAND_TOP())*0.5,BAND_BOT()));   /* (on the ground, under everyone) */
   const ultA=updateUlt(dt); if(ultA>0) drawUltStage(ultA);
   const occ=[];                                  /* (how each pest and member was drawn: drawSheetsBehind) */
   /* the pests, back to front: shadow, sprite, and a white flash when hit or about to
@@ -3153,7 +3133,7 @@ function drawBattleScene(dt){
     /* (one with two attacks plays either, picked as it starts) */
     if(me&&!A.atkKind) A.atkKind=enemyAnim(f.sp,'attack2')&&Math.random()<0.5?'attack2':'attack';
     const atk=me&&!A.self&&enemyAnim(f.sp,A.atkKind), pose=atk?{kind:A.atkKind,f:k*atk.f.length}:{kind:'stance',t:G.t+f.slot*700};
-    const eL=me&&!A.self?Math.round(Math.sin(k*Math.PI)*(A.fx==='dive'?-110:A.fx==='zoom'?-150:atk?-18:-38)):0;
+    const eL=me&&!A.self?Math.round(Math.sin(k*Math.PI)*(A.fx==='dive'?(WIDE?-200:-110):A.fx==='zoom'?(WIDE?-300:-150):atk?-18:-38)):0;
     const eY=me&&A.fx==='dive'?Math.round(Math.sin(k*Math.PI)*(40+p.lift)):0;
     /* ground pests stand still on their shadows; flyers hover and bob */
     const night=PESTS[f.sp].night, bob=p.lift?Math.sin(G.t/420+f.slot*2.1)*4:0;
@@ -3191,9 +3171,8 @@ function drawBattleScene(dt){
     drawMember(b,p.id,p.x,p.y,k); occ.push(c=>drawMember(c,p.id,p.x,p.y,k));
     const r=mrc(p.id); if(r>0.3) flashOver(c=>drawMember(c,p.id,0,0,k),p.x,p.y,(r-0.3)/0.7);
   });
-  tintBand(b,BAND_TOP(),BAND_BOT());       /* the hour's light over the field and everyone on it (the effects shine on top) */
-  drawWeather(b,BAND_TOP(),BAND_BOT());
-  if(HD()) hdLight(dt,1-ultA);
+  across(()=>tintBand(b,BAND_TOP(),BAND_BOT()));       /* the hour's light over the field and everyone on it (the effects shine on top) */
+  across(()=>{ drawWeather(b,BAND_TOP(),BAND_BOT()); if(HD()) hdLight(dt,1-ultA); });
   if(B.ult&&ultA>0) drawUltFront(dt,ultA);
   drawDark();                                    /* (darkness first: the field dark, the effects shining over it) */
   if(A){ focus(A.foe); if(!A.noFx) drawnFx(A,k,kk=>drawFoeFx(A.fx,kk,A.targets)); }
@@ -3214,7 +3193,7 @@ function drawBattleScene(dt){
   const won=B.over==='win'&&B.win, xs=won?xpShown(B.win.who[0]):null;
   /* victory sparkles */
   if(won&&B.win.t<1600&&Math.random()<dt/40)
-    { const sp={x:rnd(30,330),y:rnd(40,200),vx:rnd(-0.02,0.02),vy:rnd(-0.06,-0.01),t:700,col:Math.random()<0.5?'#ffe08a':'#ffffff',g:0.00005};
+    { const sp={x:rnd(FX0()+30,FX1()-30),y:rnd(40,200),vx:rnd(-0.02,0.02),vy:rnd(-0.06,-0.01),t:700,col:Math.random()<0.5?'#ffe08a':'#ffffff',g:0.00005};
       if(FX2) glow({x:sp.x,y:sp.y,vx:sp.vx,vy:sp.vy,size:rnd(2.5,4),life:900,col:sp.col,fin:true}); else B.fx.push(sp); }
   B.fx.forEach(f=>{ f.t-=dt; f.x+=f.vx*dt; f.y+=f.vy*dt; f.vy+=dt*f.g;
     b.globalAlpha=Math.min(1,f.t/300); px(b,Math.round(f.x),Math.round(f.y),3,3,f.col); b.globalAlpha=1; });
@@ -3225,21 +3204,21 @@ function drawBattleScene(dt){
   drawSheetsBehind(occ);
   drawSheets(dt);
   drawGlow(dt);
-  if(HD()) hdVignette();
+  if(HD()) across(()=>hdVignette());
   b.restore();                                   /* (the shake ends here: the windows stay put) */
 
-  const pick=B.turn==='player'&&!B.over, W=battleWins(), dn=W.dn, id=actor(), pepBar=W=>({x:40,y:W.cmd.y-11,w:312,h:5});
+  const pick=B.turn==='player'&&!B.over, W=battleWins(), dn=W.dn, id=actor(), pepBar=W=>WIDE?{x:W.cmd.x+32,y:W.cmd.y-11,w:W.party.x-W.cmd.x-38,h:5}:{x:40,y:W.cmd.y-11,w:312,h:5};
   /* a name in the party window: dim when down, green once they've picked their move */
   const nameCol=m=>!standing(m)?"#8a90b8":pick&&B.plan&&B.plan[m]?'#b8f0a0':"#f4f6ff";
   const list=(B.menu==='skills'||B.menu==='items'||B.menu==='pep')&&pick, L=list?subList():null;
-  const PR=partyRow(), compact=PR<PARTY_ROW; let msgA=0;
+  const PR=partyRow(), compact=PR<PARTY_ROW, partyUp=!list||WIDE&&!BWIN.linfo.over; let msgA=0;
   /* the pests' window shows only while picking one: its name, HP and level */
   const FW=tg&&typeof tg==='object'?{x:W.foe.x,y:W.foe.y,w:W.foe.w,h:8+FOE_ROW}:null, FB=FW?FW.y+FW.h:W.foe.y;
   /* Kaitlyn's shout, a special move's name: little windows by whoever it is */
   let shoutAt=null, bannerAt=null;
   if(B.shout){ const s=slotOf('kaitlyn'), [kx,ky]=camPt(who&&who.id==='kaitlyn'?who.x:s.x,s.y-150*s.s), w=TW(B.shout.txt,24,true)+20;   /* (where the camera shows her) */
-    shoutAt={x:clamp(kx-w/2,6,LW-6-w),y:ky,w,h:24,tx:clamp(kx,6+w/2,LW-6-w/2),kx:clamp(kx,20,LW-20)}; }
-  if(B.banner){ const r=foeBox(B.banner.f), [bx,by]=camPt(r.x+r.w/2,r.y-34), w=TW(B.banner.txt,24,true)+24, cx=clamp(bx,6+w/2,LW-6-w/2);
+    shoutAt={x:clamp(kx-w/2,FX0()+6,FX1()-6-w),y:ky,w,h:24,tx:clamp(kx,FX0()+6+w/2,FX1()-6-w/2),kx:clamp(kx,FX0()+20,FX1()-20)}; }
+  if(B.banner){ const r=foeBox(B.banner.f), [bx,by]=camPt(r.x+r.w/2,r.y-34), w=TW(B.banner.txt,24,true)+24, cx=clamp(bx,FX0()+6+w/2,FX1()-6-w/2);
     bannerAt={x:cx-w/2,y:Math.max(FB+6,by),w,h:24,cx}; }
   const fadeIn=t=>Math.min(1,t/250);
   if(!B.over){
@@ -3253,14 +3232,17 @@ function drawBattleScene(dt){
       if(L.length){ clipTo(b,W.list.x,W.list.y+SUB_Y0-1,W.list.w,SUB_ROWS*SUB_ROW+1);
         winCursor(W.list.x+6,W.list.y+SUB_Y0+(B.sub-st)*SUB_ROW,W.list.w-12,SUB_ROW-1); unclip(b); }
     } else {
-      rpgWin(W.cmd); rpgWin(W.party); rpgWin(W.info);
+      rpgWin(W.cmd); rpgWin(W.info);
+      const cst=glide(B,'cmd',B.ctop||0,B.act);
+      if(pick&&!picking){ const c=cmdCell(W,B.idx,cst); clipTo(b,W.cmd.x,cmdTop(W)-1,W.cmd.w,WIDE?W.cmd.h-8:CMD_VIS*CMD_ROW+1); winCursor(c.x,c.y,c.w,c.h); unclip(b); }
+    }
+    if(partyUp){                                   /* (on a wide screen the party's window stays up beside a list) */
+      rpgWin(W.party); const q=W.k, gy=compact?PR-(WIDE?6:5):17;
       topDown(B.party).forEach((m,i)=>{ const y=W.party.y+3+i*PR, M=member(m);     /* top to bottom, as they stand */
         const lit=pick&&(picking&&(B.tgt.kind==='ally'||typeof tg==='string'||B.tgt.kind==='look')?(B.tgt.all?B.tgt.list.includes(m):m===tg):m===id);
         if(lit){ b.fillStyle='rgba(150,180,255,.22)'; b.beginPath(); b.roundRect(W.party.x+5,y,W.party.w-10,PR-(compact?1:2),4); b.fill(); }
-        gauge(W.party.x+82,y+(compact?11:17),58,compact?3:5,M.hp,M.maxhp,'#e8504a','#ffa8a0');
-        gauge(W.party.x+150,y+(compact?11:17),50,compact?3:5,M.mp,memberMaxMp(m),'#4aa8f0','#b0e0ff'); });
-      const cst=glide(B,'cmd',B.ctop||0,B.act);
-      if(pick&&!picking){ clipTo(b,W.cmd.x,cmdTop(W)-1,W.cmd.w,CMD_VIS*CMD_ROW+1); winCursor(W.cmd.x+6,cmdTop(W)+(B.idx-cst)*CMD_ROW,W.cmd.w-12,CMD_ROW-2); unclip(b); }
+        gauge(W.party.x+82*q,y+gy,58*q,compact?3:5,M.hp,M.maxhp,'#e8504a','#ffa8a0');
+        gauge(W.party.x+150*q,y+gy,50*q,compact?3:5,M.mp,memberMaxMp(m),'#4aa8f0','#b0e0ff'); });
     }
     /* the Pep meter, just above the windows: gold and glowing when full */
     if(pepKnown()){ const P=pepBar(W), full=(G.pep||0)>=PEP_MAX, glow=full?0.5+Math.sin(G.t/160)*0.5:0;
@@ -3277,12 +3259,12 @@ function drawBattleScene(dt){
   const insp=B.inspect?inspectLayout():null, IY=FB+8;   /* under the pests' window, if it's up */
   if(insp) rpgWin({x:INSPECT.x,y:IY,w:INSPECT.w,h:insp.h});
   /* a critical hit flashes the whole scene */
-  if(B.critT>0){ B.critT-=dt; b.fillStyle='rgba(255,250,220,'+(Math.max(0,B.critT)/260*0.45)+')'; b.fillRect(0,BAND_TOP(),LW,BAND_BOT()-BAND_TOP()); }
+  if(B.critT>0){ B.critT-=dt; b.fillStyle='rgba(255,250,220,'+(Math.max(0,B.critT)/260*0.45)+')'; b.fillRect(FX0(),BAND_TOP(),SCR_W,BAND_BOT()-BAND_TOP()); }
   blit();
 
   if(!B.over){
     const log=B.log;
-    if(pepKnown()){ const P=pepBar(W); TS("Pep",10,P.y+6,16,(G.pep||0)>=PEP_MAX?'#ffe08a':'#ffc0d8',null,true); }
+    if(pepKnown()){ const P=pepBar(W); TS("Pep",WIDE?P.x-30:10,P.y+6,16,(G.pep||0)>=PEP_MAX?'#ffe08a':'#ffc0d8',null,true); }
     if(msgA>0){ m.globalAlpha=msgA; const M=msgWin(W);
       msgLines(W).forEach((ln,i,a)=>TS(ln,M.x+M.w/2,M.y+(a.length>1?23:28)+i*20,MSG_FONT,'#f4f6ff','center'));
       m.globalAlpha=1; }
@@ -3290,6 +3272,17 @@ function drawBattleScene(dt){
     if(FW){ const f=tg, y=FW.y+17;
       TS(f.name+(f.boss?"  ★":""),FW.x+10,y,23,f.boss?'#ffd870':'#f4f6ff',null,true);
       TS("Lv."+f.lv,FW.x+FW.w-10,y,20,'#c8d4ff','right',true); }
+    if(partyUp) topDown(B.party).forEach((m,i)=>{ const q=W.k, X=W.party.x, y=W.party.y+3+i*PR, M=member(m), mx=memberMaxMp(m), up=WIDE?(PR-16)/2:0;
+      if(compact){     /* one line: name, then HP and MP over thin gauges (level on a tap) */
+        TS(PARTY_INFO[m].name,X+9,y+11.5+up,WIDE?21:20,nameCol(m),null,true);
+        TS(M.hp+"/"+M.maxhp,X+141*q,y+9.5+up,WIDE?19:17,'#ffd0c8','right');
+        TS(M.mp+"/"+mx,X+201*q,y+9.5+up,WIDE?19:17,'#c8e8ff','right'); return; }
+      TS(PARTY_INFO[m].name,X+9,y+12,23,nameCol(m),null,true);
+      TS("Lv."+M.lv,X+9,y+24,17,'#aab6e8');
+      TS("HP",X+82*q-2,y+12,17,'#ffb0a8',null,true);
+      TS(M.hp+"/"+M.maxhp,X+141*q,y+12,19,'#f4f6ff','right');
+      TS("MP",X+150*q-2,y+12,17,'#a8d8ff',null,true);
+      TS(M.mp+"/"+mx,X+201*q,y+12,19,'#f4f6ff','right'); });
     if(list){
       const R=W.list, pep=B.menu==='pep', title=B.menu==='items'?"Items":pep?"Pep Rally":PARTY_INFO[id].skills;
       TS(title,R.x+12,R.y+15,23,'#ffe08a',null,true);
@@ -3312,36 +3305,25 @@ function drawBattleScene(dt){
       if(B.top>0) TS("▲",R.x+R.w-50,R.y+SUB_Y0+8,14,'#c8d4ff','center');
       if(B.top+SUB_ROWS<L.length) TS("▼",R.x+R.w-50,R.y+R.h-4,14,'#c8d4ff','center');
       /* the row shows the name, so the window is all description (two lines) */
-      const [t1,t2]=subInfo(L[B.sub]), dl=L.length?wrapLines(t2,19,W.linfo.w-20-PACE_W):[t1];
-      rollLines('sub',B.menu+':'+id+':'+B.sub,dl,2,W.linfo.x+4,W.linfo.y+15,W.linfo.w-8,14,(ln,y)=>TS(ln,W.linfo.x+10,y,19,L.length?'#c8d4ff':'#f4f6ff',null,!L.length),dt);
+      const [t1,t2]=subInfo(L[B.sub]), LS=WIDE?21:19, dl=L.length?wrapLines(t2,LS,W.linfo.w-20-(WIDE?0:PACE_W)):[t1];
+      rollLines('sub',B.menu+':'+id+':'+B.sub,dl,WIDE?4:2,W.linfo.x+4,W.linfo.y+(WIDE?21:15),W.linfo.w-8,WIDE?18:14,(ln,y)=>TS(ln,W.linfo.x+10,y,LS,L.length?'#c8d4ff':'#f4f6ff',null,!L.length),dt);
     } else {
-      const ct=B.ctop||0, cst=glide(B,'cmd',ct,B.act), c0=Math.floor(cst);
-      clipTo(m,W.cmd.x,cmdTop(W)-1,W.cmd.w,CMD_VIS*CMD_ROW+1);
-      CMDS.slice(c0,c0+CMD_VIS+1).forEach((c,j)=>{ const i=c0+j, y=cmdTop(W)+(i-cst)*CMD_ROW+16, ok=cmdUsable(c,id);
-        TSfit(cmdName(c,id),W.cmd.x+40,y,W.cmd.w-56,27,!pick||picking?'#9aa4d0':ok?'#f4f6ff':'#7c84b0',null,pick&&!picking&&i===B.idx); });
+      const ct=WIDE?0:B.ctop||0, cst=glide(B,'cmd',ct,B.act), c0=Math.floor(cst);
+      clipTo(m,W.cmd.x,cmdTop(W)-1,W.cmd.w,WIDE?W.cmd.h-8:CMD_VIS*CMD_ROW+1);
+      CMDS.slice(c0,WIDE?undefined:c0+CMD_VIS+1).forEach((c,j)=>{ const i=c0+j, C=cmdCell(W,i,cst), ok=cmdUsable(c,id);
+        TSfit(cmdName(c,id),C.x+34,C.y+(WIDE?19:16),C.w-(WIDE?38:44),WIDE?25:27,!pick||picking?'#9aa4d0':ok?'#f4f6ff':'#7c84b0',null,pick&&!picking&&i===B.idx); });
       unclip(m);
       if(ct>0) TS("▲",W.cmd.x+W.cmd.w-14,W.cmd.y+12,13,'#c8d4ff','center');
-      if(ct+CMD_VIS<CMDS.length) TS("▼",W.cmd.x+W.cmd.w-14,W.cmd.y+W.cmd.h-5,13,'#c8d4ff','center');
-      topDown(B.party).forEach((m,i)=>{ const y=W.party.y+3+i*PR, M=member(m), mx=memberMaxMp(m);
-        if(compact){     /* one line: name, then HP and MP over thin gauges (level on a tap) */
-          TS(PARTY_INFO[m].name,W.party.x+9,y+11.5,20,nameCol(m),null,true);
-          TS(M.hp+"/"+M.maxhp,W.party.x+141,y+9.5,17,'#ffd0c8','right');
-          TS(M.mp+"/"+mx,W.party.x+201,y+9.5,17,'#c8e8ff','right'); return; }
-        TS(PARTY_INFO[m].name,W.party.x+9,y+12,23,nameCol(m),null,true);
-        TS("Lv."+M.lv,W.party.x+9,y+24,17,'#aab6e8');
-        TS("HP",W.party.x+80,y+12,17,'#ffb0a8',null,true);
-        TS(M.hp+"/"+M.maxhp,W.party.x+141,y+12,19,'#f4f6ff','right');
-        TS("MP",W.party.x+148,y+12,17,'#a8d8ff',null,true);
-        TS(M.mp+"/"+mx,W.party.x+201,y+12,19,'#f4f6ff','right'); });
+      if(!WIDE&&ct+CMD_VIS<CMDS.length) TS("▼",W.cmd.x+W.cmd.w-14,W.cmd.y+W.cmd.h-5,13,'#c8d4ff','center');
       const ac=B.anim&&B.anim.kind==='enemy'?B.anim.foe:B.prep?B.prep.f:null;
       const allOf=L=>L.length===1?(typeof L[0]==='object'?L[0].name:PARTY_INFO[L[0]].name):B.tgt.kind==='foe'?"Every foe":L.length===B.party.filter(standing).length?"Everyone":listAnd(L.map(m=>PARTY_INFO[m].name));
       const [t1,t2]=picking&&B.tgt.all?[allOf(B.tgt.list),"Press again to go"]
         :picking&&B.tgt.kind==='look'?["Look at whom?",HT("Tap someone","J: their info  ·  H: back")]
         :picking?(typeof tg==='object'?[tg.name,"HP "+tg.hp+"/"+tg.maxhp+" · Lv."+tg.lv]:[PARTY_INFO[tg].name,"HP "+member(tg).hp+"/"+member(tg).maxhp])
         :pick?cmdInfo(CMDS[B.idx],id):[B.turn==='enemy'&&ac?"The "+ac.name+"'s turn":"…",""];
-      TS(t1,W.info.x+10,W.info.y+14,21,'#f4f6ff',null,true);
-      if(pick&&(padOn()||!IS_TOUCH)&&!(picking&&(B.tgt.all||B.tgt.kind==='look'))){ const t=(padOn()?PADCH.triangle:"I")+" info"; if(TW(t1,21,true)+TW(t,13)<W.info.w-28) TS(t,W.info.x+W.info.w-9,W.info.y+13,13,'#9aa4d0','right'); }
-      rollLines('cmd',id+':'+t1+(picking?'':':'+t2),wrapLines(t2,18,W.info.w-16-PACE_W),1,W.info.x+4,W.info.y+28,W.info.w-8-PACE_W,14,(ln,y)=>TS(ln,W.info.x+10,y,18,'#c8d4ff'),dt);
+      TS(t1,W.info.x+10,W.info.y+(WIDE?21:14),WIDE?24:21,'#f4f6ff',null,true);
+      if(pick&&(padOn()||!IS_TOUCH)&&!(picking&&(B.tgt.all||B.tgt.kind==='look'))){ const t=(padOn()?PADCH.triangle:"I")+" info"; if(TW(t1,21,true)+TW(t,13)<W.info.w-28) TS(t,W.info.x+W.info.w-9,W.info.y+(WIDE?19:13),13,'#9aa4d0','right'); }
+      rollLines('cmd',id+':'+t1+(picking?'':':'+t2),wrapLines(t2,WIDE?20:18,W.info.w-16-(WIDE?6:PACE_W)),WIDE?3:1,W.info.x+4,W.info.y+(WIDE?41:28),W.info.w-8-(WIDE?0:PACE_W),WIDE?18:14,(ln,y)=>TS(ln,W.info.x+10,y,WIDE?20:18,'#c8d4ff'),dt);
     }
   }
   if(shoutAt){ m.globalAlpha=Math.min(1,B.shout.t/300); TS(B.shout.txt,shoutAt.tx,shoutAt.y+17,24,'#f4f6ff','center',true); m.globalAlpha=1; }
@@ -3404,7 +3386,7 @@ const foundAt=(L,i)=>({x:L.R.x+16+Math.floor(i/L.perCol)*(L.R.w-32)/L.cols, y:L.
 function drawResultsBack(){
   const w=B.win, a=clamp((w.t-POSE_MS)/RESULTS_FADE,0,1), R=resultsBox();
   b.save(); b.globalAlpha=a;
-  b.fillStyle='rgba(6,10,30,.55)'; b.fillRect(0,BAND_TOP(),LW,BAND_BOT()-BAND_TOP());
+  b.fillStyle='rgba(6,10,30,.55)'; b.fillRect(FX0(),BAND_TOP(),SCR_W,BAND_BOT()-BAND_TOP());
   rpgWin(R);
   const L=resultsLayout(), row=L.row;
   w.who.forEach((id,i)=>{ const y=R.y+RES.head+i*row, x=xpShown(id);

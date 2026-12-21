@@ -237,7 +237,7 @@ const PLACES={
   /* the church square (maps/church square/), off the town's west edge: the church and Doc's
      clinic face it; the path at the top goes on into the woods (to the graveyard, to come) */
   square:{name:"Church Square", ground:'#7aa85a', path:'#c8b48a', w:720, h:720, paths:[], trees:[], exits:[],
-    arrive:{town:{x:540,y:660,dir:7},garden:{x:540,y:660,dir:7}}, people:[]},
+    arrive:{town:{x:660,y:672,dir:7},garden:{x:660,y:672,dir:7},graveyard:{x:338,y:180,dir:4}}, people:[]},
   /* the beach (maps/beach/), southeast of the garden: the sand, the dock out over the water,
      the boardwalk over the dunes, the changing cabana and the house on its deck (the boutique,
      to come); the path back to the garden at the top left */
@@ -288,7 +288,7 @@ const PLACE_DEPTH={mountain:[240,0.38,1446,1.0],
      a bit on the dune trail and in the graveyard, very little at the beach; judged by eye, each its old size half way
      down). The garden by the user's own marks: two trees and two fence posts that should be the same size, front
      and back, about a third bigger in front (its pool's edges say more, but it's drawn a little wonky) */
-  garden:[0,0.64,864,0.98], town:[0,0.63,720,0.97], beach:[0,0.65,700,0.75], forest:[0,0.62,640,0.88],
+  garden:[0,0.64,864,0.98], town:[0,0.63,720,0.97], square:[0,0.63,720,0.97], beach:[0,0.65,700,0.75], forest:[0,0.62,640,0.88],
   deepwoods:[0,0.62,640,0.88], trail:[0,0.71,720,0.89], graveyard:[0,0.71,720,0.89],
   backlane:[0,0.9,700,1.3], den:[0,0.85,960,1.2], swamp:[0,0.8,700,1.1], cove:[0,0.8,700,1.1]};
 const placeKait=y=>{ const D=PLACE_DEPTH[G.area];
@@ -449,7 +449,7 @@ function placeSolid(x,y,alone){                        /* (alone: the walls, wit
   const C=placeCol(G.area);
   if(C){ const cx=Math.floor(x/PLACE_GRID), cy=Math.floor(y/PLACE_GRID);
     if(cx<0||cy<0||cx>=C.w||cy>=C.h||C.M[cy*C.w+cx]===1) return true;
-    return chestSolid(x,y)||shopStandSolid(x,y)||boardSolid(x,y)||boothSolid(x,y)||stallSolid(x,y)||!alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
+    return chestSolid(x,y)||shopStandSolid(x,y)||boardSolid(x,y)||boothSolid(x,y)||!alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
   if(P.cliffs&&y<150) return true;
   if(P.room&&(y<P.wall+14||(P.furn||[]).some(([fx,fy,fw,fh])=>x>fx-8&&x<fx+fw+8&&y>fy-2&&y<fy+fh+8))) return true;
   if(P.fountain&&Math.hypot(x-P.fountain.x,y-P.fountain.y)<P.fountain.r+6) return true;
@@ -763,7 +763,6 @@ function drawPlace(){
     const ps=psOf(p); if(!P.room) groundShadow(b,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps);     /* (out of doors: cast by the sun) */
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y},!P.room); b.restore(); }}));
   ents.push(...friendPlaceEnts(cam),...chestEnts(cam),...shopStandEnts(cam),...tourEnts(cam));          /* Tituba by the Tipsy Toad; chests (53-chests.js) */
-  if(G.area==='town'&&!openingOn()) ents.push({y:STALL.y,sh:c=>stallShadow(c,cam),f:()=>drawGeraldStall(cam)});       /* Gerald's stand (45-town.js) */
   if(G.area==='town') ents.push({y:BOARD.y,o:'board',f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
   if(G.area==='town'&&festNow()) ents.push({y:FEST_BOOTH.y,o:'booth',f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */
   if(nearTinyEgg(9)) ents.push({y:TINY_EGG.y,o:'egg',f:()=>drawTinyEgg(b,TINY_EGG.x-cam.x,TINY_EGG.y-cam.y)});   /* Tiny One's egg, under the pine */

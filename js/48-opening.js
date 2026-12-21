@@ -426,11 +426,11 @@ function opRunOut(){
 }
 function opSquare(){
   playStory([{fade:'out',ms:700},{run:()=>{ opClear(); opAt('square','town');
-      opPut('Sister Colette',193,426,4); opPut('Chason',146,470,1); opPut("Cap'n",190,486,0); opPut('Ginger',268,442,7); opPut('Phil',228,500,0); opPut('Scooter',282,478,7);
-      opPut('Lil',246,470,1); opPut('Gerald',300,456,7); opPut('Ruby',166,500,1); opPut('Bella',262,480,6,{face:false}); opPut('Doc',216,452,1); }},opReady,{fade:'in',ms:900},
-    opGo('K',[[500,640],[430,560],[368,512]],{run:true,dir:6}),opDone('K'),{wait:700},opShock(1),{wait:500}].concat(OPW.no,
-    [opGo('Lil',[[300,492],[338,506]],{dir:2}),opGo('Bella',[[290,500],[322,516]],{dir:2}),opDone('Lil')],OPW.lil,
-    [opGo('Doc',[[260,492],[326,478]],{dir:3}),opDone('Doc')],OPW.doc,
+      opPut('Sister Colette',291,434,4); opPut('Chason',244,476,1); opPut("Cap'n",288,492,0); opPut('Ginger',366,448,7); opPut('Phil',326,506,0); opPut('Scooter',380,484,7);
+      opPut('Lil',344,476,1); opPut('Gerald',398,462,7); opPut('Ruby',264,506,1); opPut('Bella',360,486,6,{face:false}); opPut('Doc',314,458,1); }},opReady,{fade:'in',ms:900},
+    opGo('K',[[572,609],[510,545],[466,518]],{run:true,dir:6}),opDone('K'),{wait:700},opShock(1),{wait:500}].concat(OPW.no,
+    [opGo('Lil',[[398,498],[436,512]],{dir:2}),opGo('Bella',[[388,506],[420,522]],{dir:2}),opDone('Lil')],OPW.lil,
+    [opGo('Doc',[[358,498],[424,484]],{dir:3}),opDone('Doc')],OPW.doc,
     [{fade:'out',ms:1500},{run:()=>{ opStage('funeral'); opFuneral(true); }}]));
 }
 /* where they stand at the grave, and the way out, down the path between the gateposts */
@@ -476,7 +476,7 @@ const OP_STROLL=0.6, opStroll=(area,from,path,more)=>[{run:()=>{ OP.mv=[]; opAt(
 function opWalk(){
   const out=opStroll('graveyard','square',[[446,428],[510,546],[510,618],[468,660]]);
   playStory([{fade:'out',ms:1},{run:()=>{ opClear(); OP.hum=true; OP.beamTo=OP.beam=0; }}].concat(out.slice(0,2),[{run:()=>{ G.player.dir=7; }},{fade:'in',ms:3000},{wait:2600}],out.slice(2),
-    opStroll('square','graveyard',[[246,78],[372,330],[504,618],[552,662]]),
+    opStroll('square','graveyard',[[335,175],[359,199],[387,225],[401,253],[396,281],[375,316],[368,352],[366,445],[492,527],[572,609],[645,674]]),
     opStroll('town','square',[[62,337],[320,478],[576,618],[630,668]]),
     [{run:()=>{ opStage('home'); opHome(); }}]));
 }

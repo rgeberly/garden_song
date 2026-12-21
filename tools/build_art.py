@@ -39,7 +39,7 @@ with their positions written to js/data/art.js.
 """
 import cv2, numpy as np, os, re, sys, glob, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import outline
+import glass, outline
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPS_ONLY = '--maps' in sys.argv          # (python tools/build_art.py --maps: just the places: build_maps)
@@ -187,7 +187,7 @@ ROOM_SIZE = (600, 600)
 # outdoor places painted once for all year, in a folder of their own (maps/<folder>/): the church
 # square off the town's west edge, and the beach southeast of the garden (painted 1344 x 756,
 # made 700 world px tall so it fills the tallest view)
-PLACE_FOLDERS = {'square': 'church square', 'beach': 'beach', 'trail': 'dune trail', 'backlane': 'back lane', 'den': 'bigfoot den', 'swamp': 'swamp'}   # (the dune trail between the garden and the beach, Dec 14)
+PLACE_FOLDERS = {'beach': 'beach', 'trail': 'dune trail', 'backlane': 'back lane', 'den': 'bigfoot den', 'swamp': 'swamp'}   # (the dune trail between the garden and the beach, Dec 14)
 # Kaitlyn's house: maps/house interior (painted 864 x 1152 since Dec 13), in the game 512 wide;
 # maps/house interior (fires) is the same room with its fires and candles lit (FIRE_LAYER)
 HOUSE_SIZE = (512, 683)
@@ -972,7 +972,7 @@ def build_maps():
         f = map_pic(key + '_front')
         if not f: continue
         a = load(f)
-        cv2.imwrite(os.path.join(OUT, 'front_' + key + '.webp'), a, [cv2.IMWRITE_WEBP_QUALITY, 90])
+        cv2.imwrite(os.path.join(OUT, 'front_' + key + '.webp'), glass.see(key, a), [cv2.IMWRITE_WEBP_QUALITY, 90])
         fronts.append(key)
     # and the places' the same way: maps/<place>_<season>_front (the town's and mountain's).
     # One saved with no see-through at all (a white background) has its white taken as empty.
@@ -981,7 +981,7 @@ def build_maps():
         if f and (place in ROOMS or place in PLACE_FOLDERS):
             a = load(f)
             if a[..., 3].any():
-                cv2.imwrite(os.path.join(OUT, 'front_' + place + '.webp'), a, [cv2.IMWRITE_WEBP_QUALITY, 90]); fronts.append(place)
+                cv2.imwrite(os.path.join(OUT, 'front_' + place + '.webp'), glass.see(place, a), [cv2.IMWRITE_WEBP_QUALITY, 90]); fronts.append(place)
         for when in ('spring', 'summer', 'fall', 'winter'):
             f = map_pic(place + '_' + when + '_front')
             if not f: continue
@@ -1400,6 +1400,7 @@ def main():
         name = '_'.join(os.path.splitext(os.path.basename(f))[0].strip().lower().split())
         cv2.imwrite(os.path.join(ROOT, 'assets', 'scenes', name + '.jpg'), flat, [cv2.IMWRITE_JPEG_QUALITY, 88])
         print('scene', name, flat.shape[1], 'x', flat.shape[0]); scene_names.append(name)
+    wide_pics = build_wide(backs, scene_names)
 
     fmeta = build_tackle()
     flutes = build_flutes()
@@ -1446,6 +1447,7 @@ def main():
         fh.write('const ZONE_DESTS=' + json.dumps(list(ZONE_DESTS)) + ';\n')
         fh.write('const AREA_ZONES=' + json.dumps(azones) + ';\n')
         fh.write('const SCENES=' + json.dumps(sorted(scene_names)) + ';\n')
+        fh.write('const WIDE_PICS=' + json.dumps(wide_pics) + ';\n')
         fh.write('const TITLE_LOGO=' + json.dumps(logo_kind) + ';\n')
         fh.write('const BACKDROPS=' + json.dumps(sorted(backs)) + ';\n')
         fh.write('const RHYTHM_BG=' + ('true' if bg else 'false') + ';\n')
@@ -1480,6 +1482,31 @@ def maps_only():
     print('art.js: ' + ', '.join(lines))
 
 
+# Wide paintings (Dec 20, 2026): 16:9 ones for the wide screen, `backdrops wide/<key>` and `scenes wide/<name>` in the
+# art folder, keyed as the tall ones are. Each is built twice: whole, as <file>_wide.jpg (WIDE_PICS in art.js lists
+# them), and, when there's no tall painting of the same name in backdrops/ or scenes/, a tall 3:4 piece of it in its
+# place (WIDE_CROP: how far across the piece's middle is). Their edges fade into the paper: trimmed (WIDE_EDGE).
+WIDE_W, WIDE_EDGE = 1920, 0.016
+WIDE_CROP = {'spring': .5, 'summer': .5, 'fall': .5, 'winter': .5, 'mountain': .5, 'fishing': .62}
+
+
+def build_wide(backs, names):
+    """the wide paintings; backs and names (the tall ones made already) gain those cut from wide ones"""
+    out, made = os.path.join(ROOT, 'assets', 'scenes'), []
+    for folder, have, pre in (('backdrops wide', backs, 'backdrop_'), ('scenes wide', names, '')):
+        for k, f in named_pics(folder):
+            k = '_'.join(k.split()); a = load(f)[..., :3]
+            H, W = a.shape[:2]; ex, ey = round(W * WIDE_EDGE), round(H * WIDE_EDGE)
+            a = a[ey:H - ey, ex:W - ex].astype(np.uint8); H, W = a.shape[:2]
+            jpg = lambda name, im: cv2.imwrite(os.path.join(out, name + '.jpg'), im, [cv2.IMWRITE_JPEG_QUALITY, 88])
+            jpg(pre + k + '_wide', cv2.resize(a, (WIDE_W, round(H * WIDE_W / W)), interpolation=cv2.INTER_AREA)); made.append(pre + k)
+            if k not in have:
+                w = round(H * 3 / 4); x = round(min(max(WIDE_CROP.get(k, WIDE_CROP.get(k.split('_')[0], .5)) * W - w / 2, 0), W - w))
+                jpg(pre + k, cv2.resize(a[:, x:x + w], (SCENE_W, SCENE_W * 4 // 3), interpolation=cv2.INTER_AREA)); have.append(k)
+            print('wide', pre + k)
+    return sorted(made)
+
+
 def scenes_only():
     """just the battle backdrops (backdrops/) and the scenes (scenes/: story pictures, the fishing
     backdrops), as main() makes them, and their lines of js/data/art.js (BACKDROPS, SCENES)"""
@@ -1495,13 +1522,14 @@ def scenes_only():
         name = '_'.join(os.path.splitext(os.path.basename(f))[0].strip().lower().split())
         cv2.imwrite(os.path.join(out, name + '.jpg'), (im[..., :3] * (im[..., 3:4] / 255.0)).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88])
         names.append(name); print('scene', name)
+    wide = build_wide(backs, names)
     path = os.path.join(ROOT, 'js', 'data', 'art.js')
     with open(path, encoding='utf-8', newline='') as fh: txt = fh.read()
-    for k, v in (('SCENES', json.dumps(sorted(names))), ('BACKDROPS', json.dumps(sorted(backs)))):
+    for k, v in (('SCENES', json.dumps(sorted(names))), ('BACKDROPS', json.dumps(sorted(backs))), ('WIDE_PICS', json.dumps(wide))):
         txt, n = re.subn(r'^const ' + k + r'=[^\r\n]*;(?=\r?$)', lambda m: 'const ' + k + '=' + v + ';', txt, flags=re.M)
         if n != 1: raise SystemExit('art.js has no line for ' + k)
     with open(path, 'w', encoding='utf-8', newline='') as fh: fh.write(txt)
-    print('art.js: SCENES, BACKDROPS')
+    print('art.js: SCENES, BACKDROPS, WIDE_PICS')
 
 
 def art_lines(lines):

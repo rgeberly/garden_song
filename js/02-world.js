@@ -143,6 +143,7 @@ function propImg(key){
   if(!PROP_IMG[key]) PROP_IMG[key]=fetchImg('assets/sprites/props_'+key+'.webp');
   return PROP_IMG[key].complete&&PROP_IMG[key].naturalWidth?PROP_IMG[key]:null;
 }
+const frontReady=key=>typeof FRONT_LAYERS==='undefined'||!FRONT_LAYERS.includes(key)||!!frontImg(key);      /* (a place waits for it: she was over a room's near wall for a moment, Dec 20) */
 const propsReady=key=>typeof PROPS==='undefined'||!PROPS[key]||!!propImg(key);
 /* an area's props key: a place painted by season has its own for the painting shown (placeMapKey:
    town_fall, forest_spring; the garden garden_<season>, or garden_withered in the opening), a room or

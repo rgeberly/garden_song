@@ -55,8 +55,8 @@ AREAS = {
     # (Bottlenose Cove, Dec 18: painted once and tinted for each season by cove_seasons.py; one set of walls)
     'cove': _area(name='Bottlenose Cove', seasons=SEASONS, paint=lambda s: 'cove_' + s, walls=lambda s: 'cove_collision',
                   front=lambda s: 'cove_%s_front' % s, props=lambda s: 'cove_%s_props' % s, game=dict(w=1244, h=700, grid=4, foot=-3), kait=0.92, pace=1),
-    'square': _area(name='Church square', seasons=None, paint=lambda s: 'church square (spring)', walls=lambda s: 'square_collision',
-                    front=lambda s: 'square_front', props=lambda s: 'square_props', game=dict(w=720, h=720, grid=4, foot=-3), kait=0.8, pace=1),
+    'square': _area(name='Church square', seasons=SEASONS, paint=lambda s: 'square_' + s, walls=lambda s: 'square_collision',
+                    front=lambda s: 'square_%s_front' % s, props=lambda s: 'square_%s_props' % s, game=dict(w=720, h=720, grid=4, foot=-3), kait=0.8, pace=1),
     'house': _area(name='House', seasons=None, paint=lambda s: 'house interior', walls=lambda s: 'house_collision',
                    front=lambda s: 'house_front', props=lambda s: 'house_props', game=dict(w=512, h=683, grid=1, foot=0), kait=1.15, pace=1.15,
                    hk=152),    # (drawn larger in screen px, not house px: room_maps.py's HOUSE_HK)
@@ -249,7 +249,7 @@ def game_walls(key, season, open_):
 
 def game_front(key, season, im):
     name = ('front_%s_%s.webp' % (key, season)) if AREAS[key]['seasons'] else 'front_%s.webp' % key
-    cv2.imwrite(os.path.join(SPRITES, name), im, [cv2.IMWRITE_WEBP_QUALITY, 90])
+    import glass; cv2.imwrite(os.path.join(SPRITES, name), glass.see(key, im), [cv2.IMWRITE_WEBP_QUALITY, 90])       # (its panes see-through)
     import season_tint; season_tint.refresh([key], ['front_'])
 
 

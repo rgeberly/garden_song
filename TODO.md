@@ -9,45 +9,23 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 
 ## The order (decided Dec 19)
 
-1. **Finish the maps**: the village's four changes, the church square, the rooms' front walls (just below).
+1. ~~Finish the maps~~: the village, the church square and the rooms' front walls are in (Dec 20).
 2. **Finish the opening**: its art and your read-through ("The story").
 3. **Settle the story**: the questions under "The story", before anything more is built on it.
-4. **Loose ends**: battle and fishing pictures for the wide screen, and Panama.
+4. **Loose ends**: the last pictures for the wide screen, and Panama.
 5. **Then the new features** you approved ("After that: the new features", near the end).
 
 ## Next up
 
-**The village's four changes** (its walls and props were just redone, so only small changes after this)
-- [ ] (you) Edit the village painting in all four seasons: Big Bro's Bistro more manly, Lil's stall full of sorted junk, the
-      cottage at the lower left as the HOA President's house, all with the same doors and footprints; and Gerald's stand on
-      the green at the bottom, where the single tree stands, well clear of the President's yard
-- [ ] (me) Switch them in, fix just those four places in `tools/town_map.py`, rebuild the fountain and its reflection, and
-      put night lights in the new windows
-- [x] What the HOA President's door does: it opens a crack, after his summons, for the talk that leads to the fight (`drafts/story-bible.md`,
-      section 4)
-- [x] (me) Gerald's stand on the green, with the garden's old shop (seeds, yard, selling crops) and him at it by day. It's the
-      old market stand's picture for now; the new village painting replaces it
+**Done Dec 20**: the village's four changes, the church square in all four seasons, the rooms' front walls, the garden's and Mount
+Smoky's battle backgrounds, Mount Smoky's fishing pictures (winter too: the pond's open for fishing then now), and fights and
+fishing across a wide screen.
 
-**The church square** (the last map in the old style)
-- [ ] (you) Its spring painting, to match the new village
-- [ ] (me) Its walls, props, ways out, lights, and the townsfolk's walks across it
-- [ ] (you, optional) Summer, fall and winter
-
-**The rooms' front walls** (each room's door and front wall should match its new outside)
-- [ ] (you) Seven edits, each from the room's painting and a picture of its outside (`references/outside/`): the house, music
-      shop, Tipsy Toad, Chumgrinder, clinic and boutique; the bistro's after its new outside
-- [ ] (me) Lift the door's strip out of each into the room we have, and cut the front wall's layer again
-
-**Mount Smoky's fishing pictures**
-- [ ] (you) Spring, summer and fall, wide; winter too if you'd like winter fishing there
-- [ ] (me) Set where the water is in each, make the falls move, and cut the tall ones from them
-
-**Battle backgrounds**
-- [ ] (you) New ones for the garden and Mount Smoky, every season, wide (8 pictures), to match the new maps
-- [ ] (you) The others widened: dune trail (4), beach (2), Deep Forest, Deeper Woods; and the gulf's two fishing pictures
-      and the title
-- [ ] (me) Battles across the whole width of a wide screen, then fishing, the rhythm game and the title
-- [ ] (me) Cut the tall ones for phones from the new wide ones
+**The wide screen**
+- [ ] (you) Look at fights and fishing on the TV: the sizes, the spacing, the windows (their numbers are in `js/58-wide-fields.js`)
+- [ ] (you) The other backgrounds widened: the gulf's two fishing pictures, the beach in winter, Deep Forest, Deeper Woods, the title
+- [ ] (me) The rhythm game and the title across the whole width
+- [ ] (me) Make the falls in the fishing pictures move
 
 **Maps still to redo the careful way**
 - [x] The village, Mount Smoky, the Back Lane, Cypress Slough, Bigfoot's Den

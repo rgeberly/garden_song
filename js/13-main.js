@@ -178,10 +178,10 @@ const imgReady=im=>!im||(im.complete&&im.naturalWidth>0);
    ways in and out (a saved game can open on the mountain or in the forest) */
 function areaReady(){
   if(typeof styleReady==='function'&&typeof STYLE_SETS!=='undefined'&&!styleReady(styleFirst())) return false;          /* (her outfit, on the map's and the battle's pictures of her: 36-style.js) */
-  if(G.indoors||!PLACES[G.area]) return imgReady(houseImg())&&propsReady('house');      /* (the house: the garden, indoors) */
+  if(G.indoors||!PLACES[G.area]) return imgReady(houseImg())&&propsReady('house')&&frontReady('house');      /* (the house: the garden, indoors) */
   const walls=typeof PLACE_COLS==='undefined'||!PLACE_COLS.includes(G.area)||!!placeCol(G.area);
   const zones=typeof AREA_ZONES==='undefined'||!AREA_ZONES[G.area]||!!AREA_ZONE[G.area];
-  return !!placeImg(G.area)&&walls&&zones&&propsReady(propKey(G.area))&&fallsReady(G.area)&&folkReady(G.area)&&(G.area!=='garden'||ringsReady())&&(G.area!=='music'||!!standImg()||!!IMG_STAND.failed);
+  return !!placeImg(G.area)&&walls&&zones&&propsReady(propKey(G.area))&&frontReady(placeMapKey(G.area)||G.area)&&fallsReady(G.area)&&folkReady(G.area)&&(G.area!=='garden'||ringsReady())&&(G.area!=='music'||!!standImg()||!!IMG_STAND.failed);
 }
 function worldReady(){ return assetsReady>=IMG_TOTAL&&areaReady(); }
 /* a slot for a new game, or for a pasted code */
@@ -283,7 +283,7 @@ function drawMelt(now){
    Behind the menus: the screen as it last was out on the map, HUD and all, just where it was, blurred and dark (kept as
    a menu opens: sidesKeep), so nothing jumps. Beside a fight, the pond, the rhythm game, the title or a story picture:
    its own picture, blurred out to the edges (drawSides). */
-const SIDE_SCENES=['title','battle','fishing','rhythm'], MENU_SCENES_BACK=['sys','calendar','shop','menu','boutique','calib'];
+const SIDE_SCENES=['title','fishing','rhythm'], MENU_SCENES_BACK=['sys','calendar','shop','menu','boutique','calib'];
 const SIDE_CV=document.createElement('canvas'), SIDE_G=SIDE_CV.getContext('2d'), GLOW_CV=document.createElement('canvas'), GLOW_G=GLOW_CV.getContext('2d');
 let sideWas=null, sideMap=false;
 function sidesKeep(){
@@ -389,7 +389,7 @@ function frame(now){
   else if(G.scene==='fishing') drawFishing(dt);
   /* the garden's HUD draws the deck itself; everywhere else it goes on top */
   if(deckShown()&&G.scene!=='world'&&G.scene!=='ask'&&G.scene!=='battleIn'&&G.scene!=='fade') drawDeck();
-  if(WIDE){ if(SIDE_SCENES.includes(G.scene)) drawSides(); if(ctrlOn()&&!['ask','battleIn','fade'].includes(G.scene)) drawSideControls(); }
+  if(WIDE){ if(SIDE_SCENES.includes(G.scene)&&!(G.scene==='fishing'&&fishWide())) drawSides(); if(ctrlOn()&&!['ask','battleIn','fade'].includes(G.scene)) drawSideControls(); }
   drawMelt(now);
   drawFade(dt);
   drawGiftCard(dt);                       /* how much a gift meant (32-social.js) */

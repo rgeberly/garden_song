@@ -9,6 +9,7 @@
    ================================================================ */
 const SHOP_BOX={x:12,w:336}, SEED_BOX={x:24,w:312}, TALK_BOX={x:10,w:LW-20}, LV_BOX={x:16,w:328};
 function placeMenus(){
+  if(typeof placeBattle==='function') placeBattle();             /* (fights and fishing: 58-wide-fields.js) */
   const W=WIDE, full=Math.min(SCR_W-24,832), mid=(want)=>{ const w=Math.min(full,want); return {x:LW/2-w/2,w}; };
   /* the pause menu: its page, the tabs down the right, the info box under them; a pest's page across it all */
   const M=mid(832), tw=W?clamp(Math.round(M.w*0.163),112,136):84, px0=W?M.x:8, pw=W?M.w-tw-8:256;

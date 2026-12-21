@@ -6,6 +6,7 @@ its reach, tells every needle from the grass behind it. Then its light fringe is
     sure    polygons (or {'w': width, 'l': points}, a branch) that are surely it
     off     polygons that are surely not it, though they're in reach: taught, not cut away
     must    polygons all in it, whatever its colours
+    ink     px: its painted outline is taken in from as far outside what was found
     cut     polygons never in it"""
 import hashlib, os, pickle, tempfile
 import cv2
@@ -24,9 +25,9 @@ def polys(shape, ps, x0, y0):
     return m > 0
 
 
-def leaf(pics, reach, sure, off=(), must=(), cut=(), ring=26, thr=0.5, least=80, hole=20, trim=4, at=None):
+def leaf(pics, reach, sure, off=(), must=(), cut=(), ring=26, thr=0.5, least=80, hole=20, trim=4, at=None, ink=0):
     """pics: the painting in each season (functions, read only if it has to be made)"""
-    key = hashlib.md5(repr((reach, sure, off, must, cut, ring, thr, least, hole, trim, len(pics), 5)).encode()).hexdigest(); f = os.path.join(KEEP, key + '.pkl')
+    key = hashlib.md5(repr((reach, sure, off, must, cut, ring, thr, least, hole, trim, len(pics), 5) + ((ink,) if ink else ())).encode()).hexdigest(); f = os.path.join(KEEP, key + '.pkl')
     if os.path.exists(f): return Cut(*pickle.load(open(f, 'rb')))
     from sklearn.ensemble import RandomForestClassifier
     ims = [p() for p in pics]; H, W = ims[0].shape[:2]; P = np.array([p for r in reach for p in r]); x0, y0 = np.maximum(P.min(0) - ring - 4, 0); x1, y1 = np.minimum(P.max(0) + ring + 4, (W, H))
@@ -44,5 +45,7 @@ def leaf(pics, reach, sure, off=(), must=(), cut=(), ring=26, thr=0.5, least=80,
     g = cv2.cvtColor(ims[0][y0:y1, x0:x1], cv2.COLOR_BGR2GRAY); m |= (cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & (g < 70) & R & ~C      # (its dark line, just outside)
     if trim: m = PM.trim_halo(m, ims[0][y0:y1, x0:x1], passes=trim)
     n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8); m = np.isin(lab, [t for t in range(1, n) if st[t, 4] >= least])
+    if ink:         # (its painted outline, up to so many px outside what was found, and what's between)
+        el = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * ink + 1,) * 2); near = cv2.dilate(m.astype(np.uint8), el) > 0; m = (cv2.morphologyEx((m | near & (g < 105)).astype(np.uint8), cv2.MORPH_CLOSE, el) > 0) & R & ~C
     n, lab, st, _ = cv2.connectedComponentsWithStats((~m).astype(np.uint8), connectivity=4); m |= np.isin(lab, [t for t in range(1, n) if st[t, 4] < hole])
     os.makedirs(KEEP, exist_ok=True); pickle.dump((m, int(x0), int(y0)), open(f, 'wb')); return Cut(m, int(x0), int(y0))

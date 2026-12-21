@@ -46,9 +46,9 @@ function camBackdrop(dt,C){
   b.save(); camApply(b,C,1); drawBattleBackdrop(dt); b.restore();
   /* the far part over it, faded in over a band above the horizon so the two never tear apart */
   const T0=BAND_TOP()-80, Y1=HORIZON-34, N=CAM_SEAM;
-  b.save(); camApply(b,C,CAM_FAR); b.beginPath(); b.rect(-80,T0,LW+160,Y1-T0); b.clip(); drawBattleBackdrop(dt,'far'); b.restore();
+  b.save(); camApply(b,C,CAM_FAR); b.beginPath(); b.rect(FX0()-80,T0,SCR_W+160,Y1-T0); b.clip(); drawBattleBackdrop(dt,'far'); b.restore();
   for(let i=0;i<N;i++){ b.save(); camApply(b,C,CAM_FAR); b.globalAlpha=1-(i+1)/(N+1);
-    b.beginPath(); b.rect(-80,Y1+i*6,LW+160,6); b.clip(); drawBattleBackdrop(dt,'far'); b.restore(); }
+    b.beginPath(); b.rect(FX0()-80,Y1+i*6,SCR_W+160,6); b.clip(); drawBattleBackdrop(dt,'far'); b.restore(); }
 }
 
 /* ---------- the cut-in ---------- */
@@ -80,16 +80,16 @@ function drawCutin(dt){
   const U=B.cutin; if(!U) return; U.t+=dt; if(U.t>=CUTIN_MS){ B.cutin=null; return; }
   const t=U.t, T0=BAND_TOP(), T1=BAND_BOT(), cy=T0+(T1-T0)*0.3, BH=58;
   const e=1-Math.pow(1-clamp(t/200,0,1),3), o=clamp((t-CUTIN_MS+260)/260,0,1);
-  const h=BH*(1-o*o), slide=(1-e)*-LW*1.3+o*o*LW*1.3; if(h<1) return;
+  const h=BH*(1-o*o), slide=(1-e)*-SCR_W*1.3+o*o*SCR_W*1.3; if(h<1) return;
   const col=CUTIN_COL[U.id]||CUTIN_COL.kaitlyn;
   m.save(); m.scale(SC,SC); m.translate(LW/2+slide,cy); m.rotate(-0.06);
-  const X0=-LW*0.75, W=LW*1.5;
+  const X0=-SCR_W*0.75, W=SCR_W*1.5;
   m.fillStyle='rgba(255,255,255,.85)'; m.fillRect(X0,-h/2-2.5,W,h+5);
   m.save(); m.beginPath(); m.rect(X0,-h/2,W,h); m.clip();
   const g=m.createLinearGradient(-LW/2,0,LW/2,0); g.addColorStop(0,col[0]); g.addColorStop(0.55,col[1]); g.addColorStop(1,col[0]);
   m.fillStyle=g; m.fillRect(X0,-h/2,W,h);
   m.fillStyle='rgba(255,255,255,.1)';
-  for(let i=0;i<16;i++){ const x=X0+((i*40+t*0.3)%(40*16)); m.beginPath(); m.moveTo(x,-h/2); m.lineTo(x+12,-h/2); m.lineTo(x-6,h/2); m.lineTo(x-18,h/2); m.fill(); }
+  for(let i=0,n=Math.ceil(W/40)+1;i<n;i++){ const x=X0+((i*40+t*0.3)%(40*n)); m.beginPath(); m.moveTo(x,-h/2); m.lineTo(x+12,-h/2); m.lineTo(x-6,h/2); m.lineTo(x-18,h/2); m.fill(); }
   /* their portrait, sliding a little the other way, cut off by the band */
   const im=portraitImg(U.face)||portraitImg(U.id), fr=im&&cutinFrame(im);
   if(fr){ const ph=h/fr.h, pw=ph*im.naturalWidth/im.naturalHeight, px0=-LW/2+74-fr.cx*pw-t*0.01, py=-h/2-fr.top*ph;   /* (the face in the band) */

@@ -5,7 +5,7 @@ const CHESTS=[
 {"id":"t1","area":"town","x":232,"y":62,"get":{"film":1}},
 {"id":"t2","area":"town","x":636,"y":108,"need":"tituba","get":{"gear":"yarnball"}},
 {"id":"t3","area":"town","x":46,"y":578,"get":{"good":"tonic","n":2}},
-{"id":"s1","area":"square","x":542,"y":170,"get":{"film":3}},
+{"id":"s1","area":"square","x":694,"y":394,"get":{"film":3}},
 {"id":"s2","area":"square","x":210,"y":652,"get":{"good":"chocolate","n":3}},
 {"id":"y1","area":"graveyard","x":138,"y":554,"get":{"film":7}},
 {"id":"y2","area":"graveyard","x":66,"y":332,"need":"song","get":{"gear":"metronome"}},
