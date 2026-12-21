@@ -41,9 +41,12 @@ TREES.dracula={branches:[
   roots:[{name:"Grit",nodes:[tn("Old Bones",{hp:8}),tn("Lined Cape",{def:2}),tn("Deep Breath",{hp:10},'leaf',"(Out of habit.)")]},
     {name:"Spirit",nodes:[tn("Quiet Crypt",{mp:6}),tn("Clear Head",{int:2}),tn("Wellspring",{mp:8})]},
     {name:"Footing",nodes:[tn("Light on His Feet",{agi:2}),tn("Lucky Charm",{luk:2}),tn("Nimble",{dodge:0.04})]}]};
-/* his sword: the same name as somebody's, backwards */
-EQUIP.nyltiak={name:"Nyltiak",slot:'weapon',who:['dracula'],desc:"A straight, narrow blade that leaves blue fire behind it. The name sounds familiar. +9 Strength, +2 Agility.",own:()=>!!(G.allies&&G.allies.dracula),stats:{str:9,agi:2}};
+/* his sword: the same name as somebody's, backwards: hers, whatever she's called (reversedName, from applyNames) */
+EQUIP.nyltiak={name:"Nyltiak",pic:'nyltiak',slot:'weapon',who:['dracula'],desc:"A straight, narrow blade that leaves blue fire behind it. The name sounds familiar. +9 Strength, +2 Agility.",own:()=>!!(G.allies&&G.allies.dracula),stats:{str:9,agi:2}};
 
+const reversedName=()=>[...(PARTY_INFO.kaitlyn.name||"Kaitlyn").trim().toLowerCase()].reverse().join('').replace(/(^|[ -])(\S)/g,(m,a,c)=>a+c.toUpperCase());
+{ const named=applyNames, node=TREES.dracula.branches[0].nodes[3];
+  applyNames=function(){ named(); const n=reversedName(); EQUIP.nyltiak.name=node.name=n; PARTY_INFO.dracula.attack=n+" Slash"; KEY_AS[n+" Slash"]="Nyltiak Slash"; }; applyNames(); }
 const joinDracula=lv=>{ const first=!G.allies.dracula; joinParty('dracula',lv||Math.max(...G.party.map(id=>member(id).lv))); if(first){ equipOf('dracula').weapon='nyltiak'; refitMember('dracula'); } };
 /* ?alltest: he's there with everything else (everythingTest, 12-battle.js) */
 { const all=everythingTest; everythingTest=function(lv){ const r=all.apply(this,arguments); joinDracula(lv||G.player.lv); G.allies.dracula.hp=G.allies.dracula.maxhp; G.allies.dracula.mp=memberMaxMp('dracula');

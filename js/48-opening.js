@@ -49,7 +49,7 @@ const OPW={
     K('crying',"Grandma, why didn't you TELL me?")],
   back:[K('determined',"(The clinic's at the west end of town. Past the fountain, near the church.)")],      /* (trying to go back to the house, or any other way) */
   no:[K('amazed',"...No."),K('crying',"No, no, no...")],
-  lil:[N('Lil',"Oh... oh, honey. You must be Kaitlyn. She talked about you constantly. Like, *constantly*."),
+  lil:[N('Lil',"Oh... oh, honey. Kaitlyn. She talked about you constantly. Like, *constantly*."),
     K('crying',"Is that... is she...?"),
     N('Lil',"I'm so sorry. She passed yesterday morning. Peacefully, Doc says. In her sleep."),
     N('Lil',"Oh, hon, you're all by yourself. ...Where are your parents?"),
@@ -208,7 +208,7 @@ function opTick(dt){
   if(OP.mus!==OP.musTo){ const d=dt/OP.musMs; OP.mus=OP.mus<OP.musTo?Math.min(OP.musTo,OP.mus+d):Math.max(OP.musTo,OP.mus-d); }
   if(G.scene==='world') OP.zTo=1; if(OP.z!==OP.zTo){ OP.z+=(OP.zTo-OP.z)*(1-Math.exp(-dt/900)); if(Math.abs(OP.z-OP.zTo)<0.003) OP.z=OP.zTo; }
   OP.shock+=clamp(OP.shockTo-OP.shock,-dt/900,dt/SHOCK_IN); OP.shake=Math.max(0,OP.shake-dt); OP.gust=Math.max(0,OP.gust-dt);
-  dizzyTick(dt); endTick(dt); endPupTick(dt); opHumTick();
+  if(G.scene==='story'&&typeof HOA!=='undefined'&&HOA.off) hoaTick(dt); dizzyTick(dt); endTick(dt); endPupTick(dt); opHumTick();
   if(!openingOn()&&!endingOn()&&!NIGHT1.on&&!tourOn()){ OP.musTo=1; OP.shock=OP.shockTo=0; return; }          /* (another game loaded partway through a fade: its music comes back up) */
   if(OP.rain&&OP.wet<1) OP.wet=Math.min(1,OP.wet+dt/RAIN_IN);
   const P=G.player;
@@ -421,7 +421,7 @@ function opRunOut(){
   opClear(); FOLK_PEOPLE.forEach(F=>folkSheet(F.art));            /* (everyone's, ready for the square) */
   G.area='garden'; leaveHouse(); exitArmed=false; enemySheet('woo'); const [fx,fy]=DIZ_STEPS.foot;
   playStory([{fade:'out',ms:1},opDog({x:fx,y:fy,face:true,pose:'stand',wet:false}),opReady,{run:()=>sfxAt('door_close')},{fade:'in',ms:700},
-    opGo('K',[DIZ_STEPS.top,[586,318],[520,346],[300,348],[30,342]],{run:true}),opNear('K',500),{run:()=>{ DIZ.face=false; }},opNear('K',300),opWoof('whine'),opNear('K',110),{fade:'out',ms:800},
+    opGo('K',[DIZ_STEPS.top,[586,318],[520,346],[300,348],[30,342]],{run:true}),opNear('K',500),{run:()=>{ DIZ.face=false; DIZ.dir=undefined; }},opNear('K',300),opWoof('whine'),opNear('K',110),{fade:'out',ms:800},
     {run:()=>{ dizzyGone(); OP.mv=[]; opAt('town','garden'); exitArmed=false; }},opReady,{fade:'in',ms:800},{wait:500},opThunder,{wait:1500},{run:()=>{ OP.rain=true; OP.wet=0; }}]); story.fade=1;
 }
 function opSquare(){
@@ -516,7 +516,7 @@ function opMorning(){
       {run:()=>{ OP.mus=0; OP.musMs=5200; OP.musTo=1; OP.hum=true; }},{fade:'in',ms:4200},{wait:900}],OPW.revived,
     [opLook(H.x+10,H.y+40),opFace(7),{wait:2200}],OPW.glow,[opLookBack,opFace(6),{wait:1300},
       {run:()=>{ OP.frog={x:430,y:392,k:1,t:0,hops:[[430,392],[462,380],[492,368],[520,358]]}; sfxAt('frogs_hop'); }},{wait:2000},{run:()=>{ sfxAt('frog_heal'); G.croak={t:0,x:520,y:358}; if(OP.frog) OP.frog.happy=true; }},{wait:1500}],OPW.frog,
-    [opWoof(),{run:()=>{ const P=G.player; P.dir=dirFromVec(DIZ.x-P.x,DIZ.y-P.y-9); P.moving=false; DIZ.face=P.x>DIZ.x; }},{wait:500}],DIZW.join,      /* (turned to Dizzy for it, not the frog: the user, Dec 20) */[{run:()=>joinDizzy()},{popup:DIZW.joined,who:'dizzy'},{wait:400}],OPW.tomatoes,
+    [opWoof(),{run:()=>{ const P=G.player; P.dir=dirFromVec(DIZ.x-P.x,DIZ.y-P.y-9); P.moving=false; dizzyTo(P.x,P.y+9); }},{wait:500}],DIZW.join,      /* (turned to Dizzy for it, not the frog: the user, Dec 20) */[{run:()=>joinDizzy()},{popup:DIZW.joined,who:'dizzy'},{wait:400}],OPW.tomatoes,
     [{run:()=>{ const f=OP.frog; if(f&&FROGS[0]) Object.assign(FROGS[0],{hx:FROGS[0].hx||FROGS[0].x,hy:FROGS[0].hy||FROGS[0].y,x:f.x,y:f.y,st:'hop',fx:f.x,fy:f.y,tx:FROGS[0].hx||FROGS[0].x,ty:FROGS[0].hy||FROGS[0].y,t:0}); openingEnd(); }}]));
 }
 /* and from here it's the game as it always was: the second day, the seed in the ground, and Dizzy in the party

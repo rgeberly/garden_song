@@ -173,7 +173,7 @@ The ugly truths: the well, the quiet about it, Sunshine's illness, the last lett
 ### Dracula in the party
 **Decided**
 - He hits hard, and some of his moves drain a pest's HP into his own. He can't heal anyone else, and isn't much help in other ways.
-- His weapon is the **Nyltiak** (Kaitlyn backwards): one fast, straight swing, with a trail of blue flame.
+- His weapon is the **Nyltiak** (Kaitlyn backwards; if the player renames her, it's that name backwards): one fast, straight swing, with a trail of blue flame.
 - **He calls people "peasants"**, meaning no harm by it.
 - His skills, after the old Castlevania ones:
 
@@ -386,6 +386,7 @@ the catacombs; the doll; Sunshine's last X-rays.
 
 **Decided**: put together on Doc's light box, Sunshine's dark films show a vague shape of the Onighee.
 It has two heads. Doc wrote the second one off as motion. "I told her to hold still."
+He goes over the films every nightmare, dictating the same report, and the font is always red. Nobody thinks of stacking them: he runs out of hooks (Dec 21).
 
 ## 5. The opening, as it will be
 

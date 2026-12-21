@@ -449,7 +449,7 @@ function placeSolid(x,y,alone){                        /* (alone: the walls, wit
   const C=placeCol(G.area);
   if(C){ const cx=Math.floor(x/PLACE_GRID), cy=Math.floor(y/PLACE_GRID);
     if(cx<0||cy<0||cx>=C.w||cy>=C.h||C.M[cy*C.w+cx]===1) return true;
-    return chestSolid(x,y)||shopStandSolid(x,y)||boardSolid(x,y)||boothSolid(x,y)||!alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
+    return chestSolid(x,y)||typeof gateSolid==='function'&&gateSolid(x,y)||shopStandSolid(x,y)||boardSolid(x,y)||boothSolid(x,y)||!alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
   if(P.cliffs&&y<150) return true;
   if(P.room&&(y<P.wall+14||(P.furn||[]).some(([fx,fy,fw,fh])=>x>fx-8&&x<fx+fw+8&&y>fy-2&&y<fy+fh+8))) return true;
   if(P.fountain&&Math.hypot(x-P.fountain.x,y-P.fountain.y)<P.fountain.r+6) return true;
@@ -481,11 +481,11 @@ const roamLists=()=>['mtnPests',...Object.values(ROAM_KEY)].filter(k=>G[k]);
 /* out at this hour: a night pest only after dark, a day one (the jaguar) only before */
 const outNow=P=>(!P.night||isNight())&&(!P.day||!isNight());
 /* the Deeper Woods' and the beach's: their own (where), and at the beach a couple of the garden's too */
-function areaPool(y){
+let areaPool=function(y){
   if(G.area==='trail') return (y===undefined?[...new Set([...TRAIL_PINES,...TRAIL_DUNES])]:y<TRAIL_DUNES_Y?TRAIL_PINES:TRAIL_DUNES).filter(k=>outNow(PESTS[k]));
   return Object.keys(PESTS).filter(k=>{ const P=PESTS[k];
     return !P.boss&&outNow(P)&&(P.where===G.area||G.area==='beach'&&BEACH_ALSO.includes(k)); });
-}
+};
 /* at the beach, pests keep to the sand: never in the sea or on its wet edge (and while she's in it they leave her be) */
 const inSea=(x,fy)=>G.area==='beach'&&typeof seaVal==='function'&&seaVal(x,fy)>=1;
 function forestPool(){
@@ -499,10 +499,10 @@ function mtnPool(){
     return P.where==='mountain'?P.lv<=lv+3:MTN_ALSO.includes(k)&&(!P.night||isNight()); });
 }
 function spawnMtnPest(){
-  const P=G.player, pool=crabNight()?['cancer']:G.area==='forest'?forestPool():G.area==='mountain'?mtnPool():areaPool(), M=curPlace(); if(!pool.length) return;
+  const P=G.player, pool=crabNight()?['cancer']:typeof bingbongDue==='function'&&bingbongDue()?['bingbong']:G.area==='forest'?forestPool():G.area==='mountain'?mtnPool():areaPool(), M=curPlace(); if(!pool.length) return;
   for(let i=0;i<30;i++){ const x=rnd(40,placeW(M)-40), y=rnd(160,placeH(M)-60);
     if(placeSolid(x,y+9)||inSea(x,y+9)||onBoardwalk(x,y)||Math.hypot(x-P.x,y-P.y)<180) continue;
-    const here=G.area==='trail'?areaPool(y):pool, sp=here[ri(0,here.length-1)], lv=pestLevel(sp);
+    const here=G.area==='trail'?areaPool(y):pool, sp=here[ri(0,here.length-1)], lv=pestLevel(sp==='bingbong'?areaPool()[0]:sp);          /* (Bingbong's always at the place's own level) */
     roamList().push({species:sp,lv,x,y,hp:pestStats(sp,lv).hp,roam:null,champ:rollChamp(sp)}); return; }
 }
 /* true when a fight starts */
@@ -520,6 +520,8 @@ function updateMountainPests(dt){
     const near=Math.hypot(p.x-P.x,p.y-(P.y+6));
     const calm=pestCalm(p)||G.area==='beach'&&!!G.swim;      /* (one she just ran from leaves her be; and at the beach, while she's in the sea) */
     if(near<20&&!calm){ enterBattle(p); return true; }
+    if(PESTS[p.species].shy){ shyTick(p,dt,near,calm); continue; }          /* (60-new-pests.js) */
+    if(PESTS[p.species].still){ p.moving=false; p.face=P.x>p.x; continue; }          /* (the moray stays in its rock, and waits) */
     if(near<110&&!calm) p.roam={x:P.x,y:P.y+6};               /* it's seen her */
     else if(!p.roam||Math.hypot(p.roam.x-p.x,p.roam.y-p.y)<6||p.stuck>600){ p.stuck=0; p.roam=null;
       for(let i=0;i<10;i++){ const x=p.x+rnd(-120,120), y=p.y+rnd(-120,120); if(!placeSolid(x,y+9)&&!inSea(x,y+9)&&!onBoardwalk(x,y)){ p.roam={x,y}; break; } } }
@@ -590,7 +592,7 @@ function nearPlaceExit(f=1){
   if(AREA_ZONE[G.area]){ const P=G.player;
     /* under her feet, or a little ahead while she walks (a path's patch can be right at the edge) */
     const d=areaZoneAt(G.area,P.x,P.y+9)||(P.moving?areaZoneAt(G.area,P.x+(P.aimX||0)*14,P.y+9+(P.aimY||0)*14):null);
-    return d&&ZONE_PATHS.includes(d)?{to:d}:null; }
+    return d&&ZONE_PATHS.includes(d)&&!gateShut(d)?{to:d}:null; }          /* (a way the brambles have: 62-gates.js) */
   return curPlace().exits.find(e=>Math.hypot(G.player.x-e.x,G.player.y-e.y)<e.r*f); }
 
 /* What she can do with someone: chat, give a gift, use their shop (TOWN_SHOPS' act: "Shop", "Craft", "Order"...), have Gerald prune. With more than a chat to pick from, it's asked first (askTalk: the ask window, kind 'talk'; the user, Dec
@@ -622,7 +624,7 @@ const nearDress=(f=1)=>{ const d=curPlace().dress; return !!d&&Math.hypot(G.play
 function placeInteract(){
   if(G.changing) return;
   if(graveInteract()) return;                        /* (Sunshine's grave: 48-opening.js) */
-  if(chestInteract()) return;                        /* (53-chests.js) */
+  if(chestInteract()||gateInteract()) return;                        /* (53-chests.js, 62-gates.js) */
   if(beachInteract()) return;                        /* (the cabana; nowhere to go in her bikini: 37-beach.js) */
   const ex=nearPlaceExit(); if(ex){ goTo(ex.to); return; }
   const who=nearPerson();
@@ -638,6 +640,7 @@ function placeInteract(){
   if(nearBooth()){ boothTalk(); return; }
   if(nearShopStand()){ askStand('ginger'); return; }               /* (Ginger's music stand: 15-house.js) */
   if(who) return talkPerson(who);
+  if(hoaDoor()) return;                              /* (63-sapling.js) */
   if(nearCabin()){ cabinKnock(); return; }
   if(nearStall()&&geraldAway()){ say("Gerald's stand is open 8 AM to 6 PM."); sfxAt('cant_do_that'); return; }
   if(nearSummit()){ const k=summitBloom(); (G.daily.picked||(G.daily.picked=[])).push('summit'); G.goods[k]=(G.goods[k]||0)+1;
@@ -762,7 +765,7 @@ function drawPlace(){
     if(p.pet){ drawBella(b,p,x,y,placeKait(p.y)); return; }                  /* Lil's dog */
     const ps=psOf(p); if(!P.room) groundShadow(b,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps);     /* (out of doors: cast by the sun) */
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y},!P.room); b.restore(); }}));
-  ents.push(...friendPlaceEnts(cam),...chestEnts(cam),...shopStandEnts(cam),...tourEnts(cam));          /* Tituba by the Tipsy Toad; chests (53-chests.js) */
+  ents.push(...friendPlaceEnts(cam),...chestEnts(cam),...gateEnts(cam),...shopStandEnts(cam),...tourEnts(cam));          /* Tituba by the Tipsy Toad; chests (53-chests.js) */
   if(G.area==='town') ents.push({y:BOARD.y,o:'board',f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
   if(G.area==='town'&&festNow()) ents.push({y:FEST_BOOTH.y,o:'booth',f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */
   if(nearTinyEgg(9)) ents.push({y:TINY_EGG.y,o:'egg',f:()=>drawTinyEgg(b,TINY_EGG.x-cam.x,TINY_EGG.y-cam.y)});   /* Tiny One's egg, under the pine */
@@ -777,7 +780,7 @@ function drawPlace(){
     f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y);
     if(p.sea){ drawSeaPest(p,x,y,s); return; }
     b.save(); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
-    drawPestWorld(b,p.species,x,y,G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ); b.restore(); }}));
+    drawPestWorld(b,p.species,x,y-shyHop(p),G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ); b.restore(); if(p.tired>0) drawPuffed(p,x,y,s); }}));
   ents.push(...sharkEnts(cam));                 /* (the fin of Summer 4: 39-sea-pests.js) */
   if(!(typeof kaitInBooth==='function'&&kaitInBooth())) ents.push({y:G.player.y+9,sh:c=>{ if(G.swim) return;
       const sx=G.player.x-cam.x+kaitShake(), sy=G.player.y+12-cam.y, K=placeKait()/WORLD_ZOOM, sp=atBeach()&&kaitlynSpecial();
@@ -845,7 +848,7 @@ const TOWN_SHOPS={
   /* Ginger's music shop: flutes and things for them, and sheet music for new songs to
      practice at the music stand */
   music:{title:"Ginger's Music Shop", tabs:[
-    {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi','muramatsu','reedwhistle','brasswhistle','polish','cloth','metronome','cardigan']).concat(goodRows(MUSIC_SUPPLIES))},
+    {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi','muramatsu',...(heartwoodStage()>=3?['rosewood']:[]),'reedwhistle','brasswhistle','tinwhistle','polish','cloth','metronome','cardigan']).concat(goodRows(MUSIC_SUPPLIES))},
     {name:"Sheet music", empty:"Nothing new in yet. Check back soon!", items:()=>
       PRACTICE_SONGS.filter(s=>!songKnown(s)).map(s=>({name:s.name,cost:s.cost,art:{shop:'sheet music'},
         desc:"A new song to practice at home: up to "+practiceXp(1,s)+" EXP a day.",buy:()=>{ G.sheets.push(s.id); }}))}]},
@@ -856,7 +859,7 @@ const TOWN_SHOPS={
   /* Lil sells gear, buys forage, fish and what pests leave behind, and sells back
      anything she bought from you (G.pawn) for half again as much */
   junk:{title:"Raisin Brands", startTab:()=>sellGoods().length?1:0, tabs:[
-    {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['charm','can','basket','apron','overalls','redflannel','sundress','coinpurse','venomcaps','hoodie','twincharm','mosswrap','acorncap','fangcaps',
+    {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['charm','can','basket','apron','overalls','redflannel','sundress','coinpurse','venomcaps','hoodie','twincharm','mosswrap','acorncap','thimblehelmet','fangcaps',
       'kickers','scalecharm','scarf','clover','fangpolish','bell',
       'clawtips','ribbon','catnip','moonstone','dentures','mossshell','sunstone','shellpolish']).concat(goodRows(JUNK_SUPPLIES))},
     {name:"Sell", empty:"Nothing to sell — try foraging on the mountain!", items:()=>{

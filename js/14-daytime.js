@@ -544,6 +544,7 @@ function wakeUp(){
   preloadSeasonMaps();
   if(sleep.early) G.coffeeT=120000;                /* (early to bed: a free coffee) */
   wxMorning();
+  saplingMorning();                                /* (63-sapling.js) */
   boardMorning();                                  /* (a new request on the town board) */
   if(sleep.ko){ G.player.hp=1; sleep.talk=sleep.ko; return; }          /* (knocked out yesterday: carriedHome, 12-battle.js) */
   sleep.talk=morningTalk({season:season()!==before?season():null,coffee:sleep.early,back});

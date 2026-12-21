@@ -92,7 +92,7 @@ FOLK_TALK["Ginger"]={hello:()=>[G.area==='music'?"Oh. Hello. I'm Ginger. Welcome
     {t:"Fall is a cello. I won't be taking questions.",if:()=>season()==='fall'},
     {t:"Cold instruments sulk. Warm the flute in your coat first.",if:()=>season()==='winter'}]};
 const geraldHome=()=>G.area==='mountain';
-FOLK_TALK["Gerald"]={hello:()=>["Well, look here! You're Sunshine's grandbaby. Gerald Baker. Folks call me Old Jerry, and I let 'em.",
+FOLK_TALK["Gerald"]={hello:()=>["Well, look here! Sunshine's grandbaby. Gerald Baker. Folks call me Old Jerry, and I let 'em.",
     atWork('Gerald')?"I sell seeds, I buy what you grow, and I give advice. The advice is free. Some of it's even true."
       :"I've got the stand on the green in town. I sell seeds, I buy what you grow, and I give advice. Some of it's even true."],
   lines:[

@@ -155,7 +155,7 @@ function drawPopup(text,who){
   panel(x,y,w,h);
   b.fillStyle='rgba(255,224,138,.7)'; b.fillRect(x+10,y+8,w-20,1.5);
   if(who==='ivy') drawIvyMap(b,LW/2,y+62,64,null,false,false);
-  if(who==='dizzy') drawDizzy(b,{pose:'stand',face:true},LW/2,y+72,1.5);
+  if(who==='dizzy') drawDizzy(b,{pose:'stand',face:true},LW/2,y+74,1.7,true);
   if(who==='tiny') drawTinyBird(b,LW/2,y+70,52,false);
   if(who==='tituba'||who==='tex') drawFriendMap(b,who,LW/2,y+76,who==='tex'?0.5:0.75);
   blit();
@@ -184,7 +184,7 @@ const IVY_HURT=GARDEN.ivy.hurt, IVY_FREE=GARDEN.ivy.free;      /* garden px */
 const IVY_RUG={x:261,y:284}, IVY_BED={x:234,y:314};         /* house px: on the round rug; at the foot of the bed */
 /* where she wanders after being let go (not saved: she starts at IVY_FREE) */
 const BL={x:IVY_FREE.x,y:IVY_FREE.y,tx:0,ty:0,wait:1200,flip:false,moving:false};
-function ivyStage(){ return G.story.ivy||(G.day>=IVY_DAY?'hurt':null); }
+function ivyStage(){ return G.story.ivy||((G.story.dizFell||G.day>=IVY_DAY)&&friendsMay(IVY_AFTER)?'hurt':null); }      /* (friendsMay: 63-sapling.js) */
 const recoverDay=()=>G.day-G.story.ivyDay+1;          /* 1 on the day she is taken in */
 /* where she is now and how she feels: {x,y,inside,mood,flip,moving}, or null */
 function ivyHere(){

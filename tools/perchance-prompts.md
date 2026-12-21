@@ -3,16 +3,14 @@
 Only what's still to do (tidied Dec 18, 2026). Finished prompts are kept for the record in `tools/art-done.md`.
 
 The order I'd make them in:
-1. The sad faces for the opening (ten portraits: "The opening's funeral")
+1. Battle backgrounds for the four newest places ("Backgrounds for the new places", just below: they borrow others' until then)
 2. The other backgrounds, widened for the wide screen (the gulf's fishing pictures first: they're the only ones that don't fill it yet)
 3. The villagers' other faces, a few at a time
 4. Everything after that, whenever you like
 
-**New, Dec 20** (for what was built overnight, each with a stand-in in the game until then). I'd make Dizzy first:
-- **Dizzy** ("Dizzy, and the rest of the new opening"): the new opening leans on her
+**New, Dec 20** (each with a stand-in in the game until then):
 - **Dracula** ("Dracula: AutoSprite"), as he's playable now
 - **Kaitlyn, overwhelmed** (one portrait) and **her hair in the wind** ("Dizzy, and the rest of the new opening"), both for the opening
-- **Everyone knocked out** ("Knocked out": one picture each), now that Kaitlyn can fall in a fight and the others carry on
 - The ending's people and the Onighee, the chests, and the four dungeons' maps and bosses: later, as the story reaches them
 
 **Where to save:** a painting that replaces one already in the game goes in a folder called `new paintings` in the art
@@ -21,6 +19,18 @@ folder, under the name shown. Nothing in the game reads that folder, so the old 
 
 Most characters and items are made in AutoSprite (see the notes under each list). Perchance's generator
 (https://perchance.org/neonewgenerator) does the paintings. JPEG is fine too: `Badger.jpeg` works just like `Badger.png`.
+
+## Backgrounds for the new places: "Painted Anime", Shape **Landscape**
+
+Wide ones, like the others in `backdrops wide/` (I cut the tall piece from each). Flat open ground filling the lower half, the interest above it.
+"no people, no animals, no text" at the end of each.
+
+| Save as | Description |
+|---|---|
+| `backdrops wide/swamp_spring.png` | painted anime style game battle background, a cypress swamp clearing, flat muddy bank with short grass filling the lower half, behind it still dark green water with lily pads, tall bald cypresses with wide knees and hanging Spanish moss, a grey boardwalk in the distance, soft hazy light |
+| `backdrops wide/den_spring.png` | painted anime style game battle background, inside a big quiet cave, flat packed earth floor with scattered leaves and small bones filling the lower half, behind it rock walls with stalactites, a huge nest of branches and fern to one side, a small blue pool, one shaft of daylight from a hole above |
+| `backdrops wide/backlane_spring.png` | painted anime style game battle background, a scruffy back lane behind village houses, flat trodden dirt and weeds filling the lower half, behind it leaning broken wooden fences, a washing line, an old stone well with a new-looking wooden cover, dry grasses, dusk light |
+| `backdrops wide/cove_spring.png` | painted anime style game battle background, a hidden cove, flat pale sand with shells filling the lower half, behind it turquoise water in a curve, tall rocks with a thin waterfall, palmettos and sea oats, the dark mouth of a sea cave, bright soft light |
 
 ## The other backgrounds, widened for the wide screen: Shape **Landscape**
 
@@ -78,6 +88,8 @@ Battle backdrops, "painted anime style", Shape **Landscape** (wide, like the bat
 |---|---|
 | `backdrops/graveyard_spooky.png` | painted anime style game battle background, a clearing in a dark spooky woodland graveyard at night, flat open dead grass and low purple mist filling the lower half, behind it cracked tilted headstones, a bare twisted willow and dead trees, eerie green light, a sickly moon, no people, no animals, no text |
 
+**The four new ones are drawn and animated (Dec 21: `enemies/gnome`, `mole`, `scarecrow`, `pumpkin`), and the bats Dec 20; only the backdrop's left.**
+
 Pests, AutoSprite, the same way as the forest's: a base image, then walk, stance and attack. Prompt: "high
 quality pixel art, a <description>, facing toward the left side of the screen. RPG enemy sprite, thin black
 outline, plain empty background, no shadow". They should look troublesome, not friendly.
@@ -124,7 +136,10 @@ Everything here is optional: the scene plays now with what there is (umbrellas d
 clothes). The faces and the umbrella sheets take over by themselves once they're built (`python tools/build_people.py
 <name>`); the coffin and the frog I put in once they're made.
 
-**1. Sad faces (the one that matters most: Doc is giving bad news with a smile).** Head and shoulders, made from each
+**Done overnight, Dec 20-21: 1, 2 and 3** (all ten sad faces, and everyone in their darker clothes holding an umbrella, all eight directions, in each
+folder's `umbrella (all directions)/`; the five the scene uses are beside their other sheets). The wording's kept in case you want another go at one.
+
+**1. Sad faces.** Head and shoulders, made from each
 person's own standing picture, saved in their folder as `portrait sad.png`:
 
 > Head and shoulders portrait of the same person in the same style and clothes, facing the viewer, a quiet, grieving
@@ -257,6 +272,9 @@ and the unlit lantern are made; start this one from `maps/veil lantern.png` so t
 
 ## Dizzy, and the rest of the new opening: AutoSprite
 
+**Dizzy is yours and in the game (Dec 20)**, from your AutoSprite sheets (`tools/build_dizzy.py`). Still wanted: `Dizzy-wet` (she's darkened in
+code for now), `Dizzy-get up`, the puppy, and Kaitlyn's three below.
+
 The opening plays now with stand-ins (`?opening`): Dizzy is Bella made brown and striped. **This is the art the opening needs most.**
 
 **The picture to start from**, saved as `party/Dizzy/dizzy.png`:
@@ -305,6 +323,9 @@ Only northwest is needed for the wind, unless we use it somewhere else later.
 > dark outline, plain white background, no text
 
 ## Knocked out: one picture each (AutoSprite or Perchance)
+
+**Done Dec 21: all but her bikini's and Dracula's.** In the game (`python tools/build_ko.py` after a new one). A picture you like better can simply
+replace one under the same name.
 
 Kaitlyn can be knocked out in a fight now, and the others fight on (Dec 20). These are still pictures, shown where they fell until someone
 wakes them. Start each from that friend's own battle picture so the size and colours match, side on, facing **right**, on plain white, nothing
@@ -398,6 +419,10 @@ behind him. `stance`, `attack` (the sword), `attack2` (hellfire from under the c
 
 ## The story's other bosses and people: AutoSprite
 
+**Made overnight, Dec 20-21:** the doll (`stance`, `attack`, `attack2`), both her halves (their attacks run off the picture: worth another try from a
+smaller pose), the captain (`stance`, `attack`, `attack2`, `kneel`), and every pest in the second table. Still to make: the doll's `split`, the captain's
+two portraits, the deckhand and the ship's cook.
+
 | Folder | Description | Moves |
 |---|---|---|
 | `enemies/doll/` | a soaked old-fashioned rag doll as tall as a room, yarn hair hanging, one button eye, a torn blue dress, stuffing at the seams, a long row of clumsy stitches down her middle, holding out her skirt | `stance`, `attack` (a curtsey that comes down hard), `attack2` (dances), `split` (tears in two down the stitches) |
@@ -422,32 +447,6 @@ black outline, plain empty background, no shadow"; `stance`, `walk`, `attack`):
 | `enemies/glowmoth/` | a huge soft moth, its wings patterned with sleepy glowing eyes |
 | `enemies/bramblehound/` | a wolf-sized hound woven out of black brambles, thorns for teeth |
 | `enemies/grub/` | a fat grey grub with a dim violet glow in its belly, chewing |
-
-## Treasure chests, Doc's films and other small things: AutoSprite items
-
-In the game now with drawings made in code. The usual item words go on the end ("high quality pixel art, thin black outline, isolated on pure white
-background, centered").
-
-| Save as | Description |
-|---|---|
-| `items/chest closed.png`, `items/chest open.png` | a small wooden treasure chest with brass bands and a big brass lock plate, seen from slightly above at a three-quarter angle; the same chest with its lid back, empty and dark inside |
-| `items/chest raccoon.png` | the same chest with a raccoon's masked eyes and two paws showing under the lid |
-| `shop items/Pot Roast.png` | a perfect steaming pot roast on a silver dish, with carrots, gleaming |
-| `shop items/Artichoke.png`, `shop items/Artichoke Seeds.png` | a plump green artichoke; a seed packet with an artichoke on it |
-| `crops/Artichoke` stages | as the other crops: sprout, young, grown, and `harvest Artichoke` |
-| `shop items/Five-Heart Quiche.png` | a golden quiche with five artichoke hearts set in a ring on top, steam rising |
-| `shop items/Quiche Recipe.png` | an old stained recipe card in careful handwriting, unreadable, one corner singed |
-| `shop items/Nyltiak.png` | a narrow straight silver sword with a blue stone in the guard, a thread of blue flame along its edge |
-| `shop items/Spyglass.png` | a brass spyglass, dented |
-| `shop items/Tiny Metronome.png`, `Ball of Yarn.png`, `Tuning Fork.png`, `Heat Rock.png`, `Moss Blanket.png`, `Four-Leaf Clover.png`, `Lead Apron.png`, `Reflex Hammer.png`, `Stethoscope.png` | a tiny brass metronome; a ball of blue yarn, a little chewed; a steel tuning fork; a flat round stone glowing faintly orange; a small blanket of green moss with tiny flowers; a four-leaf clover pressed flat; a doctor's heavy blue lead apron; a small triangular rubber reflex hammer; a doctor's stethoscope, coiled |
-
-**The films** (optional: the game makes its own from everyone's pictures). As the five X-rays you made, black background, pale blue-white: a foot with three fishhooks
-and a sand dollar; a pair of hands wearing five rings and a price tag; a skull with one raised eyebrow; a knee; long thin hands; a little dog's belly with an earring, three
-buttons and a receipt; a raccoon with a sandwich in it; a chest with a harmonica in the shirt pocket; two feet in very high heels; a spine; a pineapple
-wearing a hat; one enormous blurred foot; an ordinary chest; an old woman's hand. And Sunshine's five: the same chest each time, a patch of dark in it growing until the last is black.
-
-**Cooking** (optional, in code for now): `cooking/board.png`, `knife.png`, `pan.png`, `pot.png`, `spoon.png`, `bowl.png`, `shaker.png`, each on its own on white, seen from the front and a
-little above.
 
 ## The story's dungeons: "painted anime style"
 
@@ -504,21 +503,6 @@ What the game needs in all of them:
 filling the lower half"): `backdrops/well_spring.png` (the clay tunnels), `ship_spring.png` (the deck in fog), `catacombs_spring.png` (the bone gallery),
 `banquet_spring.png` (Dracula's hall), `roots_spring.png` (roots and moss), `nest_spring.png` (the tomato rows and the glowing taproot).
 
-## Small item pictures still missing: AutoSprite items
-
-Style "pixel", quality "ultra", like the others: "<description>, high quality pixel art, thin black outline, isolated on
-pure white background, centered".
-
-| Save as | Description |
-|---|---|
-| `shop items/Heartwood Seed.png` | a smooth seed the size of a walnut, pale gold with a soft glow inside it, a faint leaf pattern on its shell |
-| `shop items/Sprout.png` | a tiny green seedling with two round leaves sprouting from a pinch of soil (the Skill Trees' Sprouts) |
-| `shop items/Starloam.png` | a small handful of dark violet soil sparkling with tiny golden stars |
-| `shop items/Till the Far Rows.png` | a garden pitchfork stuck upright in a mound of fresh dark tilled soil |
-| `shop items/Two More Rings.png` | a ring of round grey garden stones around a small mound of soil with a tiny fruit tree sapling |
-| `shop items/Propranolol.png` | a small amber pharmacy pill bottle with a white cap and a blank white label, two round pale purple tablets beside it |
-| `shop items/Sunshine Necklace.png` | a fine gold chain with a small round sun-shaped pendant, a warm yellow stone in its middle (from the opening, at the grave) |
-
 ## Panama, the traveling merchant
 
 Like the other villagers, in Kaitlyn's style (clean cel shading, dark outline, on grey), then walk and idle
@@ -570,15 +554,6 @@ own walls and front layer too (I can trace them like spring's).
 | `maps/forest/forest_fall.png` | the same forest clearing in autumn, the oaks turned orange, red and gold among the dark pines, fallen leaves on the trails, red-capped mushrooms |
 | `maps/forest/forest_winter.png` | the same forest clearing in winter, deep snow on the ground and branches, the trails trodden through the snow, a pale cold light |
 
-## The Bestiary's scarecrow (Dec 17)
-
-The Bestiary puts up a scarecrow for a pest's moves to hit (drawn in code for now: `drawCrow` in js/10-menu-pause.js).
-A painted one would match the pests. Save it on white; the game would cut it out like the pests' still pictures.
-
-| Save as | Shape | Description |
-|---|---|---|
-| `menus/scarecrow.png` | **Portrait** | a friendly patchwork scarecrow standing on a wooden post, arms out on a crossbar, a faded red plaid shirt with straw poking from the cuffs and hem, a burlap sack head with stitched button eyes and a stitched smile, a floppy straw hat, a little straw at its feet, full body in frame, seen from the front at a slight angle, painted anime style, clean outline, plain white background, no text |
-
 ## Your call: things drawn on the painted maps
 
 These are pictures too, but they stand on the painted garden and in the house, where "painted" is the
@@ -593,78 +568,3 @@ style. Pixel art with an outline may stand out there, so they're left as they ar
 
 - More garden wildlife (`creatures/<Name>-spritesheet.png`, like the bluebird, monarch, bumblebee and
   hummingbird: frames in a grid of 256 px cells, facing right): a dragonfly or a ladybug would join in on their own.
-## Gear for the level-50 plan: AutoSprite items
-
-What each is and where it's found: `drafts/level-50-balance-draft.md`, section 6. The usual item words go on the end ("high quality pixel art, thin black outline,
-isolated on pure white background, centered").
-
-| File | Description |
-|---|---|
-| `shop items/Rosewood Flute.png` | a dark reddish rosewood flute with silver keys, polished |
-| `shop items/Bone Flute.png` | a pale old flute carved from a long bone, finger holes ringed with faded red paint |
-| `shop items/Mourning Veil.png` | a long black lace mourning veil, folded, with a few fine pale roots woven through it |
-| `shop items/Ink Pot.png` | a small round glass ink pot full of dark purple octopus ink, a tiny tentacle curling over its lip |
-| `shop items/Cottonmouth Fang.png` | a pair of fang caps made from a cottonmouth's fangs, bone white, a drop of venom at the tip |
-| `shop items/Blackthorn Fang.png` | a pair of fang caps made from black thorns, glossy, wickedly sharp |
-| `shop items/Shed Silk.png` | a little wrap made from a snake's shed skin, translucent, stitched with silk thread |
-| `shop items/Iguana Spine Crest.png` | a row of green iguana spines on a thin leather strap, to wear down a back |
-| `shop items/Spanish Moss Shawl.png` | a small shawl woven of grey-green Spanish moss, soft and draping |
-| `shop items/Bark Sleeve.png` | a small curled sleeve of dark living bark, with a sprig of new green leaves on it |
-| `shop items/Rattle Charm.png` | a rattlesnake's rattle on a leather cord, with a turquoise bead |
-| `shop items/Ouroboros Ring.png` | a small silver ring shaped like a snake eating its own tail, green gem eyes |
-| `shop items/Tin Whistle.png` | a small tin penny whistle with a green mouthpiece |
-| `shop items/Clay Ocarina.png` | a little round clay ocarina painted with sea-blue waves, a cord through it |
-| `shop items/Bosun's Whistle.png` | an old brass bosun's call whistle on a chain, tarnished green |
-| `shop items/Dawn Whistle.png` | a small whistle of pale golden wood with a sunrise carved on it, softly glowing |
-| `shop items/Thimble Helmet.png` | a silver sewing thimble made into a tiny bird's helmet, with a chin strap |
-| `shop items/Pirate's Plume.png` | a tiny pirate's hat with a long black frigatebird feather and a red band |
-| `shop items/Moth-Wing Cloak.png` | a tiny cloak made of two pale glowing moth wings, dusty, with eye spots |
-| `shop items/Hummingbird Feather.png` | a single iridescent green and ruby hummingbird feather, shimmering |
-| `shop items/Moray Tooth Claws.png` | a set of cat claw caps made from moray eel teeth, curved and needle sharp |
-| `shop items/Thornclaws.png` | a set of cat claw caps made from black bramble thorns |
-| `shop items/Captain's Tricorn.png` | a small battered black tricorn hat with tarnished gold trim, a little seaweed on it |
-| `shop items/Little Velvet Cape.png` | a tiny black velvet cape with a red lining and a silver clasp, cat sized |
-| `shop items/Silent Collar.png` | a soft black velvet cat collar with no bell, a small moonstone at the front |
-| `shop items/Gator Tooth.png` | one huge yellowed alligator tooth on a leather thong |
-| `shop items/Ironwood Knot.png` | a heavy dark knot of root wood, gnarled and polished by teeth marks |
-| `shop items/Barnacle Shell.png` | a tortoise shell cover crusted with barnacles and little shells |
-| `shop items/Pocket Watch.png` | an old brass pocket watch on a chain, its glass cracked, stopped at four o'clock |
-| `shop items/Old Spectacles.png` | a pair of small round wire spectacles with one cracked lens |
-| `shop items/Muramasa.png` | a long curved katana with a black and crimson wrapped hilt and a dark wavy temper line along the blade, a faint red gleam |
-| `shop items/Crissaegrim.png` | a slender, very light silver sword with a swept wing-shaped guard, faint after-images of the blade beside it |
-| `shop items/Smoking Jacket.png` | a burgundy velvet smoking jacket with black silk lapels, folded |
-| `shop items/Rusty Cutlass.png` | an old sailor's cutlass, rusted and chipped, a scrap of seaweed on its brass guard |
-| `shop items/Violet Wax.png` | a lump of melted violet candle wax with drips down its side and a stub of black wick, a tiny violet flame on it |
-| `shop items/Twilight Cloak.png` | a long cloak with a high collar, deep violet fading to midnight blue at the hem like the sky after sunset, tiny stars in the lining |
-| `shop items/Signet Ring.png` | a heavy gold signet ring with a bat engraved on a black stone |
-| `shop items/Empty Mirror.png` | an ornate silver hand mirror whose glass shows nothing but grey mist |
-| `shop items/Bouncy Ball.png` | a small lime green rubber bouncy ball with a goofy smiling face on it |
-| `shop items/Palmetto Charm.png` | a shiny brown palmetto bug wing case on a little chain, polished like a gem |
-
-## New pests: the cove, the well, the Fermata, the catacombs, under the Heartwood: AutoSprite
-
-What each does: `drafts/new-pests-draft.md`. The usual pest words round each: "high quality pixel art, <description>, facing toward the left side of the screen. RPG enemy
-sprite, thin black outline, plain empty background, no shadow". Animations: stance, walk, attack.
-
-| Folder | Description |
-|---|---|
-| `enemies/bingbong/` | a small round lime green fuzzy ball creature with stubby little arms and feet, big round eyes and a huge goofy grin, bouncing |
-| `enemies/iguana/` | a big green iguana with a spiny crest and a dewlap, lounging, smug |
-| `enemies/frigatebird/` | a black frigatebird with long hooked beak and a puffed-up red throat pouch, wings spread like a pirate's flag |
-| `enemies/moray/` | a green moray eel leaning out of a hole in a rock, mouth open, needle teeth |
-| `enemies/octopus/` | a reddish reef octopus with curling arms, one arm holding a bottle cap, crafty eyes |
-| `enemies/palmetto/` | a huge brown palmetto bug cockroach, shiny wings, long feelers, unbothered |
-| `enemies/mudpuppy/` | a speckled brown salamander with feathery red gills, wet and grinning |
-| `enemies/jackbox/` | a battered old jack-in-the-box with a grinning clown on its spring, paint peeling, the crank turning by itself |
-| `enemies/cannon/` | an old iron ship's cannon on a wooden carriage with wheels, rolling, a wisp of smoke from the muzzle |
-| `enemies/weevils/` | a round ship's biscuit crawling with tiny black weevils, a few peeking out of holes |
-| `enemies/bookworm/` | a fat pale bookworm in tiny round glasses chewing through an old book's pages |
-| `enemies/hornworm/` | a huge fat green tomato hornworm with white stripes and a little red horn at its tail, munching a tomato leaf |
-| `enemies/mourner/` | a tall stooped faceless figure of wet grey clay with arms hanging past its knees, a veil of fine pale roots over its head like a widow's, a dark hollow for a mouth, sorrowful, eerie |
-| `enemies/molecricket/` | a big brown mole cricket with velvety fur, huge spade-like digging front claws, small eyes, dirt crumbs on it |
-| `enemies/brambleknot/` | a rolling tangled ball of black thorny bramble vines, no face, sharp thorns sticking out, a few dark leaves |
-| `enemies/pillbug/` | a giant grey pill bug roly-poly with shiny banded armour plates, many little legs, a mild face |
-| `enemies/echo/` | a pale see-through ghostly shape of a small child made of faint sound waves, hollow inside, no features, glowing softly |
-| `enemies/cicada/` | a hunched brown cicada nymph with dirt on it and big digging forelegs, its shell splitting down the back to show green wings inside |
-| `enemies/tindrummer/` | an old wind-up tin toy soldier with a drum and drumsticks, chipped red and blue paint, a big key turning in its back |
-| `enemies/claychild/` | two small crude figures of grey clay shaped like little children holding hands, thumbprints in the clay, simple scratched faces, eerie but sweet |

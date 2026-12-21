@@ -191,7 +191,7 @@ const GEAR_BONUS={kickers:{kick:0.25},fangpolish:{fang:0.5},polish:{song:0.3},be
 function perkOf(id,k){ const E=G.equip[id]||{}; let n=0;
   for(const [s] of EQUIP_SLOTS){ const it=EQUIP[E[s]], v=it&&it.perks&&it.perks[k]; if(typeof v==='number') n+=v; const g=GEAR_BONUS[E[s]]; if(g&&g[k]) n+=g[k]; } return n+(typeof treePerk==='function'?treePerk(id,k):0); }   /* (and their skill tree's: 44-trees.js) */
 const partyPerk=k=>(B&&G.scene==='battle'?B.party.filter(standing):G.party).reduce((a,id)=>a+perkOf(id,k),0)+(typeof hwPerk==='function'?hwPerk(k):0);   /* (and the Heartwood's roots, once) */
-const immuneTo=(id,s)=>EQUIP_SLOTS.some(([sl])=>{ const it=EQUIP[(G.equip[id]||{})[sl]]; return !!(it&&it.perks&&it.perks.immune&&it.perks.immune.includes(s)); })||(typeof treeImmune==='function'&&treeImmune(id,s));
+const immuneTo=(id,s)=>partyImmuneTo(s)||EQUIP_SLOTS.some(([sl])=>{ const it=EQUIP[(G.equip[id]||{})[sl]]; return !!(it&&it.perks&&it.perks.immune&&it.perks.immune.includes(s)); })||(typeof treeImmune==='function'&&treeImmune(id,s));
 /* (the Rotten Egg was briefly kept as 'egg', Tiny One's egg's key: a save holding eggs with Tiny One past
    the egg stage gets them back as Rotten Eggs) */
 function rottenEggFix(){ if(G.goods.egg>0&&G.story&&G.story.tiny&&G.story.tiny!=='egg'&&G.story.tiny!=='lost'){ G.goods.rottenegg=(G.goods.rottenegg||0)+G.goods.egg; delete G.goods.egg; } }
@@ -204,7 +204,7 @@ function dropsToGear(){
    Every bonus of a kind as one line, however many things it comes from (their gear, their skill tree, the Heartwood's
    roots): what's really added up in a fight (perkOf, partyPerk). party: everyone's. Plain stats show in the bars, but
    for the skill tree's, listed here too. */
-const OWN_FX=['kick','fang','song','night','crit','dodge','heal','regen','guard','focus','pep','venom','venomTurns','steal','bind','rarefish'];
+const OWN_FX=['kick','fang','song','night','crit','dodge','heal','regen','guard','focus','pep','venom','venomTurns','steal','bind','rarefish','quiet'];
 const PARTY_FX=['coin','xp','rare'], pct=v=>Math.round(v*100)+"%";
 function memberEffects(id){
   const L=[], add=(t,party)=>L.push({t,party:!!party}), words=(fx,party)=>{ if(Object.keys(fx).length) fxWords(fx).replace(/\.$/,'').split('. ').forEach(t=>add(t,party)); };

@@ -1,6 +1,6 @@
 # Garden Song to-do list
 
-What's still to make or do, as of Dec 19, 2026. Tick a box by changing `[ ]` to `[x]`. **(you)** is yours to make, **(me)**
+What's still to make or do, as of Dec 21, 2026. Tick a box by changing `[ ]` to `[x]`. **(you)** is yours to make, **(me)**
 is mine, usually once the art is there. What's finished was moved to `docs/todo-done.md`.
 
 - Art prompts: `tools/perchance-prompts.md` (in the order I'd make them; finished ones are in `tools/art-done.md`).
@@ -20,6 +20,14 @@ is mine, usually once the art is there. What's finished was moved to `docs/todo-
 **Done Dec 20**: the village's four changes, the church square in all four seasons, the rooms' front walls, the garden's and Mount
 Smoky's battle backgrounds, Mount Smoky's fishing pictures (winter too: the pond's open for fishing then now), and fights and
 fishing across a wide screen.
+
+**Done overnight, Dec 20-21** (nothing pushed yet)
+- [ ] (you) Read the new words, all first drafts: `SAPW` (the HOA President's letter, door and inspection: `js/63-sapling.js`), `GATEW` (the brambles:
+      `js/62-gates.js`), the new pests and their finds (`js/60-new-pests.js`), the new gear and what Ginger says with her feather (`js/61-gear50.js`)
+- [x] (you) Read Fable's notes on the dialogue (`drafts/dialogue-notes-fable.md`) and say which to do (Dec 21: in the game)
+- [ ] (you) Battle backgrounds for Cypress Slough, Bigfoot's Den, the Back Lane and Bottlenose Cove (they borrow the beach's and the Deeper Woods')
+- [ ] (me) The spooky graveyard's four, the doll and the captain are drawn and animated (the art folder's `enemies/`), waiting for their places;
+      the doll's halves could do with a second try, as their attacks run off the picture
 
 **The wide screen**
 - [ ] (you) Look at fights and fishing on the TV: the sizes, the spacing, the windows (their numbers are in `js/58-wide-fields.js`)
@@ -62,7 +70,8 @@ fishing across a wide screen.
 - [x] (me) The new start and end of the opening, as settled in `drafts/story-bible.md`, section 5 (Dec 20). Dizzy's a stand-in (Bella, made
       brown and striped). The letter's P.S. is on its back, found at home that night (settled)
 - [ ] (you) Play the new opening (`?opening`) and change any words (the top of `js/48-opening.js`)
-- [ ] (you) **Dizzy's art**, and Kaitlyn kneeling (`tools/perchance-prompts.md`, "Dizzy, and the rest of the new opening")
+- [x] Dizzy's art (yours, built in Dec 20: her limp for walking, her sad run, the tumble, turned round). A sleeping, getting-up and puppy set would still help
+- [ ] (you) Kaitlyn kneeling (`tools/perchance-prompts.md`, "Dizzy, and the rest of the new opening")
 - [x] (me) Dizzy joins the party on Spring 2 (Dec 20, with stand-in pictures in fights too: `tools/build_dizzy.py`), and leaves it after her
       second fall, the first night once the Heartwood's a Sapling
 - [ ] (you) Read the words for her joining and the first night (`DIZW` at the top of `js/50-dizzy.js`): they're mine, from the story notes
@@ -73,10 +82,10 @@ fishing across a wide screen.
       church on (blur, "???"), the shake, the wind, "Ready to play?" with a lesson, the song's progress bar and score, an A for both rewards
 - [ ] (you) Kaitlyn's overwhelmed face, and her hair in the wind facing northwest (`tools/perchance-prompts.md`, "Dizzy, and the rest of the new opening")
 - [x] (me) Kaitlyn can be knocked out and the fight goes on; still down at the end, she wakes at home the next day with 1 HP (Dec 20)
-- [ ] (you) Everyone's knocked-out picture (`tools/perchance-prompts.md`, "Knocked out"), then (me) put them in
+- [x] (you) Everyone's knocked-out picture (`tools/perchance-prompts.md`, "Knocked out"), then (me) put them in (Dec 21: made in AutoSprite and in the fights; Kaitlyn's follows her outfit. her in her bikini too. Still wanted: Dracula)
 - [ ] (you) How fast is it on your phone now? Settings > Show FPS, in the village in the rain, and again with Special Effects at Off
-- [ ] (you) Sad faces for all ten of them (`tools/perchance-prompts.md`, "The opening's funeral": the first thing to make)
-- [ ] (you) Everyone holding a black umbrella, in darker clothes (27 sheets, listed there)
+- [x] (you) Sad faces for all ten of them (`tools/perchance-prompts.md`, "The opening's funeral": the first thing to make) (Dec 20, overnight: in)
+- [x] (you) Everyone holding a black umbrella, in darker clothes (27 sheets, listed there) (Dec 20, overnight: all ten, eight directions each; five are used. Cap'n has his flip-flops)
 - [ ] (you) The coffin, then (me) put it in
 - [ ] (you) The frog's hop, idle and happy dance, then (me) put them in for every frog in the garden
 - [x] Grandma's real name is Sunshine (decided Dec 19)
@@ -85,19 +94,19 @@ fishing across a wide screen.
 - [x] "Marry a Gentleman" is built (192 notes) and sold by Ginger for 400c
 
 **The valley opening up** (`drafts/world-expansion-draft.md`, section 7 is what you decided)
-- [ ] (me) The brambles that block the paths until the Heartwood grows (their art is done), and a check that Starloam can be
-      earned early enough for each stage
+- [x] (me) The brambles that block the paths until the Heartwood grows (their art is done), and a check that Starloam can be
+      earned early enough for each stage (Dec 20: `js/62-gates.js`. A game from before keeps the paths it had)
 - [ ] Brambles in the well and under the Heartwood too, some to clear on the way to the Onighee (decided Dec 20; how it works is in
       `drafts/dungeons-draft.md`, part 4)
 - [ ] The Muramatsu as a legendary find, not for sale (decided Dec 20: aboard the Fermata, a hundred years late for the music shop;
       `drafts/story-bible.md`, section 3)
-- [ ] The Heartwood's stages: each also needs the Branch of the Legend filled out far enough (decided: the table in `drafts/story-bible.md`,
-      section 4)
+- [x] The Heartwood's stages: each also needs the Branch of the Legend filled out far enough (decided: the table in `drafts/story-bible.md`,
+      section 4) (built as far as Young: 10 kinds of pest for Sapling, Cancer and the HOA President for Young)
 - [ ] Four or five more Starloam, no more: from the three new Legend bosses and Doc's lost films (62 with the films in, and the roots take 56; the bosses bring it to 65)
-- [ ] No friends to find until after the first night, Ivy the first a day or two later (she and Dizzy share the rug)
+- [x] No friends to find until after the first night, Ivy the first a day or two later (she and Dizzy share the rug)
 - [ ] Tex: if he's still on the ice on the last day of winter, Kaitlyn goes and helps him by herself (the five-hearts door needs him)
-- [ ] Sapling: Cancer first, then the HOA President's summons on the porch, the talk at his door, and the inspection (he stops turning up by
-      luck). Everyone in town denying they voted for him
+- [x] Sapling: Cancer first, then the HOA President's summons on the porch, the talk at his door, and the inspection (he stops turning up by
+      luck). Everyone in town denying they voted for him (Dec 20: `js/63-sapling.js`)
 - [ ] Panama and his boat: the swamp, the photo of Bigfoot, then out to the Fermata from the end of the cove's sea cave
 - [x] Ginger points out that Sister Colette's crows are ravens, and nobody voted for the HOA President (Dec 20)
 - [ ] (you, optional) A raven's croak in `sfx/crows.mp3`'s place
@@ -158,14 +167,14 @@ fishing across a wide screen.
 ## Pests and bosses
 
 - [ ] Kathmandu, on the dune trail at night (Lv.20)
-- [ ] The swamp: alligator, cottonmouth, mosquito swarm, armadillo, nutria, and Florida Man at the fish camp
-- [ ] The Back Lane: rats, crows, a possum, the Shy Ghost at night, and its cats
+- [x] The swamp: alligator, cottonmouth, mosquito swarm, armadillo, nutria, and Florida Man at the fish camp (all but Florida Man, Dec 20)
+- [x] The Back Lane: rats, crows, a possum, the Shy Ghost at night, and its cats (Dec 20; its cats are still to come)
 - [ ] Bigfoot's Den: bats, cave crickets, and Bigfoot himself, moved there from the Deep Forest. After that he's friendly,
       and plays hide-and-seek once a week
 - [ ] The spooky graveyard (about Lv.17-22): Zombie Lawn Gnome, Bat Swarm, Gravedigger Mole, Possessed Scarecrow, the Rotten
       Prize Pumpkin; the Will-o'-the-Wisp is made and could live there too
 - [ ] New moves they need in code: getting back up, burrowing, MP drain, calling for help
-- [ ] Bottlenose Cove's
+- [x] Bottlenose Cove's
 
 ## The beach
 
@@ -235,8 +244,8 @@ Tune them in the effect tester: http://localhost:8000/?fxtest. More sheets go in
 
 ## Pictures
 
-- [ ] Five small item pictures: the Heartwood Seed, Sprout, Starloam, Till the Far Rows, Two More Rings
-- [ ] The Bestiary's painted scarecrow
+- [x] Five small item pictures: the Heartwood Seed, Sprout, Starloam, Till the Far Rows, Two More Rings
+- [x] The Bestiary's painted scarecrow (Dec 21)
 - [ ] The villagers' other faces, a painted notice board, and the propranolol bottle
 - [ ] Optional: the Deep Forest in summer, fall and winter (the map, and its battle backgrounds)
 
@@ -253,7 +262,8 @@ You liked these on Dec 19; they wait until the maps, the opening, the story and 
 decided: `drafts/new-features-draft.md`. To try four of them: http://localhost:8000/tools/tryouts.html
 - [x] (me) Treasure chests and Doc's lost films, a first draft (Dec 20): 35 chests, 25 films, Doc's rewards, two new Heartwood goals
 - [x] (me) A Chests layer in the prop editor: move them, add them, change what's in them (Dec 20)
-- [ ] (you) A chest, closed and open; nine small gear pictures; and change any film report you like (`FILMS` in `js/53-chests.js`)
+- [x] The chest's pictures, the small gear's, and 17 X-rays for the light box (Dec 20)
+- [ ] (you) Change any film report you like (`FILMS` in `js/53-chests.js`)
 - [ ] Doc's check-ups, each giving a small boost for good
 - [ ] Big Bro's Backyard, the kicking game
 - [x] (me) Cooking by hand, a first draft (Dec 20): try it at the stove. Say if any step feels too easy, hard or long

@@ -48,7 +48,7 @@ ENEMIES_ONLY = '--enemies' in sys.argv    # (--enemies: just the pests' pictures
 PARTY_ONLY = '--party' in sys.argv        # (--party: just party.webp, the members' portraits and sleeping pictures; then build_red.py and build_style.py, for Kaitlyn's own frames)
 CREATURES_ONLY = '--creatures' in sys.argv    # (--creatures: just creatures.png, CREATURE_ART and FX_ART)
 ITEMS_ONLY = '--items' in sys.argv        # (--items: just crops.png and shop_items.webp, CROP_ART and SHOP_ART)
-_args = [x for x in sys.argv[1:] if not x.startswith('--')]
+_args = [] if ENEMIES_ONLY else [x for x in sys.argv[1:] if not x.startswith('--')]          # (after --enemies: the pests' names)
 SRC = _args[0] if _args else os.path.join(os.path.dirname(ROOT), 'kaitlyns-garden-song-art')
 OUT = os.path.join(ROOT, 'assets', 'sprites')
 
@@ -172,7 +172,7 @@ PORTRAIT_HOLES = {'kaitlyn': [(100, 798), (881, 764)]}
 # for these kinds (attack2: a second attack, played instead of the first half the time). Kept at their own size and enlarged in the game (hard-edged pixel art), all
 # kinds at the scale that makes the battle stance's first frame the enemy's battle height. They
 # face left like the still pictures; ENEMY_ANIM_FLIP lists sheets drawn facing right.
-ENEMY_ANIM_KINDS = ('stance', 'walk', 'attack', 'attack2')
+ENEMY_ANIM_KINDS = ('stance', 'walk', 'attack', 'attack2', 'dead')      # (dead: the possum, playing it)
 ENEMY_ANIM_KEEP = 0.7     # (build_enemies: how much of its height in a fight a pest made in 512 px cells keeps in its sheet)
 ENEMY_ANIM_FLIP = {('hoa', 'walk'),       # (the HOA President's walk was made facing right)
                    ('snapper', 'attack'), ('nightjar', 'attack')}   # (their second tries, the user's picks, Dec 15)
@@ -239,7 +239,22 @@ ENEMIES = {'dung beetle': ('beetle', 190), 'paper wasp': ('wasp', 220), 'garden 
            'sand fleas': ('fleas', 210), 'cancer': ('cancer', 330), 'great white': ('shark', 360),
            # the Deeper Woods' (Dec 15)
            'jaguar': ('jaguar', 250), 'panther': ('panther', 250), 'copperhead': ('copperhead', 210),
-           'snapping turtle': ('snapper', 220), "chuck will's widow": ('nightjar', 210), 'wisp': ('willo', 260)}
+           'snapping turtle': ('snapper', 220), "chuck will's widow": ('nightjar', 210), 'wisp': ('willo', 260),
+           # (Dec 20: made in AutoSprite, tools/autosprite_pests.py) Bottlenose Cove's
+           'bingbong': ('bingbong', 135), 'green iguana': ('iguana', 220), 'frigatebird': ('frigate', 310), 'moray eel': ('moray', 290),
+           'reef octopus': ('octopus', 260), 'palmetto bug': ('palmetto', 190),
+           # Cypress Slough's, the Back Lane's possum, Bigfoot's Den's
+           'alligator': ('gator', 140), 'cottonmouth': ('cottonmouth', 250), 'mosquito swarm': ('mosquito', 270), 'armadillo': ('armadillo', 170),
+           'nutria': ('nutria', 190), 'possum': ('possum', 190), 'bat swarm': ('bats', 260), 'cave cricket': ('cavecricket', 240)}
+# (Dec 20: the dungeons' own, made the same way and waiting in the art folder: move each into ENEMIES once its dungeon's in the game)
+ENEMIES_LATER = {'gnome': ('gnome', 210), 'mole': ('mole', 230), 'scarecrow': ('scarecrow', 380), 'pumpkin': ('pumpkin', 430), 'doll': ('doll', 560), 'doll left': ('dollleft', 500),
+                 'doll right': ('dollright', 500), 'captain': ('captain', 420),      # (the spooky graveyard's, and two of the story's bosses: Dec 21)
+                 'mourner': ('mourner', 430), 'blind crayfish': ('crayfish', 240), 'mudpuppy': ('mudpuppy', 150), 'jack in the box': ('jackbox', 340),
+                 'bilge rat': ('bilgerat', 270), 'barnacle back': ('barnacle', 230), 'drowned deckhand': ('deckhand', 380), 'dead gull': ('deadgull', 260),
+                 'candle wisp': ('candle', 200), 'bookworm': ('bookworm', 260), 'loose cannon': ('cannon', 230), 'hardtack weevils': ('weevils', 170),
+                 'root hand': ('roothand', 320), 'glow moth': ('glowmoth', 260), 'mole cricket': ('molecricket', 190), 'blight grub': ('grub', 190),
+                 'bramble knot': ('brambleknot', 230), 'pill bug': ('pillbug', 200), 'bramble hound': ('bramblehound', 260), 'echo': ('echo', 300),
+                 'cicada': ('cicada', 210), 'tin drummer': ('tindrummer', 320), 'hornworm': ('hornworm', 250), 'clay children': ('claychild', 230)}
 SLEEP_W = 300          # a party member's sleeping picture, px wide
 SLEEP_HOLE = 150       # (curled up, the white gaps between paws and tail are smaller)
 PORTRAIT_H = 312        # Kaitlyn's portrait.png height, in px
@@ -746,7 +761,7 @@ def fit_to(still, frame, pad=40):
 # Kaitlyn's flutes, in the game's order (FLUTE_INFO in js/00-core.js), and the shop picture
 # each is made from (shop items/<Name>, mouthpiece at the top)
 FLUTES = [('recorder', 'wooden recorder'), ('silver', 'silver flute'), ('dizi', 'mystic dizi'),
-          ('fife', 'bamboo fife'), ('muramatsu', 'muramatsu')]
+          ('fife', 'bamboo fife'), ('muramatsu', 'muramatsu'), ('rosewood', 'rosewood flute'), ('boneflute', 'bone flute')]
 FLUTE_HAND_LEN = 60     # in her hand (flutes.png): this long laid flat, in device px
 FLUTE_BIG_LEN = 200     # the menu cursor (flutes_big.png): mouthpiece to foot, in device px
 
@@ -1076,7 +1091,7 @@ def build_items():
         im = trim(im)
         im = shrink(im, SHOP_BOX / max(im.shape[:2]))
         shop.append((name, im))
-    ssheet, spos = pack(shop)
+    ssheet, spos = pack(shop, 2048)          # (wide, as WebP allows 16383 px of height and phones like no side past 8192)
     cv2.imwrite(os.path.join(OUT, 'shop_items.webp'), ssheet, [cv2.IMWRITE_WEBP_QUALITY, 90])
     smeta = {k: spos[k] for k, _ in shop}
     return meta, smeta, sheet, crops, ssheet, shop
@@ -1112,6 +1127,43 @@ def trim_glow(big=150, rim=15):
     return f
 
 
+def enemy_sheet(name):
+    """one animated pest's sheet, assets/sprites/enemy_<key>.webp: (key, its ENEMY_ANIM entry), or None without a stance"""
+    key, h = ENEMIES[name]
+    folder = os.path.join(SRC, 'enemies', name)
+    sheets = {k: os.path.join(folder, '%s-%s-spritesheet.png' % (name, k)) for k in ENEMY_ANIM_KINDS}
+    sheets = {k: p for k, p in sheets.items() if os.path.exists(p)}
+    if 'stance' not in sheets: return None
+    A, aframes = {}, []
+    x0, y0, x1, y1 = bbox(grid_frames(sheets['stance'], anim_cell(sheets['stance']))[0])
+    # (a stance made in 512 px cells, as the beach's of Dec 16 are, is kept at ENEMY_ANIM_KEEP of its height in a
+    # fight: sharper than the 256 px ones, but no more than a phone can hold)
+    fit = min(1.0, ENEMY_ANIM_KEEP * h / (y1 - y0)) if anim_cell(sheets['stance']) != 256 else 1.0
+    y1 = y0 + (y1 - y0) * fit
+    line = float(np.clip(2 * (y1 - y0) / h, 0.95, 1.7)); P = LINE_PAD                      # (its thin black line: about 2 px of the screen's in a fight)
+    for ak, p in sheets.items():
+        C = anim_cell(p); fr = grid_frames(p, C)
+        if C != 256:
+            # a sheet made bigger and padded (the pest made smaller in its frame, so a lunge stays in
+            # it): scaled so its first frame, its battle stance, is as tall as the stance sheet's
+            fx0, fy0, fx1, fy1 = bbox(fr[0]); k = (y1 - y0) / (fy1 - fy0)
+            fr = [shrink(f, k) if fit < 1 else cv2.resize(f, (max(1, round(f.shape[1] * k)), max(1, round(f.shape[0] * k))), interpolation=cv2.INTER_AREA) for f in fr]
+        if (key, ak) in ENEMY_ANIM_TRIM: fr = [trim_glow()(f) for f in fr]
+        if (key, ak) in ENEMY_ANIM_FLIP: fr = [np.ascontiguousarray(f[:, ::-1]) for f in fr]
+        ax, ay = foot(fr[0])
+        for i, f in enumerate(fr): aframes.append(('%s %d' % (ak, i), outline.even_line(cv2.copyMakeBorder(f, P, P, P, P, cv2.BORDER_CONSTANT), line, own_dark=True)))
+        A[ak] = {'ax': ax + P, 'ay': ay + P, 'n': len(fr)}
+    A['k'] = round(h / (y1 - y0), 4)
+    asheet, apos = pack(aframes, 2048)
+    cv2.imwrite(os.path.join(OUT, 'enemy_%s.webp' % key), asheet, [cv2.IMWRITE_WEBP_QUALITY, 95])
+    for ak in ENEMY_ANIM_KINDS:
+        if ak in A: A[ak]['f'] = [apos['%s %d' % (ak, i)] for i in range(A[ak].pop('n'))]
+    A['img'] = 'assets/sprites/enemy_%s.webp' % key
+    print('enemy animation', key, ', '.join('%s %d' % (k, len(A[k]['f'])) for k in sheets), 'x%.2f' % A['k'],
+          '- enemy_%s.webp' % key, asheet.shape[1], 'x', asheet.shape[0])
+    return key, A
+
+
 def build_enemies():
     """enemies.webp (the still pictures) and each animated pest's enemy_<key>.webp"""
     # enemies: background cleared, trimmed and sized for battle, standing on their bottom
@@ -1135,40 +1187,15 @@ def build_enemies():
     # their animations: each kind's frames cut to one shared box, standing on the first
     # frame's feet. Each pest's frames go in a sheet of its own (assets/sprites/enemy_<key>.webp),
     # loaded only while that pest is about: all of them in one would be too big to decode on a phone.
+    # (several at a time; with names after --enemies just those are made again, and the others keep their lines of art.js)
+    only = [n for n in sys.argv[2:] if n in ENEMIES] if ENEMIES_ONLY else []
     eanim = {}
-    for name, (key, h) in ENEMIES.items():
-        folder = os.path.join(SRC, 'enemies', name)
-        sheets = {k: os.path.join(folder, '%s-%s-spritesheet.png' % (name, k)) for k in ENEMY_ANIM_KINDS}
-        sheets = {k: p for k, p in sheets.items() if os.path.exists(p)}
-        if 'stance' not in sheets: continue
-        A, aframes = {}, []
-        x0, y0, x1, y1 = bbox(grid_frames(sheets['stance'], anim_cell(sheets['stance']))[0])
-        # (a stance made in 512 px cells, as the beach's of Dec 16 are, is kept at ENEMY_ANIM_KEEP of its height in a
-        # fight: sharper than the 256 px ones, but no more than a phone can hold)
-        fit = min(1.0, ENEMY_ANIM_KEEP * h / (y1 - y0)) if anim_cell(sheets['stance']) != 256 else 1.0
-        y1 = y0 + (y1 - y0) * fit
-        line = float(np.clip(2 * (y1 - y0) / h, 0.95, 1.7)); P = LINE_PAD                      # (its thin black line: about 2 px of the screen's in a fight)
-        for ak, p in sheets.items():
-            C = anim_cell(p); fr = grid_frames(p, C)
-            if C != 256:
-                # a sheet made bigger and padded (the pest made smaller in its frame, so a lunge stays in
-                # it): scaled so its first frame, its battle stance, is as tall as the stance sheet's
-                fx0, fy0, fx1, fy1 = bbox(fr[0]); k = (y1 - y0) / (fy1 - fy0)
-                fr = [shrink(f, k) if fit < 1 else cv2.resize(f, (max(1, round(f.shape[1] * k)), max(1, round(f.shape[0] * k))), interpolation=cv2.INTER_AREA) for f in fr]
-            if (key, ak) in ENEMY_ANIM_TRIM: fr = [trim_glow()(f) for f in fr]
-            if (key, ak) in ENEMY_ANIM_FLIP: fr = [np.ascontiguousarray(f[:, ::-1]) for f in fr]
-            ax, ay = foot(fr[0])
-            for i, f in enumerate(fr): aframes.append(('%s %d' % (ak, i), outline.even_line(cv2.copyMakeBorder(f, P, P, P, P, cv2.BORDER_CONSTANT), line, own_dark=True)))
-            A[ak] = {'ax': ax + P, 'ay': ay + P, 'n': len(fr)}
-        A['k'] = round(h / (y1 - y0), 4)
-        asheet, apos = pack(aframes, 2048)
-        cv2.imwrite(os.path.join(OUT, 'enemy_%s.webp' % key), asheet, [cv2.IMWRITE_WEBP_QUALITY, 95])
-        for ak in ENEMY_ANIM_KINDS:
-            if ak in A: A[ak]['f'] = [apos['%s %d' % (ak, i)] for i in range(A[ak].pop('n'))]
-        A['img'] = 'assets/sprites/enemy_%s.webp' % key
-        eanim[key] = A
-        print('enemy animation', key, ', '.join('%s %d' % (k, len(A[k]['f'])) for k in sheets), 'x%.2f' % A['k'],
-              '- enemy_%s.webp' % key, asheet.shape[1], 'x', asheet.shape[0])
+    if only:
+        with open(os.path.join(ROOT, 'js', 'data', 'art.js'), encoding='utf-8') as fh: eanim = json.loads(re.search(r'^const ENEMY_ANIM=(.*);', fh.read(), re.M).group(1))
+    import concurrent.futures as cf
+    with cf.ProcessPoolExecutor(4) as ex:
+        for r in ex.map(enemy_sheet, only or list(ENEMIES)):
+            if r: eanim[r[0]] = r[1]
     if eframes:
         esheet, epos = pack(eframes)
         cv2.imwrite(os.path.join(OUT, 'enemies.webp'), esheet, [cv2.IMWRITE_WEBP_QUALITY, 95])

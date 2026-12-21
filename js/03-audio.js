@@ -160,7 +160,8 @@ const SOUND_VOL={menu_move:0.45,menu_tab:0.5,menu_confirm:0.55,menu_cancel:0.55,
   sand_step:0.3,light_snow_step:0.3,background_birds_chirping:0.2,background_forest_ambience:0.25,background_night:0.25,
   jump_in_water:0.7,enter_shop:0.55,correct_order:0.7,fail_level:0.7,cinematic_impact:0.8,crows:1.35};
 /* a sound's key from a name, as build_sfx.py makes them ("Sprout Strike" -> sprout_strike) */
-const soundKey=name=>name.toLowerCase().replace(/[\s\-]+/g,'_');
+const KEY_AS={};                    /* (a move whose name changes in play keeps its key: 52-dracula.js) */
+const soundKey=name=>(KEY_AS[name]||name).toLowerCase().replace(/[\s\-]+/g,'_');
 /* While Kaitlyn plays one of her songs, the music steps back (to MUSIC_DUCK of its level)
    for that many seconds, then comes back. */
 const MUSIC_DUCK=0.12;

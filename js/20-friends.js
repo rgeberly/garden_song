@@ -32,8 +32,8 @@ const FRIEND_MAP=0.44;
 
 /* she turns up once Kaitlyn knows everyone in her story (knownFolk: the Lore's Townsfolk) */
 const TITU_NEEDS=['Doc','Lil','Phil',"Cap'n",'Bella'];
-function tituStage(){ return G.story.titu||(G.day>=TITU_DAY&&TITU_NEEDS.every(knownFolk)?'stray':null); }
-function texStage(){ return G.story.tex||(G.day>=TEX_DAY&&season()==='winter'?'stuck':null); }
+function tituStage(){ return G.story.titu||(G.day>=TITU_DAY&&friendsMay(FRIENDS_AFTER)&&TITU_NEEDS.every(knownFolk)?'stray':null); }
+function texStage(){ return G.story.tex||(G.day>=TEX_DAY&&friendsMay(FRIENDS_AFTER)&&season()==='winter'?'stuck':null); }
 /* where a friend is now: {id,x,y,where:'garden'|'house'|'town',anim,mood}, or null.
    anim: a loop of theirs to play ('fumble', 'tuck': Tex's shell), else their still stance */
 function friendHere(id){

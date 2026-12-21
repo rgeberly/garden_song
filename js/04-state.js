@@ -255,6 +255,8 @@ function applySave(o){
   if(o.t){ [G.day,G.clock]=o.t; G.indoors=!!o.t[2]; G.area=PLACES[o.t[3]]?o.t[3]:'garden'; preloadSeasonMaps(); }
   G.goods=o.gd||{}; dropsToGear(); rottenEggFix();          /* (finds that can be worn now: 26-items.js) */
   G.lore=o.lr||{beat:{},fish:{},inch:1};
+  if(typeof gatesOldSave==='function') gatesOldSave();          /* (62-gates.js) */
+  if(typeof chestGearFix==='function') chestGearFix();          /* (53-chests.js) */
   /* saves from before lengths were in inches (by species): their biggest catches were in
      made-up centimetres, so those start over */
   if(!G.lore.inch){ for(const k in G.lore.fish) G.lore.fish[k].best=0; G.lore.inch=1; }

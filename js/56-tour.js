@@ -20,7 +20,7 @@ const TP=(name,text)=>({say:'npc',who:FOLK_BY_NAME[name].obj,text});
 const TWOOF={run:()=>dizzyVoice('woof')}, TWHINE={run:()=>dizzyVoice('whine')};
 const TOURW={
   /* she's just come into the village */
-  start:[TWOOF,{wait:500},K('questioning',"What is it, girl?"),TWOOF,{wait:400},K('questioning',"...You want to show me something?")],
+  start:[TWOOF,{wait:500},K('questioning',"Where to, girl?"),TWOOF,{wait:400},K('questioning',"...You want to show me something?")],
   askTitle:"Dizzy", ask:"Dizzy keeps looking back at you.", yes:"Follow her", no:"I know my way around",
   declined:[K('warm-smile',"I remember the way, girl. You take it easy.")],
   /* carrying on, another time */
@@ -31,15 +31,15 @@ const TOURW={
       TP('Lil',"No basket today, Diz? Look at you. Off the clock."),
       K('questioning',"Basket?"),
       TP('Lil',"She did your grandma's shopping, this last year. Basket in her teeth, list in the basket. Every shop in town knew the drill."),
-      TP('Lil',"Looks like she's taking you on her round. Go on. She knows it better than any of us.")],
+      TP('Lil',"Go on, then. She knows the round better than any of us.")],
     "Cap'n":[TP("Cap'n","Well, if it ain't the courier! Tuesday already?"),
-      TP("Cap'n","Oh. Hey. You're Sunshine's grandbaby. Cap'n Dolph. This here's The Chumgrinder: rods, reels, bait, chum. Don't ask what's in the chum."),
+      TP("Cap'n","Oh. Hey, googan. Cap'n Dolph. I was the one in flip-flops. Rods, reels, bait, chum. Don't ask what's in the chum."),
       TP("Cap'n","Your grandma'd send this one down every Tuesday. I'd put the fish in her basket, and a fish head on top for the courier."),
       K('grin',"She got paid in fish heads?"),
       TP("Cap'n","Best-paid courier on the Gulf. Aight, Dizzy. Next Tuesday.")],
     'Phil':[TP('Phil',"We don't open till six, friend. ...Oh. Hey, Dizzy."),
-      TP('Phil',"Phil. I keep the bar at the Tipsy Toad. From six, anyway. The rest of the day I'm wherever the coffee is."),
-      TP('Phil',"Your grandma looked in every evening on her way home, just to see we were all behaving. Dizzy'd go straight to her water bowl. It's still under the bar."),
+      TP('Phil',"Phil. I keep the bar at the Tipsy Toad. From six, anyway. The rest of the day I just look in shops."),
+      TP('Phil',"Your grandma looked in most evenings, on her way home. Dizzy'd go straight to her water bowl. It's still under the bar."),
       K('warm-smile',"You kept her bowl?"),
       TP('Phil',"Course I did. She's a regular.")],
     'Ginger':[TP('Ginger',"Oh! Hello. Hello, Dizzy."),
@@ -49,23 +49,23 @@ const TOURW={
       TP('Ginger',"There's a music stand inside, if you ever want somewhere to practice. Nobody will listen. I mean... I won't listen. Unless you want me to.")],
     'Chason':[TP('Chason',"DIZZY! There's my girl!"),
       TP('Chason',"Sorry, sis. Chason. Big Bro's Bistro. Breakfast, lunch, protein. You're hungry, I've got you."),
-      TP('Chason',"Your grandma had Sunday lunch here every week. Same order. And one sausage end for this one, cut in four. She's got no back teeth."),
+      TP('Chason',"Sundays your grandma saved a sausage end for this one. I'd cut it in four. She's got no back teeth."),
       TWOOF,{wait:500},
       K('grin',"...Do you still have sausage ends?"),
       TP('Chason',"Do I still have sausage ends. Sis.")],
     'Scooter':[TP('Scooter',"Ayyy, Dizzy! My number one fan!"),
-      TP('Scooter',"Scooter. I'm the music round here, when the weather's nice. Tips welcome. Requests... tolerated."),
+      TP('Scooter',"Scooter, darlin'. I'm the music round here, when it ain't rainin'. Tips welcome. Requests extra."),
       TP('Scooter',"MeeMaw used to sit on the fountain's edge and listen. And this one'd lie right on my case, so nobody could put any money in it."),
       K('grin',"So she was your manager."),
-      TP('Scooter',"Worst one I ever had. Best one, too.")],
+      TP('Scooter',"Still is. Ain't paid her, neither.")],
     'Gerald':[TP('Gerald',"Well. Dizzy."),
       TP('Gerald',"(He crouches down, slowly, and scratches behind her ears. For a while he doesn't say anything.)"),
       TP('Gerald',"Gerald. Gerald Baker. Seeds, saplings, whatever'll grow, and I'll buy what you grow, too. Your grandma's list always ended here."),
       TP('Gerald',"Half of what she sent for, she didn't need. I think she just wanted this one to have the walk."),
       K('warm-smile',"Thank you, Gerald.")],
     board:[TWOOF,{wait:500},K('questioning',"The notice board?"),
-      K('warm-smile',"Folks pin up what they need, and somebody helps. Grandma always took one down. Every single day."),
-      K('determined',"...Okay. I guess that's my job now.")]},
+      K('warm-smile',"Grandma took one down every day. Said it was on her way."),
+      K('determined',"...Okay. Let's see what they need.")]},
   /* and the end of it: she lies down by the board for a rest, till Kaitlyn's gone */
   end:[K('warm-smile',"Thanks for the tour, Dizzy. Good girl.")],
   rest:"Dizzy lies down for a rest.",
@@ -116,10 +116,10 @@ function tourEnd(){ G.story.tour='done'; TOUR.on=false; TOUR.rest=true; OP.actor
 function tourStop(i){
   const S=TOUR_STOPS[i], n=S.who, steps=[];
   const meet={run:()=>{ const a=OP.actors[n], P=G.player; P.moving=false; P.running=false; if(!a) return;
-    P.dir=dirFromVec(a.x-P.x,a.y-P.y-9); a.dir=dirFromVec(P.x-a.x,P.y+9-a.y); DIZ.face=a.x>DIZ.x; }};
-  if(S.door) steps.push({run:()=>{ DIZ.face=S.door[0]>DIZ.x; G.player.moving=false; scratchSound(5); }},{wait:1000},
+    P.dir=dirFromVec(a.x-P.x,a.y-P.y-9); a.dir=dirFromVec(P.x-a.x,P.y+9-a.y); dizzyTo(a.x,a.y); }};
+  if(S.door) steps.push({run:()=>{ dizzyTo(...S.door); G.player.moving=false; scratchSound(5); }},{wait:1000},
     {run:()=>{ sfxAt('door_open'); opPut(n,S.door[0],S.door[1],4); }},opGo(n,[[S.door[0],S.door[1]+TOUR_OUT]]),opDone(n));
-  if(S.board) steps.push({run:()=>{ const P=G.player; P.moving=false; P.dir=dirFromVec(BOARD.x-P.x,BOARD.y-P.y-9); DIZ.face=BOARD.x>DIZ.x; }},tourLook,...TOURW.stops.board,
+  if(S.board) steps.push({run:()=>{ const P=G.player; P.moving=false; P.dir=dirFromVec(BOARD.x-P.x,BOARD.y-P.y-9); dizzyTo(BOARD.x,BOARD.y); }},tourLook,...TOURW.stops.board,
     {run:()=>{ if(typeof boardFill==='function') boardFill(); }},...TOURW.end,{run:()=>dizzyPose('lie')},TWHINE,{popup:TOURW.rest},opLookBack,{until:()=>!OP.cam},{run:tourEnd});
   else { steps.push(meet,tourLook,...TOURW.stops[n],{run:()=>{ metFolk(n); folkTalked(n); }},{wait:200});
     if(S.door) steps.push(opGo(n,[S.door]),opDone(n),{run:()=>{ sfxAt('door_close'); delete OP.actors[n]; }});
@@ -140,13 +140,13 @@ function tourTick(dt){
   if(DIZ.path&&d>TOUR_FAR){ TOUR.leg=DIZ.path; DIZ.path=null; dizzyPose('stand'); }          /* (she's fallen behind: wait for her) */
   else if(!DIZ.path&&TOUR.leg&&TOUR.leg.length&&d<TOUR_NEAR){ dizzyGo(TOUR.leg,TOUR_SP); TOUR.leg=null; }
   if(DIZ.path) return;
-  DIZ.face=P.x>DIZ.x;
+  dizzyTo(P.x,P.y+9);
   if(!(TOUR.leg&&TOUR.leg.length)&&d<TOUR_MEET){ tourStop(i); return; }
   if(d>TOUR_NEAR&&(TOUR.woofT-=dt)<0){ TOUR.woofT=TOUR_WOOF; dizzyVoice('woof'); }
 }
 /* Dizzy among everyone in the village (drawPlace, 17-places.js) */
 function tourEnts(cam){ if(!(TOUR.on||TOUR.rest)||G.area!=='town'||!DIZ.on) return [];
-  return [{y:DIZ.y,f:()=>drawDizzy(b,DIZ,DIZ.x-cam.x,DIZ.y-cam.y,placeKait(DIZ.y))}]; }
+  return [dizzyEnt(DIZ,DIZ.x-cam.x,DIZ.y-cam.y,placeKait(DIZ.y))]; }
 /* ?alltest: tourTest() (or tourTest(n), from stop n) in the village, with Dizzy along */
 function tourTest(n){ if(!ALL_TEST&&!PARTY_TEST) return "Open the game with ?alltest first.";
   TOUR.test=true; G.story.opened=true; delete G.story.dizFell; delete G.story.tourAsk; G.story.dizzy=G.story.dizzy||G.day;

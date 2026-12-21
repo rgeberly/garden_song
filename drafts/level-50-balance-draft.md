@@ -1,5 +1,8 @@
 # Balance for a story that ends near Lv.50: a draft
 
+> **Built Dec 20-21:** section 6's gear is in (`js/61-gear50.js`), except what's found in places not made yet. Cancer and the HOA President are now easier when only one to
+> three of the party are there (`FEW_HP`): with Ivy and some food, a bot beats Cancer about 4 times in 5 at Lv.11-12, and the HOA President at Lv.16.
+
 Dec 20, 2026. **Steps 1 to 6 of section 8 are in the game** (levels, pests' strength, skills, Sprouts, EXP, old saves); the gear (section 6) isn't yet. It goes with `new-pests-draft.md`, which has the new pests. The user's wish: the story ends with the party at about
 Lv.50, the skills spread out to match, the garden's and the music stand's EXP brought in line, and each friend with about as much gear as the others (Kaitlyn
 more, Dracula fewer).

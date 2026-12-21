@@ -29,7 +29,7 @@ Object.assign(GOODS,{
    worm) or 'joined' */
 function tinyStage(){
   const S=G.story, s=S.tiny;
-  if(!s) return G.day>=TINY_FALL?'lost':null;
+  if(!s) return G.day>=TINY_FALL&&friendsMay(FRIENDS_AFTER)?'lost':null;
   if(s==='nest') return G.day>S.tinyNest?'hatching':'nest';
   if(s==='baby') return S.tinyFull&&G.day>S.tinyFull?'grown':'baby';
   return s;

@@ -28,11 +28,11 @@ SPR = os.path.join(ROOT, 'assets', 'sprites')
 STYLE_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles', 'bikini', 'lips', 'glasses', 'blush', 'legs']    # (as the doll's DOLL_PARTS)
 # sets where her bikini is (Dec 14: the user's bikini art in one flat lime key colour, found exactly: build_doll.lime_of;
 # the game paints it in the colour or print she wears, and always, as the lime's never shown)
-LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout', 'ptbikini', 'ptbikinibattle', 'batlbikini')
+LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout', 'ptbikini', 'ptbikinibattle', 'batlbikini', 'kobikini')
 # (socks and tights: never in her bikini; changing back, only once she's dressed, for her pose: 35-boutique.js POSE.everyday)
 LEGS_FROM = {'swimout': 49}
 RAISED = ('run', 'batl')                  # (sets where a boot's held up high: build_doll.raised_boots)
-ONLY_BIKINI = ('bikini', 'bikiniswim', 'bikinirun', 'ptbikini', 'ptbikinibattle', 'batlbikini')       # (her in just her bikini: no flannel, skirt or boots)
+ONLY_BIKINI = ('bikini', 'bikiniswim', 'bikinirun', 'ptbikini', 'ptbikinibattle', 'batlbikini', 'kobikini')       # (her in just her bikini: no flannel, skirt or boots)
 
 
 
@@ -40,6 +40,21 @@ def js_const(name, path):
     src = open(os.path.join(ROOT, path), encoding='utf-8').read()
     i = src.index('const ' + name + '=') + len('const ' + name + '=')
     return json.JSONDecoder().raw_decode(src[i:])[0]
+
+
+def ko_fix(key, P, im):
+    """what the finders miss in the two knocked-out pictures (lying down, her head to the right), as [x0, y0, x1, y1] of the built sheet"""
+    N = {k: i + 1 for i, k in enumerate(STYLE_PARTS)}; p = P[..., 2]; solid = im[..., 3] > 128
+    hsv = cv2.cvtColor(np.ascontiguousarray(im[..., :3]), cv2.COLOR_BGR2HSV).astype(int); h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    def box(x0, y0, x1, y1): m = np.zeros(p.shape, bool); m[y0:y1, x0:x1] = True; return m & solid
+    if key == 'ko':               # (her collar, by her far shoulder)
+        p[box(118, 30, 134, 44) & (p == 0) & (h > 40) & (h < 85) & (s > 70)] = N['plaid']
+    else:
+        arm = box(155, 23, 172, 38) & (p == N['hair']); p[arm] = N['skin']
+        shades = np.zeros(p.shape, bool)       # (the sunglasses, orange as her hair: by where their frame starts in each row, from the 3rd down)
+        for y, x0 in enumerate([206, 206, 205, 206, 206, 207, 207, 208, 209, 211, 213, 213, 212, 211, 211, 211, 211, 211, 211, 212, 213, 214, 214, 214]): shades[y + 3, x0:] = True
+        p[shades & (p == N['hair'])] = 0
+        p[solid & (h > 17) & (h < 62) & (s > 88) & (v > 55) & ~box(160, 8, 174, 20) & ~shades & (p != N['hair'])] = N['bikini']                           # (the ties' darker greens; not the sunflower's stem)
 
 
 def grid(cw, ch):
@@ -649,6 +664,8 @@ def main():
             ('run', 'kaitlyn_run.webp', grid(RM['cw'], RM['ch']), False, None),
             ('batl', 'battle.png', lambda H, W: batl, False, None),
             ('pose', 'pose.png', grid(PM['cw'], PM['ch']), False, None),
+            ('ko', 'ko_kaitlyn.png', lambda H, W: [(0, 0, W, H)], False, None),
+            ('kobikini', 'ko_kaitlyn_bikini.png', lambda H, W: [(0, 0, W, H)], False, None),
             ('party', 'kaitlyn_party.webp', lambda H, W: prect, False, None),
             ('swimin', 'kaitlyn_swim_in.webp', grid(SI['cw'], SI['ch']), False, None),
             ('swimout', 'kaitlyn_swim_out.webp', grid(SO['cw'], SO['ch']), False, None),
@@ -680,6 +697,7 @@ def main():
         im = cv2.imread(os.path.join(SPR, f), cv2.IMREAD_UNCHANGED)
         if im is None: print('(no', f + ')'); continue
         t = time.time()
+        if key in ('ko', 'kobikini'): im = np.rot90(im).copy()          # (lying down, head to the right: found as if she stood)
         P = parts_of(im, regions(*im.shape[:2]), portrait, face, ('only' if key in ONLY_BIKINI else True) if key in LIME_SETS else False, key, ANCHOR.get(key),
                      LEGS_FROM.get(key) if key in LIME_SETS else 0, legs_touch(key) if key in LEG_SETS else None, autos := ({} if key in LEG_SETS else None),
                      paint=(painting := fashion.painted(key, im.shape)), tick=fashion.ticker, found=(found := np.zeros(im.shape[:2], np.uint8)))
@@ -687,14 +705,15 @@ def main():
         if not portrait:          # (the line round her is no part of her: dye and clothes leave it black)
             for x, y, w, h in regions(*im.shape[:2]): P[y:y + h, x:x + w][outline.on_line(im[y:y + h, x:x + w])] = 0
             for x, y, w, h in regions(*im.shape[:2]): to_edge(P[y:y + h, x:x + w], im[y:y + h, x:x + w], painting[y:y + h, x:x + w] if painting is not None else None)
+        if key in ('ko', 'kobikini'): P = np.rot90(P, -1).copy(); im = np.rot90(im, -1).copy(); ko_fix(key, P, im)
         if autos is not None:     # (the build's own sock ends, for the legs editor to show)
             os.makedirs(os.path.join(LEGS_EDITS, 'auto'), exist_ok=True)
             with open(os.path.join(LEGS_EDITS, 'auto', key + '.json'), 'w', encoding='utf-8') as fh: json.dump({'lines': autos}, fh, separators=(',', ':'))
         if key.startswith('ptbikini') and painting is None:      # (the shadow under her chin is skin, not hair)
             x0, x1, y0, y1 = 235, 372, 384, 436; q = P[y0:y1, x0:x1, 2]; q[q == STYLE_PARTS.index('hair') + 1] = STYLE_PARTS.index('skin') + 1
         bk = P[..., 2] == STYLE_PARTS.index('bikini') + 1
-        if bk.sum() > 500:        # (her height in its frames, for the size of a print on it)
-            hs = [int(np.ptp(np.nonzero(im[y:y + h, x:x + w, 3].max(1) > 0)[0])) for x, y, w, h in regions(*im.shape[:2])
+        if bk.sum() > (100 if key == 'kobikini' else 500):        # (her height in its frames, for the size of a print on it)
+            hs = [int(np.ptp(np.nonzero(im[y:y + h, x:x + w, 3].max(0 if key == 'kobikini' else 1) > 0)[0])) for x, y, w, h in regions(*im.shape[:2])
                   if im[y:y + h, x:x + w, 3].max() > 0]
             lime[key] = int(np.median(hs))
         else: lime.pop(key, None)

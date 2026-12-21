@@ -24,6 +24,7 @@ const FXW={hp:v=>"+"+v+" max HP",mp:v=>"+"+v+" max MP",str:v=>"+"+v+" Strength",
   regen:v=>"Mends +"+P100(v)+" of max HP each turn",guard:v=>"-"+P100(v)+" damage while covering",focus:v=>"+"+v+"x Focus charge",pep:v=>"+"+P100(v)+" Pep gain",
   fang:v=>"+"+P100(v)+" plain bite damage",night:v=>"+"+P100(v)+" damage at night",rarefish:v=>"Rare fish x"+(1+v),
   song:v=>"+"+P100(v)+" song damage",venom:v=>"+"+P100(v)+" venom damage",venomTurns:v=>"Venom lasts +"+v+" turn"+(v>1?"s":""),steal:v=>"+"+v+" steal chance",bind:v=>"+"+P100(v)+" chance plain hits Bind",
+  quiet:v=>"Pests go for them less",
   coin:v=>"+"+P100(v)+" coins",xp:v=>"+"+P100(v)+" EXP",rare:v=>"+"+P100(v)+" rare drop rate",
   immune:v=>"Can't be "+v.map(s=>STATUS[s].name).join(" or "),
   hpPct:v=>"+"+P100(v)+" max HP for all",mpPct:v=>"+"+P100(v)+" max MP for all",grow:v=>"+"+P100(v)+" crop growth from songs",
@@ -224,7 +225,9 @@ function hwPerk(k){ if(!HW_SUM||HW_SUM.v!==HW_V){ HW_SUM={v:HW_V,p:{}}; hwRootNo
 /* its stages, by how many of its roots are grown (the last: all of them) */
 const HW_STAGES=[[0,"Seed"],[1,"Sprout"],[3,"Sapling"],[6,"Young Heartwood"],[10,"Great Heartwood"],[15,"Ancient Heartwood"]];
 const hwGrownN=()=>{ const R=(G.hw&&G.hw.roots)||{}; return HW_ROOTS.reduce((a,Rt,li)=>a+Rt.nodes.filter((x,i)=>R['h'+li+'n'+i]).length,0); };
-const heartwoodStage=()=>{ const d=hwGrownN(); let s=0; HW_STAGES.forEach(([at],i)=>{ if(d>=at) s=i; }); return s; };
+/* (a stage may ask for more than roots: STAGE_NEEDS, 62-gates.js. And it's never smaller than the biggest it's been, G.hw.top: a pruned root shuts nothing) */
+const heartwoodStage=()=>{ const d=hwGrownN(); let s=0; for(let i=1;i<HW_STAGES.length&&d>=HW_STAGES[i][0]&&(GATES_OFF||!stageNeeds(i).length);i++) s=i;
+  if(G.hw){ const t=Math.max(G.hw.top||0,G.hw.shown||0,s); if(t!==G.hw.top) G.hw.top=t; return t; } return s; };
 
 /* ---------- drawing: the night, its glow ---------- */
 const TREE_SEASON={spring:{a:'#ffb8e0',b:'#a8f0c0',sky:'#20123a'},summer:{a:'#fff0a0',b:'#8ff0a0',sky:'#0e1a3a'},fall:{a:'#ffc070',b:'#ff9a60',sky:'#22142a'},winter:{a:'#c8eaff',b:'#e8f6ff',sky:'#0c1430'}};
@@ -553,7 +556,8 @@ function drawHeartwoodPage(){
   const k=WIDE?1:0.82;
   WS(pr?"Gerald's Pruning":"The Heartwood",P.x+16,P.y+32,22*k,pr?'#ffc0b0':'#f4f6ff','left',true); WS(HW_STAGES[stage][1],P.x+16,P.y+54,13*k,'#a8ffe8');
   if(stage<HW_STAGES.length-1){ const left=HW_STAGES[stage+1][0]-hwGrownN(), x0=P.x+22+TW(HW_STAGES[stage][1],wpx(13*k));      /* (how far to the next: a few dim words) */
-    WS("·  "+left+" more root"+(left===1?"":"s")+" to grow",x0,P.y+54,11.5*k,'rgba(225,255,245,.72)'); }
+    const wants=(left>0?["·  "+left+" more root"+(left===1?"":"s")+" to grow"]:[]).concat(GATES_OFF?[]:stageNeeds(stage+1).map(n=>"·  "+(n.goal?goalName(hwGoals().find(x=>x.id===n.goal)):n.have()+"/"+n.need+" "+n.t)));
+    wants.forEach((t,i)=>{ if(WIDE&&!i) WS(t,x0,P.y+54,11.5*k,'rgba(225,255,245,.72)'); else WS(t,WIDE?x0:P.x+16,P.y+54+15*k*(WIDE?i:i+1),11.5*k,'rgba(225,255,245,.72)'); }); }
   WS("✦ "+starloam()+" Starloam",P.x+P.w-16,P.y+(WIDE?32:54),15*k,'#e8d0ff','right',true);
   L.out.forEach(o=>{ if(o.emb&&inRect(A,o.px,o.py)){ const all=o.B.goals.every(goalDone); T_(GLYPH[o.B.glyph]||"✦",o.px,o.py+3.5*k,9.5*k,all?'rgba(26,16,48,.7)':'rgba(200,210,255,.45)'); } });
   if(pr){ WS("The Heartwood's roots  ·  "+PRUNE_COST*PRUNE_HW+"c a cut",A.x+8,L.sy+16,11.5*k,'#ffc0b0','left');
@@ -646,8 +650,7 @@ function heartwoodTick(dt){
   const s=heartwoodStage(), was=heartwoodShown();
   if(s>was&&IMG_HEARTWOOD.complete&&IMG_HEARTWOOD.naturalWidth){
     hwGrowAnim={from:was,to:s,t:0}; G.hw.shown=s; sfxAt('hw_stage');
-    say("The Heartwood has grown: "+HW_STAGES[s][1]+"!"); autoSave(); }
-  else if(s<was) G.hw.shown=s;           /* (a save made from a later one: no going back to grow again) */
+    say("The Heartwood has grown: "+HW_STAGES[s][1]+"!"+(Object.values(GATES).includes(s)&&!GATES_OFF?"  Out along the paths, something lets go.":"")); autoSave(); }
 }
 /* Its layers (the user, Dec 17): its base (roots and the ground round them), its trunk (bark and branches) and its canopy
    (the leaves), from heartwood_parts.png (build_heartwood.py), made once a stage (hwLayers). Only the trunk and canopy cast
@@ -787,7 +790,7 @@ function heartwoodLights(){
 GOODS.hwseed={name:"Heartwood Seed",value:0,kind:'quest',col:'#f2d27a',flavor:"Warm in her hand, with a soft light inside it."};
 const hwPlanted=()=>HW_TEST!==null||!G.hw||G.hw.planted!==false;
 function hwNewGame(){ if(NO_SAVE&&!OPEN_TEST) return;      /* (the test modes: planted, as before) */
-  G.hw=G.hw||{n:{},roots:{}}; G.hw.planted=false; delete G.hw.shown; G.goods.hwseed=1; }
+  G.hw=G.hw||{n:{},roots:{}}; G.hw.planted=false; G.hw.gv=1; delete G.hw.shown; G.goods.hwseed=1; }
 const PLANT_REACH=44;                  /* (garden px from the ring's middle, her feet) */
 const nearRing=()=>!hwPlanted()&&G.goods.hwseed>0&&!!GARDEN.heartwood&&Math.hypot(G.player.x-GARDEN.heartwood.x,G.player.y+9-GARDEN.heartwood.y)<PLANT_REACH;
 const PLANT_AT=30;                     /* (where she kneels: garden px in front of the ring's middle, facing it) */

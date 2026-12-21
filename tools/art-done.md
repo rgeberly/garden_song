@@ -1105,3 +1105,134 @@ tall ones for phones from their middles, so each is made only once.
 | `new paintings/battle_mountain_summer.png` | the same Smoky Mountains meadow battle background in summer, exactly the same layout, deep green grass filling the whole lower half, black-eyed susans and ferns along the fence, full green forest, a thick soft blue haze over the ridges, big white clouds, warm light, no people, no animals, no text |
 | `new paintings/battle_mountain_fall.png` | the same Smoky Mountains meadow battle background in autumn, exactly the same layout, golden grass with a few flat fallen leaves filling the whole lower half, blazing orange, scarlet and gold trees on the ridges among dark green hemlocks, golden afternoon light with mist in the valleys, no people, no animals, no text |
 | `new paintings/battle_mountain_winter.png` | the same Smoky Mountains meadow battle background in winter, exactly the same layout, smooth untouched snow filling the whole lower half, snow on the fence, the boulders and the hemlocks, bare grey trees on pale blue misty ridges, a soft snowy sky, no people, no animals, no text |
+
+# Made overnight in AutoSprite, Dec 20-21, 2026
+
+Items: `generate_asset_preview`, ultra, 1 credit each. Pests: `create_character` (pro, 3 credits), a pose padded to about two thirds of the cell pinned as
+each animation's first and last frame, 5 credits an animation. What went into the art folder: `tools/autosprite_pests.py`.
+
+## Treasure chests, Doc's films and other small things: AutoSprite items
+
+In the game now with drawings made in code. The usual item words go on the end ("high quality pixel art, thin black outline, isolated on pure white
+background, centered").
+
+| Save as | Description |
+|---|---|
+| `items/chest closed.png`, `items/chest open.png` | a small wooden treasure chest with brass bands and a big brass lock plate, seen from slightly above at a three-quarter angle; the same chest with its lid back, empty and dark inside |
+| `items/chest raccoon.png` | the same chest with a raccoon's masked eyes and two paws showing under the lid |
+| `shop items/Pot Roast.png` | a perfect steaming pot roast on a silver dish, with carrots, gleaming |
+| `shop items/Artichoke.png`, `shop items/Artichoke Seeds.png` | a plump green artichoke; a seed packet with an artichoke on it |
+| `crops/Artichoke` stages | as the other crops: sprout, young, grown, and `harvest Artichoke` |
+| `shop items/Five-Heart Quiche.png` | a golden quiche with five artichoke hearts set in a ring on top, steam rising |
+| `shop items/Quiche Recipe.png` | an old stained recipe card in careful handwriting, unreadable, one corner singed |
+| `shop items/Nyltiak.png` | a narrow straight silver sword with a blue stone in the guard, a thread of blue flame along its edge |
+| `shop items/Spyglass.png` | a brass spyglass, dented |
+| `shop items/Tiny Metronome.png`, `Ball of Yarn.png`, `Tuning Fork.png`, `Heat Rock.png`, `Moss Blanket.png`, `Four-Leaf Clover.png`, `Lead Apron.png`, `Reflex Hammer.png`, `Stethoscope.png` | a tiny brass metronome; a ball of blue yarn, a little chewed; a steel tuning fork; a flat round stone glowing faintly orange; a small blanket of green moss with tiny flowers; a four-leaf clover pressed flat; a doctor's heavy blue lead apron; a small triangular rubber reflex hammer; a doctor's stethoscope, coiled |
+
+**The films** (optional: the game makes its own from everyone's pictures). As the five X-rays you made, black background, pale blue-white: a foot with three fishhooks
+and a sand dollar; a pair of hands wearing five rings and a price tag; a skull with one raised eyebrow; a knee; long thin hands; a little dog's belly with an earring, three
+buttons and a receipt; a raccoon with a sandwich in it; a chest with a harmonica in the shirt pocket; two feet in very high heels; a spine; a pineapple
+wearing a hat; one enormous blurred foot; an ordinary chest; an old woman's hand. And Sunshine's five: the same chest each time, a patch of dark in it growing until the last is black.
+
+**Cooking** (optional, in code for now): `cooking/board.png`, `knife.png`, `pan.png`, `pot.png`, `spoon.png`, `bowl.png`, `shaker.png`, each on its own on white, seen from the front and a
+little above.
+
+## Small item pictures still missing: AutoSprite items
+
+Style "pixel", quality "ultra", like the others: "<description>, high quality pixel art, thin black outline, isolated on
+pure white background, centered".
+
+| Save as | Description |
+|---|---|
+| `shop items/Heartwood Seed.png` | a smooth seed the size of a walnut, pale gold with a soft glow inside it, a faint leaf pattern on its shell |
+| `shop items/Sprout.png` | a tiny green seedling with two round leaves sprouting from a pinch of soil (the Skill Trees' Sprouts) |
+| `shop items/Starloam.png` | a small handful of dark violet soil sparkling with tiny golden stars |
+| `shop items/Till the Far Rows.png` | a garden pitchfork stuck upright in a mound of fresh dark tilled soil |
+| `shop items/Two More Rings.png` | a ring of round grey garden stones around a small mound of soil with a tiny fruit tree sapling |
+| `shop items/Propranolol.png` | a small amber pharmacy pill bottle with a white cap and a blank white label, two round pale purple tablets beside it |
+| `shop items/Sunshine Necklace.png` | a fine gold chain with a small round sun-shaped pendant, a warm yellow stone in its middle (from the opening, at the grave) |
+
+## The Bestiary's scarecrow (Dec 17)
+
+The Bestiary puts up a scarecrow for a pest's moves to hit (drawn in code for now: `drawCrow` in js/10-menu-pause.js).
+A painted one would match the pests. Save it on white; the game would cut it out like the pests' still pictures.
+
+| Save as | Shape | Description |
+|---|---|---|
+| `menus/scarecrow.png` | **Portrait** | a friendly patchwork scarecrow standing on a wooden post, arms out on a crossbar, a faded red plaid shirt with straw poking from the cuffs and hem, a burlap sack head with stitched button eyes and a stitched smile, a floppy straw hat, a little straw at its feet, full body in frame, seen from the front at a slight angle, painted anime style, clean outline, plain white background, no text |
+
+## Gear for the level-50 plan: AutoSprite items
+
+What each is and where it's found: `drafts/level-50-balance-draft.md`, section 6. The usual item words go on the end ("high quality pixel art, thin black outline,
+isolated on pure white background, centered").
+
+| File | Description |
+|---|---|
+| `shop items/Rosewood Flute.png` | a dark reddish rosewood flute with silver keys, polished |
+| `shop items/Bone Flute.png` | a pale old flute carved from a long bone, finger holes ringed with faded red paint |
+| `shop items/Mourning Veil.png` | a long black lace mourning veil, folded, with a few fine pale roots woven through it |
+| `shop items/Ink Pot.png` | a small round glass ink pot full of dark purple octopus ink, a tiny tentacle curling over its lip |
+| `shop items/Cottonmouth Fang.png` | a pair of fang caps made from a cottonmouth's fangs, bone white, a drop of venom at the tip |
+| `shop items/Blackthorn Fang.png` | a pair of fang caps made from black thorns, glossy, wickedly sharp |
+| `shop items/Shed Silk.png` | a little wrap made from a snake's shed skin, translucent, stitched with silk thread |
+| `shop items/Iguana Spine Crest.png` | a row of green iguana spines on a thin leather strap, to wear down a back |
+| `shop items/Spanish Moss Shawl.png` | a small shawl woven of grey-green Spanish moss, soft and draping |
+| `shop items/Bark Sleeve.png` | a small curled sleeve of dark living bark, with a sprig of new green leaves on it |
+| `shop items/Rattle Charm.png` | a rattlesnake's rattle on a leather cord, with a turquoise bead |
+| `shop items/Ouroboros Ring.png` | a small silver ring shaped like a snake eating its own tail, green gem eyes |
+| `shop items/Tin Whistle.png` | a small tin penny whistle with a green mouthpiece |
+| `shop items/Clay Ocarina.png` | a little round clay ocarina painted with sea-blue waves, a cord through it |
+| `shop items/Bosun's Whistle.png` | an old brass bosun's call whistle on a chain, tarnished green |
+| `shop items/Dawn Whistle.png` | a small whistle of pale golden wood with a sunrise carved on it, softly glowing |
+| `shop items/Thimble Helmet.png` | a silver sewing thimble made into a tiny bird's helmet, with a chin strap |
+| `shop items/Pirate's Plume.png` | a tiny pirate's hat with a long black frigatebird feather and a red band |
+| `shop items/Moth-Wing Cloak.png` | a tiny cloak made of two pale glowing moth wings, dusty, with eye spots |
+| `shop items/Hummingbird Feather.png` | a single iridescent green and ruby hummingbird feather, shimmering |
+| `shop items/Moray Tooth Claws.png` | a set of cat claw caps made from moray eel teeth, curved and needle sharp |
+| `shop items/Thornclaws.png` | a set of cat claw caps made from black bramble thorns |
+| `shop items/Captain's Tricorn.png` | a small battered black tricorn hat with tarnished gold trim, a little seaweed on it |
+| `shop items/Little Velvet Cape.png` | a tiny black velvet cape with a red lining and a silver clasp, cat sized |
+| `shop items/Silent Collar.png` | a soft black velvet cat collar with no bell, a small moonstone at the front |
+| `shop items/Gator Tooth.png` | one huge yellowed alligator tooth on a leather thong |
+| `shop items/Ironwood Knot.png` | a heavy dark knot of root wood, gnarled and polished by teeth marks |
+| `shop items/Barnacle Shell.png` | a tortoise shell cover crusted with barnacles and little shells |
+| `shop items/Pocket Watch.png` | an old brass pocket watch on a chain, its glass cracked, stopped at four o'clock |
+| `shop items/Old Spectacles.png` | a pair of small round wire spectacles with one cracked lens |
+| `shop items/Muramasa.png` | a long curved katana with a black and crimson wrapped hilt and a dark wavy temper line along the blade, a faint red gleam |
+| `shop items/Crissaegrim.png` | a slender, very light silver sword with a swept wing-shaped guard, faint after-images of the blade beside it |
+| `shop items/Smoking Jacket.png` | a burgundy velvet smoking jacket with black silk lapels, folded |
+| `shop items/Rusty Cutlass.png` | an old sailor's cutlass, rusted and chipped, a scrap of seaweed on its brass guard |
+| `shop items/Violet Wax.png` | a lump of melted violet candle wax with drips down its side and a stub of black wick, a tiny violet flame on it |
+| `shop items/Twilight Cloak.png` | a long cloak with a high collar, deep violet fading to midnight blue at the hem like the sky after sunset, tiny stars in the lining |
+| `shop items/Signet Ring.png` | a heavy gold signet ring with a bat engraved on a black stone |
+| `shop items/Empty Mirror.png` | an ornate silver hand mirror whose glass shows nothing but grey mist |
+| `shop items/Bouncy Ball.png` | a small lime green rubber bouncy ball with a goofy smiling face on it |
+| `shop items/Palmetto Charm.png` | a shiny brown palmetto bug wing case on a little chain, polished like a gem |
+
+## New pests: the cove, the well, the Fermata, the catacombs, under the Heartwood: AutoSprite
+
+What each does: `drafts/new-pests-draft.md`. The usual pest words round each: "high quality pixel art, <description>, facing toward the left side of the screen. RPG enemy
+sprite, thin black outline, plain empty background, no shadow". Animations: stance, walk, attack.
+
+| Folder | Description |
+|---|---|
+| `enemies/bingbong/` | a small round lime green fuzzy ball creature with stubby little arms and feet, big round eyes and a huge goofy grin, bouncing |
+| `enemies/iguana/` | a big green iguana with a spiny crest and a dewlap, lounging, smug |
+| `enemies/frigatebird/` | a black frigatebird with long hooked beak and a puffed-up red throat pouch, wings spread like a pirate's flag |
+| `enemies/moray/` | a green moray eel leaning out of a hole in a rock, mouth open, needle teeth |
+| `enemies/octopus/` | a reddish reef octopus with curling arms, one arm holding a bottle cap, crafty eyes |
+| `enemies/palmetto/` | a huge brown palmetto bug cockroach, shiny wings, long feelers, unbothered |
+| `enemies/mudpuppy/` | a speckled brown salamander with feathery red gills, wet and grinning |
+| `enemies/jackbox/` | a battered old jack-in-the-box with a grinning clown on its spring, paint peeling, the crank turning by itself |
+| `enemies/cannon/` | an old iron ship's cannon on a wooden carriage with wheels, rolling, a wisp of smoke from the muzzle |
+| `enemies/weevils/` | a round ship's biscuit crawling with tiny black weevils, a few peeking out of holes |
+| `enemies/bookworm/` | a fat pale bookworm in tiny round glasses chewing through an old book's pages |
+| `enemies/hornworm/` | a huge fat green tomato hornworm with white stripes and a little red horn at its tail, munching a tomato leaf |
+| `enemies/mourner/` | a tall stooped faceless figure of wet grey clay with arms hanging past its knees, a veil of fine pale roots over its head like a widow's, a dark hollow for a mouth, sorrowful, eerie |
+| `enemies/molecricket/` | a big brown mole cricket with velvety fur, huge spade-like digging front claws, small eyes, dirt crumbs on it |
+| `enemies/brambleknot/` | a rolling tangled ball of black thorny bramble vines, no face, sharp thorns sticking out, a few dark leaves |
+| `enemies/pillbug/` | a giant grey pill bug roly-poly with shiny banded armour plates, many little legs, a mild face |
+| `enemies/echo/` | a pale see-through ghostly shape of a small child made of faint sound waves, hollow inside, no features, glowing softly |
+| `enemies/cicada/` | a hunched brown cicada nymph with dirt on it and big digging forelegs, its shell splitting down the back to show green wings inside |
+| `enemies/tindrummer/` | an old wind-up tin toy soldier with a drum and drumsticks, chipped red and blue paint, a big key turning in its back |
+| `enemies/claychild/` | two small crude figures of grey clay shaped like little children holding hands, thumbprints in the clay, simple scratched faces, eerie but sweet |

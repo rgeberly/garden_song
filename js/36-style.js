@@ -11,7 +11,7 @@
    In her bikini only her hair, eyes, skin and freckles change. ---------- */
 const STYLED={};                    /* by set: {sig, cv: the newest made, base, busy} */
 const SUIT_PARTS=['skin','freckles','hair','eyes','bikini','lips','glasses','blush'];
-const STYLE_ONLY={bikini:SUIT_PARTS, bikiniswim:SUIT_PARTS, bikinirun:SUIT_PARTS, ptbikini:SUIT_PARTS, ptbikinibattle:SUIT_PARTS, batlbikini:SUIT_PARTS};
+const STYLE_ONLY={bikini:SUIT_PARTS, bikiniswim:SUIT_PARTS, bikinirun:SUIT_PARTS, ptbikini:SUIT_PARTS, ptbikinibattle:SUIT_PARTS, batlbikini:SUIT_PARTS, kobikini:SUIT_PARTS};
 /* her battle sheet in her bikini (tools/build_battle_bikini.py): loaded when first wanted (00-core.js batlRow) */
 const IMG_BATL_BIKINI=new Image();
 /* her portrait in her bikini (tools/build_doll.py, from the lime bikini reference), for the menu while she wears it (portraitImg) */
@@ -33,7 +33,7 @@ function styleBase(k){
   if(k==='batlbikini'&&!IMG_BATL_BIKINI.src&&typeof BATL_BIKINI_META!=='undefined') IMG_BATL_BIKINI.src='assets/sprites/battle_bikini.png';
   if(k==='ptbikinibattle'&&!IMG_PT_BIKINI_BATTLE.src) IMG_PT_BIKINI_BATTLE.src='assets/sprites/portrait_bikini_battle.png';
   const own={anim:IMG_ANIM,run:IMG_RUN,batl:IMG_BATL,pose:IMG_POSE,pt:IMG_PT,bikini:IMG_BIKINI,bikiniswim:IMG_BIKINI_SWIM,bikinirun:IMG_BIKINI_RUN,ptbikini:IMG_PT_BIKINI,ptbikinibattle:IMG_PT_BIKINI_BATTLE,batlbikini:IMG_BATL_BIKINI,
-    swimin:SWIM_IMG.in&&SWIM_IMG.in.img,swimout:SWIM_IMG.out&&SWIM_IMG.out.img,party:kaitPartyImg()}[k];
+    swimin:SWIM_IMG.in&&SWIM_IMG.in.img,swimout:SWIM_IMG.out&&SWIM_IMG.out.img,party:kaitPartyImg(),ko:koKait(),kobikini:k==='kobikini'?koBikini():null}[k];
   return kaitRed()&&typeof redOk==='function'&&redOk(k)?RED_IMG[k]:own;
 }
 /* the recoloured set for k (from base), or base until it's made */
@@ -63,9 +63,9 @@ function styleMade(k){
   if(base&&base.src) styleQueue(k,base); return false;
 }
 /* the sets her changing in or out of her bikini leads to: all made before she's seen in them (updatePoolSeq) */
-const SUIT_SETS={in:['swimin','bikini','bikiniswim','bikinirun','batlbikini','ptbikini','ptbikinibattle'],out:['swimout','anim','run']};
+const SUIT_SETS={in:['swimin','bikini','bikiniswim','bikinirun','batlbikini','kobikini','ptbikini','ptbikinibattle'],out:['swimout','anim','run']};
 function suitSetsReady(way){
-  if(way==='in'){ styleBase('bikinirun'); styleBase('batlbikini'); styleBase('ptbikinibattle'); }      /* (their pictures fetched) */
+  if(way==='in'){ styleBase('bikinirun'); styleBase('batlbikini'); styleBase('kobikini'); styleBase('ptbikinibattle'); }      /* (their pictures fetched) */
   return SUIT_SETS[way].map(k=>styleMade(k)).every(Boolean);
 }
 /* how many of these sets are made in the outfit she wears now (0 to 1), asking for the rest */
@@ -166,11 +166,11 @@ async function styleBuild(k,base,partsIm,sel,sig,anyone){       /* (anyone: a lo
 const STYLE_PLAIN=k=>({anim:IMG_ANIM,run:IMG_RUN,batl:IMG_BATL,pose:IMG_POSE,pt:IMG_PT})[k];
 /* the map's sets first (before the world shows: areaReady), then the battle's, the talk box's and
    the rest in the background */
-const STYLE_MAP=['anim','run'], STYLE_REST=['pt','pose','batl','party','swimin','swimout','bikini','bikiniswim','ptbikini'];   /* (bikinirun when it's first wanted) */
+const STYLE_MAP=['anim','run'], STYLE_REST=['pt','pose','batl','party','ko','swimin','swimout','bikini','bikiniswim','ptbikini'];   /* (bikinirun when it's first wanted) */
 /* what a saved game waits for before it opens (areaReady, 13-main.js): the map's and the battle's, so a
    fight never shows her first in her own clothes (the user, Dec 16: it used to on a phone); then the rest,
    her faces next */
-const styleFirst=()=>STYLE_MAP.concat(['pose','party','batl','pt'],G.suit&&STYLE_SETS.batlbikini?['bikini','bikiniswim','batlbikini','ptbikini','ptbikinibattle']:[]);
+const styleFirst=()=>STYLE_MAP.concat(['pose','party','batl','pt'],G.suit&&STYLE_SETS.batlbikini?['bikini','bikiniswim','batlbikini','kobikini','ptbikini','ptbikinibattle']:[]);
 const styleFaces=()=>typeof STYLE_SETS==='undefined'?[]:Object.keys(STYLE_SETS).filter(k=>/^face:/.test(k));
 let styleWarmT=0;
 function styleWarm(){

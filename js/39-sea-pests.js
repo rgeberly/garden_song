@@ -13,7 +13,7 @@
      swimming) it comes for her; out of the water she's safe. Beaten, it's gone till next summer
      (G.story.shark: the day it was). */
 const SEA_JELLIES=2, JELLY_GAP=[16000,30000], JELLY_SPEED=0.017, SEA_PEST_MIN=14;
-const CANCER_LV=12, CANCER_READY=9, CANCER_P=0.08;
+const CANCER_LV=12, CANCER_READY=10, CANCER_P=0.08;
 const SHARK_DAY=4, SHARK_DEEP=[125,185], SHARK_SPEED=0.032, SHARK_CHASE=0.06, SHARK_HUNT=1/240;
 let jellyT=6000, SHARK=null, dockArmed=true;
 /* in the sea where a pest can be: out past the wet sand, as far as she can go */

@@ -48,6 +48,7 @@ function actTarget(){
   if(nearIvy()){ const v=ivyHere(); return sizeT('ivy',v.x,v.y,120,90); }
   const fr=nearFriend(); if(fr) return sizeT('fr:'+fr.id,fr.x,fr.y,140,110);
   if(nearDizzy()){ const d=dizzyHere(); return sizeT('dizzy',d.x,d.y,110,80); }
+  if(nearHoa()) return sizeT('hoa',HOA.x,HOA.y,120,130); { const i=nearHoaSign(); if(i!==null) return sizeT('hoasign'+i,HOA_SIGNS[i][0],HOA_SIGNS[i][1],40,60); }
   { const q=nearChest(); if(q) return sizeT('chest'+q.id,q.x,q.y,70,50); }
   if(nearDoor()) return shapeT('garden','house');
   const f=nearestFrog(); if(f) return sizeT(f,f.x,f.y+16,60,60);

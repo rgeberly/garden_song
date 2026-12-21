@@ -1,5 +1,8 @@
 # New pests for the cove, the well, the Fermata, the catacombs and under the Heartwood: a draft
 
+> **Built Dec 20-21:** the cove's, the slough's, the Back Lane's possum, the den's two and Bingbong are in the game (`js/60-new-pests.js`). After play tests with a
+> bot, the slough's, den's and cove's have about 30% more HP and 15-25% more attack than the tables here. The dungeons' are drawn and animated, waiting for their places.
+
 Dec 20, 2026. Nothing here is in the game. Most of the dungeons' pests were already named in `dungeons-draft.md` and have their prompts in
 `tools/perchance-prompts.md`. They're kept here, with what each one does. **New** marks my additions. The cove had none, so all of its pests are new,
 Bingbong among them (the user's idea).

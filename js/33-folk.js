@@ -491,7 +491,7 @@ const FOLK_TALK={
       {t:"I made you something. It's a shelf label that says \"Kaitlyn.\" You get your own shelf now. Nobody gets a shelf.",hearts:5}]},
   "Chason":{hello:()=>[atWork('Chason')?"Hey hey! Welcome to Big Bro's Bistro! I'm Chef Chason Huge. Feel free to call me Chason, or Big Bro."
                                        :"Hey hey! I'm Chef Chason. I run Big Bro's Bistro, the café on the plaza. Feel free to call me Chason, or Big Bro.",
-      "You're the new gardener, right? Excellent. Bring me your best veggies and I'll make something that'll make you cry. Happy tears."],
+      "So the garden's yours now. Excellent. Bring me your best veggies and I'll make something that'll make you cry. Happy tears."],
     lines:[
       "Protein, carbs and something green. That's the secret to everything. Well, that and squats.",
       {t:"You look tired. Eat something. No, a real something. Sit.",if:()=>atWork('Chason')},
@@ -597,7 +597,7 @@ const FOLK_TALK={
       {t:["I slept through a whole night last week! I dreamt about reading your full-body CT. It was perfect.","\"IMPRESSION: Normal exam.\" Yes, I said NORMAL, not just \"No acute findings.\""],hearts:5}]},
   /* Phil (Phillip Stein): quiet, a sly grin, dry and sarcastic but kindly meant */
   "Phil":{hello:()=>atBar()?["Evening. Phillip Stein. Phil. I run the Toad, which mostly means I fill up steins and listen.",
-      "You're Sunshine's granddaughter. You've got her look. The one that says you've already decided whether you like me. ...Have you?"]
+      "Sunshine's granddaughter. You've got her look. The one that says you've already decided whether you like me. ...Have you?"]
       :["Hey. Phil. I tend bar at the Tipsy Toad, after six.","By day I just wander around and look at things in shops I don't need. Keeps me humble. Mostly it keeps me out of trouble."],
     lines:[
       "*sly grin* ...What? I'm just standing here.",

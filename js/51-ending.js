@@ -16,14 +16,13 @@ const GHOSTS={Sunshine:{name:"Sunshine",ghost:'#ffe9a8'},Din:{name:"Din",ghost:'
 const GS=(n,text,more)=>({say:'npc',who:GHOSTS[n],text,...more});
 const ENDW={
   tired:[K('concerned',"(It isn't mean. It's cornered.)"),
-    K('determined',"(...It's cold. That's all. It's only ever been cold.)")],
-  lantern:[K('concerned',"(She lights the lantern. Nothing happens. Nothing ever did for him, either.)"),
-    K('sad',"(So she hums.)")],
+    K('determined',"(...It's shivering.)")],
+  lantern:[K('concerned',"(...Nothing. It never worked for him, either.)")],
   beside:[K('crying',"...Grandma.")],
   who:[GS('Crystal',"...Din?"),GS('Din',"I'm here."),
     GS('Sunshine',"Kaitlyn, sweetheart. This is Din. And that's Crystal."),
-    GS('Sunshine',"They were my very best friends. I was told they'd moved away."),
-    K('sad',"...They fell.")],
+    GS('Sunshine',"They were my very best friends. Mama said they'd moved away."),
+    K('sad',"...The well.")],
   sorry:[GS('Din',"I pushed her. It was only a little. I tried to catch her."),
     GS('Crystal',"I pushed first."),
     GS('Din',"I'm sorry I let go."),
@@ -31,14 +30,14 @@ const ENDW={
     GS('Din',"We were so cold. And it was so warm up there. We didn't know it was you."),
     GS('Sunshine',"I know you didn't. You only had to ask."),
     GS('Crystal',"We're sorry about your tomatoes."),
-    K('warm-smile',"...That's okay."),
+    K('amazed',"...It was YOU?"),
     GS('Sunshine',"Go on ahead, now, you two. I'll be right behind you.")],
   goodbye:[K('crying',"I wasn't there, Grandma."),
     GS('Sunshine',"You were on your way home. It was the last thing I knew, and it was the best thing I knew."),
     K('crying',"I don't want to let go."),
     GS('Sunshine',"Neither do I, sweetheart. But we both know what's right.")],
   /* the garden, at sunrise */
-  glow:[K('questioning',"(It's almost there. It's waiting for something.)")],
+  glow:[K('questioning',"(...Not yet?)")],
   light:[K('sad',"...What are you waiting for, Grandma?")],
   fell:[K('amazed',"Dizzy!")],
   dizzy:[K('crying',"Good girl... good girl. Easy."),
@@ -48,11 +47,13 @@ const ENDW={
   /* the next day */
   town:[N('Lil',"Oh my GOD."),N('Ruby',"Honey, I have been here since six. I brought a chair."),
     N('Doc',"It's, um. It's very large. I don't have a better word. I looked for one."),
-    N('Gerald',"...Forty years I pruned that tree.")],
+    N('Gerald',"...I pruned the last one by hand.")],
+  /* (between Doc and Gerald, if he's one of them by then) */
+  count:[{say:'dracula',text:"TREMBLE, mortal!"},N('Gerald',"Mornin', Count."),{say:'dracula',text:"...Good morning, Gerald."}],
   prune:[K('grin',"Well, you'd better get your ladder, Gerald."),
     N('Gerald',"My ladder?"),
     K('big-smile',"My sunflowers need full sun.")],
-  collar:[K('warm-smile',"(There's a collar hung on the lowest branch. Somebody's polished it.)")],
+  collar:[K('warm-smile',"(Dizzy's collar, on the lowest branch. ...Somebody's polished it.)")],
 };
 const END_TEST=location.search.match(/[?&]ending\b(?:=(\w+))?/);
 const END={on:false,part:null,mus:null,t0:0,from:0,oni:null,g:{},k:0,tree:0,spark:null,folk:null};
@@ -152,14 +153,17 @@ function endDawn(){
 /* ---------- the day after ---------- */
 const END_CROWD={'Lil':[356,352,1],'Ruby':[392,372,0],'Doc':[312,344,1],'Gerald':[470,366,7],'Ginger':[498,352,7],'Phil':[336,378,1],'Chason':[536,366,7],'Scooter':[296,362,1],"Cap'n":[580,346,7],'Sister Colette':[276,322,2]};
 function endTown(){
-  const H=GARDEN.heartwood;
-  playStory([{fade:'out',ms:1},{run:()=>{ END.part='town'; END.tree=1; END.treeTo=1; END.spark=null; END.pup=null; dizzyGone(); G.area='garden'; G.indoors=false; G.clock=9*60; place(436,392,0); exitArmed=false; END.mus='spring_garden'; END.folk=END_CROWD; Object.keys(END_CROWD).forEach(n=>folkSheet(FOLK_BY_NAME[n].art)); }},{until:()=>areaReady()&&Object.keys(END_CROWD).every(n=>folkSheet(FOLK_BY_NAME[n].art))||story.t>12000},{wait:700},{fade:'in',ms:2600},opClose(0.8,true),opLook(H.x,H.y-60),{wait:3600}].concat(ENDW.town.map(s=>({...s,face:undefined})),[opClose(1),opLookBack,{wait:900},opFace(2)],ENDW.prune.map(s=>s.say==='npc'?{...s,face:undefined}:s),[{wait:700}],ENDW.collar,
-    [{wait:1500},{fade:'out',ms:3600},{run:()=>{ END.card=true; END.cardT=G.t; }},{wait:6500},{run:()=>{ END.card=false; END.on=false; END.folk=null; END.mus=null; G.story.ended=G.day; G.story.dizzy=0; }},{fade:'in',ms:2200}]));
+  const H=GARDEN.heartwood, plain=L=>L.map(s=>s.say==='npc'?{...s,face:undefined}:s);      /* (their usual faces, not the funeral's) */
+  playStory([{fade:'out',ms:1},{run:()=>{ END.part='town'; END.tree=1; END.treeTo=1; END.spark=null; END.pup=null; dizzyGone(); G.area='garden'; G.indoors=false; G.clock=9*60; place(436,392,0); exitArmed=false; END.mus='spring_garden'; END.folk={...END_CROWD}; Object.keys(END_CROWD).forEach(n=>folkSheet(FOLK_BY_NAME[n].art)); }},{until:()=>areaReady()&&Object.keys(END_CROWD).every(n=>folkSheet(FOLK_BY_NAME[n].art))||story.t>12000},{wait:700},{fade:'in',ms:2600},opClose(0.8,true),opLook(H.x,H.y-60),{wait:3000}].concat(ENDW.collar,[{wait:900}],plain(ENDW.town.slice(0,3)),
+    /* (Sister Colette looks up at it, then at her, and says nothing) */
+    [{run:()=>{ END.folk['Sister Colette']=[276,322,1]; }},{wait:1700},{run:()=>{ END.folk['Sister Colette']=[276,322,3]; }},{wait:1500}],G.allies.dracula?plain(ENDW.count):[],plain(ENDW.town.slice(3)),[opClose(1),opLookBack,{wait:900},opFace(2)],plain(ENDW.prune),
+    [{wait:2200},{fade:'out',ms:3600},{run:()=>{ END.card=true; END.cardT=G.t; }},{wait:6500},{run:()=>{ END.card=false; END.on=false; END.folk=null; END.mus=null; G.story.ended=G.day; G.story.dizzy=0; }},{fade:'in',ms:2200}]));
 }
 /* ---------- drawn in the garden ---------- */
 function endGardenEnts(cam){ if(!END.on) return [];
   const L=[], P=END.pup, S=END.spark;
   if(END.folk) for(const n in END.folk){ const [x,y,dir]=END.folk[n], p={art:FOLK_BY_NAME[n].art,name:n,x,y,dir,moving:false}; L.push({y,f:()=>drawFolk(b,p,x-cam.x,y-cam.y,placeKait(y)/WORLD_ZOOM)}); }
+  if(END.folk&&G.allies.dracula) L.push({y:356,f:()=>drawFriendMap(b,'dracula',430-cam.x,356-cam.y,FRIEND_MAP*placeKait(356)/WORLD_ZOOM)});
   if(P) L.push({y:P.y,f:()=>{ const x=P.x-cam.x, y=P.y-cam.y, q=P.s; glowAt(x,y-10*q,40*q,'#fff4d0',0.5*P.a); b.save(); b.globalAlpha=P.a*0.8; b.translate(x,y); b.scale(q,q); b.filter='brightness(1.7) saturate(.5)'; drawDizzy(b,{...P,t:0},0,0,placeKait(P.y)); b.restore(); }});
   if(S) L.push({y:S.y,f:()=>{ const x=S.x-cam.x, y=S.y-cam.y-12+Math.sin(G.t/600)*3; glowAt(x,y,34,'#ffe9a8',0.6); glowAt(x,y,7,'#ffffff',0.95); }});
   return L; }

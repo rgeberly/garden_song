@@ -212,7 +212,7 @@ const craftOk=C=>C.needs.every(([k,n])=>(G.goods[k]||0)>=n);
 /* (a recipe shows once she's come across everything it takes: no spoilers) */
 const seenGood=k=>!!((G.lore.found&&G.lore.found[k])||G.goods[k]>0||G.pawn[k]>0);
 function craftRows(){
-  return CRAFTS.filter(C=>C.needs.every(([k])=>seenGood(k))).map(C=>{ const g=GOODS[C.make], gear=(typeof DROP_GEAR!=='undefined'&&DROP_GEAR[C.make])||C.make, wear=EQUIP[gear]&&!EQUIP[gear].cost;
+  return CRAFTS.filter(C=>(!C.when||C.when())&&(C.always||C.needs.every(([k])=>seenGood(k)))&&!(C.once&&G.gear[C.make])).map(C=>{ const g=GOODS[C.make], gear=(typeof DROP_GEAR!=='undefined'&&DROP_GEAR[C.make])||C.make, wear=EQUIP[gear]&&!EQUIP[gear].cost;
     const need=C.needs.map(([k,n])=>n+" "+GOODS[k].name+" ("+Math.min(G.goods[k]||0,n)+"/"+n+")").join(", ");
     return {name:g.name,cost:C.fee,art:{good:C.make},desc:"Needs "+need+"."+(wear&&!G.gear[gear]?" The first one is yours to wear.":""),
       btn:craftOk(C)?"Craft  ·  "+C.fee+"c":"Not enough yet",

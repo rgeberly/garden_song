@@ -49,6 +49,7 @@ EXTRA = {'chason': {'run': 'high_steps'}}
 # the funeral's (the opening): each holding a black umbrella, standing and walking, in their darker clothes, from sheets named
 # iso_custom_umbrella_idle_<dir> and iso_custom_umbrella_walk_<dir>: only the few directions the scene needs (tools/perchance-prompts.md);
 # the game turns to the nearest one there is (folkFrame: 33-folk.js). UMB_SCALE: a person drawn smaller in those sheets (1: the same)
+UMB_TOP = 0.86                # how much of an umbrella picture's height is the person
 UMBRELLA, UMB_SCALE = {'umbidle': 'umbrella_idle', 'umbwalk': 'umbrella_walk'}, {}
 FIG_H = 165                  # Kaitlyn's standing figure in her sheet (build_kaitlyn.py)
 PORTRAIT_H = 312             # as tall as Kaitlyn's portrait
@@ -298,8 +299,10 @@ def build(pid, folder, tall_k):
             I = M[('idle', i)]
             ground[(k, i)] = M[(k, i)]['top'] + (I['bot'] - I['top']) * tk
     frames, rows = [], {}
+    u = M.get(('umbidle', 4))      # (under the umbrella they stand as tall as ever: the top of its spike to their feet is UMB_TOP of that more)
+    umb = (u['bot'] - u['top']) * UMB_TOP / (M[('idle', 4)]['bot'] - M[('idle', 4)]['top']) if u else 1
     for k in kinds:
-        sc = scale / UMB_SCALE.get(pid, 1) if k in UMBRELLA else scale
+        sc = scale / UMB_SCALE.get(pid, umb) if k in UMBRELLA else scale
         for i in [i for i in range(8) if (k, i) in S]:
             key = k + '_' + DIRS[i]; rows[key] = []
             mid, g = M[(k, i)]['mid'], ground[(k, i)]
@@ -348,7 +351,8 @@ def build(pid, folder, tall_k):
 
 # Pets' faces, from a picture elsewhere in the art folder: id: (picture, the square to crop as
 # shares of it: x, y, side). Bella, Lil's dog, is a small Tricky Woo (the pest's own art).
-PET_FACES = {'bella': (os.path.join(os.path.dirname(SRC), 'enemies', 'tricky woo.png'), 0.21, 0.22, 0.36)}
+PET_FACES = {'bella': (os.path.join(os.path.dirname(SRC), 'enemies', 'tricky woo.png'), 0.21, 0.22, 0.36),
+             'hoa president': (os.path.join(os.path.dirname(SRC), 'enemies', 'hoa president.png'), 0.35, 0.125, 0.265)}
 
 
 def pet_face(pid, path, fx, fy, side):

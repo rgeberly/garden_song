@@ -493,6 +493,7 @@ const FLURRY_GAP_LORE=200;
 function drawCrow(L,now){ const C=sys.loreCrow, pk=clamp((now-C.t0)/CROW_POP,0,1), pop=pk<1?1+Math.sin(pk*Math.PI)*0.18-(1-pk)*(1-pk)*1:1;
   const hk=C.hit?(now-C.hit)/600:2, wob=hk>=0&&hk<1?Math.sin(hk*Math.PI*5)*(1-hk)*0.22:0, h=L.ch, s=h/100;
   b.save(); b.translate(L.cx,L.cy); b.scale(s*pop,s*Math.max(0.01,pop)); b.rotate(wob);
+  if(typeof ckArt==='function'&&cookImg()){ b.fillStyle='rgba(0,0,0,.25)'; b.beginPath(); b.ellipse(0,1,22,5,0,0,TAU); b.fill(); ckArt('scarecrow',0,1,0.5,1,0,0.98); b.restore(); return; }      /* (54-cooking.js; else drawn) */
   b.fillStyle='rgba(0,0,0,.25)'; b.beginPath(); b.ellipse(0,1,22,5,0,0,TAU); b.fill();
   b.fillStyle='#6b4a2a'; b.fillRect(-3,-78,6,79);                                   /* post */
   b.fillStyle='#7a5530'; b.fillRect(-34,-64,68,5);                                  /* crossbar */

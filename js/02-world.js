@@ -283,7 +283,7 @@ function solidAt(x,y){
     const [sx,sy]=DECOR_SPOT[id];
     for(const [dx,dy,r] of DECOR_SOLID[id]) if(Math.hypot(x-sx-dx,y-sy-dy)<r) return true; }
   if(typeof heartwoodSolid==='function'&&heartwoodSolid(x,y)) return true;
-  if(chestSolid(x,y)) return true;                          /* (53-chests.js) */
+  if(chestSolid(x,y)||typeof gateSolid==='function'&&gateSolid(x,y)) return true;          /* (53-chests.js, 62-gates.js) */
   if(gardenLook()==='withered'&&inPoly(FALLEN_BIRDHOUSE,x,y)) return true;
   return placeSolidIn('garden',x,y);
 }

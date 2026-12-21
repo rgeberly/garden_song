@@ -79,7 +79,7 @@ function interact(){
   if(nearIvy()){ talkIvy(); return; }
   const fr=nearFriend(); if(fr){ talkFriend(fr); return; }       /* Tex, stuck on the ice */
   if(nearDizzy()){ patDizzy(); return; }                  /* (50-dizzy.js) */
-  if(chestInteract()) return;                             /* (53-chests.js) */
+  if(hoaInteract()||chestInteract()||gateInteract()) return;                             /* (53-chests.js, 62-gates.js) */
   if(nearDoor()){ travel(enterHouse,true); return; }
   const frog=nearestFrog();
   if(frog){
@@ -138,7 +138,7 @@ function spawnPest(){
   if(!planted.length&&Math.random()>WANDER_SPAWN) return;
   const pool=pestPool();
   let sp=pool[ri(0,pool.length-1)];
-  if(G.gardenLv>=5&&partyLevel()>=HOA_READY&&Math.random()<0.07) sp='hoa';
+  if(G.gardenLv>=5&&hoaByLuck()&&partyLevel()>=HOA_READY&&Math.random()<0.07) sp='hoa';
 
   let x,y,guard=0;
   do{ const e=ri(0,3);
@@ -271,6 +271,7 @@ function updateWorld(dt){
   if(G.area!=='garden'||G.indoors){ if(!SUIT_PLACES.includes(G.area)||G.indoors){ G.poolSeq=null; G.suit=G.wet=false; } frogsHome(); }   /* (gone from the pool; at the beach she keeps her bikini: 37-beach.js) */
   if(G.area!=='garden'){ updatePlace(dt); return; }
   if(G.indoors){ updateHouse(dt); return; }
+  hoaTick(dt); if(G.scene!=='world') return;
   if(updateCast(dt)) return;               /* she stands and plays a field song */
   const P=G.player;
   if(G.poolSeq) updatePoolSeq(dt);
@@ -421,7 +422,7 @@ function drawWorld(){
   if(bl&&!bl.inside) ents.push({y:bl.y,o:'ivy',f:()=>{ const sx=bl.x-cam.x, sy=bl.y-cam.y;
     const kk=placeKait(bl.y)/WORLD_ZOOM; b.save(); b.translate(sx,sy); b.scale(kk,kk); b.translate(-sx,-sy);
     drawIvyMap(b,sx,sy,IVY_W,bl.mood,bl.flip,bl.moving); b.restore(); }});
-  ents.push(...dizzyGardenEnts(cam),...endGardenEnts(cam),...chestEnts(cam));      /* (50-dizzy.js, 51-ending.js, 53-chests.js) */
+  ents.push(...dizzyGardenEnts(cam),...endGardenEnts(cam),...chestEnts(cam),...gateEnts(cam),...hoaEnts(cam));      /* (...62-gates.js, 63-sapling.js) */      /* (50-dizzy.js, 51-ending.js, 53-chests.js) */
   ents.push(...friendGardenEnts(cam));             /* Tex, stuck on the ice in winter */
   ents.push(...heartwoodEnts(cam));                /* the Heartwood in its clearing (44-trees.js) */
   /* Kaitlyn is drawn at her size in the garden (placeKait: 0.8 since Dec 13, as in town), the zoom

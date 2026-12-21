@@ -9,7 +9,8 @@
      reach   how far above the lowest foot another can be (else a share of its height)
      feet    [[x0, x1, y], ...]: these feet, not the ones found */
 const FEET={ raccoon:{skip:[[50,99]]}, wolf:{skip:[[52,99]]}, nightjar:{skip:[[24,99]]}, tituba:{skip:[[-60,-22]]}, horseshoe:{skip:[[45,99]]}, cancer:{skip:[[-10,6]]},      /* (tails, and Cancer's cloth) */
-  pelican:{feet:[[-18,-1,-3],[0,14,0]]}, jaguar:{reach:26}, panther:{reach:30}, crab:{reach:20} };
+  pelican:{feet:[[-18,-1,-3],[0,14,0]]}, iguana:{feet:[[-52,-38,-14],[-14,16,-16]]}, armadillo:{skip:[[-99,-40]]},      /* (its tail hangs lower; the armadillo's nose) */
+  jaguar:{reach:26}, panther:{reach:30}, crab:{reach:20} };
 const FOOT_UP=1;              /* (a shadow starts this much above the lowest edge of a foot, so they overlap) */
 const FOOTING=new Map();
 const footProbe=document.createElement('canvas'), footC=footProbe.getContext('2d',{willReadFrequently:true});
