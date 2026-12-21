@@ -104,7 +104,7 @@ def main():
         out = np.zeros((CH, cw * len(fr), 4), np.uint8)
         clipped = 0
         for j, f in enumerate(fr):
-            s = cv2.resize(f, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+            s = outline.clear_grey(cv2.resize(f, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA))
             x0 = j * cw + cw // 2 - int(round(mid * scale))
             y0 = FOOT - int(round(g * scale))
             sh, sw = s.shape[:2]

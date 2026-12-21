@@ -116,6 +116,20 @@ def even_line(f, t, glow=False, apart=APART, own_dark=False):
     return out
 
 
+def clear_grey(s, dark=155, least=20):
+    """AutoSprite's flat grey left in a gap it didn't cut out (under her arm, running): taken out, but not her undershirt's shading"""
+    lab = cv2.cvtColor(s[:, :, :3], cv2.COLOR_BGR2LAB).astype(np.float32); L, C = lab[..., 0], np.hypot(lab[..., 1] - 128, lab[..., 2] - 128); a = s[:, :, 3] > 200
+    n, lb, st, _ = cv2.connectedComponentsWithStats((a & (C <= 5) & (L >= dark) & (L <= 176)).astype(np.uint8), connectivity=4)
+    for i in range(1, n):
+        q = lb == i
+        if st[i, 4] < least or L[q].std() > 6: continue
+        ring = (cv2.dilate(q.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0) & ~q & a
+        if ((L[ring] > 195) & (C[ring] < 10)).mean() > 0.08: continue
+        soft = (cv2.dilate(q.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & (C <= 9) & (L >= 90)      # (and its edge, half grey)
+        s[q | soft, 3] = 0; print('  (grey in a gap taken out: %d px)' % int((q | soft).sum()))
+    return s
+
+
 def even_sheet(sheet, rects, t, glow=(), apart=APART, own_dark=False):
     """a sheet with every frame's line made even, in place; rects: [(x, y, w, h)], glow: which frames have a flash"""
     for i, (x, y, w, h) in enumerate(rects):

@@ -221,6 +221,44 @@ def portrait_cut(a):
     return np.dstack([a, al]).astype(np.uint8)
 
 
+# white showing through a gap in someone's other faces (by an arm, her neck, between locks of hair), as points: shares of the picture
+MOOD_GAPS = {'lil-flustered': [(.357, .633), (.916, .542), (.911, .6), (.892, .741), (.892, .446), (.245, .505), (.242, .422), (.816, .281), (.847, .345)],
+    'lil-friendly': [(.356, .617), (.866, .345), (.93, .561), (.333, .67), (.346, .717), (.394, .636)],
+    'lil-furious': [(.338, .688), (.231, .437), (.385, .674), (.295, .636)], 'lil-sad': [(.29, .692), (.33, .612)],
+    'chason-pumped': [(0, .999), (.824, .999)], 'phil-shaking-drink': [(.44, .486), (.244, .585), (.228, .999)],
+    'doc-anxious': [(.243, .536)], 'doc-grin': [(.276, .268), (.758, .271)], 'doc-contemplating': [(.229, .254), (.738, .346)], 'doc-sad': [(.228, .273)],
+    'ruby-happy': [(.769, .387), (.802, .486), (.286, .418), (.268, .564), (.81, .568)], 'ruby-sad': [(.762, .408), (.287, .361)],
+    'scooter-sad': [(.736, .221), (.255, .241), (.761, .571)], 'ginger-sad': [(.79, .419)], 'ginger-surprised': [(.804, .4), (.218, .429)],
+    'ginger-blush': [(.812, .621), (.794, .488), (.768, .394), (.215, .566), (.733, .28), (.192, .54), (.2134, .4517), (.2417, .3273), (.2759, .2192)],
+    # (Dec 21)
+    'lil-batting-eyelashes': [(0.3530, 0.6382), (0.2026, 0.4741), (0.2192, 0.5571), (0.1929, 0.5396), (0.2368, 0.5581), (0.2085, 0.3989), (0.3062, 0.6313), (0.3032, 0.5679), (0.2485, 0.5972), (0.8521, 0.3091), (0.7886, 0.2144), (0.8794, 0.3853), (0.9126, 0.4028), (0.9185, 0.4653), (0.9058, 0.5151), (0.9272, 0.5356), (0.9126, 0.5894), (0.8843, 0.6294), (0.9048, 0.6880), (0.9194, 0.7231)],
+    'doc-bashful': [(0.2563, 0.2817), (0.7544, 0.3003), (0.2280, 0.4136), (0.7778, 0.4146)], 'chason-just-do-it': [(0.7271, 0.8423), (0.2397, 0.8442)],
+    'ruby-blush': [(0.2456, 0.3247), (0.2388, 0.3804), (0.7837, 0.4409), (0.2349, 0.4917), (0.8198, 0.5435), (0.2300, 0.5503), (0.8218, 0.6157), (0.2241, 0.5962), (0.1987, 0.6392), (0.8921, 0.7720)]}
+
+
+def bust_cut(a, tol=14, gaps=()):
+    """a head and shoulders on near-white, cut along its dark outline: the white from the top and down each side to where the figure meets
+    the edge, not leaking through a hairline gap in the outline (its white coat stays); then the white caught in locks of hair,
+    and in gaps (points in the picture, as shares of it: MOOD_GAPS)"""
+    a = a[..., :3]; near = ((255 - a.min(2)) <= tol).astype(np.uint8); h, w = near.shape
+    tight = cv2.erode(near, np.ones((3, 3), np.uint8), borderValue=1); seed = np.zeros((h, w), bool); seed[0] = True
+    for x in (0, w - 1):
+        gone = np.nonzero(near[:, x] == 0)[0]; seed[:gone[0] if len(gone) else h, x] = True
+    n, lab = cv2.connectedComponents(tight, connectivity=4); bg = np.isin(lab, np.unique(lab[seed & (tight > 0)])) & (tight > 0)
+    for _ in range(3): bg |= (cv2.dilate(bg.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & (near > 0)
+    L = cv2.cvtColor(a, cv2.COLOR_BGR2LAB)[..., 0].astype(int); n, lab, st, _ = cv2.connectedComponentsWithStats((near & ~bg).astype(np.uint8), connectivity=4)
+    for i in range(1, n):
+        x, y, ww, hh, m = st[i]
+        if m < 40: continue
+        if any(lab[int(v * h), int(u * w)] == i for u, v in gaps): bg |= lab == i; continue
+        if m > h * w * 0.01: continue
+        s = (slice(max(0, y - 5), y + hh + 5), slice(max(0, x - 5), x + ww + 5)); q = lab[s] == i; ring = (cv2.dilate(q.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0) & ~q; c = a[s][ring].astype(int)
+        hair = (c.max(1) - c.min(1) > 28) & (L[s][ring] < 175)               # (ringed by hair's colour, not an eye's lashes, teeth or a white collar)
+        if hair.mean() > 0.72 and (np.abs(x + ww / 2 - w / 2) > w * 0.2): bg[s] |= q
+    al = np.where(bg, 0, 255).astype(np.uint8); al = np.minimum(al, cv2.GaussianBlur(al, (3, 3), 0))
+    return np.dstack([a, al])
+
+
 def trim(a):
     ys, xs = np.where(a[..., 3] > ALPHA)
     return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
@@ -268,7 +306,7 @@ def expressions(pics, names):
 def mood_face(path, fn):
     a = cv2.imread(path, cv2.IMREAD_UNCHANGED)
     if a.shape[2] == 4 and (a[..., 3] < 30).mean() > 0.1: c = trim(a)
-    elif min(a[0, 0, :3].min(), a[0, -1, :3].min()) > 225: c = trim(portrait_cut(a))
+    elif min(a[0, 0, :3].min(), a[0, -1, :3].min()) > 225: c = trim(bust_cut(a, gaps=MOOD_GAPS.get(fn[9:-4], ())))
     else: c = trim(plain_cut(a))
     c = cv2.resize(c, None, fx=PORTRAIT_H / c.shape[0], fy=PORTRAIT_H / c.shape[0], interpolation=cv2.INTER_AREA)
     cv2.imwrite(os.path.join(OUT_SPR, fn), c, [cv2.IMWRITE_PNG_COMPRESSION, 9])
@@ -352,6 +390,7 @@ def build(pid, folder, tall_k):
 # Pets' faces, from a picture elsewhere in the art folder: id: (picture, the square to crop as
 # shares of it: x, y, side). Bella, Lil's dog, is a small Tricky Woo (the pest's own art).
 PET_FACES = {'bella': (os.path.join(os.path.dirname(SRC), 'enemies', 'tricky woo.png'), 0.21, 0.22, 0.36),
+             'florida man': (os.path.join(os.path.dirname(SRC), 'enemies', 'florida man.png'), 0.325, 0.012, 0.29),
              'hoa president': (os.path.join(os.path.dirname(SRC), 'enemies', 'hoa president.png'), 0.35, 0.125, 0.265)}
 
 

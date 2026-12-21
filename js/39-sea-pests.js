@@ -25,8 +25,31 @@ function seaSpot(ok,far){ const M=curPlace(), P=G.player;
 /* the beach's, each frame (updateMountainPests): true when a fight starts */
 function seaPestTick(dt){
   if(!seaMap()) return false;
-  return jellyTick(dt)||sharkTick(dt)||dockTick();
+  turtleTick(dt); return jellyTick(dt)||sharkTick(dt)||dockTick();
 }
+/* ---------- the sea turtle (Dec 21) ----------
+   A loggerhead in the beach's sea by day, but in winter and on the day of the fin. She goes about her business; if Kaitlyn's swimming near she comes for
+   a look, swims round her once or twice, and wanders off again. She's no one's pest. */
+const TURTLE_SPEED=0.02, TURTLE_NEAR=170, TURTLE_ROUND=[9000,15000]; let TURTLE=null;
+const turtleOut=()=>season()!=='winter'&&G.clock>7*60&&G.clock<19.5*60&&!SHARK&&!wx().rain;
+function turtleTick(dt){
+  const P=G.player; if(!turtleOut()){ if(TURTLE&&(TURTLE.a-=dt/1500)<=0) TURTLE=null; return; }
+  if(!TURTLE){ const s=seaSpot((x,y)=>seaDepth(x,y+9)>50&&inSeaOk(x,y),150); if(!s) return; TURTLE={x:s.x,y:s.y,a:0,to:null,t:rnd(0,999),face:true,look:0,bored:0,ring:900}; }
+  const T=TURTLE, d=Math.hypot(P.x-T.x,P.y-T.y); T.a=Math.min(1,T.a+dt/2500); T.t+=dt; T.bored=Math.max(0,T.bored-dt);
+  if(G.swim&&!T.look&&!T.bored&&d<TURTLE_NEAR){ T.look=rnd(...TURTLE_ROUND); T.ang=Math.atan2(T.y-P.y,T.x-P.x); T.turn=Math.random()<0.5?1:-1; }
+  if(T.look&&(!G.swim||d>TURTLE_NEAR*1.5||(T.look-=dt)<=0)){ T.look=0; T.bored=26000; T.to=null; }
+  if(T.look){ T.ang+=T.turn*dt/2600; T.to={x:P.x+Math.cos(T.ang)*52,y:P.y+8+Math.sin(T.ang)*30}; }
+  else if(!T.to||Math.hypot(T.to.x-T.x,T.to.y-T.y)<8||T.stuck>700){ T.stuck=0; T.to=null; for(let i=0;i<12;i++){ const x=T.x+rnd(-170,170), y=T.y+rnd(-90,90); if(inSeaOk(x,y)&&seaDepth(x,y+9)>34){ T.to={x,y}; break; } } }
+  if(!T.to) return; const dx=T.to.x-T.x, dy=T.to.y-T.y, D=Math.hypot(dx,dy)||1, sp=TURTLE_SPEED*(T.look?1.9:1)*dt, nx=T.x+dx/D*Math.min(sp,D), ny=T.y+dy/D*Math.min(sp,D);
+  if(inSeaOk(nx,ny)){ T.x=nx; T.y=ny; if(Math.abs(dx)>4) T.face=dx>0; } else T.stuck=(T.stuck||0)+dt;
+  T.ring-=dt; if(T.ring<=0){ T.ring=2600; poolRipple(T.x,T.y+3,false); }
+}
+/* just under the water, the sea's own colour over her, her shell's top out of it */
+function turtleEnts(cam){ const T=TURTLE, F=T&&CREATURE_ART['sea turtle']; if(!F||G.area!=='beach'||!(IMG_CREATURES.complete&&IMG_CREATURES.naturalWidth)) return [];
+  return [{y:T.y,f:()=>{ const [sx,sy,w,h]=F[Math.floor(T.t/(T.look?70:95))%F.length], s=0.5*placeKait(T.y), x=T.x-cam.x, y=T.y-cam.y+Math.sin(T.t/900)*1.5, a=clamp(T.a,0,1); b.save(); b.translate(x,y); if(!T.face) b.scale(-1,1); b.imageSmoothingEnabled=true;
+    b.globalAlpha=0.22*a; b.fillStyle='#0a3a4a'; b.beginPath(); b.ellipse(3,12*s*2,w*s*0.42,h*s*0.16,0,0,TAU); b.fill();
+    b.globalAlpha=0.62*a; b.filter='saturate(.7) hue-rotate(-8deg)'; b.drawImage(IMG_CREATURES,sx,sy,w,h,-w*s/2,-h*s/2,w*s,h*s); b.filter='none';
+    b.globalAlpha=0.95*a; b.beginPath(); b.rect(-w*s/2,-h*s/2,w*s,h*s*0.34); b.clip(); b.drawImage(IMG_CREATURES,sx,sy,w,h,-w*s/2,-h*s/2,w*s,h*s); b.restore(); }}]; }
 function jellyTick(dt){
   const L=roamList(), P=G.player;
   if(season()==='winter'){ for(let i=L.length-1;i>=0;i--) if(L[i].sea) L.splice(i,1); return false; }

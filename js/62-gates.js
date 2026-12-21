@@ -27,7 +27,7 @@ function gateMap(){
   const area=G.area, Z=AREA_ZONE[area]; if(!Z||GATES_OFF||G.indoors||openingOn()||endingOn()) return null; const st=gateStage();
   if(GATE_MAP&&GATE_MAP.area===area&&GATE_MAP.st===st&&GATE_MAP.Z===Z) return GATE_MAP;
   const shut={}; let any=false; ZONE_DESTS.forEach((d,i)=>{ if(GATES[d]&&st<GATES[d]&&(ZONE_PATHS.includes(d))){ shut[i+1]={to:d,x0:1e9,x1:-1,y0:1e9,y1:-1,n:0,sx:0,sy:0}; } });
-  const M=new Uint8Array(Z.w*Z.h), R=Math.max(1,Math.round(9/Z.cell));
+  const M=new Uint8Array(Z.w*Z.h), R=Math.max(1,Math.round(12/Z.cell));
   for(let y=0;y<Z.h;y++) for(let x=0;x<Z.w;x++){ const s=shut[Z.Z[y*Z.w+x]]; if(!s) continue; any=true; s.n++; s.sx+=x; s.sy+=y; s.x0=Math.min(s.x0,x); s.x1=Math.max(s.x1,x); s.y0=Math.min(s.y0,y); s.y1=Math.max(s.y1,y);
     for(let j=-R;j<=R;j++) for(let i=-R;i<=R;i++) if(x+i>=0&&y+j>=0&&x+i<Z.w&&y+j<Z.h) M[(y+j)*Z.w+x+i]=1; }
   /* (each patch on its own: the beach has two ways to the cove) */
@@ -41,15 +41,34 @@ const nearGate=()=>{ const T=gateMap(); if(!T||!T.any) return null; const x=G.pl
 function gateInteract(){ const g=nearGate(); if(!g) return false; const n=G.story.gateN||0, L=GATEW[Math.min(n,GATEW.length-1)]; G.story.gateN=n+1;
   playStory([{run:()=>{ G.player.dir=dirFromVec((g.x0+g.x1)/2-G.player.x,(g.y0+g.y1)/2-G.player.y-9); G.player.moving=false; }}].concat(L.map((t,i)=>({say:'kaitlyn',face:i?'kaitlyn-questioning':'kaitlyn-concerned',text:t})))); return true; }
 /* ---------- drawing them ---------- */
+/* Seven pieces (BRAMBLES, js/data/brambles.js, tools/build_gates.py) laid over each other, never the same way twice in a row (Dec 21; it was one picture
+   over and over): tall tangles at the back with arching clumps at the ends, a hedge of them before those, then creepers and shoots out over the ground.
+   Each stands by its own foot, is as big as she is there and more, and stirs a little. GATE_TALL: what stands tall, how tall against her (her height is
+   69 of these); [piece, height, flipped?] */
 let IMG_BRAMBLES=null; const bramblesImg=()=>{ if(!IMG_BRAMBLES) IMG_BRAMBLES=fetchImg('assets/sprites/brambles.webp'); return imgOk(IMG_BRAMBLES)?IMG_BRAMBLES:null; };
-/* (rows of them down a way that leaves sideways; two deep, and as many across as it's wide, on one that leaves up or down. Each stands by its own foot,
-   and stirs a little) */
+const GATE_TALL=[['tangle',92],['thicket',84]], gateRnd=(a,b)=>{ const s=Math.sin(a*127.1+b*311.7+17.3)*43758.5453; return s-Math.floor(s); };
+/* a way's pieces, worked out once: x, y their feet, h how tall */
+function gatePieces(g,gi,W,H){
+  const side=g.x0<20||g.x1>W-20, cx=(g.x0+g.x1)/2, k=placeKait((g.y0+g.y1)/2), L=[], r=(i,j)=>gateRnd(gi*13+i+g.x0*0.37,j+g.y0*0.11);
+  const put=(n,x,y,h,flip,i)=>L.push({n,x,y,h:h*k*(0.92+0.18*r(i,7)),flip,ph:i*1.7+gi,s:0.006+0.008*r(i,8)});
+  if(side){                                /* (a way off to the side: from the back to the front, down its opening) */
+    const out=g.x0<20?-1:1, h=g.y1-g.y0+30*k, n=Math.max(3,Math.round(h/(21*k))), x0=cx-out*17*k;
+    for(let i=0;i<n;i++){ const y=g.y0-8*k+h*i/(n-1), u=i/(n-1), T=GATE_TALL[(i+gi)%2], low=u>0.7;
+      put(low?'hedge':T[0],x0+(r(i,1)-0.5)*22*k+out*8*k,y,low?44:T[1]*(1-0.22*u),r(i,2)>0.5,i);
+      if(i%2===0) put(out<0?'arch right':'arch left',x0-out*(20+8*r(i,3))*k,y+3,low?48:62,false,i+20);
+      if(i%2||i===n-1) put(r(i,4)>0.45?'creeper':'shoots',x0-out*(34+12*r(i,5))*k,y+7*k,r(i,4)>0.45?26:30,r(i,6)>0.5,i+40); }
+  } else {                                 /* (one leaving up or down: along it) */
+    const up=g.y1<H/2, w=g.x1-g.x0+34*k, y=up?g.y1+25*k:g.y0+14*k, n=Math.max(2,Math.round(w/(40*k)));
+    for(let i=0;i<n;i++){ const T=GATE_TALL[(i+gi)%2]; put(T[0],cx-w/2+w*(i+0.5)/n+(r(i,1)-0.5)*10*k,y-12*k+r(i,2)*5*k,T[1]*(up?0.86:1),r(i,3)>0.5,i); }
+    put('arch right',cx-w/2-2*k,y-4*k,66,false,20); put('arch left',cx+w/2+2*k,y-4*k,66,false,21);
+    const m=Math.max(1,Math.round(w/(74*k))); for(let i=0;i<m;i++) put('hedge',cx-w/2+w*(i+0.5)/m+(r(i,4)-0.5)*14*k,y+(2+r(i,5)*4)*k,42,r(i,6)>0.5,i+10);
+    const q=Math.max(2,Math.round(w/(48*k))); for(let i=0;i<q;i++){ const c=r(i,9)>0.4; put(c?'creeper':'shoots',cx-w/2+w*(i+0.5)/q+(r(i,10)-0.5)*20*k,y+(9+6*r(i,11))*k,c?26:28,r(i,12)>0.5,i+40); } }
+  return L; }
 function gateEnts(cam){ const T=gateMap(); if(!T||!T.any) return []; bramblesImg(); const E=[], [W,H]=areaSize();
-  T.list.forEach((g,gi)=>{ const w=g.x1-g.x0, h=g.y1-g.y0, side=g.x0<20||g.x1>W-20, cx=(g.x0+g.x1)/2, k=placeKait((g.y0+g.y1)/2), bw=96*k;
-    const put=(x,y,i)=>E.push({y,o:'gate'+gi,f:()=>drawBrambles(b,x-cam.x,y-cam.y,bw,(i+gi)%2,i*1.7+gi)});
-    if(side){ const n=Math.max(2,Math.round((h+22)/(20*k))); for(let i=0;i<n;i++) put(cx+(g.x0<20?bw*0.16:-bw*0.16)+(i%2?6:-6),g.y0+6+(h+16)*(n>1?i/(n-1):0.5),i); }
-    else { const n=Math.max(1,Math.round((w+20)/(bw*0.72))); for(let r=0;r<2;r++) for(let i=0;i<n;i++) put(cx+(i-(n-1)/2)*bw*0.72+(r?bw*0.2:-bw*0.1),g.y1<H/2?g.y1+10-r*14*k:g.y0+(r?15*k:0),i*2+r); } });
+  T.list.forEach((g,gi)=>{ if(!g.pieces) g.pieces=gatePieces(g,gi,W,H);
+    if(!hlDrawing&&(g.x1-cam.x<-160||g.x0-cam.x>SCR_W/Math.min(viewZ,ZV)+160)) return;
+    g.pieces.forEach(q=>E.push({y:q.y,o:'gate'+gi,f:()=>drawBrambles(b,q,q.x-cam.x,q.y-cam.y)})); });
   return E; }
-function drawBrambles(c,x,y,w,flip,ph,a){ const im=bramblesImg(); if(!im) return; const h=w*im.naturalHeight/im.naturalWidth, q=Math.sin(G.t/1300+ph)*0.012; c.save(); c.globalAlpha=a===undefined?1:a;
-  if(!hlDrawing){ c.save(); c.globalAlpha*=0.3; c.fillStyle='#141020'; c.beginPath(); c.ellipse(x,y-1,w*0.47,h*0.17,0,0,TAU); c.fill(); c.restore(); }
-  c.translate(x,y); c.scale(flip?-1:1,1); c.transform(1,0,q,1,0,0); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,-w/2,-h+3,w,h); c.restore(); }
+function drawBrambles(c,q,x,y,a){ const im=bramblesImg(), R=BRAMBLES[q.n]; if(!im||!R) return; const s=q.h/R[3], w=R[2]*s, sway=Math.sin(G.t/1500+q.ph)*q.s; c.save(); c.globalAlpha=a===undefined?1:a;
+  if(!hlDrawing){ c.save(); c.globalAlpha*=q.h>40?0.26:0.16; c.fillStyle='#120e1c'; c.beginPath(); c.ellipse(x,y-1,w*0.42,Math.min(q.h*0.11,w*0.14),0,0,TAU); c.fill(); c.restore(); }
+  c.translate(x,y); c.transform(q.flip?-1:1,0,sway,1,0,0); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,R[0],R[1],R[2],R[3],-w/2,-R[4]*s,w,q.h); c.restore(); }

@@ -13,13 +13,25 @@ import build_art as BA
 import outline
 
 STAGES = [('seed', 'w', 54, 0.48), ('sprout', 'w', 56, 0.3), ('sapling', 'h', 92, 0.07), ('young', 'h', 150, 0.08),
-          ('great', 'h', 196, 0.1), ('ancient', 'h', 292, 0.1)]     # (the ancient one's root plate filling the clearing's ring of stones: the user, Dec 17)
+          ('great', 'h', 196, 0.1), ('ancient', 'h', 292, 0.1), ('eternal', 'h', 336, 0.12)]     # (the ancient one's root plate filling the clearing's ring of stones: the user, Dec 17)
 # From the young tree on (GROWN), the user, Dec 17: the white left between the branches and the pale haze round the
 # crown taken out wherever it is, not only where it reaches the edge (unwhite: how white a pixel is, by its lightness
 # and greyness, becomes see-through, the white taken out of its colour so no pale fringe is left), and the leaves'
 # teal turned toward the garden's own yellow-greens (greener: GREEN_HUE, by GREEN_K), its glowing veins and sparkles
 # left cyan.
 GROWN, GREEN_HUE, GREEN_K = 3, 46, 0.72
+
+
+def lights_of(a, foot=0.78):
+    """the last stage's own whites: its lights' and veins' bright middles (small, ringed by yellow) and the flowers at its foot"""
+    c = a[..., :3].astype(np.float32); hsv = cv2.cvtColor(a[..., :3], cv2.COLOR_BGR2HSV); m = ((c.min(2) > 196) & (hsv[..., 1] < 60) & (a[..., 3] > 0)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8); keep = np.zeros(m.shape, bool); H = m.shape[0]
+    for i in range(1, n):
+        x, y, w, h, s = st[i]
+        if s > (110 if st[i][1] > H * foot else 900): continue
+        x0, y0, x1, y1 = max(0, x - 4), max(0, y - 4), x + w + 4, y + h + 4; me = (lab[y0:y1, x0:x1] == i).astype(np.uint8); rg = (cv2.dilate(me, np.ones((7, 7), np.uint8)) > 0) & (me == 0); q = hsv[y0:y1, x0:x1][rg]
+        if y > H * foot or (len(q) and np.mean((q[:, 0] > 12) & (q[:, 0] < 36) & (q[:, 1] > 45)) > 0.55): keep[y0:y1, x0:x1] |= cv2.dilate(me, np.ones((5, 5), np.uint8)) > 0
+    return keep
 
 
 def unwhite(a):
@@ -62,7 +74,7 @@ PAD, LINE = 4, 2.2
 # below the foot, and how wide the trunk is either side, which is trunk even inside the oval); None: all of it base (the
 # seed). Below the oval's middle is base too. Leaves by colour (green to teal, strong); the moss and bark the trunk.
 PART_STEP = 80
-PLATE = [None, (28, 12, 0, 2), (23, 9, -4, 3), (37, 13, -5, 8), (78, 22, -9, 24), (95, 26, -6, 30)]
+PLATE = [None, (28, 12, 0, 2), (23, 9, -4, 3), (37, 13, -5, 8), (78, 22, -9, 24), (95, 26, -6, 30), (126, 34, -8, 34)]
 
 
 def parts_of(a, i, fx, fy, kk):
@@ -109,8 +121,9 @@ def main():
         if not f: raise SystemExit('no heartwood %d' % (i + 1))
         a = BA.remove_white(BA.load(f[0]))
         if i >= GROWN:
-            a = unwhite(a)
-            a = greener(a)
+            keep = lights_of(a) if name == 'eternal' else None; a0 = a; a = unwhite(a)
+            if keep is not None: a = np.where((keep & (a0[..., 3] > 0))[..., None], a0, a)
+            if name != 'eternal': a = greener(a)         # (the last, made Dec 21, has its own green and gold)
         a = BA.trim(a)
         h, w = a.shape[:2]; k = size / (w if by == 'w' else h)       # (garden px a picture px)
         s = min(1.0, k * DENSITY); a = BA.shrink(a, s) if s < 1 else a

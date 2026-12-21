@@ -157,7 +157,7 @@ function tintView(c){
    the sun, or a soft patch under her boots where there's no sun (indoors, at night). Scratch canvases hold the
    flat silhouette and a 1/3-size copy that softens its edges when scaled back up. */
 /* big enough for a walking or a running frame */
-const SIL_W=Math.max(AM.cw,RUN_META.cw,BIKINI_META.cw), SIL_H=Math.max(AM.ch,RUN_META.ch,BIKINI_META.ch);
+const SIL_W=Math.max(typeof KAIT_MOVES!=='undefined'?KAIT_MOVES.cw:0,AM.cw,RUN_META.cw,BIKINI_META.cw), SIL_H=Math.max(AM.ch,RUN_META.ch,BIKINI_META.ch);
 const SIL=document.createElement('canvas'); SIL.width=SIL_W; SIL.height=SIL_H;
 const SILG=SIL.getContext('2d');
 const SOFT=document.createElement('canvas'); SOFT.width=Math.ceil(SIL_W/3); SOFT.height=Math.ceil(SIL_H/3);

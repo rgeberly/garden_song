@@ -77,7 +77,7 @@ DECOR = {'fountain': ('frog fountain', 168), 'bath': ('bird bath', 162),
          'arch': ('flower arch', 300), 'lantern': ('stone lantern', 186)}
 # Creatures that flutter around the garden: width of one frame in device px.
 CREATURE_W = {'bluebird': 66, 'monarch': 48, 'music note': 39, 'earthworm': 48, 'bumblebee': 34, 'hummingbird': 46,
-              'cardinal': 70, 'carolina wren': 50, 'kestrel': 86}
+              'cardinal': 70, 'carolina wren': 50, 'kestrel': 86, 'dragonfly': 44, 'ladybug': 24, 'sea turtle': 92}
 CREATURE_FLIP = {'carolina wren'}       # (drawn facing left: they all face right)
 # creatures that stay on the ground instead of flying across the garden (garden effects)
 GROUND_CREATURES = {'earthworm'}
@@ -168,6 +168,7 @@ SHOP_POINT_HOLES = {'shiny button': [(443, 443), (592, 443), (592, 595), (443, 5
     'pink lemonade': [(777, 409)], 'double espresso': [(760, 518)]}
 # Kaitlyn's expressions share one body: white slivers between her hair and her outline there
 PORTRAIT_HOLES = {'kaitlyn': [(100, 798), (881, 764)]}
+PORTRAIT_HOLES_OF = {'kaitlyn-overwhelmed': [(195, 574), (804, 538), (815, 560), (881, 724), (137, 772), (880, 771)]}      # (and one expression's own)
 # Animated enemies (AutoSprite sheets, 256 px cells): enemies/<name>/<name>-<kind>-spritesheet.png
 # for these kinds (attack2: a second attack, played instead of the first half the time). Kept at their own size and enlarged in the game (hard-edged pixel art), all
 # kinds at the scale that makes the battle stance's first frame the enemy's battle height. They
@@ -245,7 +246,9 @@ ENEMIES = {'dung beetle': ('beetle', 190), 'paper wasp': ('wasp', 220), 'garden 
            'reef octopus': ('octopus', 260), 'palmetto bug': ('palmetto', 190),
            # Cypress Slough's, the Back Lane's possum, Bigfoot's Den's
            'alligator': ('gator', 140), 'cottonmouth': ('cottonmouth', 250), 'mosquito swarm': ('mosquito', 270), 'armadillo': ('armadillo', 170),
-           'nutria': ('nutria', 190), 'possum': ('possum', 190), 'bat swarm': ('bats', 260), 'cave cricket': ('cavecricket', 240)}
+           'nutria': ('nutria', 190), 'possum': ('possum', 190), 'bat swarm': ('bats', 260), 'cave cricket': ('cavecricket', 240),
+           # (Dec 21: the two bosses out there, js/65-wild-bosses.js)
+           'florida man': ('florida', 400), 'kathmandu': ('kathmandu', 440)}
 # (Dec 20: the dungeons' own, made the same way and waiting in the art folder: move each into ENEMIES once its dungeon's in the game)
 ENEMIES_LATER = {'gnome': ('gnome', 210), 'mole': ('mole', 230), 'scarecrow': ('scarecrow', 380), 'pumpkin': ('pumpkin', 430), 'doll': ('doll', 560), 'doll left': ('dollleft', 500),
                  'doll right': ('dollright', 500), 'captain': ('captain', 420),      # (the spooky graveyard's, and two of the story's bosses: Dec 21)
@@ -1328,7 +1331,7 @@ def build_party():
             edge = np.concatenate([a[0, :, :3], a[-1, :, :3], a[:, 0, :3], a[:, -1, :3]])
             im = remove_checker(a) if np.median(edge, axis=0).min() < 235 else remove_white(a)
             if mid == 'kaitlyn': im = keep_undershirt(im, a)
-            if mid in PORTRAIT_HOLES: im = clear_holes(im, a, PORTRAIT_HOLES[mid], 90, 35)
+            if mid in PORTRAIT_HOLES: im = clear_holes(im, a, PORTRAIT_HOLES[mid] + PORTRAIT_HOLES_OF.get(out, []), 90, 35)
             im = trim(im, 0)
             cv2.imwrite(os.path.join(OUT, 'portrait_' + out + '.png'), shrink(im, PORTRAIT_H / im.shape[0]),
                         [cv2.IMWRITE_PNG_COMPRESSION, 9])

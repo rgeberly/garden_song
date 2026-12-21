@@ -600,7 +600,7 @@ function hwTouch(x,y){ const L=hwLay(sysPage()); let best=null, bd=20; L.out.for
 
 /* ---------- the Heartwood in the garden (Dec 17, 2026) ----------
    It grows in the clearing at the top of the garden (GARDEN.heartwood, garden px of its foot), one picture a stage
-   (heartwoodStage, 0-5: the art folder's maps/garden/heartwood <n> <name>, by tools/build_heartwood.py into
+   (heartwoodStage, 0-5, and HW_LAST, its last, after the ending: the art folder's maps/garden/heartwood <n> <name>, by tools/build_heartwood.py into
    assets/sprites/heartwood.webp and HEARTWOOD_ART). Drawn in step with everyone by its foot, so she's behind its
    crown and in front of its trunk; round its trunk is solid (HW_FOOT); after dark it glows
    (heartwoodLights). When it reaches a new stage it shows the next time she's in the garden: the old picture
@@ -608,22 +608,22 @@ function hwTouch(x,y){ const L=hwLay(sysPage()); let best=null, bd=20; L.out.for
 const IMG_HEARTWOOD=new Image(), IMG_HW_PARTS=new Image(); let hwImgWanted=false;
 /* HW_FOOT: what's solid a stage, an oval round its trunk's base and its roots (rx, ry, and dy: how far its middle is below the foot, above it if less than 0;
    garden px; the user, Dec 17: the bigger trees' trunks stand behind their foot, on their root plate) */
-const HW_FOOT=[[20,8,0],[20,8,0],[18,7,-4],[33,12,-4],[72,21,-8],[88,27,-4]], HW_GROW_MS=2600;      /* (its whole root plate, nearly: she doesn't walk on its roots, the user, Dec 17) */
+const HW_FOOT=[[20,8,0],[20,8,0],[18,7,-4],[33,12,-4],[72,21,-8],[88,27,-4],[118,34,-6]], HW_GROW_MS=2600;      /* (its whole root plate, nearly: she doesn't walk on its roots, the user, Dec 17) */
 /* the plain tree or one with a thin dark line round its trunk and leaves (the user's to try: Settings > Special Effects >
    Heartwood outline, kept in this browser, kgs-hwline) */
 let HW_LINE=true;                      /* (always: the user's pick, Dec 17; its Settings switch is gone) */
 const hwSheet=()=>'assets/sprites/heartwood'+(HW_LINE?'_line':'')+'.webp';
 function setHwLine(on){ HW_LINE=!!on; try{ localStorage.setItem('kgs-hwline',HW_LINE?'1':'0'); }catch(e){} if(hwImgWanted) fetchImg(hwSheet(),IMG_HEARTWOOD); }
 let hwGrowAnim=null;                   /* {from, to, t} while it grows */
-/* ?hwstage=1..6 in the address shows that stage, to look at each (nothing grows meanwhile) */
-const HW_TEST=(n=>n>=1&&n<=6?n-1:null)(+new URLSearchParams(location.search).get('hwstage'));
+/* ?hwstage=1..7 in the address shows that stage (the 7th: after the ending), to look at each (nothing grows meanwhile) */
+const HW_TEST=(n=>n>=1&&n<=7?n-1:null)(+new URLSearchParams(location.search).get('hwstage'));
 /* what's solid, from its parts (the user, Dec 17: she's never on its roots or its own ground): every garden px its base
    covers in its picture, and its trunk's foot below the top of its base, grown by HW_ROOM (her feet's room: across,
    behind, in front); until its parts have loaded, the oval (HW_FOOT) */
 const HW_ROOM=[6,4,4], HWSOLID={};
 /* (and nothing further back than HW_BACK garden px above its foot, so there's a way round behind it, between its trunk
    and the ring's back stones: the user, Dec 17; its ground's far side is hidden by its trunk anyway) */
-const HW_BACK=[-99,-99,-8,-12,-22,-24];
+const HW_BACK=[-99,-99,-8,-12,-22,-24,-28];
 function hwSolidGrid(i){ if(HWSOLID[i]!==undefined) return HWSOLID[i]; if(!hwReady(IMG_HW_PARTS)) return null;
   const [sx,sy,w,h,fx,fy,k]=HEARTWOOD_ART[i], c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d');
   g.drawImage(IMG_HW_PARTS,sx,sy,w,h,0,0,w,h); const d=g.getImageData(0,0,w,h).data, lab=p=>Math.round(d[p*4]/80);
@@ -661,7 +661,7 @@ function heartwoodTick(dt){
 const HW_CANOPY_DROP=18, HW_CANOPY_SHADE=0.42, HWL={};
 /* each stage's trunk for its shadow (garden px): how wide either side of its foot, and how far above its foot the
    picture below is only its trunk (its roots and ground below that cast no shadow); the seed's none */
-const HW_TRUNK=[[0,0],[2,24],[3,22],[8,34],[22,56],[28,62]];
+const HW_TRUNK=[[0,0],[2,24],[3,22],[8,34],[22,56],[28,62],[36,78]];
 /* (how far, garden px, its shadow's shape fades from all of it into its trunk's strip; and its trunk shaded up from its
    base on its shadow side, fading out, as a tree shades itself: HW_SELF, its strength, up HW_TRUNK's line's height) */
 const HW_FEATHER=14, HW_SELF=0.35;
@@ -683,7 +683,7 @@ function hwSnow(c){ const g=c.getContext('2d'), d=g.getImageData(0,0,c.width,c.h
   g.putImageData(d,0,0); }
 function hwLayers(i){ const C=HWL[i]; if(C&&C.src===IMG_HEARTWOOD.src&&C.season===season()) return C;
   if(!hwReady(IMG_HEARTWOOD)||!hwReady(IMG_HW_PARTS)) return null;
-  Object.keys(HWL).forEach(j=>{ if(+j!==i&&!(hwGrowAnim&&(+j===hwGrowAnim.from||+j===hwGrowAnim.to))) delete HWL[j]; });   /* (only what's shown kept: they're big) */
+  Object.keys(HWL).forEach(j=>{ if(+j!==i&&!END.on&&!(hwGrowAnim&&(+j===hwGrowAnim.from||+j===hwGrowAnim.to))) delete HWL[j]; });   /* (only what's shown kept: they're big) */
   const [sx,sy,w,h,fx,fy]=HEARTWOOD_ART[i], mk=(cw,ch)=>{ const c=document.createElement('canvas'); c.width=cw||w; c.height=ch||h; return c; };
   const pc=mk(), pg=pc.getContext('2d'); pg.drawImage(IMG_HW_PARTS,sx,sy,w,h,0,0,w,h); const pd=pg.getImageData(0,0,w,h).data;
   const L={src:IMG_HEARTWOOD.src,season:season(),key:''};
@@ -717,7 +717,7 @@ function hwLayers(i){ const C=HWL[i]; if(C&&C.src===IMG_HEARTWOOD.src&&C.season=
 const HW_SHADOW_LEN=3;                 /* (its shadow this many times as long as hers for its height: the user, Dec 17, a tall tree's reaches far) */
 /* (laid from where its trunk meets the ground, HW_PIVOT garden px above its foot (the root plate's middle, in front of
    and below it), so the shadow's sides run out from the trunk's sides at its base: the user, Dec 17) */
-const HW_PIVOT=[0,0,4,13,18,24];
+const HW_PIVOT=[0,0,4,13,18,24,30];
 function hwCastOn(c,L,S,fx,fy,w,h){ const n=S.len*HW_SHADOW_LEN, pv=L.pv||0; c.translate(0,-pv); c.transform(S.gy,-S.gx*GROUND_TILT,-n*S.gx,-n*S.gy*GROUND_TILT,0,0); c.drawImage(L.cast,-fx,-(fy-pv),w,h); }
 function hwComposite(i){ const L=hwLayers(i); if(!L) return null; const S=hwSun(), q=v=>Math.round(v*40)/40;
   const key=[q(S.str),q(S.gx),q(S.gy),q(S.len),season()].join(); if(L.key===key) return L.comp; L.key=key;
@@ -765,8 +765,10 @@ function heartwoodEnts(cam){
   if(!hwImgWanted){ hwImgWanted=true; fetchImg(hwSheet(),IMG_HEARTWOOD); fetchImg('assets/sprites/heartwood_parts.png',IMG_HW_PARTS); }
   if(!IMG_HEARTWOOD.complete||!IMG_HEARTWOOD.naturalWidth) return [];
   const H=GARDEN.heartwood;
-  const big=endTreeK();              /* (its last stage, after the ending: 51-ending.js) */
-  if(big!==1) return [{y:H.y,sh:c=>{ c.translate(H.x-cam.x,H.y-cam.y); c.scale(big,big); hwShadow(c,heartwoodShown(),0,0); },f:()=>{ const x=H.x-cam.x, y=H.y-cam.y; b.save(); b.translate(x,y); b.scale(big,big); hwDrawStage(heartwoodShown(),0,0,1); b.restore();
+  const e1=endTreeK();              /* (0 to 1: how far it's grown into its last stage, in the ending and ever after: 51-ending.js) */
+  if(e1>0) return [{y:H.y,sh:c=>{ c.translate(H.x-cam.x,H.y-cam.y); if(e1<0.5) hwShadow(c,heartwoodShown(),0,0); else hwShadow(c,HW_LAST,0,0); },f:()=>{ const x=H.x-cam.x, y=H.y-cam.y;
+    const at=(i,z,a)=>{ if(a<=0) return; b.save(); b.translate(x,y); b.scale(z,z); hwDrawStage(i,0,0,a); b.restore(); };
+    if(e1<1) at(heartwoodShown(),1+0.38*e1,1-clamp((e1-0.55)/0.45,0,1)); at(HW_LAST,0.74+0.26*e1,clamp(e1/0.6,0,1));          /* (the old picture swelling as the new one comes in over it) */
     if(END.on&&END.tree<1) for(let i=0;i<26;i++){ const q=(END.tree*2.4+i/26)%1; glowAt(x+Math.sin(i*2.3+q*3)*(60+i*7),y-q*330-10,3.4,i%2?'#a8ffe8':'#fff4c8',Math.sin(q*Math.PI)*0.9); } }}];
   return [{y:H.y,sh:c=>hwShadow(c,hwGrowAnim?hwGrowAnim.to:heartwoodShown(),H.x-cam.x,H.y-cam.y),f:()=>{ const x=H.x-cam.x, y=H.y-cam.y, g=hwGrowAnim;
     if(g){ const k=clamp(g.t/HW_GROW_MS,0,1), e=k*k*(3-2*k);
@@ -775,8 +777,10 @@ function heartwoodEnts(cam){
     else hwDrawStage(heartwoodShown(),x,y,1); }}];
 }
 /* its glow after dark, growing with it (27-lights.js's lightsHere) */
+const HW_LAST=6;
 function heartwoodLights(){
   if(!GARDEN.heartwood||!hwPlanted()) return [];
+  if(endTreeK()>0.5){ const H=GARDEN.heartwood; return [{x:H.x,y:H.y,r:150,col:'#ffe08a',a:0.8,fl:1,core:0.6},{x:H.x,y:H.y,r:110,col:'#ffe8a0',a:0.85,gy:-150,core:0.6}].concat([[-98,-150],[-70,-190],[-25,-215],[30,-205],[82,-180],[108,-140],[-60,-120],[62,-118]].map(([dx,dy],i)=>({x:H.x+dx,y:H.y,r:20,col:'#ffd878',a:0.6,gy:dy,fl:1,core:0.8}))); }
   const s=heartwoodShown(), H=GARDEN.heartwood, A=typeof HEARTWOOD_ART!=='undefined'&&HEARTWOOD_ART[s], tall=A?A[5]*A[6]:20;
   return [{x:H.x,y:H.y,r:34+s*16,col:'#8affd8',a:0.45+s*0.08,fl:1,core:0.6},{x:H.x,y:H.y,r:22+s*10,col:'#8affd8',a:0.5+s*0.06,gy:-tall*0.55,core:0.5}];
 }
@@ -801,11 +805,11 @@ function plantSeed(){
     [{say:'kaitlyn',face:'kaitlyn-warm-smile',text:"Grow big, okay? Grandma would want you to."}]));
 }
 /* (the seed into the ground and its first glow: the opening's too, at night: 48-opening.js) */
-const plantGrow=()=>{ const P=G.player; return [
+const plantGrow=()=>{ const P=G.player; return [{run:()=>kaitAct('plant')},{wait:1500},
     {run:()=>{ if(--G.goods.hwseed<=0) delete G.goods.hwseed; G.hw.planted=true; G.hw.shown=0; hwGrowAnim={from:null,to:0,t:0};
       sfxAt('seed_planted')>0||sfxAt('found_popup'); hwTabs();
-      for(let d=0;d<80&&heartwoodSolid(P.x,P.y+9);d+=2) P.y+=2; }},   /* (never left standing in its roots) */
-    {wait:HW_GROW_MS}]; };
+      for(let d=0;d<80&&heartwoodSolid(P.x,P.y+9);d+=2) P.y+=2; if(KACT) KACT.y=P.y; }},   /* (never left standing in its roots) */
+    {wait:HW_GROW_MS},...opRise]; };
 /* the menu's tabs, only those there's something in yet: the Heartwood once it's planted, the Party once a friend has joined, the
    Lore once any of it's known (the user, Dec 19: no spoilers) */
 const TABS_ALL=SYSTABS.slice(), TAB_OPEN={Heartwood:()=>hwPlanted(),Party:()=>Object.keys(G.allies||{}).length>0,Lore:()=>loreKinds().length>0};

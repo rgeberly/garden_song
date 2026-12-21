@@ -425,9 +425,12 @@ function beastRoom(fs,w){ const key=fs+'|'+w;
     BEAST_ROOM[key]={about:Math.max(...L.map(Pe=>wrapLines(Pe.about,fs,w).length))+BEAST_SPARE,
       moves:Math.max(...L.map(Pe=>moveLines(Pe,fs,w)))+BEAST_SPARE}; }
   return BEAST_ROOM[key]; }
+/* (the biggest letters every pest's page fits in, so the words are in the same place on them all; found once for a page's size) */
+const BEAST_FS={};
 function beastLayoutFit(P){
-  for(const fs of WIDE?[19,18,17,16,15,14,13]:[15,14,13]){ const L=beastLayout(P,fs); if(L.bottom<=P.y+P.h-8) return L; }
-  return beastLayout(P,12);
+  const key=[P.w,P.h,WIDE].join(), sel=sys.loreSel;
+  if(!BEAST_FS[key]){ BEAST_FS[key]=12; for(const fs of WIDE?[19,18,17,16,15,14,13]:[15,14,13]) if(Object.keys(PESTS).every(k=>{ sys.loreSel={kind:'beast',k}; return beastLayout(P,fs).bottom<=P.y+P.h-8; })){ BEAST_FS[key]=fs; break; } sys.loreSel=sel; }
+  return beastLayout(P,BEAST_FS[key]);
 }
 /* playing one of its moves on its page: its attack (either, if it has two), a lunge, and the
    sounds it makes in a fight (its own, from the effect tester, as it lands; else its blow's) */
@@ -446,7 +449,7 @@ function loreSpots(P){ const Bx=lorePicBox(), bx=P.x+Bx.x, by=P.y+Bx.y, sp=sys.l
 function loreMovePlay(i){
   const sp=sys.loreSel.k, sk=PESTS[sp].skills[i]; if(!sk) return;
   sys.loreMove=i; sys.lorePlayed=true;
-  sys.loreAnim={sp,i,t0:performance.now(),kind:enemyAnim(sp,'attack2')&&Math.random()<0.5?'attack2':'attack'};
+  sys.loreAnim={sp,i,t0:performance.now(),kind:sk.atk||(enemyAnim(sp,'attack2')&&Math.random()<0.5?'attack2':'attack')};
   const self=SELF_KINDS.includes(sk.kind), hitMs=LORE_ANIM_MS*0.55, S=sfxFor(sk.name,sp);
   if(sys.loreCrow){ const C=sys.loreCrow; if(!self) C.hit=performance.now()+hitMs;
     const f={sp,slot:0,hp:1,maxhp:1,st:{},lv:PESTS[sp].lv}, key=sheetFor(sk.name,sp);

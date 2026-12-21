@@ -14,10 +14,11 @@ P={'bingbong':('Bingbong',0,None),'green iguana':('Green Iguana',0,None),'frigat
  'pill bug':('Giant Pill Bug',0,None),'bramble hound':('Bramble Hound',0,None),'echo':('The Echo',0,None),'cicada':('Seventeen-Year Cicada',0,None),'tin drummer':('Tin Drummer',0,None),
  'hornworm':('Hornworm',0,None),'clay children':('Clay Children',0,None),
  'gnome':('Zombie Gnome',0,None),'mole':('Grave Mole',0,None),'scarecrow':('Possessed Scarecrow',0,None),'pumpkin':('Prize Pumpkin',0,None),
- 'doll':('The Doll',0,None),'doll left':('The Doll',0,None),'doll right':('The Doll',0,None),'captain':('The Ghost Captain',0,None)}
-TWO={'pumpkin','doll','captain'}          # (two attacks: attack and attack2)
+ 'doll':('The Doll',0,None),'doll left':('The Doll',0,None),'doll right':('The Doll',0,None),'captain':('The Ghost Captain',0,None),
+ 'florida man':('Florida Man',0,None),'kathmandu':('Kathmandu',0,None)}
+TWO={'pumpkin','doll','captain','florida man','kathmandu'}          # (two attacks: attack and attack2)
 WHITE={'gnome','doll','pumpkin'}     # (nothing on them is pure white: what's there is background, or a swipe drawn solid)
-KIND={'stance':['battle stance'],'walk':['walk'],'attack':['attack 2','attack']}; EXTRA={'possum':{'dead':'play dead'},'pumpkin':{'attack2':'attack 2'},'doll':{'attack2':'attack 2'},'captain':{'attack2':'attack 2','kneel':'kneel'}}
+KIND={'stance':['battle stance'],'walk':['walk'],'attack':['attack 2','attack']}; EXTRA={'possum':{'dead':'play dead'},'pumpkin':{'attack2':'attack 2'},'doll':{'attack2':'attack 2'},'captain':{'attack2':'attack 2','kneel':'kneel'},'florida man':{'attack2':'attack 2'},'kathmandu':{'attack2':'attack 2'}}
 HALF={'doll left':'left half','doll right':'right half'}          # (animations of the doll's own, under these names)
 def unwhite(c,least=4,v=226):
     m=((c[...,:3].min(2)>v)&(c[...,3]>40)).astype(np.uint8); n,l,s,_=cv2.connectedComponentsWithStats(m,connectivity=8); k=np.isin(l,[i for i in range(1,n) if s[i,4]>=least])
@@ -26,6 +27,10 @@ def unwhite(c,least=4,v=226):
         c[near&(p.min(2)>125)&(np.ptp(p,axis=2)<46)]=0                    # (its pale rim)
         n,l,s,_=cv2.connectedComponentsWithStats((c[...,3]>40).astype(np.uint8),connectivity=8); c[np.isin(l,[i for i in range(1,n) if s[i,4]<40 and near[l==i].any()])]=0
     return c
+GAPS={'florida man'}          # (background showing through his lawn chair, left white: big flat patches of it)
+def gaps(c):
+    m=((c[...,:3].min(2)>240)&(c[...,3]>200)).astype(np.uint8); n,l,s,_=cv2.connectedComponentsWithStats(m,connectivity=4); k=np.isin(l,[i for i in range(1,n) if s[i,4]>=26])
+    c[(cv2.dilate(k.astype(np.uint8),np.ones((3,3),np.uint8))>0)&(c[...,:3].min(2)>190)]=0; return c
 def cells(p):
     a=cv2.imread(p,-1); j=json.load(open(p[:-4]+'.json')); F=j['frames']; F=[F[str(i)] if isinstance(F,dict) else F[i] for i in range(len(F))]; F=[q.get('frame',q) for q in F]
     return [a[q['y']:q['y']+q['h'],q['x']:q['x']+q['w']].copy() for q in F]
@@ -55,7 +60,7 @@ if __name__=='__main__':
         for k,opts in ({'stance':[HALF[name]+' stance'],'attack':[HALF[name]+' attack']} if name in HALF else {**KIND,**({'attack':['attack']} if name in TWO else {}),**{a:[b] for a,b in EXTRA.get(name,{}).items()}}).items():
             p=next((IN+f'{d}/{src}/{o}.png' for d in ('hi','anim') for o in opts if os.path.exists(IN+f'{d}/{src}/{o}.png')),None)          # (hi: cut again at 512 px)
             if not p: continue
-            L=cells(p); L=[unwhite(c) for c in L] if name in WHITE else [unwhite(c,30,249) for c in L] if name in HALF else L; L=[thin(c,col) if col else c for c in L]; L=[round_cut(c) for c in L]; L=[c[:,::-1] for c in L] if right else L
+            L=cells(p); L=[gaps(c) for c in L] if name in GAPS and k!='stance' else L; L=[unwhite(c) for c in L] if name in WHITE else [unwhite(c,30,249) for c in L] if name in HALF else L; L=[thin(c,col) if col else c for c in L]; L=[round_cut(c) for c in L]; L=[c[:,::-1] for c in L] if right else L
             os.makedirs(ART+name,exist_ok=True); cv2.imwrite(ART+f'{name}/{name}-{k}-spritesheet.png',sheet(L)); got.append(k)
         if not got: print(name,'nothing yet'); continue
         if not os.path.exists(ART+name+'.png'): cv2.imwrite(ART+name+'.png',cv2.imread(IN+f'mon/{name.title() if name in HALF else src}.png',-1))

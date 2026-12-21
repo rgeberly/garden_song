@@ -705,6 +705,9 @@ const FOLK_TALK={
    one that fits, a different one each time she talks to them, the same order all day (w: as likely as that many).
    A line for a heart (hearts) says so on each of its steps, and the talk box shows it (drawTalk, 16-story.js).
    More lines, and the hearts': 38-folk-lines.js */
+/* who somebody's thinking of shows on their face: a line of theirs that names them (one with a face of its own keeps it) */
+const FOLK_MOOD={Lil:[[/\bPhil\b/,'lil-batting-eyelashes']],Ruby:[[/\bScooter\b/,'ruby-blush']],Gerald:[[/\bGinger\b/,'gerald-blush']],Ginger:[[/\bGerald\b/,'ginger-blush']],Chason:[[/you got this|let's go|one more|do it/i,'chason-just-do-it']]};
+const folkMood=(n,t)=>{ const m=(FOLK_MOOD[n]||[]).find(([re])=>re.test(t)); return m?m[1]:null; };
 function folkLines(who){
   const N=who.name, T=FOLK_TALK[N]; if(!T) return who.lines||["..."];
   const met=G.story.met||(G.story.met={});
@@ -721,6 +724,6 @@ function folkLines(who){
   else { const last=D[N+'#']; if(pool.length>1) pool=pool.filter(e=>L.indexOf(e)!==last);                 /* (never the same one twice running) */
     const W=pool.flatMap(e=>Array(e.w||1).fill(e)); pick=W[s%W.length]; }
   if(pick.once) said[pick.once]=G.day; D[N+'#']=L.indexOf(pick);
-  const t=Array.isArray(pick.t)?pick.t:[pick.t];
+  const t=(Array.isArray(pick.t)?pick.t:[pick.t]).map(x=>{ const f=typeof x==='string'&&folkMood(N,x); return f?{text:x,face:f}:x; });
   return pick.hearts?t.map(x=>typeof x==='string'?{text:x,hearts:pick.hearts}:{...x,hearts:pick.hearts}):t;
 }

@@ -515,6 +515,7 @@ function updateMountainPests(dt){
   if(G.area==='forest'&&placeCol('forest')&&(!G.daily.fspots||G.daily.fday!==G.day)) forestGatherToday();
   G.mtnT=(G.mtnT===undefined?3000:G.mtnT)-dt;
   if(G.mtnT<=0){ G.mtnT=rnd(9000,15000)/(diff().spawn*wxSpawn()); if(roamList().filter(p=>!p.sea).length<ROAM_MAX[G.area]) spawnMtnPest(); }
+  if(G.area==='trail'&&kathTick(dt)||G.area==='swamp'&&florTick(dt)) return true;          /* (Kathmandu and Florida Man: 65-wild-bosses.js) */
   if(G.area==='beach'&&seaPestTick(dt)) return true;        /* (the jellyfish in the sea, what's under the dock, and Summer 4's fin: 39-sea-pests.js) */
   for(const p of roamList()){ if(p.sea) continue;
     const near=Math.hypot(p.x-P.x,p.y-(P.y+6));
@@ -522,11 +523,12 @@ function updateMountainPests(dt){
     if(near<20&&!calm){ enterBattle(p); return true; }
     if(PESTS[p.species].shy){ shyTick(p,dt,near,calm); continue; }          /* (60-new-pests.js) */
     if(PESTS[p.species].still){ p.moving=false; p.face=P.x>p.x; continue; }          /* (the moray stays in its rock, and waits) */
-    if(near<110&&!calm) p.roam={x:P.x,y:P.y+6};               /* it's seen her */
+    const see=PESTS[p.species].sees||110;
+    if(near<see&&!calm) p.roam={x:P.x,y:P.y+6};               /* it's seen her */
     else if(!p.roam||Math.hypot(p.roam.x-p.x,p.roam.y-p.y)<6||p.stuck>600){ p.stuck=0; p.roam=null;
       for(let i=0;i<10;i++){ const x=p.x+rnd(-120,120), y=p.y+rnd(-120,120); if(!placeSolid(x,y+9)&&!inSea(x,y+9)&&!onBoardwalk(x,y)){ p.roam={x,y}; break; } } }
     p.moving=false; if(!p.roam) continue;
-    const dx=p.roam.x-p.x, dy=p.roam.y-p.y, d=Math.hypot(dx,dy)||1, sp=(near<110&&!calm?0.03:0.02)*dt;
+    const dx=p.roam.x-p.x, dy=p.roam.y-p.y, d=Math.hypot(dx,dy)||1, sp=(near<see&&!calm?0.03*(PESTS[p.species].chase||1):0.02)*dt;
     const nx=p.x+dx/d*sp, ny=p.y+dy/d*sp;
     if(placeSolid(nx,ny+9)) p.stuck=(p.stuck||0)+dt; else { p.x=nx; p.y=ny; p.face=dx>0; p.moving=true; }
   }
@@ -624,7 +626,7 @@ const nearDress=(f=1)=>{ const d=curPlace().dress; return !!d&&Math.hypot(G.play
 function placeInteract(){
   if(G.changing) return;
   if(graveInteract()) return;                        /* (Sunshine's grave: 48-opening.js) */
-  if(chestInteract()||gateInteract()) return;                        /* (53-chests.js, 62-gates.js) */
+  if(chestInteract()||gateInteract()||florInteract()) return;                        /* (53-chests.js, 62-gates.js) */
   if(beachInteract()) return;                        /* (the cabana; nowhere to go in her bikini: 37-beach.js) */
   const ex=nearPlaceExit(); if(ex){ goTo(ex.to); return; }
   const who=nearPerson();
@@ -781,7 +783,7 @@ function drawPlace(){
     if(p.sea){ drawSeaPest(p,x,y,s); return; }
     b.save(); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
     drawPestWorld(b,p.species,x,y-shyHop(p),G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ); b.restore(); if(p.tired>0) drawPuffed(p,x,y,s); }}));
-  ents.push(...sharkEnts(cam));                 /* (the fin of Summer 4: 39-sea-pests.js) */
+  ents.push(...sharkEnts(cam),...turtleEnts(cam),...opEnts(cam),...kathEnts(cam),...florEnts(cam));                 /* (the fin of Summer 4: 39-sea-pests.js) */
   if(!(typeof kaitInBooth==='function'&&kaitInBooth())) ents.push({y:G.player.y+9,sh:c=>{ if(G.swim) return;
       const sx=G.player.x-cam.x+kaitShake(), sy=G.player.y+12-cam.y, K=placeKait()/WORLD_ZOOM, sp=atBeach()&&kaitlynSpecial();
       c.translate(sx,sy); c.scale(K,K); c.translate(-sx,-sy);
@@ -819,7 +821,7 @@ function drawPlace(){
   placePeople(P).forEach(p=>{ const ny=p.y-cam.y-(p.art?folkTall(p)*placeKait(p.y)/WORLD_ZOOM+4:p.pet?18*placeKait(p.y):36*psOf(p))-4;
     if(bubbleOver(p)) drawTalkBubble(b,p,p.x-cam.x,ny+1,Math.max(0.6,placeKait(p.y)/WORLD_ZOOM*1.15)); else if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();
-  if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); if(!P.cave) drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); }   /* lamps are lit indoors */
+  if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); kathGlow(cam); if(!P.cave) drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); }   /* lamps are lit indoors */
   hdField(!!P.room,cam.x*ZV,cam.y*ZV);   /* the HD look (Settings > Special Effects) */
   if(openingOn()) opLight(cam);            /* (the sunbeams on the grave) */
   b.restore();

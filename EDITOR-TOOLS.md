@@ -74,6 +74,8 @@ python serve.py
 | `?opening` | The opening from the start, with New Game. Nothing is saved. `?opening=funeral` starts at a scene: garden, letter, run, square, funeral, grave, after, walk, home, morning. Its words are at the top of `js/48-opening.js`. |
 | `?alltest`, then `dizzyTest('night')` in the console | The first night: the shadow by the Heartwood, and Dizzy's second fall. `dizzyTest('join')` has her ready to join: pat her. Nothing is saved. |
 | `?alltest`, then `saplingTest('letter')` in the console | The HOA President's part of the story: `'letter'` on the porch, `'door'` in the village, `'inspect'` in the garden, `'beaten'` after the fight, `'fall'` for Dizzy's. |
+| `?alltest&kathmandu` | Tonight's one of Kathmandu's: `wildTest('kathmandu')` in the console goes to the dune trail after dark. |
+| `?alltest&florida` | Florida Man's on his dock: `wildTest('florida')` goes there. |
 | `?alltest&gates` | The black brambles across the paths, which the test modes leave out otherwise. |
 | `?alltest&tour` (then New Game) | Dizzy's tour of the village: walk after her and each stop greets you. Works on a phone. `?alltest&tour=4` starts from the fifth stop (or `tourTest(4)` in the console). Nothing is saved. |
 | `?ending` | The first draft of the ending (stand-ins for most of it), with New Game. Nothing is saved. `?ending=dawn` and `?ending=town` start further on. Its words are at the top of `js/51-ending.js`. |
@@ -110,6 +112,7 @@ In Settings, **Rhythm timing** calibrates the sound delay of the device you're p
 | `python tools/build_doll.py` | The boutique's dress-up doll: her figure, face and (from the lime bikini reference) her bikini. |
 | `python tools/build_prints.py` | The bikini's prints (hibiscus, leopard) as seamless tiles, with a preview in `overnight/`. |
 | `python tools/build_beach_water.py` | The beach's sea, where she can wade and swim in her bikini (and the wet sand to it), with a picture to check in `overnight/`. |
+| `python tools/build_moves.py` | Kaitlyn kneeling, planting, and the wind in her hair. Then `python tools/build_style.py moves --exact`. |
 | `python tools/build_duffel.py` | Kaitlyn with her duffel bag. |
 | `python tools/build_snow.py --check DIR` | Where snow lies in the winter paintings, for footprints. Run it if a winter painting changes. |
 | `python tools/build_sea.py` | The beach's moving sea. Rerun it if the beach painting changes. |
@@ -117,7 +120,7 @@ In Settings, **Rhythm timing** calibrates the sound delay of the device you're p
 | `python tools/outdoor_props.py [places] --force` | Recuts the outdoor props from the original front layers. Your edits to those props would be replaced, though the old files are backed up first. |
 | `python tools/new_places.py [places] --force` | The first walls and ways in and out for the Deep Forest, Deeper Woods, dune trail and graveyard. It would replace your edits to their walls (backed up first). |
 | `python tools/garden_map.py --write` | The garden's walls, ways in and out and props, traced from its paintings (Dec 17). It keeps anything you saved in the prop editor. `--check DIR` writes pictures to look at instead. |
-| `python tools/build_heartwood.py` | The Heartwood's six stages for the garden, from `maps/garden/heartwood <n> <name>.png`. |
+| `python tools/build_heartwood.py` | The Heartwood's seven stages for the garden (the last is after the ending), from `maps/garden/heartwood <n> <name>.png`. |
 | `python tools/room_maps.py [places] --write` | Regenerates the rooms', house's and church square's maps. It keeps anything you saved in the prop editor. |
 | `python tools/trace_places.py`, `place_maps.py` | The scripts that first traced the beach's and other places' maps. |
 

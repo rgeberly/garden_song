@@ -144,11 +144,11 @@ const TITU_TALK={
     {face:'phil-hands-on-chin',text:"Folks call her Tituba... after a wicked witch. You can see the devil in her eyes. The only one she's ever seemed interested in was Cap'n Dolph...maybe charmed by his chummy grin?"},
     KL('side-eye',"He does have a certain charm, I guess. And a certain...aroma.")]},
   "Cap'n":{flag:'tituCapn', after:'tituHint', lines:()=>[
-    {face:"cap'n-grin",text:"That cat? She seems to like the smell of fish, but I think she's picky. She likes to sniff my right foot. My left foot made her puke a little. But she cleaned it up."},
+    {face:'capn-grin',text:"That cat? She seems to like the smell of fish, but I think she's picky. She likes to sniff my right foot. My left foot made her puke a little. But she cleaned it up."},
     KL('concerned',"...cool story! Any idea what kind of fish she might like?"),
-    {face:"cap'n-concentrating",text:"Hmmm...a cat...fish...no idea, honestly. I doubt this puzzle could be solved by anyone without experience in wildlife rehabilitation."},
+    {face:'capn-concentrating',text:"Hmmm...a cat...fish...no idea, honestly. I doubt this puzzle could be solved by anyone without experience in wildlife rehabilitation."},
     KL('questioning',"You don't say! Well, thank you, Cap'n Dolph. Do you like cats? Seems like you have some common interests."),
-    {face:"cap'n-chuckle",text:"...hate 'em. A squirrel is much more tender."}]},
+    {face:'capn-chuckle',text:"...hate 'em. A squirrel is much more tender."}]},
 };
 /* whose turn it is to talk about her (null: not this one, or not now) */
 function tituTalkFor(name){

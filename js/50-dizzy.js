@@ -47,7 +47,8 @@ const nearDizzy=()=>{ const d=!openingOn()&&!NIGHT1.on&&dizzyHere(); return !!d&
 const DIZZY_PATS=["Good girl.","Who's a good girl? ...Yes. It's still you.","(Her tail thumps the floor, twice.)","You just rest, baby."];
 function patDizzy(){ dizzyVoice('whine');
   if(dizzyCan()){ playStory(DIZW.join.concat([{run:()=>joinDizzy()},{popup:DIZW.joined,who:'dizzy'}])); return; }          /* (a game from before she could come along) */
-  playStory([{say:'kaitlyn',face:'kaitlyn-warm-smile',text:DIZZY_PATS[(G.day+(G.dizN=(G.dizN||0)+1))%DIZZY_PATS.length]}]); }
+  { const d=dizzyHere(), dx=d?d.x-G.player.x:0, dy=d?d.y-G.player.y-(G.indoors?0:9):99; if(Math.abs(dy)<16&&Math.abs(dx)>10) kaitAct('kneel',dx<0); }      /* (down on one knee, if she's beside her) */
+  playStory([{say:'kaitlyn',face:'kaitlyn-warm-smile',text:DIZZY_PATS[(G.day+(G.dizN=(G.dizN||0)+1))%DIZZY_PATS.length]},{run:()=>kaitRise()}]); }
 
 /* ---------- in the party, for a while (the user, Dec 20) ----------
    Every word of it's in DIZW, to edit. G.story.dizFell: the day of her second fall; what level she'd got to is kept in G.story.dizLv, for
@@ -95,7 +96,7 @@ function firstNight(){
       opGo('K',[[520,346],[H.x+96,H.y+66]],{dir:7}),opNear('K',60),{run:()=>scratchSound(9)},opDone('K'),{wait:900}],DIZW.shadow,
     [{run:()=>{ NIGHT1.shade.dig=false; NIGHT1.shade.look=true; }},{wait:1100},{run:()=>scratchSound(12)},slip([[H.x-20,H.y-30],[H.x-60,H.y-96],[H.x-84,H.y-190]],0.34),gone,shade(null),{wait:900},opGo('K',[[H.x+10,H.y+40]],{run:true,dir:0}),opDone('K'),{wait:700}],DIZW.fine,
     [{wait:400},{run:()=>{ sfxAt('door_open'); dizzySet({x:DIZ_STEPS.door[0],y:DIZ_STEPS.door[1],face:false,pose:'stand',wet:false}); }},opFace(2),{wait:500},opWoof(),{wait:500},{run:()=>dizzyGo([DIZ_STEPS.top],0.016)}],DIZW.no,
-    [opFallCam,opClose(1.9),{until:()=>!DIZ.path},{run:dizzyFall},{wait:900},opLookBack,opGo('K',[[520,340],[566,340]],{run:true,dir:2}),opClose(1.6),opDone('K'),{until:()=>DIZ.pose!=='fall'},opWoof('whine'),{wait:1500}],DIZW.fell,[opWoof('whine'),{wait:900},{fade:'out',ms:2400},opClose(1,true),{wait:900},
+    [opFallCam,opClose(1.9),{until:()=>!DIZ.path},{run:dizzyFall},{wait:900},opLookBack,opGo('K',[[520,340],[566,340]],{run:true,dir:2}),opClose(1.6),opDone('K'),opKneel,{until:()=>DIZ.pose!=='fall'},opWoof('whine'),{wait:1700}],DIZW.fell,[opWoof('whine'),{wait:900},{fade:'out',ms:2400},opClose(1,true),{wait:900},
       {run:()=>{ sleep={phase:'night',t:0,early:false,nap:0}; G.clock=NIGHT1.was; wakeUp(); sleep=null; dizzyLeaves(); dizzySet({...rug,pose:'lie'}); }},{wait:900},{fade:'in',ms:1600},{wait:500},opFace(2),{wait:500}],DIZW.morning,
     [{wait:700},opGo('K',[[256,318]],{dir:2}),opDone('K'),{run:()=>{ DIZ.pose='up'; DIZ.t=0; DIZ.try=true; }},{wait:700},{run:()=>{ DIZ.try=false; DIZ.pose='lie'; }},opWoof('whine'),{wait:800}],DIZW.cant,[{popup:DIZW.leaves},{run:()=>{ NIGHT1.on=false; NIGHT1.shade=null; dizzyGone(); }},{wait:1}]));
   story.fade=1; }
@@ -123,6 +124,12 @@ const DIZ_IMG={}, DIZ_DIRS=['up','northeast','east','southeast','down','southwes
 function dizzyMapImg(wet){ const k=wet?'wet':'dry'; if(!DIZ_IMG.dry) DIZ_IMG.dry=fetchImg(DIZZY_MAP.img); if(!imgOk(DIZ_IMG.dry)) return null; if(DIZ_IMG[k]) return DIZ_IMG[k];
   const im=DIZ_IMG.dry, cv=document.createElement('canvas'); cv.width=im.naturalWidth; cv.height=im.naturalHeight; const c=cv.getContext('2d'); c.drawImage(im,0,0);        /* (soaked: her coat darker and cooler, made once) */
   c.globalCompositeOperation='multiply'; c.fillStyle='#8f8a98'; c.fillRect(0,0,cv.width,cv.height); c.globalCompositeOperation='destination-in'; c.drawImage(im,0,0); return DIZ_IMG[k]=cv; }
+/* as a puppy, in the ending: standing, or running flat out */
+let DIZ_PUP=null; const pupImg=()=>DIZ_PUP||(DIZ_PUP=fetchImg(DIZZY_PUP.img));
+function drawPuppy(c,d,x,y,s){ const im=pupImg(); if(!imgOk(im)) return; const R=DIZZY_PUP.rows, k=s/WORLD_ZOOM/SC, run=d.pose==='walk', row=run?R['run_'+DIZ_DIRS[dizDir(d)&7]]:R[d.face?'idle_east':'idle_west'],
+    [sx,sy,w,h,ox,oy]=row[run?Math.floor((d.d||0)/DIZ_PUP_STRIDE/DIZZY_PUP.strides.run%1*row.length):0];
+  c.save(); c.translate(x,y+(run?0:-Math.abs(Math.sin(G.t/150))*2.2*s)); c.scale(k,k); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,ox,oy,w,h); c.restore(); }          /* (standing she can't keep still) */
+const DIZ_PUP_STRIDE=26;
 const dizDir=d=>d.dir!==undefined?d.dir:d.face?2:6;
 /* the frame she's in: [x,y,w,h, its top left from her feet, turned round or not] */
 function dizzyFrame(d){ const R=DIZZY_MAP.rows, at=(row,i,flip)=>[...row[Math.max(0,Math.min(row.length-1,i))],!!flip], T=R.tumble, n=T.length;
@@ -141,7 +148,7 @@ function drawDizzy(c,d,x,y,s,indoors){
   c.save(); c.translate(x,y); if(flip) c.scale(-1,1); c.scale(k,k); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,ox,oy,w,h); c.restore();
 }
 /* among everyone in the garden (its px) or the house (at: its px to the view's, k: view px a house px) */
-function dizzyGardenEnts(cam){ const S=NIGHT1.shade, L=S&&!G.indoors?[{y:S.y,f:()=>drawShade(b,S,S.x-cam.x,S.y-cam.y,placeKait(S.y)/WORLD_ZOOM*1.15)}]:[], d=!G.indoors&&dizzyHere(); return d?L.concat([dizzyEnt(d,d.x-cam.x,d.y-cam.y,placeKait(d.y))]):L; }
+function dizzyGardenEnts(cam){ const S=NIGHT1.shade, L=S&&!G.indoors?[{y:S.y,f:()=>drawShade(b,S,S.x-cam.x,S.y-cam.y,placeKait(S.y)/WORLD_ZOOM*1.15)}]:[], d=!G.indoors&&dizzyHere(); if(KACT&&KACT.bag&&!G.indoors) L.push(bagEnt(cam)); return d?L.concat([dizzyEnt(d,d.x-cam.x,d.y-cam.y,placeKait(d.y))]):L; }
 const dizzyEnt=(d,x,y,s)=>({y:d.y,o:'dizzy',sh:c=>drawDizzyShadow(c,d,x,y,s),f:()=>drawDizzy(b,d,x,y,s)});
 function drawDizzyShadow(c,d,x,y,s){ const im=dizzyMapImg(d.wet); if(!im||d.pose==='fall') return; const [sx,sy,w,h,ox,oy]=dizzyFrame(d); spriteShadow(c,im,sx,sy,w,h,ox,oy,x,y,s/WORLD_ZOOM/SC,G.indoors); }
 function dizzyHouseEnts(at){ const d=dizzyHere(); if(!d) return []; const [x,y]=at(d.x,d.y); return [{y:d.y,o:'dizzy',f:()=>drawDizzy(b,d,x,y,houseKait(d.y)*WORLD_ZOOM,true)}]; }

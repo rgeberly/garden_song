@@ -134,20 +134,20 @@ function endRoots(){
 }
 
 /* ---------- the garden at sunrise ---------- */
-const END_GROW_MS=5200, END_BIG=1.55;            /* (the last stage, until it's drawn: the Ancient one this much bigger) */
-const endTreeK=()=>{ if(!(END.on&&END.tree>0||G.story&&G.story.ended)) return 1; const q=END.on?END.tree:1; return 1+(END_BIG-1)*q*q*(3-2*q); };
+const END_GROW_MS=5200;
+const endTreeK=()=>{ if(!(END.on&&END.tree>0||G.story&&G.story.ended)) return 0; const q=END.on?END.tree:1; return q*q*(3-2*q); };           /* (0 to 1, into its last stage: heartwoodEnts, 44-trees.js) */
 const endPup=o=>({run:()=>{ END.pup=o?{...DIZ,pose:'stand',wet:false,a:0,s:1,...o}:null; }});
 function endDawn(){
   const H=GARDEN.heartwood, [fx,fy]=DIZ_STEPS.foot, [dx,dy]=DIZ_STEPS.door, foot=[H.x+96,H.y+34];
-  playStory([{fade:'out',ms:1},{run:()=>{ END.part='dawn'; END.g={}; END.oni=null; G.area='garden'; G.indoors=false; G.clock=5*60+40; placeImg('garden'); place(H.x-14,H.y+96,1); exitArmed=false; dizzyGone(); END.spark={x:foot[0],y:foot[1],a:1}; }},{until:()=>areaReady()||story.t>12000},{wait:900},{fade:'in',ms:4200},{wait:2200}].concat(ENDW.glow,
+  playStory([{fade:'out',ms:1},{run:()=>{ END.part='dawn'; END.g={}; END.oni=null; G.area='garden'; G.indoors=false; G.clock=5*60+40; placeImg('garden'); pupImg(); place(H.x-14,H.y+96,1); exitArmed=false; dizzyGone(); END.spark={x:foot[0],y:foot[1],a:1}; }},{until:()=>areaReady()||story.t>12000},{wait:900},{fade:'in',ms:4200},{wait:2200}].concat(ENDW.glow,
     [opFace(2),{wait:1600}],ENDW.light,
     /* the first few notes, and indoors somebody's ears come up */
     [{wait:900},endPlay('sunshine_hum',0.9),endAt(4.6),{run:()=>{ END.mus=null; }},{wait:1400},{run:()=>sfxAt('door_open')},{wait:700},opDog({x:dx,y:dy,face:false,pose:'stand',wet:false}),opFace(2),opWoof(),{wait:800},
      {run:()=>dizzyGo([DIZ_STEPS.top],0.012)},{until:()=>!DIZ.path},{wait:250},{run:dizzyFall},{wait:420}],ENDW.fell,
-    [opDogStill,opGo('K',[[516,330],OP_BY],{run:true,dir:2}),opClose(1.6),opDone('K'),{wait:1500},opWoof('whine'),{wait:900}],ENDW.dizzy,
+    [opDogStill,opGo('K',[[516,330],OP_BY],{run:true,dir:2}),opClose(1.6),opDone('K'),opKneel,{wait:1900},opWoof('whine'),{wait:900}],ENDW.dizzy,
     /* she closes her eyes; her spirit stands up beside her, still old; then a puppy, and off to the tree */
     [{wait:2200},{run:()=>{ DIZ.asleep=true; }},{wait:2200},endPup({x:fx-4,y:fy+20,face:false,aTo:0.95}),{run:()=>sfxAt('end_pup')},{wait:2600},{say:'npc',who:GHOSTS.Sunshine,label:ENDW.thanks.label,text:ENDW.thanks.text,dog:true},{wait:500},
-     {run:()=>{ END.pup.sTo=0.5; END.pup.young=true; dizzyVoice('yelp'); }},{wait:1900},opClose(1),{run:()=>{ END.pup.path=[[500,330],[470,300],foot]; END.pup.sp=0.11; END.pup.pose='walk'; dizzyVoice('yelp'); }},{until:()=>!END.pup.path},{wait:900},
+     {run:()=>{ END.pup.sTo=0.64; END.pup.young=true; dizzyVoice('yelp'); }},{wait:1900},opClose(1),{run:()=>{ END.pup.path=[[512,330],[505,298],foot]; END.pup.sp=0.11; END.pup.pose='walk'; dizzyVoice('yelp'); kaitRise(); }},{until:()=>!END.pup.path},{wait:900},
      {run:()=>{ END.spark.tx=H.x; END.spark.ty=H.y-30; END.pup.path=[[H.x+6,H.y+6]]; END.pup.pose='walk'; END.pup.aTo=0; }},{wait:2600},{run:()=>{ END.spark=null; END.pup=null; END.treeTo=1; sfxAt('end_tree'); }},opFace(7),{wait:END_GROW_MS+2400},{fade:'out',ms:4200},{wait:2200},{run:endTown}]));
 }
 /* ---------- the day after ---------- */
@@ -164,11 +164,11 @@ function endGardenEnts(cam){ if(!END.on) return [];
   const L=[], P=END.pup, S=END.spark;
   if(END.folk) for(const n in END.folk){ const [x,y,dir]=END.folk[n], p={art:FOLK_BY_NAME[n].art,name:n,x,y,dir,moving:false}; L.push({y,f:()=>drawFolk(b,p,x-cam.x,y-cam.y,placeKait(y)/WORLD_ZOOM)}); }
   if(END.folk&&G.allies.dracula) L.push({y:356,f:()=>drawFriendMap(b,'dracula',430-cam.x,356-cam.y,FRIEND_MAP*placeKait(356)/WORLD_ZOOM)});
-  if(P) L.push({y:P.y,f:()=>{ const x=P.x-cam.x, y=P.y-cam.y, q=P.s; glowAt(x,y-10*q,40*q,'#fff4d0',0.5*P.a); b.save(); b.globalAlpha=P.a*0.8; b.translate(x,y); b.scale(q,q); b.filter='brightness(1.7) saturate(.5)'; drawDizzy(b,{...P,t:0},0,0,placeKait(P.y)); b.restore(); }});
+  if(P) L.push({y:P.y,f:()=>{ const x=P.x-cam.x, y=P.y-cam.y, q=P.s; glowAt(x,y-10*q,40*q,'#fff4d0',0.5*P.a); b.save(); b.globalAlpha=P.a*0.8; b.translate(x,y); b.scale(q,q); b.filter='brightness(1.7) saturate(.5)'; const y1=P.young?clamp((1-P.s)*3,0,1):0; if(y1<1){ b.globalAlpha=P.a*0.8*(1-y1); drawDizzy(b,{...P,t:0},0,0,placeKait(P.y)); } if(y1>0){ b.filter='brightness(1.3)'; b.globalAlpha=P.a*0.9*y1; drawPuppy(b,P,0,0,placeKait(P.y)); } b.restore(); }});
   if(S) L.push({y:S.y,f:()=>{ const x=S.x-cam.x, y=S.y-cam.y-12+Math.sin(G.t/600)*3; glowAt(x,y,34,'#ffe9a8',0.6); glowAt(x,y,7,'#ffffff',0.95); }});
   return L; }
 function endPupTick(dt){ const P=END.pup; if(!P) return; P.a+=((P.aTo??1)-P.a)*(1-Math.exp(-dt/800)); if(P.sTo) P.s+=(P.sTo-P.s)*(1-Math.exp(-dt/450));
-  if(P.path){ let st=(P.sp||0.05)*dt; while(P.path.length&&st>0){ const [tx,ty]=P.path[0], dx=tx-P.x, dy=ty-P.y, d=Math.hypot(dx,dy); if(Math.abs(dx)>1) P.face=dx>0; if(d<=st){ P.x=tx; P.y=ty; st-=d; P.path.shift(); } else { P.x+=dx/d*st; P.y+=dy/d*st; st=0; } } if(!P.path.length){ P.path=null; P.pose='stand'; } } }
+  if(P.path){ let st=(P.sp||0.05)*dt; while(P.path.length&&st>0){ const [tx,ty]=P.path[0], dx=tx-P.x, dy=ty-P.y, d=Math.hypot(dx,dy); if(Math.abs(dx)>1) P.face=dx>0; if(d>1) P.dir=(Math.round(Math.atan2(dx,-dy)/(Math.PI/4))+8)%8; P.d=(P.d||0)+Math.min(d,st)/placeKait(P.y); if(d<=st){ P.x=tx; P.y=ty; st-=d; P.path.shift(); } else { P.x+=dx/d*st; P.y+=dy/d*st; st=0; } } if(!P.path.length){ P.path=null; P.pose='stand'; delete P.dir; } } }
 /* the last card, over the black (drawStory) */
 function drawEndCard(){ if(!END.card) return; const a=clamp((G.t-END.cardT)/1800,0,1); m.save(); m.globalAlpha=a; T("The End",LW/2,SCREEN_H*0.48,52,"#ffe9a8","center",true); m.restore(); }
 /* a speaker made of light has no portrait yet: a soft light instead (drawTalk) */

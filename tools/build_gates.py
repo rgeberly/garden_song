@@ -2,16 +2,19 @@
 """The Heartwood's gates (Dec 18; the plan: drafts/world-expansion-draft.md): the blight brambles across a way out and the
 Veil Lantern in the graveyard, painted by the user on white (the art folder's maps/brambles.png, maps/veil lantern.png),
 cut from their white (flooded in from the edges, so the white inside them stays) and trimmed, into
-assets/sprites/brambles.webp and veil_lantern.webp. The lantern's lit look is drawn in the game (a violet glow).
+assets/sprites/veil_lantern.webp. Its lit picture (Dec 21): veil_lantern_lit.webp.
+The brambles since Dec 21 are pieces (the user: one picture repeated looked poor): each picture in the art folder's maps/brambles/ (dark, on
+white, a name in PIECES), cut from its white (by how dark it is, so thin thorns keep soft edges), brought to one colour, and packed into
+assets/sprites/brambles.webp, with where each is and where its foot is in js/data/brambles.js; js/62-gates.js lays them over each other.
 python tools/build_gates.py"""
-import os
+import os, json
 import cv2
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = 'C:/kaitlyns-garden-song-art/maps/'
 OUT = os.path.join(ROOT, 'assets', 'sprites')
-PICS = {'brambles': ('brambles.png', 420, True), 'veil_lantern': ('veil lantern.png', 260, False)}     # (name: file, longest side kept)
+PICS = {'veil_lantern': ('veil lantern.png', 260, False), 'veil_lantern_lit': ('veil lantern lit.png', 260, False)}     # (name: file, longest side kept)
 
 
 def cut_white(a, tol=24, pockets=False):
@@ -36,3 +39,42 @@ for name, (f, longest, pockets) in PICS.items():
     ys, xs = np.nonzero(o[..., 3] > 8); o = o[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     s = longest / max(o.shape[:2]); o = cv2.resize(o, (round(o.shape[1] * s), round(o.shape[0] * s)), interpolation=cv2.INTER_AREA)
     cv2.imwrite(os.path.join(OUT, name + '.webp'), o, [cv2.IMWRITE_WEBP_QUALITY, 92]); print(name, o.shape[1], 'x', o.shape[0])
+
+# (name: its longest side in the sheet, how far up its picture its foot is)
+PIECES = {'tangle': (380, 0.03), 'thicket': (380, 0.03), 'hedge': (380, 0.05), 'arch left': (330, 0.02), 'arch right': (330, 0.02), 'creeper': (330, 0.16), 'shoots': (200, 0.03)}
+
+
+def matte(a):
+    """a dark thing on white: see-through by how near white it is, its colour with the white taken back out; brought toward one cold violet black"""
+    b = a[..., :3].astype(np.float32); dark = 255 - b.min(2)
+    al = np.clip((dark - 14) / 60, 0, 1)
+    n, lb, st, _ = cv2.connectedComponentsWithStats((al > 0.15).astype(np.uint8), connectivity=8)
+    al[np.isin(lb, [i for i in range(1, n) if st[i, 4] < 60])] = 0
+    c = np.clip((b - 255 * (1 - al[..., None])) / np.maximum(al[..., None], 0.05), 0, 255)
+    lab = cv2.cvtColor(np.clip(c, 0, 255).astype(np.uint8), cv2.COLOR_BGR2LAB).astype(np.float32)
+    L = lab[..., 0]; lab[..., 0] = np.clip(L * 0.86 + 6, 0, 205)
+    green = np.clip((128 + 6 - lab[..., 1]) / 14, 0, 1) * np.clip((lab[..., 2] - 128 - 4) / 14, 0, 1)          # (no living green on them)
+    lab[..., 1] = 128 + (lab[..., 1] - 128) * 0.55 + 3.5 + green * 10; lab[..., 2] = 128 + (lab[..., 2] - 128) * 0.45 - 4.5 - green * 10; lab[..., 0] -= green * 55
+    return np.dstack([cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR), (al * 255).round().astype(np.uint8)])
+
+
+def pieces():
+    out, cut = {}, []
+    for name, (longest, foot) in PIECES.items():
+        o = matte(cv2.imread(ART + 'brambles/%s.png' % name)); ys, xs = np.nonzero(o[..., 3] > 24); o = o[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        s = longest / max(o.shape[:2]); w, h = round(o.shape[1] * s), round(o.shape[0] * s); p = o.astype(np.float32); p[..., :3] *= p[..., 3:] / 255
+        p = cv2.resize(p, (w, h), interpolation=cv2.INTER_AREA); p[..., :3] = p[..., :3] / np.maximum(p[..., 3:] / 255, 1e-3); cut.append((name, np.clip(p, 0, 255).round().astype(np.uint8), foot))
+    W = 1024; x = y = row = 0; at = []
+    for name, p, foot in sorted(cut, key=lambda c: -c[1].shape[0]):
+        h, w = p.shape[:2]
+        if x + w > W: x, y, row = 0, y + row + 3, 0
+        at.append((name, p, x, y)); out[name] = [x, y, w, h, round(h * (1 - foot))]; x += w + 3; row = max(row, h)
+    sheet = np.zeros((y + row, W, 4), np.uint8)
+    for name, p, x, y in at: sheet[y:y + p.shape[0], x:x + p.shape[1]] = p
+    cv2.imwrite(os.path.join(OUT, 'brambles.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, 90])
+    with open(os.path.join(ROOT, 'js', 'data', 'brambles.js'), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('/* made by tools/build_gates.py: the pieces of the brambles over the ways the Heartwood holds shut: [x, y, w, h, its foot] in assets/sprites/brambles.webp */\nconst BRAMBLES=%s;\n' % json.dumps(out, separators=(',', ':')))
+    print('brambles', sheet.shape[1], 'x', sheet.shape[0], list(out))
+
+
+pieces()

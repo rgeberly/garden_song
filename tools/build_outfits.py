@@ -77,7 +77,7 @@ def pack(frames, scale, foot_src, cw):
     """each frame scaled, centred, its feet on FOOT of a cw x CH cell; one row"""
     out = np.zeros((CH, cw * len(frames), 4), np.uint8)
     for i, f in enumerate(frames):
-        s = cv2.resize(f, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        s = outline.clear_grey(cv2.resize(f, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA), 148, 14)
         sh, sw = s.shape[:2]
         x0 = i * cw + cw // 2 - sw // 2
         y0 = FOOT - int(round(foot_src * scale))
@@ -195,6 +195,7 @@ def main():
             meta[key] = None
             continue
         fr = load(n)
+        if n == lime_n and key == 'SWIM_OUT_META': fr[2] = fr[1]           # (one smeared frame, the towel half there: the one before it instead)
         f0 = fr[0]; ys = np.where((f0[:, :, 3] > ALPHA).any(1))[0]
         s2 = FIG_H / (ys[-1] - ys[0] + 1)
         w2 = width_needed(fr, s2)

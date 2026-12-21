@@ -29,6 +29,13 @@ fishing across a wide screen.
 - [ ] (me) The spooky graveyard's four, the doll and the captain are drawn and animated (the art folder's `enemies/`), waiting for their places;
       the doll's halves could do with a second try, as their attacks run off the picture
 
+**Done Dec 21, while you were at work** (not pushed yet)
+- [ ] (you) Look at the new brambles, the villagers' faces, and Kaitlyn's hair, neck and flannel with other dyes on
+- [ ] (you) Play the opening and the ending again (`?opening`, `?ending`): she kneels by Dizzy, plants the seed on her knees, the wind catches her hair;
+      Dizzy's a real puppy at the end, and the Heartwood has its last form
+- [ ] (you) Meet Kathmandu (`?alltest&kathmandu`) and Florida Man (`?alltest&florida`)
+- [ ] (you) A yowl for Kathmandu, if you'd like to record one (`sfx/kath yowl.wav`, then pick it in the sound effects editor; for now it's Tituba, slowed down)
+
 **The wide screen**
 - [ ] (you) Look at fights and fishing on the TV: the sizes, the spacing, the windows (their numbers are in `js/58-wide-fields.js`)
 - [ ] (you) The other backgrounds widened: the gulf's two fishing pictures, the beach in winter, Deep Forest, Deeper Woods, the title
@@ -166,8 +173,10 @@ fishing across a wide screen.
 
 ## Pests and bosses
 
-- [ ] Kathmandu, on the dune trail at night (Lv.20)
-- [x] The swamp: alligator, cottonmouth, mosquito swarm, armadillo, nutria, and Florida Man at the fish camp (all but Florida Man, Dec 20)
+- [x] Kathmandu, on the dune trail at night (Lv.38, Dec 21)
+- [ ] (you) Read Kathmandu's and Florida Man's words, first drafts (`KATHW`, `FLORW` and their moves, in `js/65-wild-bosses.js`)
+- [ ] Panama warning her about Kathmandu, once Panama's made
+- [x] The swamp: alligator, cottonmouth, mosquito swarm, armadillo, nutria, and Florida Man at the fish camp (Dec 20-21)
 - [x] The Back Lane: rats, crows, a possum, the Shy Ghost at night, and its cats (Dec 20; its cats are still to come)
 - [ ] Bigfoot's Den: bats, cave crickets, and Bigfoot himself, moved there from the Deep Forest. After that he's friendly,
       and plays hide-and-seek once a week

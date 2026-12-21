@@ -1365,7 +1365,7 @@ const costText=(sk,id)=>sk.hpCost?hpCostOf(sk,id)+" HP":sk.mp+" MP";
 function fleeChance(){
   const avg=L=>L.reduce((a,v)=>a+v,0)/Math.max(1,L.length);
   const pa=avg(B.party.filter(standing).map(id=>statOf(id,'agi'))), fa=avg(liveFoes().map(f=>f.agi));
-  return clamp(0.5+(pa-fa)*0.04,0.15,0.95)*(liveFoes().some(f=>PESTS[f.sp].lure)?FLEE_LURE:1);
+  return clamp(0.5+(pa-fa)*0.04,Math.max(0.15,...liveFoes().map(f=>PESTS[f.sp].canFlee||0)),0.95)*(liveFoes().some(f=>PESTS[f.sp].lure)?FLEE_LURE:1);
 }
 const FLEE_LURE=0.6;      /* (a will-o'-the-wisp leads you astray: harder to get away) */
 function cmdName(c,id){
@@ -1374,7 +1374,7 @@ function cmdName(c,id){
 function cmdUsable(c,id){
   if(c==='skills') return skillList(id).length>0&&!has(id,'hush');
   if(c==='items') return battleFood().length>0;
-  if(c==='flee') return !B.boss;
+  if(c==='flee') return canRun();
   return true;
 }
 /* title and one line of description for the info window */
@@ -1389,7 +1389,7 @@ function cmdInfo(c,id){
   if(c==='meditate') return ["Meditate","Half damage till your turn · 5–10% HP/MP back"];
   if(c==='focus') return ["Focus","Half damage till your turn · next hit doubled"];
   if(c==='items') return battleFood().length?["Items","Eat something from your basket"]:["Items","No healing food in your basket"];
-  return B.boss?["Flee","You can't run from "+(B.foes.find(f=>f.boss)||{}).name+"!"]
+  return !canRun()?["Flee","You can't run from "+(B.foes.find(f=>f.boss)||{}).name+"!"]
                :["Flee","Run back to the garden · "+Math.round(fleeChance()*100)+"% chance"];
 }
 function subInfo(x){
@@ -1564,12 +1564,15 @@ function useSub(x){
 /* ---------- the party's moves ---------- */
 /* Flee: tried at once, for everyone. If it fails the party loses the round (the pests
    still get theirs). */
+const canRun=()=>!B.boss||B.foes.some(f=>PESTS[f.sp].canFlee);            /* (a boss that lets her: Kathmandu, 65-wild-bosses.js) */
 function tryFlee(){
-  if(B.boss){ B.log=PESTS[B.pest.species].noFlee; sfxAt('cant_do_that'); return; }
+  if(!canRun()){ B.log=PESTS[B.pest.species].noFlee; sfxAt('cant_do_that'); return; }
   B.turn='busy';
   if(Math.random()<fleeChance()){ B.over='flee'; B.log="You slipped away."; return; }
   B.plan={}; B.skipParty=true; startActions(); B.log="Couldn't get away!";
 }
+/* one that gets back up the first time it falls (PESTS' again: the Palmetto Bug, Kathmandu) */
+function getsUp(f){ const P=PESTS[f.sp]; if(f.hp>0||!P.again||f.again) return false; f.again=true; f.hp=Math.max(1,Math.round(f.maxhp*P.again)); pop("Still alive!",EX,EY-46,'#ffe08a',22); B.log=big(P.againSay||"It's STILL alive!"); return true; }
 function hitFoe(f,dmg,label){
   if(f.st.away){ focus(f); pop("out of reach",EX,EY-10,'#e8eef8',18); B.log="It's out of reach!"; return 0; }          /* (the moray, back in its hole till its next turn) */
   const sure=B.turn!=='enemy'&&!!(B.sure&&B.sure[actor()]); if(sure) B.sure[actor()]=2;      /* (Midnight Prowl: used up when the move's over, afterAction) */
@@ -1580,7 +1583,7 @@ function hitFoe(f,dmg,label){
   if(PESTS[f.sp].tiny){ dmg=crit?3:1; label=""; }                       /* (Bingbong: every hit does 1) */
   { const T=tally(); T.n+=dmg; T.hits++; }
   f.hp=Math.max(0,f.hp-dmg); f.shake=crit?520:340; f.flash=crit?320:200; focus(f);
-  if(f.hp<=0&&PESTS[f.sp].again&&!f.again){ f.again=true; f.hp=Math.max(1,Math.round(f.maxhp*PESTS[f.sp].again)); pop("Still alive!",EX,EY-46,'#ffe08a',22); B.log=big("It's STILL alive!"); }      /* (the Palmetto Bug, once) */
+  getsUp(f);
   if(f.hp<=0&&allDown()) startFinisher(f);            /* (the last one: slow motion, 29-camera.js) */
   if(FX2){ const r=foeBox(f); f.hitT=0; f.hitBig=crit;
     B.stopT=Math.max(B.stopT||0,crit?130:70); quake(crit?5:2.2,crit?340:200);
@@ -2244,7 +2247,7 @@ function foeTurn(f,force){
     if(poi){ d+=Math.max(1,Math.round(f.maxhp*0.07)); F.poison--; }
     if(P.tiny) d=1;
     f.hp=Math.max(0,f.hp-d); pop("-"+d,EX,EY-10,ven||poi?'#c88ae0':'#ff9a4a'); burst(EX,EY+10,ven?'#5ab06a':poi?'#b06ae0':'#ff7a28',8,0.1);
-    B.log="";
+    B.log=""; getsUp(f);
     if(f.hp<=0){ bLater(()=>{ if(!B||B.over) return; if(allDown()) winFight(); else nextActor(); },900); return; } }
   if(F.bound>0){ F.bound--; B.log=theFoe(f)+" can't move!"; bLater(nextActor,1400); return; }
   /* (its later turns that round go as its first did: F.was) */
@@ -2259,7 +2262,7 @@ function foeTurn(f,force){
   const charged=F.charge; F.charge=0;
   /* a charged-up pest always lets loose with its strongest hit */
   let sk=force||(charged?P.skills.filter(s=>s.kind==='hit').sort((a,z)=>z.pow-a.pow)[0]:pickFoeSkill(f));
-  f.turns=(f.turns||0)+1; f.lastSk=sk.kind;
+  f.turns=(f.turns||0)+1; f.lastSk=sk.kind; f.atkNow=sk.atk||null;            /* (atk: which of its attacks it plays) */
   const out=B.party.filter(id=>standing(id)&&!has(id,'gulped')&&!(B.prowl&&B.prowl[id])), live=out.length?out:B.party.filter(standing);      /* (not whoever's in a pelican's pouch) */
   let targets=sk.kind==='all'?live:sk.kind==='multi'?Array.from({length:sk.hits},()=>live[ri(0,live.length-1)])
                :sk.kind==='hit'||sk.kind==='steal'?[pickFoeTarget(live)]
@@ -2318,7 +2321,7 @@ function foeHits(f,sk,targets,charged,cover,sheet){
       col:sk.kind==='charge'?(i%2?'#ff7050':'#ffc070'):(i%2?'#8fe07a':'#e8ffd8'),fin:true}); }
   if(sk.dead) F.dead=G.t;
   if(sk.kind==='guard'){ if(!P0.tiny) F.guard=1; B.log=sk.say||theFoe(f)+" is guarding."; return; }
-  if(sk.kind==='charge'){ F.charge=1; B.log=big(theFoe(f)+" is powering up!"); return; }
+  if(sk.kind==='charge'){ F.charge=1; B.log=big(sk.say||theFoe(f)+" is powering up!"); return; }
   if(sk.kind==='hide'){ F.guard=1; }                 /* (Camera Shy: braces as it heals) */
   if(sk.kind==='heal'||sk.kind==='hide'){ const h=Math.round(f.maxhp*sk.heal); f.hp=Math.min(f.maxhp,f.hp+h);
     pop("+"+h,EX,EY-10,'#8fe07a'); B.log=sk.say||""; return; }
@@ -3164,8 +3167,8 @@ function drawBattleScene(dt){
     /* a pest with animations stands in its battle stance, and plays its attack as it lunges (a shorter lunge:
        the attack moves it forward too) */
     /* (one with two attacks plays either, picked as it starts) */
-    if(me&&!A.atkKind) A.atkKind=enemyAnim(f.sp,'attack2')&&Math.random()<0.5?'attack2':'attack';
-    const atk=me&&!A.self&&enemyAnim(f.sp,A.atkKind), pose=atk?{kind:A.atkKind,f:k*atk.f.length}:f.st.dead&&enemyAnim(f.sp,'dead')?{kind:'dead',f:Math.min(24,(G.t-f.st.dead)/45)}:{kind:'stance',t:G.t+f.slot*700};      /* (dead: the possum, playing it) */
+    if(me&&!A.atkKind) A.atkKind=f.atkNow||(enemyAnim(f.sp,'attack2')&&Math.random()<0.5?'attack2':'attack');
+    const atk=me&&(!A.self||f.atkNow)&&enemyAnim(f.sp,A.atkKind), pose=atk?{kind:A.atkKind,f:k*atk.f.length}:f.st.dead&&enemyAnim(f.sp,'dead')?{kind:'dead',f:Math.min(24,(G.t-f.st.dead)/45)}:{kind:'stance',t:G.t+f.slot*700};      /* (dead: the possum, playing it) */
     const eL=me&&!A.self?Math.round(Math.sin(k*Math.PI)*(A.fx==='dive'?(WIDE?-200:-110):A.fx==='zoom'?(WIDE?-300:-150):atk?-18:-38)):0;
     const eY=me&&A.fx==='dive'?Math.round(Math.sin(k*Math.PI)*(40+p.lift)):0;
     /* ground pests stand still on their shadows; flyers hover and bob */

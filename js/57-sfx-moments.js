@@ -104,6 +104,8 @@ const SFX_MOMENTS=[
   SM('cook_good',"Cooking","One or two stars","A dish with fewer than three stars.",[['get_key_item']]),
   /* Animals and voices */
   SM('hoa_giggle',"Animals and voices","The pipes","A child's giggle from under the HOA President's floor. \"That's the PIPES.\"",[],{madeup:"a small, muffled giggle"}),
+  SM('kath_yowl',"Animals and voices","A yowl in the dunes","Kathmandu, a long way off, before he shows himself on the dune trail.",[],{madeup:"Tituba's meow, slowed right down, with an echo"}),
+  SM('flor_splash',"Animals and voices","Florida Man's cannonball","Off the dock, once he's been beaten.",[['jump_in_water']]),
   SM('bella_bark',"Animals and voices","Bella barks","Bella's lines with a bark or a yap.",[['bella_bark']],{madeup:"a little yap"}),
   SM('bella_whine',"Animals and voices","Bella whines","Bella's whining lines, and while she waits outside the Tipsy Toad.",[['bella_whine']],{madeup:"a whine"}),
   SM('bella_tilt',"Animals and voices","Bella tilts her head","Bella's head-tilt lines.",[['bella_tilt']],{madeup:"a curious chirp"}),

@@ -1236,3 +1236,91 @@ sprite, thin black outline, plain empty background, no shadow". Animations: stan
 | `enemies/cicada/` | a hunched brown cicada nymph with dirt on it and big digging forelegs, its shell splitting down the back to show green wings inside |
 | `enemies/tindrummer/` | an old wind-up tin toy soldier with a drum and drumsticks, chipped red and blue paint, a big key turning in its back |
 | `enemies/claychild/` | two small crude figures of grey clay shaped like little children holding hands, thumbprints in the clay, simple scratched faces, eerie but sweet |
+
+## Made in AutoSprite, Dec 21, 2026
+
+The brambles, the villagers' faces, the coffin, Kathmandu and Florida Man, the lit lantern, Dizzy as a puppy, Kaitlyn's three moves and her
+overwhelmed face, and the Heartwood's last stage. Their prompts:
+
+**4. The coffin**, in the characters' style, not the maps':
+
+| Save as | Description |
+|---|---|
+| `people/props/coffin.png` | a simple closed wooden coffin, warm polished pine with brass handles, a spray of sunflowers and white lilies laid along its lid, seen from slightly above at a three-quarter angle with its head end to the upper right, clean cel shading, thin dark outline, isolated on a plain grey background |
+
+In the scene it can rest on the church steps as Kaitlyn arrives, then beside the grave for the service.
+
+
+| Folder | Save as | The face |
+|---|---|---|
+| `people/Lil Raisin/` | `portrait friendly.png` | a bright, welcoming smile, head tilted |
+| | `portrait flustered.png` | blushing hard, eyes to one side, biting a smile |
+| | `portrait furious.png` | eyebrows down, teeth showing, cheeks red |
+| | `portrait batting eyelashes.png` | lashes lowered, chin on one shoulder, a hopeful little smile |
+| `people/Cap'n Dolph/` | `portrait grin.png` | a wide, crooked, sunburned grin |
+| | `portrait chuckle.png` | eyes shut, laughing at his own joke |
+| | `portrait concentrating.png` | brows deeply furrowed, tongue at the corner of his mouth |
+| `people/Doc McSleepy/` | `portrait grin.png` | a small, surprised, delighted smile |
+| | `portrait bashful.png` | pink in the cheeks, looking down past his glasses |
+| | `portrait anxious.png` | eyes closed, a nervous smile, a drop of sweat on his brow, one hand behind his head |
+| | `portrait contemplating.png` | one eyebrow raised, a hand on his chin |
+| `people/Chason Huge/` | `portrait grin.png` | a huge, warm grin |
+| | `portrait pumped.png` | flexing, veins out, shouting with joy |
+| | `portrait just do it.png` | crouched forward, both hands out and open, yelling encouragement with his whole face |
+| | `portrait talking.png` | mouth open mid-sentence, one finger up |
+| `people/Phillip Stein/` | `portrait no drink.png` | his usual sly calm, hands empty |
+| | `portrait grin.png` | a slow, sly grin |
+| | `portrait shaking.png` | shaking a cocktail shaker by his ear, one eyebrow up |
+| | `portrait hands on chin.png` | leaning on the bar, chin on both hands, listening |
+| `people/Ruby Sephora/`, `people/Ginger Vedder/`, `people/Gerald Baker/` | `portrait happy.png` | a real smile, each their own: Ruby's dazzling, Ginger's small and surprised, Gerald's all in the eyes |
+| | `portrait blush.png` | in love and trying to hide it |
+| `people/Sister Colette/` | `portrait eyes closed.png` | exactly her usual face, eyes closed |
+
+- **Kathmandu**: a tall lean cat-man, a werewolf of a feline sort, dark fur with faint jaguar rosettes, a ragged mane,
+  glowing gold eyes, long claws, torn trousers, standing hunched and ready to pounce. Animations: stance, walk, attack
+  (a pounce), attack2 (a claw rake).
+- **Florida Man**: a sunburnt shirtless man in board shorts and flip-flops, sunglasses pushed up, a lawn chair under one
+  arm and an energy drink in the other hand, a big grin. Animations: stance, walk, attack.
+- **Alligator**: a big American alligator, low and long, mouth half open. Animations: stance, walk, attack (a lunge
+  and snap).
+- Smaller swamp pests to add: cottonmouth, mosquito swarm, armadillo, nutria. In the Back Lane: rat, possum. In the den:
+  bat, cave cricket.
+
+
+**Things drawn in the game** (Perchance, painted anime style, plain white background, cut out like the Heartwood). The brambles
+and the unlit lantern are made; start this one from `maps/veil lantern.png` so the two match:
+
+| Save as | Shape | Description |
+|---|---|---|
+| `maps/veil lantern lit.png` | **Portrait** | the same old black iron lantern on its twisted iron post, lit with a soft violet flame, a faint violet glow around it, ivy curling up the post, seen from above at a three-quarter angle, painted anime style, plain white background, no text |
+
+
+**4. At the end**: `Dizzy-puppy stand.png`, `Dizzy-puppy run.png` (the same dog at ten weeks: the same stripes and one folded ear, huge paws, running flat out
+with her tongue out), and `Dizzy-puppy stairs.png` (running up steps, not tripping).
+
+**Kaitlyn**, from her own standing picture, 256 px cells, on grey (`party/Kaitlyn/opening/`):
+
+| Save as | The move |
+|---|---|
+| `Kaitlyn-kneel right.png` | drops to one knee, facing right, and strokes something in front of her, low down (the petting loops) |
+| `Kaitlyn-kneel up.png` | kneels with her back to us, pushes a seed into the ground with both hands, pats it down |
+| `Kaitlyn-wind nw.png` | at the grave: standing still, seen from behind and to the side, facing up and to the left (northwest, the same view as her northwest idle), her long hair and her flannel blown out to the left by a gust, then settling again (once, about 3 seconds). Start it from her northwest idle picture so she doesn't jump |
+
+Only northwest is needed for the wind, unless we use it somewhere else later.
+
+**Her face when Doc asks again where her parents are** (Perchance, "painted anime style" as her other faces, saved as
+`party/Kaitlyn/kaitlyn-portrait-overwhelmed.jpg`; until it's there she uses her furious one):
+
+> Head and shoulders portrait of the same young woman in the same style and clothes, long wavy ginger hair, green eyes, freckles, green plaid
+> flannel over a white shirt, facing the viewer, overwhelmed, angry and crying at once, eyebrows drawn hard together, eyes wide and
+> brimming, tears running down both cheeks, mouth open mid-shout, cheeks flushed, hair a little wet from the rain, clean cel shading,
+> dark outline, plain white background, no text
+
+
+**The Heartwood's last stage**, as the six before it (a white background, the same light): `maps/garden/heartwood 7 eternal.png`
+
+> An enormous ancient magical tree seen from above at a three-quarter angle, far wider and taller than the last, a vast spreading crown of green and gold
+> leaves with soft lights hanging in it like stars, a huge trunk of silver-brown bark with glowing green-gold veins, great roots arching out
+> of the grass with small white flowers between them, a low branch with a worn red dog collar hung on it, painted anime style, plain white
+> background, no text
+

@@ -111,13 +111,13 @@ function handFilms(who){
   out.push(S(L.length>1?"You've got... that's "+L.length+" of them. Oh. Oh, good. Let me get the hooks.":"Is that one of mine? ...It is. It is. Let me get a hook."));
   if(!G.story.films) out.push(S("The storm, the day of the funeral. It blew the window in. My whole library went out over the valley."),S("I haven't told anyone. It's only films. It's only... everybody I've ever looked after."),{run:()=>{ G.story.films=G.day; }});
   out.push({run:()=>{ const M=G.lore.filmsIn||(G.lore.filmsIn={}); L.forEach(i=>M[i]=G.day); befriend('Doc',L.length); sfxAt('films_hung'); autoSave(); }},{popup:"Doc hangs "+(L.length>1?"them":"it")+" up: "+(before+L.length)+" of "+FILMS.length});
-  FILM_GIFTS.filter(([n])=>n>before&&n<=before+L.length).forEach(([n,g,t])=>out.push(S(t),{run:()=>{ if(g.coins) G.coins+=g.coins; else if(g.gear) G.gear[g.gear]=1; else if(g.light) G.gear.lightbox=1; else G.goods[g.good]=(G.goods[g.good]||0)+g.n; }},
+  FILM_GIFTS.filter(([n])=>n>before&&n<=before+L.length).forEach(([n,g,t])=>out.push({...S(t),face:'doc-grin'},{run:()=>{ if(g.coins) G.coins+=g.coins; else if(g.gear) G.gear[g.gear]=1; else if(g.light) G.gear.lightbox=1; else G.goods[g.good]=(G.goods[g.good]||0)+g.n; }},
     {popup:g.coins?"Got "+g.coins+" coins!":g.gear?"Got the "+EQUIP[g.gear].name+"!":g.light?"Chests left in a place now show with its name":"Got "+(g.n>1?g.n+" x ":"a ")+GOODS[g.good].name+"!"}));
   const M=G.lore.filmsIn||{}, was=SCANS.every(i=>M[i]), now=SCANS.every(i=>M[i]||L.includes(i));
   if(now&&!was) out.push(...scanScene(who)); else if(L.some(i=>SCANS.includes(i))) out.push(S("...That one's hers. I know it by heart. Give it here. It goes at the end."));
   playStory(out); }
 /* all five of hers, one over another, with the lights off */
-const scanScene=who=>{ const S=t=>({say:'npc',who,text:t}); return [S("That's all five of hers."),S("I go over them every nightmare. In order, one at a time, dictating the same report. The font is always red."),{wait:500},S("...I'm out of hooks on this box. They'll have to go one over another. Just for now."),{wait:400},{film:'stack'},
+const scanScene=who=>{ const S=t=>({say:'npc',who,face:'doc-sad',text:t}); return [S("That's all five of hers."),S("I go over them every nightmare. In order, one at a time, dictating the same report. The font is always red."),{wait:500},S("...I'm out of hooks on this box. They'll have to go one over another. Just for now."),{wait:400},{film:'stack'},
   {say:'kaitlyn',face:'kaitlyn-amazed',text:"...It's a shape."},S("It's motion. It's two exposures. I told her to hold still."),{say:'kaitlyn',face:'kaitlyn-concerned',text:"Doc. She said she was."},{wait:700},S("...It's motion. It has to be."),{run:()=>{ G.story.scans=G.day; }}]; };
 function lookFilms(who){ const L=Object.keys(G.lore.filmsIn||{}).map(Number).sort((a,z)=>a-z); askFolk(who,{title:"The light box",sub:L.length+" of "+FILMS.length+" hooks filled",
     answers:L.map(i=>({name:FILMS[i].who.replace('. ',', '),say:[{film:i},{run:()=>lookFilms(who)}]})).concat(G.story.scans?[{name:"All five of hers",say:[{film:'stack'},{run:()=>lookFilms(who)}]}]:[]),none:{run:()=>{}}}); }

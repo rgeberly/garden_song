@@ -152,6 +152,10 @@ function giveGift(name,x){
 const GIFT_PTS={love:6,like:4,fine:2,hate:-2}, GIFT_CARD_MS=3400, GIFT_FILL={at:450,ms:1000};
 const GIFT_COL={love:'#ff8ab4',like:'#ffd870',fine:'#c8d4ff',hate:'#b8a0d0'};
 let giftCard=null;
+/* their face on the card (Dec 21), by what they made of it, where it's drawn (people/<name>/portrait <mood>.png) */
+const GIFT_MOOD={Lil:{love:'lil-flustered',like:'lil-friendly',fine:'lil-friendly',hate:'lil-furious'},Doc:{love:'doc-bashful',like:'doc-grin',hate:'doc-anxious'},"Cap'n":{love:'capn-chuckle',like:'capn-grin',fine:'capn-grin',hate:'capn-concentrating'},
+  Chason:{love:'chason-pumped',like:'chason-grin',fine:'chason-grin'},Phil:{love:'phil-hands-on-chin',like:'phil-grin',fine:'phil-grin'},'Sister Colette':{love:'colette-eyes-closed',like:'colette-eyes-closed'},Ginger:{love:'ginger-blush',like:'ginger-surprised'},Gerald:{love:'gerald-happy',like:'gerald-happy'},Ruby:{love:'ruby-blush',like:'ruby-happy',fine:'ruby-happy'}};
+const giftFace=C=>{ const k=(GIFT_MOOD[C.name]||{})[C.w], F=FOLK_BY_NAME[C.name]; return k&&portraitImg(k)||F&&F.art&&portraitImg(F.art)||null; };
 function drawGiftCard(dt){
   const C=giftCard; if(!C) return;
   C.t+=dt; if(C.t>GIFT_CARD_MS){ giftCard=null; return; }
@@ -167,6 +171,8 @@ function drawGiftCard(dt){
   if(f>0){ const g=m.createLinearGradient(bx,0,bx+bw,0); g.addColorStop(0,'#ff6fa6'); g.addColorStop(1,'#ffb3d0');
     m.fillStyle=g; m.beginPath(); m.roundRect(bx,by,Math.max(12,bw*f),12,6); m.fill(); }
   m.restore();
+  { const im=giftFace(C); if(im){ const q=74, fx=DRAW_W/2-q/2, fy=Y-q+3, in1=1-Math.pow(1-clamp(C.t/260,0,1),3); m.save(); { const g=m.getTransform(); m.setTransform(SC,0,0,SC,g.e,g.f); } m.globalAlpha=a; m.beginPath(); m.rect(fx-8,fy-14,q+16,q+13); m.clip();
+      const iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height, w=q*iw/ih; m.imageSmoothingEnabled=true; m.drawImage(im,DRAW_W/2-w/2,fy+(1-in1)*q*0.5,w,q); m.restore(); } }
   const pop=C.popped?Math.max(0,1-(C.t-C.popped)/500):0;
   m.globalAlpha=a;
   T(C.head,DRAW_W/2,Y+30,22,GIFT_COL[C.w],'center',true);

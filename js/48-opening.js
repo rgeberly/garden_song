@@ -183,7 +183,7 @@ function openingStart(){
   go();
 }
 function opSkip(){ OP.mus=OP.musTo=1; G.story.op=null; G.story.opened=true; G.story.dizzy=G.day; G.goods.hwseed=1; G.clock=6*60; opClear(); joinDizzy(); place(GARDEN.wake.x,GARDEN.wake.y,0); G.scene='world'; autoSave(); }
-function opClear(){ OP.actors={}; OP.mv=[]; OP.cam=null; OP.beam=OP.beamTo=0; OP.seed=0; OP.envelope=false; OP.frog=null; OP.fire=false; dizzyGone(); }
+function opClear(){ OP.actors={}; OP.coffin=null; OP.mv=[]; OP.cam=null; OP.beam=OP.beamTo=0; OP.seed=0; OP.envelope=false; OP.frog=null; OP.fire=false; dizzyGone(); }
 /* into an area, as if by its way from another */
 function opAt(area,from){ G.area=area; G.indoors=false; G.swim=false; placeImg(area); const z=zoneArrival(area,from), a=z?{x:z.x,y:z.y-9,dir:z.dir}:PLACES[area].arrive[from]||Object.values(PLACES[area].arrive)[0]; place(a.x,a.y,a.dir); exitArmed=false; }
 
@@ -383,7 +383,7 @@ function blurredFace(im){ const k=im.src||im.width+'x'+im.height; if(FACE_BLUR[k
 /* she shakes for a second where she stands (drawPlace: kaitShake) */
 const SHAKE_MS=1100, opTremble=[{run:()=>{ OP.shake=SHAKE_MS; }},{wait:SHAKE_MS+150}], kaitShake=()=>OP.shake>0?Math.sin(G.t/13)*1.7*Math.min(1,OP.shake/250,(SHAKE_MS-OP.shake)/200+0.25):0;
 /* the wind gets up and dies down again (the fog goes faster with it: gustK, 22-weather.js). Her hair blowing in it is still to be drawn */
-const GUST_MS=3000, opGust={run:()=>{ OP.gust=GUST_MS; windSound(GUST_MS/1000+0.8); }}, gustK=()=>OP.gust>0?Math.sin(Math.PI*OP.gust/GUST_MS):0;
+const GUST_MS=3000, opGust={run:()=>{ OP.gust=GUST_MS; kaitAct('wind',false,GUST_MS); windSound(GUST_MS/1000+0.8); }}, gustK=()=>OP.gust>0?Math.sin(Math.PI*OP.gust/GUST_MS):0;
 function windSound(L){ if(!AC) return; const t=AC.currentTime, n=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain(), hp=AC.createBiquadFilter(); n.buffer=wxNoise(); n.loop=true;
   f.type='bandpass'; f.Q.value=0.9; f.frequency.setValueAtTime(260,t); f.frequency.linearRampToValueAtTime(620,t+L*0.4); f.frequency.linearRampToValueAtTime(430,t+L*0.55); f.frequency.linearRampToValueAtTime(700,t+L*0.68); f.frequency.linearRampToValueAtTime(240,t+L);
   hp.type='highpass'; hp.frequency.value=160; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.75,t+L*0.35); g.gain.linearRampToValueAtTime(0.45,t+L*0.55); g.gain.linearRampToValueAtTime(0.8,t+L*0.68); g.gain.linearRampToValueAtTime(0.0001,t+L);
@@ -400,14 +400,14 @@ function opGarden(){
 }
 /* Dizzy comes out to meet her, and goes down the steps on her own nose; then she's told to wait there */
 const opDog=o=>({run:()=>dizzySet(o)}), opWoof=k=>({run:()=>dizzyVoice(k||'woof')}), opDogStill={until:()=>!DIZ.path&&DIZ.pose!=='fall'&&DIZ.pose!=='up'};
-const OP_BY=[566,340];
+const OP_BY=[569,329];
 /* (the view goes to her on the steps as she goes down them: the user, Dec 20) */
 const opFallCam={run:()=>{ const [a,c]=DIZ_STEPS.top, [d,e]=DIZ_STEPS.foot; OP.cam={x:G.player.x,y:G.player.y,tx:(a+d)/2,ty:(c+e)/2-14}; }};                           /* (where she kneels by her, at the foot of the steps) */
 function opDizzy(){
   OP.met=true; const P=G.player, far=Math.hypot(P.x-OP_BY[0],P.y-OP_BY[1]), [x0,y0]=DIZ_STEPS.door;
   playStory([{run:()=>sfxAt('door_open')},{wait:700},opDog({x:x0,y:y0,face:false,pose:'stand',wet:false}),opGo('K',far>24&&P.y<OP_BY[1]-18?[OP_BY]:[[P.x,P.y]],{dir:1}),{wait:700},opWoof(),{wait:500}].concat(OPW.dizzy,
     [opWoof(),{run:()=>dizzyGo([DIZ_STEPS.top],0.012)},opFallCam,opClose(1.9),{until:()=>!DIZ.path},{wait:250},{run:dizzyFall},{wait:420}],OPW.fell,
-    [opDogStill,opLookBack,opGo('K',[OP_BY],{run:true,dir:2}),opClose(1.6),opDone('K'),opWoof('whine'),{wait:1300}],OPW.wait.slice(0,1),[{run:()=>dizzyPose('up')},opDogStill,{wait:400}],OPW.wait.slice(1),[opClose(1),{wait:500}]));
+    [opDogStill,opLookBack,opGo('K',[OP_BY],{run:true,dir:2}),opClose(1.6),opDone('K'),opKneel,opWoof('whine'),{wait:1700}],OPW.wait.slice(0,1),[{run:()=>dizzyPose('up')},opDogStill,{wait:400}],OPW.wait.slice(1),opRise,[opClose(1),{wait:500}]));
 }
 function opLetter(){
   playStory([{run:()=>sfxAt('door_open')},{fade:'out',ms:900},
@@ -425,7 +425,7 @@ function opRunOut(){
     {run:()=>{ dizzyGone(); OP.mv=[]; opAt('town','garden'); exitArmed=false; }},opReady,{fade:'in',ms:800},{wait:500},opThunder,{wait:1500},{run:()=>{ OP.rain=true; OP.wet=0; }}]); story.fade=1;
 }
 function opSquare(){
-  playStory([{fade:'out',ms:700},{run:()=>{ opClear(); opAt('square','town');
+  playStory([{fade:'out',ms:700},{run:()=>{ opClear(); opAt('square','town'); OP.coffin=OP_COFFIN; coffinImg();
       opPut('Sister Colette',291,434,4); opPut('Chason',244,476,1); opPut("Cap'n",288,492,0); opPut('Ginger',366,448,7); opPut('Phil',326,506,0); opPut('Scooter',380,484,7);
       opPut('Lil',344,476,1); opPut('Gerald',398,462,7); opPut('Ruby',264,506,1); opPut('Bella',360,486,6,{face:false}); opPut('Doc',314,458,1); }},opReady,{fade:'in',ms:900},
     opGo('K',[[572,609],[510,545],[466,518]],{run:true,dir:6}),opDone('K'),{wait:700},opShock(1),{wait:500}].concat(OPW.no,
@@ -433,6 +433,12 @@ function opSquare(){
     [opGo('Doc',[[358,498],[424,484]],{dir:3}),opDone('Doc')],OPW.doc,
     [{fade:'out',ms:1500},{run:()=>{ opStage('funeral'); opFuneral(true); }}]));
 }
+/* the coffin, at the foot of the church steps as she comes round the corner (Dec 21; people/props/coffin.png; at the graveyard the grave's painted, already
+   filled in): x, y its near corner's foot, in the square's px, w how wide */
+const OP_COFFIN={x:347,y:413,w:53}; let IMG_COFFIN=null; const coffinImg=()=>IMG_COFFIN||(IMG_COFFIN=fetchImg('assets/sprites/coffin.webp'));
+function opEnts(cam){ const C=OP.coffin, im=C&&coffinImg(); if(!C||!imgOk(im)) return [];
+  return [{y:C.y,f:()=>{ const h=C.w*im.naturalHeight/im.naturalWidth, x=C.x-cam.x, y=C.y-cam.y; b.save(); b.globalAlpha=0.32; b.fillStyle='#10141c'; b.beginPath(); b.ellipse(x+3,y-h*0.2,C.w*0.54,h*0.26,-0.62,0,TAU); b.fill(); b.globalAlpha=1;
+    b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.filter='brightness(.88) saturate(.72)'; b.drawImage(im,x-C.w/2,y-h,C.w,h); b.restore(); }}]; }
 /* where they stand at the grave, and the way out, down the path between the gateposts */
 const OP_STAND={'Chason':[518,424,7],'Ginger':[506,464,7],"Cap'n":[536,386,7],'Phil':[446,508,0],'Doc':[336,446,1],'Lil':[372,478,1],'Scooter':[408,504,0],'Gerald':[480,490,7],'Ruby':[430,536,0]};
 const OP_WAY=[[440,470],[462,520],[500,560],[540,620],[556,706]], OP_FRONT=[402,432];
@@ -487,7 +493,7 @@ function opHome(){
   const H=GARDEN.heartwood;
   playStory([{fade:'out',ms:1},{run:()=>{ OP.mv=[]; opClear(); OP.hum=true; OP.musTo=1; opAt('garden','town'); place(30,342,2); opPutOut(); }},opReady,
     opGo('K',[[300,348],[470,352]],{sp:OP_STROLL}),{fade:'in',ms:2200},opNear('K',60),opWoof('whine'),opDone('K'),{wait:600}].concat(OPW.soaked,
-    [opClose(1.6),opGo('K',[OP_BY],{run:true,dir:2}),opDone('K'),{wait:1400}],OPW.soaked2,[opWoof('whine'),{wait:1300}],OPW.sorry,
+    [opClose(1.6),opGo('K',[OP_BY],{run:true,dir:2}),opDone('K'),opKneel,{wait:1700}],OPW.soaked2,[opWoof('whine'),{wait:1300}],OPW.sorry,
     [{fade:'out',ms:1500},opClose(1,true),{run:()=>{ sfxAt('door_open'); G.area='garden'; enterHouse(); place(334,340,6); OP.fire=true; dizzySet({x:250,y:404,face:true,pose:'stand',wet:true}); }},opReady,{wait:600},{run:()=>sfxAt('door_close')},{fade:'in',ms:1500},
       {run:()=>{ dizzyGo([[268,340],[DIZ_RUG.x,DIZ_RUG.y]],0.03); DIZ.then='lie'; }},{until:()=>!DIZ.path},{wait:900}],OPW.rug,letterBack(OPW.letter2,OPW.letter3),OPW.nowYouTell,
     [{fade:'out',ms:1100},{run:()=>{ sfxAt('door_open'); dizzyGone(); G.area='garden'; leaveHouse(); place(H.x+70,H.y+70,7); }},opReady,{fade:'in',ms:1300},opGo('K',[[H.x+4,H.y+44],[H.x,H.y+PLANT_AT-9]],{sp:OP_STROLL,dir:0}),opDone('K'),{wait:500}],OPW.plant,

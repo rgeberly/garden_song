@@ -20,7 +20,7 @@ import cv2, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import recolor_preview as R
 import build_doll
-import outline
+import mend, outline
 import fashion
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -315,16 +315,18 @@ def touch_legs(f, p, g, bl, add, rem):
     near = lab[new] - 1; g[new] = g[ys[near], xs[near]]; bl[new] = bl[ys[near], xs[near]]
 
 
-def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, legs_from=0, touch=None, autos=None, paint=None, tick=None, found=None):
+def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, legs_from=0, touch=None, autos=None, paint=None, tick=None, found=None, moves=None):
     """the parts map for a sheet, region by region (each a frame); her legs (for socks and tights) only from
     frame legs_from on, none if None. paint: parts painted by hand (fashion.py); found: a map to fill with what
-    was found, plus 1, where hand work (painted parts, leg touch-ups) covers it, for the fashion editor"""
+    was found, plus 1, where hand work (painted parts, leg touch-ups) covers it, for the fashion editor;
+    moves: {'group': which animation each frame's in, 'loop', 'offs'}, for mend.py's look over them all together"""
     import build_red, build_doll
     H, W = im.shape[:2]; out = np.zeros((H, W, 3), np.uint8)
     hs = [int(np.ptp(np.nonzero(im[y:y + h, x:x + w, 3].max(1) > 0)[0])) + 1 for x, y, w, h in regions if im.shape[2] == 4 and im[y:y + h, x:x + w, 3].max() > 0]
     tall = float(np.percentile(hs, 75)) if hs else None   # (her standing height in this sheet: legs measured by it, every frame alike)
+    seen = []                     # (each frame as it's first found; then all of them looked over together: mend.py; then the rest)
     for fi, (x, y, w, h) in enumerate(regions):
-        f = im[y:y + h, x:x + w]
+        f = im[y:y + h, x:x + w]; notHer = None
         if tick: tick(fi, len(regions))
         if f.shape[2] < 4 or f[..., 3].max() == 0: continue
         f = np.ascontiguousarray(f)
@@ -357,6 +359,7 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
                     bk = np.isin(lb_, keep)
                     # (and Karate Kick's impact flash isn't her skin: its near-white core and the rays off it)
                     lab_ = cv2.cvtColor(f[..., :3], cv2.COLOR_BGR2LAB).astype(np.int16)
+                    had = M['skin'].copy()
                     core = (lab_[..., 0] >= 244) & (np.hypot(lab_[..., 1] - 128, lab_[..., 2] - 128) < 30)
                     M['skin'] = M['skin'] & ~core
                     pale = (M['skin'] & (lab_[..., 1] - 128 < 9)).astype(np.uint8)      # (its glow: a beige much less red than her skin, in a big patch)
@@ -365,6 +368,7 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
                     n_, lb_, st_, _ = cv2.connectedComponentsWithStats(M['skin'].astype(np.uint8), connectivity=8)
                     big_ = st_[1:, 4].max() if n_ > 1 else 0
                     M['skin'] = np.isin(lb_, [i for i in range(1, n_) if st_[i, 4] >= max(30, big_ * 0.02)])
+                    notHer = cv2.dilate((had & ~M['skin']).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0 if (had & ~M['skin']).sum() > 200 else None
                 for k in ('boots', 'skirt', 'shirt'):              # (none in her bikini: the bottom of her swimming facing down is her head)
                     if M.get(k) is not None: M[k] = np.zeros_like(bk)
                 M['hair'] = build_doll.grow_hair(f, M['hair'] | build_doll.hair_by_colour(f, bk | M['eyes'])) & ~build_doll.lenses_of(f) & ~bk   # (not the sunglasses' lenses)
@@ -397,9 +401,54 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
             if M.get(k) is not None: p[M[k] & (f[..., 3] > 0)] = i + 1
         if portrait and lime:     # (her skin's lightest highlights and shine, by her bikini: as on the doll, Dec 15; below her chin, 59% down)
             p = build_doll.fill_skin(f, p, shine_from=int(h * 0.62))
-        p = build_doll.drop_buttons(f, p, portrait)    # (her flannel's buttons stay white: Dec 15)
         if key == 'batl': p = build_doll.fix_boots(f, p)    # (a kicked-up boot isn't hair: in battle, where she kicks)
         if key in RAISED: p = build_doll.raised_boots(f, p)
+        if key in LIME_SETS and not portrait and moves:       # (her sunglasses take no dye)
+            ln = mend.shades(f, 0.42 if key == 'swimin' and 29 <= fi < 33 else 0.17)
+            if key in ONLY_BIKINI: ln |= build_doll.lenses_of(f)
+            if key == 'batlbikini' and moves['group'][fi] == 1: ln |= mend.bar(f)      # (nor her wooden flute)
+            notHer = ln if notHer is None else notHer | ln; p[ln] = 0
+        if key == 'swimout' and fi < 19:                      # (drying off: a white towel, no undershirt till the 19th frame, when the towel's on the floor)
+            towel = p == STYLE_PARTS.index('shirt') + 1
+            if fi == 18: towel[:int(h * 0.62)] = False
+            p[towel] = 0; notHer = notHer | (towel | (cv2.dilate(towel.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0) & (p == 0))
+            if fi < 18:
+                pale = R.lch(f); pale = (f[..., 3] > 0) & (pale[1] < 10) & (pale[0] > 120); p[pale & (p != STYLE_PARTS.index('bikini') + 1)] = 0; notHer |= pale
+        seen.append([fi, f, M, p, notHer])
+    if moves and seen:
+        only = ('skin', 'hair', 'bikini') if key in ONLY_BIKINI else None if key in LIME_SETS else ('skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'boots')
+        mend.mend(im, [tuple(regions[s[0]]) + (moves['group'][s[0]],) for s in seen], [s[3] for s in seen], STYLE_PARTS, moves['loop'], [s[4] for s in seen],
+                  [moves['offs'][s[0]] for s in seen] if moves.get('offs') else None, only, swim=key == 'bikiniswim')
+        for s in seen:
+            if key in ('swimin', 'swimout'):                  # (with her flannel off, green's her bikini's: its ties, darker than the rest)
+                fl = np.isin(s[3], [STYLE_PARTS.index('plaid') + 1, STYLE_PARTS.index('cuff') + 1])
+                if fl.sum() < 300: s[3][fl] = STYLE_PARTS.index('bikini') + 1
+                else:
+                    n_, lb_, st_, _ = cv2.connectedComponentsWithStats(fl.astype(np.uint8), connectivity=8); bk_ = cv2.dilate((s[3] == STYLE_PARTS.index('bikini') + 1).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+                    for i in range(1, n_):
+                        if st_[i, 4] < 45 and (bk_ & (lb_ == i)).any(): s[3][lb_ == i] = STYLE_PARTS.index('bikini') + 1
+            for i, k in enumerate(STYLE_PARTS):
+                if s[2].get(k) is not None: s[2][k] = s[3] == i + 1
+    for fi, f, M, p, _ in seen:
+        x, y, w, h = regions[fi]
+        if portrait:
+            mend.portrait(f, p, STYLE_PARTS)
+            if face == 'kaitlyn-incantation':                  # (her hair under the spell's glow: warm still, but washed out)
+                lc_ = mend.lch(f); hr_ = (p == STYLE_PARTS.index('hair') + 1).astype(np.uint8); hr_[int(h * 0.36):] = 0; hull = cv2.convexHull(np.argwhere(hr_)[:, ::-1].astype(np.int32)); near = np.zeros_like(hr_); cv2.fillPoly(near, [hull], 1); near[int(h * 0.36):] = 0
+                p[(near > 0) & (p != STYLE_PARTS.index('eyes') + 1) & (lc_[2] > 15) & (lc_[2] < 66) & (lc_[1] > 17) & (mend.hairy(lc_[0], lc_[1]) > -16) & ((p != STYLE_PARTS.index('skin') + 1) | (np.indices(p.shape)[0] < h * 0.2) | (np.abs(np.indices(p.shape)[1] - w / 2) > w * 0.17))] = STYLE_PARTS.index('hair') + 1
+            if face in build_red.GREEN_THINGS:                 # (nor any bit of her mug: its rim, handle and feet, by what's round it)
+                lt_ = cv2.cvtColor(f[..., :3], cv2.COLOR_BGR2HSV); body = ((lt_[..., 0] >= 32) & (lt_[..., 0] <= 50) & (lt_[..., 1] >= 45) & (lt_[..., 2] >= 130) & (f[..., 3] > 0)).astype(np.uint8); body[:h // 2] = 0
+                n_, lb_, st_, _ = cv2.connectedComponentsWithStats(body, connectivity=8); j = 1 + int(np.argmax(st_[1:, 4])); hull = cv2.convexHull(np.argwhere(lb_ == j)[:, ::-1].astype(np.int32)); near = np.zeros_like(body); cv2.fillPoly(near, [hull], 1)
+                near = cv2.dilate(near, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (27, 27))) > 0
+                n_, lb_, st_, _ = cv2.connectedComponentsWithStats((p == STYLE_PARTS.index('plaid') + 1).astype(np.uint8), connectivity=8)
+                for i in range(1, n_):
+                    if st_[i, 4] < 900 and near[lb_ == i].mean() > 0.6: p[lb_ == i] = 0
+                x_, y_, w_, h_, _ = cv2.boundingRect(hull) + (0,); tight = np.zeros_like(body); cv2.fillPoly(tight, [hull], 1); tight = cv2.dilate(tight, np.ones((9, 9), np.uint8)) > 0
+                feet = np.zeros_like(tight); feet[y_ + h_ - 14:y_ + h_ + 26, x_ - 6:x_ + w_ + 14] = True
+                p[(p == STYLE_PARTS.index('plaid') + 1) & (tight | feet & (lt_[..., 0] <= 54))] = 0
+            for i, k in enumerate(STYLE_PARTS):
+                if M.get(k) is not None: M[k] = p == i + 1
+        p = build_doll.drop_buttons(f, p, portrait)    # (her flannel's buttons stay white: Dec 15)
         lg, lt, la = build_doll.legs_of(f, p, tall, key in ('anim', 'run')) if not portrait and legs_from is not None and fi >= legs_from else (None, None, None)   # (her bare legs, for tights and socks: green how far up)
         if lg is not None: p[lg] = STYLE_PARTS.index('legs') + 1
         g = np.zeros_like(p); bl = np.zeros_like(p)
@@ -655,6 +704,7 @@ def main():
     BK = js_const('BIKINI_META', 'js/data/outfits.js'); BS = js_const('BIKINI_SWIM_META', 'js/data/outfits.js')
     BR = js_const('BIKINI_RUN_META', 'js/data/outfits.js') or {'cw': 1, 'ch': 1}
     SI = js_const('SWIM_IN_META', 'js/data/outfits.js'); SO = js_const('SWIM_OUT_META', 'js/data/outfits.js')
+    KM = js_const('KAIT_MOVES', 'js/data/moves.js')
     batl = [tuple(f[:4]) for r in BM['rows'] for f in r['f']]
     party, prect = party_sheet()
     outline.even_sheet(party, prect, outline.BATTLE_T, (), 1)            # (her thin black line)
@@ -664,6 +714,7 @@ def main():
             ('run', 'kaitlyn_run.webp', grid(RM['cw'], RM['ch']), False, None),
             ('batl', 'battle.png', lambda H, W: batl, False, None),
             ('pose', 'pose.png', grid(PM['cw'], PM['ch']), False, None),
+            ('moves', 'kaitlyn_moves.webp', grid(KM['cw'], KM['ch']), False, None),
             ('ko', 'ko_kaitlyn.png', lambda H, W: [(0, 0, W, H)], False, None),
             ('kobikini', 'ko_kaitlyn_bikini.png', lambda H, W: [(0, 0, W, H)], False, None),
             ('party', 'kaitlyn_party.webp', lambda H, W: prect, False, None),
@@ -683,6 +734,13 @@ def main():
         if p.endswith('_red.png') or p.endswith('_parts.png'): continue
         m = re.match(r'portrait_(kaitlyn-.+)\.png$', os.path.basename(p))
         SETS.append(('face:' + m.group(1), os.path.basename(p), lambda H, W: [(0, 0, W, H)], True, m.group(1)))
+    # (which animation each frame's in, for looking at each with those before and after: mend.py; none for a single picture)
+    by_y = lambda ch, loop: lambda R_: {'group': [r[1] // ch for r in R_], 'loop': loop}
+    by_row = lambda M_: lambda R_: {'group': [k for k, r in enumerate(M_['rows']) for f in r['f']], 'loop': False, 'offs': [(int(f[4]), int(f[5])) for r in M_['rows'] for f in r['f']]}
+    MOVES = {'moves': by_y(KM['ch'], False), 'anim': by_y(AM['ch'], True), 'run': by_y(RM['ch'], True), 'batl': by_row(BM), 'pose': by_y(PM['ch'], False), 'party': lambda R_: {'group': list(range(len(R_))), 'loop': False},
+             'swimin': lambda R_: {'group': [0] * len(R_), 'loop': False}, 'swimout': lambda R_: {'group': [0] * len(R_), 'loop': False},
+             'bikini': by_y(BK['ch'], True), 'bikiniswim': by_y(BS['ch'], True), 'bikinirun': by_y(BR['ch'], True)}
+    if BBM: MOVES['batlbikini'] = by_row(BBM)
     # (where a print's measured from in a frame: [her feet's row in the cell, the blue that stands for it])
     ANCHOR = {'bikini': [BK['foot'], 192], 'bikinirun': [BR.get('foot', 173), 192], 'swimin': [SI['foot'], 192], 'swimout': [SO['foot'], 192],
               'bikiniswim': [BS['mid'], 128]}
@@ -700,7 +758,8 @@ def main():
         if key in ('ko', 'kobikini'): im = np.rot90(im).copy()          # (lying down, head to the right: found as if she stood)
         P = parts_of(im, regions(*im.shape[:2]), portrait, face, ('only' if key in ONLY_BIKINI else True) if key in LIME_SETS else False, key, ANCHOR.get(key),
                      LEGS_FROM.get(key) if key in LIME_SETS else 0, legs_touch(key) if key in LEG_SETS else None, autos := ({} if key in LEG_SETS else None),
-                     paint=(painting := fashion.painted(key, im.shape)), tick=fashion.ticker, found=(found := np.zeros(im.shape[:2], np.uint8)))
+                     paint=(painting := fashion.painted(key, im.shape)), tick=fashion.ticker, found=(found := np.zeros(im.shape[:2], np.uint8)),
+                     moves=MOVES[key](regions(*im.shape[:2])) if key in MOVES else None)
         fashion.save_found(key, found)
         if not portrait:          # (the line round her is no part of her: dye and clothes leave it black)
             for x, y, w, h in regions(*im.shape[:2]): P[y:y + h, x:x + w][outline.on_line(im[y:y + h, x:x + w])] = 0
@@ -710,7 +769,7 @@ def main():
             os.makedirs(os.path.join(LEGS_EDITS, 'auto'), exist_ok=True)
             with open(os.path.join(LEGS_EDITS, 'auto', key + '.json'), 'w', encoding='utf-8') as fh: json.dump({'lines': autos}, fh, separators=(',', ':'))
         if key.startswith('ptbikini') and painting is None:      # (the shadow under her chin is skin, not hair)
-            x0, x1, y0, y1 = 235, 372, 384, 436; q = P[y0:y1, x0:x1, 2]; q[q == STYLE_PARTS.index('hair') + 1] = STYLE_PARTS.index('skin') + 1
+            x0, x1, y0, y1 = 235, 372, 384, 436; q = P[y0:y1, x0:x1, 2]; lc_ = mend.lch(im[y0:y1, x0:x1]); q[(q == STYLE_PARTS.index('hair') + 1) & (mend.hairy(lc_[0], lc_[1]) < 3)] = STYLE_PARTS.index('skin') + 1
         bk = P[..., 2] == STYLE_PARTS.index('bikini') + 1
         if bk.sum() > (100 if key == 'kobikini' else 500):        # (her height in its frames, for the size of a print on it)
             hs = [int(np.ptp(np.nonzero(im[y:y + h, x:x + w, 3].max(0 if key == 'kobikini' else 1) > 0)[0])) for x, y, w, h in regions(*im.shape[:2])

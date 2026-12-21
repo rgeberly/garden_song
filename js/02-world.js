@@ -90,10 +90,13 @@ const CREATURE_KIND={bluebird:{weight:1,speed:0.08,cycle:620,bird:true},
                      hummingbird:{weight:1,speed:0.1,cycle:220,bird:true},  /* quick, wings a blur */
                      cardinal:{weight:1,speed:0.075,cycle:760,bird:true},
                      'carolina wren':{weight:1,speed:0.085,cycle:560,bird:true},
-                     kestrel:{weight:0.7,speed:0.14,cycle:1050,bird:true}};   /* bigger, slower beats */
+                     kestrel:{weight:0.7,speed:0.14,cycle:1050,bird:true},
+                     dragonfly:{weight:1.2,speed:0.07,cycle:130},          /* (Dec 21) quick, straight, its wings a flicker */
+                     ladybug:{weight:1,speed:0.022,cycle:150},
+                     'sea turtle':{weight:0,sea:true}};     /* (only in the beach's sea: 39-sea-pests.js) */   /* bigger, slower beats */
 const creatureKind=k=>CREATURE_KIND[k]||{weight:1,speed:0.04,cycle:800};
 function spawnWild(){
-  const kinds=Object.keys(typeof CREATURE_ART!=='undefined'?CREATURE_ART:{});
+  const kinds=Object.keys(typeof CREATURE_ART!=='undefined'?CREATURE_ART:{}).filter(k=>creatureKind(k).weight>0);
   let kind='monarch';
   if(kinds.length){ let r=Math.random()*kinds.reduce((a,k)=>a+creatureKind(k).weight,0);
     kind=kinds.find(k=>(r-=creatureKind(k).weight)<0)||kinds[0]; }

@@ -406,6 +406,7 @@ const IMG_DUFFEL=new Image(), DUFFEL_ROW={};
 if(typeof DUFFEL_META!=='undefined'){ DUFFEL_META.rows.forEach((r,i)=>{ DUFFEL_ROW[r.anim+'_'+r.dir]=i; }); if(DUFFEL_TEST) IMG_DUFFEL.src=DUFFEL_META.img; }
 const duffelOn=()=>(DUFFEL_TEST||opDuffel())&&imgOk(IMG_DUFFEL);
 function kaitlynFrame(dir,frameT,moving){
+  if(KACT){ const A=kaitActFrame(); if(A) return A; }            /* (kneeling, planting, the wind: 66-kait-moves.js) */
   const [dname,flip]=DIRMAP[dir&7];
   if(duffelOn()){ const M=DUFFEL_META, row=DUFFEL_ROW[(moving?'walk':'idle')+'_'+M.dirs[dir&7]], n=M.rows[row].n;
     const i=Math.floor(frameT/(moving?WALK_CYCLE/n:IDLE_FRAME_MS))%n;

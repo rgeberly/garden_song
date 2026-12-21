@@ -6,7 +6,9 @@ each row a whole loop (STRIDES in it); falling down the steps (iso_custom_tumble
 left) and asleep (iso_custom_dog_sleep_right): assets/sprites/dizzy_map.webp and js/data/dizzy.js's DIZZY_MAP, laid out as the townsfolk's
 are ([x,y,w,h, its top left from her feet]). In a fight: her stance and her bite (assets/sprites/dizzy.webp, DIZZY_ART, laid out as
 PARTY_ART's members, each frame with a fifth number, 2: it's in a sheet of her own, OWN_SHEET in js/12-battle.js). Her portrait is her
-head and shoulders from her front view (Dizzy front.png), to match how she looks about the place."""
+head and shoulders from her front view (Dizzy front.png), to match how she looks about the place.
+As a puppy, for the ending (Dec 21, made in AutoSprite from her stance: 'Dizzy as a puppy.png', iso_puppy_run_<dir>): assets/sprites/dizzy_pup.webp
+and DIZZY_PUP, laid out as DIZZY_MAP, as tall as she is there (the ending draws her smaller)."""
 import json, os, sys
 import cv2, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,6 +17,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SPR = os.pat
 MAP_H = 62           # how tall she stands on the map, sheet px (Kaitlyn's 165)
 TALL = 100           # and in a fight (Tituba's 87, Kaitlyn's 197)
 CELL = 256
+PUP_RUN, PUP_STRIDES = 1.9, 7      # as a puppy: how much smaller her running sheets are than her standing picture, and the strides in a row
 STRIDES = {'walk': 3, 'run': 6}      # (how many strides a row holds: her poses come back every 5 and a third frames, and every 2 and two thirds)
 
 
@@ -56,6 +59,14 @@ def main():
     Z = flip(cells('iso_custom_dog_sleep_right')); M = BP.measure(Z); row('sleep', Z, M['mid'], M['bot'])
     sheet, at = pack(F, 1024); cv2.imwrite(os.path.join(SPR, 'dizzy_map.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, 84])
     MAP = {'img': 'assets/sprites/dizzy_map.webp', 'h': MAP_H, 'strides': STRIDES, 'rows': {q: [[*at[j], F[j].shape[1], F[j].shape[0], ox, oy] for j, ox, oy in L] for q, L in rows.items()}}
+    # as a puppy
+    F, pups, back = [], {}, rows; rows = pups; p = BP.plain_cut(cv2.imread(SRC + 'Dizzy as a puppy.png')); p = [cv2.resize(p, (CELL * 2, CELL * 2), interpolation=cv2.INTER_AREA)]
+    M = BP.measure(p); k = MAP_H / (M['bot'] - M['top'])
+    for i, d in enumerate(('east', 'west')): q = p if not i else [cv2.flip(p[0], 1)]; m = BP.measure(q); pups['idle_' + d] = []; c, ox, oy = cut(q[0], k, m['mid'], m['bot']); pups['idle_' + d].append((len(F), ox, oy)); F.append(c)
+    k = k * PUP_RUN
+    for i, d in enumerate(BP.FILE_DIR): fr = cells('iso_puppy_run_' + d); M = BP.measure(fr); pups['run_' + BP.DIRS[i]] = []; [(pups['run_' + BP.DIRS[i]].append((len(F), ox, oy)), F.append(c)) for c, ox, oy in (cut(f, k, M['mid'], M['botmax']) for f in fr)]
+    ps, at = pack(F, 1024); cv2.imwrite(os.path.join(SPR, 'dizzy_pup.webp'), ps, [cv2.IMWRITE_WEBP_QUALITY, 86])
+    PUP = {'img': 'assets/sprites/dizzy_pup.webp', 'h': MAP_H, 'strides': {'run': PUP_STRIDES}, 'rows': {q: [[*at[j], F[j].shape[1], F[j].shape[0], ox, oy] for j, ox, oy in L] for q, L in pups.items()}}; rows = back
     # in a fight, facing right
     S, A = cells('battle stance'), cells('bite'); m = BP.measure(S[:1]); kb = TALL / (m['bot'] - m['top']); P, art = [], {}
     for q, fr in (('ready', S), ('attack', A), ('rest', cells('iso_custom_dog_sleep_right'))):
@@ -74,7 +85,7 @@ def main():
     a = BP.plain_cut(cv2.imread(SRC + 'Dizzy front.png')); ys, xs = np.where(a[..., 3] > BP.ALPHA); w = xs.max() - xs.min(); mid = (xs.min() + xs.max()) // 2; q = int(w * 1.12); y0 = ys.min() - int(q * 0.04)
     p = a[y0:y0 + q, mid - q // 2:mid - q // 2 + q]; cv2.imwrite(os.path.join(SPR, 'portrait_dizzy.png'), cv2.resize(p, (BP.PORTRAIT_H,) * 2, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_PNG_COMPRESSION, 9])
     with open(os.path.join(HERE, 'js', 'data', 'dizzy.js'), 'w', encoding='utf8', newline='\n') as f:
-        f.write('/* made by tools/build_dizzy.py: Dizzy on the map, and in a fight */\nconst DIZZY_MAP=' + json.dumps(MAP, separators=(',', ':')) + ';\nconst DIZZY_ART=' + json.dumps(ART, separators=(',', ':')) + ';\n')
+        f.write('/* made by tools/build_dizzy.py: Dizzy on the map, and in a fight */\nconst DIZZY_MAP=' + json.dumps(MAP, separators=(',', ':')) + ';\nconst DIZZY_PUP=' + json.dumps(PUP, separators=(',', ':')) + ';\nconst DIZZY_ART=' + json.dumps(ART, separators=(',', ':')) + ';\n')
     print(sheet.shape, bs.shape, {q: len(v) for q, v in rows.items() if q.startswith(('walk', 'run'))})
     if '--check' in sys.argv: d = sys.argv[sys.argv.index('--check') + 1]; bg = np.full(sheet.shape[:2] + (3,), 150, np.uint8); a = sheet[..., 3:] / 255.; cv2.imwrite(os.path.join(d, 'dizzy_map.png'), (sheet[..., :3] * a + bg * (1 - a)).astype(np.uint8))
 

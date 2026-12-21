@@ -64,6 +64,7 @@ function houseTarget(){
 }
 function placeTarget(){
   if(nearGrave()) return shapeT('graveyard','grave');
+  if(nearFlor()) return sizeT('florida',FLOR.x,FLOR.y,120,130);
   { const q=nearChest(); if(q) return sizeT('chest'+q.id,q.x,q.y,70,50); }      /* (53-chests.js) */
   if(atBeach()&&nearCabana(1.2)) return shapeT('beach','cabana');
   if(nearPlaceExit()) return null;
