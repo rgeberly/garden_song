@@ -11,7 +11,7 @@
    Ginger, Gerald and Ruby have all their talk here (hello and all; Ruby's at work: RUBY_LINES, 35-boutique.js).
    ================================================================ */
 const inWear=(row,id)=>!!(G.style&&G.style.wear&&G.style.wear[row]===id);
-const blackClothes=()=>!G.suit&&(inWear('flannel','black')||inWear('shirt','black')||inWear('skirt','black')||inWear('boots','black')||inWear('legs','black'));
+const blackClothes=()=>!G.suit&&(typeof nbOn==='function'&&nbOn()&&!styleVal('nbdress',styleWear())||inWear('flannel','black')||inWear('shirt','black')||inWear('skirt','black')||inWear('boots','black')||inWear('legs','black'));
 
 /* Someone asks her something, with answers to pick from (the ask window, kind 'folk': 14-daytime.js). q: title, sub (the
    window's words), answers [{name, say: their reply, a step or a list as in a talk}], none: their reply if she backs out */
@@ -44,7 +44,7 @@ const coletteHere=()=>placePeople(curPlace()).some(p=>p.name==='Sister Colette')
 const CHARTREUSE_OUT=["Sold out. I can never find it.","Sold out. I had a guy. He had a guy.","Sold out. I check every week. Every week.",
   "Sold out. Somewhere a monk is laughing at me.","Sold out. I only leave it up so I can look at it.","Sold out. ...Don't look at me like that. I'm sad too."];
 let chartN=0;
-const chartreuseRow=()=>({name:"Green Chartreuse",cost:40,now:true,art:{icon:'chartreuse'},
+const chartreuseRow=()=>({name:"Green Chartreuse",cost:40,now:true,priced:true,btn:"Buy  ·  40c",art:{icon:'chartreuse'},
   desc:"Monks make it from 130 herbs and flowers. Fully restores HP and MP.",
   buy:()=>{ const who=shop.who||FOLK_BY_NAME.Phil.obj, idx=shop.idx, top=shop.top; sfxAt('cant_do_that');          /* (he says so, and the menu comes back where it was) */
     playStory([{say:'npc',who,text:CHARTREUSE_OUT[(G.day+chartN++)%CHARTREUSE_OUT.length]},{run:()=>{ openTownShop('bar',who); shop.idx=idx; shop.top=top; }}]);
@@ -106,6 +106,7 @@ FOLK_TALK["Gerald"]={hello:()=>["Well, look here! Sunshine's grandbaby. Gerald B
     {t:"Hear that creek? Never once sped up on me. Best timekeeper in the county.",if:geraldHome,w:3},
     {t:"I painted my front room white and hung up black curtains. Couldn't tell you why. Felt like a song.",if:geraldHome,w:2},
     {t:["Did I ever tell you about the summer my tomatoes grew as big as pumpkins?","...No? Well, neither did they. But it's a good story."],if:atBar},
+    {t:["One night at the Toad, Scooter had himself a couple drinks. Leaned over and confessed to me that he thinks I'm the best drummer alive!",kaitSays("That's Rich, Buddy.")],if:()=>G.story.met&&G.story.met.Scooter,w:2},      /* (Buddy Rich: the user, Dec 24) */
     {t:"One mead for me. Any more and I start telling the truth, and nobody wants that.",if:atBar},
     {t:"Phil there asked me how I've lived so long. I said, \"I never ordered the special.\"",if:atBar},
     {t:"That frog on the sign's got the right idea. If I ever get up the nerve to play a solo in here, I'm calling it \"Toad.\"",if:atBar,w:2},
@@ -398,5 +399,14 @@ MORE_TALK.Ginger.push({t:["Everyone says crows. They're ravens, you know, the pa
     'Doc':["I assumed someone else had. Voted. For someone else.","...I was asleep. It was at two in the afternoon."],'Ruby':["Honey, I vote with my feet. And my feet were at the beach."]};
   for(const n in V) (MORE_TALK[n]||(MORE_TALK[n]=[])).push({t:[ask].concat(V[n]),once:'vote-'+n,if:met,w:2});
   (MORE_TALK['Sister Colette']||(MORE_TALK['Sister Colette']=[])).push({t:[{...ask,text:"Who did you vote for, for president, last time?"},"Warren G. Har...","...oh. You mean the HOA. I haven't voted in... a while."],once:'vote-colette',if:met,w:2}); }
+/* Big Bro's Backyard's challenges (67-backyard.js): after she's kicked the pads, beaten someone, or watched Sister Colette's turn */
+{ const Y=()=>(G.lore&&G.lore.yard)||{}, won=n=>()=>!!(Y().won&&Y().won[n]), col=()=>!!Y().col, more=(n,l)=>(MORE_TALK[n]||(MORE_TALK[n]=[])).push(l);
+  more('Chason',{t:["Anybody in town can step up in the Backyard, sis. I hold the pads, you two kick.","...Almost anybody."],if:()=>Y().n>0,w:2});
+  more('Chason',{t:["I came down in somebody's hydrangeas. Took me an hour to walk back.","Sister Colette was already at the bistro when I got there. Finishing my lunch special."],if:col,once:'yard-col',w:4});
+  more('Sister Colette',{t:["Chason left a fruit basket on the church steps. The card just says \"please.\""],if:col,w:3});
+  more('Doc',{t:["The belt? I keep it in the film drawer. Filed under S, for \"stress.\""],if:won('Doc'),w:3});
+  more('Phil',{t:"Nine kicks. I miscounted. It happens to the best eyes.",if:won('Phil'),w:2});
+  more('Lil',{t:"I've relabeled Chason's pads. \"High,\" \"Body,\" \"Low,\" and \"Rematch.\"",if:won('Lil'),w:2});
+  more('Ginger',{t:"I've been practicing my kicks against the metronome. It's winning.",if:won('Ginger'),w:2}); }
 for(const n in MORE_TALK) FOLK_TALK[n].lines.push(...MORE_TALK[n]);
 for(const n in HEART_TALK) for(const h in HEART_TALK[n]) FOLK_TALK[n].lines.push(...HEART_TALK[n][h].map(t=>({t,hearts:+h})));

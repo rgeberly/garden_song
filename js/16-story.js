@@ -12,7 +12,7 @@ const TALK_MS=28;                 /* typing speed: ms per letter */
 let story=null;
 function playStory(steps){
   const s0=steps[0], dark=s0&&s0.fade==='out'&&s0.ms===1?1:story&&G.scene==='story'?story.fade:0;          /* (a scene started from another's step, in the dark, starts in the dark; or one that begins black: {fade:'out',ms:1}) */
-  story={steps:talkPages(steps),i:-1,t:0,fade:dark,from:0,to:0,pic:null};
+  story={steps:talkPages(steps),i:-1,t:0,fade:dark,from:0,to:0,pic:null,wide:WIDE};
   padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='story';
   nextStep();
 }
@@ -39,13 +39,14 @@ function storyVoice(s){
   else if(s.who&&s.who.pet&&typeof bellaVoice==='function') bellaVoice(s.text);
 }
 function updateStory(dt){
+  if(story.wide!==WIDE) talkRefit();          /* (the screen turned: the lines to come are paged for it) */
   const s=story.steps[story.i]; story.t+=dt;
   if(s.fade){ const k=clamp(story.t/(s.ms||600),0,1); story.fade=story.from+(story.to-story.from)*k; if(k>=1) nextStep(); }
   else if(s.until){ if(s.until()) nextStep(); }          /* until: something's done (someone's walked somewhere: 48-opening.js) */
   else if(s.letter&&s.letter.auto&&story.t>=s.letter.auto) nextStep();      /* (a page shown for a moment, then turned over by itself) */
   else if(s.wait&&story.t>=s.wait) nextStep();          /* wait: ms of the scene playing on its own (an animation) */
 }
-const typed=s=>Math.min(s.text.length,Math.floor(story.t/TALK_MS));
+const typed=s=>Math.min(s.text.length,Math.floor(story.t/(TALK_MS*(story.slow||1))));       /* (story.slow: a scene whose talk types slower: the ending's, 51-ending.js) */
 /* each speaker's voice: a soft little blip every other letter as their line types out, at a
    pitch of their own (TALK_VOICE; anyone else's from their name). Their portrait stays still
    (the user found a bobbing one distracting). */
@@ -75,7 +76,7 @@ function sceneImg(name){
   if(!SCENE_IMG[name]){ SCENE_IMG[name]=new Image(); SCENE_IMG[name].src=ASSET_SCENES[name]||'assets/scenes/'+name+'.jpg'; }
   const im=SCENE_IMG[name]; return im.complete&&im.naturalWidth?im:null;
 }
-const SCENE_WHOLE=['meet_tituba','meet_tex'], TALK_ROOM=128;     /* TALK_ROOM: the talk box and its margin */
+const SCENE_WHOLE=['meet_tituba','meet_tex']; let TALK_ROOM=128;     /* TALK_ROOM: the talk box and its margin (a wide screen's is taller: placeMenus) */
 /* the screen above the deck (all of it without one) */
 const storyArea=()=>deckShown()?SCREEN_H-DECK_H:SCREEN_H;
 function drawStory(){
@@ -97,8 +98,9 @@ function drawStory(){
     blit(); drawSides();
   } else { drawWorld(); drawShock(); colOn(); }          /* (the opening's blur: 48-opening.js) */
   const s=story.steps[story.i];
+  if(story.band) drawBandBig(bottom);                 /* (the picture on Sister Colette's table: 80-village-life.js) */
   if(s&&s.say) drawTalk(s,bottom);
-  if(s&&s.popup) drawPopup(s.popup,s.who);
+  if(s&&s.popup) drawPopup(s.popup,s.who,popPicOk(s.item)?s.item:null);       /* (item: what was found, shown big: 84-feel.js) */
   if(s&&s.letter) drawLetter(s.letter);
   if(s&&s.film!==undefined) drawFilm(s.film);
   if(story.fade>0){ m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=story.fade;
@@ -110,57 +112,79 @@ function drawStory(){
    the same size too: a longer line is split into pages before the story plays (talkPages), each
    a step of its own, turned with A like the next line (a recorded meow or tweet goes with the
    first page only) */
-const TALK_LINES=3, TALK_FONT=23, TALK_W=()=>TALK_BOX.w-120;
+const TALK_LINES=3;
+/* its measurements: a tall screen's as ever; a wide screen's (a TV across the room) taller, its words about the pause menu's size there
+   (wpx: screen px, 42-wide-menus.js), the portrait's box grown with it. font: what a line is measured at, a little over what it's drawn at (row). */
+const TALK_TV={h:132,name:15.5,row:15,font:15.6,hearts:14.5,more:12};
+function talkLay(){
+  if(!WIDE) return {h:112,fw:86,tx:108,name:20,nameY:26,hearts:19,heartY:25,row:21,rowY:50,pitch:19,font:23,tw:TALK_BOX.w-120,more:16};
+  const V=TALK_TV, h=V.h, fw=Math.round(86*(h-18)/94), tx=9+fw+14;
+  return {h,fw,tx,name:wpx(V.name),nameY:30,hearts:wpx(V.hearts),heartY:29,row:wpx(V.row),rowY:59,pitch:24,font:wpx(V.font),tw:TALK_BOX.w-tx-14,more:wpx(V.more)};
+}
+const talkRows=t=>{ const Y=talkLay(); return wrapLines(t,Y.font,Y.tw); };
+function talkRefit(){ story.wide=WIDE; const i=Math.max(0,story.i), S=story.steps; story.steps=S.slice(0,i).concat(talkPages(S.slice(i))); }
 function talkPages(steps){
   const out=[];
   steps.forEach(s=>{
     if(!s||!s.say||typeof s.text!=='string'){ out.push(s); return; }
-    const L=wrapLines(s.text,TALK_FONT,TALK_W());
+    const L=talkRows(s.text);
     if(L.length<=TALK_LINES){ out.push(s); return; }
-    for(let i=0;i<L.length;i+=TALK_LINES){
-      const page={...s,text:L.slice(i,i+TALK_LINES).join(' ')};
+    talkSplit(s.text).forEach((text,i)=>{
+      const page={...s,text};
       if(i>0){ delete page.meow; delete page.sound; }
-      out.push(page); } });
+      out.push(page); }); });
   return out;
 }
+/* a long line's pages (Dec 22): turned at the end of a sentence where one ends, so a page isn't left holding a last word by itself
+   ("...at least" / "once."); a sentence longer than a page, or sentences that would take a page more than the words need, are shared evenly by rows. The words are as they were. */
+function talkSplit(text){
+  const rows=talkRows, fits=t=>rows(t).length<=TALK_LINES, W=text.split(' '), S=[]; let cur='';
+  W.forEach((w,i)=>{ cur=cur?cur+' '+w:w; if(/[.!?\u2026]["')*\]]*$/.test(w)&&!/^(Mr|Mrs|Ms|Dr|St|Jr|vs)\.$/.test(w)||i===W.length-1){ S.push(cur); cur=''; } });      /* (sentences: a word ending one, quotes and brackets after it) */
+  const out=[]; cur='';
+  const even=(t,to=out)=>{ const L=rows(t), n=Math.ceil(L.length/TALK_LINES), lo=Math.floor(L.length/n), more=L.length%n; for(let i=0,p=0;p<n;p++){ const k=lo+(p<more?1:0); to.push(L.slice(i,i+k).join(' ')); i+=k; } return to; };
+  S.forEach(q=>{ const t=cur?cur+' '+q:q; if(fits(t)){ cur=t; return; } if(cur) out.push(cur); cur=''; if(fits(q)) cur=q; else { even(q); cur=out.pop(); } });      /* (its last page may take what follows) */
+  if(cur) out.push(cur);
+  return out.length>Math.ceil(rows(text).length/TALK_LINES)?even(text,[]):out;      /* (never more pages than it needs: else its rows shared evenly) */
+}
 function drawTalk(s,bottom){
-  const {x,w}=TALK_BOX, L=wrapLines(s.text,TALK_FONT,TALK_W()).slice(0,TALK_LINES), h=112, y=bottom-h-12, dim=unnamed(s), who=dim?{name:"???",col:'#9aa0c0'}:s.who?{name:s.who.name,col:'#c8b8ff'}:SPEAKER[s.say];   /* (always this size: talkPages) */
+  const {x,w}=TALK_BOX, Y=talkLay(), L=talkRows(s.text).slice(0,TALK_LINES), h=Y.h, fw=Y.fw, y=bottom-h-12, dim=unnamed(s), who=dim?{name:"???",col:'#9aa0c0'}:s.who?{name:s.who.name,col:'#c8b8ff'}:SPEAKER[s.say];   /* (always this size: talkPages) */
   wipeBuf();
   panel(x,y,w,h);
-  b.fillStyle='rgba(10,15,42,.55)'; b.beginPath(); b.roundRect(x+9,y+9,86,h-18,4); b.fill();
+  b.fillStyle='rgba(10,15,42,.55)'; b.beginPath(); b.roundRect(x+9,y+9,fw,h-18,4); b.fill();
   /* townsfolk by name; face: another portrait (a baby's, or Kaitlyn's expressions: kaitlyn-<expression>),
      their usual one if it hasn't loaded */
   const id=s.who?s.who.name.toLowerCase():s.say, im=(s.face&&portraitImg(s.face))||(s.face2&&portraitImg(s.face2))||portraitImg(id);      /* (face2: another while the first's still to be drawn) */
   talkBlips(s,typed(s));
   if(im){ const ph=h-22, pw=ph*im.naturalWidth/im.naturalHeight;
-    b.save(); b.beginPath(); b.rect(x+9,y+9,86,h-18); b.clip(); b.imageSmoothingEnabled=true;
-    b.drawImage(dim?blurredFace(im):im,x+9+(86-pw)/2,y+11,pw,ph); b.restore(); }
-  else if(s.who&&s.who.ghost) endFace(s.who,x+9,y+9,86,h-18);        /* (51-ending.js) */
-  else if(s.who&&!hasFace(id)){ b.save(); b.translate(x+52,y+h-8); b.scale(2.6,2.6); drawPerson(b,{...s.who,x:0,y:0}); b.restore(); }
+    b.save(); b.beginPath(); b.rect(x+9,y+9,fw,h-18); b.clip(); b.imageSmoothingEnabled=true;
+    b.drawImage(dim?blurredFace(im):im,x+9+(fw-pw)/2,y+11,pw,ph); b.restore(); }
+  else if(s.who&&s.who.ghost) endFace(s.who,x+9,y+9,fw,h-18);        /* (51-ending.js) */
+  else if(s.who&&!hasFace(id)){ b.save(); b.translate(x+9+fw/2,y+h-8); b.scale(2.6*fw/86,2.6*fw/86); drawPerson(b,{...s.who,x:0,y:0}); b.restore(); }
   blit();
-  TS(dim?who.name:s.label||who.name,x+108,y+26,20,who.col,'left',true);       /* label: a one-off name for this line */
+  TS(dim?who.name:s.label||who.name,x+Y.tx,y+Y.nameY,Y.name,who.col,'left',true);       /* label: a one-off name for this line */
   /* (a line they say for how well they know her: the hearts it goes with, like a gift's card: folkLines) */
-  if(s.hearts) TS("♥".repeat(s.hearts)+"♡".repeat(Math.max(0,HEART_MAX-s.hearts)),x+w-12,y+25,19,'#ff9ab8','right',true);
+  if(s.hearts) TS("♥".repeat(s.hearts)+"♡".repeat(Math.max(0,HEART_MAX-s.hearts)),x+w-12,y+Y.heartY,Y.hearts,'#ff9ab8','right',true);
   const n=typed(s);
   L.reduce((acc,ln,i)=>{
-    const left=Math.max(0,n-acc); if(left>0) TS(ln.slice(0,left),x+108,y+50+i*19,21,WIN_TXT.title);
+    const left=Math.max(0,n-acc); if(left>0) TS(ln.slice(0,left),x+Y.tx,y+Y.rowY+i*Y.pitch,Y.row,WIN_TXT.title);
     return acc+ln.length+1; },0);
-  if(n>=s.text.length&&Math.floor(G.t/400)%2===0) TS("▼",x+w-14,y+h-10,16,WIN_TXT.gold,'center');
+  if(n>=s.text.length&&Math.floor(G.t/400)%2===0) TS("▼",x+w-14,y+h-10,Y.more,WIN_TXT.gold,'center');
 }
 /* a window in the middle of the view, e.g. someone joining the party (who: shown in it) */
-function drawPopup(text,who){
-  const w=WIDE?400:300, h=who?118:76, x=(LW-w)/2, y=Math.round(VIEW_H/2-h/2), ty=y+(who?84:34);
+function drawPopup(text,who,pic){
+  const tv=WIDE, w=tv?470:300, h=tv?(who||pic?152:98):who||pic?126:76, x=(LW-w)/2, y=Math.round(VIEW_H/2-h/2), ty=y+(tv?(who||pic?100:38):who||pic?93:34);          /* (wide: taller, its words a TV's size) */
   wipeBuf();
   scrim(.35);
   panel(x,y,w,h);
   b.fillStyle='rgba(255,224,138,.7)'; b.fillRect(x+10,y+8,w-20,1.5);
+  if(pic) drawPopPic(pic,LW/2,y+(tv?46:43),story.t);
   if(who==='ivy') drawIvyMap(b,LW/2,y+62,64,null,false,false);
   if(who==='dizzy') drawDizzy(b,{pose:'stand',face:true},LW/2,y+74,1.7,true);
   if(who==='tiny') drawTinyBird(b,LW/2,y+70,52,false);
   if(who==='tituba'||who==='tex') drawFriendMap(b,who,LW/2,y+76,who==='tex'?0.5:0.75);
   blit();
-  wrapLines(text,24,w-28).forEach((ln,i)=>TS(ln,LW/2,ty+i*18,24,WIN_TXT.title,'center',true));
-  if(story.t>450&&Math.floor(G.t/500)%2===0) TS(HT("tap or press A","press J"),LW/2,y+h-6,16,WIN_TXT.dim,'center');
+  const fs=tv?wpx(15.5):24; wrapLines(text,fs,w-28,tv).forEach((ln,i)=>TS(ln,LW/2,ty+i*(tv?25:18),fs,WIN_TXT.title,'center',true));
+  if(story.t>450&&Math.floor(G.t/500)%2===0) TS(HT("tap",""),LW/2,y+h-(tv?8:6),tv?wpx(11):16,WIN_TXT.dim,'center');
 }
 /* going from one place to another: footsteps over a fade to black and back (~2 s) */
 const TRAVEL_MS=1000;

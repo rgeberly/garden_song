@@ -1,15 +1,21 @@
 # Art still to make
 
-Only what's still to do (tidied Dec 18, 2026). Finished prompts are kept for the record in `tools/art-done.md`.
+Checked against the art folder on Dec 21, 2026 (evening): everything below is still missing. Finished prompts are kept for the record in
+`tools/art-done.md`.
 
-The order I'd make them in:
-1. Battle backgrounds for the four newest places ("Backgrounds for the new places", just below: they borrow others' until then)
-2. The other backgrounds, widened for the wide screen (the gulf's fishing pictures first: they're the only ones that don't fill it yet)
-3. Everything after that, whenever you like
+**First tries made in AutoSprite (Dec 21), to replace whenever you like:** the battle backgrounds, the wide title and fishing pictures,
+Panama, Dracula, the Onighee, the ending's cavern, the garden decorations, the dungeon pests, the doll, her halves and the captain.
 
-**New, Dec 20** (each with a stand-in in the game until then):
-- **Dracula** ("Dracula: AutoSprite"), as he's playable now
-- The ending's people and the Onighee, the chests, and the four dungeons' maps and bosses: later, as the story reaches them
+**Still wanted**, most needed first (each has its prompts below):
+1. **The ending's people**: Sunshine (old, and at six), Din and Crystal. Nothing of theirs exists yet; the ending uses shapes of light.
+2. **The story's dungeons**: all 20 maps and their six battle backgrounds (the well's three first). None made yet.
+3. **The dungeons' people**: the doll's `split`, the captain's two faces, the deckhand and the ship's cook.
+4. **Dracula as the boss**, and **the Heart Collector**.
+5. **Dizzy** soaked (`Dizzy-wet`) and getting up (`Dizzy-get up`).
+6. **Animations**: Tituba walking about the map, Scooter playing his dobro, Tiny One singing (no prompts written yet: see "Animations" below).
+7. **Small things**: Panama's calendar icon. Optional: the painted notice board, Phil with empty hands, Chason mid-sentence, the "eureka" faces,
+   another go at the Onighee's slam and the doll's halves' attacks (they run off the picture).
+8. **Optional**: the Deep Forest's other seasons (map and fight backgrounds), Gerald's cabin inside, more garden wildlife.
 
 **Where to save:** a painting that replaces one already in the game goes in a folder called `new paintings` in the art
 folder, under the name shown. Nothing in the game reads that folder, so the old art stays safe until I make the switch
@@ -17,271 +23,6 @@ folder, under the name shown. Nothing in the game reads that folder, so the old 
 
 Most characters and items are made in AutoSprite (see the notes under each list). Perchance's generator
 (https://perchance.org/neonewgenerator) does the paintings. JPEG is fine too: `Badger.jpeg` works just like `Badger.png`.
-
-## Backgrounds for the new places: "Painted Anime", Shape **Landscape**
-
-Wide ones, like the others in `backdrops wide/` (I cut the tall piece from each). Flat open ground filling the lower half, the interest above it.
-"no people, no animals, no text" at the end of each.
-
-| Save as | Description |
-|---|---|
-| `backdrops wide/swamp_spring.png` | painted anime style game battle background, a cypress swamp clearing, flat muddy bank with short grass filling the lower half, behind it still dark green water with lily pads, tall bald cypresses with wide knees and hanging Spanish moss, a grey boardwalk in the distance, soft hazy light |
-| `backdrops wide/den_spring.png` | painted anime style game battle background, inside a big quiet cave, flat packed earth floor with scattered leaves and small bones filling the lower half, behind it rock walls with stalactites, a huge nest of branches and fern to one side, a small blue pool, one shaft of daylight from a hole above |
-| `backdrops wide/backlane_spring.png` | painted anime style game battle background, a scruffy back lane behind village houses, flat trodden dirt and weeds filling the lower half, behind it leaning broken wooden fences, a washing line, an old stone well with a new-looking wooden cover, dry grasses, dusk light |
-| `backdrops wide/cove_spring.png` | painted anime style game battle background, a hidden cove, flat pale sand with shells filling the lower half, behind it turquoise water in a curve, tall rocks with a thin waterfall, palmettos and sea oats, the dark mouth of a sea cave, bright soft light |
-
-## The other backgrounds, widened for the wide screen: Shape **Landscape**
-
-(Done Dec 20: the garden's, Mount Smoky's, the dune trail's, the beach's in spring, and Mount Smoky's fishing. Until the rest are
-made, a wide fight there shows its tall picture closer, which looks fine.) These still match their places, so they only need to be **wider**: the same picture with more painted on both sides. Start
-from the picture named (I can upscale them: just say so). Save them as `new paintings/wide <the same name>`. If
-the generator can't widen a picture, describe the same scene as new with the words in the last column.
-
-```
-Widen this painting into a landscape picture. Keep the middle exactly as it is: the same scene, size, colors, light, outlines and horizon. Paint more of the same scene to the left and to the right so it carries on naturally, with the ground in the lower half staying flat, open and empty from edge to edge. No people, no animals, no text.
-```
-
-| Start from | What to add at the sides |
-|---|---|
-| `backdrops/beach_winter.png` (spring's is done) | dunes with sea oats and more sand fence to the left, open gulf and waves to the right past the dock |
-| `backdrops/forest_spring.png` | more huge mossy trunks, ferns and mist on both sides |
-| `backdrops/deepwoods_spring.png` | more twisted roots, boulders and dark trees, the creek carrying on to both sides |
-| `scenes/fishing_gulf.png`, `fishing_gulf_night` | open gulf to both sides, the dock's planks along the whole bottom edge (the two must still line up with each other) |
-| `scenes/Title.png` | more garden beds, fence and golden morning haze to the left, the pond and willows to the right; Kaitlyn and the bluebird stay just as they are (leave out "no people, no animals") |
-
-**New ones for the new places**, needed when their pests are made. Same rules as the garden's and the mountain's above.
-
-| Save as | Description |
-|---|---|
-| `backdrops/swamp_spring.png` | painted anime style game battle background, soft watercolor colors with thin dark ink outlines, a southern cypress swamp seen at eye level, a flat open muddy bank with short grass filling the whole lower half from edge to edge, behind it dark still water with lily pads, tall bald cypress trees with knees and hanging spanish moss, a plank boardwalk and an old fish camp shack on stilts in the distance in the center, warm humid golden light through the moss, no people, no animals, no text |
-| `backdrops/den_spring.png` | painted anime style game battle background, soft watercolor colors with thin dark ink outlines, the inside of a large rocky cave seen at eye level, a flat open sandy cave floor filling the whole lower half from edge to edge, behind it glowing blue and green mushrooms along the walls, a still dark pool, hanging stalactites, and in the center a huge messy nest of pine boughs under a blurry cave painting of a tall hairy figure, soft cool glow and deep shadows, no people, no animals, no text |
-| `backdrops/backlane_spring.png` | painted anime style game battle background, soft watercolor colors with thin dark ink outlines, a narrow overgrown lane behind old village shops seen at eye level, flat weedy cobbles and packed dirt filling the whole lower half from edge to edge, behind it crooked board fences, crates and barrels by back doors, washing on a line, and an old stone well in the center, soft late afternoon light, cozy and a little mysterious, no people, no animals, no text |
-
-(`backdrops/beach_summer.png` and `beach_fall.png` would be new too, if you want them; spring's is used for both now.)
-
-## A fight in the water: "Painted Anime", Shape **Landscape**
-
-For fights that start in the sea: Chumgrinder above all, and the jellyfish while Kaitlyn's swimming. The party stands on the
-dock, at the left; the pests are in the water, at the right. So, unlike the other backdrops, the lower half is split: planks on the
-left half, open water on the right half, and the dock's edge between them running from the bottom middle up to
-about the middle of the picture. The sea and sky fill the upper half. Keep both halves clear, as the fighters stand there.
-
-| Save as | Description |
-|---|---|
-| `backdrops/sea_summer.png` | painted anime style game battle background, the end of a wide weathered wooden dock over the gulf seen from slightly above, flat empty dock planks filling the lower left half, open deep blue-green water with gentle waves filling the lower right half, the edge of the dock running up the middle with a few mooring posts, sunlit sea to the horizon and a bright summer sky with big white clouds in the upper half, no people, no animals, no boats, no text |
-| `backdrops/sea_night.png` (optional) | the same dock and water at night, moonlight on dark waves, stars, a lantern glowing on a dock post |
-
-Once it's made I'll set the game to use it: which fights get it, the pests' places on the water, and ripples under them in place of
-shadows on the sand.
-
-Make it wide like the battle backgrounds above (upscale to about 2700 x 1500), with the dock's edge in the middle third.
-
-## The spooky graveyard (after an event, to be decided): backdrop and pests
-
-Its map is done (`maps/graveyard/graveyard_spooky.png`). This is where the higher-level graveyard pests live.
-
-Battle backdrops, "painted anime style", Shape **Landscape** (wide, like the battle backgrounds above):
-
-| Save as | Description |
-|---|---|
-| `backdrops/graveyard_spooky.png` | painted anime style game battle background, a clearing in a dark spooky woodland graveyard at night, flat open dead grass and low purple mist filling the lower half, behind it cracked tilted headstones, a bare twisted willow and dead trees, eerie green light, a sickly moon, no people, no animals, no text |
-
-**The four new ones are drawn and animated (Dec 21: `enemies/gnome`, `mole`, `scarecrow`, `pumpkin`), and the bats Dec 20; only the backdrop's left.**
-
-Pests, AutoSprite, the same way as the forest's: a base image, then walk, stance and attack. Prompt: "high
-quality pixel art, a <description>, facing toward the left side of the screen. RPG enemy sprite, thin black
-outline, plain empty background, no shadow". They should look troublesome, not friendly.
-(The Will-o'-the-Wisp is made already, for the Deeper Woods, and could live here too.)
-
-| Save as | Description |
-|---|---|
-| `enemies/gnome/` | a zombie garden gnome, cracked and mossy, glowing green eyes, a chipped pointy red hat |
-| `enemies/bats/` | a small swarm of three bats flapping together |
-| `enemies/mole/` | a grumpy mole with huge digging claws, a little miner's lamp on its head |
-| `enemies/scarecrow/` | a possessed scarecrow in a tattered coat and straw hat, a stitched sack face with glowing eyes |
-| `enemies/pumpkin/` | the boss: a huge rotting prize pumpkin turned jack-o'-lantern, a blue ribbon still pinned on, vines for arms, a mean carved grin |
-
-## A new place: the wild cove and its sea cave: "painted anime style"
-
-Saved in a folder of its own under `maps/`, as the other new places are.
-
-**The wild cove and its sea cave** (Dec 18; Shape **Landscape**, upscale 3x to 4032 x 2268): east of Cypress Slough. She comes in from
-the slough at the top left, follows a trail to the middle, where it forks: right to the sea cave, or down and round to
-the southwest, back to the beach. The same view, scale and light (from the upper left) as the beach and the slough, so
-the three feel like one coast. "Wild cove" is only a working name.
-
-Where everything goes (fractions of the picture: across, down):
-- **The way in from Cypress Slough**: the **left edge** near the top, (0, 0.14).
-- **The trail**: one wide sandy dirt path, about 0.10 of the picture's height across, curving from (0, 0.14) through
-  (0.25, 0.24) to the fork at (0.48, 0.52).
-- **The fork to the cave**: a short branch from (0.48, 0.52) right and up to the cave's mouth.
-- **The sea cave**: its mouth around (0.66, 0.40), facing down toward the viewer, a tall dark arch about 0.12 wide and
-  0.20 high, with **dry sand leading right into its left side** (where she'll walk in) and seawater running in on its right.
-- **The cliff**: a rugged stone wall from about (0.48, 0.28) to the right edge, its top covered in jungle.
-- **The way to the beach**: from the fork the trail arcs down and left through (0.34, 0.72) and leaves at the **left
-  edge** near the bottom, (0, 0.84).
-- **The sea**: the bottom right, its shore curving from about (0.36, 1) up to the cave's right side.
-- **Keep clear**: no tall plants right in front of the trail, the fork or the cave; both ways out reach the very edge.
-- If it comes out wrong, the two things that matter most are the fork in the middle and both ways out on the left edge.
-
-| Save as | Description |
-|---|---|
-| `maps/cove/cove.png` | painted anime style video game map, top-down three-quarter view of a wild unexplored tropical cove, dense untouched jungle of coconut palms, sea grapes, banana leaves and giant ferns hung with vines and bright hibiscus, a wide sandy dirt trail entering at the left edge near the top and curving to a fork in the center of the map, one short branch leading right to a sea cave, the other branch arcing down and to the left and leaving at the left edge near the bottom, a rugged grey stone cliff wall running from the center to the right edge with jungle spilling over its top and a thin waterfall, the dark arched mouth of the sea cave in the cliff just right of center facing the viewer, dry sand leading into the left side of the cave and clear turquoise seawater flowing in beside it, a curving shore of pale sand, tide pools and mossy boulders, bright turquoise sea filling the bottom right corner, driftwood and large seashells, open uncluttered trail with no plants growing in front of it, warm humid sunlight from the upper left with light mist in the trees, mysterious and adventurous, crisp dark outlines, no buildings, no bridges, no boats, no people, no animals, no text |
-
-## The opening's funeral: AutoSprite
-
-Everything here is optional: the scene plays now with what there is (umbrellas drawn in code, everyone's usual faces and
-clothes). The faces and the umbrella sheets take over by themselves once they're built (`python tools/build_people.py
-<name>`); the coffin and the frog I put in once they're made.
-
-**Done overnight, Dec 20-21: 1, 2 and 3** (all ten sad faces, and everyone in their darker clothes holding an umbrella, all eight directions, in each
-folder's `umbrella (all directions)/`; the five the scene uses are beside their other sheets). The wording's kept in case you want another go at one.
-
-**1. Sad faces.** Head and shoulders, made from each
-person's own standing picture, saved in their folder as `portrait sad.png`:
-
-> Head and shoulders portrait of the same person in the same style and clothes, facing the viewer, a quiet, grieving
-> expression, eyes lowered a little and shining, eyebrows drawn together, mouth closed and turned down, clean cel shading,
-> thin dark outline, plain white background, no text
-
-| Save as | Their own way of being sad |
-|---|---|
-| `people/Doc McSleepy/portrait sad.png` | exhausted and ashamed, glasses a little low, looking down at his hands |
-| `people/Lil Raisin/portrait sad.png` | eyes red, holding it together for someone else's sake |
-| `people/Sister Colette/portrait sad.png` | calm and solemn, eyes closed, one dark tear of eyeliner |
-| `people/Chason Huge/portrait sad.png` | jaw tight, trying hard not to cry, and not quite managing |
-| `people/Cap'n Dolph/portrait sad.png` | cap off and held to his chest, a small crooked smile that doesn't reach his eyes |
-| `people/Phillip Stein/portrait sad.png` | no sly grin at all, looking off to one side |
-| `people/Scooter Pluckett/portrait sad.png` | openly crying, not minding who sees |
-| `people/Ginger Vedder/portrait sad.png` | looking down, a hand at her collar |
-| `people/Gerald Baker/portrait sad.png` | hat off, held in both hands, white hair flattened, eyes wet |
-| `people/Ruby Sephora/portrait sad.png` | dark glasses pushed up, mascara just starting to run |
-
-Any other face works the same way: `portrait angry.png`, `portrait laughing.png`. A line asks for one as
-`face:'lil-angry'`. (`portrait thinking of lil.jpg` is in the game: Phil wears it when he talks about her.)
-
-**2. The umbrella, as one picture** to hand to AutoSprite with each person, so they all match:
-
-> A plain black umbrella, open, seen from slightly above at a three-quarter angle, a dark wooden crook handle, simple
-> folds, a soft grey shine along one panel, clean cel shading, thin dark outline, isolated on a plain grey background
-
-**3. Everyone holding it.** If you like, dress them for a funeral first (a new standing picture in darker clothes), then make
-only these, not all eight directions. The game turns each sheet to the nearest way it needs, so **27 sheets do it** rather
-than 160. 256 px cells, 25 frames, on grey, the same size in the cell as their usual walk.
-
-| Who | Standing (`iso_custom_umbrella_idle_<dir>.png`) | Walking (`iso_custom_umbrella_walk_<dir>.png`) | Clothes, if you change them |
-|---|---|---|---|
-| Sister Colette | `down` | `southeast` | her own are right already |
-| Doc | `right` | `southeast` | a black suit and tie under the white coat, or no coat |
-| Lil | `right` | `southeast` | a plain black dress and flats, hair tied back, no cap |
-| Chason | `up` | `southeast`, `northwest` | a black suit, straining at the shoulders, with the gold shoes |
-| Cap'n | `up` | `southeast`, `northwest` | a wrinkled black blazer over shorts, and his one nice pair of flip-flops |
-| Phil | `up` | `southeast`, `northwest` | a black shirt and tie, no apron |
-| Scooter | `up` | `southeast`, `northwest` | his one good shirt, buttoned all the way, the dobro on his back |
-| Ginger | `up` | `southeast`, `northwest` | a dark green dress with a black cardigan, a pressed flower pinned on |
-| Gerald | `up` | `southeast`, `northwest` | an old brown suit, a tulip in the lapel |
-| Ruby | `up` | `southeast`, `northwest` | a long black wrap dress, one red scarf |
-
-Make one person's first and look at it in the scene (`?opening=square`) before making the rest.
-
-**5. The frog** ("Hi little buddy!"), and every frog in the garden with him:
-
-| Save as | Description |
-|---|---|
-| `creatures/Frog hop-spritesheet.png` | a small round bright green tree frog with a pale belly and big golden eyes, side on, facing right, one whole hop: crouch, spring, legs stretched out in the air, landing, settling. 256 px cells, the frog drawn small enough that its highest leap stays in the cell |
-| `creatures/Frog idle-spritesheet.png` | the same frog sitting, throat puffing, one slow blink, looping |
-| `creatures/Frog happy-spritesheet.png` | the same frog, from the front, looking up and bouncing on the spot with its mouth open in a big smile |
-
-## The villagers' other faces: AutoSprite
-
-The same way as the sad ones above: head and shoulders from each person's own standing picture, the same clothes, on plain white.
-Save each in their folder under the name shown. The build finds them by name, and a line asks for one as `face:'lil-angry'`, so
-they can go in a few at a time. Everyone's usual face is their neutral one already.
-
-> Head and shoulders portrait of the same person in the same style and clothes, facing the viewer, <the face below>, clean cel
-> shading, thin dark outline, plain white background, no text
-
-**Done Dec 21** (all in the game): Lil's, Cap'n's, Doc's, Chason's, Phil's, Ruby's, Ginger's, Gerald's and Sister Colette's, but for two you may still
-like: Phil with his hands empty (`portrait no drink.png`) and Chason mid-sentence, one finger up (`portrait talking.png`).
-
-| Folder | Save as | The face |
-|---|---|---|
-| `people/Panama/` | `portrait grin.png`, `portrait laughing.png`, `portrait cigar.png`, `portrait warning.png` | his big grin; mouth wide open, laughing; smoking a cigar, pleased with himself; suddenly, completely serious |
-
-**The "eureka" face** (optional, for later): the same person, eyes huge, mouth a small round o, one finger pointing straight up as if
-they've just cracked the case. `portrait eureka.png`, for everyone who's at Raisin Hell.
-
-## The notice board: "painted anime style", Shape **Landscape**
-
-`menus/notice board.png` (the one in the game now is drawn in code):
-
-> An empty cork notice board filling the whole picture, seen straight on, a thick frame of warm, weathered wooden planks with iron
-> corner brackets, a small carved wooden sign hanging at the top middle with nothing written on it, soft light from the upper
-> left, a few old pin holes and one brass tack in the corners, hand-painted anime background style, clean ink outlines, no
-> papers, no words, no people
-
-## Things for the world expansion
-
-**Pests and bosses** (AutoSprite, the user's way: the stance first, its first frame pinned as the attack's first and
-last; 256 px cells; facing left):
-All made (Dec 20-21), Kathmandu and Florida Man too.
-
-**Drawn in the game**: the brambles and both Veil Lanterns, dark and lit, are made (Dec 21).
-
-## Dizzy, and the rest of the new opening: AutoSprite
-
-**Dizzy is yours and in the game (Dec 20)**, from your AutoSprite sheets (`tools/build_dizzy.py`). Still wanted: `Dizzy-wet` (she's darkened in
-code for now), `Dizzy-get up`, the puppy, and Kaitlyn's three below.
-
-The opening plays now with stand-ins (`?opening`): Dizzy is Bella made brown and striped. **This is the art the opening needs most.**
-
-**The picture to start from**, saved as `party/Dizzy/dizzy.png`:
-
-> A very old, medium-sized brindle mutt, standing side on, facing left, full body, a dark brown coat with black tiger stripes, a white
-> frosted muzzle and eyebrows, cloudy kind eyes, one ear up and one folded over, a thin tail, knobbly legs a little stiff, a worn red
-> collar with a round brass tag, clean cel shading, thin dark outline, on a plain grey background
-
-**1. What the opening uses**, all side on and facing left, 256 px cells, on grey, in `party/Dizzy/`:
-
-| Save as | The move |
-|---|---|
-| `Dizzy-stand.png` | standing, breathing slowly, tail giving one hopeful wag (loop) |
-| `Dizzy-walk.png` | a slow, stiff, hobbling walk, head low (loop, one stride) |
-| `Dizzy-fall.png` | loses her footing going down some steps and tumbles once, ending flat on her side (once) |
-| `Dizzy-lie.png` | lying on her side, head down, breathing slowly (loop) |
-| `Dizzy-get up.png` | from lying down, gets up front legs first, wobbles, stands (once) |
-| `Dizzy-wet.png` | standing soaked, fur plastered flat and dripping, shivering, looking up (loop) |
-| `portrait.png` | head and shoulders, facing the viewer, gentle, a bit confused, on plain white |
-
-**2. For walking about the map** (she leads for a while when Kaitlyn's gone): `iso_idle_<dir>` and `iso_walk_<dir>`, all eight
-directions, like the townsfolk.
-
-**3. In a fight**, facing right: `stance`, `attack` (a toothless bite that mostly gums it), `rest` (turns round twice, lies down, sighs), `victory` (one
-small hop, then sits down to recover).
-
-**4. At the end**, and **Kaitlyn's three moves and her overwhelmed face**: done Dec 21, made in AutoSprite. Still wanted, if you like: Dizzy as a puppy
-running up the steps without tripping.
-
-## Knocked out: one picture each (AutoSprite or Perchance)
-
-**Done Dec 21: all but Dracula's.** In the game (`python tools/build_ko.py` after a new one). A picture you like better can simply
-replace one under the same name.
-
-Kaitlyn can be knocked out in a fight now, and the others fight on (Dec 20). These are still pictures, shown where they fell until someone
-wakes them. Start each from that friend's own battle picture so the size and colours match, side on, facing **right**, on plain white, nothing
-on the ground under them, no shadow. Funny and cozy rather than sad: nobody's badly hurt. Until then Kaitlyn uses her kneeling picture, and
-the friends their usual stance, faint. Tell me when some are in and I'll put them in the game.
-
-| Save as | Description |
-|---|---|
-| `party/Kaitlyn/kaitlyn - knocked out.png` | flat on her back with her knees up, one arm flung out, her flute rolled out of her hand, eyes as swirls, hair fanned out, a leaf stuck in it |
-| `party/Kaitlyn/outfits/lime bikini/kaitlyn - knocked out.png` | the same pose in her bikini (the lime one, as her other sheets), the flute beside her |
-| `party/Ivy/ivy - knocked out.png` | on her back in a loose S, pale belly up, tongue out, eyes as swirls |
-| `party/Tiny One/tiny one - knocked out.png` | flat on his back, both feet straight up, wings spread, beak open, one loose feather |
-| `party/Tituba/tituba - knocked out.png` | flopped on her side, all four legs stuck out stiffly, tongue tip showing, one eye open a crack to see if anyone's watching |
-| `party/Tex/tex - knocked out.png` | upside down on his shell, legs in the air, head hanging out, looking resigned (close to his `fumble` pose) |
-| `party/Dizzy/dizzy - knocked out.png` | lying flat on her side, legs stretched out, tongue on the ground, tail up a little as if still wagging |
-| `party/Dracula/dracula - knocked out.png` | stretched out very straight on his back, arms crossed on his chest, as if it were on purpose, cape spread neatly |
 
 ## The ending's people: AutoSprite
 
@@ -297,91 +38,8 @@ glow in the game, so draw them plain.
 
 Each child: idle and walk facing `right` and `left`, and a run facing `up`. Sunshine: idle and walk `right` and `left`.
 
-**The Onighee** (`enemies/onighee/`, facing left, 512 px cells as it's big):
-
-> A pale, long-limbed creature the size of a tall child, crouched low on its hands and feet, thin grey arms too long for it, its whole head
-> and back covered in long wet black hair, two small bright round eyes showing through, clay under its fingernails, unsettling and sad
-> rather than gory, high quality pixel art, thin black outline, plain empty background, no shadow
-
-| Save as | The move |
-|---|---|
-| `onighee-stance` | crouched, swaying, head tilting one way and the other (loop) |
-| `onighee-walk` | skitters sideways fast on all fours (loop) |
-| `onighee-attack` | springs, claws out, and back |
-| `onighee-split` | its head comes slowly apart into two smaller ones, one longer-haired than the other (once) |
-| `onighee-two stance` | the same body with two heads, arguing (loop) |
-| `onighee-two attack` | both heads bite at once, and bump into each other |
-| `onighee-cornered` | backed up and low, hair on end, shaking (loop) |
-| `onighee-calm` | sitting, arms round its knees, rocking, its eyes half closed (loop) |
-
-**The Heartwood's last stage**: done Dec 21 (`maps/garden/heartwood 7 eternal.png`). A picture you like better can replace it under the same name.
-
-## Dracula: AutoSprite
-
-He's playable now (`?alltest&dracula`) with Kaitlyn's frames in black clothes. Two looks: the calm one first, as it's the one in the party.
-
-**`party/Dracula/dracula.png`**
-
-> A tall, slim vampire count, standing side on facing right, full body, pale skin, sharp handsome features, swept-back black hair with a widow's peak
-> and silver at the temples, red eyes, small neat fangs, a long black coat with a high collar and dark red lining, a waistcoat with one button
-> done up wrong, a ruffled white cravat, polished boots, a narrow straight sword at his hip with a blue stone in its guard, proud and slightly
-> ridiculous, clean cel shading, thin dark outline, on a plain grey background
-
-| Save as | What |
-|---|---|
-| `Dracula-stance-spritesheet.png` | on guard, cape stirring (loop) |
-| `Dracula-ready-spritesheet.png` | drawn up tall, sword raised, waiting for someone to be impressed (loop) |
-| `Dracula-attack-spritesheet.png` | one very fast, straight slash, blue flame trailing off the blade, the blade back down by the last frame |
-| `Dracula-spell-spritesheet.png` | sweeps his cape open with both arms, and closes it |
-| `Dracula-bats-spritesheet.png` | comes apart into a cloud of bats, and back together |
-| `Dracula-victory-spritesheet.png` | a deep bow, peeking up to see who's clapping |
-| `Dracula-down.png` | flat on his back, one arm over his eyes, theatrically |
-| `portrait.png` | his usual face: haughty |
-| `portrait grin.png`, `portrait offended.png`, `portrait sad.png`, `portrait amazed.png` | fangs out, delighted; deeply wounded; looking down at something small in his hand; eyes wide, having seen a microwave |
-| `iso_idle_<dir>`, `iso_walk_<dir>` | all eight, for walking about town. He can have Lil's big straw sunhat on in a second set |
-
-**As the boss** (`enemies/dracula/`, facing left, 512 px cells): the same man, thinner, the coat torn, hair loose, eyes burning, a dark red glow
-behind him. `stance`, `attack` (the sword), `attack2` (hellfire from under the cape), `bite` (looms, mouth open, then stops).
-
-**The Heart Collector** (`enemies/collector/`, facing left, 512 px cells):
-
-> A tall, thin, hooded figure in a long dusty black robe like a bailiff's, no face to be seen in the hood but two small reading glasses catching the light, long
-> grey fingers, a huge iron-bound ledger under one arm and a set of brass scales in the other hand with a small glowing red heart in one pan and an
-> artichoke in the other, a belt hung with little glass jars each holding a faint red light, high quality pixel art, thin black outline, plain
-> empty background, no shadow
-
-`stance`, `attack` (reaches out and plucks), `attack2` (slams the ledger shut), `audit` (counts on his fingers, peering at the scales).
-
-## The story's other bosses and people: AutoSprite
-
-**Made overnight, Dec 20-21:** the doll (`stance`, `attack`, `attack2`), both her halves (their attacks run off the picture: worth another try from a
-smaller pose), the captain (`stance`, `attack`, `attack2`, `kneel`), and every pest in the second table. Still to make: the doll's `split`, the captain's
-two portraits, the deckhand and the ship's cook.
-
-| Folder | Description | Moves |
-|---|---|---|
-| `enemies/doll/` | a soaked old-fashioned rag doll as tall as a room, yarn hair hanging, one button eye, a torn blue dress, stuffing at the seams, a long row of clumsy stitches down her middle, holding out her skirt | `stance`, `attack` (a curtsey that comes down hard), `attack2` (dances), `split` (tears in two down the stitches) |
-| `enemies/doll left/`, `enemies/doll right/` | the two halves, each with one arm, one leg and half a face, hopping, stuffing trailing | `stance`, `attack` |
-| `enemies/captain/` | a ghostly sea captain, upright and worn out, faded blue coat with tarnished buttons, grey beard, a brass spyglass, see-through at the edges | `stance`, `attack` (a cutlass), `attack2` (points, and the guns answer), `kneel` |
-| `people/Captain/` | the same man to talk to | `portrait.png`, `portrait relieved.png` |
-| `people/Deckhand/`, `people/Ship's Cook/` | two ghostly sailors, kind faces, see-through at the edges | `iso_idle_down`, `iso_walk_<dir>` |
-
-**The dungeons' pests**, the usual way ("high quality pixel art, a <description>, facing toward the left side of the screen. RPG enemy sprite, thin
-black outline, plain empty background, no shadow"; `stance`, `walk`, `attack`):
-
-| Folder | Description |
-|---|---|
-| `enemies/cricket/` | a big pale cave cricket with feelers twice as long as itself, legs bent to spring |
-| `enemies/crayfish/` | a blind white cave crayfish, heavy claws raised, sulking |
-| `enemies/bilgerat/` | a fat ship's rat with a stolen spoon through its belt |
-| `enemies/barnacle/` | a crab so covered in barnacles it looks like a rock with eyes |
-| `enemies/drowned/` | a drowned deckhand, seaweed for hair, arms out, more lonely than fierce |
-| `enemies/deadgull/` | the ghost of a seagull that hasn't noticed it's dead, one flip-flop in its beak |
-| `enemies/candle/` | a little floating candle flame with a grumpy face and a trail of wax |
-| `enemies/roothand/` | a hand made of pale twisted roots reaching up out of the earth |
-| `enemies/glowmoth/` | a huge soft moth, its wings patterned with sleepy glowing eyes |
-| `enemies/bramblehound/` | a wolf-sized hound woven out of black brambles, thorns for teeth |
-| `enemies/grub/` | a fat grey grub with a dim violet glow in its belly, chewing |
+**The Onighee**: a first try is made (Dec 21, `enemies/onighee/`); its prompts are in `tools/art-done.md`. Its `attack2` (a slam) could do with
+another go from a smaller pose: its fingertips leave the picture.
 
 ## The story's dungeons: "painted anime style"
 
@@ -438,18 +96,87 @@ What the game needs in all of them:
 filling the lower half"): `backdrops/well_spring.png` (the clay tunnels), `ship_spring.png` (the deck in fog), `catacombs_spring.png` (the bone gallery),
 `banquet_spring.png` (Dracula's hall), `roots_spring.png` (roots and moss), `nest_spring.png` (the tomato rows and the glowing taproot).
 
-## Panama, the traveling merchant
+## The story's other bosses and people: AutoSprite
 
-Like the other villagers, in Kaitlyn's style (clean cel shading, dark outline, on grey), then walk and idle
-sheets in AutoSprite. Saved as `people/Panama/`.
+**Made overnight, Dec 20-21:** the doll (`stance`, `attack`, `attack2`), both her halves (their attacks run off the picture: worth another try from a
+smaller pose), the captain (`stance`, `attack`, `attack2`, `kneel`), and every dungeon pest (their prompts are in `tools/art-done.md`). Still to make: the doll's `split`, the captain's
+two portraits, the deckhand and the ship's cook.
+
+| Folder | Description | Moves |
+|---|---|---|
+| `enemies/doll/` | a soaked old-fashioned rag doll as tall as a room, yarn hair hanging, one button eye, a torn blue dress, stuffing at the seams, a long row of clumsy stitches down her middle, holding out her skirt | `stance`, `attack` (a curtsey that comes down hard), `attack2` (dances), `split` (tears in two down the stitches) |
+| `enemies/doll left/`, `enemies/doll right/` | the two halves, each with one arm, one leg and half a face, hopping, stuffing trailing | `stance`, `attack` |
+| `enemies/captain/` | a ghostly sea captain, upright and worn out, faded blue coat with tarnished buttons, grey beard, a brass spyglass, see-through at the edges | `stance`, `attack` (a cutlass), `attack2` (points, and the guns answer), `kneel` |
+| `people/Captain/` | the same man to talk to | `portrait.png`, `portrait relieved.png` |
+| `people/Deckhand/`, `people/Ship's Cook/` | two ghostly sailors, kind faces, see-through at the edges | `iso_idle_down`, `iso_walk_<dir>` |
+
+## Dracula: AutoSprite
+
+His everyday art is look B (Dec 22: long wavy black hair, deep red coat, left-handed; `party/Dracula/`, `people/Dracula/`), made in AutoSprite from
+the character "Dracula" (on guard, for fights) and "Dracula (about town)" (standing, sword sheathed at his right hip). His prompts are in
+`tools/art-done.md`. His first look is in the art folder's `backup/Dracula first look (before Dec 22)/`.
+
+**As the boss** (`enemies/dracula/`, facing left, 512 px cells): start from the AutoSprite character "Dracula" so it's the same man, and pad him
+smaller in his frame first, as his sword and coat reach wide.
+
+> The same vampire count, facing toward the left side of the screen, full body: tall, slim and handsome, pale skin, burning red eyes, small fangs
+> bared, very long wavy black hair blowing loose and wild, his long deep red coat with grey trim and black cuffs torn and ragged at the hem, black
+> waistcoat, ruffled white cravat with a red jewel, black gloves, tall black boots, thinner and more gaunt than usual, a dark red glow behind him.
+> He is left-handed: he holds his long straight silver sword, a red stone in its guard, in his LEFT hand, pointed at the left side of the screen.
+> Menacing, not comical. Clean cel shading, thin dark outline, plain empty background, no shadow
+
+`stance` (on guard, coat and hair stirring; its first frame pinned as the first and last frame of the rest), `attack` (one fast, straight slash
+with the sword in his LEFT hand, a left-handed swing, blue flame trailing off the blade), `attack2` (hellfire from under the coat, swept open
+with his free right arm, the sword kept low in his left hand), `bite` (looms, mouth open, then stops).
+
+**The Heart Collector** (`enemies/collector/`, facing left, 512 px cells):
+
+> A tall, thin, hooded figure in a long dusty black robe like a bailiff's, no face to be seen in the hood but two small reading glasses catching the light, long
+> grey fingers, a huge iron-bound ledger under one arm and a set of brass scales in the other hand with a small glowing red heart in one pan and an
+> artichoke in the other, a belt hung with little glass jars each holding a faint red light, high quality pixel art, thin black outline, plain
+> empty background, no shadow
+
+`stance`, `attack` (reaches out and plucks), `attack2` (slams the ledger shut), `audit` (counts on his fingers, peering at the scales).
+
+## Dizzy: AutoSprite
+
+Her other sheets are in the game. Two are still wanted, side on and facing left, 256 px cells, on grey, in `party/Dizzy/`, started from
+`Dizzy front.png` so she matches:
+
+| Save as | The move |
+|---|---|
+| `Dizzy-get up.png` | from lying on her side, gets up front legs first, wobbles, stands (once) |
+| `Dizzy-wet.png` | standing soaked, fur plastered flat and dripping, shivering, looking up (loop) |
+
+## Animations: AutoSprite
+
+No prompts written yet for these; each starts from the character's own picture, like their other sheets.
+- **Tituba walking about the map** (`party/Tituba/`: `iso_idle_<dir>` and `iso_walk_<dir>`, all eight directions, like the villagers): she leads
+  the party while Kaitlyn's gone.
+- **Scooter playing his dobro** by the fountain (`people/Scooter Pluckett/`: `iso_custom_play_down`, a loop), and some real songs of yours for it.
+- **Tiny One singing** in a fight (`party/Tiny One/`, facing right, a loop): his songs and Tweet use his attack for now.
+- **Kaitlyn with the Veil Lantern** in the ending (`party/Kaitlyn/opening/`, like her other story moves; optional): walking while carrying it
+  by its ring, and bending to set it down. The lantern itself is made (`maps/veil lantern alone.png`, Dec 22); for now it just appears beside her.
+
+## Small things
 
 | Save as | Description |
 |---|---|
-| `people/Panama/panama.png` | a cheerful traveling merchant, standing, full body, a straw panama hat, a colourful striped poncho, big dark sunglasses, a big smile under a dark mustache, sandals, clean cel shading, thin dark outline, on a plain grey background |
-| `shop items/Panama Icon.png` | his calendar icon: a little pineapple wearing a tiny straw panama hat, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Panama Icon.png` | Panama's calendar icon: a little pineapple wearing a tiny straw panama hat, high quality pixel art, thin black outline, isolated on pure white background, centered |
 
-A curious sea turtle to swim near her in the water (the frogs' role at the pool) is a creature sheet like
-the bluebird's (`creatures/Sea Turtle-spritesheet.png`); Panama's cart can be painted on the map.
+Optional faces, the same way as the villagers' others (head and shoulders from their standing picture, the same clothes, plain white; saved in
+their folder): Phil with his hands empty (`people/Phillip Stein/portrait no drink.png`), Chason mid-sentence with one finger up
+(`people/Chason Huge/portrait talking.png`), and for later the "eureka" face for everyone at Raisin Hell (eyes huge, mouth a small round o, one
+finger pointing straight up: `portrait eureka.png`).
+
+## The notice board: "painted anime style", Shape **Landscape**
+
+`menus/notice board.png` (the one in the game now is drawn in code):
+
+> An empty cork notice board filling the whole picture, seen straight on, a thick frame of warm, weathered wooden planks with iron
+> corner brackets, a small carved wooden sign hanging at the top middle with nothing written on it, soft light from the upper
+> left, a few old pin holes and one brass tack in the corners, hand-painted anime background style, clean ink outlines, no
+> papers, no words, no people
 
 ## Gerald's cabin, inside (optional): "painted anime style", Shape **Square**
 
@@ -459,10 +186,6 @@ Give the generator `maps/bar/`'s painting as the second picture for the angle an
 | Save as | Description |
 |---|---|
 | `maps/cabin/cabin.png` | the inside of a small one-room log cabin seen from above at a three-quarter angle, the near wall cut low, a plank door in the middle of the bottom wall; the front room painted white with black curtains at both windows; an old five-piece drum kit on a rag rug on the right; a pot-bellied stove on the left with a kettle; a neat bed with a patchwork quilt at the back left; shelves of seed jars with handwritten labels along the back wall; strings of drying herbs and garlic; pots of tulips under the windows; a workbench with pruning shears; a framed picture of two people beside a huge tree; warm lamplight, painted anime style, clean outlines, no people, no text |
-
-## The villagers walking: AutoSprite
-
-All of them are done (Ginger, Gerald and Ruby's came Dec 18), but Panama, above.
 
 ## The Deep Forest's battle backdrops: "Painted Anime", Shape **Landscape**
 
@@ -489,12 +212,15 @@ own walls and front layer too (I can trace them like spring's).
 | `maps/forest/forest_fall.png` | the same forest clearing in autumn, the oaks turned orange, red and gold among the dark pines, fallen leaves on the trails, red-capped mushrooms |
 | `maps/forest/forest_winter.png` | the same forest clearing in winter, deep snow on the ground and branches, the trails trodden through the snow, a pale cold light |
 
+## Cut-out check (Dec 21-22): settled
+
+The clover is redrawn, the rat, cricket walk and beetle mended in the build; the user looked at the clipped lunges and the cave
+cricket's attack and is happy with them (Dec 22). Left: the Onighee's spider, its legs to be counted right with the user watching.
+
 ## Your call: things drawn on the painted maps
 
 These are pictures too, but they stand on the painted garden and in the house, where "painted" is the
 style. Pixel art with an outline may stand out there, so they're left as they are until you decide:
-- Yard decorations: `shop items/Frog Fountain.png`, `Stone Lantern.png`, `Flower Arch.png`, `Bird Bath.png`
-  (each is both the shop picture and what stands in the garden).
 - The music stand in the house: `shop items/music stand.jpeg`.
 - The plants growing in the beds: `crops/Sprout`, `Baby <crop>`, `Mature <crop>` and `Damaged plant`
   (31 pictures).

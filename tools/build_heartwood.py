@@ -28,10 +28,67 @@ def lights_of(a, foot=0.78):
     n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8); keep = np.zeros(m.shape, bool); H = m.shape[0]
     for i in range(1, n):
         x, y, w, h, s = st[i]
-        if s > (110 if st[i][1] > H * foot else 900): continue
+        low = y > H * foot
+        if s > (110 if low else 900): continue
         x0, y0, x1, y1 = max(0, x - 4), max(0, y - 4), x + w + 4, y + h + 4; me = (lab[y0:y1, x0:x1] == i).astype(np.uint8); rg = (cv2.dilate(me, np.ones((7, 7), np.uint8)) > 0) & (me == 0); q = hsv[y0:y1, x0:x1][rg]
-        if y > H * foot or (len(q) and np.mean((q[:, 0] > 12) & (q[:, 0] < 36) & (q[:, 1] > 45)) > 0.55): keep[y0:y1, x0:x1] |= cv2.dilate(me, np.ones((5, 5), np.uint8)) > 0
+        if not len(q): continue
+        # (Dec 22, the user: white on its edges. A flower is ringed by grass on every side, not the pale wash at the ground's rim; a light's
+        # ring is strong yellow, where the white between branches has only a pale glow round it)
+        if low: ok = (a[y0:y1, x0:x1, 3][rg] > 0).mean() > 0.97 and np.mean((q[:, 0] >= 25) & (q[:, 0] <= 95) & (q[:, 1] > 40)) > 0.5
+        else:
+            trunk = y > H * 0.52 and (abs(x + w / 2 - m.shape[1] / 2) < m.shape[1] * 0.11 or y > H * 0.68)       # (its veins' middles, down the trunk and roots: any yellow ring)
+            yel = np.mean((q[:, 0] > 12) & (q[:, 0] < 36) & (q[:, 1] > 45)); ok = yel > 0.55 if trunk else yel > 0.85 and q[:, 1].mean() > 85
+        if ok: keep[y0:y1, x0:x1] |= cv2.dilate(me, np.ones((5, 5), np.uint8)) > 0
     return keep
+
+
+def mend_bark(a, a0, most=90):
+    """the last stage: small holes unwhite made in solid bark and leaves (a pale highlight, a sparkle), with nothing else see-through
+    within `far` px, put back (a0: before unwhite); the white between its pale far leaves comes in clusters, and stays out"""
+    far = 10
+    hole = ((a[..., 3] < 128) & (a0[..., 3] > 0)).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(hole, connectivity=4); out = a.copy()
+    for i in range(1, n):
+        x, y, w, h, s = st[i]
+        if s > most: continue
+        x0, y0, x1, y1 = max(0, x - far), max(0, y - far), x + w + far, y + h + far; me = lab[y0:y1, x0:x1] == i
+        if a[y0:y1, x0:x1, 3][~me].min() < 128: continue
+        v = out[y0:y1, x0:x1]; v[me] = a0[y0:y1, x0:x1][me]
+    return out
+
+
+def mend_trunk(a, a0, most=420):
+    """the last stage, Dec 22: the tiny holes still left in its trunk and roots (a vein's white middle, a highlight; in clusters, which mend_bark
+    leaves): a small see-through patch in the trunk's column or down among the roots, ringed by what's solid (or by other small holes) and by
+    wood, not leaves or the pale far crown, is put back (a0: before unwhite); a patch of plain paper, a real gap between roots, stays out"""
+    hsv = cv2.cvtColor(a0[..., :3], cv2.COLOR_BGR2HSV).astype(int); Hh, Ss, Vv = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    wood = ~((Hh >= 36) & (Hh <= 110) & (Ss > 55)) & ~((Vv > 200) & (Ss < 45)); paper = (a0[..., :3].min(2) > 236) & (Ss < 14)
+    hole = ((a[..., 3] < 250) & (a0[..., 3] > 0)).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(hole, connectivity=8); out = a.copy(); H, W = hole.shape
+    solid = (a[..., 3] >= 128) | np.isin(lab, [j for j in range(1, n) if st[j][4] <= most])
+    for i in range(1, n):
+        x, y, w, h, s = st[i]; cx, cy = x + w / 2, y + h / 2
+        if s > most or not (cy > H * 0.69 or (cy > H * 0.44 and abs(cx - W * 0.5) < W * 0.085)): continue
+        x0, y0, x1, y1 = max(0, x - 5), max(0, y - 5), x + w + 5, y + h + 5; me = (lab[y0:y1, x0:x1] == i).astype(np.uint8); rg = (cv2.dilate(me, np.ones((9, 9), np.uint8)) > 0) & (me == 0)
+        so = solid[y0:y1, x0:x1]
+        if so[rg].mean() < 0.8 or wood[y0:y1, x0:x1][rg & so].mean() < 0.8: continue
+        if s > 40 and paper[y0:y1, x0:x1][me > 0].mean() > 0.5: continue
+        v = out[y0:y1, x0:x1]; v[me > 0] = a0[y0:y1, x0:x1][me > 0]
+    return out
+
+
+def defringe(a, keep, deep=2.5):
+    """the last stage: the pale rim the white left along its cut edges (leaves, moss tips, the gaps between branches): within `deep` px of
+    the edge a pale pixel takes the colour of the nearest one further in, and the outermost fade by how pale they were; its lights (keep) left"""
+    al = a[..., 3]; solid = (al >= 128).astype(np.uint8); d = cv2.distanceTransform(solid, cv2.DIST_L2, 3)
+    inner = (d > deep).astype(np.uint8)
+    _, lab = cv2.distanceTransformWithLabels(1 - inner, cv2.DIST_L2, 3, labelType=cv2.DIST_LABEL_PIXEL)
+    ys, xs = np.nonzero(inner); src = np.zeros((lab.max() + 1, 3), np.float32); src[lab[ys, xs]] = a[ys, xs, :3]
+    near = src[lab]
+    c = a[..., :3].astype(np.float32); hsv = cv2.cvtColor(a[..., :3], cv2.COLOR_BGR2HSV).astype(np.float32)
+    p = np.clip((c.min(2) - 150) / 60, 0, 1) * np.clip((90 - hsv[..., 1]) / 50, 0, 1)
+    p = np.where((al > 0) & (d <= deep) & ~keep, p, 0)
+    out = a.copy(); out[..., :3] = np.clip(c * (1 - p[..., None]) + near * p[..., None], 0, 255).astype(np.uint8)
+    na = al.astype(np.float32) * np.where(d <= 1.5, 1 - 0.85 * p, 1); na[na < 24] = 0; out[..., 3] = na.astype(np.uint8)
+    return out
 
 
 def unwhite(a):
@@ -100,11 +157,13 @@ def parts_of(a, i, fx, fy, kk):
 
 
 # The outline: round its trunk and canopy only, none where they meet its base, so the base melts into the ground.
-def line_of(a, lab):
+def line_of(a, lab, outer=False):
     up = a.copy(); up[..., 3] = np.where(lab >= 2, a[..., 3], 0)
     ln = outline.even_line(up, LINE, own_dark=True)
     near_base = cv2.dilate((lab == 1).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
     pix = (up[..., 3] == 0) & (ln[..., 3] > 0) & ~near_base & (a[..., 3] < 40)
+    if outer:                 # (the last stage: no line round the small gaps inside its crown, which read as dark specks: only what's open to the outside)
+        n, cc, st, _ = cv2.connectedComponentsWithStats((a[..., 3] < 40).astype(np.uint8), connectivity=4); pix &= np.isin(cc, [j for j in range(1, n) if st[j][4] > 1500])
     out = a.copy(); out[pix] = ln[pix]
     can = cv2.dilate((lab == 3).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     lab = lab.copy(); lab[pix] = np.where(can[pix], 3, 2)
@@ -122,7 +181,7 @@ def main():
         a = BA.remove_white(BA.load(f[0]))
         if i >= GROWN:
             keep = lights_of(a) if name == 'eternal' else None; a0 = a; a = unwhite(a)
-            if keep is not None: a = np.where((keep & (a0[..., 3] > 0))[..., None], a0, a)
+            if keep is not None: a = np.where((keep & (a0[..., 3] > 0))[..., None], a0, a); a = mend_trunk(defringe(mend_bark(a, a0), keep), a0)
             if name != 'eternal': a = greener(a)         # (the last, made Dec 21, has its own green and gold)
         a = BA.trim(a)
         h, w = a.shape[:2]; k = size / (w if by == 'w' else h)       # (garden px a picture px)
@@ -136,7 +195,7 @@ def main():
     for key, a in items:
         i = int(key); x, y, w, h = pos[key]; kk, fy = meta[i]
         lab = parts_of(a, i, w / 2, fy, kk)
-        lined[y:y + h, x:x + w], lab = line_of(a, lab)
+        lined[y:y + h, x:x + w], lab = line_of(a, lab, outer=i == len(STAGES) - 1)
         parts[y:y + h, x:x + w] = lab * PART_STEP
     cv2.imwrite(os.path.join(BA.ROOT, 'assets', 'sprites', 'heartwood_line.webp'), lined, [cv2.IMWRITE_WEBP_QUALITY, 90])
     cv2.imwrite(os.path.join(BA.ROOT, 'assets', 'sprites', 'heartwood_parts.png'), parts, [cv2.IMWRITE_PNG_COMPRESSION, 9])

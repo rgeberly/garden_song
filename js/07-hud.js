@@ -8,7 +8,7 @@ function bar(x,y,w,h,v,max,col,bg){
 /* The HUD is laid out for y 300..480 and pinned to the bottom of the screen; any
    gap between the garden view and it is filled with the HUD's wood colour. */
 function drawHUD(){
-  if(WIDE){ drawHudWide(); return; }
+  if(WIDE){ if(wideStrip()) drawHudWide(); else drawMsgFloat(); return; }
   wipeBuf();
   m.save(); m.scale(SC,SC); px(m,0,VIEW_H,LW,SCREEN_H-VIEW_H,'#2b241c'); m.translate(0,hudOff());      /* (the strip itself straight onto the screen) */
   px(m,0,HUD_Y,LW,LH-HUD_Y,'#2b241c'); px(m,0,HUD_Y,LW,3,'#4a3d2e');
@@ -30,16 +30,25 @@ function drawHUD(){
     L.forEach((ln,i)=>TS(ln,MB.x+8,MB.y+(L.length>1?13:19)+i*12,19,'#ffffff')); m.globalAlpha=1; }
   b.restore(); m.restore();
 }
+/* the TV's (no strip: wideStrip): a message, while there's one, in a box floating at the foot of the map, in the middle, fading as it goes */
+function drawMsgFloat(){
+  const ma=G.msgT>0?Math.min(1,G.msgT/400):0; if(ma<=0||!G.msg) return;
+  wipeBuf(); const s=wpx(13.5), W=clamp(TW(G.msg,s)+44,220,Math.min(660,SCR_W-300)), L=wrapLines(G.msg,s,W-28).slice(0,2), h=L.length>1?54:34;
+  const M={x:Math.round((SCR_W-W)/2),y:VIEW_H-h-10,w:W,h};
+  b.globalAlpha=ma; rpgWin(M); b.globalAlpha=1; blit(M.y-2,M.y+h+2);
+  m.globalAlpha=ma; L.forEach((ln,i)=>TS(ln,M.x+W/2,M.y+(L.length>1?22:22.5)+i*19,s,'#ffffff','center')); m.globalAlpha=1;
+}
 /* the wide screen's: one slim strip along the bottom, the garden and purse at the left, messages after them, the menu button at the end */
 function drawHudWide(){
   wipeBuf();
-  const y=VIEW_H, by=y+18.5, h=harmony(), hx=h>1.001?TW("Harmony x"+h.toFixed(2),17)+18:0, g="Garden lvl "+G.gardenLv, gw=TW(g,18,true), c=G.coins+"c", cw=TW(c,19,true);
+  const y=VIEW_H, by=y+19, S=typeof wpx==='function'?[wpx(11),wpx(11.5),wpx(10.5),wpx(11)]:[18,19,17,17];          /* (a TV's sizes: wpx, 42-wide-menus.js) */
+  const h=harmony(), hx=h>1.001?TW("Harmony x"+h.toFixed(2),S[2])+18:0, g="Garden lvl "+G.gardenLv, gw=TW(g,S[0],true), c=G.coins+"c", cw=TW(c,S[1],true);
   m.save(); m.scale(SC,SC); px(m,0,y,SCR_W,WIDE_HUD,'#2b241c'); px(m,0,y,SCR_W,2,'#4a3d2e');
   px(m,SYS.x,SYS.y,SYS.w,SYS.h,'#4a3d2e'); for(let i=0;i<3;i++) px(m,SYS.x+6,SYS.y+4+i*5,15,2.4,'#cdbfa6'); m.restore();
   const x1=14+gw+20, x2=x1+cw+20, mx=x2+hx, M={x:mx,y:y+3,w:Math.min(460,SYS.x-26-mx),h:WIDE_HUD-5}, ma=G.msgT>0?Math.min(1,G.msgT/400):0;
   if(ma>0){ b.globalAlpha=ma; rpgWin(M); b.globalAlpha=1; blit(VIEW_H-2,SCREEN_H); }
-  T(g,14,by,18,'#f0e6d2',null,true); T(c,x1,by,19,'#e8c34a',null,true); if(hx) T("Harmony x"+h.toFixed(2),x2,by,17,'#8fe07a');
-  if(ma>0){ m.globalAlpha=ma; TSfit(G.msg,M.x+10,M.y+14.5,M.w-20,17,'#ffffff',null,false,0.7); m.globalAlpha=1; }
+  T(g,14,by,S[0],'#f0e6d2',null,true); T(c,x1,by,S[1],'#e8c34a',null,true); if(hx) T("Harmony x"+h.toFixed(2),x2,by,S[2],'#8fe07a');
+  if(ma>0){ m.globalAlpha=ma; TSfit(G.msg,M.x+10,M.y+15.5,M.w-20,S[3],'#ffffff',null,false,0.7); m.globalAlpha=1; }
 }
 /* ---------- the pad and the A/B buttons ----------
    Drawn straight onto the screen canvas (crisp at any size) in HUD coordinates: a
@@ -157,9 +166,13 @@ function winButton(x,y,w,h,on,off){
    first time a menu needs them. drawShopPic fits one into a box centred on cx,cy. */
 let IMG_SHOPART=null;
 function shopArtImg(){
-  if(!IMG_SHOPART){ IMG_SHOPART=new Image(); IMG_SHOPART.src=ASSET_SHOPART; }
+  if(!IMG_SHOPART) IMG_SHOPART=fetchImg(ASSET_SHOPART);          /* (tried again if it fails: without it every item's picture was a plain dot till the page was reloaded) */
   return IMG_SHOPART.complete&&IMG_SHOPART.naturalWidth?IMG_SHOPART:null;
 }
+/* one of them cut out on its own, for what's drawn on a map every frame (the chests, the notice board): the whole sheet is 74 MB unpacked */
+const SHOP_CUT={};
+function shopCut(key){ const r=SHOP_ART[key], im=shopArtImg(); if(SHOP_CUT[key]||!r||!im) return SHOP_CUT[key]||null;
+  const c=document.createElement('canvas'); c.width=r[2]; c.height=r[3]; c.getContext('2d').drawImage(im,r[0],r[1],r[2],r[3],0,0,r[2],r[3]); return SHOP_CUT[key]=c; }
 /* a party member's portrait, or a townsperson's by lower-case name (Kaitlyn's comes with
    the game; the others load when first needed); null until it has arrived */
 const PORTRAIT_IMG={};
@@ -168,6 +181,7 @@ const PORTRAIT_IMG={};
    have one: ?faces=portrait) */
 const FOLK_FACE=/[?&]faces=portrait/.test(location.search)?'portrait':'standing';
 function portraitImg(id){
+  if(typeof nbFaceFor==='function'){ const f=nbFaceFor(id); if(f) return f; }       /* (in her Nightbloom outfit: its portrait, for every face of hers: 73-nightbloom.js) */
   if(id==='kaitlyn-bikini-battle'){ const base=styleBase('ptbikinibattle'), B=styledImg('ptbikinibattle',base); return B!==base&&B.naturalWidth?B:portraitImg('kaitlyn'); }   /* (her battle face in her bikini, for her cut-ins; her calm one till it's made) */
   if(id==='kaitlyn'&&typeof suited==='function'&&suited()&&typeof styledImg==='function'){   /* in her bikini: her portrait in it (portrait_bikini, painted in her bikini's colour: 36-style.js) */
     const B=styledImg('ptbikini',IMG_PT_BIKINI); if(B!==IMG_PT_BIKINI&&B.naturalWidth) return B; }   /* (never its plain lime: her usual one till it's made) */
@@ -180,7 +194,7 @@ function portraitImg(id){
   const src=(FF&&(FF[FOLK_FACE]||FF.standing||FF.portrait))||ASSET_PORTRAITS[id]||(typeof PARTY_PORTRAITS!=='undefined'&&PARTY_PORTRAITS.includes(id)&&'assets/sprites/portrait_'+id+'.png')
     ||(typeof PEOPLE_PORTRAITS!=='undefined'&&PEOPLE_PORTRAITS[id]);
   if(!src) return null;
-  if(!PORTRAIT_IMG[id]){ PORTRAIT_IMG[id]=new Image(); PORTRAIT_IMG[id].src=src; }
+  if(!PORTRAIT_IMG[id]) PORTRAIT_IMG[id]=fetchImg(src);
   const im=PORTRAIT_IMG[id]; return im.complete&&im.naturalWidth?kaitFace(id,im):null;
 }
 /* (they have a picture, loaded or still on its way: no stand-in figure in its place meanwhile, which flashed up on Bella's first line: Dec 20) */
@@ -191,27 +205,27 @@ const kaitFace=(id,im)=>{ if(!/^kaitlyn-/.test(id)||typeof styledImg!=='function
   const PT=kaitImg(IMG_PT,'pt'); return PT===IMG_PT?s:PT; };        /* (that face isn't made in her outfit yet: her usual one, which is, never her own clothes) */
 function drawShopPic(key,cx,cy,bw,bh){
   if(typeof key==='string'&&key.startsWith('wd_')) return typeof drawWardIcon==='function'&&drawWardIcon(key,cx,cy,bw,bh);   /* (a Wardrobe item recoloured: 35-boutique.js) */
-  const r=SHOP_ART[key], img=shopArtImg(); if(!r||!img) return false;
-  const [sx,sy,w,h]=r, s=Math.min(1,bw*SC/w,bh*SC/h);
+  const r=SHOP_ART[key], cut=SHOP_CUT[key], img=cut||shopArtImg(); if(!r||!img) return false;
+  const [sx,sy,w,h]=cut?[0,0,r[2],r[3]]:r, s=Math.min(1,bw*SC/w,bh*SC/h);
   b.save(); b.scale(1/SC,1/SC); b.imageSmoothingEnabled=true;
   b.drawImage(img,sx,sy,w,h,Math.round(cx*SC-w*s/2),Math.round(cy*SC-h*s/2),w*s,h*s);
   b.restore(); return true;
 }
 /* Timed effects (coffee, snacks) as small window pills stacked in the bottom-left of
    the garden view, each with a coloured dot and the seconds left. */
-const BUFFS=[['coffeeT','Coffee','#a8682a'],['snackT','Quick feet','#5aa347'],
+const BUFFS=[['coffeeT','Perky Step','#a8682a'],['snackT','Quick feet','#5aa347'],
              ['calmT','Calm garden','#5a9ad8'],['lureT','Pest lure','#c0563a']];
 /* (and the ones timed in the game's minutes: MIN_BUFFS, 26-items.js) */
 const activeBuffs=()=>BUFFS.filter(([k])=>G[k]>0).concat(MIN_BUFFS.filter(([k])=>G[k]>0).map(([k,n,c])=>[k,n,c,true]));
-const buffText=([k,name,,min])=>name+" "+(min?minText(G[k]):Math.ceil(G[k]/1000)+"s");
-function drawBuffsBack(){
+const buffText=([k,name,,min])=>name+" "+(k==='coldT'?G.player.hp+" HP":min?minText(G[k]):Math.ceil(G[k]/1000)+"s");
+function drawBuffsBack(){ if(clockHidden()) return;
   activeBuffs().forEach(([k,name,col],i)=>{
-    const w=TW(name+(k.endsWith('Min')||k.startsWith('clock')?" 0h 00m":" 000s"),16,true)+20, x=5, y=VIEW_H-24-i*20;
+    const w=TW(name+(k.endsWith('Min')||k.startsWith('clock')?" 0h 00m":k==='coldT'?" "+G.player.maxhp+" HP":" 000s"),16,true)+20, x=5, y=VIEW_H-24-i*20;
     rpgWin({x,y,w,h:16},CLOCK_GLASS);
     b.fillStyle=col; b.beginPath(); b.arc(x+9,y+8,3.2,0,7); b.fill();
   });
 }
-function drawBuffsText(){
+function drawBuffsText(){ if(clockHidden()) return;
   activeBuffs().forEach((B_,i)=>{
     TS(buffText(B_),5+16,VIEW_H-24-i*20+11.5,16,WIN_TXT.title,'left',true);
   });

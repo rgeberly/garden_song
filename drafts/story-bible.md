@@ -1,4 +1,4 @@
-# The story of Kaitlyn's Garden Song
+# The story of Sunshine Song (Kaitlyn's Garden Song until Dec 21, 2026)
 
 Started Dec 19, 2026. Kept up as we talk. This is the one place to look for what's true in the story.
 

@@ -60,7 +60,7 @@ const TOWN_AT={road:[633,675],stall:[633,415],cafe:[160,306],fish:[497,305],bar:
   TOWN_BY_STALL=[570,388], TOWN_STRETCH=[199,323], TOWN_BOARD=[357,573];   /* (the board: on the grass before the low wall, near the road in: the user, Dec 18) */
 const TOWN_WALKS={'road stall':[[518,514],[554,478]],'stall bar':[[582,414],[478,310],[422,298]],'cafe bar':[[202,318],[230,330],[334,290]],
   'bar road':[[422,366],[446,402],[538,546]],'road fish':[[518,514],[502,318]],'fish bar':[[426,302],[418,254]],'west bar':[[178,354],[342,282]],
-  'road cafe':[[434,534],[278,426],[266,386],[190,314]],'cafe music':[[202,318],[230,330],[266,318]],'road music':[[434,534],[278,426],[266,386],[266,318]],'music bar':[[266,318],[334,290],[418,266]],'plaza bar':[[330,500],[410,480],[446,410],[418,266]],'music fish':[[458,306]],'fish byStall':[[566,390]],
+  'road cafe':[[434,534],[278,426],[266,386],[190,314]],'cafe music':[[202,318],[230,330],[266,318]],'road music':[[434,534],[278,426],[266,386],[266,318]],'music bar':[[266,318],[334,290],[418,266]],'plaza bar':[[330,500],[410,480],[446,410],[418,266]],'music fish':[[330,288],[344,322],[404,324],[458,306]],'fish byStall':[[566,390]],
   'byStall bar':[[538,366],[478,310],[422,298]],'road plaza':[[434,534]],'gerald bar':[[246,548],[256,470],[262,400],[300,326]],'gerald road':[[252,594],[420,592],[500,560],[538,546]],'busk bar':[[430,438],[446,410],[418,266]],'cafe west':[[198,318],[198,338],[130,354]]};
 const RUN_LAPS=r=>{ const L=[]; for(let i=0;i<=3*16+8;i++){ const a=i/16*Math.PI*2; L.push([368+Math.cos(a)*r,407+Math.sin(a)*r*0.82]); } return L; };
 (function moveTown(){
@@ -71,7 +71,6 @@ const RUN_LAPS=r=>{ const L=[]; for(let i=0;i<=3*16+8;i++){ const a=i/16*Math.PI
   for(const P of FOLK_PEOPLE) for(const e of P.sched||[]) if(e.place==='town'){ (e.route||[]).forEach(pt); pt(e.at); }
   [TITU_TOWN,BELLA_HIDE,BOARD,FEST_BOOTH].forEach(obj);
   TITU_ALLEY.forEach(pt); BELLA_PATH.forEach(pt); DOC_TOWN.forEach(pt); TO_SQUARE.forEach(pt);
-  BUNTING.forEach(L=>L.forEach(pt));
   const T=PLACES.town; T.doors.forEach(obj); Object.values(T.arrive).forEach(obj); obj(T.fountain); obj(T.plaza);
   T.exits.forEach(obj); T.people.forEach(obj); T.blocks=[];
   /* the spots and walks of its own, over the moved ones */

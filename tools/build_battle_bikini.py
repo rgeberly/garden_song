@@ -28,7 +28,10 @@ ART = os.path.join(BB.ART, 'outfits', 'lime bikini')
 ROOT = BB.ROOT
 ROWS = [('stance', 'Kaitlyn-Ready battle stance.png', 256), ('flute', 'Kaitlyn-Play flute.png', 256),
         ('victory', 'Kaitlyn-Victory.png', 256), ('kick', 'Kaitlyn-Kick.png', 256),
-        ('karate', 'Kaitlyn-karate_kick-trimmed.png', 512), ('moon', 'Kaitlyn-Harvest Moon.png', 256)]
+        ('karate', 'Kaitlyn-karate_kick-trimmed.png', 512), ('moon', 'Kaitlyn-Harvest Moon.png', 256),
+        ('hurricane', 'Kaitlyn-Hurricane Kick.png', 512, 1, 21),
+        ('kick2', 'Kaitlyn-Kick 2.png', 512, 0, 25),
+        ('focus', 'Kaitlyn-Focus.png', 512, 0, 15), ('item', 'Kaitlyn-Item.png', 512, 0, 18)]              # (Dec 22: her second plain attack, a turning back kick)
 COLS = 5
 
 
@@ -39,7 +42,7 @@ def main():
     CW, CH = BB.CW, BB.CH
     feet_y = CH + (py1 - pm['ch']); mid_x = CW / 2 + ((px0 + px1) / 2 - pm['cw'] / 2)
     rows, k = [], None
-    for name, file, cell in ROWS:
+    for name, file, cell, *keep in ROWS:
         path = os.path.join(ART, file)
         if not os.path.exists(path): print('(no', file + ')'); continue
         im = cv2.imread(path, cv2.IMREAD_UNCHANGED)
@@ -49,8 +52,9 @@ def main():
         cells = [BP.grey_cut(c, 10) for c in cells]                       # (on grey: cut out; see-through already: as it is)
         cells = [c for c in cells if (c[..., 3] > 40).any()]
         fx0, fy0, fx1, fy1 = BB.bbox(cells[0])                         # (her stance, the same in every sheet)
-        if k is None: k = (py1 - py0) / (fy1 - fy0)
+        if k is None or keep: k = (py1 - py0) / (fy1 - fy0)
         ox0, oy0 = round(mid_x - (fx0 + fx1) / 2 * k), round(feet_y - fy1 * k)
+        if keep: cells = cells[keep[0]:keep[1]]
         frames = []
         for c in cells:
             t, x, y = BB.trim(BB.shrink(c, k)); frames.append((t, ox0 + x - CW // 2, oy0 + y - CH))

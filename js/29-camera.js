@@ -32,7 +32,7 @@ function battleCam(dt){
   const C=B.cam||(B.cam={x:LW/2,y:(HORIZON+BAND_BOT())/2,z:1}), T=camTarget();
   const e=Math.min(1,dt/(B.finisher?90:220)); C.x+=(T.x-C.x)*e; C.y+=(T.y-C.y)*e; C.z+=(1+(T.z-1)*k-C.z)*e;
   C.dx=Math.sin(G.t/3800)*CAM_DRIFT*k; C.dy=Math.sin(G.t/5300)*CAM_DRIFT*0.4*k;
-  return {on:true,z:C.z,fx:C.x,fy:C.y,dx:C.dx,dy:C.dy};
+  return {on:true,z:C.z*(typeof punchZ==='function'?punchZ(dt):1),fx:C.x,fy:C.y,dx:C.dx,dy:C.dy};
 }
 /* the camera's transform, all of it (frac 1: the ground and everyone on it) or part of it (the far backdrop) */
 function camApply(c,C,frac){ const z=1+(C.z-1)*frac;
@@ -58,7 +58,7 @@ const CUTIN_COL={kaitlyn:['#1e4a2a','#3f8a4a','#d8f0a0'],ivy:['#123a1a','#2f7a3a
    whether the Battle camera is on or not, as it's how you know) */
 function startCutin(id,x,kind){
   if(!x) return;
-  const face=id!=='kaitlyn'?id:suited()?'kaitlyn-bikini-battle':x&&x.id==='karate'?'kaitlyn-battle-shout':x&&x.id==='moon'?'kaitlyn-determined':kind==='song'?'kaitlyn-incantation':'kaitlyn-determined';
+  const face=id!=='kaitlyn'?id:suited()?'kaitlyn-bikini-battle':typeof nbOn==='function'&&nbOn()?'kaitlyn-determined':x&&x.id==='karate'?'kaitlyn-battle-shout':x&&x.id==='moon'?'kaitlyn-determined':kind==='song'?'kaitlyn-incantation':'kaitlyn-determined';
   B.cutin={id,face,name:x.name,t:0};
 }
 /* which slice of a portrait goes in the band (fractions of the picture): a full painted

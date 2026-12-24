@@ -85,6 +85,9 @@ const FX_USE={
 "wail":{"sheet":"magicarea","size":0.7},
 "wake_up_call":{"sheet":"boss_death","size":1.2,"fps":40,"gain":1,"blend":"paint","to":28,"fade":0.2,"delay":300,"sfx":{"list":[{"key":"heal_one"}],"vols":{"tiny_wakeupcall":3}}},
 "wasp_requiem":{"sheet":"","sfx":{"list":[{"key":"eat"}],"vols":{"heavy_hit":0.5,"cinematic_impact":0,"trouble_poison":0.5}}},
+"bingbong_boing":{"sheet":"","sfx":{"list":[{"key":"bingbong"}]}},
+"bingbong_bingbong!":{"sheet":"","sfx":{"list":[{"key":"bingbong","vol":1.4}]}},
+"bingbong_raspberry":{"sheet":"","sfx":{"list":[{"key":"bingbong","delay":200}]}},
 "woo_zoomies":{"sheet":"","fps":120,"gain":1.5,"sfx":{"list":[{"key":"dog_snarlbark","delay":-1500,"vol":3},{"key":"eat","vol":1.5,"each":true}]}},
 "zoomies":{"sheet":"boost1_a","size":0.8,"delay":-300,"sfx":{"list":[{"key":"tituba_meow","delay":-500,"vol":2},{"key":"whoosh"}]}}
 };

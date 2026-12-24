@@ -20,12 +20,13 @@ const IMG_PT_BIKINI_BATTLE=new Image();      /* (and her battle face in it, for 
 const styleOn=()=>{ if(!G.style) return false; const W=styleWear(); return STYLE_ROWS.some(r=>!r.free&&styleVal(r.k,W)!==null); };   /* (a Length alone, bare-legged, is nothing) */   /* (anything but her own look) */
 /* a set with her lime bikini in it (STYLE_LIME: her height there) is always made, as the lime's never shown */
 const styleLime=k=>typeof STYLE_LIME!=='undefined'&&STYLE_LIME[k]||0;
-const styleWanted=k=>styleOn()||!!styleLime(k);
-const styleSig=k=>JSON.stringify([G.style&&G.style.wear,kaitRed()&&!STYLE_ONLY[k]]);
+const styleWanted=k=>styleOn()||!!styleLime(k)||typeof nbSet==='function'&&nbSet(k);      /* (and her Nightbloom sets: their key colours are never shown, 73-nightbloom.js) */
+const styleSig=k=>JSON.stringify([G.style&&G.style.wear,kaitRed()&&!STYLE_ONLY[k]],G.style&&G.style.wear&&G.style.wear.santa!==undefined?(n,v)=>n==='santa'?undefined:v:undefined);   /* (her Santa hat is put on as she's drawn: 87-hats.js) */
 let KAIT_PARTY=null;                /* (her frames from party.webp, packed as her Red Flannel's are: RED_PARTY) */
 function kaitPartyImg(){ if(!KAIT_PARTY){ KAIT_PARTY=fetchImg('assets/sprites/kaitlyn_party.webp'); } return KAIT_PARTY; }
 /* the picture a set is made from: her own, or her Red Flannel's while she wears it */
 function styleBase(k){
+  if(typeof nbBase==='function'){ const n=nbBase(k); if(n) return n; }
   if(/^face:/.test(k)){ const id=k.slice(5), red=kaitRed()&&typeof RED_FACES!=='undefined'&&RED_FACES.includes(id), key=red?id+'_red':id;   /* (her expressions: portraitImg's own pictures) */
     if(!PORTRAIT_IMG[key]){ PORTRAIT_IMG[key]=new Image(); PORTRAIT_IMG[key].src='assets/sprites/portrait_'+key+'.png'; }
     return PORTRAIT_IMG[key]; }
@@ -91,11 +92,12 @@ function styleNext(){
   const fail=e=>{ if(e) console.error(e); S.failed=j.sig; S.busy=null; styleNext(); };   /* (drawn plain then, not tried again for this outfit) */
   const go=()=>{ const P=stylePartsImg[j.k];
     if(P.failed){ fail(new Error('no '+STYLE_SETS[j.k])); return; }
-    if(!(j.base.complete&&j.base.naturalWidth)||!(P.complete&&P.naturalWidth)){ setTimeout(go,60); return; }
+    if(!(j.base.complete&&j.base.naturalWidth)||!(P.complete&&P.naturalWidth)||P.mix&&!(P.mix.complete&&P.mix.naturalWidth)){ setTimeout(go,60); return; }
     styleBuild(j.k,j.base,P,JSON.parse(j.sig)[0]||{},j.sig).then(cv=>{
       if(cv&&styleSig(j.k)===j.sig){ S.cv=cv; S.sig=j.sig; S.base=j.base; S.failed=null; }
       S.busy=null; styleNext(); }).catch(fail); };
-  if(!stylePartsImg[j.k]){ const im=new Image(); im.onerror=()=>{ im.failed=true; }; im.src='assets/sprites/'+STYLE_SETS[j.k]; stylePartsImg[j.k]=im; }
+  if(!stylePartsImg[j.k]){ const im=new Image(); im.onerror=()=>{ im.failed=true; }; im.src='assets/sprites/'+STYLE_SETS[j.k]; stylePartsImg[j.k]=im;
+    const mx=typeof NB_MIX!=='undefined'&&NB_MIX[j.k]; if(mx){ const m=im.mix=new Image(); m.onerror=()=>{ im.failed=true; }; m.src='assets/sprites/'+mx; } }
   go();
 }
 const styleYield=()=>new Promise(r=>setTimeout(r,0));
@@ -103,19 +105,28 @@ const styleYield=()=>new Promise(r=>setTimeout(r,0));
 async function styleBuild(k,base,partsIm,sel,sig,anyone){       /* (anyone: a look not hers, never thrown away: Ruby's, 35-boutique.js) */
   const W=base.naturalWidth, H=base.naturalHeight;
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d',{willReadFrequently:true});
-  g.drawImage(base,0,0); const img=g.getImageData(0,0,W,H), d=img.data;
+  g.drawImage(base,0,0); const img=g.getImageData(0,0,W,H); let d=img.data;
   const pc=document.createElement('canvas'); pc.width=W; pc.height=H; const pg=pc.getContext('2d',{willReadFrequently:true});
-  pg.drawImage(partsIm,0,0,W,H); const P=pg.getImageData(0,0,W,H).data;
+  pg.drawImage(partsIm,0,0,W,H); let P=pg.getImageData(0,0,W,H).data;
+  /* a set whose edge pixels are two parts mixed (NB_MIX; tools/nb_hires.py): its map's green is the second part and its blue how much is
+     the first, the second colours beside it one after another. They're painted as more pixels, after the sheet's own, and mixed at the end */
+  let mixed=null, N0=W*H, NX=N0;
+  if(partsIm.mix){ const M=partsIm.mix, mw=M.naturalWidth, mh=M.naturalHeight, mc=document.createElement('canvas'); mc.width=mw; mc.height=mh;
+    const mg=mc.getContext('2d',{willReadFrequently:true}); mg.drawImage(M,0,0); const m=mg.getImageData(0,0,mw,mh).data;
+    let n=0; for(let i=0;i<N0;i++) if(P[i*4+2]<255) n++;
+    NX=N0+n; mixed=new Int32Array(n); const D=new Uint8ClampedArray(NX*4), Q=new Uint8Array(NX*4); D.set(d); let j=0;
+    for(let i=0;i<N0;i++){ Q[i*4]=P[i*4]; if(P[i*4+2]<255){ const x=(N0+j)*4, y=j*4; D[x]=m[y]; D[x+1]=m[y+1]; D[x+2]=m[y+2]; D[x+3]=255; Q[x]=P[i*4+1]; Q[x+1]=P[i*4+2]; mixed[j++]=i; } }
+    d=D; P=Q; mc.width=mc.height=0; }
   const only=STYLE_ONLY[k], red=!anyone&&kaitRed()&&!only&&base!==STYLE_PLAIN(k), use=p=>(!only||only.includes(p))&&!(red&&['plaid','cuff'].includes(p));
   const opt=key=>styleVal(key,sel);
   /* each part's pixels */
   const ids={}; STYLE_PARTS.forEach((p,i)=>ids[p]=i+1);
   const counts=new Int32Array(STYLE_PARTS.length+1);
   const NP=STYLE_PARTS.length;                       /* (a part it doesn't know is left as it is) */
-  for(let i=0,n=W*H;i<n;i++){ const p=P[i*4]; if(p&&p<=NP&&d[i*4+3]>0) counts[p]++; }
+  for(let i=0;i<NX;i++){ const p=P[i*4]; if(p&&p<=NP&&d[i*4+3]>0) counts[p]++; }
   const px={}; STYLE_PARTS.forEach((p,i)=>px[p]=new Int32Array(counts[i+1]));
   const fill=new Int32Array(STYLE_PARTS.length+1);
-  for(let i=0,n=W*H;i<n;i++){ const p=P[i*4]; if(p&&p<=NP&&d[i*4+3]>0) px[STYLE_PARTS[p-1]][fill[p]++]=i; }
+  for(let i=0;i<NX;i++){ const p=P[i*4]; if(p&&p<=NP&&d[i*4+3]>0) px[STYLE_PARTS[p-1]][fill[p]++]=i; }
   await styleYield();
   let t0=performance.now();
   const lab={}, labOf=i=>{ const key=(d[i*4]<<16)|(d[i*4+1]<<8)|d[i*4+2]; let v=lab[key]; if(!v) v=lab[key]=toLab(d[i*4],d[i*4+1],d[i*4+2]); return v; };
@@ -149,14 +160,19 @@ async function styleBuild(k,base,partsIm,sel,sig,anyone){       /* (anyone: a lo
   const hr=opt('hair'); if(hr) await tint('hair',hr,1.1,0.2);
   const ey=opt('eyes'); if(ey) await tint('eyes',ey,1,0.15);
   const gl=opt('glasses'); if(gl) await tint('glasses',gl,0.7,0.2);
+  if(typeof nbStylePaint==='function') await nbStylePaint(k,{tint,sel});        /* (her Nightbloom outfit's parts: 73-nightbloom.js) */
   if(px.bikini&&px.bikini.length&&use('bikini')){           /* (her bikini's colour or print: always, over the lime) */
     await printsLoad();
-    /* a print's measured from the middle of her feet, as on the doll: a sheet's frames hold each pixel's place
-       in its frame (STYLE_ANCHOR), her bikini portrait's mapped onto the doll's (STYLE_XY) */
-    const A=typeof STYLE_ANCHOR!=='undefined'&&STYLE_ANCHOR[k], X=typeof STYLE_XY!=='undefined'&&STYLE_XY[k];
-    const labs=Array.from(px.bikini,i=>labOf(i)), paint=bikiniPaint(opt('bikini'),X?X[3]:styleLime(k)||H,labs); let j=0;
+    /* a print's measured from the middle of her feet, as on the doll: a sheet's bikini pixels hold where their bit of
+       fabric is in the reference frame of its animation (STYLE_ANCHOR: green and blue, less its first two numbers, over
+       its third; found by optical flow in the build, tools/stick.py, so the print goes with her as she moves), her
+       bikini portrait's mapped onto the doll's (STYLE_XY) */
+    const A=typeof STYLE_ANCHOR!=='undefined'&&STYLE_ANCHOR[k], X=typeof STYLE_XY!=='undefined'&&STYLE_XY[k], as=A&&A[2]||1;
+    const tall=X?X[3]:styleLime(k)||H, labs=Array.from(px.bikini,i=>labOf(i)), paint=bikiniPaint(opt('bikini'),tall,labs); let j=0;
     await each(px.bikini,i=>{ const x=i%W, y=(i/W)|0;
-      put(i,A?paint(P[i*4+1]-A[0],P[i*4+2]-A[1],labs[j++]):X?paint(x*X[0]+X[1],y*X[0]+X[2],labs[j++]):paint(x,y,labs[j++])); }); }
+      put(i,A?paint((P[i*4+1]-A[0])/as,(P[i*4+2]-A[1])/as,labs[j++]):X?paint(x*X[0]+X[1],y*X[0]+X[2],labs[j++]):paint(x,y,labs[j++])); }); }
+  if(mixed){ for(let j=0;j<mixed.length;j++){ const i=mixed[j]*4, x=(N0+j)*4, u=P[x+1]/255, v=1-u; d[i]=d[i]*u+d[x]*v; d[i+1]=d[i+1]*u+d[x+1]*v; d[i+2]=d[i+2]*u+d[x+2]*v; }
+    img.data.set(d.subarray(0,N0*4)); }
   if(!anyone&&styleSig(k)!==sig) return null;        /* (the outfit changed meanwhile: made again) */
   g.putImageData(img,0,0);
   cv.complete=true; cv.naturalWidth=W; cv.naturalHeight=H;     /* (read like a loaded picture wherever one's checked: imgOk, portraitImg) */
@@ -170,7 +186,7 @@ const STYLE_MAP=['anim','run'], STYLE_REST=['pt','pose','batl','party','ko','mov
 /* what a saved game waits for before it opens (areaReady, 13-main.js): the map's and the battle's, so a
    fight never shows her first in her own clothes (the user, Dec 16: it used to on a phone); then the rest,
    her faces next */
-const styleFirst=()=>STYLE_MAP.concat(['pose','party','batl','pt'],G.suit&&STYLE_SETS.batlbikini?['bikini','bikiniswim','batlbikini','kobikini','ptbikini','ptbikinibattle']:[]);
+const styleFirst=()=>STYLE_MAP.concat(['pose','party','batl','pt'],G.suit&&STYLE_SETS.batlbikini?['bikini','bikiniswim','batlbikini','kobikini','ptbikini','ptbikinibattle']:[],typeof nbWorn==='function'&&nbWorn()?nbSets():[],typeof dcSets==='function'?dcSets():[]);
 const styleFaces=()=>typeof STYLE_SETS==='undefined'?[]:Object.keys(STYLE_SETS).filter(k=>/^face:/.test(k));
 let styleWarmT=0;
 function styleWarm(){

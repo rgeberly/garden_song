@@ -107,8 +107,8 @@ function askBuy(i){
   if(it.type==='town'&&(it.sell||it.now)&&!it.all){ townDeal(it); return; }       /* selling one (or a gift: now): no need to ask */
   if(it.type==='town'&&it.all){ shop.confirm=it; shop.cIdx=0; return; }
   if(it.type==='good'){ G.goods[it.id]--; if(G.goods[it.id]<=0) delete G.goods[it.id]; G.coins+=it.cost;
-    say("Sold a "+it.name+" for "+it.cost+"c."); coinChime(); shopClampIdx(); autoSave(); return; }
-  if(it.type==='crop'){ sellCrop(it.id,1); say("Sold a "+it.name+" for "+it.cost+"c.");
+    say("Sold "+aOrAn(it.name)+" for "+it.cost+"c."); coinChime(); shopClampIdx(); autoSave(); return; }
+  if(it.type==='crop'){ sellCrop(it.id,1); say("Sold "+aOrAn(it.name)+" for "+it.cost+"c.");
     coinChime(); shopClampIdx(); autoSave(); return; }
   if(it.type==='sellall'){ shop.confirm=it; shop.cIdx=0; return; }
   if(G.coins<it.cost){ say("Not enough coins."); sfxAt('cant_do_that'); return; }
@@ -121,7 +121,7 @@ function townDeal(it,n){
   for(let i=0;i<(it.sell?1:n||1);i++){ if(!it.sell&&G.coins<it.cost||it.buy()===false) break;
     if(!it.sell) G.coins-=it.cost; got++; }
   if(!got) return;
-  if(it.sell){ say(it.done||(it.all?"Sold everything for "+it.cost+"c!":"Sold a "+it.name+" for "+it.cost+"c.")); coinChime(); }
+  if(it.sell){ say(it.done||(it.all?"Sold everything for "+it.cost+"c!":"Sold "+aOrAn(it.name)+" for "+it.cost+"c.")); coinChime(); }
   else { say(it.done||"Bought "+(it.count!==undefined?"back ":"")+it.name+(got>1?" x"+got:"")+"."); sfxAt('buy'); }   /* (done: its own words, e.g. a craft) */
   shopClampIdx(); autoSave();
 }
@@ -242,7 +242,7 @@ function shopConfirmWords(){
     TS("your coins: "+G.coins+"c",180,Ly.cost+16,16,WIN_TXT.note,'center');
     TS(sellAllAsk?"Sell":"Buy",118,Ly.btn+27,24,WIN_TXT.title,'center',true);
     TS("Cancel",259,Ly.btn+27,24,WIN_TXT.title,'center',true);
-    keyHint(many?"A/D pick a digit or button  ·  W/S change it  ·  J confirm  ·  H back":"A/D choose  ·  J confirm  ·  H back",180,Ly.hint,
+    keyHint("",180,Ly.hint,
       many?"tap the arrows to change how many":undefined);
 }
 function drawShop(){
@@ -314,15 +314,16 @@ function drawShop(){
     if(DL.length>4){ fs=15; lh=10.5; y0=top-2; DL=wrapLines(sel.desc,fs,C.w-16); if(DL.length>5){ fs=14; DL=wrapLines(sel.desc,fs,C.w-16); } }
     DL.slice(0,5).forEach((ln,i)=>TS(ln,cx,y0+i*lh,fs,WIN_TXT.body,'center'));
     const note=sel.note||(sel.have!==undefined?"you have x"+sel.have:"");
+    { const bag=bagOf(sel); if(bag) TS(bag,C.x+C.w-8,C.y+16,fitSize(bag,14,C.w-22-(note?TW(note,15):0),false,9),WIN_TXT.note,'right'); }      /* (which of the Items menu's kinds it'll be in) */
     if(note) TS(note,C.x+8,C.y+16,15,WIN_TXT.note,'left');      /* (up in the corner: long descriptions fill the bottom) */
     const ok=can(sel), BUY=SHOP_BUY;
     TS(sel.btn||(ok?"Buy  ·  "+sel.cost+"c":"Need "+sel.cost+"c"),BUY.x+BUY.w/2,BUY.y+16.5,18,ok?WIN_TXT.gold:WIN_TXT.off,'center',true);
   }
   if(all.length>PER_PAGE){
-    TS(HT("▲ prev","▲ prev  Q"),BX.x+43.5,432,18,WIN_TXT.title,'center',true);
-    TS(HT("next ▼","E  next ▼"),nx+34.5,432,18,WIN_TXT.title,'center',true);
+    TS("▲ prev",BX.x+43.5,432,18,WIN_TXT.title,'center',true);
+    TS("next ▼",nx+34.5,432,18,WIN_TXT.title,'center',true);
     TS((shop.top+1)+"-"+Math.min(all.length,shop.top+PER_PAGE)+" of "+all.length,180,432,17,WIN_TXT.note,'center');
   }
-  keyHint("W/S choose  ·  A/D tabs  ·  J "+(sel&&sel.sell?"sell":"buy")+"  ·  H leave  (or tap here)",180,456,
+  keyHint("",180,456,
     "tap an item, then tap it again or the button  ·  tap here to leave");
 }

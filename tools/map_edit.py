@@ -247,10 +247,19 @@ def game_walls(key, season, open_):
         else: out(key + '_collision.png', gw, gh)
 
 
+FRONT_PIECES = {'garden'}         # (its front layer goes in with its props, as pieces drawn after everyone: a whole second picture its size, 3072 square,
+                                    #  is too much for a phone; and she gets the same edge under the pergola as behind a prop)
+
+
 def game_front(key, season, im):
+    if key in FRONT_PIECES: assets([key]); return
     name = ('front_%s_%s.webp' % (key, season)) if AREAS[key]['seasons'] else 'front_%s.webp' % key
     import glass; cv2.imwrite(os.path.join(SPRITES, name), glass.see(key, im), [cv2.IMWRITE_WEBP_QUALITY, 90])       # (its panes see-through)
     import season_tint; season_tint.refresh([key], ['front_'])
+    # (the game fetches only the front layers art.js lists: one that was empty till now has to be added, or it never shows)
+    import re, json; p = os.path.join(ROOT, 'js', 'data', 'art.js'); t = open(p, encoding='utf-8', newline='').read(); r = re.search(r'^const FRONT_LAYERS=([^\r\n]*);', t, re.M)
+    L = json.loads(r.group(1)); k = name[6:-5]; on = im.ndim == 3 and im.shape[2] == 4 and im[..., 3].any()
+    if on != (k in L): L = L + [k] if on else [x for x in L if x != k]; open(p, 'w', encoding='utf-8', newline='').write(t[:r.start(1)] + json.dumps(L) + t[r.end(1):])
 
 
 def set_layer(key, season, kind, mask_path, splits_path_in=None):
@@ -352,10 +361,13 @@ def piece_labels(al, cuts, splits, groups=None):
             for j in range(1, n): nid += 1; lab[cc == j] = nid; src[nid] = -1
     else:
         n, lab = cv2.connectedComponents((dil & ~lines).astype(np.uint8), connectivity=4)
-    # (what's on a line goes to the piece beside it)
-    for _ in range(4):
-        miss = al & (lab == 0)
-        if not miss.any(): break
+    # (what's on a line goes to the piece beside it, however many lines are close together: four px of it was all that was
+    #  handed out, so two of the beach fence's posts were missing, Dec 23)
+    left = -1
+    while True:
+        miss = al & (lab == 0); n = int(miss.sum())
+        if n in (0, left): break
+        left = n
         grown = cv2.dilate(lab.astype(np.float32), np.ones((3, 3), np.uint8)).astype(np.int32)
         lab[miss] = grown[miss]
     if groups is not None:        # (groups set by hand: each its own piece, whatever the automatic made of them)
@@ -363,6 +375,14 @@ def piece_labels(al, cuts, splits, groups=None):
         for g in np.unique(groups[al]):
             if not g: continue
             nid += 1; lab[al & (groups == g)] = nid; src[nid] = ('g', int(g))
+        # (loose px a group's edge left of the piece it was painted over, each within 2 px of the group, are the group's
+        #  too: left to the automatic they made a piece of their own, a dotted ring of the house drawn over her, Dec 21)
+        rest = al & (groups == 0)
+        if rest.any():
+            G = np.where(al & (groups > 0), lab, 0); near = cv2.dilate(G.astype(np.float32), np.ones((5, 5), np.uint8)).astype(np.int32)
+            n, cc, st, _ = cv2.connectedComponentsWithStats(rest.astype(np.uint8), connectivity=8)
+            inside = np.bincount(cc[rest & (near > 0)], minlength=n); rim = np.zeros(n, bool); rim[1:] = inside[1:] == st[1:, 4]
+            m = rest & rim[cc]; lab[m] = near[m]
     return lab, src
 
 
@@ -390,7 +410,7 @@ def join_slivers(lab, al, src, least=30):
         j = int(np.bincount(lab[ring]).argmax()); lab[m] = j; n[j] += n[i]; n[i] = 0
 
 
-def assets():
+def assets(only=None):
     """the props for the game: every props file (the rooms', house's and square's, and each outdoor
     place's for each season) split into pieces (piece_labels), packed into
     assets/sprites/props_<key>.webp, with js/data/props.js: PROPS[key] = {w, list: [[sx, sy, w, h, x, y,
@@ -398,14 +418,18 @@ def assets():
     step with everyone; a room outline's own `base` wins: a building's)"""
     import json, room_maps as RM
     data = {}
+    if only:          # (just these places': the rest of props.js stays)
+        t = open(os.path.join(ROOT, 'js', 'data', 'props.js'), encoding='utf-8').read(); data = json.loads(t[t.index('const PROPS=') + 12:t.rstrip().rindex(';')])
     for key in ORDER:
+        if only and key not in only: continue
         A = AREAS[key]
         for season in (A['seasons'] or [None]):
             path = files(key, season)['props']
             if not path: continue
             im = cv2.imread(path, cv2.IMREAD_UNCHANGED)
             if im is None or im.ndim < 3 or im.shape[2] < 4: continue
-            al = im[..., 3] > 127; H, W = al.shape
+            al = im[..., 3] > 127; H, W = al.shape; sheer = os.path.splitext(path)[0] + '_sheer.png'          # (a net's: how solid each pixel is)
+            sheer = cv2.imread(sheer, cv2.IMREAD_GRAYSCALE) if os.path.exists(sheer) else None; sheer = np.full((H, W), 255, np.uint8) if sheer is None or sheer.shape != (H, W) else sheer
             cuts = RM.R[key].get('props', []) if key in RM.R else []
             grp, feet = load_groups(key, season, W, H)
             lab, src = piece_labels(al, cuts, load_splits(key, season), grp)
@@ -420,12 +444,28 @@ def assets():
                 #  edges let a hairline of her through, Dec 16)
                 g = (cv2.dilate(g.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & al & (lab > 0)
                 ys, xs = np.nonzero(g); x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
-                c = im[y0:y1, x0:x1].copy(); c[..., 3] = np.where(g[y0:y1, x0:x1], 255, 0)
+                c = im[y0:y1, x0:x1].copy(); c[..., 3] = np.where(g[y0:y1, x0:x1], sheer[y0:y1, x0:x1], 0)
                 if mine: base = int(round(feet.get(src[i][1], foot)))                # (a group's foot, set by hand, else its lowest pixel)
                 else:
                     cut = cuts[src[i]] if cuts and src.get(i, -1) >= 0 else None
                     base = cut['base'] if isinstance(cut, dict) and 'base' in cut else foot
                 pieces.append((c, int(x0), int(y0), base))
+            fp = files(key, season)['front'] if key in FRONT_PIECES else None; fi = cv2.imread(fp, cv2.IMREAD_UNCHANGED) if fp else None
+            if fi is not None and fi.shape[:2] == (H, W) and fi.ndim == 3 and fi.shape[2] == 4:
+                fa = fi[..., 3] > 127; n, fl, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(fa.astype(np.uint8), np.ones((7, 7), np.uint8)), connectivity=4)
+                for i in range(1, n):
+                    x0, y0, w, h = (int(v) for v in st[i, :4]); g = (fl[y0:y0 + h, x0:x0 + w] == i) & fa[y0:y0 + h, x0:x0 + w]
+                    if g.sum() < 30: continue
+                    c = fi[y0:y0 + h, x0:x0 + w].copy(); c[..., 3] = np.where(g, 255, 0); pieces.append((c, x0, y0, H + 200))          # (after everyone)
+            # (the strips of what stands there below its foot (scene_maps.py's skirts), laid on before everyone, base 0: only
+            #  over the shadows on the ground, so hers never falls on the wall or trunk she's behind)
+            sk = os.path.splitext(path)[0] + '_skirts.png'; sk = cv2.imread(sk, cv2.IMREAD_GRAYSCALE) if os.path.exists(sk) else None
+            if sk is not None and sk.shape == (H, W):
+                sa = (sk > 127) & ~al; n, fl, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(sa.astype(np.uint8), np.ones((7, 7), np.uint8)), connectivity=4)
+                for i in range(1, n):
+                    x0, y0, w, h = (int(v) for v in st[i, :4]); g = (fl[y0:y0 + h, x0:x0 + w] == i) & sa[y0:y0 + h, x0:x0 + w]
+                    if g.sum() < 30: continue
+                    c = im[y0:y0 + h, x0:x0 + w].copy(); c[..., 3] = np.where(g, 255, 0); pieces.append((c, x0, y0, 0))
             pk = pkey(key, season)
             out = os.path.join(SPRITES, 'props_' + pk + '.webp')
             if not pieces:
@@ -445,7 +485,7 @@ def assets():
     with open(os.path.join(ROOT, 'js', 'data', 'props.js'), 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('/* the props, what she can walk behind, drawn in step with everyone (tools/map_edit.py) */\n')
         fh.write('const PROPS=' + json.dumps(data, separators=(',', ':')) + ';\n')
-    import season_tint; season_tint.refresh([k for k in ORDER if k in season_tint.SIZE], ['props_'])       # (the beach's, slough's and dune trail's tinted copies)
+    import season_tint; season_tint.refresh([k for k in ORDER if k in season_tint.SIZE and (not only or k in only)], ['props_'])       # (the beach's, slough's and dune trail's tinted copies)
 
 
 if __name__ == '__main__':

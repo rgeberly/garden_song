@@ -1,0 +1,6 @@
+/* the falls in the fishing pictures, moving (tools/build_fish_falls.py): by picture, the tall copy's width, the
+   sheet's cells, and each piece [its place in a cell x, y, its size w, h, its place in the tall picture x, y];
+   FISH_FALLS_WIDE: a tall px in the wide picture, [k, dx]: (x+dx)*k, y*k. Frames and pace are FALLS_N and FALLS_LOOP.
+   Drawn by drawFishFalls in 18-fishing.js */
+const FISH_FALLS_WIDE=[0.75069, 1046.0];
+const FISH_FALLS={"fishing_spring":{"w":1080,"cell":[320,608],"cols":8,"list":[[0,524,124,82,514,490],[126,524,137,66,479,556],[0,436,199,86,489,616],[116,174,116,100,466,714],[0,335,184,99,544,717],[0,174,114,159,362,842],[0,0,282,172,442,844]]},"fishing_summer":{"w":1080,"cell":[320,608],"cols":8,"list":[[0,524,124,82,514,490],[126,524,137,66,479,556],[0,436,199,86,489,616],[116,174,116,100,466,714],[0,335,184,99,544,717],[0,174,114,159,362,842],[0,0,282,172,442,844]]},"fishing_fall":{"w":1080,"cell":[320,608],"cols":8,"list":[[0,524,124,82,514,490],[126,524,137,66,479,556],[0,436,199,86,489,616],[116,174,116,100,466,714],[0,335,184,99,544,717],[0,174,114,159,362,842],[0,0,282,172,442,844]]},"fishing_winter":{"w":1080,"cell":[320,608],"cols":8,"list":[[0,524,124,82,514,490],[126,524,137,66,479,556],[0,436,199,86,489,616],[116,174,116,100,466,714],[0,335,184,99,544,717],[0,174,114,159,362,842],[0,0,282,172,442,844]]}};

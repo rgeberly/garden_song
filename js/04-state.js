@@ -194,9 +194,10 @@ function addXpTo(id,n){
     if(AC){flute(14,AC.currentTime,.3,.7);flute(18,AC.currentTime+.12,.4,.7);flute(21,AC.currentTime+.24,.6,.7);}
   }
 }
-/* EXP from the garden and the music stand goes to everyone in the party, so friends keep up */
-const addXp=n=>G.party.forEach(id=>addXpTo(id,n));
-const xpEach=n=>"+"+n+" EXP"+(G.party.length>1?" each":"");
+/* EXP from anything goes to Kaitlyn and every friend, at home or out with her, so nobody's left behind (the user, Dec 24) */
+const everyone=()=>['kaitlyn'].concat(Object.keys(G.allies));
+const addXp=n=>everyone().forEach(id=>addXpTo(id,n));
+const xpEach=n=>"+"+n+" EXP"+(everyone().length>1?" each":"");
 function addGardenXp(n){
   G.gardenXp+=n;
   while(G.gardenXp>=G.gardenNext){
@@ -214,7 +215,7 @@ function saveObj(){
     Math.round(G.player.x),Math.round(G.player.y)],
     c:G.coins,g:[G.gardenLv,G.gardenXp,G.gardenNext,G.harvests],
     s:G.seeds,u:G.unlocked,ge:G.gear,y:G.yard,fl:G.flute,cr:G.crops,t:[G.day,Math.floor(G.clock),G.indoors?1:0,G.area],gd:G.goods,
-    pa:G.party,ps:partySlots(),pp:G.pep,al:G.allies,st:G.story,dl:G.daily,gf:G.gearOff,df:G.diff,lr:G.lore,rd:G.rod,jm:G.runMode,nm:G.names,sh:G.sheets,pw:G.pawn,eq:G.equip,xv:3,gv:GARDEN_V,tr:G.tree||{},hw:G.hw||{n:{},roots:{}},pt:Math.round((G.play||0)/1000),wx:G.wxSeed,rq:G.req,fs:G.fest,lk:G.look||null,sy:G.style||null,hr:G.hearts||{},hv:2,lf:G.lovesFound||{},hf:G.hatesFound||{},tm:MIN_BUFFS.map(([k])=>Math.round(G[k]||0)),
+    pa:G.party,ps:partySlots(),pp:G.pep,al:G.allies,st:G.story,dl:G.daily,gf:G.gearOff,df:G.diff,lr:G.lore,rd:G.rod,jm:G.runMode,nm:G.names,sh:G.sheets,pw:G.pawn,eq:G.equip,xv:3,gv:GARDEN_V,tr:G.tree||{},hw:G.hw||{n:{},roots:{}},pt:Math.round((G.play||0)/1000),fv:Object.keys(G.favs||{}),wx:G.wxSeed,rq:G.req,fs:G.fest,lk:G.look||null,sy:G.style||null,hr:G.hearts||{},hv:2,lf:G.lovesFound||{},hf:G.hatesFound||{},tm:MIN_BUFFS.map(([k])=>Math.round(G[k]||0)),
     /* a plot: species index, -1 empty; ruined: -10-index of what it was (-2 if unknown) */
     pl:plots.map(p=>[p.dead?(p.deadSp?-10-SPECIES_ORDER.indexOf(p.deadSp):-2):p.sp?SPECIES_ORDER.indexOf(p.sp):-1,p.stage,Math.round(p.growth),Math.round(p.health),p.sungDay||0,p.fullDay||0,p.deadDay||0])};
 }
@@ -237,6 +238,7 @@ function applySave(o){
   G.pawn=o.pw||{}; G.equip=o.eq||{}; G.play=(o.pt||0)*1000; fitOutKaitlyn(); G.flute=G.equip.kaitlyn.weapon||'recorder';
   for(const id in G.allies) G.allies[id].maxhp=statOf(id,'hp');      /* with their equipment */
   P.maxhp=statOf('kaitlyn','hp');
+  G.favs=Object.fromEntries((o.fv||[]).map(k=>[k,1]));          /* (favourite items: 10-menu-pause.js) */
   G.wxSeed=o.wx||0;                                  /* (the weather's seed: a new one for older saves) */
   G.req=o.rq||null;                                  /* (the request board, 23-requests.js) */
   /* Dec 3, 2026: Chason, Cap'n Dolph and Lil took over from Mabel, Mr. Hollis and Juniper; a
@@ -271,7 +273,7 @@ function applySave(o){
   /* the Bandit Mask became Tituba's to wear: one in the bag from before is hers now */
   if(G.goods.mask>0&&!G.gear.mask){ G.gear.mask=1; if(!--G.goods.mask) delete G.goods.mask; }
   /* a place whose layout changed since the save: don't leave her stuck in a tree */
-  if(G.area!=='garden'&&placeSolid(P.x,P.y+9,true)){ const a=PLACES[G.area].arrive.garden; P.x=a.x; P.y=a.y; }
+  if(G.area!=='garden'&&placeSolid(P.x,P.y+9,true)){ const A=PLACES[G.area].arrive||{}, z=zoneArrival(G.area,PLACES[G.area].room?'town':'garden'), a=A.garden||(z?{x:z.x,y:z.y-9}:A.town||A.square||Object.values(A).find(q=>q&&q.x!==undefined)); if(a){ P.x=a.x; P.y=a.y; } }      /* (a room has no way from the garden: until Dec 23 a save in one whose walls had changed wouldn't open) */
   /* saved out in the garden as it was laid out before (gv: GARDEN_V, 02-world.js), or in a wall: she's at the house's door */
   if(G.area==='garden'&&!G.indoors&&((o.gv||0)<GARDEN_V||solidAt(P.x,P.y+9))){ const z=zoneArrival('garden','house'), a=z?{x:z.x,y:z.y-9}:PLACES.garden.arrive.house; P.x=a.x; P.y=a.y; }
   /* the plots by index (a save from before Dec 17 has 18; the new ones start empty) */

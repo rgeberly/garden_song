@@ -25,7 +25,7 @@ const HOUSE_FIRES=[
   {kind:'candle', box:[244,614,266,640], fx:255, fy:627, r:50}];
 const FIRE_COL={hearth:'#ff9a3a', stove:'#ff8a3a', lamp:'#ffc070', candle:'#ffcf80'};
 const IMG_FIRE=new Image(); let fireAsked=false;
-function fireImg(){ if(!fireAsked){ fireAsked=true; IMG_FIRE.src='assets/sprites/house_fire.webp'; } return imgOk(IMG_FIRE)?IMG_FIRE:null; }
+function fireImg(){ if(!fireAsked){ fireAsked=true; fetchImg('assets/sprites/house_fire.webp',IMG_FIRE); } return imgOk(IMG_FIRE)?IMG_FIRE:null; }
 const hourNow=()=>(G.clock/60)%24;
 /* the room's dimming: none by day, deepening from 6 PM to 9 PM, lifting from 6 to 8 AM */
 const HOUSE_DIM=0.5;

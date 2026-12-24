@@ -48,18 +48,22 @@ function footing(draw,o){
 /* a pest's, or a friend's: found once, from the first frame of their stance; null till that's loaded */
 function foeFooting(sp){ let g=FOOTING.get(sp); if(g) return g; const st=enemyAnim(sp,'stance'); if(st&&!enemySheet(sp)) return null;
   g=footing(c=>drawEnemyArt(c,sp,0,0,1,st?{kind:'stance',f:0}:undefined),FEET[sp]||{}); if(g) FOOTING.set(sp,g); return g; }
-function memberFooting(id){ const k=id+(id==='kaitlyn'&&batlBikini()?':bikini':''); let g=FOOTING.get(k); if(g) return g; g=footing(c=>drawStance(c,id,0,0),FEET[id]||{}); if(g) FOOTING.set(k,g); return g; }
+function memberFooting(id){ const k=id+(id==='kaitlyn'&&batlBikini()?':bikini':id==='kaitlyn'&&typeof nbBatl==='function'&&nbBatl()?':nb':''); let g=FOOTING.get(k); if(g) return g; g=footing(c=>drawStance(c,id,0,0),FEET[id]||{}); if(g) FOOTING.set(k,g); return g; }
 /* the shadow: its shape S (12-battle.js silhouette) laid on the ground in parts on a canvas of its own, then onto the field at
    x,y; g: its footing, s: its size */
 const FOOT_CV={cv:document.createElement('canvas'),X:160,Y:46,W:470,H:120};
 function footShadow(S,g,s,x,y,alpha){
   const O=FOOT_CV, cv=O.cv, R=SHADE_RES; if(cv.width!==O.W*R){ cv.width=O.W*R; cv.height=O.H*R; }
-  const c=cv.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,cv.width,cv.height); c.imageSmoothingEnabled=true;
+  /* (only where the shape is: SHADE_CV.box, 12-battle.js, says what part of S has anything in it, each piece laid down is noted in E,
+     and just that much is cleared next time and laid on the field: ten shadows a frame were nearly two screens of mostly empty px) */
+  const c=cv.getContext('2d'); c.setTransform(1,0,0,1,0,0); if(O.box) c.clearRect(O.box[0],O.box[1],O.box[2],O.box[3]); else c.clearRect(0,0,cv.width,cv.height); c.imageSmoothingEnabled=true;
+  const SB=S===SHADE_CV.cv&&SHADE_CV.box?SHADE_CV.box:[0,0,S.width,S.height], sx0=SB[0]/R-SHAPE_FX, sy0=SB[1]/R-SHAPE_FY, sx1=sx0+SB[2]/R, sy1=sy0+SB[3]/R, E=[1e9,1e9,-1e9,-1e9];
+  const note=(x0,y0,x1,y1)=>{ const t=c.getTransform(); for(const [px,py] of [[x0,y0],[x1,y0],[x0,y1],[x1,y1]]){ const X=t.a*px+t.c*py+t.e, Y=t.b*px+t.d*py+t.f; if(X<E[0]) E[0]=X; if(Y<E[1]) E[1]=Y; if(X>E[2]) E[2]=X; if(Y>E[3]) E[3]=Y; } };
   const K=SHADOW_K, T=SHADOW_T, a=g.a*s, bb=g.b, top=Math.round(g.top*s);
   /* the part of the shape from (x0,y0) to (x1,y1), folded down; ux,uy: how much more it moves for each px below the top of the legs */
-  const part=(x0,y0,x1,y1,ux,uy)=>{ x0=Math.max(x0,-SHAPE_FX); x1=Math.min(x1,SHAPE_W-SHAPE_FX); y0=Math.max(y0,-SHAPE_FY); y1=Math.min(y1,SHAPE_H-SHAPE_FY); if(x1<=x0||y1<=y0) return;
+  const part=(x0,y0,x1,y1,ux,uy)=>{ x0=Math.max(x0,-SHAPE_FX,sx0); x1=Math.min(x1,SHAPE_W-SHAPE_FX,sx1); y0=Math.max(y0,-SHAPE_FY,sy0); y1=Math.min(y1,SHAPE_H-SHAPE_FY,sy1); if(x1<=x0||y1<=y0) return;
     c.setTransform(R*(1+K*bb),R*(1+T)*bb,R*(-K+ux),R*(-T+uy),R*(O.X+K*a-ux*top),R*(O.Y+(1+T)*a-uy*top));
-    c.drawImage(S,(x0+SHAPE_FX)*R,(y0+SHAPE_FY)*R,(x1-x0)*R,(y1-y0)*R,x0,y0,x1-x0,y1-y0); };
+    c.drawImage(S,(x0+SHAPE_FX)*R,(y0+SHAPE_FY)*R,(x1-x0)*R,(y1-y0)*R,x0,y0,x1-x0,y1-y0); note(x0,y0,x1,y1); };
   part(-SHAPE_FX,-SHAPE_FY,SHAPE_W-SHAPE_FX,top+1,0,0);
   let from=-SHAPE_FX; const F=g.feet;
   F.forEach((f,i)=>{ const fx=f.x*s, fy=f.y*s, end=i+1<F.length?Math.round((f.x1+F[i+1].x0)/2*s):SHAPE_W-SHAPE_FX, off=a+bb*fx-fy, h=fy-top;      /* (off: how far the body's line is below this foot) */
@@ -69,6 +73,7 @@ function footShadow(S,g,s,x,y,alpha){
      pressed flat and a little wider (so there's none under one that's lifted) */
   c.setTransform(R,0,0,R,R*O.X,R*O.Y); const q=Math.max(2,4*s);
   F.forEach(f=>{ const x0=f.x0*s-1, w=(f.x1-f.x0)*s+2, y0=f.y*s-q+1.5; if(x0<-SHAPE_FX||x0+w>SHAPE_W-SHAPE_FX) return;
-    for(const [e,h] of [[1,3.4],[2.6,2.2]]) c.drawImage(S,(x0+SHAPE_FX)*R,(y0+SHAPE_FY)*R,w*R,q*R,x0-e+0.8,f.y*s+0.9-h*s/2,w+2*e,h*s); });
-  b.save(); b.globalAlpha*=alpha; b.imageSmoothingEnabled=true; b.drawImage(cv,x-O.X,y-O.Y,O.W,O.H); b.restore();
+    for(const [e,h] of [[1,3.4],[2.6,2.2]]){ c.drawImage(S,(x0+SHAPE_FX)*R,(y0+SHAPE_FY)*R,w*R,q*R,x0-e+0.8,f.y*s+0.9-h*s/2,w+2*e,h*s); note(x0-e+0.8,f.y*s+0.9-h*s/2,x0-e+0.8+w+2*e,f.y*s+0.9-h*s/2+h*s); } });
+  const bx=clamp(Math.floor(E[0])-2,0,cv.width), by=clamp(Math.floor(E[1])-2,0,cv.height), bw=clamp(Math.ceil(E[2])+2,bx,cv.width)-bx, bh=clamp(Math.ceil(E[3])+2,by,cv.height)-by; O.box=[bx,by,bw,bh];
+  if(bw>0&&bh>0){ b.save(); b.globalAlpha*=alpha; b.imageSmoothingEnabled=true; b.drawImage(cv,bx,by,bw,bh,x-O.X+bx/R,y-O.Y+by/R,bw/R,bh/R); b.restore(); }
 }

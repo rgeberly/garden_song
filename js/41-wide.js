@@ -21,6 +21,7 @@ function placeMenus(){
   Object.assign(PICK,W?mid(420):{x:40,w:280});
   /* the lists that ask something, the talk box, the seeds, a level gained */
   Object.assign(ASK,W?mid(460):{x:40,w:280}); Object.assign(TALK_BOX,W?mid(Math.min(620,SCR_W-2*(CLOCK.w+12))):{x:10,w:LW-20});
+  if(typeof TALK_TV!=='undefined') TALK_ROOM=(W?TALK_TV.h:112)+16;          /* (16-story.js) */
   Object.assign(SEED_BOX,W?mid(480):{x:24,w:312}); Object.assign(LV_BOX,W?mid(460):{x:16,w:328});
   /* the shops: the list at the left, the card at the right */
   Object.assign(SHOP_BOX,W?mid(832):{x:12,w:336});

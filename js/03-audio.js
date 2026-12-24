@@ -20,7 +20,7 @@ let songGain=null;                         /* the rhythm game's recordings (musi
 const CAT_GAIN={};                         /* each kind of sound effect's own level, into sfxGain */
 /* in a fight (its music and sounds are the battle ones) */
 const inFight=()=>{ try{ return !!B; }catch(e){ return false; } };    /* (B: js/12-battle.js) */
-const musicCat=k=>['battle','boss','boss2','victory'].includes(k)?'bmusic':'fmusic';
+const musicCat=k=>['battle','boss','boss2','graveyard_boss','victory'].includes(k)?'bmusic':'fmusic';
 /* what kind of sound a key is */
 function sndCat(key){
   key=key||'';
@@ -170,7 +170,7 @@ function duckMusic(sec){
   const a=TRACKS[curTrack], k=curTrack; if(!a||!(sec>0)) return; sec/=paceK();
   duckUntil=performance.now()+sec*1000;
   fadeTo(a,trackVol(k)*MUSIC_DUCK);
-  setTimeout(()=>{ if(performance.now()>=duckUntil-20&&curTrack===k) fadeTo(a,trackVol(k)); },sec*1000);
+  setTimeout(()=>{ if(performance.now()>=duckUntil-20&&curTrack===k) fadeTo(TRACKS[k]||a,trackVol(k)); },sec*1000);      /* (TRACKS[k]: a looped track may have handed over to its twin meanwhile; turning the old one back up left the music quiet till its next loop) */
 }
 function loadSounds(){
   if(!AC||loadSounds.on||typeof SOUNDS==='undefined') return; loadSounds.on=true;
@@ -251,7 +251,7 @@ function thud(){ sndN++; if(!AC)return;
 const THEME={prog:[[2,6,9],[-5,-1,2],[-1,2,6],[-3,1,4]]};
 /* recorded themes, cross-faded */
 const TRACKS={}; let curTrack=null, musicOn=false;
-const TRACK_VOL={title:0.55,calm:0.42,battle:0.5,boss:0.55,home:0.55};
+const TRACK_VOL={title:0.55,calm:0.42,battle:0.5,boss:0.55,graveyard_boss:0.55,home:0.55};
 /* Late at night the field music fades away outdoors (MUSIC_NIGHT: over 9 PM to 10 PM, by the
    clock), leaving the background sounds and footsteps; in the house and the town's rooms it
    plays on. updateNightMusic keeps the playing track's level with the clock. */
@@ -263,7 +263,7 @@ function nightMusicK(k){
 }
 /* (a place's own level for its music: the ambience editor's) */
 const placeMusicK=k=>typeof ambMusicVol==='function'&&typeof G!=='undefined'&&G&&G.scene!=='title'&&typeof PLACES!=='undefined'&&k===areaMusic()?ambMusicVol():1;
-const trackVol=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k))*nightMusicK(k)*placeMusicK(k)*(typeof opMusicK==='function'?opMusicK():1);
+const trackVol=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k))*nightMusicK(k)*placeMusicK(k)*(typeof scooterK==='function'?scooterK():1)*(typeof opMusicK==='function'?opMusicK():1);
 function updateNightMusic(){
   const a=TRACKS[curTrack]; if(!a||a._f||performance.now()<duckUntil) return;   /* (not mid-fade or turned down for a song) */
   const to=Math.min(1,trackVol(curTrack)), v=(a._v||0)+clamp(to-(a._v||0),-0.02,0.02);        /* (eased: the same tune may be softer in the next place) */
@@ -305,20 +305,27 @@ function endHandover(){                 /* finish one at once (the music's chang
   const H=HAND; if(!H) return; HAND=null; clearInterval(H.iv);
   try{ H.a.pause(); }catch(e){} H.a._cued=false; if(H.a._f){ clearInterval(H.a._f); H.a._f=null; }
 }
+/* (the twin was running along silently, and isn't wanted after all) */
+function unPre(a){ if(!a||!a._pre) return; a._pre=a._cued=false; const b=a._twin; if(b) try{ b.pause(); b.playbackRate=1; }catch(e){} }
 function musicLoopTick(){
-  const k=curTrack, a=TRACKS[k], L=loopOf(k); if(!a||!L||a.paused||HAND) return;
+  const k=curTrack, a=TRACKS[k], L=loopOf(k); if(a&&a._pre&&a.paused&&!HAND) unPre(a); if(!a||!L||a.paused||HAND) return;
   const t=a.currentTime, xf=Math.max(0.02,L.xf||0.06), at=L.end-xf/2;
   if(t>L.end+0.25){ try{ a.currentTime=L.start+Math.min(t-L.end,1); }catch(e){} return; }   /* (past it already: a resumed track) */
   const b=twinOf(k,a);
   if(!a._cued&&t>at-5&&t<at-0.4){ try{ b.pause(); b.currentTime=Math.max(0,L.start-xf/2); }catch(e){} a._cued=true; }   /* (cued and buffered ahead) */
+  /* (the twin runs along silently for the last second or so, and is nudged into step: an element takes a moment to get going, and the
+     swap came that much late: the user, Dec 24) */
+  if(a._cued&&!a._pre&&t>=at-1.5&&t<at-0.7&&L.start-xf/2>1.7){ a._pre=true; try{ b.muted=true; b.volume=0; b.currentTime=L.start-xf/2-(at-t); const p=b.play(); if(p&&p.catch) p.catch(()=>{ a._pre=false; }); }catch(e){} }
+  if(a._pre&&!b.paused&&!b.seeking){ const d=(b.currentTime-(L.start-xf/2))-(a.currentTime-at); if(Math.abs(d)<0.6) try{ b.playbackRate=clamp(1-d*2.2,0.7,1.4); }catch(e){} }
   if(a._cued&&t>=at-0.35&&!a._sched){ a._sched=true; setTimeout(()=>{ a._sched=false; if(TRACKS[k]===a&&curTrack===k&&!a.paused) handover(k,a,b,L); },Math.max(0,(at-a.currentTime)*1000)); }
 }
 function handover(k,a,b,L){
   const xf=Math.max(0.02,L.xf||0.06), v=a._v||0, t0=performance.now();
   if(a._f){ clearInterval(a._f); a._f=null; }
   b._v=VOL_SETS?0:v; try{ b.volume=b._v; }catch(e){} b.muted=a.muted;
+  try{ b.playbackRate=1; }catch(e){}
   const p=b.play(); if(p&&p.catch) p.catch(()=>{});
-  TRACKS[k]=b; a._cued=false;           /* (the new one's in charge from here: fades and levels go to it) */
+  TRACKS[k]=b; a._cued=false; a._pre=false;           /* (the new one's in charge from here: fades and levels go to it) */
   const H=HAND={k,a,b,iv:0};
   if(!VOL_SETS){ H.iv=setTimeout(()=>{ if(HAND===H) endHandover(); },30); return; }
   H.iv=setInterval(()=>{
@@ -371,13 +378,16 @@ function fadeTo(a,target,done){
 }
 /* resume: back to a track where it was left (the fight's music after a song or a Pep Rally
    in it), not from the top */
+/* the music of the fight that's on: what it began with (a pest's own: PESTS' music), or what it changed to since (fightTrack); no fight: where she is */
+const fightMusic=()=>typeof B!=='undefined'&&B?(B.music!==undefined?B.music:B.boss?'boss':'battle'):areaMusic();
+function fightTrack(k,resume){ if(typeof B!=='undefined'&&B) B.music=k; setMusic(k,resume); }
 function setMusic(mode,resume){
   if(mode===curTrack) return;
   endHandover();
-  const old=TRACKS[curTrack];
+  const old=TRACKS[curTrack]; unPre(old);
   if(old) fadeTo(old,0,()=>{ try{old.pause();}catch(e){} });
   curTrack=mode;
   const a=trackFor(mode);
-  if(a){ try{ a.volume=0; a._v=0; if(!resume){ if(mode==='victory'||mode==='battle'||mode==='boss'||mode==='boss2') a.currentTime=0; cueTrack(a,mode); } const p=a.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
+  if(a){ try{ a.volume=0; a._v=0; if(!resume){ if(musicCat(mode)==='bmusic') a.currentTime=0; cueTrack(a,mode); } const p=a.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
          fadeTo(a,trackVol(mode)); }
 }

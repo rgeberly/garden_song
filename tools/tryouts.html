@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Garden Song: ideas to try</title>
+<title>Sunshine Song: ideas to try</title>
 <!-- Small playable tries of ideas in drafts/new-features-draft.md (Dec 19, 2026). None of this is in the game: it only borrows
      the game's pictures and sounds. Open http://localhost:8000/tools/tryouts.html -->
 <style>
@@ -68,10 +68,11 @@ const Menu={i:0,L:()=>[
   ["Big Bro's Backyard","Chason holds the pads. Kick where he calls it.",Dojo],
   ["Cook it yourself","Chop, flip, season. Fifteen seconds, three stars.",Cook],
   ["A chest behind the music shop","Find it, open it, and see what Doc lost.",Chest],
-  ["Doc's check-up","Hold still. He's very excited.",Doc]],
-  press(k){ const n=4; if(k==='up'||k==='left') this.i=(this.i+n-1)%n; if(k==='down'||k==='right') this.i=(this.i+1)%n; if(k==='ok'){ play('menu_confirm'); go(this.L()[this.i][2]); } else play('menu_move',0.4); },
+  ["Doc's check-up","Hold still. He's very excited.",Doc],
+  ["Pick of the Patch (new)","A harvest contest for the fair: pull the ripe ones, faster than Gerald.",Patch]],
+  press(k){ const n=this.L().length; if(k==='up'||k==='left') this.i=(this.i+n-1)%n; if(k==='down'||k==='right') this.i=(this.i+1)%n; if(k==='ok'){ play('menu_confirm'); go(this.L()[this.i][2]); } else play('menu_move',0.4); },
   draw(){ cover(img('assets/places/town_spring.jpg'),0.5); T("Ideas to try",W/2,74,38,'#ffe08a','center',true); T("None of this is in the game yet. Tell me which to keep, change or forget.",W/2,106,16,'#dfe6ff','center');
-    this.L().forEach(([n,d,s],i)=>{ const x=150,y=140+i*86,w=660,h=74; win(x,y,w,h); if(i===this.i){ c.strokeStyle='#ffe08a'; c.lineWidth=3; c.beginPath(); c.roundRect(x-3,y-3,w+6,h+6,11); c.stroke(); } BTN.push({x,y,w,h,f:()=>{ this.i=i; play('menu_confirm'); go(s); }}); T(n,x+26,y+33,22,i===this.i?'#ffe08a':'#fff','left',true); T(d,x+26,y+57,15,'#c8d4ff'); });
+    this.L().forEach(([n,d,s],i)=>{ const x=150,y=126+i*73,w=660,h=65; win(x,y,w,h); if(i===this.i){ c.strokeStyle='#ffe08a'; c.lineWidth=3; c.beginPath(); c.roundRect(x-3,y-3,w+6,h+6,11); c.stroke(); } BTN.push({x,y,w,h,f:()=>{ this.i=i; play('menu_confirm'); go(s); }}); T(n,x+26,y+29,21,i===this.i?'#ffe08a':'#fff','left',true); T(d,x+26,y+51,15,'#c8d4ff'); });
     T("Arrows or WASD, and J, Space or a tap. H or Esc comes back here. A controller works too.",W/2,512,14,'#aab6e8','center'); }};
 
 /* ================================================================
@@ -198,6 +199,55 @@ const Doc={
     win(470,60,410,66); T(this.st==='done'?"Filed under \""+P[0]+"\".":"Incidental finding. Pick one:",494,100,18,'#ffe08a','left',true);
     [P[3],P[4]].forEach((q,i)=>{ if(this.st==='done'&&i!==this.j) return; const x=620,y=150+(this.st==='done'?40:i*110),w=260,h=94; win(x,y,w,h); if(i===this.j){ c.strokeStyle='#ffe08a'; c.lineWidth=3; c.beginPath(); c.roundRect(x-3,y-3,w+6,h+6,11); c.stroke(); } if(this.st==='pick') BTN.push({x,y,w,h,f:()=>{ this.j=i; this.press('ok'); }}); T(q[0],x+w/2,y+36,17,'#fff','center',true); para(q[1],x+w/2,y+62,14,w-24,'#b8f0a0','center'); });
     if(this.st==='done') button(660,330,180,38,"Someone else (J)",{k:'ok',on:true,s:15}); }};
+
+/* ================================================================
+   5. PICK OF THE PATCH: a harvest contest for the Harvest Fair (Dec 23: the user's whack-a-mole idea)
+   Nine mounds, laid out like a stick's nine directions: point and press, or tap. Something comes up, ripens (gold), goes over.
+   Ripe is worth most; a rat isn't a carrot; once a round a giant pumpkin comes up and it's a tug of war with Gerald, who picks
+   his own patch all the while, slowly, and never makes a mistake.
+   ================================================================ */
+const PATCH=['carrot','radish','beet','squash','tomato','strawberry'], PT=[[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1]].map(([a,q])=>({x:470+a*(128+q*16),y:322+q*84,k:1+q*0.13,a,q}));
+const Patch={
+  start(){ Object.assign(this,{t:0,st:'intro',M:PT.map(()=>null),pts:0,run:0,best:0,him:0,hisN:900,next:500,fly:[],shy:0,big:null,bigDone:false,aim:4,say:"Fair's fair. Ripe ones only, Miss Kaitlyn.",sayT:3200,len:45000,dirt:[]}); },
+  look(){ let x=(held.right?1:0)-(held.left?1:0), y=(held.down?1:0)-(held.up?1:0); const p=[...(navigator.getGamepads?navigator.getGamepads():[])].find(Boolean); if(p&&Math.hypot(p.axes[0],p.axes[1])>0.4){ x=Math.abs(p.axes[0])>0.38?Math.sign(p.axes[0]):0; y=Math.abs(p.axes[1])>0.38?Math.sign(p.axes[1]):0; } return (y+1)*3+x+1; },
+  /* how far through its life a mound's thing is: up, growing, ripe, going over */
+  stage(m){ const a=m.t; return a<m.grow?'green':a<m.grow+m.ripe?'ripe':'over'; },
+  press(k){ if(this.st==='intro'){ if(k==='ok'){ this.st='go'; this.t=0; play('success_notification',0.4); } return; } if(this.st==='end'){ if(k==='ok'&&this.t>900) this.start(); return; } if(k==='ok') this.pick(this.look()); },
+  drop(w,col){ this.run=0; this.shy=420; pop(w,PT[this.aim].x,PT[this.aim].y-70,col||'#ff9a8a',22); play('miss',0.5); },
+  pick(i){ if(this.st!=='go'||this.shy>0) return; this.aim=i; const P=PT[i], m=this.M[i];
+    if(this.big){ this.big.me++; this.big.jig=120; play('whoosh',0.2); this.puff(PT[4]); return; }
+    if(!m||m.gone){ this.puff(P); play('miss',0.25); this.run=0; return; }
+    if(m.k==='rat'){ m.gone=1; this.pts=Math.max(0,this.pts-4); this.shy=900; this.run=0; pop("-4  That's a rat!",P.x,P.y-80,'#ff9a8a',24); play('chomp',0.6); this.say=pick(["That one's got a tail.","Ma'am. That's a rat.","I let that one be."]); this.sayT=2000; return; }
+    const s=this.stage(m); if(s==='over'){ m.gone=1; this.drop("Gone over"); return; } this.run++; this.best=Math.max(this.best,this.run); const mul=this.run>=25?3:this.run>=10?2:1, v=(s==='ripe'?3:1)*mul; this.pts+=v; m.gone=1; this.fly.push({k:m.k,x:P.x,y:P.y-20,t:0,s:s==='ripe'?64*P.k:44*P.k}); this.puff(P);
+    pop(s==='ripe'?"+"+v:"+"+v+" green",P.x,P.y-72,s==='ripe'?'#ffe08a':'#b8f0a0',s==='ripe'?28:20); play(s==='ripe'?'harvesting':'pickup',0.5); if(this.run===10||this.run===25) pop("x"+(this.run===10?2:3)+"!",470,150,'#ffd24a',44); },
+  puff(P){ for(let i=0;i<9;i++) this.dirt.push({x:P.x+(Math.random()-0.5)*40,y:P.y,vx:(Math.random()-0.5)*0.22,vy:-0.1-Math.random()*0.18,t:0,s:2+Math.random()*4}); },
+  tick(dt){ this.t+=dt; this.sayT-=dt; this.shy=Math.max(0,this.shy-dt); this.fly=this.fly.filter(f=>(f.t+=dt)<620); this.dirt=this.dirt.filter(d=>{ d.t+=dt; d.x+=d.vx*dt; d.y+=d.vy*dt; d.vy+=0.0007*dt; return d.t<520; }); if(this.st!=='go') return; const q=clamp(this.t/this.len,0,1);
+    if(this.t>=this.len&&!this.big){ this.st='end'; this.t=0; play(this.pts>=this.him?'level_up':'correct_order',0.6); return; }
+    if(this.big){ const g=this.big; g.t+=dt; g.jig=Math.max(0,g.jig-dt); g.him+=dt*0.0056; const me=g.me-g.him; if(me>=7||me<=-7||g.t>6000){ const won=me>0; if(won){ this.pts+=20; pop("+20  GOT IT!",470,170,'#ffd24a',46); play('critical_hit',0.5); play('harvesting',0.7); this.say="Well. That's a good arm you've got."; } else { this.him+=20; pop("Gerald's!",470,170,'#dfe6ff',38); play('harvesting',0.5); this.say="Had my eye on her since August."; } this.sayT=2600; this.fly.push({k:'pumpkin',x:470,y:300,t:0,s:190,him:!won}); this.big=null; this.next=this.t+700; this.hisN=this.t+1200; this.puff(PT[4]); this.puff(PT[4]); } return; }
+    if(!this.bigDone&&this.t>this.len*0.55){ this.bigDone=true; this.M=PT.map(()=>null); this.big={t:0,me:0,him:0,jig:0}; this.say="Now THAT'S a pumpkin."; this.sayT=1800; play('low_boom',0.6); return; }
+    this.M.forEach((m,i)=>{ if(!m) return; m.t+=dt; if(m.gone){ m.g=(m.g||0)+dt; if(m.g>260) this.M[i]=null; } else if(m.t>m.grow+m.ripe+m.over){ if(m.k!=='rat') this.run=0; this.M[i]=null; } });
+    if(this.t>this.next){ const F=this.M.map((m,i)=>m?-1:i).filter(i=>i>=0); if(F.length>3){ const r=Math.random()<0.13+q*0.07; this.M[pick(F)]={k:r?'rat':pick(PATCH),t:0,grow:r?300:lerp(620,360,q),ripe:r?900:lerp(1150,680,q),over:r?200:lerp(600,380,q)}; } this.next=this.t+lerp(760,400,q)*(0.75+Math.random()*0.5); }
+    if(this.t>this.hisN){ this.him+=5; this.hisN=this.t+lerp(1350,900,q); this.fly.push({k:pick(PATCH),x:820,y:400,t:0,s:46,him:true}); } },
+  mound(P,m){ const {x,y,k}=P, c0=this.look()===(P.q+1)*3+P.a+1&&this.st==='go'; const heap=(top)=>{ c.beginPath(); c.moveTo(x-60*k,y+16*k); c.quadraticCurveTo(x-52*k,y-12*k,x-34*k,y-3*k); if(top) c.quadraticCurveTo(x,y-20*k,x+34*k,y-3*k); else c.quadraticCurveTo(x,y+13*k,x+34*k,y-3*k); c.quadraticCurveTo(x+52*k,y-12*k,x+60*k,y+16*k); c.quadraticCurveTo(x,y+36*k,x-60*k,y+16*k); c.closePath(); };
+    c.fillStyle='rgba(24,14,8,.4)'; c.beginPath(); c.ellipse(x,y+19*k,68*k,17*k,0,0,TAU); c.fill(); heap(true); c.fillStyle='#7d5230'; c.fill(); c.strokeStyle='#2e1b0f'; c.lineWidth=3; c.stroke(); c.fillStyle='#2b190e'; c.beginPath(); c.ellipse(x,y-2*k,35*k,11*k,0,0,TAU); c.fill();
+    if(m){ const s=m.k==='rat'?'rat':this.stage(m), up=m.gone?1-m.g/260:clamp(m.t/170,0,1)*(m.t>m.grow+m.ripe+m.over-160?clamp((m.grow+m.ripe+m.over-m.t)/160,0,1):1), wob=s==='ripe'?Math.sin(m.t/70)*0.05:0;
+      if(!(m.gone&&m.k!=='rat')){ if(s==='ripe'){ const g=c.createRadialGradient(x,y-26*k,4,x,y-26*k,58*k); g.addColorStop(0,'rgba(255,226,120,.75)'); g.addColorStop(1,'rgba(255,226,120,0)'); c.fillStyle=g; c.fillRect(x-60*k,y-90*k,120*k,110*k); }
+        c.save(); c.beginPath(); c.rect(x-80*k,y-160*k,160*k,165*k); c.clip(); c.translate(x,y+4*k+(1-ease(up))*70*k); c.rotate(wob); if(s==='rat'){ const A=ENEMY_ART.rat, im=img('assets/sprites/enemies.webp'), z=66*k/A.r[3]; if(ok(im)) c.drawImage(im,A.r[0],A.r[1],A.r[2],A.r[3],-A.r[2]*z/2,-58*k,A.r[2]*z,A.r[3]*z); }
+        else { if(s==='over') c.filter='saturate(.35) brightness(.7)'; const z=(s==='green'?40+22*clamp(m.t/m.grow,0,1):72)*k; crop('mature '+m.k,0,-z*0.42,z); } c.restore(); } }
+    heap(false); c.fillStyle='#8f6039'; c.fill(); c.strokeStyle='#2e1b0f'; c.lineWidth=2.4; c.beginPath(); c.moveTo(x-34*k,y-3*k); c.quadraticCurveTo(x,y+13*k,x+34*k,y-3*k); c.stroke(); c.fillStyle='rgba(255,214,150,.3)'; [[-38,7,6],[-22,15,8],[4,17,10],[28,13,7],[44,8,4]].forEach(([a,q,r])=>{ c.beginPath(); c.ellipse(x+a*k,y+q*k,r*k,2.6*k,0,0,TAU); c.fill(); });
+    if(c0&&!this.big){ c.strokeStyle=this.shy>0?'#ff9a8a':'#fff6d0'; c.lineWidth=3.5; c.beginPath(); c.ellipse(x,y+6*k,56*k,21*k,0,0,TAU); c.stroke(); } if(!this.big) BTN.push({x:x-62*k,y:y-70*k,w:124*k,h:100*k,f:()=>this.pick((P.q+1)*3+P.a+1)}); },
+  draw(dt){ this.tick(dt); const now=performance.now(); cover(img('assets/scenes/backdrop_fall_wide.jpg'),0.05); c.fillStyle='#5e3d24'; c.strokeStyle='#2e1b0f'; c.lineWidth=4; c.beginPath(); c.moveTo(290,206); c.quadraticCurveTo(470,196,650,206); c.lineTo(722,446); c.quadraticCurveTo(470,458,218,446); c.closePath(); c.fill(); c.stroke(); for(let i=0;i<7;i++){ const y=222+i*33+i*i*0.9, h=lerp(176,240,i/6); c.strokeStyle='rgba(30,17,9,.35)'; c.lineWidth=5; c.beginPath(); c.moveTo(470-h,y); c.quadraticCurveTo(470,y+7,470+h,y); c.stroke(); c.strokeStyle='rgba(200,150,100,.16)'; c.lineWidth=3; c.beginPath(); c.moveTo(470-h,y+6); c.quadraticCurveTo(470,y+13,470+h,y+6); c.stroke(); }
+    shade(112,438,58); stance(now,112,440,1.05); shade(850,440,46); folk('gerald',Math.floor(now/1600)%2?'idle_southwest':'idle_down',now,850,440,1.0);
+    if(this.big){ const g=this.big, k=clamp((g.me-g.him)/7,-1,1), z=210*ease(clamp(g.t/350,0,1)); const J=g.jig>0?Math.sin(g.jig/9)*5:0; c.fillStyle='rgba(20,12,6,.4)'; c.beginPath(); c.ellipse(470,372,130,30,0,0,TAU); c.fill(); c.save(); c.translate(470-k*46+J,366); c.rotate(-k*0.16); crop('harvest pumpkin',0,-z*0.42,z); c.restore();
+      win(250,120,440,44); c.fillStyle='#10163c'; c.fillRect(266,134,408,16); c.fillStyle='#ffd24a'; c.fillRect(470,132,-k*204,20); c.fillStyle='#fff'; c.fillRect(468,128,4,28); T("Pull! Pull! Pull!  (J)",470,108,24,'#ffe08a','center',true); BTN.push({x:230,y:170,w:480,h:290,f:()=>this.pick(4)}); }
+    else PT.forEach((P,i)=>this.mound(P,this.M[i]));
+    c.fillStyle='#6a4426'; this.dirt.forEach(d=>{ c.globalAlpha=1-d.t/520; c.fillRect(d.x,d.y,d.s,d.s); }); c.globalAlpha=1;
+    this.fly.forEach(f=>{ const k=f.t/620, x=lerp(f.x,f.him?850:112,ease(k)), y=lerp(f.y,390,k)-Math.sin(k*Math.PI)*120; c.save(); c.translate(x,y); c.rotate(k*(f.him?5:-5)); crop('harvest '+f.k,0,0,f.s*(1-k*0.45)); c.restore(); });
+    [[112,'#ffe08a',this.pts,"Kaitlyn"],[850,'#dfe6ff',Math.round(this.him),"Gerald"]].forEach(([x,col,v,n])=>{ win(x-76,452,152,66); T(n,x,474,15,'#dfe6ff','center',true); T(v,x,506,27,col,'center',true); });
+    win(W/2-70,14,140,40); T(this.st==='go'?Math.max(0,Math.ceil((this.len-this.t)/1000))+" s":"45 s",W/2,42,22,this.st==='go'&&this.len-this.t<10000?'#ff9a8a':'#fff','center',true); if(this.run>=3&&this.st==='go') T(this.run+" in a row"+(this.run>=25?"  x3":this.run>=10?"  x2":""),W/2,78,18,'#b8f0a0','center',true);
+    pops(dt); if(this.sayT>0&&this.st!=='end'){ win(600,14,238,64); para(this.say,614,38,14.5,214,'#f4f6ff'); }
+    if(this.st==='intro'){ c.fillStyle='rgba(8,12,34,.5)'; c.fillRect(0,0,W,H); win(220,130,520,250); T("Pick of the Patch",W/2,176,28,'#ffe08a','center',true); para("Pull them when they glow: ripe is worth the most. Leave the rat alone. Ten in a row counts double.\nPoint at a mound with the stick or the arrows and press J, or just tap it.",W/2,210,16,460,'#f4f6ff','center'); button(W/2-80,326,160,38,"Start (J)",{k:'ok',on:true,s:16}); }
+    if(this.st==='end'){ const won=this.pts>=this.him; c.fillStyle='rgba(8,12,34,.5)'; c.fillRect(0,0,W,H); win(250,130,460,236); T(won?"Blue ribbon!":"Red ribbon",W/2,184,32,won?'#8ac8ff':'#ff9a8a','center',true); T(this.pts+"  to  "+Math.round(this.him),W/2,226,28,'#fff','center',true); T("Most in a row: "+this.best,W/2,254,16,'#c8d4ff','center'); para(won?"\"Well, now. I'd shake your hand, but look at it.\"":"\"No hurry, Miss Kaitlyn. That's the whole trick.\"",W/2,284,16,400,'#dfe6ff','center'); button(W/2-80,316,160,36,"Again (J)",{k:'ok',on:true,s:15}); } }};
 
 /* ---------- round and round ---------- */
 let last=performance.now(); go(Menu);

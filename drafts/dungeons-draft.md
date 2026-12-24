@@ -73,6 +73,27 @@ and hasn't noticed.
 
 **After:** the fog lifts. The ship's a wreck on a sandbar, as it has been for a hundred years. The recipe is still in her bag.
 
+### Greg's locker (settled, Dec 24: the riddle, then the fight)
+
+Where the Genji Gloves are. The three riddles and three fights this was picked from: `genji-gloves-draft.md`.
+
+**The locker** stands on the gun deck, among the hammocks: four letter wheels, and scratched into the door a G, a rest, an E and a G, over "IF FOUND, RETURN TO:". The
+notes spell his name and the rest is the R. Three hints, for whoever wants them:
+- the crew's roll in the captain's log has one name rubbed out ("four letters, and he never stopped talking about his gloves")
+- the shanty book in the galley marks every rest with a big R
+- Ginger, asked back home: "A rest is a note too, you know. It only holds still."
+
+A wrong name gets one knock from inside. The right one opens it, and it's empty but for a note: *"Nice try. Quarterdeck. Midnight. Bring friends. - G."*
+
+**Greg (about Lv.48)** is on the quarterdeck from then on, once the Captain's been relieved. Very large, very cheerful, not dead: he never asked anyone where the
+ship was going. He'll wait as long as she likes, so the locker can be opened at the ship's own level and the fight kept for much later.
+- He wears the gloves, so everything he does lands twice.
+- Every other turn he draws another famous sword from his back and announces it. One is a fake that always does 1, and he never notices.
+- At half HP: "Now I'm using BOTH hands!", and two swords at once.
+- Beaten, he laughs, takes the gloves off and writes her name under his. Lost, nothing's lost: he'd love to go again.
+
+**Still to make:** his design (one picture first, for your OK), then standing, walking, two attacks and a portrait; the locker's screen; his words.
+
 ## 3. The catacombs (6 screens)
 
 Down the open grave, while the Veil Lantern's lit. Candles, bones stacked as neatly as firewood, stained glass high up with moonlight in it.
@@ -175,3 +196,91 @@ being built.
 2. The Onighee can be won by humming **or** by fighting, and fighting is the much harder way (its part 4, above).
 3. Six screens each for the catacombs and the roots. To be looked at again once they can be walked through.
 4. The well has a third screen, the crawl, between the bottom and the playroom.
+
+---
+
+## The Onighee's fight, as built, Dec 22
+
+It's in the game as `js/72-onighee.js`, with nothing leading to it yet. To try it: `?alltest&onighee`, start a new game, and the fight begins as soon as she's in the
+garden (`&onighee=3` begins at its third part). In the console, `onigheeTest(4)` or `onigheeTest('cornered')`; `onigheeTest(1, 52, false)` sets the party's level and comes back
+to the garden after a win, without the ending. Every word is a first draft: `ONIW` and the `PESTS` entries at the top of that file.
+
+**Your idea is in: the six limbs, the eight, and the split down the middle.** The old three parts became five, with fighting on as a sixth. It's always Lv.48, however strong
+the party is. It never falls before the end: when a part's HP runs out, it changes.
+
+| # | It is | HP | Turns a round | What it does | What brings the next part |
+|---|---|---|---|---|---|
+| 1 | **One head.** "Play with me." | 1,600 | 1 | **Skitters.** After Skitter (a hit) or Little Hands (a hit, Bound 60%) it's out of reach till its next turn. It can't keep that up: after one or two it stops for **"Ghee Ghee Ghee!"** (everyone may be Scared), and until its next turn it can be hit. So: brace, heal and Focus while it's away, and hit it when it giggles. | its HP |
+| 2 | **Two heads**, arguing | 4,200 | 2, one each | Yank, "Mine!" (two hits). Now and then the short-haired head shouts **"You let go!"** and does nothing else. **Hit it before the other head's turn** and the other head laughs and loses its move. Leave it, and the other answers **"No, YOU let go!"**, and the next blow (Both At Once) is doubled: a wind-up that can be stopped. Nobody explains it. The log only says "The other head laughs!" | its HP |
+| 3 | **Six limbs.** A second pair of arms grows out of its shoulders, folded like a mantis's | 4,200 | 2 | Insects. **Snatch** (a mantis's grab: a hard hit, Bound 50%), **Hands All Over** (four quick hits), **Chirr** (it rubs its hands together like a cricket: a little to everyone, Hushed 45%, so no songs or skills), **Shed** (it sheds its skin and every trouble on it, and guards: only when it has troubles) | its HP |
+| 4 | **Eight limbs.** Four more grow, and it stands on all eight: the two-headed spider. The scariest | 3,600 | 2 | Spiders. **Pounce** (its hardest single hit), **Two Bites** (one from each head, Poison 50%), **Spin** (wraps one in its hair: Bound), **Two Giggles** (everyone may be Scared), **Up Into the Roots**: it's gone, out of reach, for the rest of that round, and the next round it **Drops** on everyone. That's its biggest, and it's warned a round ahead. | its HP |
+| 5 | **Cornered.** The same spider, backed up, shaking. The brambles grow in round it. The music stops. | - | 1 | No more moves with names. It lashes out, about twice as hard as a Pounce at first. Kaitlyn: **"(It isn't mean. It's cornered.)"** From here **Hum is at the top of her commands, and never leaves.** Each hum is the next phrase of Sunshine's Song (the hummed recording), the brambles loosen, and it lashes out less hard (1.9, 1.65, 1.4, then 1.15 times a plain hit). It can't be beaten here: hits land, and count. | **4 hums: won.** Or hit it in **2 rounds**: part 6 |
+| 6 | **Fought on.** "It stops backing away." Both heads, angry (your "both heads angry" recording). | 10,000 | 3 | Pounce, Two Bites, **Don't Let Go** (holds two of the party at once: both Bound), **Down the Hole** (one of them is pulled down a hole, out of sight and reach for a round; never the last one standing), **The Hum, Sung Wrong** (a little to everyone, and every guard, shell, cover, charge and mending is undone; it uses it most when there's something to undo), **Gathers Itself**, then the round after, **All Eight At Once** on everyone | its HP: won. Hum still works: 4 hums, counted from when it got up |
+
+**Fair, as you settled it.** Nothing takes anyone from full HP to nothing in one blow (the biggest I measured took 63% of somebody's HP, a Pounce on the weakest of them unbraced). Its
+two biggest (Drops, All Eight At Once) and the doubled blow in part 2 are each warned a turn or a round ahead.
+
+**Which voice plays when** (each is set by move in the effect tester, `?fxtest`, pest "Onighee"; the first is in the sound editor as "The Onighee: Play with me"):
+
+| When | Recording |
+|---|---|
+| The fight opens | play with me |
+| Part 1's giggle; "You let go!" | gheegheeghee (head 1) |
+| "No, YOU let go!"; the other head laughing | gheegheeghee (head 2) |
+| The head comes apart; Two Giggles | gheegheeghee (both heads) |
+| More arms; more legs; getting back up to fight on | gheegheeghee (both heads angry) |
+| Down the Hole | play with me |
+| The fourth hum: it stops | gheegheeghee (both heads calm defeated) |
+
+Nobody but the Onighee says "play", so the ending's "wanna go play with them?" still lands.
+
+**How it ends.** Either way the fight doesn't end with a victory screen. Hummed: "...It's stopped.", and the cavern fades into the ending. By force: "It doesn't get up.", no
+music, a long silence, then the same ending with a longer wait before the first hum. Everyone standing gets the EXP quietly (a whole level's worth), with no prize for either way.
+**The ending's creature is the spider now** (`?ending` shows it too): cornered and shivering; as the song reaches it, it sinks down to rest with its two heads leaning together;
+where the harmony comes in **it comes apart down the middle, like the doll: two halves, each with one head, two arms and two legs, standing apart on all fours**; and the two
+halves settle into two small children sitting with their knees drawn up, a boy with short hair and a smaller girl with long hair. Then the two lights, as before. Who they are is
+still only said afterwards, by Sunshine.
+
+**Losing** puts her back where the fight began with everyone as they were (for now that's the garden; the real way in should pass `onLose` to put her at the nest's door).
+
+**Measured** (the game's own battle code played by a bot, `overnight/sim.js`'s way; the party all at one level):
+
+| Party | How | Won | Rounds | Notes |
+|---|---|---|---|---|
+| Lv.48, every piece of gear | fight to cornered, then hum | 3 of 3 | 24 | parts change at about rounds 4, 6, 13 and 20; the hardest single blow took 63% of somebody's HP |
+| Lv.47, only gear the shops sell | the same | 3 of 3 | 24 | one friend down at the end in one of them |
+| Lv.52, every piece of gear | fight on to the end | 1 of 3 | 37 | 13 to 20 rounds of part 6; one loss with 1,163 HP left on it |
+| Lv.48, every piece of gear | fight on to the end | 0 of 2 | 34 | lost with 2,074 and 5,773 left: "possible, just" |
+
+Few fights each (they take a while to play out), with a stock of 18 healing dishes, so take them as a rough guide. The fights to the end were measured with 11,000 HP in part 6; I
+then set it to 10,000. The bot heals sensibly but doesn't know to hit "You let go!" or to brace before a Drop, so a person should do a little better.
+
+**Art made for it** (AutoSprite, 81 credits; the same character as the first Onighee, each new form drawn from the two-headed one so they match):
+`enemies/onighee six/` (stance, attack: the mantis strike, attack2: a scuttle and jabs, grow: the arms growing in) and `enemies/onighee eight/` (stance, attack: the pounce,
+attack2: the two bites, cornered, grow: the legs growing in, calm, calm split: coming apart down the middle, settle: the halves becoming children). The prompts are with the
+character's poses in AutoSprite ("Six limbs", "Eight limbs spider", "Eight calm", "Split in two", "Two halves", and the two "budding" ones the growing starts from).
+
+**Still to do, or yours to decide**
+- The way in (the nest, its door, and where losing puts her).
+- Whether the friends should have anything to do while she hums. Now they can guard, heal, or keep hitting it (which is how fighting on begins, on the second round of it).
+- The two children could use portraits or proper little sprites of their own for the talk after; the ending still shows them as lights.
+- A hole in the cavern floor for Down the Hole, and something to see while it's up in the roots (now it just isn't there).
+- The brambles are the Heartwood gates' own pieces, drawn over the field.
+
+### Changes after your first play, Dec 22
+
+- **Music:** the graveyard's boss song (`music_graveyard_boss`), none while it's cornered, the second boss theme once it fights on. A Pep Rally or a song now comes back to
+  whichever of those is on. The quiet stretch you heard was a bug in how a song's "turn the music down" met a track's loop (the old track was turned back up, not the one playing).
+- **Voices:** about twice as loud, and each starts as its move starts, not as it lands.
+- **Cornered:** it takes a hit in three different rounds to turn it. The first: "It flinches, and pulls its legs in under it. It isn't fighting back." The second: "It's backed
+  right up into the brambles. There's nowhere left for it to go." The third: it stops backing away.
+- **It calls help** as parts 2, 3, 4 and 6 begin: a Root Hand (part 2), two Root Hands (3), two Bramble Hounds (4), a Hound and a Hand (6), and again with **Come Play!** five
+  rounds later once they're beaten. They slink away when it's cornered. They're the caverns' own pests, here early.
+- **New moves:** Tag! (three hits, part 1), Tug of War (three hits, Weak), Pattycake (everyone, Confused), Cat's Cradle (everyone, Bound), and **Itsy Bitsy: eight hits on
+  whoever** (the spider, parts 4 and 6). "Down the Hole" is "Right Down the Hole".
+- **Tougher:** HP 2,600 / 5,000 / 5,000 / 3,600, fought on 9,000; Attack up 15 to 30%.
+- **The test party** (`?alltest&onighee`, `onigheeTest()`) now has its best gear on, every Sprout spent and 13 of the Heartwood's 15 roots.
+- **Bestiary:** all four forms after a win, and the Root Hand and Bramble Hound if any were beaten.
+
+Measured with that party at Lv.48 (a bot; 12 snacks and 3 cakes, three bites each as fights now allow): before, humming won 3 of 3 in 18 rounds with nobody hurt; now 6 of 6 in
+about 30 rounds, one friend down on average (up to three) and 11 of the 15 things eaten. The bot plays no Pep Rallies, so you should be quicker.

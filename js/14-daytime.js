@@ -44,7 +44,8 @@ function clockText(){
    times its first size */
 const CK=1.5, CLOCK={w:84*CK,h:27*CK,get x(){ return SCR_W-84*CK-5; }}, CLOCK_GLASS=0.7;
 const clockY=()=>WIDE&&IS_TOUCH&&!deckGone()?5:VIEW_H-CLOCK.h-5;       /* (up top on a wide touch screen: the buttons are at the bottom) */           /* bottom-right corner of the garden view */
-function drawClockBack(){ if(openingOn()||endingOn()) return;
+const clockHidden=()=>openingOn()||endingOn()||G.scene==='cooking'||G.scene==='fishwall';   /* (not under a screen that covers the map: the kitchen's showed through, Dec 21) */
+function drawClockBack(){ if(clockHidden()) return;
   const {x,w,h}=CLOCK, y=clockY();
   rpgWin({x,y,w,h},CLOCK_GLASS);
   const hr=G.clock/60, cx=x+12*CK, cy=y+h/2;
@@ -63,7 +64,7 @@ function drawClockBack(){ if(openingOn()||endingOn()) return;
   }
   b.restore();
 }
-function drawClockText(){ if(openingOn()||endingOn()) return;
+function drawClockText(){ if(clockHidden()) return;
   const {x}=CLOCK, y=clockY(), t=clockText();
   /* the colon blinks once a game minute; the hours and minutes keep their places either way */
   const R=x+52*CK, sz=27*CK, mw=TW(t.mm,sz,true), cw=TW(':',sz,true);
@@ -194,7 +195,7 @@ function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors,alpha){
     c.globalAlpha=Math.min(1,0.36*s.strength*wxShade()*A*L); c.imageSmoothingEnabled=true;
     c.translate(fx,fy);
     c.transform(gy,-gx*GROUND_TILT,-len*gx,-len*gy*GROUND_TILT,0,0);
-    c.drawImage(SOFT,0,0,sw,sh,-f.cw/2,-f.foot,f.cw,f.ch);
+    { const [lx,lk]=f.lv||NO_LEVEL; c.drawImage(SOFT,0,0,sw,sh,(lx-f.cw/2)*lk,-f.foot*lk,f.cw*lk,f.ch*lk); }
     c.imageSmoothingEnabled=false;
   }
   c.restore();
@@ -202,14 +203,16 @@ function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors,alpha){
 /* Her kind of shadow for anyone else drawn from a sheet of frames (the townsfolk: drawFolk):
    the frame (img's sx,sy,w,h, its top left at ox,oy from the feet, in sheet px) drawn at k
    canvas px per sheet px around their feet x,y, softened the same way, with the same patch
-   under them where there's no sun. FSIL/FSOFT: scratch canvases of their own, grown to fit. */
+   under them where there's no sun. FSIL/FSOFT: scratch canvases of their own, grown to fit.
+   feet: [m,b], the line y=m*x+b through where their two feet touch the ground (FOLK_FEET), for someone standing still: the
+   shadow's laid from that line, so it starts at each foot however they're turned (the user, Dec 23) */
 const FSIL=document.createElement('canvas'), FSILG=FSIL.getContext('2d'), FSOFT=document.createElement('canvas'), FSOFTG=FSOFT.getContext('2d');
-function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors,dark){          /* (dark: how much darker than hers) */
+function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors,dark,feet){          /* (dark: how much darker than hers) */
   if(shSkip(c)) return;
   const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, s=shadeSun(), L=shK(c);
   c.save(); c.translate(x,y); c.scale(k,k);
   { const rx=22, ry=8;                     /* (the soft pool under them, always) */
-    c.save(); c.globalAlpha=Math.min(1,L); c.scale(1,ry/rx);
+    c.save(); c.globalAlpha=Math.min(1,L); if(feet) c.transform(1,feet[0],0,1,0,feet[1]); c.scale(1,ry/rx);
     const grad=c.createRadialGradient(0,0,0,0,0,rx);
     grad.addColorStop(0,'rgba('+rgb+',.42)'); grad.addColorStop(.6,'rgba('+rgb+',.25)'); grad.addColorStop(1,'rgba('+rgb+',0)');
     c.fillStyle=grad; c.beginPath(); c.arc(0,0,rx,0,7); c.fill(); c.restore(); }
@@ -223,7 +226,10 @@ function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors,dark){          /* (da
     FSOFTG.clearRect(0,0,FSOFT.width,FSOFT.height); FSOFTG.imageSmoothingEnabled=true; FSOFTG.drawImage(FSIL,0,0,w,h,0,0,sw,sh);
     const {gx,gy,len}=s;
     c.globalAlpha=Math.min(1,0.36*(dark||1)*s.strength*wxShade()*L); c.imageSmoothingEnabled=true;
-    c.transform(gy,-gx*GROUND_TILT,-len*gx,-len*gy*GROUND_TILT,0,0);
+    if(feet){ const r0=feet[1], X=len*gx, Y=len*gy*GROUND_TILT, t=Y/(X||1e-6); let q=Math.max(-.5,Math.min(.5,feet[0]));
+      if(t>0?q>t-.45:q<t+.45) q=t>0?Math.max(0,t-.45):Math.min(0,t+.45);      /* (feet in a line the way the shadow falls: kept wide enough to have a body, not a streak) */
+      c.transform(1+X*q,q+Y*q,-X,-Y,X*r0,r0+Y*r0); }
+    else c.transform(gy,-gx*GROUND_TILT,-len*gx,-len*gy*GROUND_TILT,0,0);
     c.drawImage(FSOFT,0,0,sw,sh,ox,oy,w,h); }
   c.restore();
 }
@@ -246,20 +252,20 @@ function shadowSil(cv,g,draw,rgb){
   g.setTransform(1,0,0,1,GSH_FX,GSH_FY); draw(g);
   g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; g.globalCompositeOperation='source-in';
   g.fillStyle='rgb('+rgb+')'; g.fillRect(0,0,GSH_W,GSH_H); g.globalCompositeOperation='source-over'; return cv; }
-function groundShadow(c,draw,x,y,w,lift,key){
+function groundShadow(c,draw,x,y,w,lift,key,o){
   if(shSkip(c)) return;
   const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, s=shadeSun(), L=shK(c);
   (Array.isArray(w)?w:[[0,w]]).forEach(([dx,r])=>{
-    c.save(); c.globalAlpha*=Math.min(1,(lift?0.2:0.36)*L); c.imageSmoothingEnabled=true; c.drawImage(poolPic(rgb),x+dx-r,y-r*0.36,r*2,r*0.72); c.restore(); });
+    c.save(); c.globalAlpha*=Math.min(1,(o&&o.pool||(lift?0.2:0.36))*L); c.imageSmoothingEnabled=true; c.drawImage(poolPic(rgb),x+dx-r,y-r*0.36,r*2,r*0.72); c.restore(); });
   if(lift||!draw||s.strength<=0) return;
   let pic=GSH;
   if(key){ const k=key+'|'+rgb; pic=GSH_KEPT.get(k);
     if(!pic){ if(GSH_KEPT.size>70) GSH_KEPT.clear(); pic=document.createElement('canvas'); pic.width=GSH_W; pic.height=GSH_H; shadowSil(pic,pic.getContext('2d'),draw,rgb); GSH_KEPT.set(k,pic); } }
   else shadowSil(GSH,GSHG,draw,rgb);
-  const {gx,gy,len}=s;
+  const {gx,gy}=s, len=s.len*(o&&o.len||1);
   /* tucked a little under its base (it's drawn over its own shadow), so the soft bottom
      edge of a picture doesn't leave a sliver of grass between them */
-  c.save(); c.globalAlpha=Math.min(1,0.34*s.strength*wxShade()*L); c.imageSmoothingEnabled=true; c.translate(x,y-SHADOW_TUCK);
+  c.save(); c.globalAlpha*=Math.min(1,0.34*s.strength*wxShade()*L); c.imageSmoothingEnabled=true; c.translate(x,y-SHADOW_TUCK);
   c.transform(1,0,-len*gx,-len*gy*GROUND_TILT,0,0);
   c.drawImage(pic,-GSH_FX,-GSH_FY,GSH_W,GSH_H); c.restore();
 }
@@ -423,7 +429,8 @@ function askAnswer(c){
   else if(c&&c.id==='wait') waitFor(c.h);
   else if(c&&c.id==='night') goToSleep(false);
   else if(c&&c.id==='nap') goToSleep(false,c.to); }
-function drawAsk(){
+function drawAsk(){ try{ drawAskIn(); } finally{ bigOff(); } }      /* (a wide screen: its words bigger, bigOn in 10-menu-pause.js) */
+function drawAskIn(){
   drawWorld();
   wipeBuf();
   colOn(); scrim(.45);
@@ -438,7 +445,7 @@ function drawAsk(){
     menuRow(x,y,w,h,on);
     if(ask.kind==='tituFish'&&c.k) drawGoodIcon(b,c.k,x+20,y+h/2,h-6); });      /* (each fish's picture, as in Items) */
   unclip(b);
-  blit();
+  blit(); bigOn();
   if(ask.kind==='fest'){ drawFestAsk(V); b.restore(); m.restore(); return; }
   if(ask.kind==='cook'||ask.kind==='wardrobe'){ drawHomeAsk(V,top); b.restore(); m.restore(); return; }
   if(ask.kind==='talk'){ const n=ask.who.name, H=hasHearts(n);
@@ -586,10 +593,11 @@ function morningTalk(o){
   add((o.season?MORNING.season[o.season]:oneOf(MORNING.hello))+" "+oneOf(MORNING.wx[k]||MORNING.wx.sunny),
     o.season?'kaitlyn-amazed':storm?'kaitlyn-determined':oneOf(['kaitlyn-warm-smile','kaitlyn-big-smile']));
   const ft=festOf(G.day), fs=!ft&&festOf(G.day+1);
-  if(ft||fs) add(fill(oneOf(ft?MORNING.festToday:MORNING.festSoon),ft||fs),ft?'kaitlyn-amazed':'kaitlyn-big-smile');
+  if(ft||fs) add(fill(oneOf((ft?MORNING.festToday:MORNING.festSoon).filter(t=>(ft||fs).contest!==(ft||fs).name||!t.includes('{contest}'))),ft||fs),      /* (not "the Harvest Fair! ...for the Harvest Fair.") */
+    ft?'kaitlyn-amazed':'kaitlyn-big-smile');
   if(wd==='Songday') add(fill(oneOf(MORNING.songday),{pct:Math.round((SONGDAY_MUL-1)*100)}),'kaitlyn-grin');
   else if(wd==='Holiday'&&!ft) add(oneOf(MORNING.holiday),'kaitlyn-grin');
-  if(o.back.length) add(fill(oneOf(MORNING.back),{who:o.back.join(" and "),is:o.back.length>1?"are":"is"}),'kaitlyn-warm-smile');
+  if(o.back.length) add(fill(oneOf(MORNING.back),{who:listAnd(o.back),is:o.back.length>1?"are":"is"}),'kaitlyn-warm-smile');
   if(o.coffee) add(oneOf(MORNING.coffee),'kaitlyn-coffee');   /* (her frog mug: party/Kaitlyn/kaitlyn-portrait-coffee.jpg) */
   if(L.length<3&&Math.random()<0.5) L[L.length-1].text+=" "+oneOf(MORNING.cheer);
   return L;
@@ -635,20 +643,20 @@ function drawSleep(){
 }
 /* her portrait and a sleepy line, over the bottom of the garden view */
 function drawYawn(){
-  const {x,w}=TALK_BOX, y=VIEW_H-124, h=112;     /* along the bottom of the garden view */
+  const {x,w}=TALK_BOX, Y=talkLay(), h=Y.h, fw=Y.fw, tv=WIDE, y=VIEW_H-h-12;     /* along the bottom of the garden view (the talk box's measurements: 16-story.js) */
   wipeBuf();
   colOn(); scrim(.35);
   panel(x,y,w,h);
-  b.fillStyle='rgba(10,15,42,.55)'; b.beginPath(); b.roundRect(x+9,y+9,86,h-18,4); b.fill();
-  const PT=kaitImg(IMG_PT,'pt');
+  b.fillStyle='rgba(10,15,42,.55)'; b.beginPath(); b.roundRect(x+9,y+9,fw,h-18,4); b.fill();
+  const PT=typeof nbFaceFor==='function'&&nbFaceFor('kaitlyn')||kaitImg(IMG_PT,'pt');
   if(PT.complete&&PT.naturalWidth){
     const ph=h-22, pw=ph*PT.naturalWidth/PT.naturalHeight;
-    b.save(); b.beginPath(); b.rect(x+9,y+9,86,h-18); b.clip(); b.imageSmoothingEnabled=true;
-    b.drawImage(PT,x+9+(86-pw)/2,y+11,pw,ph); b.restore();
+    b.save(); b.beginPath(); b.rect(x+9,y+9,fw,h-18); b.clip(); b.imageSmoothingEnabled=true;
+    b.drawImage(PT,x+9+(fw-pw)/2,y+11,pw,ph); b.restore();
   }
   blit();
-  TS("Kaitlyn",x+108,y+28,22,WIN_TXT.gold,'left',true);
-  TS("*Yawn*",x+108,y+56,30,WIN_TXT.title,'left',true);
-  TS("Ohhhh I'm so sleepy!",x+108,y+82,27,WIN_TXT.title,'left');
-  if(Math.floor(G.t/500)%2===0) TS("tap to sleep",x+w-12,y+h-10,17,WIN_TXT.dim,'right');
+  TS("Kaitlyn",x+Y.tx,y+(tv?30:28),tv?Y.name:22,WIN_TXT.gold,'left',true);
+  TS("*Yawn*",x+Y.tx,y+(tv?64:56),tv?wpx(19):30,WIN_TXT.title,'left',true);
+  TS("Ohhhh I'm so sleepy!",x+Y.tx,y+(tv?96:82),tv?wpx(16.5):27,WIN_TXT.title,'left');
+  if(Math.floor(G.t/500)%2===0) TS("tap to sleep",x+w-12,y+h-10,tv?wpx(11):17,WIN_TXT.dim,'right');
 }

@@ -1,7 +1,7 @@
 "use strict";
 "use strict";
 /* ==================================================================
-   KAITLYN'S GARDEN SONG · v6   ·   360x480 logical, 1080x1440 out
+   SUNSHINE SONG · v6   ·   360x480 logical, 1080x1440 out
    ================================================================== */
 /* Scenes are laid out for a 360x480 screen. On taller screens (phones) the canvas
    grows to SCREEN_H: the garden view takes the EXTRA height (VIEW_H) with the HUD
@@ -46,6 +46,9 @@ const FX_TEST=/[?&]fxtest\b/.test(location.search), SIDE_W=FX_TEST?380:0;
 const DECK_H=LH-357;
 const deckGone=()=>typeof GP!=='undefined'&&GP.ui;
 const hudOff=()=>WIDE?0:EXTRA+(deckGone()?DECK_H:0);
+/* the wide screen's slim strip along the bottom: only with touch controls out, for its menu button (the user, Dec 22: on the TV the map
+   has the whole screen, its messages floating over it: drawHUD) */
+const wideStrip=()=>WIDE&&IS_TOUCH&&!deckGone();
 const viewW=()=>Math.max(1,innerWidth-SIDE_W);
 function layout(){
   const want=Math.round(LW*innerHeight/viewW()), wide=viewW()/innerHeight;
@@ -53,7 +56,7 @@ function layout(){
   SCR_W=WIDE?2*Math.round(clamp(LH*wide,WIDE_MIN,WIDE_MAX)/2):LW; if(!WIDE||DRAW_W!==LW) DRAW_W=SCR_W;
   const h=WIDE?LH:clamp(want,LH,LH+420);
   /* (playing with a controller the pad and buttons are gone, and the view has their room too) */
-  VIEW_H=WIDE?LH-WIDE_HUD:deckGone()?HUD_Y+h-LH+DECK_H:Math.min(HUD_Y+h-LH,MAX_VIEW_H);
+  VIEW_H=WIDE?LH-(wideStrip()?WIDE_HUD:0):deckGone()?HUD_Y+h-LH+DECK_H:Math.min(HUD_Y+h-LH,MAX_VIEW_H);
   if(typeof PAD!=='undefined') placeControls(); if(typeof placeMenus==='function') placeMenus();          /* (05-input.js, 41-wide.js) */
   if(h===SCREEN_H&&cv.height===h*SC&&cv.width===SCR_W*SC) return;
   SCREEN_H=h; EXTRA=h-LH;
@@ -70,11 +73,11 @@ const px=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
 const clamp=(v,a,z)=>v<a?a:v>z?z:v;
 fit();
 /* (ctrlOn: the touch pad and buttons are out, in the deck or, wide, at the sides over everything) */
-const ctrlOn=()=>IS_TOUCH&&!deckGone()&&G.scene!=='rhythm'&&G.scene!=='fishing'&&!(WIDE&&TAP_SCENES.includes(G.scene));
+const ctrlOn=()=>IS_TOUCH&&!deckGone()&&G.scene!=='rhythm'&&G.scene!=='fishing'&&G.scene!=='yard'&&!(WIDE&&TAP_SCENES.includes(G.scene));
 const TAP_SCENES=['sys','shop','calendar','battle'];             /* (wide, these fill the screen and all of them can be tapped: the buttons would be in the way) */
 const deckShown=()=>!WIDE&&ctrlOn();
 /* the garden scenes use the whole screen (their HUD holds the deck) */
-const fullScene=()=>G.scene==='world'||G.scene==='sleep'||G.scene==='ask'||G.scene==='story'||G.scene==='cooking';
+const fullScene=()=>G.scene==='world'||G.scene==='sleep'||G.scene==='ask'||G.scene==='story'||G.scene==='cooking'||G.scene==='fishwall';
 /* how far down a centred scene's 360x480 layout sits: in the middle of the screen, or
    on touch screens in the middle of the space above the deck (at the top if the space
    is short, when the deck covers the bottom of the layout) */
@@ -118,7 +121,7 @@ let TEXT_SIZE=(()=>{ try{ const v=localStorage.getItem('kgs-text'); return TEXT_
 function setTextSize(v){ TEXT_SIZE=v; try{ localStorage.setItem('kgs-text',v); }catch(e){} }
 const fontPx=s=>{ const up=TEXT_SIZES[TEXT_SIZE]||0; return s>=TEXT_TOP?s:Math.round(s*(1+up*Math.min(1,(TEXT_TOP-s)/(TEXT_TOP-14)))*2)/2; };
 /* a controller's buttons in a string: one character each, drawn as a badge (padText, 40-gamepad.js) */
-const PADCH={cross:'\uE010',circle:'\uE011',square:'\uE012',triangle:'\uE013',l1:'\uE014',r1:'\uE015',l2:'\uE016',r2:'\uE017',rs:'\uE018',opt:'\uE019'}, PADCH_RE=/([\uE010-\uE019])/, hasPadCh=t=>typeof t==='string'&&PADCH_RE.test(t);
+const PADCH={cross:'\uE010',circle:'\uE011',square:'\uE012',triangle:'\uE013',l1:'\uE014',r1:'\uE015',l2:'\uE016',r2:'\uE017',rs:'\uE018',opt:'\uE019',share:'\uE01A',ls:'\uE01B'}, PADCH_RE=/([\uE010-\uE01B])/, hasPadCh=t=>typeof t==='string'&&PADCH_RE.test(t);
 function T(t,x,y,size,col,align,bold){
   m.font=(bold?'bold ':'')+fontPx(size)+'px '+FONT; m.fillStyle=col;
   if(hasPadCh(t)){ padText(t,x*SC,y*SC,fontPx(size),align); return; }
@@ -258,7 +261,7 @@ const redOk=k=>RED_IMG[k]&&RED_IMG[k].complete&&RED_IMG[k].naturalWidth>0;
 const kaitImg=(im,k)=>{ const base=kaitRed()&&redOk(k)?RED_IMG[k]:im; return typeof styledImg==='function'?styledImg(k,base):base; };
 const IMG_RUN=new Image(); let runReady=false;
 IMG_RUN.onload=()=>{runReady=true;};
-IMG_RUN.src=RUN_META.img;
+fetchImg(RUN_META.img,IMG_RUN);          /* (fetchImg: tried again if the network drops it, as the places' are. Dec 22) */
 const RUN_CYCLE=2800, RUN_ROW={}; RUN_META.rows.forEach((r,i)=>{ RUN_ROW[r.dir]=i; });
 
 /* --- footstep / breathing loops that ride along with the animation --- */
@@ -302,7 +305,7 @@ const FLUTE_INFO={
   silver  :{name:"Silver Flute",    stats:{int:3,mp:4},  body:'#c6ced6',hi:'#ffffff',dark:'#79848c'},
   dizi    :{name:"Mystic Dizi",     stats:{int:7,mp:10}, body:'#dfe4ea',hi:'#fff6cf',dark:'#8a7a3a'},
   fife    :{name:"Bamboo Fife",     stats:{int:2,agi:2}, body:'#d6c27a',hi:'#f6e8b0',dark:'#86703a'},
-  muramatsu:{name:"Muramatsu",      stats:{int:14,mp:20,luk:3}, body:'#e8c66a',hi:'#fff2c0',dark:'#8a6a20'},
+  muramatsu:{name:"Muramatsu",      stats:{int:25,str:25,mp:25,luk:6}, body:'#e8c66a',hi:'#fff2c0',dark:'#8a6a20'},
 };
 /* better flutes rank higher: buying one that beats what she holds puts it in her hands */
 const FLUTE_RANK=['recorder','fife','silver','dizi','muramatsu'];
@@ -337,7 +340,7 @@ function drawFluteInHand(c,cx,footY,dir){
 /* her bikini (tools/build_outfits.py: BIKINI_META, laid out like ANIM_META), worn while she
    swims (G.suit, in the garden only); and her changing into it and out of it (SWIM_IN_META,
    SWIM_OUT_META: one sheet each, per frames to a row). Loaded at start-up. */
-const IMG_BIKINI=new Image(); IMG_BIKINI.src='assets/sprites/kaitlyn_bikini.webp';
+const IMG_BIKINI=fetchImg('assets/sprites/kaitlyn_bikini.webp');
 const BIKINI_ROW={}; BIKINI_META.rows.forEach((r,i)=>{ BIKINI_ROW[r.anim+'_'+r.dir]=i; });
 const BIKINI_IDLE_FRAME_MS=100, BIKINI_WALK_FRAME_MS=1400/24;   /* (the old red sheets' walk rows were 24 frames, four steps) */
 /* since Dec 14 her bikini's in the user's lime key colour (painted in the game: 36-style.js): a walk row
@@ -345,7 +348,7 @@ const BIKINI_IDLE_FRAME_MS=100, BIKINI_WALK_FRAME_MS=1400/24;   /* (the old red 
 const BIKINI_LIME=!!BIKINI_META.lime;
 const IMG_BIKINI_RUN=new Image();               /* (loaded the first time she runs in it: she only wears it in the pool for now, where running is swimming) */
 const SWIM_IMG={};
-[['in',SWIM_IN_META],['out',SWIM_OUT_META]].forEach(([k,M])=>{ if(M){ const im=new Image(); im.src=M.img; SWIM_IMG[k]={img:im,M}; } });
+[['in',SWIM_IN_META],['out',SWIM_OUT_META]].forEach(([k,M])=>{ if(M){ const im=fetchImg(M.img); SWIM_IMG[k]={img:im,M}; } });
 const imgOk=im=>im.complete&&im.naturalWidth>0;
 /* swimming (BIKINI_SWIM_META: a row for each of the eight directions, in dir order): her running
    in the pool. Each frame's middle of her is at mid of its cell, drawn on the waterline; a
@@ -355,7 +358,7 @@ const imgOk=im=>im.complete&&im.naturalWidth>0;
    UW_TINT, UW_A faint, fading towards her feet), and her feet come up out of it as she kicks
    (past SWIM_FEET behind her middle, softly over SWIM_FEET_SOFT) */
 const IMG_BIKINI_SWIM=new Image();
-if(typeof BIKINI_SWIM_META!=='undefined'&&BIKINI_SWIM_META) IMG_BIKINI_SWIM.src=BIKINI_SWIM_META.img;
+if(typeof BIKINI_SWIM_META!=='undefined'&&BIKINI_SWIM_META) fetchImg(BIKINI_SWIM_META.img,IMG_BIKINI_SWIM);
 const SWIM_CYCLE=1500, SWIM_SINK=-12, SWIM_SOFT=14, SWIM_FEET=70, SWIM_FEET_SOFT=12;
 let SWIM_CV=null;
 const swimStroke=()=>!!G.suit&&G.swim&&G.player.moving&&(G.player.running||typeof seaDeep==='function'&&seaDeep())&&imgOk(IMG_BIKINI_SWIM);   /* (out at sea she swims whenever she moves: 37-beach.js) */
@@ -393,6 +396,7 @@ function drawChangeFrame(c,way,i,cx,footY){
 function drawSwimChange(c,way,k,cx,footY){
   const S=SWIM_IMG[way]||SWIM_IMG.in; if(!S||!imgOk(S.img)) return false;
   if(typeof styleMade==='function'&&!styleMade(S===SWIM_IMG.in?'swimin':'swimout')) return false;   /* (till it's painted in her outfit: her as she is) */
+  if(typeof nbWorn==='function'&&nbWorn()||dcWorn()) return false;          /* (these sheets are her everyday clothes coming off and going on: in her Nightbloom outfit she just stands there meanwhile) */
   const M=S.M, back=way==='out'&&!SWIM_IMG.out;
   let i=Math.min(M.n-1,Math.floor(k*M.n)); if(back) i=M.n-1-i;
   drawDev(c,kaitImg(S.img,S===SWIM_IMG.in?'swimin':'swimout'),(i%M.per)*M.cw,Math.floor(i/M.per)*M.ch,M.cw,M.ch,cx,footY,1,M.ch-M.foot,false);
@@ -419,6 +423,7 @@ function kaitlynFrame(dir,frameT,moving){
     const row=BIKINI_ROW[(moving?'walk':'idle')+'_'+(eight?M.dirs[dir&7]:dname)], n=M.rows[row].n;
     const i=Math.floor(frameT/(moving?(BIKINI_LIME?WALK_CYCLE/n:BIKINI_WALK_FRAME_MS):BIKINI_IDLE_FRAME_MS))%n;
     return {img:kaitImg(IMG_BIKINI,'bikini'), sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:eight?false:flip}; }
+  if(typeof nbFrame==='function'){ const f=nbFrame(dir,frameT,moving); if(f) return f; }      /* (in her Nightbloom outfit: 73-nightbloom.js) */
   if(moving&&G.player.running&&runReady){
     const M=RUN_META, row=RUN_ROW[M.dirs[dir&7]], n=M.rows[row].n, i=Math.floor(frameT/(RUN_CYCLE/n))%n;
     return {img:kaitImg(IMG_RUN,'run'), sx:i*M.cw, sy:row*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:false};
@@ -433,8 +438,12 @@ function drawKaitlyn(c,cx,footY,dir,frameT,swim,moving){
   if(!animReady) return;
   const f=kaitlynFrame(dir,frameT,moving);
   // cell row f.foot is her ground point; the rows below leave room for the back boot
-  drawDev(c,f.img,f.sx,f.sy,f.cw,f.ch,cx,footY,1,f.ch-f.foot,f.flip);
+  const [lx,lk]=f.lv||NO_LEVEL;
+  drawDev(c,f.img,f.sx,f.sy,f.cw,f.ch,cx+lx/SC,footY,lk,f.ch-f.foot,f.flip);
 }
+/* an outfit's sheet that came as a pack of its own: each row moved and sized a little, so she doesn't jump as she turns (f.lv: [sheet px
+   across, size]; KAIT_LEVEL, js/data/level.js, tools/level_rows.py) */
+const NO_LEVEL=[0,1], kaitLevel=(k,row)=>typeof KAIT_LEVEL!=='undefined'&&KAIT_LEVEL[k]&&KAIT_LEVEL[k][row]||NO_LEVEL;
 /* pose 0 = battle stance, pose 1 = defeated */
 function drawPose(c,i,cx,footY){
   if(assetsReady<5) return;
@@ -445,9 +454,9 @@ function drawPose(c,i,cx,footY){
 function drawBattleRow(c,name,idx,cx,footY,zoom){
   if(assetsReady<3) return;
   const B2=batlRow(name); if(!B2) return; const R=B2.R;
-  const F=R.f[clamp(idx,0,R.n-1)], z=zoom?(B2.bikini?zoom*(BATL_META.grow||1):zoom):2;    /* (a field song's flute: her bikini's rows weren't enlarged as the old ones were) */
+  const F=R.f[clamp(idx,0,R.n-1)], hd=B2.hd||1, z=(zoom?(B2.bikini||B2.nb?zoom*(BATL_META.grow||1):zoom):2)/hd;    /* (a field song's flute: her bikini's rows weren't enlarged as the old ones were) */
   c.save(); c.scale(z/SC,z/SC);
-  c.drawImage(B2.img,F[0],F[1],F[2],F[3],Math.round(cx*SC/z+F[4]),Math.round(footY*SC/z+3+F[5]),F[2],F[3]);
+  c.drawImage(B2.img,F[0],F[1],F[2],F[3],Math.round(cx*SC/z+F[4]),Math.round(footY*SC/z+3*hd+F[5]),F[2],F[3]);
   c.restore();
 }
 /* her battle rows in her bikini (tools/build_battle_bikini.py, BATL_BIKINI_META: stance, flute, victory, kick,
@@ -456,16 +465,17 @@ function drawBattleRow(c,name,idx,cx,footY,zoom){
 const batlBikini=()=>!!G.suit&&typeof BATL_BIKINI_META!=='undefined'&&typeof styleMade==='function'&&styleMade('batlbikini');
 function batlRow(name){
   if(batlBikini()){ const R=BATL_BIKINI_META.rows.find(r=>r.name===name); if(R) return {R,img:kaitImg(IMG_BATL_BIKINI,'batlbikini'),bikini:true}; }
+  if(typeof nbBatlRow==='function'){ const r=nbBatlRow(name); if(r) return r; }               /* (her Nightbloom rows: 73-nightbloom.js) */
   const R=BATL_META.rows[BROW[name]]; return R?{R,img:kaitImg(IMG_BATL,'batl'),bikini:false}:null;
 }
 const batlN=name=>{ const r=batlRow(name); return r?r.R.n:0; };
 /* her flute row ms into a song: drawn out once and played to the end, then just the playing goes round (in her bikini
    the row starts with her getting the flute out, frames 0 to 7; FLUTE_LOOP: the frames whose end runs smoothly
    into their start, a little slower). per: ms a frame */
-const FLUTE_LOOP=[19,24], FLUTE_LOOP_SLOW=1.35;
+const FLUTE_LOOP=[19,24], FLUTE_LOOP_SLOW=1.35, FLUTE_PLAIN=12;     /* (her everyday row: its last two frames raised the flute level and it dropped again as it began anew; without them it sways round smoothly, in the same time: the user, Dec 23) */
 function fluteFrame(ms,per){
-  const r=batlRow('flute'), n=r?r.R.n:1, i=Math.floor(Math.max(0,ms)/per); if(!r||!r.bikini) return i%n;
-  return i<n?i:FLUTE_LOOP[0]+Math.floor((ms-n*per)/(per*FLUTE_LOOP_SLOW))%(FLUTE_LOOP[1]-FLUTE_LOOP[0]+1);
+  const r=batlRow('flute'), n=r?r.R.n:1, i=Math.floor(Math.max(0,ms)/per), L=r&&(r.bikini?FLUTE_LOOP:r.loop); if(!L){ const m=Math.min(n,FLUTE_PLAIN); return Math.floor(Math.max(0,ms)/(per*n/m))%m; }
+  return i<n?i:L[0]+Math.floor((ms-n*per)/(per*FLUTE_LOOP_SLOW))%(L[1]-L[0]+1);
 }
 /* a pest from enemies.webp (made at its battle size), standing on cx,footY; s scales it
    (1 in battle, smaller on the garden map) */
@@ -473,7 +483,7 @@ function fluteFrame(ms,per){
    a loop, or f: the frame}; without one (or animations), its still picture */
 const ENEMY_FPS={stance:12,walk:18,attack:18,attack2:18};
 /* one pest's own speeds: the HOA President's stance has more frames, made at 16 a second */
-const ENEMY_FPS_OF={hoa:{stance:16}};
+const ENEMY_FPS_OF={hoa:{stance:16},onighee:{walk:10,split:7,two:6,cornered:7,calm:6,'calm split':5,rocking:5}};
 const enemyFps=(sp,kind)=>(ENEMY_FPS_OF[sp]&&ENEMY_FPS_OF[sp][kind])||ENEMY_FPS[kind];
 const enemyAnim=(sp,kind)=>typeof ENEMY_ANIM!=='undefined'&&ENEMY_ANIM[sp]&&ENEMY_ANIM[sp][kind]||null;
 /* each animated pest's frames are a sheet of their own (ENEMY_ANIM[sp].img), loaded the first time
@@ -484,7 +494,7 @@ function enemySheet(sp){
   const E=typeof ENEMY_ANIM!=='undefined'&&ENEMY_ANIM[sp]; if(!E||!E.img) return null;
   let S=ENEMY_SHEET[sp];
   if(!S){ const im=new Image(); S=ENEMY_SHEET[sp]={im,ready:false};
-    im.onload=()=>{ (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{ S.ready=true; }); }; im.src=E.img; }
+    im.onload=()=>{ (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{ S.ready=true; }); }; fetchImg(E.img,im); }
   return S.ready?S.im:null;
 }
 function drawEnemyArt(c,species,cx,footY,s,pose){
@@ -505,8 +515,8 @@ function drawEnemyArt(c,species,cx,footY,s,pose){
 /* the whole portrait image at its own size (times s), top-left at x,y */
 function portrait(c,x,y,s){
   if(assetsReady<2) return;
-  const PT=kaitImg(IMG_PT,'pt'), z=s||1, w=PT.naturalWidth, h=PT.naturalHeight;
-  c.save(); c.scale(z/SC,z/SC); c.imageSmoothingEnabled=z!==1;
-  c.drawImage(PT,0,0,w,h,Math.round(x*SC/z),Math.round(y*SC/z),w,h);
+  const N=typeof nbFaceFor==='function'&&nbFaceFor('kaitlyn'), PT=N||kaitImg(IMG_PT,'pt'), z=s||1, w=IMG_PT.naturalWidth||PT.naturalWidth, h=IMG_PT.naturalHeight||PT.naturalHeight;   /* (her Nightbloom portrait is twice the size: drawn at this one's) */
+  c.save(); c.scale(z/SC,z/SC); c.imageSmoothingEnabled=z!==1||!!N;
+  c.drawImage(PT,0,0,PT.naturalWidth,PT.naturalHeight,Math.round(x*SC/z),Math.round(y*SC/z),w,h);
   c.restore();
 }

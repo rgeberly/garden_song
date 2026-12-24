@@ -57,7 +57,7 @@ function plural(name){
   if(/(ch|sh|x)$/.test(name)||/(tomato|potato)$/i.test(name)||name.endsWith('Octopus')) return name+'es';      /* (Tomatoes, but Avocados) */
   return name+'s';
 }
-const aOrAn=w=>(/^([aeiou]|heir|hour|hon)/i.test(w)?'an ':'a ')+w;
+const aOrAn=w=>(/^([aeiou]|heir|hour|hon(?!ey))/i.test(w)?'an ':'a ')+w;
 function howMany(r,n){
   if(n===undefined) n=r.n;
   const nm=reqName(r), m=MEASURE[r.key];
@@ -73,7 +73,7 @@ function reqOptions(name){
   (W.crops||[]).forEach(k=>{ if(SPECIES[k]&&G.unlocked.includes(k)) L.push({type:'crop',key:k}); });
   const goodOk=k=>{ const g=GOODS[k]; if(!g||!g.value) return false;
     if(g.kind==='forage') return !g.rare&&g.season===s&&placeOpen(g.where||'mountain');
-    if(g.kind==='fish') return !g.seasons||g.seasons.includes(s);
+    if(g.kind==='fish') return (!g.seasons||g.seasons.includes(s))&&(g.where!=='sea'&&placeOpen('mountain')||(g.where==='sea'||SEA_TOO.includes(k))&&placeOpen('beach'));      /* (and a water she can get to: the pond's up Mount Smoky, the sea's at the beach) */
     if(g.kind==='drop') return Object.keys(PEST_DROPS).some(p=>PEST_DROPS[p][0]===k&&knowBeast(p))||(G.goods[k]>0);
     return false; };
   (W.goods||[]).forEach(k=>{ if(goodOk(k)) L.push({type:'good',key:k}); });
@@ -138,7 +138,7 @@ function drawBoard(c,x,y,t){
   /* its picture (shop items/Notice Board), when there is one; drawn in code till then */
   if(typeof SHOP_ART!=='undefined'&&SHOP_ART['notice board']){
     if(!hlDrawing){ c.fillStyle='rgba(20,14,6,.3)'; c.beginPath(); c.ellipse(x,y+1,22*s,5*s,0,0,TAU); c.fill(); }
-    drawShopPic('notice board',x,y-30*s,50*s,62*s); boardBang(c,x,y,t,s); return; }
+    shopCut('notice board'); drawShopPic('notice board',x,y-30*s,50*s,62*s); boardBang(c,x,y,t,s); return; }
   c.save(); c.translate(x,y); c.scale(s,s);
   if(!hlDrawing){ c.fillStyle='rgba(20,14,6,.3)'; c.beginPath(); c.ellipse(0,1,22,5,0,0,TAU); c.fill(); }
   c.fillStyle='#5a3a1e'; c.fillRect(-18,-34,4,35); c.fillRect(14,-34,4,35);            /* posts */
@@ -199,23 +199,25 @@ function drawBoardScreen(){
     b.fillStyle=sel?'rgba(30,14,2,.5)':'rgba(30,14,2,.32)'; b.beginPath(); b.roundRect(q.x+(sel?5:3),q.y+(sel?7:4),q.w,q.h,2); b.fill();
     b.fillStyle=NOTE_COLS[i%3]; b.beginPath(); b.roundRect(q.x,q.y,q.w,q.h,2); b.fill();
     b.strokeStyle=sel?'#f0b830':'rgba(90,60,30,.45)'; b.lineWidth=sel?2.4:1; b.stroke();
-    b.strokeStyle='rgba(120,90,60,.13)'; b.lineWidth=1; b.beginPath(); for(let y=q.y+(WIDE?102:30);y<q.y+q.h-12;y+=WIDE?21:18){ b.moveTo(q.x+10,y); b.lineTo(q.x+q.w-10,y); } b.stroke();
+    b.strokeStyle='rgba(120,90,60,.13)'; b.lineWidth=1; b.beginPath(); for(let y=q.y+(WIDE?98:30);y<q.y+q.h-12;y+=WIDE?18.5:18){ b.moveTo(q.x+10,y); b.lineTo(q.x+q.w-10,y); } b.stroke();
     const im=portraitImg(r.who.toLowerCase()), z=WIDE?72:Math.min(56,q.h-18), px0=q.x+10, py=q.y+(WIDE?20:q.h<96?11:12);                        /* who's asking */
     b.fillStyle='rgba(90,60,30,.16)'; b.fillRect(px0,py,z,z); if(im){ const k=z/Math.min(im.naturalWidth,im.naturalHeight), w=im.naturalWidth*k, h=im.naturalHeight*k; b.save(); b.beginPath(); b.rect(px0,py,z,z); b.clip(); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(im,px0+(z-w)/2,py,w,h); b.restore(); }
     b.strokeStyle='rgba(90,60,30,.5)'; b.lineWidth=1; b.strokeRect(px0,py,z,z);
-    const ix=WIDE?q.x+30:q.x+q.w-32, iy=WIDE?q.y+q.h-96:q.y+Math.min(34,q.h/2+3), box=WIDE?42:Math.min(44,q.h-18);                                       /* what for */
+    const ix=WIDE?q.x+30:q.x+q.w-32, iy=WIDE?q.y+q.h-86:q.y+Math.min(34,q.h/2+3), box=WIDE?42:Math.min(44,q.h-18);                                       /* what for */
     if(r.type==='crop') drawCropIcon(b,r.key,ix,iy,box); else drawGoodIcon(b,r.key,ix,iy,box);
     const cx=q.x+q.w/2; b.fillStyle='rgba(30,14,2,.35)'; b.beginPath(); b.arc(cx+1.5,q.y+9,5,0,TAU); b.fill();          /* its pin */
     b.fillStyle=NOTE_PIN[i%3]; b.beginPath(); b.arc(cx,q.y+6,5,0,TAU); b.fill(); b.fillStyle='rgba(255,255,255,.6)'; b.beginPath(); b.arc(cx-1.6,q.y+4.4,1.6,0,TAU); b.fill(); }));
-  blit();
+  blit(); bigOn();          /* (a wide screen: its words bigger, 10-menu-pause.js; drawAsk turns it off) */
   TS("Notice Board",LW/2,B.Y+31,22,'#ffedc4','center',true); TS("Leave",LW/2,B.leave.y+21,18,on?'#ffe08a':'#ffedc4','center',true);
   if(!B.notes.length){ T("Nothing pinned up just now.",LW/2,B.Y+B.H/2-8,20,INK,'center',true); T(Object.keys(REQUESTERS).some(knownFolk)?"Check back tomorrow!":"Say hello to a few people in town first.",LW/2,B.Y+B.H/2+18,18,INK,'center'); }
   const fit=(t,x,y,w,size,col,al,bd)=>{ const [u,s]=fitText(t,w,size,bd); T(u,x,y,s,col,al,bd); };
   B.notes.forEach((q,i)=>each(q,i,m,SC,()=>{ const r=q.r, have=reqHave(r), ok=have>=r.n, left=r.until-G.day, days=left<=1?"Last day":left+" days left";
     const what=MEASURE[r.key]?cap(howMany(r)):r.n===1?reqName(r):r.n+" "+plural(reqName(r)), pay=r.coins+"c"+(r.gift?" + "+GOODS[r.gift].name:"");
-    if(WIDE){ fit(r.who,q.x+92,q.y+50,q.w-100,24,INK,'left',true); T(days,q.x+92,q.y+75,17,left<=1?'#b03020':DIM,'left');
-      wrapLines(r.text,20,q.w-24).slice(0,5).forEach((ln,k)=>T(ln,q.x+12,q.y+118+k*21,20,INK,'left'));
-      fit(what,q.x+58,q.y+q.h-98,q.w-66,21,INK,'left',true); T("You have "+have,q.x+58,q.y+q.h-77,17,ok?'#2c7a2c':DIM,'left');
+    if(WIDE){ { const [u,s]=fitText(r.who,q.w-100,24,true,0.6); T(u,q.x+92,q.y+50,s,INK,'left',true); }          /* (smaller before it's cut: "Sister…" at the Larger text size) */ T(days,q.x+92,q.y+75,17,left<=1?'#b03020':DIM,'left');
+      { const room=q.h-88-20-112, lh=f=>f<=15?f+1.5:18.5, fitN=f=>Math.max(2,Math.floor(room/lh(f))+1); let fs=19, TL; do TL=wrapLines(r.text,fs,q.w-24); while(TL.length>fitN(fs)&&--fs>13);          /* (as many lines as there's room for above what's asked, smaller and closer set if it takes that; Dec 22: a long one was cut off mid-sentence at the Larger text size) */
+        const n=fitN(fs); if(TL.length>n) TL[n-1]=TL[n-1].replace(/[\s,.;:]+\S*$/,'')+"\u2026";
+        TL.slice(0,n).forEach((ln,k)=>T(ln,q.x+12,q.y+112+k*lh(fs),fs,INK,'left')); }
+      { const [u,s]=fitText(what,q.w-66,21,true,0.55); T(u,q.x+58,q.y+q.h-88,s,INK,'left',true); } T("You have "+have,q.x+58,q.y+q.h-68,17,ok?'#2c7a2c':DIM,'left');
       fit(pay,q.x+q.w/2,q.y+q.h-38,q.w-20,21,'#8a5a00','center',true); if(ok) T("Ready to hand in",q.x+q.w/2,q.y+q.h-15,18,'#2c7a2c','center',true); }
     else if(q.h<96){ const x=q.x+Math.min(56,q.h-18)+18, w=q.w-(x-q.x)-58, y=q.y+q.h/2;      /* (a short view: just the bones of it) */
       fit(r.who+"  ·  "+(ok?"hand in":days.toLowerCase()),x,y-12,w,14.5,ok?'#2c7a2c':INK,'left',true); fit(what+"  ("+have+"/"+r.n+")",x,y+6,w,16,INK,'left',true); fit(pay,x,y+23,w,14.5,'#8a5a00','left',true); }

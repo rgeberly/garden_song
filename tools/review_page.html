@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Good or bad</title>
+<meta name="claude:search" content="A picture review page for a video game. Shows one screenshot at a time with big Good, Bad and Not sure buttons, an optional note, and an overview of every picture. Works like a swipe-to-approve or photo culling tool, in deep blue game-window colors.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#141a4a;--win:#2c3a92;--lo:#1b225e;--ink:#f6f7ff;--dim:#c3cbf2;--good:#8fe07a;--bad:#ff9a86;--gold:#ffe08a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Nunito,Verdana,sans-serif;overflow-x:clip}
+main{min-height:100%;max-width:1000px;margin:auto;display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px}
+header{display:flex;align-items:center;gap:12px}
+h1{font-size:22px;font-weight:900;line-height:1.1;margin:0;flex:1}
+h2{font-size:24px;font-weight:900;line-height:1.15;margin:0;text-wrap:balance}
+p{margin:0}
+button,select,textarea{font:inherit;color:var(--ink)}
+button,select{min-height:44px;border:2px solid #d9e0ff;border-radius:10px;background:linear-gradient(#4356b8,var(--lo));padding:6px 14px;font-weight:700;cursor:pointer}
+select{width:100%;background:var(--win)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#bar{height:8px;border-radius:4px;background:#0b103a;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--gold)}
+#pic{padding:0;border-radius:12px;overflow:hidden;background:#0b103a;flex:1;display:grid;place-items:center;min-height:240px;max-height:62vh}
+#pic img{display:block;width:100%;height:100%;max-height:62vh;object-fit:contain}
+#ask,#count,#state{color:var(--dim)}
+#count,#state{font-size:14px}
+#vote{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#vote button{min-height:76px;font-size:24px;font-weight:900;color:#0c1230;border-color:#fff}
+#good{background:var(--good)}#bad{background:var(--bad)}
+#vote button[aria-pressed=true]{outline:5px solid var(--gold)}
+#row{display:flex;gap:8px;flex-wrap:wrap}#row button{flex:1 1 72px;padding-inline:4px;font-size:15px}
+#why{display:flex;flex-wrap:wrap;gap:8px}#why button{background:var(--win)}#why button[aria-pressed=true]{background:var(--gold);color:#0c1230}
+textarea{width:100%;min-height:52px;font-size:16px;border:2px solid #8a98dc;border-radius:10px;background:#0b103a;padding:10px}
+#all{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+#all button{padding:0;overflow:hidden;text-align:left;background:var(--win);border-color:#8a98dc}
+#all img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+#all span{display:block;padding:6px 8px;font-size:14px;line-height:1.25}
+#all .good{border-color:var(--good)}#all .bad{border-color:var(--bad)}#all .unsure{border-color:var(--gold)}
+#big{position:fixed;inset:0;z-index:9;background:#070a24;overflow:auto;padding:0;border:0;border-radius:0;display:block;width:100%}
+#big img{display:block;width:max(100%,1100px);max-width:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Good or bad?</h1><button id="view">See all</button></header>
+  <label><span hidden>Which pictures</span><select id="set" aria-label="Which pictures"></select></label>
+  <div id="bar"><i></i></div>
+  <section id="one" style="display:contents">
+    <button id="pic" aria-label="Make the picture bigger"><img alt=""></button>
+    <div><h2 id="title"></h2><p id="ask"></p></div>
+    <div id="vote"><button id="good">✓ Good</button><button id="bad">✗ Bad</button></div>
+    <div id="why" hidden></div>
+    <textarea id="note" placeholder="Anything to add? (optional)" aria-label="A note, optional" hidden></textarea>
+    <div id="row"><button id="prev">◀ Back</button><button id="unsure">Not sure</button><button id="say">Add a note</button><button id="next">Next ▶</button></div>
+  </section>
+  <section id="all" hidden></section>
+  <p id="count"></p><p id="state" role="status">Opening your answers...</p>
+</main>
+<button id="big" hidden aria-label="Close the big picture"><img alt=""></button>
+<script>
+{
+const $=i=>document.getElementById(i), NAME={good:'Good',bad:'Bad',unsure:'Not sure'};
+let SETS=[], A={}, s=0, n=0, db=null, all=false, wait={}, busy={};
+const key=(S,I)=>(S.key+'__'+I.id).replace(/[^\w-]/g,'-'), set=()=>SETS[s], item=()=>set().items[n], ans=(S,I)=>A[key(S,I)]||{};
+const keep=()=>{ try{ localStorage.setItem('answers',JSON.stringify(A)); localStorage.setItem('at',JSON.stringify([set().key,n])); }catch(e){} };
+const state=t=>$('state').textContent=t;
+/* one write at a time for each picture; the newest answer wins */
+async function send(k){ if(!db){ state('Kept on this device only, for now.'); return; } if(busy[k]){ wait[k]=1; return; } busy[k]=1; state('Saving...');
+  try{ await db.doc('answers/'+k).set(A[k]); state('Saved.'); }catch(e){ state("That one didn't save. It's kept here; tap it again in a moment."); }
+  busy[k]=0; if(wait[k]){ wait[k]=0; send(k); } }
+function put(o){ const S=set(), I=item(), k=key(S,I); A[k]={...A[k],set:S.key,id:I.id,title:I.title,...o,at:new Date().toISOString()}; keep(); send(k); draw(); }
+const left=()=>set().items.findIndex((I,i)=>i>n&&!ans(set(),I).v), step=d=>{ n=Math.max(0,Math.min(set().items.length-1,n+d)); $('note').hidden=true; keep(); draw(); };
+function on(){ const i=left(), j=set().items.findIndex(I=>!ans(set(),I).v); if(i<0&&j<0){ all=true; draw(); return; } n=i>=0?i:j; $('note').hidden=true; keep(); draw(); scrollTo(0,0); }
+function vote(v){ const was=ans(set(),item()).v; put({v}); if(v==='bad'&&set().why&&was!=='bad') return; setTimeout(on,140); }
+function draw(){ const S=set(), I=item(), a=ans(S,I), done=S.items.filter(q=>ans(S,q).v).length;
+  $('bar').firstElementChild.style.width=done/S.items.length*100+'%'; $('one').style.display=all?'none':'contents'; $('all').hidden=!all; $('view').textContent=all?'One at a time':'See all';
+  $('count').textContent=done+' of '+S.items.length+' answered'+(done===S.items.length?'. All done, thank you!':'')+(S.about?' · '+S.about:'');
+  [...$('set').options].forEach((o,i)=>{ const Q=SETS[i], d=Q.items.filter(q=>ans(Q,q).v).length; o.textContent=Q.title+' ('+d+'/'+Q.items.length+')'; }); $('set').value=s;
+  if(all){ $('all').replaceChildren(...S.items.map((q,i)=>{ const v=ans(S,q).v, b=document.createElement('button'), m=new Image(), t=document.createElement('span'); m.loading='lazy'; m.src=q.src; m.alt=''; t.textContent=(v?NAME[v]+': ':'')+q.title; b.className=v||''; b.append(m,t); b.onclick=()=>{ n=i; all=false; keep(); draw(); scrollTo(0,0); }; return b; })); return; }
+  const im=$('pic').firstElementChild; if(im.getAttribute('src')!==I.src){ im.src=I.src; im.alt=I.title; $('note').value=a.note||''; } $('title').textContent=I.title; $('ask').textContent=I.ask||'';
+  for(const v of ['good','bad','unsure']) $(v).setAttribute('aria-pressed',a.v===v);
+  const W=S.why&&a.v==='bad'; $('why').hidden=!W; if(W) $('why').replaceChildren(...S.why.map(w=>{ const b=document.createElement('button'); b.textContent=w; b.setAttribute('aria-pressed',(a.why||[]).includes(w)); b.onclick=()=>{ put({why:[w]}); setTimeout(on,160); }; return b; }));
+  if(a.note) $('note').hidden=false; const nx=S.items[n+1]; if(nx) new Image().src=nx.src; }
+$('good').onclick=()=>vote('good'); $('bad').onclick=()=>vote('bad'); $('unsure').onclick=()=>vote('unsure'); $('prev').onclick=()=>step(-1); $('next').onclick=()=>step(1);
+$('say').onclick=()=>{ $('note').hidden=false; $('note').focus(); }; $('note').onchange=()=>put({note:$('note').value.trim()});
+$('view').onclick=()=>{ all=!all; draw(); }; $('set').onchange=e=>{ s=+e.target.value; n=Math.max(0,set().items.findIndex(I=>!ans(set(),I).v)); all=false; keep(); draw(); };
+$('pic').onclick=()=>{ $('big').firstElementChild.src=item().src; $('big').hidden=false; }; $('big').onclick=()=>$('big').hidden=true;
+addEventListener('keydown',e=>{ if(e.target.tagName==='TEXTAREA'||e.ctrlKey||e.metaKey) return; const k={g:'good',b:'bad',u:'unsure',ArrowLeft:'prev',ArrowRight:'next',Escape:'big'}[e.key]; if(k&&!all||k==='big'){ if(k==='big') $('big').hidden=true; else if(e.target.tagName!=='SELECT') $(k).click(); } });
+(async()=>{
+  try{ SETS=await (await fetch('sets.json')).json(); }catch(e){ state("The pictures' list didn't load. Close this page and open it again."); return; }
+  try{ A=JSON.parse(localStorage.getItem('answers'))||{}; const at=JSON.parse(localStorage.getItem('at')); if(at){ const i=SETS.findIndex(S=>S.key===at[0]); if(i>=0){ s=i; n=Math.min(at[1],SETS[i].items.length-1); } } }catch(e){}
+  $('set').replaceChildren(...SETS.map((S,i)=>{ const o=document.createElement('option'); o.value=i; return o; })); draw();
+  const slow=setTimeout(()=>state('Still reaching your saved answers. You can start; nothing is lost.'),10000);
+  db=await (window.claude?.use?window.claude.use('db'):null); 
+  if(!db){ clearTimeout(slow); state('Your answers are kept on this device only: open this page signed in to Claude and I can read them.'); return; }
+  const local={...A}; let first=true;
+  db.collection('answers').onSnapshot(q=>{ clearTimeout(slow); q.docs.forEach(d=>{ const v=d.data(); if(!busy[d.id]&&(!A[d.id]||(v.at||'')>=(A[d.id].at||''))) A[d.id]={...v}; });
+    if(first&&!q.metadata?.fromCache){ first=false; for(const k in local) if(!q.docs.some(d=>d.id===k)) send(k); state('Your taps save as you go.'); } keep(); draw(); },()=>{ clearTimeout(slow); state("Couldn't reach your saved answers. New ones are kept on this device."); });
+})();
+}
+</script>
+</body>
+</html>

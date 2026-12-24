@@ -18,8 +18,8 @@ function castField(f){
   if(ward&&!(pestsHere()||[]).length){ say("There are no pests here to drive off."); sfxAt('cant_do_that'); return; }
   if(G.poolSeq||G.swim||G.suit&&!(ward&&G.area==='beach')){ say(G.suit&&!G.swim&&!G.poolSeq?"Not in her swimsuit!":"Not while swimming!"); sfxAt('cant_do_that'); return; }
   if(!fieldUsable(f)){ say("Growth Reprise is spent for today. Try again tomorrow!"); sfxAt('cant_do_that'); return; }
-  if(G.player.mp<f.mp){ say("Not enough Music Points."); sfxAt('cant_do_that'); return; }
-  G.player.mp-=f.mp;
+  if(G.player.mp<mpCost({...f,song:true},'kaitlyn')){ say("Not enough Music Points."); sfxAt('cant_do_that'); return; }
+  G.player.mp-=mpCost({...f,song:true},'kaitlyn');
   if(f.id==='reprise') G.daily.reprise=G.day;
   /* its own recording (sfx/<song name>): she plays it through, the music stepping back, and
      its effect plays last (from fxFrom), its work done just as the song ends */
@@ -97,7 +97,7 @@ function drawCastFx(cam){
   }
 }
 /* ---------- food ---------- */
-const cropList=()=>SPECIES_ORDER.filter(s=>G.crops[s]>0);
+const cropList=()=>SPECIES_ORDER.filter(s=>G.crops[s]>0).sort((a,z)=>sellPrice(a)-sellPrice(z)||SPECIES_ORDER.indexOf(a)-SPECIES_ORDER.indexOf(z));   /* by worth (the user, Dec 21) */
 /* eat one harvested crop for its effect (EAT in 01-content.js); its HP and MP go to
    party member id (Kaitlyn unless said), as shares of their max. Returns what it did, as text. */
 function applyFood(sp,id){
@@ -106,7 +106,7 @@ function applyFood(sp,id){
   G.crops[sp]--; if(G.crops[sp]<=0) delete G.crops[sp];
   if(e.hp) M.hp=Math.min(M.maxhp,M.hp+pctOf(M.maxhp,e.hp));
   if(e.mp) M.mp=Math.min(memberMaxMp(id),M.mp+pctOf(memberMaxMp(id),e.mp));
-  if(e.speed) G.snackT=Math.max(G.snackT,e.speed);
+  if(e.speed) G.coffeeT=Math.max(G.coffeeT,e.speed);      /* (Perky Step, as coffee gives: it was a weaker lift of its own, Quick Feet, until Dec 24) */
   if(e.calm){ G.calmT=Math.max(G.calmT,e.calm); G.lureT=0; }
   if(e.lure){ G.lureT=Math.max(G.lureT,e.lure); G.calmT=0; }
   return eatText(sp);
@@ -146,11 +146,11 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
    get:()=>G.runMode,set:v=>{ G.runMode=v; G.runOn=false; }},
   /* opens the Sound window (soundRows); left/right mutes and unmutes everything at once */
   {id:'sound',name:"Sound",opens:'sound',opts:['on','muted'],label:v=>v==='muted'?"Muted":"On",
-   about:v=>(v==='muted'?"Everything is silent for now. ":"Music and sounds, each kind on its own. ")+(HT("Tap again to set each one.","J to set each one.")),
+   about:v=>(v==='muted'?"Everything is silent for now. ":"Music and sounds, each kind on its own. ")+(HT("Tap again to set each one.","")),
    get:()=>VOL.mute?'muted':'on',set:v=>setVolume('mute',v==='muted'?1:0)},
   /* opens the Special Effects window (gfxRows in 21-hd.js); left/right steps through its presets */
   {id:'gfx',name:"Special Effects",opens:'gfx',get opts(){ return GFX_ORDER; },label:v=>GFX_PRESET_NAME[v],
-   about:v=>"Depth blur, bloom, sunbeams and more. "+(HT("Tap again to set each one.","J to set each one.")),
+   about:v=>"Depth blur, bloom, sunbeams and more. "+(HT("Tap again to set each one.","")),
    get:()=>gfxPreset(),set:v=>gfxApplyPreset(v)},
   /* how big the words are (fontPx, 00-core.js; kept on this device, not in the save) */
   {id:'text',name:"Text size",opts:['normal','large','larger'],label:v=>({normal:"Normal",large:"Large",larger:"Larger"})[v],
@@ -171,8 +171,9 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
   /* which symbols the controller hints show (40-gamepad.js) */
   {id:'pad',name:"Controller",opts:['ps','xbox'],label:v=>v==='ps'?"PlayStation":"Xbox",
    about:v=>(padFound()?"Connected. ":"Connect one and press a button. ")+"The button symbols shown while you play with it.",get:()=>PAD_STYLE,set:v=>setPadStyle(v)},
-  {id:'padswap',name:"Confirm button",opts:[0,1],label:v=>PAD_STYLE==='xbox'?(v?"B":"A"):(v?"Circle":"Cross"),
-   about:v=>"Which button accepts on a controller; the other goes back.",get:()=>PAD_SWAP?1:0,set:v=>setPadSwap(!!v)},
+  /* (Confirm button, which swapped cross and circle, is gone: Controls does it and more; the user, Dec 22. setPadSwap is still read from an old kgs-padswap) */
+  /* which key or button does what (74-controls.js: ctlRows) */
+  {id:'controls',name:"Controls",opens:'controls',grip:true,opts:[],label:()=>"",about:()=>"Which key or button does what, on a keyboard and on a controller.",get:()=>null,set:()=>{}},
   {id:'grip',name:"Flute grip",grip:true,opts:[],label:()=>"",about:()=>"How to hold a controller like a flute for the songs. A picture.",get:()=>null,set:()=>{}},
   {id:'cap',name:"FPS limit",get opts(){ return fpsCaps(); },label:v=>v?String(v):"Full ("+REFRESH_HZ+")",
    about:v=>(v?"Every "+(capEvery(v)===2?"other":capEvery(v)===3?"third":"fourth")+" frame of this screen's "+REFRESH_HZ+" a second, so they come evenly. "+(v<=40?"Easiest on the battery.":"Smooth, and easier on the battery."):"Every frame this screen shows ("+REFRESH_HZ+" a second)."),
@@ -181,7 +182,7 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
   /* how late this device plays sound (RHYTHM_LAG, 11-rhythm.js): left/right nudge it, A tap along to set it */
   {id:'lag',name:"Rhythm timing",calib:true,level:true,opts:Array.from({length:61},(_,i)=>-100+i*5),
    label:v=>(v>0?"+":"")+v+" ms",
-   about:v=>"For the rhythm game, if notes feel early or late. "+(HT("Tap the name","J"))+" to tap along and set it.",
+   about:v=>"For the rhythm game, if notes feel early or late."+HT(" Tap the name to tap along and set it.",""),
    get:()=>clamp(Math.round(RHYTHM_LAG/5)*5,-100,200),set:v=>setLag(v)},
   /* act: A asks, then does it (no choices to step through) */
   {id:'home',name:"Return to Home",act:true,opts:[],label:()=>"",get:()=>null,set:()=>{},
@@ -250,7 +251,8 @@ const LORE_KINDS=[{id:'beasts',name:"Bestiary",about:"The pests you've beaten"},
    met; and the menu's Lore tab once there's any: menuTabs, 44-trees.js) */
 const LORE_OPEN={beasts:()=>beastKeys().some(knowBeast),fish:()=>fishKeys().some(knowFish),songs:()=>Object.keys((G.lore&&G.lore.songs)||{}).length>0,
   memories:()=>MEMORIES.some(M=>M.seen()),folk:()=>loreFolk().length>0}, loreKinds=()=>LORE_KINDS.filter(L=>LORE_OPEN[L.id]());
-const beastKeys=()=>Object.keys(PESTS), fishKeys=()=>Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish');
+/* (noLore: a pest with no page of its own, the Onighee's last two states; a move with hid: not one to list, a change of its) */
+const beastKeys=()=>Object.keys(PESTS).filter(k=>!PESTS[k].noLore), loreSkills=Pe=>Pe.skills.filter(s=>!s.hid), fishKeys=()=>Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish');
 const knowBeast=k=>(G.lore.beat[k]||0)>0, knowFish=k=>!!G.lore.fish[k];
 /* when a fish bites (the pond freezes over in winter) */
 const fishWhen=g=>(g.seasons?g.seasons.map(s=>SEASON_NAME[s]).join(", "):"Spring, Summer, Fall")+(g.night?" · nights only":"");
@@ -319,6 +321,7 @@ function loreLines(){
   add(g.flavor);
   add("Sells for "+goodsPrice(S.k)+"c",'#ffe08a',17,true);
   add("Bites in: "+fishWhen(g),'#b8f0a0');
+  { const t=fishBestText(S.k); if(t) add(t,'#b8f0a0'); }
   add("Caught "+F.n+(F.best?"  ·  biggest "+inchText(F.best,S.k):""),'#aab6e8');
   return L;
 }
@@ -386,7 +389,7 @@ function beastLayout(P,fs){
   para(Pe.about,'#c8d4ff'); y=y1;
   /* Moves: each one a button */
   put("Moves:",x0,y,'#b8f0a0',true); y+=lh; let x=x0+8; const y2=y+R.moves*lh+6;
-  Pe.skills.forEach((sk,i)=>{ const t=sk.name+(i<Pe.skills.length-1?",":""), tw=TW(t,fs,true);
+  loreSkills(Pe).forEach((sk,i,L)=>{ const t=sk.name+(i<L.length-1?",":""), tw=TW(t,fs,true);
     if(x+tw>x0+w&&x>x0+8){ x=x0+8; y+=lh; }
     put(t,x,y,sys.loreMove===i?'#ffe08a':'#e4f8d8',true);
     hits.push({i,x:x-4,y:y-fs-1,w:TW(sk.name,fs,true)+8,h:lh+2,u:sys.loreMove===i});
@@ -418,10 +421,10 @@ function beastLayout(P,fs){
 /* how many lines the longest words and the longest list of moves take, of any pest's (with a
    spare line after each: BEAST_SPARE) */
 const BEAST_SPARE=1, BEAST_ROOM={};
-const moveLines=(Pe,fs,w)=>{ let n=1, x=8; Pe.skills.forEach((sk,i)=>{ const tw=TW(sk.name+(i<Pe.skills.length-1?",":""),fs,true);
+const moveLines=(Pe,fs,w)=>{ let n=1, x=8; loreSkills(Pe).forEach((sk,i,L)=>{ const tw=TW(sk.name+(i<L.length-1?",":""),fs,true);
   if(x+tw>w&&x>8){ x=8; n++; } x+=tw+TW(" ",fs); }); return n; };
 function beastRoom(fs,w){ const key=fs+'|'+w;
-  if(!BEAST_ROOM[key]){ const L=Object.values(PESTS);
+  if(!BEAST_ROOM[key]){ const L=Object.values(PESTS).filter(Pe=>!Pe.noLore);
     BEAST_ROOM[key]={about:Math.max(...L.map(Pe=>wrapLines(Pe.about,fs,w).length))+BEAST_SPARE,
       moves:Math.max(...L.map(Pe=>moveLines(Pe,fs,w)))+BEAST_SPARE}; }
   return BEAST_ROOM[key]; }
@@ -429,7 +432,7 @@ function beastRoom(fs,w){ const key=fs+'|'+w;
 const BEAST_FS={};
 function beastLayoutFit(P){
   const key=[P.w,P.h,WIDE].join(), sel=sys.loreSel;
-  if(!BEAST_FS[key]){ BEAST_FS[key]=12; for(const fs of WIDE?[19,18,17,16,15,14,13]:[15,14,13]) if(Object.keys(PESTS).every(k=>{ sys.loreSel={kind:'beast',k}; return beastLayout(P,fs).bottom<=P.y+P.h-8; })){ BEAST_FS[key]=fs; break; } sys.loreSel=sel; }
+  if(!BEAST_FS[key]){ BEAST_FS[key]=12; for(const fs of WIDE?[19,18,17,16,15,14,13]:[15,14,13]) if(beastKeys().every(k=>{ sys.loreSel={kind:'beast',k}; return beastLayout(P,fs).bottom<=P.y+P.h-8; })){ BEAST_FS[key]=fs; break; } sys.loreSel=sel; }
   return beastLayout(P,BEAST_FS[key]);
 }
 /* playing one of its moves on its page: its attack (either, if it has two), a lunge, and the
@@ -532,7 +535,7 @@ function loreDetailBack(P){
     if(fl>0) flashOver(c=>drawEnemyArt(c,sp,0,0,s,pose),LS.px+dx,fy,fl);
     loreFightDraw(LS,s,fy,now);              /* (the move's effect, drawn by the fight's own code: loreFightDraw) */
     b.restore();
-    const L=sys.loreLay=beastLayoutFit(P);
+    bigOn(); const L=sys.loreLay=beastLayoutFit(P); bigOff();          /* (measured with the letters it's drawn in) */
     L.hits.forEach(h=>{ if(h.u){ b.fillStyle='rgba(255,224,138,.16)'; b.beginPath(); b.roundRect(h.x,h.y,h.w,h.h,4); b.fill(); } }); }
   else if(S.kind==='folk'){ const h=Bx.h-8, w=h; portraitBox(S.k.toLowerCase(),cx-w/2,P.y+Bx.y+4,w,h); }
   else drawGoodIcon(b,S.k,cx,P.y+Bx.y+Bx.h/2,90);
@@ -604,12 +607,12 @@ function loreFoot(R){
     if(!s.known&&!B) return ["???",s.how];
     return [s.name+"  ("+s.kind+")",B?"Best "+Math.round(B.acc*100)+"% (rank "+accRank(B.acc)+")  ·  best combo "+B.combo+"  ·  played "+B.n+" time"+(B.n===1?"":"s")+".  Flute Mastery "+songMastery(s)+" of "+s.pts+"."
                     :"Not played yet. Play it at the music stand at home. Worth up to "+s.pts+" Flute Mastery."]; }
-  if(R.folk&&!hasHearts(R.folk)) return [R.folk,FOLK_INFO[R.folk].about+"  (A for more)"];
+  if(R.folk&&!hasHearts(R.folk)) return [R.folk,FOLK_INFO[R.folk].about];
   if(R.folk){ const F=(G.lovesFound&&G.lovesFound[R.folk])||[];
-    return [R.folk+"  "+heartText(R.folk),"Talk once a day, help with their requests and bring gifts. "+(F.length?"Loves: "+F.map(thingName).join(", ")+".":"Find out what they love by giving gifts.")+"  (A for more)"]; }
-  if(R.mem) return R.mem.seen()?[R.mem.name,R.mem.about+".  (A to watch)"]:["???","A moment still to come."];
-  if(R.beast){ const k=R.beast; return knowBeast(k)?[PESTS[k].name,PESTS[k].about+"  (A for more)"]:["???","Not beaten yet."]; }
-  if(R.fish){ const g=GOODS[R.fish]; return knowFish(R.fish)?[g.name,g.flavor+" Sells for "+goodsPrice(R.fish)+"c.  (A for more)"]
+    return [R.folk+"  "+heartText(R.folk),"Talk once a day, help with their requests and bring gifts. "+(F.length?"Loves: "+F.map(thingName).join(", ")+".":"Find out what they love by giving gifts.")]; }
+  if(R.mem) return R.mem.seen()?[R.mem.name,R.mem.about+"."]:["???","A moment still to come."];
+  if(R.beast){ const k=R.beast; return knowBeast(k)?[PESTS[k].name,PESTS[k].about]:["???","Not beaten yet."]; }
+  if(R.fish){ const g=GOODS[R.fish]; return knowFish(R.fish)?[g.name,g.flavor+" Sells for "+goodsPrice(R.fish)+"c."]
                                                             :["???","Not caught yet. Bites in: "+fishWhen(g)+"."]; }
   return null;
 }
@@ -618,41 +621,87 @@ function loreFoot(R){
    harvest). Garden Gear lists the tools and the yard upgrades with an effect, each of
    which can be switched off (G.gearOff, by id: the yard's don't share ids with the gear). */
 const ITEM_CATS=[
-  {id:'use',     name:"Consumables",  about:"Things to eat and drink"},
-  {id:'battle',  name:"Battle Items", about:"Things to use in a fight"},
-  {id:'harvest', name:"Harvest",      about:"Crops, fish and things foraged"},
-  {id:'seeds',   name:"Seeds",        about:"Seeds and saplings to plant"},
-  {id:'trinkets',name:"Trinkets",     about:"Pest finds, only good for selling"},
-  {id:'gear',    name:"Garden Gear",  about:"Tools and yard upgrades: switch them on or off"},
-  {id:'key',     name:"Key Items",    about:"Things to keep"},
-  {id:'wardrobe',name:"Wardrobe",     about:"Clothes for her looks: wear them at a wardrobe"}];
+  {id:'use',     name:"Food & Drink", about:"Dishes, snacks and drinks",none:"Nothing to eat or drink yet."},
+  {id:'crops',   name:"Crops",        about:"From the garden: to eat, cook or sell",none:"Nothing harvested yet."},
+  {id:'harvest', name:"Fish & Forage",about:"Caught and gathered: to eat, cook or sell",none:"Nothing caught or gathered yet."},
+  {id:'supply',  name:"Supplies",     about:"Bait, chum and other handy things",none:"No supplies yet."},
+  {id:'battle',  name:"Battle Items", about:"Only for use in a fight",none:"Nothing for a fight yet."},
+  {id:'mats',    name:"Materials",    about:"What pests leave that Sister Colette can make things from",none:"No materials yet. Pests drop them."},
+  {id:'trinkets',name:"Trinkets",     about:"Odds and ends: to sell, or to give away",none:"No trinkets. Pests drop them."},
+  {id:'equip',   name:"Equipment",    about:"Weapons, clothes and accessories, and who has them on",none:"No equipment yet."},
+  {id:'seeds',   name:"Seeds",        about:"Seeds and saplings to plant",none:"No seeds. Gerald sells them in town."},
+  {id:'gear',    name:"Garden Gear",  about:"Tools and yard upgrades: switch them on or off",none:"No garden gear yet."},
+  {id:'wardrobe',name:"Wardrobe",     about:"Clothes for her looks: wear them at a wardrobe",none:"Nothing here yet."},
+  {id:'key',     name:"Key Items",    about:"Things to keep",none:"Nothing here yet."}];
+/* the one kind a good belongs in (the user, Dec 24: each thing in just one place; the shops' cards say which, bagOf) */
+let MATS=null;
+const isMat=k=>{ if(!MATS){ MATS=new Set(); CRAFTS.forEach(C=>C.needs.forEach(([q])=>MATS.add(q))); } return MATS.has(k); };
+const spareGear=k=>{ const g=(typeof DROP_GEAR!=='undefined'&&DROP_GEAR[k])||k; return EQUIP[g]&&!isMat(k)?g:null; };      /* (a second one of something worn: only one of each can be) */
+function goodCat(k){ const g=GOODS[k], e=goodEffect(k);
+  if(g.kind==='wardrobe') return 'wardrobe'; if(g.kind==='quest') return isWardFrom(k)?'wardrobe':'key';
+  if(e&&battleOnly(e)) return 'battle'; if(g.kind==='supply') return 'supply'; if(g.kind==='food') return 'use';
+  if(g.kind==='forage'||g.kind==='fish') return 'harvest';
+  return e?'use':isMat(k)?'mats':spareGear(k)?'equip':'trinkets'; }
+/* (a find that opens a look, like the Jaguar Bikini: the Wardrobe lists the look itself) */
+const isWardFrom=k=>typeof WARDROBE_ROWS!=='undefined'&&WARDROBE_ROWS.some(R=>R.opts.some(o=>o.from===k));
+const catName=id=>ITEM_CATS.find(c=>c.id===id).name;
+/* where something in a shop goes when it's bought: its kind's name, or '' (not for selling, or a song or a rumor) */
+function bagOf(it){ if(!it||it.sell||it.all||it.now) return '';
+  if(it.type==='seed') return catName('seeds'); if(it.type==='yard'||it.type==='gear') return catName('gear');
+  if(it.eq) return catName('equip'); if(it.bag) return catName(it.bag); if(it.art&&it.art.good&&GOODS[it.art.good]) return catName(goodCat(it.art.good)); return ''; }
 const YARD_TOGGLES=['fountain','lantern','arch','bath'];
 function gardenGear(){
   return GEAR.filter(g=>G.gear[g.id]).map(g=>({...g,yard:false}))
     .concat(YARD.filter(y=>YARD_TOGGLES.includes(y.id)&&G.yard[y.id]).map(y=>({...y,yard:true})));
 }
 const gardenGearOn=g=>g.yard?yardOn(g.id):gearOn(g.id);
-const KIND_RANK={food:0,supply:0.5,forage:1,fish:2,drop:3,quest:4};
-const byKind=L=>L.slice().sort((a,z)=>KIND_RANK[GOODS[a].kind]-KIND_RANK[GOODS[z].kind]);
+const byKind=L=>L.slice().sort(goodOrder);
 function keyItems(){
   const L=[];
   if(G.rod>0) L.push({key:{name:RODS[G.rod].name,desc:RODS[G.rod].about}});
   if(G.sheets.length){ const names=G.sheets.map(id=>{ const s=PRACTICE_SONGS.find(x=>x.id===id); return s?s.name:null; }).filter(Boolean);
     L.push({key:{name:"Sheet Music",count:G.sheets.length,pic:'sheet music',desc:"Songs to practice at the music stand at home: "+names.join(", ")+"."}}); }
-  return L.concat(goodsList().filter(k=>GOODS[k].kind==='quest').map(k=>({good:k})));
+  return L.concat(goodsList().filter(k=>goodCat(k)==='key').map(k=>({good:k})));
 }
-function itemRows(cat){
-  const crops=cropList().map(sp=>({crop:sp})), goods=goodsList();
-  if(cat==='use') return byKind(goods.filter(k=>boughtGood(k)&&!battleOnly(goodEffect(k)))).map(k=>({good:k})).concat(crops,
-    byKind(goods.filter(k=>!boughtGood(k)&&goodEffect(k))).map(k=>({good:k})));
-  if(cat==='battle') return goods.filter(k=>battleOnly(goodEffect(k))).map(k=>({good:k}));
-  if(cat==='harvest') return crops.concat(byKind(goods.filter(k=>['forage','fish'].includes(GOODS[k].kind)||(GOODS[k].kind==='drop'&&goodEffect(k)))).map(k=>({good:k})));
+/* favourites (the user, Dec 21): a thing marked (F, a controller's square, or a tap on its picture in the footer) goes
+   first in its kind's list, with a star; G.favs by favKey, save key `fv`. Not Garden Gear or Key Items (short lists) */
+const favKey=r=>r?(r.crop?'c:'+r.crop:r.good?'g:'+r.good:r.seed?'s:'+r.seed:null):null;
+const isFav=r=>{ const k=favKey(r); return !!(k&&G.favs&&G.favs[k]); };
+function itemRows(cat){ const L=itemRowsRaw(cat);
+  if(!G.favs||cat==='gear'||cat==='key'||cat==='equip') return L;
+  const F=L.filter(isFav); return F.length?F.concat(L.filter(r=>!isFav(r))):L; }
+function favToggle(){ if(!twoCol()||sys.focus!=='list') return false;
+  const r=sysRows().rows[sys.idx], k=favKey(r); if(!k) return false;
+  G.favs=G.favs||{}; if(G.favs[k]) delete G.favs[k]; else G.favs[k]=1;
+  const i=sysRows().rows.findIndex(q=>favKey(q)===k); if(i>=0){ sys.idx=i; sysSee(i); }     /* (the highlight goes with it) */
+  sfxAt('menu_toggle'); autoSave(); return true; }
+/* the star's corner of the footer's picture box: tapped, it marks the thing */
+const favBox=()=>{ const P=SYSW.page, fy=P.y+P.h-footH()-4; return {x:P.x+14,y:fy+10,w:60,h:60}; };
+function favStar(c,x,y,r,on){ c.save(); c.beginPath();
+  for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, q=i%2?r*0.45:r; c[i?'lineTo':'moveTo'](x+Math.cos(a)*q,y+Math.sin(a)*q); }
+  c.closePath(); c.lineJoin='round';
+  if(on){ c.fillStyle='#ffd860'; c.fill(); c.strokeStyle='rgba(60,36,0,.85)'; c.lineWidth=Math.max(0.6,r*0.16); c.stroke(); }
+  else { c.strokeStyle='rgba(200,212,255,.55)'; c.lineWidth=Math.max(0.6,r*0.16); c.stroke(); }
+  c.restore(); }
+function itemRowsRaw(cat){
+  const goods=goodsList();
+  if(cat==='crops') return cropList().map(sp=>({crop:sp}));
+  if(['use','battle','supply','harvest','mats','trinkets'].includes(cat)) return byKind(goods.filter(k=>goodCat(k)===cat)).map(k=>({good:k}));
+  if(cat==='equip') return equipRows();
   if(cat==='seeds') return bySeason(Object.keys(G.seeds).filter(k=>G.seeds[k]>0)).map(sp=>({seed:sp}));
   if(cat==='wardrobe'){ if(typeof wardrobeSync==='function') wardrobeSync(); return goods.filter(k=>GOODS[k].kind==='wardrobe').map(k=>({good:k})); }
-  if(cat==='trinkets') return goods.filter(k=>GOODS[k].kind==='drop'&&!goodEffect(k)).map(k=>({good:k}));
   if(cat==='gear') return gardenGear().map(g=>({gear:g}));
   return keyItems();
 }
+/* everything that can be worn: weapons, clothes, then accessories, each in the Equip list's order (Kaitlyn's first, then her friends' in turn) */
+function equipRows(){ const WHO=['kaitlyn','ivy','tiny','tituba','tex','dracula'], S=['weapon','clothes','acc'], L=[];
+  const own=Object.keys(EQUIP).filter(k=>EQUIP[k].own()&&(!EQUIP[k].who||EQUIP[k].who.some(id=>member(id))));
+  S.forEach(s=>{ const Q=own.filter(k=>EQUIP[k].slot===s), of=k=>EQUIP[k].who&&EQUIP[k].who.length===1?WHO.indexOf(EQUIP[k].who[0]):WHO.length;
+    if(s==='acc') equipOrder('kaitlyn','acc',Q); else Q.sort((a,z)=>of(a)-of(z)||gearScore(EQUIP[z].who?EQUIP[z].who[0]:'kaitlyn',z)-gearScore(EQUIP[a].who?EQUIP[a].who[0]:'kaitlyn',a));
+    Q.forEach(k=>L.push({equip:k})); });
+  return L; }
+const wornBy=k=>memberOrder().find(id=>EQUIP_SLOTS.some(([s])=>equipOf(id)[s]===k));
+const spareOf=k=>goodsList().filter(q=>spareGear(q)===k).reduce((a,q)=>a+G.goods[q],0);
 const catCount=id=>itemRows(id).length;          /* (how many kinds of thing, not how many in all) */
 const catNow=()=>ITEM_CATS.find(c=>c.id===sys.cat);
 function stepCat(d){ const i=ITEM_CATS.findIndex(c=>c.id===sys.cat), n=ITEM_CATS.length;
@@ -660,20 +709,24 @@ function stepCat(d){ const i=ITEM_CATS.findIndex(c=>c.id===sys.cat), n=ITEM_CATS
 function itemBack(){ if(!sys.cat) return false; const i=ITEM_CATS.findIndex(c=>c.id===sys.cat); sys.cat=null; sys.idx=Math.max(0,i); sys.top=0; return true; }
 /* the highlighted item: its name, what it's like, and its picture */
 function itemInfo(r){
+  if(r.equip){ const k=r.equip, w=wornBy(k), n=spareOf(k), s=EQUIP[k].slot;
+    return {name:EQUIP[k].name,who:w,desc:({weapon:"Weapon",clothes:"Clothes",acc:"Accessory"})[s]+". "+equipDesc(k)+(w?" "+PARTY_INFO[w].name+" has it on.":"")+(n?" "+(n>1?n+" spares":"A spare")+" to sell at Raisin Brands.":""),
+      pic:()=>(cx,cy,q)=>drawShopPic(equipPic(k),cx,cy,q,q)}; }
   if(r.crop){ const S=SPECIES[r.crop];
-    return {name:S.name,n:G.crops[r.crop],desc:(S.flavor?S.flavor+" ":"")+"Eat (A): "+eatText(r.crop)+". Sells for "+sellPrice(r.crop)+"c at Gerald's stand.",pic:()=>(cx,cy,s)=>drawCropIcon(b,r.crop,cx,cy,s)}; }
+    return {name:S.name,n:G.crops[r.crop],desc:(S.flavor?S.flavor+" ":"")+"Eat: "+eatText(r.crop)+". Sells for "+sellPrice(r.crop)+"c at Gerald's stand.",pic:()=>(cx,cy,s)=>drawCropIcon(b,r.crop,cx,cy,s)}; }
   if(r.good){ const g=GOODS[r.good], e=goodEffect(r.good);
-    const use=e&&!g.full?(battleOnly(e)?"In a fight: ":boughtGood(r.good)?"Use (A): ":"Eat (A): ")+effText(e)+".":"", sell=boughtGood(r.good)||g.kind==='quest'||g.kind==='wardrobe'?"":" Sells for "+goodsPrice(r.good)+"c at Raisin Brands.";
+    const use=e&&!g.full?(battleOnly(e)?"In a fight: ":boughtGood(r.good)?"Use: ":"Eat: ")+effText(e)+"."+fightWords(r.good):"", sell=boughtGood(r.good)||g.kind==='quest'||g.kind==='wardrobe'?"":" Sells for "+goodsPrice(r.good)+"c at Raisin Brands.";
     return {name:g.name,n:G.goods[r.good],desc:(g.flavor?g.flavor+" ":"")+use+sell,pic:()=>(cx,cy,s)=>drawGoodIcon(b,r.good,cx,cy,s)}; }
   if(r.seed){ const S=SPECIES[r.seed];
     return {name:seedName(r.seed),n:G.seeds[r.seed],desc:(S.kind==='tree'?"Plant it in a stone ring.":S.kind==='raised'?"Plant it in a raised bed.":S.kind==='ground'?"Plant it in the ground plot.":"Plant it in an empty garden spot.")+" Does best in "+SEASON_NAME[S.best]+".",
       pic:()=>(cx,cy,s)=>drawShopPic(seedName(r.seed).toLowerCase(),cx,cy,s*0.75,s)}; }
   if(r.gear){ const g=r.gear, on=gardenGearOn(g);
-    return {name:g.name,on,desc:cap(g.desc)+". "+(on?"On":"Off")+": A to switch "+(on?"off.":"on."),pic:()=>(cx,cy,s)=>drawShopPic(g.name.toLowerCase(),cx,cy,s,s)}; }
+    return {name:g.name,on,desc:cap(g.desc)+". "+(on?"On":"Off")+".",pic:()=>(cx,cy,s)=>drawShopPic(g.name.toLowerCase(),cx,cy,s,s)}; }
   const k=r.key; return {name:k.name,n:k.count,desc:k.desc,pic:()=>(cx,cy,s)=>drawShopPic(k.pic||k.name.toLowerCase(),cx,cy,s,s)};
 }
 function itemActivate(R){
   if(R.cat){ sys.cat=R.cat.id; sys.idx=0; sys.top=0; return; }
+  if(R.equip){ say("Gear goes on from the Equip page."); sfxAt('cant_do_that'); return; }
   if(R.gear){ const g=R.gear; G.gearOff[g.id]=!G.gearOff[g.id];
     say(g.name+(G.gearOff[g.id]?" switched off.":" switched on.")); sfxAt('menu_toggle'); autoSave(); return; }
   if(R.seed){ say("Plant seeds from the garden: walk up to an empty spot."); sfxAt('cant_do_that'); return; }
@@ -687,7 +740,7 @@ function itemActivate(R){
     feed(k,L[0]); return; }
   /* something that helps one person: choose who (if there's a choice); anything else
      is asked about first */
-  if(oneTarget(k)&&everyoneUp().length>1){ sys.pick={k,idx:0}; return; }
+  if(oneTarget(k)){ const L=everyoneUp(), i=L.findIndex(n=>!pickFull(k,[n])); sys.pick={k,idx:Math.max(0,i)}; return; }      /* (even with only her: the window shows the bars fill) */
   if(allTarget(k)){ sys.pick={k,idx:0,all:true}; return; }
   sys.ask={k,idx:0};
 }
@@ -836,6 +889,11 @@ function partySwap(a,z){
     S[a.slot]=r; say(nm(r)+" joins the team!"+(out?" "+nm(out)+" will wait at home.":"")); }
   G.party=S.filter(Boolean); partySlots(); sfxAt('menu_confirm'); autoSave();
 }
+/* straight home, or straight into the team's first empty spot (square: the user, Dec 22) */
+function partyQuick(i){ const R=partyRows(), r=R[i]; sys.held=null; if(!r||r.home) return;
+  if(r.res){ const j=partySlots().indexOf(null); if(j<0){ say("The team's full."); sfxAt('cant_do_that'); return; }
+    partySwap(R[j],r); sys.idx=Math.min(i,partyRows().length-1); return; }
+  if(!r.id){ sfxAt('cant_do_that'); return; } partySwap(r,{home:true}); }
 /* which row is at x,y on the page (-1 for none) */
 function partyAt(x,y){
   const P=SYSW.page, j=Math.floor((y-P.y-PTY.top)/PTY.row), st=partyStageAt(x,y);
@@ -852,6 +910,7 @@ function partyKey(k){
   else if(isLeft(k)&&sys.idx>S) sys.idx--;
   else if(isRight(k)&&sys.idx>=S&&sys.idx<n-1) sys.idx++;
   else if(isOk(k)) partyPick(sys.idx);
+  else if(k==='o'||k==='f') partyQuick(sys.idx);
   else if(isBack(k)){ if(sys.held!=null) sys.held=null; else sys.focus='tabs'; }
   else if(k==='m') G.scene='world';
 }
@@ -902,6 +961,8 @@ function drawPartyText(P){
   res.forEach((id,k)=>{ const x=P.x+14+k*L.step+L.size/2, y=P.y+PTY.resY+24+L.size+13;
     TS(isHurt(id)?"hurt "+(G.allies[id].hurtUntil-G.day)+"d":PARTY_INFO[id].name,x,y,fitSize(PARTY_INFO[id].name,13,L.step-2,false,9),isHurt(id)?'#ffb0a8':'#c8d4ff','center'); });
   TS("Send home",P.x+14+res.length*L.step+L.size/2,P.y+PTY.resY+24+L.size+13,fitSize("Send home",13,L.step+4,false,9),'#ffe08a','center');
+  { const r=sys.focus==='list'&&sys.held==null&&partyRows()[sys.idx];                   /* (what square does with whoever's lit) */
+    if(r&&!IS_TOUCH&&(r.res&&!isHurt(r.res)&&partySlots().includes(null)||r.id&&r.id!=='kaitlyn')) TS(sideBtn('square','opt')+(r.res?"Into the team":"To the reserves"),P.x+P.w-14,P.y+26,16,'#ffe08a','right'); }
   const R=partyRows(), h=sys.held!=null&&R[sys.held];          /* (once someone's picked, where they go: no other words, the user, Dec 17) */
   const hint=h?(h.home?"Now pick who goes home.":h.res||h.id?"Now pick where "+PARTY_INFO[h.res||h.id].name+" goes (or Home).":"Now pick who goes in this spot."):"";
   if(hint&&!(G.msgT>0)) TS(hint,P.x+P.w/2,P.y+P.h-12,14,'#ffe08a','center');
@@ -909,25 +970,28 @@ function drawPartyText(P){
 /* ---------- a member's row (the main screen and the Party page) ----------
    Portrait, name and class, level, and HP and MP with their numbers and bars. The HP/MP
    labels line up, with room for numbers up to 999/999. */
+const memberGx=P=>WIDE?Math.min(244,P.w-104):186;          /* (where a row's bars begin: further along where the words are bigger) */
 function memberRowBack(P,id,y){
   const M=member(id), away=!G.party.includes(id);
   portraitBox(id,P.x+11,y+3,46,46);
   if(away){ b.fillStyle='rgba(10,15,42,.45)'; b.fillRect(P.x+11,y+3,46,46); }
-  const gx=P.x+186, gw=P.w-198;
+  const gx=P.x+memberGx(P), gw=P.w-12-memberGx(P);
   gauge(gx,y+25,gw,5,shownHp(id),M.maxhp,'#e8504a','#ffa8a0'); gauge(gx,y+39,gw,5,M.mp,memberMaxMp(id),'#4aa8f0','#b0e0ff');
 }
 function memberRowText(P,id,y){
   const M=member(id), away=!G.party.includes(id), nm=PARTY_INFO[id].name;
-  TS(nm,P.x+66,y+21,fitSize(nm,20,80,true),away?'#aab6e8':'#f4f6ff',null,true);
-  const cl=MEMBER_CLASS[id]||""; TS(cl,P.x+66,y+40,fitSize(cl,14,84),'#ffe08a');
-  TS("Lv."+M.lv,P.x+186,y+17,16,'#ffe08a',null,true);
+  const gx=memberGx(P), tight=WIDE&&gx<230;          /* (beside the battle picture there's no room for the class: its words ran into the HP and MP) */
+  if(tight){ const lv="Lv."+M.lv; TS(nm,P.x+66,y+16,fitSize(nm,19,P.w-12-66-TW(lv,16,true)-8,true),away?'#aab6e8':'#f4f6ff',null,true); }
+  else TS(nm,P.x+66,y+21,fitSize(nm,20,memberGx(P)-106,true),away?'#aab6e8':'#f4f6ff',null,true);
+  if(!tight){ const cl=MEMBER_CLASS[id]||""; TS(cl,P.x+66,y+40,fitSize(cl,14,gx-102),'#ffe08a'); }
+  TS("Lv."+M.lv,tight?P.x+P.w-14:P.x+gx,y+(tight?16:17),16,'#ffe08a',tight?'right':null,true);
   if(away) TS(isHurt(id)?"hurt "+(G.allies[id].hurtUntil-G.day)+"d":"at home",P.x+P.w-12,y+17,13,isHurt(id)?'#ffb0a8':'#8a94c4','right');
-  const lx=P.x+182-TW("999/999",13)-4;
+  const lx=P.x+gx-4-TW("999/999",13)-4;
   const f=sys.sing&&sys.sing.fx[id], ago=f?Date.now()-f.t:1e9;
   if(ago<SING_SHOW_MS){ m.save(); m.globalAlpha=Math.min(1,(SING_SHOW_MS-ago)/400);   /* what the song gave back, floating up */
     TO("+"+(f.to-f.from),P.x+34,y+34-Math.min(1,ago/700)*18,19,'#b8f0a0','center',true); m.restore(); }
   [["HP",shownHp(id)+"/"+M.maxhp,y+30,'#ffb0a8'],["MP",M.mp+"/"+memberMaxMp(id),y+44,'#a8d8ff']].forEach(([lab,v,ty,col])=>{
-    TS(v,P.x+182,ty,13,col,'right'); TS(lab,lx,ty,12,'#c8d4ff','right',true); });
+    TS(v,P.x+gx-4,ty,13,col,'right'); TS(lab,lx,ty,12,'#c8d4ff','right',true); });
 }
 /* ---------- the main screen ----------
    The party (and anyone at home) with their class, level, HP and MP; this season's
@@ -1059,9 +1123,13 @@ const critText=c=>{ const v=Math.round(c*1000)/10; return v+"%"; };
    are listed below; A on a slot moves the cursor into them (sys.eq), and the stats show
    what wearing the highlighted one would change. */
 /* optY: the Optimize button, under the slots (a row of its own, the fifth) */
-const EQP={slotY:96,slotH:34,slotW:126,statX:140,statY:107,statH:16.5,optY:234,optH:19,listY:265,row:19.5,foot:92};
-const EQ_STATS=STATS.concat(['crit']), EQP_BASE={...EQP};
-const STAT_SHORT={hp:'HP',mp:'MP',str:'Str',agi:'Agi',def:'Def',int:'Int',luk:'Luck',crit:'Crit'};
+const EQP={slotY:96,slotH:34,slotW:126,statX:140,statY:107,statH:15.6,optY:234,optH:19,listY:265,row:19.5,foot:92};
+/* the chances under the stats on Status and Equip (the user, Dec 24: dodge and inspired beside the crit rate) */
+const RATES={crit:{name:"Crit rate",short:"Crit",get:id=>critBase(id),max:0.5,col:['#ff9a3a','#ffd0a0'],about:id=>"The chance a hit is critical (x"+CRIT_MUL+" damage). Luck raises it, and so does some gear"+(PARTY_INFO[id].crit?"; her claws find the soft spots too.":".")},
+  dodge:{name:"Dodge rate",short:"Dodge",get:id=>dodgeBase(id),max:0.6,col:['#6ac0ff','#c8e8ff'],about:()=>"The chance a pest's blow misses altogether. Some gear raises it, and so do skill trees."},
+  insp:{name:"Inspired rate",short:"Inspired",get:id=>inspireBase(id),max:0.3,col:['#e08aff','#f4d0ff'],about:()=>"The chance a skill or song is inspired: every hit critical, and healing half as strong again."}}, RATE_KEYS=Object.keys(RATES);
+const EQ_STATS=STATS.concat(RATE_KEYS), EQP_BASE={...EQP};
+const STAT_SHORT={hp:'HP',mp:'MP',str:'Str',agi:'Agi',def:'Def',int:'Int',luk:'Luck',crit:'Crit',dodge:'Dodge',insp:'Insp.'};
 /* (beside the deck of cards the page's words are bigger, sized by wpx: ez(its size here, its size there)) */
 const ez=(n,l)=>typeof cardMode==='function'&&cardMode()?wpx(l):n;
 const eqFit=()=>Math.floor((SYSW.page.h-EQP.listY-EQP.foot-8)/EQP.row);
@@ -1076,7 +1144,7 @@ function eqWear(){ const E=sys.eq; sys.eq=null; wearEquip(E.id,E.slot,E.list[E.i
 /* a member's stats as they'd be with k in that slot (worked out, then put back) */
 function statsWith(id,slot,k){
   const E=equipOf(id), was=E[slot]; E[slot]=k;
-  const o={}; STATS.forEach(s=>o[s]=statOf(id,s)); o.crit=critBase(id); E[slot]=was; return o;
+  const o={}; STATS.forEach(s=>o[s]=statOf(id,s)); RATE_KEYS.forEach(k=>o[k]=RATES[k].get(id)); E[slot]=was; return o;
 }
 const eqSlotNow=()=>EQUIP_SLOTS[clamp(sys.idx,0,EQUIP_SLOTS.length-1)][0];
 /* what the list below shows: the open choice list, or the highlighted slot's choices */
@@ -1086,8 +1154,8 @@ function drawEquipBack(P){
   EQUIP_SLOTS.forEach(([slot],i)=>{ const y=P.y+EQP.slotY+i*EQP.slotH, k=equipOf(id)[slot];
     litBox(P.x+6,y,EQP.slotW,EQP.slotH-3,sys.focus==='list'&&sys.idx===i&&!sys.eq,sys.eq&&sys.eq.slot===slot);
     if(k) drawShopPic(equipPic(k),P.x+26,y+EQP.slotH/2-1,EQP.slotH-8,EQP.slotH-8); });
-  b.fillStyle='rgba(10,15,42,.3)'; b.beginPath(); b.roundRect(P.x+EQP.statX-4,P.y+EQP.slotY,P.w-EQP.statX-6,EQP.slotH*4-3,5); b.fill();
-  winButton(P.x+6,P.y+EQP.optY,P.w-12,EQP.optH,sys.focus==='list'&&sys.idx===4&&!sys.eq,!!sys.eq);
+  b.fillStyle='rgba(10,15,42,.3)'; b.beginPath(); b.roundRect(P.x+EQP.statX-4,P.y+EQP.slotY,P.w-EQP.statX-6,EQP.optY+EQP.optH-EQP.slotY,5); b.fill();
+  winButton(P.x+6,P.y+EQP.optY,EQP.slotW,EQP.optH,sys.focus==='list'&&sys.idx===4&&!sys.eq,!!sys.eq);
   b.fillStyle='rgba(200,212,255,.3)'; b.fillRect(P.x+12,P.y+EQP.listY-6,P.w-24,1);
   const L=eqShown(), et=glide(sys,'eq',L.top,whoId()+':'+eqSlotNow()+':'+!!sys.eq);           /* (gliding, like the other lists) */
   clipTo(b,P.x,P.y+EQP.listY-1,P.w,eqFit()*EQP.row+1);
@@ -1109,15 +1177,15 @@ function drawEquipText(P){
   EQUIP_SLOTS.forEach(([slot,name],i)=>{ const y=P.y+EQP.slotY+i*EQP.slotH, k=equipOf(id)[slot], nm=k?EQUIP[k].name:"—";
     TS(name,P.x+46,y+EQP.slotH*0.35,ez(12,10.5),'#8a94c4');
     TS(nm,P.x+46,y+EQP.slotH*0.78,fitSize(nm,ez(16,14),EQP.slotW-44),k?'#f4f6ff':'#7c84b0',null,sys.idx===i); });
-  TS((padOn()?PADCH.square+" ":"★ ")+"Optimize",P.x+P.w/2,P.y+EQP.optY+EQP.optH*0.71,ez(15,13.5),E?'#8a94c4':'#ffe08a','center',true);
+  TS(sideBtn("square","opt")+"Optimize",P.x+6+EQP.slotW/2,P.y+EQP.optY+EQP.optH*0.71,ez(15,13.5),E?'#8a94c4':'#ffe08a','center',true);
   /* the stats, and what the highlighted choice would change */
-  const now={}; STATS.forEach(s=>now[s]=statOf(id,s)); now.crit=critBase(id);
+  const now={}; STATS.forEach(s=>now[s]=statOf(id,s)); RATE_KEYS.forEach(k=>now[k]=RATES[k].get(id));
   const then=E?statsWith(id,E.slot,E.list[E.idx]):null, M=member(id);
-  EQ_STATS.forEach((s,i)=>{ const y=P.y+EQP.statY+i*EQP.statH, v=then?then[s]:now[s], d=then?then[s]-now[s]:0, cr=s==='crit';
+  EQ_STATS.forEach((s,i)=>{ const y=P.y+EQP.statY+i*EQP.statH, v=then?then[s]:now[s], d=then?then[s]-now[s]:0, cr=!!RATES[s];
     const dd=cr?Math.round(d*1000)/10:d;
     const vt=cr?critText(v):s==='hp'?Math.min(M.hp,v)+"/"+v:s==='mp'?Math.min(M.mp,v)+"/"+v:String(v), vx=P.x+P.w-ez(34,40);
-    { const room=vx-TW(vt,ez(15,13.5),true)-8-(P.x+EQP.statX), full=cr?"Crit rate":STAT_NAME[s], nm=TW(full,ez(13,12.5))<=room?full:STAT_SHORT[s]||full;   /* (a short name on a narrower window, clear of its number) */
-      TSfit(nm,P.x+EQP.statX,y,Math.max(16,room),ez(13,12.5),cr?'#ffd0a0':'#c8d4ff',null,false,0.7); }
+    { const room=vx-TW(vt,ez(15,13.5),true)-8-(P.x+EQP.statX), full=cr?RATES[s].name:STAT_NAME[s], nm=TW(full,ez(13,12.5))<=room?full:STAT_SHORT[s]||full;   /* (a short name on a narrower window, clear of its number) */
+      TSfit(nm,P.x+EQP.statX,y,Math.max(16,room),ez(13,12.5),cr?RATES[s].col[1]:'#c8d4ff',null,false,0.7); }
     TS(vt,vx,y,ez(15,13.5),dd>0?'#b8f0a0':dd<0?'#ff9a8a':'#ffffff','right',true);
     if(dd) TS((dd>0?"+":"")+dd+(cr?"%":""),P.x+P.w-12,y,ez(12,11.5),dd>0?'#b8f0a0':'#ff9a8a','right',true);
     else if(!then&&!cr&&equipBonus(id,s)) TS("+"+equipBonus(id,s),P.x+P.w-12,y,ez(12,11.5),'#8fc88a','right'); });
@@ -1150,11 +1218,11 @@ function sysRows(){
   const t=sysTab();
   if(t==='Party') return {h:PTY.row,rows:partyRows()};        /* (its own page: drawPartyBack) */
   if(t==='Skill Tree'||t==='Heartwood') return {h:20,rows:[]};             /* (their pages are drawn as trees: 44-trees.js) */
-  if(t==='Status') return {h:STATUS_ROW,rows:STATS.map(k=>({stat:k})).concat([{crit:true},{rename:true}])};
+  if(t==='Status') return {h:STATUS_ROW,rows:STATS.map(k=>({stat:k})).concat(RATE_KEYS.map(k=>({rate:k})),[{rename:true}])};
   if(t==='Skills') return {h:typeof cardMode==='function'&&cardMode()?29:24,rows:skillBook(whoId()).map(s=>({skill:s}))};
-  if(t==='Items') return sys.cat?{h:22,rows:itemRows(sys.cat)}:{h:44,rows:ITEM_CATS.map(c=>({cat:c}))};
+  if(t==='Items') return sys.cat?{h:22,rows:itemRows(sys.cat)}:{h:clamp(Math.floor((SYSW.page.h-pageRowsY()-24)/ITEM_CATS.length),30,44),rows:ITEM_CATS.map(c=>({cat:c}))};
   if(t==='Equip') return {h:EQP.slotH,rows:EQUIP_SLOTS.map(([slot])=>({slot})).concat([{opt:true}])};
-  if(t==='Settings') return {h:44,rows:(sys.gfx==='gfx'?gfxRows():sys.gfx==='sound'?soundRows():SETTINGS).map(S=>({set:S}))};
+  if(t==='Settings') return {h:44,rows:(sys.gfx==='gfx'?gfxRows():sys.gfx==='sound'?soundRows():sys.gfx==='controls'?ctlRows():SETTINGS).map(S=>({set:S}))};
   if(t==='Lore') return loreRows();
   return {h:44,rows:SAVE_ACTIONS.map((a,i)=>({save:i}))};
 }
@@ -1165,7 +1233,7 @@ function itemCell(i){ const P=SYSW.page, w=(P.w-12-ITEM_COL.gap)/2, line=Math.fl
   return {x:P.x+6+(i%2)*(w+ITEM_COL.gap),y:P.y+pageRowsY()+line*22,w,h:21}; }
 /* the Status page: tighter rows (STATUS_ROW), and under them a panel of what their gear does
    (memberEffects, 26-items.js), two to a line; * marks what's for the whole party */
-const STATUS_ROW=21;
+const STATUS_ROW=18;
 function statusFx(P,R){ const L=memberEffects(whoId()), y=P.y+pageRowsY()+R.rows.length*R.h+6;
   const lh=15, h=Math.max(46,30+Math.ceil(L.length/2)*lh+4);
   return {L,y,h:Math.min(h,P.y+P.h-footH()-8-y),lh,cw:(P.w-36)/2}; }
@@ -1175,7 +1243,7 @@ const footH=()=>{ const t=sysTab();
 const rowsFit=()=>{ const R=sysRows(); return Math.max(1,Math.floor((SYSW.page.h-pageRowsY()-footH()-8)/R.h)-(twoCol()?1:0)); };   /* (two columns: a line kept for the message) */
 function sysSee(i){ const n=rowsFit(); if(twoCol()) i=Math.floor(i/2); if(i<sys.top) sys.top=i; if(i>=sys.top+n) sys.top=i-n+1; }
 /* the Special Effects or Sound window (sys.gfx: 'gfx' or 'sound'), opened from Settings, and B back out of it */
-function gfxOpen(w){ sys.gfx=w||'gfx'; sys.idx=0; sys.top=0; sfxAt('menu_confirm'); }
+function gfxOpen(w){ sys.gfx=w||'gfx'; sys.idx=0; sys.top=0; if(w==='controls') ctlOpened(); sfxAt('menu_confirm'); }
 function gfxBack(){ if(!sys.gfx) return false; const w=sys.gfx; sys.gfx=false; sys.idx=SETTINGS.findIndex(S=>S.opens===w); sys.top=0; sysSee(sys.idx); return true; }
 function sysSetTab(t){ if(sys.prune&&!['Skill Tree','Heartwood'].includes(SYSTABS[(t+SYSTABS.length)%SYSTABS.length])) return;   /* (Gerald's pruning: just the trees) */
   sys.tab=(t+SYSTABS.length)%SYSTABS.length; sys.idx=0; sys.top=0; sys.lore=null; sys.gfx=false; sys.loreSel=null; sys.held=null; sys.eq=null; sys.cat=null; }
@@ -1194,7 +1262,7 @@ function sysActivate(i){
   else if(t==='Status'){ if(R.rename) renameMember(whoId()); }
   else if(t==='Skills') skillActivate(R.skill);
   else if(t==='Items') itemActivate(R);
-  else if(t==='Settings'){ if(R.set.act) sys.ask={home:true,idx:1}; else if(R.set.opens) gfxOpen(R.set.opens); else if(R.set.calib) calibOpen(); else if(R.set.grip) gripOpen(); else stepSetting(R.set,1); }
+  else if(t==='Settings'){ if(R.set.press) R.set.press(); else if(R.set.act) sys.ask={home:true,idx:1}; else if(R.set.opens) gfxOpen(R.set.opens); else if(R.set.calib) calibOpen(); else if(R.set.grip) gripOpen(); else stepSetting(R.set,1); }
   else if(t==='Lore') loreActivate(R);
   else if(t==='Equip'){ if(R.opt) optimizeGear(whoId()); else openEquipPick(whoId(),R.slot); }
   else if(t==='Save'){
@@ -1221,7 +1289,41 @@ function allTarget(k){
 }
 function feed(k,id){ sys.pick=null; sys.ask=null; if(isGoodKey(k)) eatGood(k.slice(2),id); else eatCrop(k,id); }
 /* choosing who in the window over the page: an item, or Tiny One's song */
-function pickWho(id){ const p=sys.pick; if(p.skill) fieldSkill(p.by,p.skill,id); else feed(p.k,p.all?'kaitlyn':id); }
+function pickWho(id){ const p=sys.pick; if(p.skill) fieldSkill(p.by,p.skill,id); else if(oneTarget(p.k)||allTarget(p.k)) useAgain(p,id); else feed(p.k,p.all?'kaitlyn':id); }
+/* Something that heals, used from the window (the user, Dec 21: it went straight back to the list): the window stays, their bars
+   fill from what they were (pickShown, PICK_FILL_MS), light rises over them and what they got back floats up; pressing again uses
+   another, till there are none (then it closes on its own after PICK_SHOW_MS) or nobody it's for has room for it (pickFull) */
+const PICK_FILL_MS=700, PICK_SHOW_MS=1500;
+const pickCount=k=>isGoodKey(k)?G.goods[k.slice(2)]||0:G.crops[k]||0;
+function pickFull(k,L){
+  const e=(isGoodKey(k)?goodEffect(k.slice(2)):EAT[k])||{};
+  if(!Object.keys(e).every(q=>['hp','mp','hpAll','mpAll'].includes(q))) return false;     /* (it does something else too) */
+  return L.every(n=>{ const M=member(n); return !((e.hp||e.hpAll)&&M.hp<M.maxhp||(e.mp||e.mpAll)&&M.mp<memberMaxMp(n)); }); }
+function pickShown(id,q){
+  const M=member(id), v=q==='hp'?M.hp:M.mp, f=sys.pick&&sys.pick.fx&&sys.pick.fx[id]; if(!f) return v;
+  const k=Math.min(1,(Date.now()-f.t)/PICK_FILL_MS), e=1-Math.pow(1-k,3), [a,z]=f[q];
+  return k>=1?v:Math.round(a+(z-a)*e); }
+/* a few words for what an item does besides HP and MP (its timed lifts), or null */
+function useWord(e){ const W=[e.coffee&&"Perky Step!",e.lure&&"Pest lure",e.clock&&(e.clock>1?"Time flies!":"Time slows..."),
+  (e.bait||e.chum||e.potent)&&"Fish biting!",e.steady&&"Steady hands"].filter(Boolean); return W.length?W[0]:null; }
+function useAgain(p,id){
+  if(p.done||pickCount(p.k)<=0) return;
+  const L=p.all?pickList():[id], nm=PARTY_INFO[id].name;
+  if(pickFull(p.k,L)){ say(p.all?"Everyone's already full.":nm+(p.k&&oneTarget(p.k)&&((isGoodKey(p.k)?goodEffect(p.k.slice(2)):EAT[p.k])||{}).mp?" is already full.":" already has full HP.")); sfxAt('cant_do_that'); return; }
+  const now=Date.now(), was={}; pickList().forEach(n=>was[n]=[pickShown(n,'hp'),pickShown(n,'mp'),member(n).hp,member(n).mp]);
+  if(isGoodKey(p.k)) eatGood(p.k.slice(2),p.all?'kaitlyn':id); else eatCrop(p.k,id);
+  p.fx=p.fx||{};
+  /* what else it did (a timed lift: Perky Step...), shown in gold over whoever had it, even with nothing to heal (the user, Dec 21:
+     bread eaten at full HP seemed to do nothing) */
+  const e=(isGoodKey(p.k)?goodEffect(p.k.slice(2)):EAT[p.k])||{}, word=useWord(e), got=p.all?['kaitlyn']:[id];   /* (they're hers: her walk, the clock, the fish) */
+  pickList().forEach((n,i)=>{ const M=member(n), [sh,sm,h0,m0]=was[n], dh=M.hp-h0, dm=M.mp-m0, more=word&&got.includes(n);
+    if(dh<=0&&dm<=0&&!more) return;
+    p.fx[n]={t:now,hp:[sh,M.hp],mp:[sm,M.mp],dh,dm,txt:more?word:null};
+    const x=PICK.x+28, y=PICK.y+pickY0()+i*PICK.row+PICK.row/2, col=dh>0?'#8fe07a':dm>0?'#8ac8ff':'#ffd870', pale=dh>0?'#e8ffd8':dm>0?'#e0f2ff':'#fff4cc';
+    glow({x,y,ring:true,r0:6,r1:44,w:3.5,life:620,col});
+    for(let j=0;j<16;j++) glow({x:x+rnd(-18,18),y:y+rnd(-6,14),vy:-rnd(0.03,0.08),size:rnd(3,5),life:rnd(650,1000),col:j%2?col:pale,fin:true});
+    for(let j=0;j<12;j++) glow({x:PICK.x+150+rnd(0,PICK.w-170),y:y+(dh>0?-8:6),vy:-rnd(0.01,0.04),size:rnd(2.5,4),life:rnd(500,800),col:j%2?col:pale,fin:true}); });
+  if(pickCount(p.k)<=0) p.done=now; }
 /* the window's rows start under its title (a song's "for whom?"; an item needs none: its name's on the page) */
 const pickY0=()=>sys.pick&&sys.pick.skill?40:12;
 /* who the pick window offers: everyone on their feet, at home too, or (a revive) the friends resting at home */
@@ -1241,6 +1343,13 @@ function slotSave(n){
 const slotLine=s=>s?"Lv."+s.lv+" · Day "+s.day+" · "+s.coins+"c"+(s.pt?" · "+Math.floor(s.pt/3600)+":"+String(Math.floor(s.pt/60)%60).padStart(2,'0'):""):"Empty";
 /* the ask window's Yes: eat the thing, or go home */
 function askYes(){ if(sys.ask.home) returnHome(); else feed(sys.ask.k,'kaitlyn'); }
+/* a page up or down a list (L2 / R2, Q / E, PageUp / PageDown): the highlight and the list both go by what fits, gliding */
+function sysPageBy(d){ const L=sysRows().rows, n=L.length; if(!n) return; const fit=rowsFit();
+  if(twoCol()){ const lines=Math.ceil(n/2), col=sys.idx%2;
+    sys.idx=Math.min(clamp(Math.floor(sys.idx/2)+d*fit,0,lines-1)*2+col,n-1);
+    sys.top=clamp(sys.top+d*fit,0,Math.max(0,lines-fit)); sysSee(sys.idx); return; }
+  sys.idx=clamp(sys.idx+d*fit,0,n-1); if(L[sys.idx].head) sys.idx=clamp(sys.idx+1,0,n-1);
+  sys.top=clamp(sys.top+d*fit,0,Math.max(0,n-fit)); sysSee(sys.idx); }
 /* move the highlight, stepping over section headings */
 function sysStep(d){ const L=sysRows().rows, n=L.length; if(!n) return;
   if(twoCol()){ let j=sys.idx+2*d;                   /* up and down a line, staying in the column */
@@ -1273,13 +1382,14 @@ function sysKey(k){
     else if(isOk(k)) eqWear();
     else if(isBack(k)) sys.eq=null;
     return; }
+  if(folkPage()){ fkKey(k); return; }
   if(sys.loreSel&&(isLeft(k)||isRight(k))){ loreFlip(isLeft(k)?-1:1); return; }   /* the next pest or fish */
   if(sys.loreSel&&!loreWide()&&(isUp(k)||isDown(k))){ loreScrollBy(isUp(k)?-1:1); return; }   /* (a long page's words) */
-  if(loreWide()&&(isUp(k)||isDown(k))){ const n=PESTS[sys.loreSel.k].skills.length, m=sys.loreMove;   /* a pest's moves */
+  if(loreWide()&&(isUp(k)||isDown(k))){ const n=loreSkills(PESTS[sys.loreSel.k]).length, m=sys.loreMove;   /* a pest's moves */
     crowUp(); sys.loreMove=m==null?(isUp(k)?n-1:0):(m+(isUp(k)?n-1:1))%n; sys.lorePlayed=false; return; }
   /* A plays its moves in turn, from the first (or the one picked with up/down) */
   if(loreWide()&&isOk(k)&&crowUp()){ if(sys.loreMove==null) sys.loreMove=0; sys.lorePlayed=false; return; }   /* (the first: the scarecrow goes up) */
-  if(loreWide()&&isOk(k)){ const n=PESTS[sys.loreSel.k].skills.length, m=sys.loreMove;
+  if(loreWide()&&isOk(k)){ const n=loreSkills(PESTS[sys.loreSel.k]).length, m=sys.loreMove;
     loreMovePlay(m==null?0:sys.lorePlayed?(m+1)%n:m); return; }
   if(sys.loreSel&&(isOk(k)||isBack(k))){ sys.loreSel=null; return; }      /* a Lore page closes */
   if(sys.focus==='tabs'){
@@ -1303,6 +1413,8 @@ function sysKey(k){
   if(t==='Heartwood'){ hwKey(k); return; }
   if(t==='Party'){ partyKey(k); return; }
   if(t==='Equip'&&k==='o'){ sys.idx=4; optimizeGear(whoId()); return; }
+  if(t==='Items'&&(k==='f'||k==='o')){ favToggle(); return; }
+  if((k==='q'||k==='e')&&sys.focus==='list'&&!pagesWho()){ sysPageBy(k==='q'?-1:1); return; }      /* (a page up or down, as L2 / R2 and PageUp / PageDown: 40-gamepad.js) */
   if(t==='Status'&&(k==='o'||k==='r')&&cardMode()){ statusFlip(); return; }   /* (the radar look, and back: 43-cards.js) */
   if(isUp(k)&&n) sysStep(-1);
   else if(isDown(k)&&n) sysStep(1);
@@ -1361,6 +1473,7 @@ function sysTouch(x,y){
     sys.focus='list'; sys.idx=i; partyPick(i); return; }
   /* Lore: a tap on a page, or on a list's title, goes back a level */
   /* (on a page, a tap on either side of the picture turns to the next one) */
+  if(folkPage()){ fkTouch(x,y); return; }
   if(t==='Lore'&&sys.loreSel){ const Bx=lorePicBox();
     const bx=P.x+(Bx.x!==undefined?Bx.x:0), bw=Bx.w||P.w;           /* (the picture's outer quarters) */
     if(y>P.y+Bx.y&&y<P.y+Bx.y+Bx.h&&x>=bx&&x<=bx+bw&&Math.abs(x-bx-bw/2)>bw*0.25){ loreFlip(x<bx+bw/2?-1:1); return; }
@@ -1374,7 +1487,7 @@ function sysTouch(x,y){
   if(pagesWho()&&y<P.y+pageRowsY()-6){ stepWho(x<P.x+P.w/2?-1:1); return; }
   /* Equip: a slot (tap again to change it), or one of the choices below (tap again to wear it) */
   if(t==='Equip'){
-    if(y>P.y+EQP.optY-2&&y<P.y+EQP.optY+EQP.optH+2){ if(sys.eq) sys.eq=null; else { sys.focus='list'; sys.idx=4; optimizeGear(whoId()); } return; }
+    if(y>P.y+EQP.optY-2&&y<P.y+EQP.optY+EQP.optH+2&&x<P.x+8+EQP.slotW){ if(sys.eq) sys.eq=null; else { sys.focus='list'; sys.idx=4; optimizeGear(whoId()); } return; }
     const si=Math.floor((y-P.y-EQP.slotY)/EQP.slotH);
     if(x<P.x+6+EQP.slotW&&si>=0&&si<EQUIP_SLOTS.length){
       if(sys.eq&&sys.eq.slot===EQUIP_SLOTS[si][0]){ sys.eq=null; return; }
@@ -1384,6 +1497,7 @@ function sysTouch(x,y){
       if(!sys.eq){ openEquipPick(whoId(),eqSlotNow()); if(sys.eq){ sys.eq.idx=i; eqSee(); } return; }
       if(sys.eq.idx===i) eqWear(); else sys.eq.idx=i; }
     return; }
+  if(twoCol()&&sys.focus==='list'&&inRect(favBox(),x,y)){ favToggle(); return; }
   if(twoCol()){ const R=sysRows(), j=Math.floor((y-P.y-pageRowsY())/22), c=x<P.x+P.w/2?0:1, i=(sys.top+j)*2+c;
     if(j>=0&&j<rowsFit()&&i<R.rows.length){ if(sys.focus==='list'&&sys.idx===i) sysActivate(i); else { sys.focus='list'; sys.idx=i; } }
     return; }
@@ -1392,7 +1506,7 @@ function sysTouch(x,y){
   if(j>=0&&j<rowsFit()&&i<R.rows.length&&!R.rows[i].head){
     /* a volume: a tap on ◀ turns it down, on ▶ up */
     const S=R.rows[i].set;
-    if(S&&S.level){ const right=P.x+P.w-14, w=TW("◀  "+S.label(S.get())+"  ▶",19,true);   /* as drawn */
+    if(S&&S.level){ bigOn(); const right=P.x+P.w-14, w=TW("◀  "+S.label(S.get())+"  ▶",19,true); bigOff();   /* as drawn */
       if(x>right-w-24){ sys.focus='list'; sys.idx=i; stepSetting(S,x<right-w/2?-1:1); return; } }
     if(sys.focus==='list'&&sys.idx===i&&(t!=='Status'||R.rows[i].rename)) sysActivate(i);
     else { sys.focus='list'; sys.idx=i; } }
@@ -1401,16 +1515,17 @@ function sysTouch(x,y){
 function sysFoot(){
   const R=sysRows().rows[sys.idx], t=sysTab(); if(!R) return null;
   if(t==='Status'&&R.rename) return ["Rename",HT("Tap again to give "+PARTY_INFO[whoId()].name+" a new name.","Give "+PARTY_INFO[whoId()].name+" a new name.")];
-  if(t==='Status'&&R.crit) return ["Crit rate","The chance a hit is critical (x"+CRIT_MUL+" damage). Luck raises it, and so does some gear"+(PARTY_INFO[whoId()].crit?"; her claws find the soft spots too.":".")];
+  if(t==='Status'&&R.rate) return [RATES[R.rate].name,RATES[R.rate].about(whoId())];
   if(t==='Status') return [STAT_NAME[R.stat],{hp:"Health. At 0 you're out of the fight.",mp:"Music Points, spent on songs and skills.",
     str:"Power of plain attacks.",agi:"Who moves first in battle.",def:"Softens the hits you take.",
     int:"Power of songs, spells and special moves.",luk:"Better odds of seeds and bonus coins."}[R.stat]];
   if(t==='Skills'){ const s=R.skill, known=knowsSkill(whoId(),s);
-    return known?[s.name+(s.mp?"  ·  "+s.mp+" MP":""),s.desc+(s.field?(fieldUsable(s)?HB("  (A to play)"):"  (spent today)"):s.fieldUse?HB("  (A to sing it now)"):"")]
+    return known?[s.name+(s.mp?"  ·  "+mpCost(s,whoId())+" MP":""),s.desc+(s.field&&!fieldUsable(s)?"  (spent today)":"")]
                 :["????","Learned at level "+s.lv+"."]; }
   if(t==='Lore') return loreFoot(R);
+  if(t==='Settings'&&R.set.press) return [R.set.name,R.set.about()];      /* (a key or button to bind: 74-controls.js) */
   if(t==='Settings'&&(R.set.act||R.set.grip)) return [R.set.name,R.set.about()+(HT(R.set.grip?"  Tap again to see it.":"  Tap again to go.",""))];
-  if(t==='Settings'){ const S=R.set; return [S.name+":  "+S.label(S.get()),S.about(S.get())+(S.opens==='gfx'?"  ◀\u00a0▶ for a preset.":S.opens==='sound'?"  ◀\u00a0▶ to mute or unmute.":S.level?(HT("  Tap ◀ or ▶ to change.","  ◀ ▶ to change.")):HT("  Tap again to change.","  ◀ ▶ or J to change."))]; }
+  if(t==='Settings'){ const S=R.set; return [S.name+":  "+S.label(S.get()),S.about(S.get())+(S.opens==='gfx'?"  ◀\u00a0▶ for a preset.":S.opens==='sound'?"  ◀\u00a0▶ to mute or unmute.":S.level?(HT("  Tap ◀ or ▶ to change.","  ◀ ▶ to change.")):HT("  Tap again to change.","  ◀ ▶ to change."))]; }
   return null;
 }
 function drawSysTabs(T){
@@ -1425,15 +1540,26 @@ function drawSysInfo(I){
 }
 function drawSysInfoText(I){
   if(WIDE){ const ct=clockText(), y0=I.y+52, B0=sysBackBtn(); if(B0){ I={...I,h:B0.y-6-I.y}; WS("◀ Back",B0.x+B0.w/2,B0.y+B0.h/2+5.5,15,'#f4f6ff','center',true); } WS(ct.h+":"+ct.mm+" "+ct.ap,I.x+I.w/2,I.y+23.5,15.5,'#f4f6ff','center',true);
-    [["Garden","Lv."+G.gardenLv],["Harvests",String(G.harvests)],["Play time",playText()]].slice(0,Math.max(1,Math.min(B0?1:3,Math.floor((I.h-74)/23)))).forEach(([a,v],i)=>{ WS(a,I.x+9,y0+i*23,12.5,'#aab6e8'); WSfit(v,I.x+I.w-9,y0+i*23,I.w-18-TW(a,wpx(12.5))-6,13.5,'#f4f6ff','right',true); });
+    [["Garden","Lv."+G.gardenLv]].concat(harmony()>1.001&&!wideStrip()?[["Harmony","x"+harmony().toFixed(2)]]:[],[["Play time",playText()],["Harvests",String(G.harvests)]]).slice(0,Math.max(1,Math.min(B0?1:3,Math.floor((I.h-62)/19)))).forEach(([a,v],i,L)=>{ const st=L.length>2?Math.min(23,(I.h-36-47)/(L.length-1)):23, y=(L.length>2?I.y+47:y0)+i*st;
+      WS(a,I.x+9,y,12.5,'#aab6e8'); WSfit(v,I.x+I.w-9,y,I.w-18-TW(a,wpx(12.5))-6,13.5,'#f4f6ff','right',true); });
     WS("Coins",I.x+10,I.y+I.h-12.5,12,'#c8d4ff'); WSfit(G.coins.toLocaleString()+"c",I.x+I.w-10,I.y+I.h-12,I.w-20-TW("Coins",wpx(12))-5,15,'#ffe08a','right',true); return; }
   const ct=clockText(); TS(ct.h+":"+ct.mm+" "+ct.ap,I.x+I.w/2,I.y+23,16,'#f4f6ff','center',true);
-  [["Day",String(G.day)],["Garden","Lv."+G.gardenLv],["Harvests",String(G.harvests)],["Play time",playText()]].slice(0,Math.max(1,Math.floor((I.h-62)/20))).forEach(([a,v],i)=>{
+  [["Day",String(G.day)],["Garden","Lv."+G.gardenLv],["Play time",playText()],["Harvests",String(G.harvests)]].slice(0,Math.max(1,Math.floor((I.h-62)/20))).forEach(([a,v],i)=>{
     const y=I.y+48+i*20; TS(a,I.x+8,y,14,'#aab6e8'); TS(v,I.x+I.w-8,y,15,'#f4f6ff','right',true); });
   TS("Coins",I.x+9,I.y+I.h-13,14,'#c8d4ff');
   const c=G.coins+"c"; TS(c,I.x+I.w-9,I.y+I.h-12,fitSize(c,19,I.w-50,true),'#ffe08a','right',true);
 }
-function drawSys(){
+/* A wide screen's pages without the cards (Items, Party, Lore, Settings, Save, and the windows over them) were written
+   for a phone held close: their words came out half the size of the Skills and Equip pages beside the cards. While
+   bigOn() is on, every size given to T and TW is made what reads from across a room (bigSize: about 0.8 of its number, less for a headline,
+   in the screen's px, as wpx gives), the layouts kept. A size that already came from wpx (WS, ez) is left as it is. */
+let BIG_T=null;
+const bigSize=s=>s<0?-s:wpx0(Math.max(11,s*(s<=24?0.8:s>=36?0.6:0.8-(s-24)/60)));          /* (headlines, big already, grow less) */
+function bigOn(){ if(BIG_T||!WIDE) return; const T0=T, W0=TW; BIG_T=[T0,W0];
+  T=(t,x,y,s,c,a,bo)=>T0(t,x,y,bigSize(s),c,a,bo); TW=(t,s,bo)=>W0(t,bigSize(s),bo); }
+function bigOff(){ if(BIG_T){ T=BIG_T[0]; TW=BIG_T[1]; BIG_T=null; } }
+function drawSys(){ try{ drawSysIn(); } finally{ bigOff(); } }
+function drawSysIn(){
   if(sys.share){ drawShareCard(); return; }
   if(!(sysTab()==='Heartwood'&&sys.focus==='list')) sys.hwT=0;
   if(!(sysTab()==='Skill Tree'&&sys.focus==='list')) sys.trCam=0;     /* (so does a friend's tree's camera) */      /* (the Heartwood's fade starts afresh each time it's opened: 44-trees.js) */
@@ -1441,6 +1567,7 @@ function drawSys(){
   if(sysTab()==='Skill Tree'&&!onHome()&&!modal()){ drawTreePage(); return; }               /* (the trees: 44-trees.js) */
   if(sysTab()==='Heartwood'&&sys.focus==='list'&&!modal()){ drawHeartwoodPage(); return; }
   loreKeepSheet();
+  if(folkPage()&&!modal()){ drawFolkPage(); return; }                                      /* (a villager's page: 75-folk-page.js) */
   const P=sysPage(), T=SYSW.tab, I=SYSW.info, t=sysTab(), home=onHome(), wide=loreWide();
   /* deep blue backdrop over the whole screen */
   if(!WIDE){ const g=b.createLinearGradient(0,BAND_TOP(),0,BAND_BOT()); g.addColorStop(0,'#141c4a'); g.addColorStop(1,'#070b22');       /* (wide: the map shows, drawMenuBack) */
@@ -1448,6 +1575,8 @@ function drawSys(){
   if(cardMode()) drawCards(b);
   if(!(home&&WIDE)) rpgWin(P); if(!wide){ const B0=sysBackBtn(), J=B0?{...I,h:B0.y-6-I.y}:I; rpgWin(J); if(B0) rpgWin(B0); drawSysTabs(T); drawSysInfo(J); }      /* (a pest's page covers the tabs) */
   const R=home?{h:1,rows:[]}:sysRows(), fit=home?0:rowsFit();
+  if(t==='Items'&&sys.cat&&R.rows.length&&sys.idx>=R.rows.length){ sys.idx=R.rows.length-1; sysSee(sys.idx); }
+  if(t==='Items'&&sys.cat) sys.top=clamp(sys.top,0,Math.max(0,(twoCol()?Math.ceil(R.rows.length/2):R.rows.length)-fit));      /* (and a list that's grown shorter glides down to stay full: it kept an empty row at its foot) */      /* (the last row's item was the last of its kind: the highlight was left on an empty row) */
   /* a long list glides to where it scrolls (glide), its rows clipped to the list (listClip) */
   const two=!home&&twoCol(), st=sys.vtop=glide(sys,'top',sys.top,[t,sys.cat,sys.lore,sys.gfx,sys.who,sys.focus==='list'].join(':')), s0=Math.floor(st);
   const rowY=i=>P.y+pageRowsY()+(i-st)*R.h;
@@ -1466,7 +1595,7 @@ function drawSys(){
     else if(sys.focus==='list'&&R.rows.length) winCursor(P.x+6,rowY(sys.idx),P.w-12,R.h-2);
     vis.forEach(({r,i})=>{ const y=rowY(i);
       if(t==='Status'&&r.stat){ const v=statOf(whoId(),r.stat), mx={hp:300,mp:120}[r.stat]||80; gauge(P.x+150,y+8,WIDE?P.w-220:90,4,v,mx,'#f0c84a','#fff0b0'); }
-      if(t==='Status'&&r.crit) gauge(P.x+150,y+8,WIDE?P.w-220:90,4,critBase(whoId()),0.4,'#ff9a3a','#ffd0a0');
+      if(t==='Status'&&r.rate){ const Q=RATES[r.rate]; gauge(P.x+150,y+8,WIDE?P.w-220:90,4,Q.get(whoId()),Q.max,...Q.col); }
       if(t==='Lore') loreRowPic(r,P,y,R.h); });
     unclip(b);
     if(t==='Status'){ const id=whoId(), M=member(id), E=statusFx(P,R);
@@ -1485,16 +1614,20 @@ function drawSys(){
     winCursor(PICK.x+6,PICK.y+40+sys.slotPick.idx*PICK.row,PICK.w-12,PICK.row-2); }
   if(sys.ask){ rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h:48+2*PICK.row+22});
     winCursor(PICK.x+6,PICK.y+40+sys.ask.idx*PICK.row,PICK.w-12,PICK.row-2); }
-  if(sys.pick){ const y0=pickY0(), h=y0+8+pickList().length*PICK.row; rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h});
-    pickList().forEach((id,i)=>{ if(sys.pick.all||i===sys.pick.idx) winCursor(PICK.x+6,PICK.y+y0+i*PICK.row,PICK.w-12,PICK.row-2); });
+  if(sys.pick){ const y0=pickY0(), h=y0+8+pickList().length*PICK.row+(sys.pick.skill?0:20), now=Date.now(); rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h});
+    if(sys.pick.done&&now-sys.pick.done>PICK_SHOW_MS) sys.pick=null;          /* (the last one's used: shown, then the window goes) */
+    else { pickList().forEach((id,i)=>{ if(!sys.pick.done&&(sys.pick.all||i===sys.pick.idx)) winCursor(PICK.x+6,PICK.y+y0+i*PICK.row,PICK.w-12,PICK.row-2); });
     pickList().forEach((id,i)=>{ const M=member(id), y=PICK.y+y0+i*PICK.row;
-      gauge(PICK.x+150,y+12,PICK.w-170,5,M.hp,M.maxhp,'#e8504a','#ffa8a0'); gauge(PICK.x+150,y+26,PICK.w-170,5,M.mp,memberMaxMp(id),'#4aa8f0','#b0e0ff'); }); }
+      const gw=PICK.w-170-(WIDE?74:0);          /* (wide: the numbers beside the bars, not over them) */
+      gauge(PICK.x+150,y+12,gw,5,pickShown(id,'hp'),M.maxhp,'#e8504a','#ffa8a0'); gauge(PICK.x+150,y+26,gw,5,pickShown(id,'mp'),memberMaxMp(id),'#4aa8f0','#b0e0ff'); });
+    drawSceneGlow(Math.min(50,now-(sys.glowT||now))); sys.glowT=now; } }
   blit();
-  if(modal()){ drawModalWords(); return; }      /* the dimmed page's words stay hidden */
+  if(modal()){ bigOn(); drawModalWords(); return; }      /* the dimmed page's words stay hidden */
   /* words */
   if(!wide){ SYSTABS.forEach((n,i)=>TS(n,T.x+T.w/2,T.y+i*T.step+T.h/2+(WIDE?5.5:4),WIDE?wpx(16):23,i===sys.tab?'#ffe08a':'#e4e8ff','center',i===sys.tab));
     drawSysInfoText(I); }
   if(home){ drawHomeText(P); if(G.msgT>0&&!WIDE) TS(G.msg,P.x+P.w/2,P.y+P.h-14,15,'#ffe08a','center'); return; }
+  if(!cardMode()) bigOn();
   /* the page's title (and who, for Status, Skills and Equip) */
   if(pagesWho()&&cardMode()) cardHeader(P,t);
   else if(pagesWho()){ const id=whoId(), many=memberOrder().length>1, M=member(id);
@@ -1509,7 +1642,7 @@ function drawSys(){
     if(sys.lore==='songs'&&!sys.loreSel){ TS("Flute Mastery",P.x+14,P.y+54,17,'#c8d4ff');
       TS(fluteMastery().toLocaleString(),P.x+14+TW("Flute Mastery ",17),P.y+54,20,'#ffe08a',null,true);
       const tn=masteryTitle().name; TS(tn,P.x+P.w-12,P.y+54,fitSize(tn,16,P.w-170,true),'#ffe08a','right',true); } }
-  else if(t==='Settings'&&sys.gfx){ TS(sys.gfx==='sound'?"Sound":"Special Effects",P.x+14,P.y+26,24,'#f4f6ff',null,true); TS("◀ back",P.x+P.w-12,P.y+26,15,'#8a94c4','right'); }
+  else if(t==='Settings'&&sys.gfx){ TS(sys.gfx==='sound'?"Sound":sys.gfx==='controls'?"Controls":"Special Effects",P.x+14,P.y+26,24,'#f4f6ff',null,true); TS("◀ back",P.x+P.w-12,P.y+26,15,'#8a94c4','right'); }
   else if(t==='Items'&&sys.cat){ TS(catNow().name,P.x+14,P.y+26,24,'#f4f6ff',null,true); TS("◀  ▶",P.x+P.w-14,P.y+26,20,'#c8d4ff','right',true); }
   else TS(t,P.x+14,P.y+26,24,'#f4f6ff',null,true);
   if(t==='Party') drawPartyText(P);
@@ -1517,7 +1650,7 @@ function drawSys(){
   listClip(m);
   vis.forEach(({r,i})=>{ const y=rowY(i), sel=sys.focus==='list'&&i===sys.idx;
     if(t==='Status'&&r.rename) TS("✎  Rename "+PARTY_INFO[whoId()].name,P.x+38,y+15,16,'#ffe08a',null,sel);
-    else if(t==='Status'&&r.crit){ TS("Crit rate",P.x+38,y+15,17,'#e4e8ff',null,sel); TS(critText(critBase(whoId())),P.x+142,y+15,17,'#ffffff','right',true); }
+    else if(t==='Status'&&r.rate){ TS(RATES[r.rate].short,P.x+38,y+15,17,'#e4e8ff',null,sel); TS(critText(RATES[r.rate].get(whoId())),P.x+142,y+15,17,'#ffffff','right',true); }
     else if(t==='Status'){ const id=whoId(), v=statOf(id,r.stat), eb=equipBonus(id,r.stat);
       TS(STAT_NAME[r.stat],P.x+38,y+15,17,'#e4e8ff',null,sel);
       TS(r.stat==='hp'?member(id).hp+"/"+v:r.stat==='mp'?member(id).mp+"/"+v:String(v),P.x+142,y+15,17,'#ffffff','right',true);
@@ -1527,35 +1660,42 @@ function drawSys(){
       if(!known) TS("Lv."+s.lv,P.x+P.w-12,y+R.h*0.68,ez(14,12.5),'#8a94c4','right');
       else if(s.mp||s.hpCost) TS(costText(s,whoId()),P.x+P.w-12,y+R.h*0.68,ez(15,13),'#a8d8ff','right'); }
     else if(t==='Items'&&r.cat){ const c=catCount(r.cat.id);
-      TS(r.cat.name,P.x+44,y+19,20,c?'#f4f6ff':'#8a94c4',null,sel); TS(r.cat.about,P.x+44,y+35+wideUp(0,1),wideUp(13),'#aab6e8');
-      TS(c?String(c):"—",P.x+P.w-14,y+26,16,c?'#ffe08a':'#7c84b0','right',true); }
+      const q=R.h<40?R.h/44:1;      /* (closer together, so every kind shows) */
+      TS(r.cat.name,P.x+44,y+19*q,20-(q<1?2:0),c?'#f4f6ff':'#8a94c4',null,sel); { const fs=wideUp(13)-(q<1?1:0); TS(r.cat.about,P.x+44,y+(35+wideUp(0,1))*q+(q<1?1:0),fitSize(r.cat.about,fs,P.w-84,false,9),'#aab6e8'); }
+      TS(c?String(c):"—",P.x+P.w-14,y+R.h*0.6,16,c?'#ffe08a':'#7c84b0','right',true); }
 
     else if(t==='Lore') loreRowText(r,P,y,R.h,sel);
     else if(t==='Settings'){ const S=r.set;
-      TS(S.name,P.x+38,y+28,20,S.act||S.grip?'#ffe08a':'#f4f6ff',null,sel);
-      if(!S.act&&!S.grip) TS("◀  "+S.label(S.get())+"  ▶",P.x+P.w-14,y+28,19,'#ffe08a','right',true); }
+      TS(S.name,P.x+38,y+28,20,(S.act||S.grip)&&!S.shown?'#ffe08a':'#f4f6ff',null,sel);
+      if(S.shown) TS(S.shown(),P.x+P.w-14,y+28,19,'#ffe08a','right',true);      /* (what it's bound to: 74-controls.js) */
+      else if(!S.act&&!S.grip) TS("◀  "+S.label(S.get())+"  ▶",P.x+P.w-14,y+28,19,'#ffe08a','right',true); }
     else if(t==='Save') TS(SAVE_ACTIONS[r.save],P.x+P.w/2+10,y+28,21,'#f4f6ff','center',sel);
   });
   cells.forEach(({r,i})=>{ const C=itemCell(i), I2=itemInfo(r), sel=sys.focus==='list'&&i===sys.idx;
-    const right=r.gear?(I2.on?"on":"off"):I2.n!==undefined?"x"+I2.n:"", rw=right?TW(right,13,true)+4:0;
-    TS(I2.name,C.x+7,C.y+15,fitSize(I2.name,WIDE?16:14,C.w-12-rw,sel,10),r.gear&&!I2.on?'#8a94c4':'#f4f6ff',null,sel);
+    const right=r.equip?(I2.who?PARTY_INFO[I2.who].name:""):r.gear?(I2.on?"on":"off"):I2.n!==undefined?"x"+I2.n:"", rw=right?TW(right,13,true)+4:0;
+    const fav=isFav(r), fx=fav?12:0; if(fav) favStar(m,(C.x+11)*SC,(C.y+10.5)*SC,4.6*SC,true);
+    TS(I2.name,C.x+7+fx,C.y+15,fitSize(I2.name,WIDE?16:14,C.w-12-rw-fx,sel,10),r.gear&&!I2.on?'#8a94c4':'#f4f6ff',null,sel);
     if(right) TS(right,C.x+C.w-5,C.y+15,13,r.gear?(I2.on?'#b8f0a0':'#ff9a8a'):'#ffe08a','right',true); });
   unclip(m);
   if(t==='Lore'&&sys.loreSel) loreDetailText(P);
-  if(t==='Items'&&sys.cat&&!R.rows.length) TS({use:"Nothing to eat or drink yet.",harvest:"Nothing harvested yet.",seeds:"No seeds. Gerald sells them in town.",
-    trinkets:"No trinkets. Pests drop them.",gear:"No garden gear yet.",key:"Nothing here yet."}[sys.cat],P.x+P.w/2,P.y+90,16,'#aab6e8','center');
+  if(t==='Items'&&sys.cat&&!R.rows.length) TS(catNow().none,P.x+P.w/2,P.y+90,16,'#aab6e8','center');
   if(t==='Save') TS("Slot "+G.slot+" · Lv."+G.player.lv+" · "+G.coins+"c · "+SEASON_NAME[season()]+" Day "+G.day,P.x+P.w/2,P.y+250,17,'#c8d4ff','center');
   if(t==='Status'){ const E=statusFx(P,R);
     TS("Effects",P.x+18,E.y+16,16,'#f4f6ff',null,true);
     if(!E.L.length) TS("Nothing special from their gear yet.",P.x+18,E.y+34,13,'#8a94c4');
-    E.L.forEach((e,i)=>{ const col=i%2, row=Math.floor(i/2), x=P.x+18+col*E.cw, y=E.y+34+row*E.lh;
+    /* (more than fit: the list rolls up like the TV's, creditsAt in 43-cards.js) */
+    const top=E.y+21, bot=E.y+E.h-5, C=creditsAt('stp:'+whoId(),Math.ceil(E.L.length/2)*E.lh+3-(bot-top)); clipTo(m,P.x+10,top,P.w-20,bot-top); m.globalAlpha=C.a;
+    E.L.forEach((e,i)=>{ const col=i%2, row=Math.floor(i/2), x=P.x+18+col*E.cw, y=E.y+34+row*E.lh-C.off; if(y<top-E.lh||y>bot+E.lh) return;
       const tx=e.t+(e.party?" *":""); TS(tx,x,y,fitSize(tx,13,E.cw-8,false,10),e.party?'#ffe08a':'#c8f0b0'); });
+    m.globalAlpha=1; unclip(m);
     if(E.L.some(e=>e.party)) TS("* for the whole party",P.x+P.w-18,E.y+16,12,'#ffe08a','right'); }
   if(t!=='Party'&&t!=='Equip'&&sys.top>0) TS("▲",P.x+P.w-20,P.y+pageRowsY()-(two?9:4),14,'#c8d4ff','center');   /* (two columns: up clear of the top right cell's count) */
   if(t!=='Party'&&t!=='Equip'&&sys.top+fit<(two?Math.ceil(R.rows.length/2):R.rows.length)) TS("▼",P.x+P.w-20,P.y+P.h-footH()-10,14,'#c8d4ff','center');
   if(footH()){ const fy=P.y+P.h-footH()-4;
     if(t==='Items'){ const r=sys.focus==='list'&&R.rows[sys.idx];
       if(r){ const I2=itemInfo(r); TS(I2.name+(I2.n?"  x"+I2.n:""),P.x+84,fy+22,17,'#f4f6ff',null,true);
+        if(favKey(r)){ favStar(m,(P.x+65)*SC,(fy+19)*SC,5.5*SC,isFav(r));
+          TS(padOn()||!IS_TOUCH?sideBtn('square','speed')+(isFav(r)?"Unfavorite":"Favorite"):"Tap the picture: favorite",P.x+P.w-16,fy+22,13,'#ffe08a','right'); }
         wrapLines(I2.desc,wideUp(13,4),P.w-100).slice(0,WIDE?3:5).forEach((ln,i)=>TS(ln,P.x+84,fy+38+wideUp(0,4)+i*(WIDE?18:13),wideUp(13,4),'#c8d4ff')); } }
     else { const f=sys.focus==='list'?sysFoot():null;
       if(f){ TS(f[0],P.x+16,fy+22,ez(18,15),'#f4f6ff',null,true);
@@ -1584,7 +1724,12 @@ function drawModalWords(){
     TS(isGoodKey(k)?effText(e):eatText(k),PICK.x+PICK.w/2,PICK.y+48+2*PICK.row+8,15,'#b8f0a0','center'); }
   if(sys.pick){ const p=sys.pick;
     if(p.skill) TS(p.skill.name+": for whom?",PICK.x+PICK.w/2,PICK.y+26,20,'#f4f6ff','center',true);
-    pickList().forEach((id,i)=>{ const M=member(id), y=PICK.y+pickY0()+i*PICK.row;
-      TS(PARTY_INFO[id].name,PICK.x+38,y+22,20,'#f4f6ff',null,p.all||i===p.idx);
-      TS(M.hp+"/"+M.maxhp,PICK.x+PICK.w-14,y+10,13,'#ffb0a8','right'); TS(M.mp+"/"+memberMaxMp(id),PICK.x+PICK.w-14,y+38,13,'#a8d8ff','right'); }); }
+    pickList().forEach((id,i)=>{ const M=member(id), y=PICK.y+pickY0()+i*PICK.row, f=p.fx&&p.fx[id], ago=f?Date.now()-f.t:1e9;
+      TS(PARTY_INFO[id].name,PICK.x+38,y+22,20,'#f4f6ff',null,!p.done&&(p.all||i===p.idx));
+      TS(pickShown(id,'hp')+"/"+M.maxhp,PICK.x+PICK.w-14,y+(WIDE?18:10),13,'#ffb0a8','right'); TS(pickShown(id,'mp')+"/"+memberMaxMp(id),PICK.x+PICK.w-14,y+(WIDE?32:38),13,'#a8d8ff','right');
+      if(ago<PICK_SHOW_MS){ m.save(); m.globalAlpha=Math.min(1,(PICK_SHOW_MS-ago)/400); const up=Math.min(1,ago/600)*14;      /* what it gave back, floating up */
+        if(f.dh>0) TO("+"+f.dh,PICK.x+128,y+16-up,15,'#b8f0a0','right',true);
+        if(f.dm>0) TO("+"+f.dm,PICK.x+128,y+(f.dh>0?34:24)-up,15,'#a8d8ff','right',true);
+        if(f.txt) TO(f.txt,PICK.x+(f.dh>0||f.dm>0?196:150),y+24-up,15,'#ffe08a','center',true); m.restore(); } });
+    if(pickCount(p.k)>0&&!p.skill) TS(itemName(p.k)+" x"+pickCount(p.k),PICK.x+PICK.w/2,PICK.y+pickY0()+pickList().length*PICK.row+18,14,'#ffe08a','center'); }
 }

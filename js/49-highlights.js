@@ -13,27 +13,12 @@
    - {oval:[x,y,rx,ry]}: a ring on the ground or the water.
    ================================================================ */
 const ARCH=[[261,570],[261,497],[264,487],[270,478],[279,471],[289,467],[300,465.5],[311,467],[321,471],[330,478],[336,487],[339.5,497],[339.5,570]];   /* (the rooms' wooden door, the same in all of them) */
-const HL_SHAPES={
-  town:{bar:[[424,178],[422.5,150],[425,145],[429.5,141.4],[435,141.2],[439.8,144.4],[442.6,151],[442.6,184]], cafe:[[146.7,258],[163.8,251.3],[163.8,290],[146.7,296.7]],
-    fishshop:[[493.8,237.5],[513.7,240.5],[513.7,288.5],[493.8,281]], music:[[270,211],[289.3,207.5],[289.3,249.5],[270,257.5]]},
-  square:{church:[[230.9,389.1],[230.9,337.5],[236.7,322.3],[243.8,314.1],[250.3,309.8],[256.6,312.9],[262.0,321.1],[264.8,335.2],[264.8,377.8]],
-    clinic:[[502.0,311.7],[527.8,319.9],[527.8,380.2],[502.0,370.3]]},
-  beach:{boutique:[[616.9,202.2],[631.8,194.9],[631.1,243.1],[616.9,248.5]], cabana:[[105.5,484],[137.5,471],[141,514.5],[142,532.5],[123,546.5],[112.4,538.4],[105.3,533.7]]},
-  garden:{house:[[647.8,206.9],[672.8,217.2],[672.8,261.6],[647.8,250.6]]},      /* (the whole door, behind the porch's post that crosses it: the user's own outline, Dec 20) */
-  mountain:{cabin:[[702.8,642.2],[714.7,643.8],[714.7,677.3],[702.8,674.9]]},
-  /* (each its own door since Dec 20) */
-  cafe:{out:[[267.8,481],[332.8,481],[330,572.5],[269,572.5]]}, music:{out:[[260.7,468.8],[339.3,468.8],[336.6,570],[264.3,570]]}, fishshop:{out:[[262.5,475.2],[328,475.2],[325.8,570.7],[265.7,570.7]]},
-  bar:{out:[[263.4,570],[260.7,498],[262.5,489.3],[267.8,479.3],[276.6,471],[287,466.4],[300,464.9],[313,466.4],[323.4,471],[332.2,479.3],[337.5,489.3],[339.3,498],[338.7,570]]}, clinic:{out:[[269,484],[331.6,484],[329.3,572.2],[271.3,572.2]]},
-  church:{out:[[254.5,570],[254.5,499],[257,488],[263,477],[272,468.5],[284,462.5],[299,458.6],[314,462.5],[327,468.5],[337,477],[344,488],[347,499],[347,570]]},
-  boutique:{out:[[263.7,470],[335.7,470],[332.2,570.7],[267.8,570.7]], mirror:[[109.8,172.5],[131.5,167],[154.5,267],[134.5,279]],
-    vanity:[[50.5,343.7],[58.5,337],[66,346],[69.8,362.8],[117,364],[93.5,420],[90,436],[44,434],[44,417],[50.5,404],[48,363]]},
-  graveyard:{grave:[[360,366],[360,333],[365,325],[375.5,322],[385,324],[390.5,331],[390.5,360],[397,365],[412,371],[430,382],[450,392.5],[447,401],[435,405.5],[423,408.5],[406,404],[390,398],[378,390],[366,380.6],[359.4,380],[353.7,373]]},
-  house:{out:[[212,532.7],[301,532.7],[297.5,649.5],[215,649.5]],
-    bed:[[139,164],[150,161],[175,158],[198,161],[211,164],[213,200],[216,222],[209,268],[205,295],[123,288],[121,250],[130,205],[138,197]],
-    stove:[[361,262],[363,243.5],[418.5,241],[424.5,283],[373,282.5],[372,316],[366.5,320],[358.5,282]], wardrobe:[[110,387],[186.3,387],[181.5,433],[114,431.6]],
-    stand:[[180,347.3],[216,333.7],[227.5,360.8],[206.6,369.5],[207.8,408.3],[222.4,427.8],[221,429],[207,416.8],[194.7,429.8],[192.5,428],[205,410.8],[203.7,371.5],[189,376.6]]}};
-const HL_FOOT={wardrobe:433,stand:428,grave:372,cabana:532,vanity:436,mirror:279};         /* (where a traced thing stands, when she can be behind it) */
-const shapeT=(area,k,more)=>{ const S=HL_SHAPES[area]&&HL_SHAPES[area][k]; return S?{poly:S,y:HL_FOOT[k],...more}:null; };
+/* the traced outlines are data: js/data/highlights.js (HIGHLIGHTS: by place and name, {pts, foot, over, note}), which the prop editor's
+   Highlights layer shows and saves (tools/highlight_data.py). HL_SHAPES: each one's points; HL_FOOT: where a traced thing stands, when
+   she can be behind it; HL_OVER: drawn over everything (the data says so now: an `over` handed to shapeT is no longer needed) */
+const HL_SHAPES={}, HL_FOOT={}, HL_OVER={};
+for(const a in HIGHLIGHTS){ HL_SHAPES[a]={}; HL_FOOT[a]={}; HL_OVER[a]={}; for(const k in HIGHLIGHTS[a]){ const S=HIGHLIGHTS[a][k]; HL_SHAPES[a][k]=S.pts; if(S.foot!==undefined) HL_FOOT[a][k]=S.foot; if(S.over) HL_OVER[a][k]=true; } }
+const shapeT=(area,k,more)=>{ const S=HL_SHAPES[area]&&HL_SHAPES[area][k]; return S?{...more,poly:S,y:HL_FOOT[area][k],over:!!HL_OVER[area][k]}:null; };
 const sizeT=(o,x,y,w,h)=>({o,x,y,w,h});
 const personT=p=>({o:p,x:p.x,y:p.y,bubble:true});
 
@@ -50,6 +35,7 @@ function actTarget(){
   if(nearDizzy()){ const d=dizzyHere(); return sizeT('dizzy',d.x,d.y,110,80); }
   if(nearHoa()) return sizeT('hoa',HOA.x,HOA.y,120,130); { const i=nearHoaSign(); if(i!==null) return sizeT('hoasign'+i,HOA_SIGNS[i][0],HOA_SIGNS[i][1],40,60); }
   { const q=nearChest(); if(q) return sizeT('chest'+q.id,q.x,q.y,70,50); }
+  { const g=gateTarget(); if(g) return g; }               /* (brambles over a way out: 62-gates.js) */
   if(nearDoor()) return shapeT('garden','house');
   const f=nearestFrog(); if(f) return sizeT(f,f.x,f.y+16,60,60);
   if(nearRing()) return {oval:[GARDEN.heartwood.x,GARDEN.heartwood.y,30,16]};
@@ -60,13 +46,15 @@ function houseTarget(){
   if(nearTinyNest()) return tinyStage()==='egg'?{oval:[TINY_NEST.x,TINY_NEST.y,20,8]}:sizeT('nest',TINY_NEST.x,TINY_NEST.y,90,90);
   const fr=nearFriend(); if(fr) return sizeT('fr:'+fr.id,fr.x,fr.y,150,120);
   if(nearDizzy()){ const d=dizzyHere(); return sizeT('dizzy',d.x,d.y,110,80); }
+  { const w=nearStand()?'stand':nearKitchen()?'stove':nearWardrobe()?'wardrobe':nearBed()?'bed':''; if(w==='wardrobe') return shapeT('house','wardrobe',{over:true}); }   /* (the armoire's whole outline over the hutch, its hidden foot implied: the user, Dec 21) */
   return shapeT('house',nearStand()?'stand':nearKitchen()?'stove':nearWardrobe()?'wardrobe':nearBed()?'bed':'')||(nearHouseDoor()?shapeT('house','out',{over:true}):null);
 }
 function placeTarget(){
   if(nearGrave()) return shapeT('graveyard','grave');
   if(nearFlor()) return sizeT('florida',FLOR.x,FLOR.y,120,130);
   { const q=nearChest(); if(q) return sizeT('chest'+q.id,q.x,q.y,70,50); }      /* (53-chests.js) */
-  if(atBeach()&&nearCabana(1.2)) return shapeT('beach','cabana');
+  { const g=gateTarget(); if(g) return g; }               /* (brambles over a way out: 62-gates.js) */
+  if(atBeach()&&nearCabana(1.2)) return shapeT('beach','cabana',{over:true});      /* (its door, whole, over the porch's post and awning: the user, Dec 21) */
   if(nearPlaceExit()) return null;
   const who=nearPerson(), fr=nearFriend();
   if(fr) return sizeT('fr:'+fr.id,fr.x,fr.y,140,110);
@@ -78,6 +66,8 @@ function placeTarget(){
   if(nearBoard()) return sizeT('board',BOARD.x,BOARD.y,90,110);
   if(nearBooth()) return sizeT('booth',FEST_BOOTH.x,FEST_BOOTH.y,160,160);
   if(nearShopStand()) return sizeT('shopstand',SHOP_STAND.x,SHOP_STAND.y,80,140);
+  if(nearBand()) return sizeT(BAND,BAND.x,BAND.y,150,130);
+  if(nearFishWall()) return shapeT('fishshop','records');
   if(who) return personT(who);
   if(nearCabin()) return shapeT('mountain','cabin');
   if(nearStall()) return null;
@@ -106,6 +96,8 @@ function hlOver(){ if(HLT&&HLT.over) hlShape(); }
 /* an entity just drawn: if it's the one, the ring round it (drawn again into a canvas of its own, b lent to it meanwhile) */
 function hlEnt(e){
   const t=HLT; if(!t||!t.o||t.bubble||e.o===undefined||!(e.o===t.o||e.o&&t.o.name&&e.o.name===t.o.name)) return;
+  if(t.box){ if(!e.whole) return; const p=t.at(t.box[0],t.box[1]), q=t.at(t.box[2],t.box[3]);          /* (a thing of many pieces, the brambles: one ring round them all, as the last is drawn) */
+    hlAround(c=>{ const was=b; b=c; hlDrawing=true; try{ e.whole.forEach(w=>w.f()); } finally { b=was; hlDrawing=false; } },p[0],p[1],q[0],q[1],hlPulse()*HL_TALK); return; }
   const [x,y]=t.at(t.x,t.y), s=t.k;
   hlAround(c=>{ const was=b; b=c; hlDrawing=true; try{ e.f(); } finally { b=was; hlDrawing=false; } },x-t.w/2*Math.max(1,s*0.7),y-t.h*Math.max(1,s*0.7),x+t.w/2*Math.max(1,s*0.7),y+26,hlPulse()*HL_TALK); }
 /* a villager she can talk to: a small white speech bubble pops up over their head (x, y: just over it; s: their size there), three dots

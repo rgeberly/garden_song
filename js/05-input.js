@@ -10,10 +10,15 @@ const isOk=k=>k===' '||k==='enter'||k==='j';
 const isBack=k=>k==='escape'||k==='h';
 const isUp=k=>k==='arrowup'||k==='w', isDown=k=>k==='arrowdown'||k==='s';
 const isLeft=k=>k==='arrowleft'||k==='a', isRight=k=>k==='arrowright'||k==='d';
-addEventListener('keydown',e=>{ const k=e.key.toLowerCase();
-  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) e.preventDefault();
+/* each key as it's bound (Settings > Controls, 74-controls.js: ctlKey; while a new one's being picked, ctlCapture takes it);
+   keyWas: what a held key went down as, so it comes up as the same */
+const keyAs=k=>typeof ctlKey==='function'?ctlKey(k):k, keyWas={};
+addEventListener('keydown',e=>{ const raw=e.key.toLowerCase();
+  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(raw)) e.preventDefault();
+  if(typeof ctlCapture==='function'&&ctlCapture(raw,e)){ e.preventDefault(); return; }
+  const k=keyWas[raw]||(keyWas[raw]=keyAs(raw));
   initAudio(); if(!keys[k]){ onPress(k); if(isUp(k)||isDown(k)||isLeft(k)||isRight(k)){ heldKey=k; heldRep=PAD_DELAY; } } keys[k]=true; });
-addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); keys[k]=false; if(k===heldKey) heldKey=null;
+addEventListener('keyup',e=>{ const raw=e.key.toLowerCase(), k=keyWas[raw]||keyAs(raw); delete keyWas[raw]; keys[k]=false; if(k===heldKey) heldKey=null;
   if(G.scene==='rhythm'&&k in KEYLANE) laneUp(KEYLANE[k]); });
 const touches={};
 /* pointer position in the scene's own coordinates (see sceneOff), plus hy: where it is
@@ -82,7 +87,7 @@ function menuState(){
     tab=J([sys.tab,picking?0:sys.who,sys.cat||'']); cur=J([sys.idx,sys.top,picking?sys.who:-1,sys.eq&&sys.eq.idx,sys.pick&&sys.pick.idx,sys.ask&&sys.ask.idx,sys.loreSel&&sys.loreSel.k,sys.loreMove]);
     depth=(sys.focus==='tabs'?0:picking?1:2)+!!sys.lore+!!sys.loreSel+!!sys.cat+(sys.held!=null)+!!sys.eq+!!sys.pick+!!sys.ask; }
   else if(s==='shop'){ tab=J(shop.tab); cur=J([shop.idx,shop.top,shop.cIdx,shop.qty]); depth=shop.confirm?1:0; }
-  else if(s==='menu') cur=J(menu.idx);
+  else if(s==='menu'){ cur=J([menu.idx,menu.ask&&menu.ask.n]); depth=menu.ask?1:0; }
   else if(s==='title'){ cur=J(TM.idx); depth=(TM.mode==='main'?0:1)+!!TM.ask; }
   else if(s==='ask'&&ask){ cur=J(ask.idx); depth=ask.mode?1:0; }
   else if(s==='battle'&&B){ cur=J([B.idx,B.sub,B.tgt&&B.tgt.i]); depth=(B.menu==='cmd'?0:1)+!!B.tgt+!!B.inspect; step=B.inputAt+(B.turn==='player'?0:99); }
@@ -118,6 +123,8 @@ function touchAt(x,y,id,hy){
   if(G.scene==='calendar'){ calendarClose(); return; }
   if(G.scene==='calib'){ calibTouch(x,y); return; }
   if(G.scene==='cooking'){ ckTouch(x,y); return; }          /* (54-cooking.js) */
+  if(G.scene==='yard'){ yardTouch(x,y); return; }
+  if(G.scene==='fishwall'){ fishWallTouch(x,y); return; }      /* (Cap'n's Record Wall: 70-fish-wall.js) */          /* (Big Bro's Backyard: 67-backyard.js) */
   if(G.scene==='boutique'){ boutiqueTouch(x,y); return; }
   if(G.scene==='sleep'){ sleepTap(); return; }
   if(G.scene==='ask'){ askTouch(x,y); return; }
@@ -150,6 +157,7 @@ function onTouchEnd(id){
   if(G.scene==='menu') menuUp(id);
   if(G.scene==='rhythm') rhythmRelease(id);
   if(G.scene==='cooking') ckRelease();
+  if(G.scene==='yard') yardRelease();
 }
 /* the pad's direction, and how far it's pushed (padAmp, 0 just past the dead zone to 1
    near the rim): boots and coffee only kick in as it's pushed further */
@@ -158,6 +166,7 @@ function setPad(x,y){ const dx=x-PAD.cx,dy=y-PAD.cy,mm=Math.hypot(dx,dy)||1;
   padVec = mm>7?{x:dx/mm,y:dy/mm}:{x:0,y:0};
   padAmp = clamp((mm-7)/(PAD.r*0.8-7),0,1); }
 function pressKey(k){
+  if((k==='pageup'||k==='pagedown')&&G.scene!=='title'&&G.scene!=='world'&&G.scene!=='rhythm'){ gpShoulder(k==='pageup'?-1:1,true); return; }   /* (a page up or down any list, as L2 / R2) */
   if(G.scene==='title'&&!titleWoken){ initAudio(); titleMusic(); }    /* the first press wakes the music */
   else if(G.scene==='title') titleKey(k);
   else if(G.scene==='world'&&(isOk(k)||k==='e')) interact();
@@ -174,6 +183,8 @@ function pressKey(k){
   else if(G.scene==='calendar') calendarKey(k);
   else if(G.scene==='calib') calibKey(k);
   else if(G.scene==='cooking') ckKey(k);
+  else if(G.scene==='yard') yardKey(k);
+  else if(G.scene==='fishwall') fishWallKey(k);
   else if(G.scene==='boutique') boutiqueKey(k);
   else if(G.scene==='battle') battleKey(k);
   else if(G.scene==='rhythm') rhythmKey(k);

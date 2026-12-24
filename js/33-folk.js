@@ -61,7 +61,7 @@ const GERALD_DOWN=trip(7*60,[['mountain',CABIN_TRAIL],['town',GERALD_ROAD.slice(
 const GERALD_TO_BAR=trip(18*60,[['town',[TOWN_SPOTS.gerald,TOWN_SPOTS.bar]],['bar',BAR_ENTER]],{on:()=>geraldOut()});
 const GERALD_LATE=trip(22*60,[['bar',back(BAR_ENTER)],['town',[TOWN_SPOTS.bar,TOWN_SPOTS.road]],['mountain',back(CABIN_TRAIL)]],{on:()=>geraldOut()});
 const GERALD_HOME=trip(18*60,[['town',[TOWN_SPOTS.gerald,TOWN_SPOTS.road]],['mountain',back(CABIN_TRAIL)]],{on:()=>!geraldOut()});
-const RUBY_SHOP=[[408,225],[330,236],[308,262],[310,300],[302,470]], RUBY_PORCH=[[626,250],[614,258],[602,266],[568,286],[560,290],[518,288],[498,278],[484,274],[458,300],[424,344]];
+const RUBY_SHOP=[[408,225],[330,236],[302,266],[310,300],[302,470]], RUBY_PORCH=[[506,266],[480,270],[460,285],[450,298],[440,315],[424,344]];   /* (from the boutique's front door, down the porch steps: Dec 21; it was the side door) */
 const RUBY_SAND=[392,418], RUBY_TRAIL=[[312,656],[180,496],[164,464],[168,440],[220,388],[408,276],[424,260],[416,236],[408,228],[300,152],[252,136],[116,100]];
 const RUBY_NIGHTS=['Friday','Songday','Holiday'], rubyOut=()=>RUBY_NIGHTS.includes(weekdayOf(G.day)), rubyStars=()=>!rubyOut()&&['sunny','cloudy'].includes(wxOf(G.day));
 const RUBY_TO_BAR=trip(18*60,[['boutique',RUBY_SHOP],['beach',RUBY_PORCH.concat([[288,364],[216,292],[132,228],[108,200],[88,172],[56,120]])],['trail',RUBY_TRAIL],['town',[TOWN_SPOTS.road,TOWN_SPOTS.bar]],['bar',[[300,487],[300,445],[256,366]]]],{on:()=>rubyOut()});
@@ -120,6 +120,7 @@ const FOLK_PEOPLE=[
     {t0:16*60, t1:18*60, on:()=>scooterBusks(), place:'town', at:TOWN_SPOTS.busk, dir:4, busk:true},
     {t0:10*60+20, t1:18*60, place:'town', at:TOWN_SPOTS.plaza, dir:4, wander:44, shop:'rumors'},
     {t0:18*60, t1:18*60+14, place:'town', route:[TOWN_SPOTS.busk,[454,381],[452,300],[452,232],[436,150],TOWN_SPOTS.bar]},   /* (round the fountain) */
+    {t0:20*60, t1:22*60+30, on:()=>scooterGig(), place:'bar', at:[300,346], dir:4, busk:true, shop:'rumors'},      /* (some evenings he plays to the room: Dec 22) */
     {t0:18*60+14, t1:DAY_END, place:'bar', at:[275,328], dir:2, shop:'rumors'}]},
   /* Sister Colette (Colette Imperator), the nun: in the church, at her craft table
      (TOWN_SHOPS.craft), lunch at Big Bro's (Chason's cooking...), and the evening out on the
@@ -162,6 +163,7 @@ const FOLK_PEOPLE=[
 const PHIL_RUNS=['Tuesday','Saturday'];
 const philRuns=()=>PHIL_RUNS.includes(weekdayOf(G.day));
 /* Scooter plays on the even days of the season, but not on a festival day or in rain or snow */
+const scooterGig=()=>dayOfSeason()%3===0;                              /* (evenings he plays in the Tipsy Toad) */
 const scooterBusks=()=>dayOfSeason()%2===0&&!(typeof festOf==='function'&&festOf(G.day))&&!['rain','storm','snow'].includes(typeof wxOf==='function'&&wxOf(G.day));
 const FOLK_BY_NAME={}; FOLK_PEOPLE.forEach(F=>{ FOLK_BY_NAME[F.name]=F; F.obj={name:F.name,art:F.art,folk:F}; F.rt={}; });
 /* faces are looked up by lower-case name: Sister Colette's are colette's */
@@ -172,9 +174,10 @@ const folkSeg=F=>F.sched.find(s=>G.clock>=s.t0&&G.clock<s.t1&&(!s.on||s.on()))||
 const DOC_NIGHTS=['Thursday','Saturday'];
 const docOut=()=>DOC_NIGHTS.includes(weekdayOf(G.day));
 /* a route's length, and the point d along it with the way it heads there */
-function routeLen(R){ if(R.len==null){ R.len=0; for(let i=1;i<R.length;i++) R.len+=Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]); } return R.len; }
+function segLen(R,i){ return R.hop&&R.hop.includes(i)?HOP_LEN:Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]); }     /* (a hop past a counter: its own length; hoisted, as trips are measured as the file loads) */
+function routeLen(R){ if(R.len==null){ R.len=0; for(let i=1;i<R.length;i++) R.len+=segLen(R,i); } return R.len; }
 function routeAt(R,d){
-  for(let i=1;i<R.length;i++){ const [x0,y0]=R[i-1],[x1,y1]=R[i], l=Math.hypot(x1-x0,y1-y0);
+  for(let i=1;i<R.length;i++){ const [x0,y0]=R[i-1],[x1,y1]=R[i], l=segLen(R,i);
     if(d<=l||i===R.length-1){ const k=l?clamp(d/l,0,1):1; return {x:x0+(x1-x0)*k,y:y0+(y1-y0)*k,dir:dirFromVec(x1-x0,y1-y0)}; }
     d-=l; }
   return {x:R[0][0],y:R[0][1],dir:4};
@@ -186,6 +189,36 @@ function folkRouteD(s,L){
   const ms=Math.max(0,G.clock-s.t0)*MS_PER_MINUTE, dur=(s.t1-s.t0)*MS_PER_MINUTE;
   return Math.min(L,ms*(s.run?L/dur:Math.max(FOLK_WALK,L/dur)));
 }
+/* ---- counters (the user, Dec 21: Ruby walked through hers at 6 PM) ----
+   A shopkeeper never walks through a counter: where a walk goes from behind one (box, room px) to the room, they fade out there and
+   fade in again just beside it (out), quickly, then walk on; coming to work, the other way round. Each such stretch of a route is
+   marked a hop (R.hop: the indices of the points that end one), and takes HOP_LEN px of the walk's time. */
+const COUNTER_HOP={
+  boutique:{box:[318,185,492,240], out:[306,248]},
+  cafe:    {box:[196,180,496,246], out:[440,294]},
+  fishshop:{box:[240,190,480,252], out:[228,262]},
+  music:   {box:[196,195,406,256], out:[186,282]},
+  bar:     {box:[224,180,490,246], out:[212,268]}};
+const HOP_LEN=34;
+const inBox=([x,y],B)=>x>=B[0]&&x<=B[2]&&y>=B[1]&&y<=B[3];
+/* a route through a room with a counter, with its hops put in (a new list; the old kept as it was) */
+function hopRoute(place,R){
+  const C=COUNTER_HOP[place]; if(!C||!R||R.length<2) return R;
+  const out=[R[0]], hop=[];
+  for(let i=1;i<R.length;i++){ const a=R[i-1], z=R[i], ina=inBox(a,C.box), inz=inBox(z,C.box);
+    if(ina&&!inz){ out.push(C.out); hop.push(out.length-1); out.push(z); }                /* (leaving: from behind it straight to beside it) */
+    else if(!ina&&inz){ out.push(C.out); out.push(z); hop.push(out.length-1); }            /* (coming in: to beside it, then behind it) */
+    else out.push(z); }
+  if(!hop.length) return R;
+  out.hop=hop; return out; }
+/* where a route's point d is, if it's in a hop: the point it's fading out at or in at, and how much shows */
+function hopAt(R,d){
+  for(let i=1;i<R.length;i++){ const l=R.hop.includes(i)?HOP_LEN:Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]);
+    if(d<=l){ if(!R.hop.includes(i)) return null; const k=clamp(d/l,0,1), from=R[i-1], to=R[i];
+      const p=k<0.5?from:to, nx=R[i+1]||to; return {x:p[0],y:p[1],a:Math.abs(1-2*k),dir:k<0.5?4:dirFromVec(nx[0]-to[0],nx[1]-to[1])||4}; }
+    d-=l; }
+  return null; }
+FOLK_PEOPLE.forEach(F=>F.sched.forEach(s=>{ if(s.route) s.route=hopRoute(s.place,s.route); }));   /* (no walking through counters) */
 /* Kaitlyn close by (Bella stops to look up at her; the townsfolk go about their business) */
 const FOLK_NOTICE=48;
 const kaitNear=(x,y)=>G.area&&Math.hypot(G.player.x-x,G.player.y+9-y)<FOLK_NOTICE;
@@ -201,11 +234,15 @@ function folkHere(key){
     const s=folkSeg(F); if(!s||s.place!==key||hide&&hide.has(F.name)) continue;
     const o=F.obj, rt=F.rt;
     o.shop=s.shop; o.reach=s.reach; o.seg=s; o.run=!!s.run; o.sleepy=!!s.sleepy; o.busk=!!s.busk;
+    o.fade=1; o.act=null; o.seated=false;
     if(s.route){ const R=s.route, L=routeLen(R), d=folkRouteD(s,L), p=routeAt(R,d);
-      o.x=p.x; o.y=p.y; o.dir=p.dir; o.moving=d<L; o.walkD=d; }                    /* (walkD: how far they've come, for their steps: drawFolk) */
-    else { if(rt.seg!==s){ rt.seg=s; rt.x=s.at[0]; rt.y=s.at[1]; rt.tx=null; rt.wait=rnd(1500,5000); rt.dir=s.dir??4; rt.moving=false; rt.dist=rt.dist||0; }
-      o.x=rt.x; o.y=rt.y; o.dir=rt.dir; o.moving=rt.moving; o.walkD=rt.dist; }
-    if(G.area===key&&talkingTo(o.name)&&!s.route){ o.moving=false; o.dir=dirFromVec(G.player.x-o.x,G.player.y+9-o.y); }
+      o.x=p.x; o.y=p.y; o.dir=p.dir; o.moving=d<L; o.walkD=d;
+      const h=R.hop&&hopAt(R,d); if(h){ o.x=h.x; o.y=h.y; o.dir=h.dir; o.moving=false; o.fade=h.a; } }                    /* (walkD: how far they've come, for their steps: drawFolk) */
+    else { if(rt.seg!==s&&s.life&&G.area===key&&LIFE.area===key&&rt.seg&&!rt.seg.route&&rt.seg.life&&rt.seg.place===key&&G.clock-s.t0<3){ rt.seg=s; rt.come=true; }      /* (on to the next part of their day in the same place, before her eyes) */
+      if(rt.seg!==s){ rt.seg=s; rt.come=false; rt.path=rt.act=null; rt.homing=false; rt.x=s.at[0]; rt.y=s.at[1]; rt.tx=null; rt.wait=rnd(1500,5000); rt.dir=s.dir??4; rt.moving=false; rt.dist=rt.dist||0; }
+      o.x=rt.x; o.y=rt.y; o.dir=rt.dir; o.moving=rt.moving; o.walkD=rt.dist; o.act=rt.act?rt.actA:null; o.actT=rt.actT; if(o.act&&o.act.seat) lifeSeat(o,rt);
+      if(s.life&&s.life.counter) o.reach=s.reach+Math.abs(rt.x-s.at[0]); }                       /* (along their counter, she can still reach them from anywhere she could before) */
+    if(G.area===key&&talkingTo(o.name)&&!s.route&&!o.seated){ o.moving=false; o.act=null; o.dir=dirFromVec(G.player.x-o.x,G.player.y+9-o.y); }
     L.push(o); }
   if(hide) L.push(...tourActors());
   const lil=L.find(o=>o.name==="Lil"), apart=key==='town'&&bellaOut();
@@ -273,7 +310,7 @@ const BELLA_WAIT={
         "*lies down on the step with her nose to the gap under the door. A tiny whine.*"],
   hide:["*shivers silently behind the stall. She won't take her eyes off the cat.*",
         "*She's trembling all over, but she doesn't make a sound. Something out there has her spooked.*"]};
-const bellaWaitLines=o=>{ const L=BELLA_WAIT[o], n=(G.daily.bellaN=(G.daily.bellaN||0)+1); return [L[(G.day+n)%L.length]]; };
+const bellaWaitLines=o=>{ const L=BELLA_WAIT[o], n=(G.daily.bellaN=(G.daily.bellaN||0)+1); t=L[(G.day+n)%L.length], f=folkMood('Bella',t); return [f?{text:t,face:f}:t]; };
 /* whining at the door now and then while Kaitlyn's near enough to hear */
 let bellaWhineT=3000;
 function bellaWhines(dt){
@@ -288,7 +325,7 @@ function bellaHere(key,lil){
   /* at Lil's side when Kaitlyn's only just come (or she's somehow far off); else she runs to catch up */
   if(R.place!==key||bellaNow()-(R.seen||0)>2||Math.hypot(R.x-lil.x,R.y-lil.y)>260){ R.place=key; R.x=lil.x+14; R.y=lil.y+6; R.tx=null; R.wait=rnd(800,2500); R.moving=false; R.seen=bellaNow(); }
   BELLA.x=R.x; BELLA.y=R.y; BELLA.moving=R.moving; BELLA.face=R.face;
-  if(G.area===key&&!lil.moving&&kaitNear(R.x,R.y)){ BELLA.moving=false; BELLA.face=G.player.x>R.x; }
+  if(G.area===key&&!lil.moving&&kaitNear(R.x,R.y)&&!lifePetSpot()){ BELLA.moving=false; BELLA.face=G.player.x>R.x; }
   return BELLA;
 }
 function updateBella(dt){
@@ -300,9 +337,10 @@ function updateBella(dt){
   R.seen=bellaNow();
   if(G.area==='town'){ const T=tituThere()&&friendHere('tituba');                     /* (too near Tituba: off she runs) */
     if(T&&Math.hypot(R.x-T.x,R.y-T.y)<BELLA_SPOOK){ R.fled=G.day; return; } }
-  if(!lil.moving&&kaitNear(R.x,R.y)){ R.moving=false; return; }                      /* (stopping to look at Kaitlyn, unless Lil's walking on) */
-  let tx, ty, sp;
-  if(lil.moving){ const a=((lil.dir??4)&7)*Math.PI/4;                     /* at her heels */
+  if(!lil.moving&&kaitNear(R.x,R.y)&&!lifePetSpot()){ R.moving=false; return; }                      /* (stopping to look at Kaitlyn, unless Lil's walking on) */
+  let tx, ty, sp; const pet=lifePetSpot();                                             /* (over to be petted: 80-village-life.js) */
+  if(pet){ tx=pet.x; ty=pet.y; sp=0.075; R.tx=null; R.wait=900; }
+  else if(lil.moving){ const a=((lil.dir??4)&7)*Math.PI/4;                     /* at her heels */
     tx=lil.x-Math.sin(a)*15+Math.cos(a)*6; ty=lil.y+Math.cos(a)*10+4; R.tx=null; R.wait=rnd(600,1800);
     sp=Math.min(0.16,0.02+Math.hypot(tx-R.x,ty-R.y)*0.004); }
   else { if(R.wait>0){ R.wait-=dt; R.moving=false; return; }
@@ -311,7 +349,7 @@ function updateBella(dt){
       if(R.tx==null){ R.wait=1500; return; } }
     tx=R.tx; ty=R.ty; sp=0.055; }
   const dx=tx-R.x, dy=ty-R.y, d=Math.hypot(dx,dy), st=sp*dt;
-  if(d<=Math.max(st,1.5)){ R.moving=false; if(!lil.moving){ R.tx=null; R.wait=rnd(1500,6000); } return; }
+  if(d<=Math.max(st,1.5)){ R.moving=false; if(pet) R.face=false; if(!lil.moving){ R.tx=null; R.wait=rnd(1500,6000); } return; }
   R.x+=dx/d*st; R.y+=dy/d*st; R.moving=true; if(Math.abs(dx)>0.3) R.face=dx>0;
 }
 /* her shadow: a soft patch indoors, else like the pests' */
@@ -362,9 +400,11 @@ function sneezeSound(){ sndN++; if(!AC||typeof noiseBuf==='undefined'||!noiseBuf
   nz.connect(f); f.connect(g); g.connect(fxOut()); nz.start(t); nz.stop(t+0.16); }
 /* pottering about their spot: a few steps somewhere near it, a rest, again */
 function updateFolk(dt){
+  folkHere(G.area); const life=!openingOn()&&!endingOn(); if(life){ lifeTick(dt); panamaTick(dt); }      /* (what they get up to: 80-village-life.js) */
   for(const F of FOLK_PEOPLE){
-    const s=folkSeg(F); if(!s||s.route||!s.wander||s.place!==G.area) continue;
-    folkHere(G.area); const rt=F.rt;
+    const s=folkSeg(F); if(!s||s.route||s.place!==G.area) continue;
+    if(s.life){ if(life) lifeMove(F,s,dt); continue; }
+    if(!s.wander) continue; const rt=F.rt;
     if(talkingTo(F.name)){ rt.moving=false; continue; }
     if(rt.wait>0){ rt.wait-=dt; rt.moving=false; continue; }
     if(!rt.tx){ for(let i=0;i<12;i++){ const a=Math.random()*TAU, r=Math.random()*s.wander, x=s.at[0]+Math.cos(a)*r, y=s.at[1]+Math.sin(a)*r*0.7;
@@ -383,12 +423,22 @@ function folkSheet(id){
   const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[id]; if(!A) return null;
   let S=FOLK_SHEET[id];
   if(!S){ const im=new Image(); S=FOLK_SHEET[id]={im,ready:false};
-    im.onload=()=>{ const ok=()=>{ S.ready=true; }; (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(ok); setTimeout(ok,1500); }; im.src=A.img; }   /* (a tab behind another never finishes unpacking: a place mustn't wait on it) */
-  return S.ready?S.im:null;
+    im.onload=()=>{ const ok=()=>{ S.ready=true; }; (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{ S.im=keepUnpacked(im); ok(); }); setTimeout(ok,1500); }; fetchImg(A.img,im); }   /* (a tab behind another never finishes unpacking: a place mustn't wait on it) */
+  S.used=performance.now(); return S.ready?S.im:null;
 }
+/* A sheet kept unpacked (a canvas that passes for the picture; an ImageBitmap doesn't do: Chrome keeps the packed picture behind it). A browser unpacks a drawn picture into a cache of only so many
+   MB: with everyone out for carols (their sheets 13 to 26 MB each, about 210 in all, and hers) it overflowed, and whole sheets were
+   unpacked again in the middle of a frame, 0.5 to 1.5 s, most of all as she went from running to walking to standing, each a sheet of
+   its own (the user, Dec 24: 3 FPS by the fountain at Christmas). One that isn't an Image isn't in that cache. */
+const KEEP_BIG=!(/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg/.test(navigator.userAgent));      /* (not on an iPhone or in Safari: they allow a page only so many MB of canvas) */
+function keepUnpacked(im){ if(!KEEP_BIG) return im; const k=document.createElement('canvas'), g=k.getContext('2d'); if(!g||!im.naturalWidth) return im; k.width=im.naturalWidth; k.height=im.naturalHeight; g.drawImage(im,0,0);
+  k.src=im.src; k.complete=true; k.naturalWidth=k.width; k.naturalHeight=k.height; return k; }
+/* (so they're let go here: those nobody's drawn for a minute, as she sets off somewhere) */
+const FOLK_KEEP=60000;
+placeRelease=(was=>function(){ was.apply(this,arguments); for(const id in FOLK_SHEET){ const S=FOLK_SHEET[id]; if(S.ready&&performance.now()-S.used>FOLK_KEEP){ if(S.im.getContext) S.im.width=S.im.height=0; delete FOLK_SHEET[id]; } } })(placeRelease);
 /* the sheets of whoever's in a place now (asked for as she sets off for it: goTo, 17-places.js); nobody's drawn as a plain
    figure while theirs is still coming */
-const folkReady=key=>FOLK_PEOPLE.map(F=>{ const s=folkSeg(F); if(!s||s.place!==key) return true; portraitImg(F.name.toLowerCase()); return !!folkSheet(F.art); }).every(Boolean);
+const folkReady=key=>FOLK_PEOPLE.map(F=>{ const s=folkSeg(F); if(!s||s.place!==key) return true; portraitImg(F.name.toLowerCase()); if(typeof folkActs==='function') folkActs(F.art); return !!folkSheet(F.art); }).every(Boolean);
 const FOLK_DIRS=['up','northeast','east','southeast','down','southwest','west','northwest'];
 /* how tall one is drawn, in the place's px before K (for their name tag) */
 const folkTall=p=>FOLK_ART[p.art]?FOLK_ART[p.art].h/SC:36;
@@ -400,23 +450,32 @@ const folkTall=p=>FOLK_ART[p.art]?FOLK_ART[p.art].h/SC:36;
 const FOLK_STRIDE={walk:1,run:1.3};
 const folkStride=(p,kind)=>WALK_SPEED*WALK_CYCLE*(FOLK_ART[p.art].h/165)*(FOLK_STRIDE[kind]||1)*(curPlace().room?placeKait(p.y):1);
 /* someone's frames with an umbrella that way, or the nearest way there are any for (an eighth of a turn off at most standing, a quarter walking) */
-const umbRow=(A,moving,d)=>{ for(const k of moving?[0,1,-1,2,-2]:[0,1,-1]){ const r=A.rows[(moving?'umbwalk_':'umbidle_')+FOLK_DIRS[(d+k+8)&7]]; if(r) return r; } return null; };
+const umbRow=(A,moving,d)=>{ for(const k of moving?[0,1,-1,2,-2]:[0,1,-1]){ const key=(moving?'umbwalk_':'umbidle_')+FOLK_DIRS[(d+k+8)&7]; if(A.rows[key]){ folkRow=key; return A.rows[key]; } } return null; };
+let folkRow='';      /* (which of their rows folkFrame last gave: folkShadow) */
 function folkFrame(p){ const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[p.art], im=A&&folkSheet(p.art); if(!im) return null;
   const dir=FOLK_DIRS[(p.dir??4)&7], kind=p.moving?(p.run&&A.rows['run_'+dir]?'run':'walk'):'idle', wet=p.umbrella&&umbRow(A,p.moving,p.dir??4);       /* (holding an umbrella, once those are drawn: 48-opening.js) */
-  const row=wet||A.rows[kind+'_'+dir]||A.rows.idle_down;
-  const i=(p.moving?Math.floor((p.walkD||0)/folkStride(p,kind)*row.length):Math.floor((G.t+(p.x*7|0))/95))%row.length;
+  const row=wet||A.rows[kind+'_'+dir]||A.rows.idle_down; if(!wet) folkRow='idle_'+dir;
+  const ar=!p.moving&&!wet&&(p.act||p.gest||p.busk)&&lifeFrame(p,A,im); if(ar) return ar;        /* (busy with something, or talking to someone, from a sheet of its own: 80-village-life.js) */
+  if(p.gest&&!p.moving&&!wet) return [im,...row[Math.floor((G.t-p.gest)/95)%row.length]];                      /* (talking to someone: LIFE.talk) */
+  const i=p.moving?Math.floor((p.walkD||0)/folkStride(p,kind)*row.length)%row.length:folkIdleAt(row.length,(p.art||'').length*977+(p.x*7|0),IDLE_BACK[p.art]);
   return [im,...row[i]]; }
-function folkShadow(c,p,x,y,K){ const F0=folkFrame(p); if(!F0) return false; const [im,sx,sy,w,h,ox,oy]=F0;
-  spriteShadow(c,im,sx,sy,w,h,ox,oy,x,y,K/SC,!!curPlace().room); return true; }       /* (cast like hers: 14-daytime.js) */
+/* standing about: their idle once through at FOLK_IDLE.ms a frame, then still on its first frame for a while (FOLK_IDLE.rest, a little
+   different for each of them), so they don't breathe and shrug non-stop (the user, Dec 21: it went round every 1.2 s) */
+const FOLK_IDLE={ms:120,rest:[2600,5600]}, IDLE_BACK={dracula:1,ruby:1};      /* (back: there and back again, for those whose last frame isn't near their first) */
+function folkIdleAt(n,seed,back){ const m=back?2*n-2:n, go=m*FOLK_IDLE.ms, rest=FOLK_IDLE.rest[0]+(Math.abs(seed)%997)/997*(FOLK_IDLE.rest[1]-FOLK_IDLE.rest[0]), q=(G.t+Math.abs(seed)*13)%(go+rest);
+  return q<go?back?pingPong(Math.floor(q/FOLK_IDLE.ms),n):Math.floor(q/FOLK_IDLE.ms):0; }
+function folkShadow(c,p,x,y,K){ const F0=folkFrame(p); if(!F0) return false; const [im,sx,sy,w,h,ox,oy]=F0, T=!p.moving&&!p.seated&&typeof FOLK_FEET!=='undefined'&&FOLK_FEET[p.art], feet=T&&T[folkRow]||null;      /* (standing still: laid from both their feet) */
+  if(p.fade!==undefined&&p.fade<1){ c.save(); c.globalAlpha*=p.fade; spriteShadow(c,im,sx,sy,w,h,ox,oy,x,y,K/SC,!!curPlace().room,0,feet); c.restore(); return true; }
+  spriteShadow(c,im,sx,sy,w,h,ox,oy,x,y,K/SC,!!curPlace().room,0,feet); return true; }       /* (cast like hers: 14-daytime.js) */
 function drawFolk(c,p,x,y,K){
   const F0=folkFrame(p); if(!F0) return false; const [im,sx,sy,w,h,ox,oy]=F0;
   folkShadow(c,p,x,y,K);
-  c.save(); c.translate(x,y);
+  c.save(); c.translate(x,y); if(p.fade!==undefined) c.globalAlpha*=p.fade;      /* (fading out behind a counter and in beside it: COUNTER_HOP) */
   c.scale(K/SC,K/SC); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,ox,oy,w,h);
   c.restore();
   if(hlDrawing) return true;
   if(p.busk) drawBuskNotes(c,p,x,y,K);
-  if(p.sleepy&&folkDozing(p)){ c.save(); c.textAlign='center';                 /* (beside his head, clear of his name) */
+  if(p.sleepy&&!p.act&&folkDozing(p)){ c.save(); c.textAlign='center';                 /* (beside his head, clear of his name) */
     for(let j=0;j<3;j++){ const q=((G.t/1400)+j/3)%1; c.globalAlpha=Math.sin(q*Math.PI)*0.9;
       c.font='bold '+((5+q*3)*K)+'px '+FONT; c.fillStyle='rgba(20,30,60,.6)';
       const zx=x+(9+q*12)*K, zy=y-(folkTall(p)-8+q*12)*K;
@@ -706,7 +765,11 @@ const FOLK_TALK={
    A line for a heart (hearts) says so on each of its steps, and the talk box shows it (drawTalk, 16-story.js).
    More lines, and the hearts': 38-folk-lines.js */
 /* who somebody's thinking of shows on their face: a line of theirs that names them (one with a face of its own keeps it) */
-const FOLK_MOOD={Lil:[[/\bPhil\b/,'lil-batting-eyelashes']],Ruby:[[/\bScooter\b/,'ruby-blush']],Gerald:[[/\bGinger\b/,'gerald-blush']],Ginger:[[/\bGerald\b/,'ginger-blush']],Chason:[[/you got this|let's go|one more|do it/i,'chason-just-do-it']]};
+const FOLK_MOOD={Lil:[[/\bPhil\b/,'lil-batting-eyelashes']],Ruby:[[/\bScooter\b/,'ruby-blush']],Gerald:[[/\bGinger\b/,'gerald-blush']],Ginger:[[/\bGerald\b/,'ginger-blush']],Chason:[[/you got this|let's go|one more|do it/i,'chason-just-do-it']],
+  Scooter:[[/\bRuby\b|one good shirt|spill half|ain't much of a rumor|lunch, though/,'scooter-sheepish'],[/Kiddin'|novel|framed the ticket|wrote it down|forty times|on two\.|hubcap/,'scooter-laughing'],
+    [/Tips welcome|Third stone|distract the HOA|in my jar|ribbit|waitin'|ten pounds/,'scooter-wink'],[/duet|wrote a song|put your name in a song|rhymes with|E-flat|walkin' tempo|sing better full/,'scooter-singing']],
+  Bella:[[/pleased with herself|very best bone|on your behalf|barks once|half a stick|carries a single leaf/,'bella-proud'],[/growl|smells the cat|suspiciously/,'bella-jealous'],[/whine|pockets|sad eyes/,'bella-puppy-eyes'],
+    [/foot's job|does not back down|You stare back|one eye open|head to/,'bella-snooty'],[/tennis ball|ready to play|jumps up|belly|tail three|runs ten feet|wags so hard|paws on your leg|digs a quick hole/,'bella-playful']]};
 const folkMood=(n,t)=>{ const m=(FOLK_MOOD[n]||[]).find(([re])=>re.test(t)); return m?m[1]:null; };
 function folkLines(who){
   const N=who.name, T=FOLK_TALK[N]; if(!T) return who.lines||["..."];

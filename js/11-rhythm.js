@@ -174,6 +174,7 @@ function startRhythm(plot,bc,waited){
   const beat=clamp(chart.beat||600,450,750);
   const goEnd=first-FALL-250, countStart=goEnd-COUNT_BEATS*beat;
   const lead=Math.max(700,-countStart);     /* ms before song time 0 */
+  clockReset();
   R_={plot,battle:bc||null,chart,mpSpent:bc?bc.mp:0,play:null,
     time:-lead,count:{start:countStart,beat,last:-1},
     perfect:0,good:0,miss:0,combo:0,maxcombo:0,
@@ -220,8 +221,10 @@ function spawnFx(lane,kind){
 function laneDown(lane){
   if(!R_)return;
   R_.press[lane]=1; R_.flash[lane]=200;
-  let best=null,bd=1e9; const now=R_.play&&AC?songNow():R_.time;   /* (the moment of the press, not the last frame) */
-  for(const n of R_.chart.notes){ if(n.done||n.lane!==lane)continue;
+  /* (the moment of the press itself, not the last frame's nor when the game got to it: a busy phone hands a touch over late) */
+  const ev=window.event, late=ev&&ev.isTrusted&&ev.timeStamp>0?clamp(performance.now()-ev.timeStamp,0,80):0;
+  let best=null,bd=1e9; const now=(R_.play&&AC?songNow():R_.time)-late*songRate();
+  for(const n of R_.chart.notes){ if(n.t-now>1000) break; if(n.done||n.lane!==lane)continue;
     const d=Math.abs(n.t-now); if(d<bd){bd=d;best=n;} }
   if(best&&bd<170){
     if(best.type==='tap'){
@@ -246,13 +249,13 @@ function cancelRhythm(){
   if(bc&&bc.practice){ R_=null; G.scene='world'; setMusic(areaMusic()); say(bc.free||bc.test?"You put the flute down.":"You put the flute down. (Play for EXP again any time today.)"); return; }
   R_=null;
   if(bc&&bc.pep){                           /* a Pep Rally stopped: the meter stays full, and the round goes on */
-    G.pep=PEP_MAX; G.scene='battle'; setMusic(B&&B.boss?'boss':'battle',true);
+    G.pep=PEP_MAX; G.scene='battle'; setMusic(fightMusic(),true);
     if(B){ B.log="Kaitlyn saves the rally for later."; setTimeout(nextActor,600); }
     return; }
   if(bc){                                   /* give the Music Points back */
     G.player.mp=Math.min(maxMp(),G.player.mp+(bc.mp||0));
     G.scene='battle'; if(B){ B.turn='player'; B.log="Kaitlyn lowers the flute."; }
-    setMusic(B&&B.boss?'boss':'battle',true);
+    setMusic(fightMusic(),true);
   } else {
     G.scene='world'; setMusic(areaMusic()); say("Song cancelled.");
   }
@@ -297,9 +300,9 @@ function updateRhythm(dt){
   R_.pop.forEach(p=>p.t-=dt); R_.pop=R_.pop.filter(p=>p.t>0);
   R_.fx.forEach(f=>{f.t-=dt;f.y+=f.vy*dt;f.x+=f.vx*dt;}); R_.fx=R_.fx.filter(f=>f.t>0);
   for(const n of R_.chart.notes){
-    if(n.done)continue;
+    if(n.t-R_.time>FALL) break; if(n.done)continue;
     if(n.type==='tap'){
-      if(R_.time-n.t>170){ n.done=true; R_.miss++; R_.combo=0; if(R_.chart.stem) fluteMute(n);
+      if(R_.time-n.t>170){ n.done=true; if(forgive(LANE_X0+n.lane*LANE_W+LANE_W/2)) continue; R_.miss++; R_.combo=0; if(R_.chart.stem) fluteMute(n);
         R_.pop.push({t:520,txt:'MISS',x:LANE_X0+n.lane*LANE_W+LANE_W/2,c:'#ff8a8a'}); }
     } else {
       if(R_.time>=n.t&&R_.time<=n.t+n.dur){
@@ -332,12 +335,12 @@ function updateRhythm(dt){
           R_.pop.push({t:700,txt:'LEGATO!',x:lx,c:'#c8ffb0'});
           spawnFx(n.endLane,'note'); spawnFx(n.endLane,'note'); spawnFx(n.endLane,'note'); }
         else if(ratio>0.22){ R_.good++; R_.combo++; R_.pop.push({t:520,txt:'GOOD',x:lx,c:'#a8e0ff'}); }
-        else { R_.miss++; R_.combo=0; R_.pop.push({t:520,txt:'MISS',x:lx,c:'#ff8a8a'}); }
+        else if(!forgive(lx)){ R_.miss++; R_.combo=0; R_.pop.push({t:520,txt:'MISS',x:lx,c:'#ff8a8a'}); }
       }
     }
   }
-  if(R_.done&&!R_.stamped&&R_.time-R_.doneAt>=STAMP_MS){ R_.stamped=true; stampThump(); }
-  if(!R_.done&&R_.time>R_.chart.end&&R_.battle&&R_.battle.lesson){ finishRhythm(); return; }      /* (a lesson isn't scored) */
+  if(R_.done&&!R_.stamped&&R_.time-R_.doneAt>=STAMP_MS){ R_.stamped=true; stampThump(); if(accRank(rhythmAcc())==='S'&&!(R_.battle&&R_.battle.ginger)) sfxAt('frogs_approve'); }
+  if(!R_.done&&R_.time>R_.chart.end&&R_.battle&&(R_.battle.lesson||R_.battle.noScore)){ finishRhythm(); return; }      /* (a lesson isn't scored, nor the Christmas carols: 86-christmas.js) */
   if(!R_.done&&R_.time>R_.chart.end){ R_.done=true; R_.doneAt=R_.time;
     if(rhythmAcc()>0.93){ R_.frogT=4000; if(AC){flute(21,AC.currentTime,.4,.7);
       flute(26,AC.currentTime+.14,.5,.7); flute(30,AC.currentTime+.28,.8,.7);} } }
@@ -352,12 +355,15 @@ function stampThump(){
     ng.gain.setValueAtTime(0.25,t); ng.gain.exponentialRampToValueAtTime(0.001,t+0.08); nz.connect(f); f.connect(ng); ng.connect(fxOut()); nz.start(t); nz.stop(t+0.1); })();
 }
 const accRank=acc=>acc>0.93?'S':acc>0.8?'A':acc>0.62?'B':acc>0.4?'C':'D';
+/* the Muramatsu lets one wrong note a song go: it counts neither way, and the run goes on */
+function forgive(x){ if(R_.forgiven||!wears('kaitlyn','muramatsu')||R_.battle&&R_.battle.lesson) return false;
+  R_.forgiven=true; R_.pop.push({t:900,txt:'FORGIVEN',x,c:'#ffe08a'}); return true; }
 const rhythmAcc=()=>{ const tot=R_.perfect+R_.good+R_.miss||1;
   return (R_.perfect+R_.good*0.55)/tot; };
 function finishRhythm(){
   stopStemPlayback();
   const acc=rhythmAcc();
-  setMusic(B?(B.boss?'boss':'battle'):areaMusic(),true);
+  setMusic(fightMusic(),true);
   if(R_.battle){ const cb=R_.battle.cb, combo=R_.maxcombo; R_=null; cb(acc,combo); return; }
   const plot=R_.plot,S=SPECIES[plot.sp];
   plot.sungDay=G.day;
@@ -404,8 +410,8 @@ function rhythmPlant(c,x,base,grow,pulse){
 /* the painted background (rhythm/background) and note gems (rhythm/notes), when there */
 let RHY_BG=null, RHY_GEMS=null;
 function rhythmArt(){
-  if(!RHY_BG&&typeof RHYTHM_BG!=='undefined'&&RHYTHM_BG){ RHY_BG=new Image(); RHY_BG.src='assets/scenes/rhythm_bg.jpg'; }
-  if(!RHY_GEMS&&typeof NOTE_ART!=='undefined'&&NOTE_ART.length){ RHY_GEMS=new Image(); RHY_GEMS.src='assets/sprites/notes.png'; }
+  if(!RHY_BG&&typeof RHYTHM_BG!=='undefined'&&RHYTHM_BG)RHY_BG=fetchImg('assets/scenes/rhythm_bg.jpg');
+  if(!RHY_GEMS&&typeof NOTE_ART!=='undefined'&&NOTE_ART.length)RHY_GEMS=fetchImg('assets/sprites/notes.png');
   const ok=im=>im&&im.complete&&im.naturalWidth?im:null;
   return {bg:ok(RHY_BG),gems:ok(RHY_GEMS)};
 }
@@ -413,7 +419,7 @@ function rhythmArt(){
 const RHY_PIC={}, RVINE_H=150;          /* each copy of the vine this tall (logical px) */
 function rhythmPic(k){
   if(typeof RHYTHM_PICS==='undefined'||!RHYTHM_PICS.includes(k)) return null;
-  if(!RHY_PIC[k]){ RHY_PIC[k]=new Image(); RHY_PIC[k].src='assets/sprites/rhythm_'+k+'.png'; }
+  if(!RHY_PIC[k]) RHY_PIC[k]=fetchImg('assets/sprites/rhythm_'+k+'.png');
   return RHY_PIC[k].complete&&RHY_PIC[k].naturalWidth?RHY_PIC[k]:null;
 }
 /* a lane's gem, size px across, centred on x,y */
@@ -445,8 +451,9 @@ function drawHold(n,art,T0){
     else { b.fillStyle=holdColour(lane,0); b.beginPath(); b.arc(x,y,size/2,0,7); b.fill(); }
     b.globalAlpha=1; };
   if(ms1>ms0){
-    for(let ms=ms0;;ms+=14){ const at=Math.min(ms,ms1); pts.push([laneCx(ribbonLane(n,at)),yOf(at),at]); if(at>=ms1) break; }
-    const ramp=shade=>{ const g=b.createLinearGradient(0,pts[0][1],0,pts[pts.length-1][1]||pts[0][1]-1), N=Math.min(16,pts.length-1)||1;
+    const still=holdPath(n).every(q=>q[1]===n.lane);          /* (it stays in its lane: a straight line, one colour) */
+    for(let ms=ms0;;ms+=still?1e9:24){ const at=Math.min(ms,ms1); pts.push([laneCx(ribbonLane(n,at)),yOf(at),at]); if(at>=ms1) break; }
+    const ramp=shade=>{ if(still) return holdColour(n.lane,shade); const g=b.createLinearGradient(0,pts[0][1],0,pts[pts.length-1][1]||pts[0][1]-1), N=Math.min(16,pts.length-1)||1;
       for(let i=0;i<=N;i++){ const k=i/N, p=pts[Math.round(k*(pts.length-1))]; g.addColorStop(k,holdColour(ribbonLane(n,p[2]),shade)); }
       return g; };
     const stroke=(w,style,a)=>{ b.globalAlpha=a; b.lineWidth=w; b.strokeStyle=style; b.beginPath();
@@ -519,30 +526,63 @@ function drawStamp(rank,x,y){
   if(q>=1&&!R_.stampPuff){ R_.stampPuff=true; glow({x,y,ring:true,r0:24,r1:52,w:3,life:380,col});
     for(let i=0;i<10;i++){ const a=rnd(0,TAU); glow({x:x+Math.cos(a)*30,y:y+Math.sin(a)*30,vx:Math.cos(a)*0.08,vy:Math.sin(a)*0.08,drag:0.1,size:rnd(2.4,3.6),life:rnd(300,500),col}); } }
 }
+/* What doesn't move, painted once at the screen's own size and laid down whole each frame (Dec 21: painting it all again every
+   frame was most of what a song cost a phone): the night meadow, or a place of its own (ownBg), the lanes over it and the
+   wooden rails. Made again when the screen's shape changes or a picture arrives. */
+let RHY_BACK=null, RHY_BACK_K='', VINE_CV=null, RHY_WIDE=null;
+/* (the meadow seen from further back, for a wide screen: the art folder's rhythm/background wide) */
+function rhythmWideBg(){ if(!WIDE) return null; if(!RHY_WIDE) RHY_WIDE=fetchImg('assets/scenes/rhythm_bg_wide.jpg'); return imgOk(RHY_WIDE)?RHY_WIDE:null; }
+function rhythmBack(ownBg,art,T0,T1){
+  const im=ownBg||rhythmWideBg()||art.bg, rail=rhythmPic('rail'), key=[cv.width,cv.height,T0,T1,WIDE,im?im.src||im.width:'-',!!rail].join('|'), TH=T1-T0, X0=FX0();
+  if(!RHY_BACK||RHY_BACK_K!==key){ RHY_BACK_K=key; RHY_BACK=RHY_BACK||document.createElement('canvas'); RHY_BACK.width=Math.round(SCR_W*SC); RHY_BACK.height=Math.round(TH*SC);
+    const keep=b; b=RHY_BACK.getContext('2d',{alpha:false}); b.setTransform(SC,0,0,SC,-X0*SC,-T0*SC);
+    try{
+      if(im){ const r=im.naturalWidth/im.naturalHeight, h=Math.max(TH,SCR_W/r), w=h*r; b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(im,LW/2-w/2,T0+(TH-h)*(WIDE&&!ownBg?0.72:0.5),w,h);
+        if(ownBg){ b.globalAlpha=.3; px(b,X0,T0,SCR_W,TH,'#dfe6ee'); } b.globalAlpha=ownBg?.34:.18; px(b,X0,T0,SCR_W,TH,'#0a1020'); b.globalAlpha=1; }
+      else px(b,X0,T0,SCR_W,TH,'#000');                              /* (still loading) */
+      if(WIDE){ b.globalAlpha=.3; px(b,0,T0,LW,TH,'#0a1020'); b.globalAlpha=1;       /* (the column a little darker than the meadow round it, with a soft shadow out from it) */
+        for(const r of [false,true]){ const x=r?LW:0, g=b.createLinearGradient(x,0,x+(r?18:-18),0); g.addColorStop(0,'rgba(4,6,14,.55)'); g.addColorStop(1,'rgba(4,6,14,0)'); b.fillStyle=g; b.fillRect(r?x:x-18,T0,18,TH); } }
+      /* the lanes: see-through rails over the painted background */
+      for(let i=0;i<LANES;i++){ const x=LANE_X0+i*LANE_W;
+        b.globalAlpha=.34; px(b,x,T0,LANE_W-3,TH,(i%2)?'#1e2731':'#222c37'); b.globalAlpha=.35; px(b,x,T0,1,TH,'#fff6d8'); px(b,x+LANE_W-4,T0,1,TH,'#fff6d8'); b.globalAlpha=1; }
+      /* carved wooden frame down both margins */
+      for(const fx of [0,LW-21]) drawWoodRail(fx,T0,T1,fx>0);
+    } finally{ b=keep; } }
+  b.save(); b.imageSmoothingEnabled=false; b.drawImage(RHY_BACK,0,0,RHY_BACK.width,RHY_BACK.height,X0,T0,RHY_BACK.width/SC,RHY_BACK.height/SC); b.restore();
+}
+/* On a wide screen she stands in the meadow at the left, playing, and the friends who are with her listen at the right, swaying
+   to the beat (a frog when she's on her own); at Sunshine's grave she plays alone. */
+const RHY_KAIT=2.1, RHY_LISTEN=[[0,0],[-62,-26],[62,-26],[0,-50]];
+function rhythmSides(alone){
+  const s=sideX(), gy=LH-44, k=clamp(s/230,0.55,1.1), lx=-s/2-6, rx=LW+s/2+6, beat=R_.chart.beat||600, q=R_.time/beat;
+  if(s<90) return;
+  const shade=(x,y,r)=>{ b.fillStyle='rgba(4,12,20,.34)'; b.beginPath(); b.ellipse(x,y,r,r*0.24,0,0,TAU); b.fill(); };
+  shade(lx,gy+2,50*k); b.save(); b.translate(lx,gy); b.scale(k*RHY_KAIT,k*RHY_KAIT); b.imageSmoothingEnabled=true;
+  drawBattleRow(b,'flute',R_.done?0:fluteFrame(Math.max(0,R_.time+900),90),0,0,1/(BATL_META.grow||1)); b.restore();
+  if(!R_.done&&R_.time>0&&R_.combo>0&&Math.random()<0.02) glow({x:lx+rnd(20,50)*k,y:gy-rnd(90,130)*k,vx:rnd(0.004,0.02),vy:-rnd(0.02,0.04),size:rnd(2.5,4),life:1400,col:'#ffe08a',fin:true});
+  if(alone) return;
+  const L=(G.party||[]).filter(id=>id!=='kaitlyn'&&member(id)&&member(id).hp>0).slice(0,4);
+  if(!L.length){ shade(rx,gy+2,22*k); b.save(); b.translate(rx,gy-Math.abs(Math.sin(q*Math.PI))*5); b.scale(k*2,k*2); drawFrog(b,0,0,G.t,2); b.restore(); return; }
+  L.map((id,i)=>[id,rx+RHY_LISTEN[i][0]*k,gy+RHY_LISTEN[i][1]*k]).sort((a,z)=>a[2]-z[2]).forEach(([id,x,y],i)=>{ const z=k*0.86*(MEMBER_SIZE[id]||1)*(0.9+0.1*(y-gy+60)/60);
+    shade(x,y+2,34*z); b.save(); b.translate(x,y); b.rotate(Math.sin(q*Math.PI+i*0.4)*0.03); b.scale(-z,z*(1+0.025*Math.abs(Math.sin(q*Math.PI)))); drawReady(b,id,0,0,G.t+i*400);   /* (mirrored: they face her, not away as in a fight; the user, Dec 22) */ b.restore(); });
+}
 function drawRhythm(){
   const grow=clamp(R_.combo/14,0,1), art=rhythmArt();
   const T0=BAND_TOP(), T1=BAND_BOT(), TH=T1-T0;     /* the full screen, on tall phones too */
   const ownBg=R_.battle&&R_.battle.bg&&R_.battle.bg();       /* (over a place's painting, in a little fog: Sunshine's Song, 48-opening.js) */
-  if(ownBg||art.bg){
-    const im=ownBg||art.bg, r=im.naturalWidth/im.naturalHeight, h=Math.max(TH,LW/r), w=h*r;
-    b.save(); b.imageSmoothingEnabled=true; b.drawImage(im,(LW-w)/2,T0+(TH-h)/2,w,h); b.restore();
-    if(ownBg){ b.globalAlpha=.3; px(b,0,T0,LW,TH,'#dfe6ee'); } b.globalAlpha=ownBg?.34:.18; px(b,0,T0,LW,TH,'#0a1020'); b.globalAlpha=1;
-  } else px(b,0,T0,LW,TH,'#000');                                  /* (still loading) */
-  /* the lanes: see-through rails over the painted background */
-  for(let i=0;i<LANES;i++){ const x=LANE_X0+i*LANE_W;
-    b.globalAlpha=.34; px(b,x,T0,LANE_W-3,TH,(i%2)?'#1e2731':'#222c37'); b.globalAlpha=1;
-    b.globalAlpha=.35; px(b,x,T0,1,TH,'#fff6d8'); px(b,x+LANE_W-4,T0,1,TH,'#fff6d8'); b.globalAlpha=1;
-    if(R_.flash[i]>0){ b.globalAlpha=R_.flash[i]/500; px(b,x,T0,LANE_W-3,TH,'#5ea8d8'); b.globalAlpha=1; } }
-  /* carved wooden frame down both margins */
-  for(const fx of [0,LW-21]) drawWoodRail(fx,T0,T1,fx>0);
+  viewOn();                                         /* (straight onto the screen: 00-core.js) */
+  rhythmBack(ownBg,art,T0,T1);
+  if(WIDE) rhythmSides(ownBg);
+  for(let i=0;i<LANES;i++) if(R_.flash[i]>0){ b.globalAlpha=R_.flash[i]/500; px(b,LANE_X0+i*LANE_W,T0,LANE_W-3,TH,'#5ea8d8'); b.globalAlpha=1; }
   /* vine + leaves climbing the frame, growing with the combo: the painted vine (rhythm/vine),
      copies stacked up each side, uncovered from the bottom */
   const vine=rhythmPic('vine');
   if(vine){ const h=LH*(0.25+grow*0.75), vh=RVINE_H, vw=vh*vine.naturalWidth/vine.naturalHeight;
-    b.save(); b.beginPath(); b.rect(0,LH-h,LW,h); b.clip(); b.imageSmoothingEnabled=true;
-    for(const [cx,flip] of [[10,1],[LW-10,-1]]){
-      for(let i=0,y=LH;y>T0-vh;i++,y-=vh*0.92){                  /* a little overlap, every other one mirrored */
-        b.save(); b.translate(cx,y); b.scale(flip*(i%2?-1:1),1); b.drawImage(vine,-vw/2,-vh,vw,vh); b.restore(); } }
+    /* (the whole climb made once, at the screen's own size, and uncovered from the bottom) */
+    const cw=Math.ceil(vw*SC), ch=Math.ceil((LH+vh)*SC);
+    if(!VINE_CV||VINE_CV.width!==cw||VINE_CV.height!==ch){ VINE_CV=document.createElement('canvas'); VINE_CV.width=cw; VINE_CV.height=ch; const c=VINE_CV.getContext('2d'); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.scale(SC,SC);
+      for(let i=0,y=LH+vh;y>-vh;i++,y-=vh*0.92){ c.save(); c.translate(vw/2,y); if(i%2) c.scale(-1,1); c.drawImage(vine,-vw/2,-vh,vw,vh); c.restore(); } }      /* (a little overlap, every other one mirrored) */
+    b.save(); for(const [cx,flip] of [[10,1],[LW-10,-1]]){ b.save(); b.translate(cx,0); b.scale(flip,1); b.drawImage(VINE_CV,0,ch-h*SC,cw,h*SC,-vw/2,LH-h,vw,h); b.restore(); }
     b.restore(); }
   if(R_.shine>0){ b.globalAlpha=R_.shine/900; px(b,0,0,LW,LH,'#ffe08a'); b.globalAlpha=1; }
   /* the hit line is a flute: the painted one (rhythm/flute) with a finger hole over each lane
@@ -558,8 +598,9 @@ function drawRhythm(){
         b.globalAlpha=.5; px(b,LANE_X0+i*LANE_W,T0,LANE_W-3,TH,'#ffe08a'); b.globalAlpha=1; } }
   }
   for(let i=0;i<LANES;i++) rhythmPlant(b,LANE_X0+i*LANE_W+LANE_W/2,LH-26,grow,R_.flash[i]>60);
+  const ahead=(HITLINE-T0+60)/HITLINE*FALL;
   for(const n of R_.chart.notes){
-    if(n.done) continue;
+    if(n.t-R_.time>ahead) break; if(n.done) continue;
     if(n.type==='tap'){
       const y=HITLINE-((n.t-R_.time)/FALL)*HITLINE;
       if(y<T0-20||y>T1)continue;
@@ -576,14 +617,14 @@ function drawRhythm(){
   { const x=6, w=LW-12, y=T0+44.5, f=clamp(R_.time/(R_.chart.end-400),0,1), g=b.createLinearGradient(x,0,x+w,0); g.addColorStop(0,'#c98a2a'); g.addColorStop(1,'#ffe08a');
     b.fillStyle='#05080c'; b.beginPath(); b.roundRect(x-1,y-1,w+2,7,3.5); b.fill(); b.fillStyle='#2c3c4c'; b.beginPath(); b.roundRect(x,y,w,5,2.5); b.fill();
     if(f>0){ b.fillStyle=g; b.beginPath(); b.roundRect(x,y,Math.max(5,w*f),5,2.5); b.fill(); } b.fillStyle='#fff8dc'; b.beginPath(); b.arc(x+Math.max(2.5,w*f),y+2.5,4,0,TAU); b.fill(); }
-  const sc=R_.done||R_.battle&&R_.battle.lesson?null:R_.perfect+R_.good+R_.miss?rhythmAcc():-1;      /* (her score so far: as the Lore keeps them) */
+  const sc=R_.done||R_.battle&&(R_.battle.lesson||R_.battle.noScore)?null:R_.perfect+R_.good+R_.miss?rhythmAcc():-1;      /* (her score so far: as the Lore keeps them) */
   if(sc!==null) rpgWin({x:6,y:CANCEL.y+T0,w:88,h:CANCEL.h});
   drawFluteIcon(b,LW-52,T0+22,1.3);
   if(!R_.done) rpgWin({x:CANCEL.x,y:CANCEL.y+T0,w:CANCEL.w,h:CANCEL.h});
   let liveHold=null;
   for(const n of R_.chart.notes) if(n.type==='hold'&&R_.time>=n.t&&R_.time<=n.t+n.dur) liveHold=n;
   if(R_.done){
-    b.globalAlpha=.86; px(b,0,T0,LW,TH,'#0d1410'); b.globalAlpha=1;
+    b.globalAlpha=WIDE?.6:.86; px(b,0,T0,LW,TH,'#0d1410'); b.globalAlpha=1;
     panel(36,150,288,180);
     if(R_.frogT>0){ const bo=Math.abs(Math.sin(G.t/220))*6, gi=R_.battle&&R_.battle.ginger&&portraitImg('ginger');
       if(gi){ const h=70, w=h*gi.naturalWidth/gi.naturalHeight; b.save(); b.imageSmoothingEnabled=true; b.beginPath(); b.roundRect(46,250-bo,56,62,8); b.clip(); b.drawImage(gi,74-w/2,250-bo,w,h); b.restore();
@@ -596,7 +637,7 @@ function drawRhythm(){
   blit();
   if(liveHold&&!liveHold.holding){
     const gx=LANE_X0+liveHold.reqLane*LANE_W+LANE_W/2;
-    T(padOn()?PADCH.l2+" bend":"slide here",gx,HITLINE+(padOn()?-34:38),22,'#ff9a6a','center',true);      /* (over the line: the buttons' symbols are under it) */
+    T(padOn()?PADCH_ORIG.l2+" bend":"slide here",gx,HITLINE+(padOn()?-34:38),22,'#ff9a6a','center',true);      /* (over the line: the buttons' symbols are under it) */
   }
   R_.pop.forEach(p=>{ m.globalAlpha=Math.min(1,p.t/300);
     T(p.txt,p.x,HITLINE-42-(700-p.t)/16,28,p.c,'center',true); m.globalAlpha=1; });
@@ -653,14 +694,24 @@ function frogNotes(x,y){
 let RHYTHM_LAG=0;
 try{ const v=parseFloat(localStorage.getItem('kgs-lag')); if(isFinite(v)) RHYTHM_LAG=clamp(Math.round(v),-200,400); }catch(e){}
 function setLag(v){ RHYTHM_LAG=clamp(Math.round(v),-200,400); try{ localStorage.setItem('kgs-lag',String(RHYTHM_LAG)); }catch(e){} }
-const songNow=()=>((AC.currentTime-R_.play.t0)*1000-RHYTHM_LAG)*(R_.play.rate||1);
+/* The sound's clock, smoothed (Dec 21): AC.currentTime only moves on as the phone fills its sound buffer, 10 to 40 ms at a time,
+   so notes that followed it jerked down the screen and presses were judged by an old time. The page's own clock runs smoothly:
+   acNow keeps how far apart the two are (the furthest ahead the sound's has been lately, as in between it only falls behind)
+   and goes by that, never backwards. */
+const SCLK={q:[],last:0};
+function clockReset(){ SCLK.q=[]; SCLK.last=0; }
+function acNow(){
+  const p=performance.now()/1000, a=AC.currentTime; if(AC.state!=='running'){ clockReset(); return a; }
+  const q=SCLK.q, d=a-p; while(q.length&&q[q.length-1][1]<=d) q.pop(); q.push([p,d]); while(q[0][0]<p-1) q.shift();
+  const t=clamp(p+q[0][1],a,a+0.12); return SCLK.last=t<SCLK.last&&SCLK.last-t<0.05?SCLK.last:t; }
+const songNow=()=>((acNow()-R_.play.t0)*1000-RHYTHM_LAG)*(R_.play.rate||1);
 const CAL_BEAT=0.6, CAL_LEAD=4, CAL_N=16;      /* 100 per minute; 4 to settle in, then 16 counted */
 let calib=null;
 /* (first: a new game's, before the opening, on a plain dark screen; then: what comes after it. The user, Dec 20) */
 function calibOpen(first,then){
   initAudio(); if(!AC){ if(then) then(); else say("Sound isn't available here."); return; }
   if(AC.state==='suspended') AC.resume();
-  setMusic(null);
+  setMusic(null); clockReset();
   const t0=AC.currentTime+1.2, beats=[];
   for(let i=0;i<CAL_LEAD+CAL_N;i++){ const t=t0+i*CAL_BEAT; beats.push(t); calibClick(t,i<CAL_LEAD); }
   calib={beats,taps:[],flash:0,result:null,was:G.scene,sel:0,first:!!first,then}; G.scene='calib';
@@ -677,7 +728,7 @@ function calibClick(t,soft){
 function calibStopClicks(){ (calibClick.all||[]).forEach(o=>{ try{ o.stop(); }catch(e){} }); calibClick.all=[]; }
 function calibTap(){
   const C=calib; if(!C||C.result) return;
-  const now=AC.currentTime; C.flash=1;
+  const ev=window.event, now=acNow()-(ev&&ev.isTrusted&&ev.timeStamp>0?clamp(performance.now()-ev.timeStamp,0,80)/1000:0); C.flash=1;
   let best=-1,bd=1e9; C.beats.forEach((t,i)=>{ const d=Math.abs(now-t); if(d<bd){ bd=d; best=i; } });
   if(best>=CAL_LEAD&&bd<0.35&&!C.taps.some(x=>x.i===best)) C.taps.push({i:best,d:(now-C.beats[best])*1000});
 }
@@ -689,37 +740,31 @@ function calibFinish(){
   const spread=Math.sqrt(q.reduce((a,b)=>a+(b-ms)**2,0)/q.length);
   setLag(Math.round(ms/5)*5); C.result={ok:true,ms:RHYTHM_LAG,spread:Math.round(spread)}; sfxAt('menu_confirm');
 }
-/* how to hold a controller as a flute (the user, Dec 19): a picture, from Settings. It borrows the calibration's scene */
-function gripOpen(){ calib={grip:true,was:G.scene}; G.scene='calib'; sfxAt('menu_confirm'); }
+/* how to hold a controller as a flute (the user, Dec 19): a picture, from Settings; painted since Dec 23 (tools/build_grip.py: the controller, then
+   the hands, lined up on one 1024 px square), the lanes' colours and their buttons' own symbols laid between and beside. It borrows the
+   calibration's scene */
+let GRIP_IMG=null; const gripImgs=()=>{ if(!GRIP_IMG) GRIP_IMG=['controller','hands'].map(n=>fetchImg('assets/menus/grip_'+n+'.webp')); return GRIP_IMG.every(im=>im.complete&&im.naturalWidth)?GRIP_IMG:null; };
+function gripOpen(){ gripImgs(); calib={grip:true,was:G.scene}; G.scene='calib'; sfxAt('menu_confirm'); }
+/* (px of the picture: each lane's button, and where its symbol sits, clear of the fingers) */
+const GRIP_AT=[['dl',178,356,150,440],['dr',302,356,330,440],['square',695,350,640,262],['circle',860,350,930,262]], GRIP_THUMB=[412,170];
 function drawGrip(){
   drawSys(); wipeBuf(); b.fillStyle='rgba(6,10,26,.8)'; fillAcross(-20,SCREEN_H+20);
   const X=CAL_WIN.x-8, Y=CAL_WIN.y, W=CAL_WIN.w+16, H=CAL_WIN.h; panel(X,Y,W,H);
-  const cx=LW/2, cy=Y+166, SK='#f2c6a4', SK2='#c98f6c', ln=(f,s,w)=>{ if(f){ b.fillStyle=f; b.fill(); } if(s){ b.strokeStyle=s; b.lineWidth=w||2; b.stroke(); } };
-  const finger=(x0,y0,x1,y1,w)=>{ b.lineCap='round'; b.strokeStyle=SK2; b.lineWidth=w+3; b.beginPath(); b.moveTo(x0,y0); b.lineTo(x1,y1); b.stroke(); b.strokeStyle=SK; b.lineWidth=w; b.beginPath(); b.moveTo(x0,y0); b.lineTo(x1,y1); b.stroke();
-    b.strokeStyle='rgba(255,240,230,.75)'; b.lineWidth=w*0.4; const k=0.93; b.beginPath(); b.moveTo(x0+(x1-x0)*k,y0+(y1-y0)*k); b.lineTo(x1,y1); b.stroke(); };
-  const hand=(x,y,w,h)=>{ b.beginPath(); b.roundRect(x,y,w,h,18); ln(SK,SK2,2); };
-  /* the left thumb, round the back, on L2 (seen through the controller as a dashed line) */
-  b.beginPath(); b.roundRect(cx-96,cy-74,46,18,[9,9,3,3]); ln('#2c3560','#8fa0d8',1.6); b.beginPath(); b.roundRect(cx+50,cy-74,46,18,[9,9,3,3]); ln('#2c3560','#5a68a0',1.6);
-  /* the controller */
-  b.beginPath(); b.moveTo(cx-100,cy-58); b.quadraticCurveTo(cx,cy-70,cx+100,cy-58); b.quadraticCurveTo(cx+138,cy-40,cx+146,cy+40); b.quadraticCurveTo(cx+148,cy+78,cx+118,cy+76); b.quadraticCurveTo(cx+96,cy+68,cx+78,cy+30);
-  b.lineTo(cx-78,cy+30); b.quadraticCurveTo(cx-96,cy+68,cx-118,cy+76); b.quadraticCurveTo(cx-148,cy+78,cx-146,cy+40); b.quadraticCurveTo(cx-138,cy-40,cx-100,cy-58); b.closePath(); ln('#e8ebf6','#39406a',2.6);
-  b.beginPath(); b.roundRect(cx-44,cy-56,88,44,6); ln('#cfd5ea','#9aa3c8',1.4);
-  for(const s of [-1,1]){ b.beginPath(); b.arc(cx+s*40,cy+18,15,0,TAU); ln('#4a5280','#2b3158',2); b.beginPath(); b.arc(cx+s*40,cy+18,9,0,TAU); ln('#6a74a8'); }
-  const L=[[cx-106,cy-18],[cx-72,cy-18],[cx+70,cy-18],[cx+108,cy-18]];
-  b.beginPath(); b.roundRect(cx-96,cy-42,14,48,4); ln('#39406a'); b.beginPath(); b.roundRect(cx-113,cy-25,48,14,4); ln('#39406a');
-  for(const [x,y] of [[cx+89,cy-37],[cx+89,cy+1]]){ b.beginPath(); b.arc(x,y,8.5,0,TAU); ln('#c4cae2','#7a84b4',1.4); }
-  L.forEach(([x,y],i)=>{ b.beginPath(); b.arc(x,y,13,0,TAU); ln(holdColour(i,0),'#1a2048',1.8); });
-  /* the hands, as on a flute: the left one from behind with its fingers over the top, the right one on the other side, palm down,
-     its fingers up over the bottom (the user, Dec 19) */
-  finger(cx-116,cy-94,L[0][0],cy-37,15); finger(cx-84,cy-96,L[1][0],cy-37,15); hand(cx-140,cy-116,78,34);
-  finger(cx+78,cy+94,L[2][0],cy+1,15); finger(cx+114,cy+94,L[3][0],cy+1,15); hand(cx+58,cy+80,82,34);
-  b.setLineDash([4,3]); b.lineCap='round'; b.strokeStyle='#ffe08a'; b.lineWidth=2.4; b.beginPath(); b.moveTo(cx-61,cy-102); b.quadraticCurveTo(cx-44,cy-96,cx-50,cy-80); b.stroke(); b.setLineDash([]);
-  b.beginPath(); b.moveTo(cx-56,cy-86); b.lineTo(cx-51,cy-77); b.lineTo(cx-44,cy-85); b.stroke();
-  winButton(CAL_BTN.done.x+65,CAL_BTN.done.y,CAL_BTN.done.w,CAL_BTN.done.h,true);
+  const cx=LW/2, w=W-24, k=w/1024, px0=X+12, py0=Y+48, h=236, at=(x,y)=>[px0+x*k,py0+y*k], I=gripImgs();
+  b.save(); b.beginPath(); b.roundRect(px0,py0,w,h,10); b.clip(); const g=b.createLinearGradient(0,py0,0,py0+h); g.addColorStop(0,'#8fc4dc'); g.addColorStop(1,'#4f86b8'); b.fillStyle=g; b.fillRect(px0,py0,w,h);
+  if(I){ b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(I[0],px0,py0,w,w);
+    GRIP_AT.forEach(([,x,y],i)=>{ const [a,c]=at(x,y); b.beginPath(); b.arc(a,c,(i<2?46:52)*k,0,TAU); b.globalAlpha=0.32; b.fillStyle=holdColour(i,0); b.fill(); b.globalAlpha=1; b.lineWidth=3; b.strokeStyle=holdColour(i,0); b.stroke(); });
+    b.drawImage(I[1],px0,py0,w,w);
+    GRIP_AT.forEach(([,,,x,y],i)=>{ const [a,c]=at(x,y); b.beginPath(); b.arc(a,c,12.5,0,TAU); b.fillStyle='#141a3a'; b.fill(); b.lineWidth=2.4; b.strokeStyle=holdColour(i,0); b.stroke(); });
+    /* the left thumb, on its way round the back to L2 */
+    const [tx,ty]=at(...GRIP_THUMB), q=(Math.sin(G.t/420)+1)*1.6; b.lineCap='round'; b.lineJoin='round'; b.setLineDash([5,4]); b.strokeStyle='#ffe08a'; b.lineWidth=2.6; b.beginPath(); b.moveTo(tx+44,ty-28); b.quadraticCurveTo(tx+34,ty+2-q,tx+13,ty-2-q); b.stroke(); b.setLineDash([]);
+    b.beginPath(); b.moveTo(tx+20,ty-10-q); b.lineTo(tx+12,ty-2-q); b.lineTo(tx+21,ty+5-q); b.stroke(); b.beginPath(); b.roundRect(tx+34,ty-50,30,20,6); b.fillStyle='#141a3a'; b.fill(); b.lineWidth=2; b.strokeStyle='#ffe08a'; b.stroke(); }
+  b.restore(); b.lineWidth=1.6; b.strokeStyle='rgba(230,240,255,.55)'; b.beginPath(); b.roundRect(px0,py0,w,h,10); b.stroke();
+  winButton(CAL_BTN.done.x+70,CAL_BTN.done.y,CAL_BTN.done.w,CAL_BTN.done.h,true);
   blit();
   TS("Hold it like a flute",cx,Y+32,27,WIN_TXT.title,'center',true);
-  T(PADCH.l2,cx-73,cy-61,12,'#ffffff','center'); [['dl',0],['dr',1],['square',2],['circle',3]].forEach(([n,i])=>padSym(m,n,L[i][0]*SC,L[i][1]*SC,20*SC));
-  [["Left hand","from behind, fingers over the top"],["Right hand","palm down, over the bottom"],["Left thumb",PADCH.l2+" bends a long note for you"]].forEach(([a,t],i)=>{ const y=Y+306+i*22; TS(a,cx-34,y,18.5,WIN_TXT.gold,'right',true); TS(t,cx-25,y,17,WIN_TXT.body,'left'); });
+  if(I){ GRIP_AT.forEach(([n,,,x,y])=>{ const [a,c]=at(x,y); padSym(m,n,a*SC,c*SC,19*SC); }); const [tx,ty]=at(...GRIP_THUMB); T(PADCH_ORIG.l2,tx+49,ty-32.6,21,'#ffffff','center'); }
+  [["Left hand","from behind, fingers over the top"],["Right hand","palm down, up from the bottom"],["Left thumb",PADCH_ORIG.l2+" bends a long note for you"]].forEach(([a,t],i)=>{ const y=py0+h+27+i*21; TS(a,cx-34,y,18.5,WIN_TXT.gold,'right',true); TS(t,cx-25,y,17,WIN_TXT.body,'left'); });
   TS("Got it",cx,CAL_BTN.done.y+27,19,WIN_TXT.title,'center',true);
 }
 function calibClose(){ calibStopClicks(); const C=calib;
@@ -775,7 +820,7 @@ function drawCalib(){
     const lead=now<C.beats[CAL_LEAD]-0.2;
     TS("Tap along with the clicks.",cx,Y+70,20,WIN_TXT.body,'center');
     TS("Listen rather than watch: tap when you hear each click.",cx,Y+94,15,WIN_TXT.note,'center');
-    TS(HT("Tap anywhere.","Any key (B to stop)."),cx,Y+114,15,WIN_TXT.note,'center');
+    TS(HT("Tap anywhere.","Any key."),cx,Y+114,15,WIN_TXT.note,'center');
     TS(lead?"Get ready...":C.taps.length+" / "+counted,cx,Y+146,18,WIN_TXT.mp,'center',true);
     TS(HT("TAP","TAP"),cx,cy+8,24,WIN_TXT.title,'center',true);
   } else if(!C.result.ok){

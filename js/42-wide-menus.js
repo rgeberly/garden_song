@@ -9,7 +9,8 @@
 /* words here are given by how tall they are in the screen's px with Text size at Larger, a little smaller at the
    others (wpx: the size T wants for that, fontPx undone) */
 const WT_SIZE={larger:1,large:0.93,normal:0.86}, WPX={};
-function wpx(l){
+const wpx=l=>BIG_T?-wpx0(l):wpx0(l);          /* (inside bigOn's pages a size from here is marked, so it isn't made bigger twice: 10-menu-pause.js) */
+function wpx0(l){
   const key=l+TEXT_SIZE; if(WPX[key]) return WPX[key];
   const want=l*SC*(WT_SIZE[TEXT_SIZE]||1); if(want>=TEXT_TOP) return WPX[key]=want;
   let s=want; while(s>6&&fontPx(s)>want) s-=0.5;
@@ -27,7 +28,9 @@ const wideLines=(t,l,w)=>wrapLines(t,wpx(l),w);
    From its painted part (an animal's square is mostly see-through: portBox, measured once), standing on the box's
    foot, on its own colour (PORT_COL: top, foot). PORT_Z: how much bigger in a tall card, its sides cut. */
 const PORT_COL={tex:['#b8c88a','#2e3a1c'],ivy:['#e8b0c0','#4a1c34'],kaitlyn:['#a8d8a0','#1c4028'],tiny:['#f0d890','#5a4014'],tituba:['#c0b0f0','#2a1c58']},
-  PORT_Z={tex:1.4,ivy:1.75,tiny:1.5,tituba:1.12}, PORT_BOX={};
+  PORT_Z={tex:1.4,ivy:1.5,tiny:1.3,tituba:1.0}       /* (a bit smaller: the user, Dec 22) */, PORT_BOX={},
+  PORT_FACE={dracula:'assets/sprites/portrait_dracula-card.png'}, PORT_FIMG={},      /* (a card's own picture, finer than the talk box's: the user, Dec 22) */
+  PORT_TOP={};          /* (zoomed from the card's top, not its foot: a tall one whose head would go off it) */
 function portBox(id,im){
   const key=id+':'+(im.src||'')+im.width; if(PORT_BOX[key]) return PORT_BOX[key];
   const w=im.naturalWidth||im.width, h=im.naturalHeight||im.height, c=document.createElement('canvas'); c.width=w; c.height=h;
@@ -37,8 +40,9 @@ function portBox(id,im){
     for(let y=0;y<h;y+=2) for(let x=0;x<w;x+=2) if(d[(y*w+x)*4+3]>40){ if(x<x0) x0=x; if(x>x1) x1=x; if(y<y0) y0=y; if(y>y1) y1=y; } }catch(e){}
   return PORT_BOX[key]=x1>x0?[x0,y0,x1-x0+1,y1-y0+1]:[0,0,w,h];
 }
+function portFace(id){ if(!PORT_FACE[id]) return null; const im=PORT_FIMG[id]||(PORT_FIMG[id]=fetchImg(PORT_FACE[id])); return im.complete&&im.naturalWidth?im:null; }
 function portFill(id,x,y,w,h,{z=1,cover=id==='kaitlyn'||id==='dracula'||!PORT_COL[id],top=false,r=5}={},c=b){
-  const C=PORT_COL[id]||['#c8b8e8','#3a2a58'], im=portraitImg(id);
+  const C=PORT_COL[id]||['#c8b8e8','#3a2a58'], im=portFace(id)||portraitImg(id);
   c.save(); c.beginPath(); c.roundRect(x,y,w,h,r); c.clip();
   const g=c.createLinearGradient(0,y,0,y+h); g.addColorStop(0,C[0]); g.addColorStop(1,C[1]); c.fillStyle=g; c.fillRect(x,y,w,h);
   if(im){ const [bx,by,bw,bh]=portBox(id,im), s=(cover?Math.max(w/bw,h/bh):Math.min(w/bw,h*0.97/bh))*z;
@@ -76,7 +80,7 @@ function drawHomeCardWords(){
   const hint=G.msgT>0?G.msg
     :sg?(singAll(sg)?HT("Tap to sing "+sg.name+" for everyone",sg.name+" for everyone"):HT("Tap who to sing "+sg.name+" for",sg.name+": for whom?"))
     :who?HT("Tap whose "+t+" to see","Whose "+t+"?")
-    :padOn()?PADCH.opt+" calendar":IS_TOUCH?"Tap here: calendar":"C: calendar";
+    :HT("Tap here: calendar","");
   wideHint(hint,F.x+F.w-12,my,big?room-Math.min(TW(sky,wpx(14)),room*0.46)-14:room*0.5,big?'#ffe08a':'#aab6e8');
 }
 /* words at the right of a strip, on two lines if one won't hold them */
@@ -110,7 +114,7 @@ const inDays=n=>n===1?"tomorrow":"in "+n+" days";
 function calComing(){
   const L=[]; let f=0;
   for(let d=G.day;d<=G.day+DAYS_PER_SEASON&&!f;d++) if(festOf(d)&&(d>G.day||G.clock<FEST_CLOSE)) f=d;
-  if(f){ const F=festOf(f); L.push(["The "+F.name+" is "+(f===G.day?"today":inDays(f-G.day))+", on the town plaza from 9 AM to 6 PM.",'#f4f6ff']); }
+  if(f&&!festOf(f).xmas){ const F=festOf(f); L.push(["The "+F.name+" is "+(f===G.day?"today":inDays(f-G.day))+", on the town plaza from 9 AM to 6 PM.",'#f4f6ff']); }
   reqState().list.filter(r=>r.until>G.day).forEach(r=>{ const n=r.until-G.day, got=reqHave(r)>=r.n;
     L.push(["On the board: "+r.who+" wants "+howMany(r)+(n===1?" (last day)":" ("+n+" days left)")+(got?". You have enough!":"."),got?'#b8f0a0':'#c8d4ff']); });
   Object.keys(G.allies).filter(isHurt).forEach(id=>L.push([PARTY_INFO[id].name+" is resting at home, back "+inDays(G.allies[id].hurtUntil-G.day)+".",'#ffb0a8']));
@@ -194,7 +198,7 @@ function wearers(k){ const E=EQUIP[k];
   return memberOrder().map(id=>{ if(E.who&&!E.who.includes(id)) return {id,on:false};
     const q=equipOf(id), was=s=>q[s]?gearScore(id,q[s]):0, d=gearScore(id,k)-(E.slot==='acc'?Math.min(was('acc1'),was('acc2')):was(E.slot));
     return {id,on:true,d:d>0.5?1:d<-0.5?-1:0}; }); }
-const shelfPrice=it=>it.now?"Give":(it.sell?"+":"")+it.cost+"c";
+const shelfPrice=it=>it.now&&!it.priced?"Give":(it.sell?"+":"")+it.cost+"c";
 /* the confirm window, bigger here, about CONFIRM_AT (a tap is brought back to where it would be unscaled: confirmTap) */
 const CONFIRM_Z=1.25, CONFIRM_AT=[180,244];
 const confirmZoom=(c,k)=>{ const [x,y]=CONFIRM_AT; c.translate(x*k,y*k); c.scale(CONFIRM_Z,CONFIRM_Z); c.translate(-x*k,-y*k); };
@@ -239,7 +243,7 @@ function drawShelf(){
     const two=TW(it.name,wpx(9.5),on)>R.w-6&&wideLines(it.name,10,R.w-8), col=ok?WIN_TXT.title:WIN_TXT.off;          /* (a long name on a narrow shelf: two small lines) */
     if(two&&two.length>1) two.slice(0,2).forEach((ln,j)=>WSfit(ln,cx,R.y+R.h-30+j*11,R.w-4,10,col,'center',on));
     else WSfit(it.name,cx,R.y+R.h-21,R.w-6,12.5,col,'center',on,0.68);
-    WS(shelfPrice(it),cx,R.y+R.h-6,12.5,it.now?'#ff9ab8':it.sell?WIN_TXT.good:ok?WIN_TXT.gold:WIN_TXT.off,'center',true);
+    WS(shelfPrice(it),cx,R.y+R.h-6,12.5,it.now&&!it.priced?'#ff9ab8':it.sell?WIN_TXT.good:ok?WIN_TXT.gold:WIN_TXT.off,'center',true);
     if(n!==undefined) WS("x"+n,R.x+R.w-5,R.y+15,12,'#f4f6ff','right',true);
     else if(it.have>0) WS("have "+it.have,R.x+R.w-5,R.y+13,9.5,WIN_TXT.note,'right'); });
   unclip(m);
@@ -252,9 +256,9 @@ function drawShelf(){
   if(!all.length){ const t=shop.town?(giftCard?"":(e=>typeof e==='function'?e():e)(shopTab().empty)||"Sold out!")
       :shop.tab===TAB_SELL?"Nothing to sell yet. Harvest crops to sell them here.":"Sold out — you have it all!";
     wideLines(t,16,S.w-80).forEach((ln,i)=>WS(ln,S.x+S.w/2,S.y+190+i*22,16,WIN_TXT.note,'center')); }
-  if(sel){ const note=sel.note||(sel.have!==undefined?"you have x"+sel.have:""), y=C.y+226, foot=W?wy-18:BUY.y-10;
+  if(sel){ const note=sel.note||(sel.have!==undefined?"you have x"+sel.have:""), bag=bagOf(sel), y=C.y+226, foot=W?wy-18:BUY.y-10;
     WSfit(sel.name,C.x+C.w/2,y,C.w-16,18,WIN_TXT.title,'center',true);
-    if(note) WS(note,C.x+14,C.y+97,11,WIN_TXT.note,'left');
+    if(note) WS(note,C.x+14,C.y+97,11,WIN_TXT.note,'left'); if(bag) WS(bag,C.x+C.w-14,C.y+97,11,WIN_TXT.note,'right');      /* (which of the Items menu's kinds it'll be in) */
     let l=14.5, D; do{ l-=0.5; D=wideLines(sel.desc,l,C.w-20); }while(l>8.5&&y+6+D.length*l*1.28>foot);          /* (a long one smaller, so it all shows) */
     D.forEach((ln,i)=>WS(ln,C.x+10,y+6+l*1.28*(i+0.9),l,WIN_TXT.body));
     if(W){ WS("Who can wear it",C.x+9,wy-5,11.5,WIN_TXT.note);
@@ -262,9 +266,8 @@ function drawShelf(){
     const ok=can(sel);
     WSfit(sel.btn||(ok?"Buy  ·  "+sel.cost+"c":"Need "+sel.cost+"c"),BUY.x+BUY.w/2,BUY.y+BUY.h/2+6,BUY.w-12,16.5,ok?WIN_TXT.gold:WIN_TXT.off,'center',true); }
   /* what just happened, or the controls */
-  const deal=sel&&sel.now?"give":sel&&sel.sell?"sell":"buy", news=G.msgT>0&&G.msg;
-  WSfit(news?G.msg:padOn()?PADCH.l1+PADCH.r1+" tabs    "+(lines>SHELF_ROWS?PADCH.l2+PADCH.r2+" page    ":"")+PADCH.cross+" "+deal+"    "+PADCH.circle+" leave"
-      :IS_TOUCH?"Tap a picture, then tap it again or the button  ·  tap here to leave":"WASD choose  ·  Q/E tabs  ·  J "+deal+"  ·  H leave",
+  const deal=sel&&sel.now&&!sel.priced?"give":sel&&sel.sell?"sell":"buy", news=G.msgT>0&&G.msg;
+  WSfit(news?G.msg:HT("Tap a picture, then tap it again or the button  ·  tap here to leave",""),
     H.x+H.w/2,H.y+16.5,H.w-20,12.5,news?'#ffe08a':WIN_TXT.note,'center');
 }
 placeMenus();

@@ -1,2 +1,2 @@
 /* made by tools/build_cook.py: the cook's things, and the Bestiary's scarecrow ([x, y, w, h] in cook.webp, three px to one of the game's) */
-const COOK_ART={"bowl":[0,0,440,324],"board":[440,0,578,317],"pot":[0,324,458,300],"pan":[458,324,560,295],"spoon":[0,624,62,291],"scarecrow":[62,624,278,277],"shaker":[340,624,176,199],"knife":[516,624,290,48]};
+const COOK_ART={"oven":[0,0,650,644],"masher":[650,0,134,360],"bowl":[0,644,440,324],"board":[440,644,578,317],"tart":[0,968,374,302],"pot":[374,968,458,300],"pan":[0,1270,560,295],"spoon":[560,1270,62,291],"scarecrow":[622,1270,278,277],"shaker":[0,1565,176,199],"knife":[176,1565,290,48]};

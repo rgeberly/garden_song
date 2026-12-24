@@ -104,6 +104,37 @@ assets, style "pixel", quality "ultra", like the items above.
 | `shop items/Avocado Toast.png` | a slice of avocado toast topped with tomato, high quality pixel art, thin black outline, isolated on pure white background, centered |
 | `shop items/Hearty Greens Stew.png` | a rustic bowl of stew with collard greens, beets and fish, high quality pixel art, thin black outline, isolated on pure white background, centered |
 | `shop items/Honey Satsuma Tart.png` | a golden tart topped with glazed satsuma slices and drizzled honey, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Muscadine Jelly.png` | a small glass jar of deep purple muscadine grape jelly with a gingham cloth lid, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Squash Casserole.png` | a yellow squash casserole with a golden crumb topping in a white oval baking dish, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Blackberry Cobbler.png` | a blackberry cobbler in a small cast iron skillet, golden biscuit top with dark purple berries, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Crab Boil.png` | a crab boil on a round tray: a red boiled crab with tomato and lemongrass stalks, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Sunflower Seed Bread.png` | a round rustic loaf of bread crusted with sunflower seeds, one slice cut, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Royal Honey Cake.png` | a small round golden honey cake topped with a piece of honeycomb and hazelnuts, honey dripping down, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Button Bracelet.png` | a bracelet of mismatched shiny buttons on a string, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Sand Dollar Pendant.png` | a white sand dollar pendant on a thin leather cord, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Heron Feather Shawl.png` | a folded shawl of blue-grey heron feathers with a shell clasp, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Wool Leg Warmers.png` | a pair of cream knitted goat wool leg warmers, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Owl-Down Cloak.png` | a folded brown and cream owl feather cloak with a fur collar, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Firefly Lantern.png` | a small glass jar lantern glowing with fireflies, brass handle, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Gator-Hide Shin Guards.png` | a pair of dark green alligator leather shin guards with brass buckles, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Moonwhisker Choker.png` | a black velvet choker with a silver crescent moon charm and white whiskers woven in, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Tusk Fang Caps.png` | two small ivory boar tusk fang caps, a matched pair, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Wool Coil Cozy.png` | a long knitted cream wool tube sweater made for a snake, coiled up, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Badger-Claw Fangs.png` | two curved dark badger claw fangs with brass fittings, a matched pair, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Eel-Skin Sheath.png` | a sleek shiny dark teal eel skin sleeve made for a snake, coiled up, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Twin Venom Fangs.png` | two long needle fangs of green glass dripping purple venom, a matched pair, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Goat-Horn Whistle.png` | a tiny whistle carved from a goat horn on a string, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Owl-Feather Mantle.png` | a tiny feathered cape for a small bird, made of owl and turkey feathers, laid flat, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Jar of Night Songs.png` | a small corked glass jar with glowing blue music notes inside, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Frigate Pipe.png` | a slim white bone pipe whistle with a black feather tied on, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Tusk-Tip Claws.png` | a set of four small ivory claw tips for a cat's paw, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Jaguar-Pelt Mantle.png` | a small spotted jaguar fur cape for a cat, with a gold clasp, laid flat, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Gator-Claw Gauntlets.png` | a pair of small dark green alligator claw gauntlets for a cat's paws, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Horseshoe Shell Plates.png` | overlapping brown horseshoe crab shell plates strapped together as armor for a turtle's shell, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Antler Club.png` | a heavy club made from a moose antler with a leather-wrapped grip, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Scute Shell Cover.png` | a turtle shell cover made of thick dark scutes and armadillo plates, with straps, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Warm River Stone.png` | a smooth round grey river stone glowing warm orange from cracks inside, high quality pixel art, thin black outline, isolated on pure white background, centered |
+| `shop items/Bat-Wing Cape.png` | a folded black cape shaped like bat wings, with a high collar and deep red lining, high quality pixel art, thin black outline, isolated on pure white background, centered |
 
 ## Older items in the new style: AutoSprite items
 
@@ -1324,3 +1355,384 @@ Only northwest is needed for the wind, unless we use it somewhere else later.
 > of the grass with small white flowers between them, a low branch with a worn red dog collar hung on it, painted anime style, plain white
 > background, no text
 
+# Made in AutoSprite, Dec 21, 2026
+
+## Backgrounds for the new places: "Painted Anime", Shape **Landscape**
+
+Wide ones, like the others in `backdrops wide/` (I cut the tall piece from each). Flat open ground filling the lower half, the interest above it.
+"no people, no animals, no text" at the end of each.
+
+| Save as | Description |
+|---|---|
+| `backdrops wide/swamp_spring.png` | painted anime style game battle background, a cypress swamp clearing, flat muddy bank with short grass filling the lower half, behind it still dark green water with lily pads, tall bald cypresses with wide knees and hanging Spanish moss, a grey boardwalk in the distance, soft hazy light |
+| `backdrops wide/den_spring.png` | painted anime style game battle background, inside a big quiet cave, flat packed earth floor with scattered leaves and small bones filling the lower half, behind it rock walls with stalactites, a huge nest of branches and fern to one side, a small blue pool, one shaft of daylight from a hole above |
+| `backdrops wide/backlane_spring.png` | painted anime style game battle background, a scruffy back lane behind village houses, flat trodden dirt and weeds filling the lower half, behind it leaning broken wooden fences, a washing line, an old stone well with a new-looking wooden cover, dry grasses, dusk light |
+| `backdrops wide/cove_spring.png` | painted anime style game battle background, a hidden cove, flat pale sand with shells filling the lower half, behind it turquoise water in a curve, tall rocks with a thin waterfall, palmettos and sea oats, the dark mouth of a sea cave, bright soft light |
+
+## The other backgrounds, widened for the wide screen: Shape **Landscape**
+
+(Done Dec 20: the garden's, Mount Smoky's, the dune trail's, the beach's in spring, and Mount Smoky's fishing. Until the rest are
+made, a wide fight there shows its tall picture closer, which looks fine.) These still match their places, so they only need to be **wider**: the same picture with more painted on both sides. Start
+from the picture named (I can upscale them: just say so). Save them as `new paintings/wide <the same name>`. If
+the generator can't widen a picture, describe the same scene as new with the words in the last column.
+
+```
+Widen this painting into a landscape picture. Keep the middle exactly as it is: the same scene, size, colors, light, outlines and horizon. Paint more of the same scene to the left and to the right so it carries on naturally, with the ground in the lower half staying flat, open and empty from edge to edge. No people, no animals, no text.
+```
+
+| Start from | What to add at the sides |
+|---|---|
+| `backdrops/beach_winter.png` (spring's is done) | dunes with sea oats and more sand fence to the left, open gulf and waves to the right past the dock |
+| `backdrops/forest_spring.png` | more huge mossy trunks, ferns and mist on both sides |
+| `backdrops/deepwoods_spring.png` | more twisted roots, boulders and dark trees, the creek carrying on to both sides |
+| `scenes/fishing_gulf.png`, `fishing_gulf_night` | open gulf to both sides, the dock's planks along the whole bottom edge (the two must still line up with each other) |
+| `scenes/Title.png` | more garden beds, fence and golden morning haze to the left, the pond and willows to the right; Kaitlyn and the bluebird stay just as they are (leave out "no people, no animals") |
+
+**New ones for the new places**, needed when their pests are made. Same rules as the garden's and the mountain's above.
+
+| Save as | Description |
+|---|---|
+| `backdrops/swamp_spring.png` | painted anime style game battle background, soft watercolor colors with thin dark ink outlines, a southern cypress swamp seen at eye level, a flat open muddy bank with short grass filling the whole lower half from edge to edge, behind it dark still water with lily pads, tall bald cypress trees with knees and hanging spanish moss, a plank boardwalk and an old fish camp shack on stilts in the distance in the center, warm humid golden light through the moss, no people, no animals, no text |
+| `backdrops/den_spring.png` | painted anime style game battle background, soft watercolor colors with thin dark ink outlines, the inside of a large rocky cave seen at eye level, a flat open sandy cave floor filling the whole lower half from edge to edge, behind it glowing blue and green mushrooms along the walls, a still dark pool, hanging stalactites, and in the center a huge messy nest of pine boughs under a blurry cave painting of a tall hairy figure, soft cool glow and deep shadows, no people, no animals, no text |
+| `backdrops/backlane_spring.png` | painted anime style game battle background, soft watercolor colors with thin dark ink outlines, a narrow overgrown lane behind old village shops seen at eye level, flat weedy cobbles and packed dirt filling the whole lower half from edge to edge, behind it crooked board fences, crates and barrels by back doors, washing on a line, and an old stone well in the center, soft late afternoon light, cozy and a little mysterious, no people, no animals, no text |
+
+(`backdrops/beach_summer.png` and `beach_fall.png` would be new too, if you want them; spring's is used for both now.)
+
+## A fight in the water: "Painted Anime", Shape **Landscape**
+
+For fights that start in the sea: Chumgrinder above all, and the jellyfish while Kaitlyn's swimming. The party stands on the
+dock, at the left; the pests are in the water, at the right. So, unlike the other backdrops, the lower half is split: planks on the
+left half, open water on the right half, and the dock's edge between them running from the bottom middle up to
+about the middle of the picture. The sea and sky fill the upper half. Keep both halves clear, as the fighters stand there.
+
+| Save as | Description |
+|---|---|
+| `backdrops/sea_summer.png` | painted anime style game battle background, the end of a wide weathered wooden dock over the gulf seen from slightly above, flat empty dock planks filling the lower left half, open deep blue-green water with gentle waves filling the lower right half, the edge of the dock running up the middle with a few mooring posts, sunlit sea to the horizon and a bright summer sky with big white clouds in the upper half, no people, no animals, no boats, no text |
+| `backdrops/sea_night.png` (optional) | the same dock and water at night, moonlight on dark waves, stars, a lantern glowing on a dock post |
+
+Once it's made I'll set the game to use it: which fights get it, the pests' places on the water, and ripples under them in place of
+shadows on the sand.
+
+Make it wide like the battle backgrounds above (upscale to about 2700 x 1500), with the dock's edge in the middle third.
+
+## Dracula: AutoSprite
+
+He's playable now (`?alltest&dracula`) with Kaitlyn's frames in black clothes. Two looks: the calm one first, as it's the one in the party.
+
+**`party/Dracula/dracula.png`**
+
+> A tall, slim vampire count, standing side on facing right, full body, pale skin, sharp handsome features, swept-back black hair with a widow's peak
+> and silver at the temples, red eyes, small neat fangs, a long black coat with a high collar and dark red lining, a waistcoat with one button
+> done up wrong, a ruffled white cravat, polished boots, a narrow straight sword at his hip with a blue stone in its guard, proud and slightly
+> ridiculous, clean cel shading, thin dark outline, on a plain grey background
+
+| Save as | What |
+|---|---|
+| `Dracula-stance-spritesheet.png` | on guard, cape stirring (loop) |
+| `Dracula-ready-spritesheet.png` | drawn up tall, sword raised, waiting for someone to be impressed (loop) |
+| `Dracula-attack-spritesheet.png` | one very fast, straight slash, blue flame trailing off the blade, the blade back down by the last frame |
+| `Dracula-spell-spritesheet.png` | sweeps his cape open with both arms, and closes it |
+| `Dracula-bats-spritesheet.png` | comes apart into a cloud of bats, and back together |
+| `Dracula-victory-spritesheet.png` | a deep bow, peeking up to see who's clapping |
+| `Dracula-down.png` | flat on his back, one arm over his eyes, theatrically |
+| `portrait.png` | his usual face: haughty |
+| `portrait grin.png`, `portrait offended.png`, `portrait sad.png`, `portrait amazed.png` | fangs out, delighted; deeply wounded; looking down at something small in his hand; eyes wide, having seen a microwave |
+| `iso_idle_<dir>`, `iso_walk_<dir>` | all eight, for walking about town. He can have Lil's big straw sunhat on in a second set |
+
+**The Onighee** (`enemies/onighee/`, facing left, 512 px cells as it's big):
+
+> A pale, long-limbed creature the size of a tall child, crouched low on its hands and feet, thin grey arms too long for it, its whole head
+> and back covered in long wet black hair, two small bright round eyes showing through, clay under its fingernails, unsettling and sad
+> rather than gory, high quality pixel art, thin black outline, plain empty background, no shadow
+
+| Save as | The move |
+|---|---|
+| `onighee-stance` | crouched, swaying, head tilting one way and the other (loop) |
+| `onighee-walk` | skitters sideways fast on all fours (loop) |
+| `onighee-attack` | springs, claws out, and back |
+| `onighee-split` | its head comes slowly apart into two smaller ones, one longer-haired than the other (once) |
+| `onighee-two stance` | the same body with two heads, arguing (loop) |
+| `onighee-two attack` | both heads bite at once, and bump into each other |
+| `onighee-cornered` | backed up and low, hair on end, shaking (loop) |
+| `onighee-calm` | sitting, arms round its knees, rocking, its eyes half closed (loop) |
+
+## The spooky graveyard: backdrop and pests (all done Dec 21)
+
+Its map is done (`maps/graveyard/graveyard_spooky.png`). This is where the higher-level graveyard pests live.
+
+Battle backdrops, "painted anime style", Shape **Landscape** (wide, like the battle backgrounds above):
+
+| Save as | Description |
+|---|---|
+| `backdrops/graveyard_spooky.png` | painted anime style game battle background, a clearing in a dark spooky woodland graveyard at night, flat open dead grass and low purple mist filling the lower half, behind it cracked tilted headstones, a bare twisted willow and dead trees, eerie green light, a sickly moon, no people, no animals, no text |
+
+**The four new ones are drawn and animated (Dec 21: `enemies/gnome`, `mole`, `scarecrow`, `pumpkin`), and the bats Dec 20; only the backdrop's left.**
+
+Pests, AutoSprite, the same way as the forest's: a base image, then walk, stance and attack. Prompt: "high
+quality pixel art, a <description>, facing toward the left side of the screen. RPG enemy sprite, thin black
+outline, plain empty background, no shadow". They should look troublesome, not friendly.
+(The Will-o'-the-Wisp is made already, for the Deeper Woods, and could live here too.)
+
+| Save as | Description |
+|---|---|
+| `enemies/gnome/` | a zombie garden gnome, cracked and mossy, glowing green eyes, a chipped pointy red hat |
+| `enemies/bats/` | a small swarm of three bats flapping together |
+| `enemies/mole/` | a grumpy mole with huge digging claws, a little miner's lamp on its head |
+| `enemies/scarecrow/` | a possessed scarecrow in a tattered coat and straw hat, a stitched sack face with glowing eyes |
+| `enemies/pumpkin/` | the boss: a huge rotting prize pumpkin turned jack-o'-lantern, a blue ribbon still pinned on, vines for arms, a mean carved grin |
+
+# Moved here Dec 21, 2026 (evening): made and in the art folder
+
+## A new place: the wild cove and its sea cave: "painted anime style"
+
+Saved in a folder of its own under `maps/`, as the other new places are.
+
+**The wild cove and its sea cave** (Dec 18; Shape **Landscape**, upscale 3x to 4032 x 2268): east of Cypress Slough. She comes in from
+the slough at the top left, follows a trail to the middle, where it forks: right to the sea cave, or down and round to
+the southwest, back to the beach. The same view, scale and light (from the upper left) as the beach and the slough, so
+the three feel like one coast. "Wild cove" is only a working name.
+
+Where everything goes (fractions of the picture: across, down):
+- **The way in from Cypress Slough**: the **left edge** near the top, (0, 0.14).
+- **The trail**: one wide sandy dirt path, about 0.10 of the picture's height across, curving from (0, 0.14) through
+  (0.25, 0.24) to the fork at (0.48, 0.52).
+- **The fork to the cave**: a short branch from (0.48, 0.52) right and up to the cave's mouth.
+- **The sea cave**: its mouth around (0.66, 0.40), facing down toward the viewer, a tall dark arch about 0.12 wide and
+  0.20 high, with **dry sand leading right into its left side** (where she'll walk in) and seawater running in on its right.
+- **The cliff**: a rugged stone wall from about (0.48, 0.28) to the right edge, its top covered in jungle.
+- **The way to the beach**: from the fork the trail arcs down and left through (0.34, 0.72) and leaves at the **left
+  edge** near the bottom, (0, 0.84).
+- **The sea**: the bottom right, its shore curving from about (0.36, 1) up to the cave's right side.
+- **Keep clear**: no tall plants right in front of the trail, the fork or the cave; both ways out reach the very edge.
+- If it comes out wrong, the two things that matter most are the fork in the middle and both ways out on the left edge.
+
+| Save as | Description |
+|---|---|
+| `maps/cove/cove.png` | painted anime style video game map, top-down three-quarter view of a wild unexplored tropical cove, dense untouched jungle of coconut palms, sea grapes, banana leaves and giant ferns hung with vines and bright hibiscus, a wide sandy dirt trail entering at the left edge near the top and curving to a fork in the center of the map, one short branch leading right to a sea cave, the other branch arcing down and to the left and leaving at the left edge near the bottom, a rugged grey stone cliff wall running from the center to the right edge with jungle spilling over its top and a thin waterfall, the dark arched mouth of the sea cave in the cliff just right of center facing the viewer, dry sand leading into the left side of the cave and clear turquoise seawater flowing in beside it, a curving shore of pale sand, tide pools and mossy boulders, bright turquoise sea filling the bottom right corner, driftwood and large seashells, open uncluttered trail with no plants growing in front of it, warm humid sunlight from the upper left with light mist in the trees, mysterious and adventurous, crisp dark outlines, no buildings, no bridges, no boats, no people, no animals, no text |
+
+## The opening's funeral: AutoSprite
+
+Everything here is optional: the scene plays now with what there is (umbrellas drawn in code, everyone's usual faces and
+clothes). The faces and the umbrella sheets take over by themselves once they're built (`python tools/build_people.py
+<name>`); the coffin and the frog I put in once they're made.
+
+**Done overnight, Dec 20-21: 1, 2 and 3** (all ten sad faces, and everyone in their darker clothes holding an umbrella, all eight directions, in each
+folder's `umbrella (all directions)/`; the five the scene uses are beside their other sheets). The wording's kept in case you want another go at one.
+
+**1. Sad faces.** Head and shoulders, made from each
+person's own standing picture, saved in their folder as `portrait sad.png`:
+
+> Head and shoulders portrait of the same person in the same style and clothes, facing the viewer, a quiet, grieving
+> expression, eyes lowered a little and shining, eyebrows drawn together, mouth closed and turned down, clean cel shading,
+> thin dark outline, plain white background, no text
+
+| Save as | Their own way of being sad |
+|---|---|
+| `people/Doc McSleepy/portrait sad.png` | exhausted and ashamed, glasses a little low, looking down at his hands |
+| `people/Lil Raisin/portrait sad.png` | eyes red, holding it together for someone else's sake |
+| `people/Sister Colette/portrait sad.png` | calm and solemn, eyes closed, one dark tear of eyeliner |
+| `people/Chason Huge/portrait sad.png` | jaw tight, trying hard not to cry, and not quite managing |
+| `people/Cap'n Dolph/portrait sad.png` | cap off and held to his chest, a small crooked smile that doesn't reach his eyes |
+| `people/Phillip Stein/portrait sad.png` | no sly grin at all, looking off to one side |
+| `people/Scooter Pluckett/portrait sad.png` | openly crying, not minding who sees |
+| `people/Ginger Vedder/portrait sad.png` | looking down, a hand at her collar |
+| `people/Gerald Baker/portrait sad.png` | hat off, held in both hands, white hair flattened, eyes wet |
+| `people/Ruby Sephora/portrait sad.png` | dark glasses pushed up, mascara just starting to run |
+
+Any other face works the same way: `portrait angry.png`, `portrait laughing.png`. A line asks for one as
+`face:'lil-angry'`. (`portrait thinking of lil.jpg` is in the game: Phil wears it when he talks about her.)
+
+**2. The umbrella, as one picture** to hand to AutoSprite with each person, so they all match:
+
+> A plain black umbrella, open, seen from slightly above at a three-quarter angle, a dark wooden crook handle, simple
+> folds, a soft grey shine along one panel, clean cel shading, thin dark outline, isolated on a plain grey background
+
+**3. Everyone holding it.** If you like, dress them for a funeral first (a new standing picture in darker clothes), then make
+only these, not all eight directions. The game turns each sheet to the nearest way it needs, so **27 sheets do it** rather
+than 160. 256 px cells, 25 frames, on grey, the same size in the cell as their usual walk.
+
+| Who | Standing (`iso_custom_umbrella_idle_<dir>.png`) | Walking (`iso_custom_umbrella_walk_<dir>.png`) | Clothes, if you change them |
+|---|---|---|---|
+| Sister Colette | `down` | `southeast` | her own are right already |
+| Doc | `right` | `southeast` | a black suit and tie under the white coat, or no coat |
+| Lil | `right` | `southeast` | a plain black dress and flats, hair tied back, no cap |
+| Chason | `up` | `southeast`, `northwest` | a black suit, straining at the shoulders, with the gold shoes |
+| Cap'n | `up` | `southeast`, `northwest` | a wrinkled black blazer over shorts, and his one nice pair of flip-flops |
+| Phil | `up` | `southeast`, `northwest` | a black shirt and tie, no apron |
+| Scooter | `up` | `southeast`, `northwest` | his one good shirt, buttoned all the way, the dobro on his back |
+| Ginger | `up` | `southeast`, `northwest` | a dark green dress with a black cardigan, a pressed flower pinned on |
+| Gerald | `up` | `southeast`, `northwest` | an old brown suit, a tulip in the lapel |
+| Ruby | `up` | `southeast`, `northwest` | a long black wrap dress, one red scarf |
+
+Make one person's first and look at it in the scene (`?opening=square`) before making the rest.
+
+**5. The frog** ("Hi little buddy!"), and every frog in the garden with him. **Done Dec 21: in `creatures/new frog/`; I've still to put them in.**
+
+| Save as | Description |
+|---|---|
+| `creatures/Frog hop-spritesheet.png` | a small round bright green tree frog with a pale belly and big golden eyes, side on, facing right, one whole hop: crouch, spring, legs stretched out in the air, landing, settling. 256 px cells, the frog drawn small enough that its highest leap stays in the cell |
+| `creatures/Frog idle-spritesheet.png` | the same frog sitting, throat puffing, one slow blink, looping |
+| `creatures/Frog happy-spritesheet.png` | the same frog, from the front, looking up and bouncing on the spot with its mouth open in a big smile |
+
+## The villagers' other faces: AutoSprite
+
+The same way as the sad ones above: head and shoulders from each person's own standing picture, the same clothes, on plain white.
+Save each in their folder under the name shown. The build finds them by name, and a line asks for one as `face:'lil-angry'`, so
+they can go in a few at a time. Everyone's usual face is their neutral one already.
+
+> Head and shoulders portrait of the same person in the same style and clothes, facing the viewer, <the face below>, clean cel
+> shading, thin dark outline, plain white background, no text
+
+**Done Dec 21** (all in the game): Lil's, Cap'n's, Doc's, Chason's, Phil's, Ruby's, Ginger's, Gerald's and Sister Colette's, but for two you may still
+like: Phil with his hands empty (`portrait no drink.png`) and Chason mid-sentence, one finger up (`portrait talking.png`).
+
+| Folder | Save as | The face |
+|---|---|---|
+| `people/Panama/` | `portrait grin.png`, `portrait laughing.png`, `portrait cigar.png`, `portrait warning.png` | his big grin; mouth wide open, laughing; smoking a cigar, pleased with himself; suddenly, completely serious |
+
+**The "eureka" face** (optional, for later): the same person, eyes huge, mouth a small round o, one finger pointing straight up as if
+they've just cracked the case. `portrait eureka.png`, for everyone who's at Raisin Hell.
+
+## Things for the world expansion
+
+**Pests and bosses** (AutoSprite, the user's way: the stance first, its first frame pinned as the attack's first and
+last; 256 px cells; facing left):
+All made (Dec 20-21), Kathmandu and Florida Man too.
+
+**Drawn in the game**: the brambles and both Veil Lanterns, dark and lit, are made (Dec 21).
+
+## Dizzy, and the rest of the new opening: AutoSprite
+
+**Dizzy is yours and in the game (Dec 20)**, from your AutoSprite sheets (`tools/build_dizzy.py`). Still wanted: `Dizzy-wet` (she's darkened in
+code for now) and `Dizzy-get up`. The puppy and Kaitlyn's three moves are done.
+
+**The picture to start from**, saved as `party/Dizzy/dizzy.png`:
+
+> A very old, medium-sized brindle mutt, standing side on, facing left, full body, a dark brown coat with black tiger stripes, a white
+> frosted muzzle and eyebrows, cloudy kind eyes, one ear up and one folded over, a thin tail, knobbly legs a little stiff, a worn red
+> collar with a round brass tag, clean cel shading, thin dark outline, on a plain grey background
+
+**1. What the opening uses**, all side on and facing left, 256 px cells, on grey, in `party/Dizzy/`:
+
+| Save as | The move |
+|---|---|
+| `Dizzy-stand.png` | standing, breathing slowly, tail giving one hopeful wag (loop) |
+| `Dizzy-walk.png` | a slow, stiff, hobbling walk, head low (loop, one stride) |
+| `Dizzy-fall.png` | loses her footing going down some steps and tumbles once, ending flat on her side (once) |
+| `Dizzy-lie.png` | lying on her side, head down, breathing slowly (loop) |
+| `Dizzy-get up.png` | from lying down, gets up front legs first, wobbles, stands (once) |
+| `Dizzy-wet.png` | standing soaked, fur plastered flat and dripping, shivering, looking up (loop) |
+| `portrait.png` | head and shoulders, facing the viewer, gentle, a bit confused, on plain white |
+
+**2. For walking about the map** (she leads for a while when Kaitlyn's gone): `iso_idle_<dir>` and `iso_walk_<dir>`, all eight
+directions, like the townsfolk.
+
+**3. In a fight**, facing right: `stance`, `attack` (a toothless bite that mostly gums it), `rest` (turns round twice, lies down, sighs), `victory` (one
+small hop, then sits down to recover).
+
+**4. At the end**, and **Kaitlyn's three moves and her overwhelmed face**: done Dec 21, made in AutoSprite. Still wanted, if you like: Dizzy as a puppy
+running up the steps without tripping.
+
+## Knocked out: one picture each (AutoSprite or Perchance)
+
+**Done Dec 21, all of them** (Dracula's too). In the game (`python tools/build_ko.py` after a new one). A picture you like better can simply
+replace one under the same name.
+
+Kaitlyn can be knocked out in a fight now, and the others fight on (Dec 20). These are still pictures, shown where they fell until someone
+wakes them. Start each from that friend's own battle picture so the size and colours match, side on, facing **right**, on plain white, nothing
+on the ground under them, no shadow. Funny and cozy rather than sad: nobody's badly hurt. Until then Kaitlyn uses her kneeling picture, and
+the friends their usual stance, faint. Tell me when some are in and I'll put them in the game.
+
+| Save as | Description |
+|---|---|
+| `party/Kaitlyn/kaitlyn - knocked out.png` | flat on her back with her knees up, one arm flung out, her flute rolled out of her hand, eyes as swirls, hair fanned out, a leaf stuck in it |
+| `party/Kaitlyn/outfits/lime bikini/kaitlyn - knocked out.png` | the same pose in her bikini (the lime one, as her other sheets), the flute beside her |
+| `party/Ivy/ivy - knocked out.png` | on her back in a loose S, pale belly up, tongue out, eyes as swirls |
+| `party/Tiny One/tiny one - knocked out.png` | flat on his back, both feet straight up, wings spread, beak open, one loose feather |
+| `party/Tituba/tituba - knocked out.png` | flopped on her side, all four legs stuck out stiffly, tongue tip showing, one eye open a crack to see if anyone's watching |
+| `party/Tex/tex - knocked out.png` | upside down on his shell, legs in the air, head hanging out, looking resigned (close to his `fumble` pose) |
+| `party/Dizzy/dizzy - knocked out.png` | lying flat on her side, legs stretched out, tongue on the ground, tail up a little as if still wagging |
+| `party/Dracula/dracula - knocked out.png` | stretched out very straight on his back, arms crossed on his chest, as if it were on purpose, cape spread neatly |
+
+## Panama, the traveling merchant
+
+(Dec 21: he's made, a first try: standing, idle, walking and five faces, in `people/Panama/`. Only his calendar icon is left.)
+
+Like the other villagers, in Kaitlyn's style (clean cel shading, dark outline, on grey), then walk and idle
+sheets in AutoSprite. Saved as `people/Panama/`.
+
+| Save as | Description |
+|---|---|
+| `people/Panama/panama.png` | a cheerful traveling merchant, standing, full body, a straw panama hat, a colourful striped poncho, big dark sunglasses, a big smile under a dark mustache, sandals, clean cel shading, thin dark outline, on a plain grey background |
+| `shop items/Panama Icon.png` | his calendar icon: a little pineapple wearing a tiny straw panama hat, high quality pixel art, thin black outline, isolated on pure white background, centered |
+
+(The sea turtle is in, Dec 21.) Panama's cart can be painted on the map.
+
+## The villagers walking: AutoSprite
+
+All of them are done (Ginger, Gerald and Ruby's came Dec 18), but Panama, above.
+
+## The dungeons' pests (made Dec 20-21, in `enemies/` under longer names: `cave cricket`, `blind crayfish`, `bilge rat`...)
+
+**The dungeons' pests**, the usual way ("high quality pixel art, a <description>, facing toward the left side of the screen. RPG enemy sprite, thin
+black outline, plain empty background, no shadow"; `stance`, `walk`, `attack`):
+
+| Folder | Description |
+|---|---|
+| `enemies/cricket/` | a big pale cave cricket with feelers twice as long as itself, legs bent to spring |
+| `enemies/crayfish/` | a blind white cave crayfish, heavy claws raised, sulking |
+| `enemies/bilgerat/` | a fat ship's rat with a stolen spoon through its belt |
+| `enemies/barnacle/` | a crab so covered in barnacles it looks like a rock with eyes |
+| `enemies/drowned/` | a drowned deckhand, seaweed for hair, arms out, more lonely than fierce |
+| `enemies/deadgull/` | the ghost of a seagull that hasn't noticed it's dead, one flip-flop in its beak |
+| `enemies/candle/` | a little floating candle flame with a grumpy face and a trail of wax |
+| `enemies/roothand/` | a hand made of pale twisted roots reaching up out of the earth |
+| `enemies/glowmoth/` | a huge soft moth, its wings patterned with sleepy glowing eyes |
+| `enemies/bramblehound/` | a wolf-sized hound woven out of black brambles, thorns for teeth |
+| `enemies/grub/` | a fat grey grub with a dim violet glow in its belly, chewing |
+
+## The Veil Lantern, off its post (made Dec 22, AutoSprite `generate_pose` on a character uploaded from a crop of `maps/veil lantern.png`)
+
+- `maps/veil lantern alone.png`: "Redraw this exact same old wrought-iron lantern, the same hexagonal shape, the same rusted dark iron roof with small spikes at its corners, the same pale glass panes and the same short unlit candle inside, seen from the same slightly raised three-quarter angle, but now standing upright on the ground by itself: instead of the pointed finial underneath, it rests on a low flat hexagonal iron base with three small feet, and the iron ring on top is a plain round carrying ring standing upright with nothing through it. No hook, no chain, no post. Same hand-inked watercolour painting style with dark ink outlines, high detail, the whole lantern centred, isolated on a plain pure white background, no shadow."
+- `maps/veil lantern alone lit.png` (the unlit one as its base): "Exactly the same lantern in the same place and the same size, unchanged, except that it is lit: a small soft violet flame burns on the candle inside its glass, the panes glow violet, and a faint violet light falls on the dark iron near the glass. Same hand-inked watercolour painting style with dark ink outlines, plain pure white background, no shadow, no glow outside the lantern."
+- `shop items/Veil Lantern.png`: "Redraw this exact lantern as a game item sprite: high quality pixel art with a thin black outline, the same hexagonal shape, flared rusted dark iron roof with small corner spikes, carrying ring on top, pale glass panes, low base with small feet, and a small violet flame burning on the candle inside. Whole lantern, centered, isolated on pure white background, no shadow, no glow outside the lantern."
+
+(Done Dec 22: draft I, built as the Nightbloom outfit; the item's now just "Nightbloom".)
+## Nightbloom, Kaitlyn's kicking outfit (Sister Colette's gift): AutoSprite, or Perchance for ideas
+
+The Nightbloom Cheongsam (`EQUIP.nightbloom`, js/67-backyard.js): her strongest clothes, given by Sister Colette the first time she's watched
+her turn in Big Bro's Backyard. It's gear already, with a stand-in shop picture (`shop items/Nightbloom Cheongsam.png`); how it looks on her
+waits for this. Three drafts made from her AutoSprite character are in `party/Kaitlyn/outfits/nightbloom/drafts/` (A: black qipao top over
+fitted trousers, red sash; B: green wrap-front monk tunic, black sash; C: short red cheongsam over shorts, stockings and boots). Her AutoSprite
+picture has her sunglasses on her head, so they're in the drafts too.
+
+- **AutoSprite** (a new pose on Kaitlyn's character, as her other outfits were made), e.g. draft A's:
+  > Martial artist outfit: a sleeveless black silk qipao top with a high mandarin collar, gold frog buttons and a small embroidered gold sunflower, long side slits to the hip, worn over fitted dark trousers, a red sash at the waist, wrist wraps and soft flat martial-arts shoes. Stylish but practical for high kicks. Except for the explicitly requested changes, the result must be completely identical to the reference image.
+- **Second round** (Dec 21, from her picture without sunglasses; drafts D to I, all side by side in `drafts/all drafts.png`): black with
+  deadly nightshade, a longer front and back panel, C's shorts, stockings, gloves and boots. Draft I's (purple sash, gloves, a bun with a
+  nightshade clip); the others swap the sash (none, dark red, a slim leather belt), the hands (black cloth wrist wraps) and the hair (down;
+  "pinned up in a neat bun with two dark lacquered hair sticks (chopsticks) through it"):
+  > Martial artist outfit: a modest black cheongsam dress in thick opaque matte fabric, loose comfortable fit (not skin-tight, not see-through), high mandarin collar, cap sleeves, thin purple piping and purple frog buttons, embroidered with deadly nightshade: small purple star-shaped flowers with yellow centres and a few glossy black berries on a sprig across the chest and near the hem. High slits on both sides to the hip, with a long front panel and a long back panel of fabric hanging down to her knees. A deep purple cloth sash tied at the waist, its ends hanging at her hip. Under the dress black bike shorts, black thigh-high stockings, black fingerless gloves and sturdy flat black ankle boots. Her long red hair gathered up into a large high bun clearly visible on top of her head, with a big deadly nightshade flower clip (purple star-shaped flowers with yellow centres and two glossy black berries) pinned at the side of the bun, matching the dress, and a few loose wavy strands framing her face. No hair sticks. Stylish but practical for high kicks. Except for the explicitly requested changes, the result must be completely identical to the reference image: same face, red hair colour, freckles, body, standing pose, clean cel-shaded art style with a bold dark outline, and plain grey background.
+- **Perchance** ("painted anime style", Shape **Portrait**), for trying looks:
+  > full body, a pretty 25-year-old woman with long wavy red hair, green eyes and freckles, standing, front view, arms at her sides, wearing a fighting monk's outfit in the style of a cheongsam: sleeveless high-collared silk top with gold frog buttons, slit high at both hips for kicking, over fitted trousers, a long sash tied at the waist, cloth-wrapped wrists, soft flat martial-arts shoes, black silk with faint gold blossom embroidery and a red sash, stylish and practical, clean cel shading, bold dark outline, plain grey background
+
+Once a look's picked it needs her usual sets in it (standing, walking, running, battle rows, changing, portrait: see the lime bikini's folder for
+the list) to be a Wardrobe outfit.
+
+## Dracula, look B (Dec 22)
+
+**Dec 22: remade in look B.** Base: `party/Dracula/redesign drafts/B - ...png`, uploaded; padded to half size on its grey as the pose "On guard, room". Each move: custom, Turbo, raw prompt, 25 frames at 512 px, first and last frame pinned to that pose, "Side view like a sidescrolling game, the vampire count faces right... He is left-handed: the sword stays in his left hand." Stills by generate_pose: the five portraits, knocked out (head at the left, boots at the right, arms crossed, coat spread, sword beside him), and standing front (sword sheathed at his right hip), which became the character "Dracula (about town)" with a generated back view; idle and walk are isometric packs from it. 94 credits. Fixed by hand: attack frames 2 and 11; the bats sheet's background removed with AutoSprite's "ultra" and pale specks cleared.
+
+**Nightbloom, yellow key dress (Dec 22)**: from the user's yellow picture on "Kaitlyn (Nightbloom, key colours)": iso idle/walk/run packs, eight battle clips on "Kaitlyn (Nightbloom yellow, battle)" (ready stance, flute, victory, kick, karate with a spin, Harvest Moon, low, hurricane), battle stance, knocked out, two portraits. 97 credits.
+
+**Garden mailbox (Dec 22)**: AutoSprite character "Garden Mailbox (from the bird feeder)", uploaded from a crop of the spring garden's feeder; generate_pose "Replace the bird feeder with a rural mailbox on the same kind of wooden post, in exactly the same hand-painted storybook watercolour style ... door faces the lower-right ... plain flat light grey background", then flag up "completely identical ... one single change: the yellow signal flag ... is now raised". Assets "Garden Mailbox (flag down)", "(flag up)". 8 credits. In `maps/garden/`.
+
+**Second plain attacks (Dec 22)**, AutoSprite Turbo, pinned first and last to each one's base pose, 5 credits each: Ivy a low strike along the ground; Tituba rears up and rakes down; Tex shoots his neck out low and snaps (`party/<Name>/special/attack2.png`, sources in `special/source/`). Dracula's combo slashes on "Dracula", left-handed: `Dracula-attack3-spritesheet.png` (rising uppercut) and `Dracula-attack4-spritesheet.png` (overhead slash down onto one knee, held, rising back); body from AutoSprite's ultra cut, fire and a dropped blade from the grey copy (`tools/cut_two_ways.py --fire`). 25 credits.
+
+**Kaitlyn's second kick (Dec 22)**: a turning back kick, "Back Kick", on "Kaitlyn (battle)" (pose "Stance, middle"), "Kaitlyn (bikini, battle)" and "Kaitlyn (Nightbloom yellow, battle)", Turbo, stance pinned first and last, 56 frames at 512: `party/Kaitlyn/kaitlyn - kick 2.png`, `outfits/lime bikini/Kaitlyn-Kick 2.png`, `outfits/nightbloom/Kaitlyn-Kick 2.png`. A first try, "Snap Kick", came out too like her Quick Kick and isn't used. Sources in `backup/kick 2 sources (Dec 22)/`. 30 credits.
+
+**Withered mailbox (Dec 22)**: pose "Mailbox withered" on "Garden Mailbox (from the bird feeder)", from its flag-down base: "The same mailbox years later, abandoned and half knocked over ... door ... hangs down from its bottom hinge, and inside ... a grey papery paper wasp nest ...". Asset "Garden Mailbox (withered garden)". 4 credits.
+
+**Four-leaf clover and Bella's portrait (Dec 22, night)**: the clover a pixel-art pin, four green leaves and a gold stem, dark outline, white background (the glass dome showed as white); Bella redrawn large from her small portrait, same look and pose (3 credits), `people/Bella/bella portrait.png`.
+
+**More for the villagers, and battle poses (Dec 23)**: Chason at the oven, Lil scolding, Sister Colette sewing on her stool (pose "Seated craft right"), Panama's cigar and pineapple doll (poses "Cigar", "Whittle"): each pinned first and last to its pose, in `people/<Name>/acts/`. Focus and item for Kaitlyn (her clothes, bikini, Nightbloom), Ivy, Tiny One, Tituba, Tex (`party/<Friend>/special/`) and Dracula, hands empty (the game draws the item)

@@ -8,7 +8,7 @@
      square: the fight's speed, the wardrobe's Default look, the Equip page's Optimize; Create / Share: wait a while (T)
    - the left stick walks like the touch pad (padVec, padAmp: boots and coffee quicken with how far
      it's pushed), the d-pad walks at full tilt; in menus either is the arrows, repeating while held
-   - R1 also runs; L1 / R1 change tabs, L2 / R2 turn pages (gpShoulder)
+   - R1 also runs; L1 / R1 change tabs, L2 / R2 turn pages (gpShoulder; in a fight L2 / R2 make it slower and quicker)
    - the rhythm game: d-pad left, d-pad right, square, circle are the lanes left to right (GP_LANE), and L2 the thumb that bends a held note;
      Options stops the song
    - out on the map the right stick zooms (up closer, down further; pressed in, back to 100%)
@@ -46,7 +46,9 @@ function gpPoll(now){
   let p=L.find(q=>q.index===GP.idx)||L[0];
   for(const q of L) if(q!==p&&q.buttons.some(b=>b&&b.pressed)) p=q;
   if(p.index!==GP.idx){ GP.idx=p.index; GP.was=[]; }
-  const R=padRead(p); if(PAD_SWAP&&G.scene!=='rhythm'){ const t0=R.b[0]; R.b[0]=R.b[1]; R.b[1]=t0; }     /* (confirm and cancel swapped: not the rhythm game's lanes) */
+  const R=padRead(p);
+  if(typeof ctlPadHeard==='function'&&ctlPadHeard(R.b)){ GP.was=padAs(R.b); GP.dir=null; return; }     /* (Settings > Controls is waiting for a button: 74-controls.js) */
+  if(G.scene!=='rhythm') R.b=padAs(R.b);     /* (each button as it's bound, PADMAP: not the rhythm game's lanes) */
   const mag=Math.hypot(R.x,R.y), stick=mag>GP_DEAD;
   const dx=(R.b[15]?1:0)-(R.b[14]?1:0), dy=(R.b[13]?1:0)-(R.b[12]?1:0), dpad=dx||dy;
   if(!GP.ui&&(stick&&mag>0.5||Math.hypot(R.rx,R.ry)>0.6||R.b.some((d,i)=>d&&!GP.was[i]))) gpTouched();
@@ -57,6 +59,7 @@ function gpPoll(now){
   const held=GP.ui&&G.scene==='world'&&(R.b[1]||R.b[5]);
   GP.run=held;
   const rdt=Math.min(60,now-(GP.t||now)); GP.t=now;
+  ROLL_V=GP.ui&&Math.abs(R.ry)>0.25?Math.sign(R.ry)*(Math.abs(R.ry)-0.25)/0.75:0;      /* (rolls a list by hand: rollHand, 12-battle.js) */
   if(G.scene==='world'&&GP.ui&&Math.abs(R.ry)>0.25) zoomBy(Math.exp(-Math.sign(R.ry)*(Math.abs(R.ry)-0.25)/0.75*rdt*0.0013));        /* (the right stick: up closer, down further) */
   if(G.scene==='world'){
     if(typeof padId!=='number'){                                                /* (a finger on the touch pad has it) */
@@ -109,6 +112,7 @@ function gpDown(i){
     if(i in GP_LANE){ GP.lanes[i]=GP_LANE[i]; laneDown(GP_LANE[i]); }
     else if(i===6&&R_){ R_.thumb=true; R_.thumbAt=R_.time; }      /* (the thumb bends a held note: 11-rhythm.js) */
     return; }
+  if(S==='yard'){ if(i===9){ onPress('escape'); return; } if(YD&&YD.st!=='go'){ if(i<4) onPress(i===1?'escape':'enter'); return; } const j=i<12?PADMAP[i]:i; if(j<4) onPress(['s','d','d','w'][j]); return; }      /* (Big Bro's Backyard: triangle high, circle or square body, cross low, as the d-pad's up, sides and down; by where they sit, so a swapped confirm button doesn't change them) */
   if(i===11&&S==='world'){ setZoom(1); return; }              /* (the right stick pressed in) */
   if(i>=12) return;                                        /* (the d-pad: gpPoll) */
   if(i===0){ if(S==='world') btnHeld=true; onPress('enter'); }
@@ -120,7 +124,7 @@ function gpDown(i){
   else if(i>=4&&i<=7){ if(S==='world'){ if(i===5&&G.runMode==='toggle') onPress('escape'); } else gpShoulder(i%2?1:-1,i>=6); }
 }
 function gpUp(i){
-  if(i===0&&G.scene==='cooking') ckRelease(); if(i===0) btnHeld=false; if(i===1) btnBHeld=false; if(i===6&&R_) R_.thumb=false;
+  if(i===0&&G.scene==='cooking') ckRelease(); if(G.scene==='yard') yardRelease(); if(i===0) btnHeld=false; if(i===1) btnBHeld=false; if(i===6&&R_) R_.thumb=false;
   if(i in GP.lanes){ const l=GP.lanes[i]; delete GP.lanes[i]; if(!Object.values(GP.lanes).includes(l)) laneUp(l); }
 }
 /* L1 / R1 (tabs) and L2 / R2 (big: pages); d: -1 back, 1 on */
@@ -129,13 +133,16 @@ function gpShoulder(d,big){
   if(S==='shop'&&WIDE){ if(!shop.confirm){ if(big) menuClick(null,()=>shelfPage(d)); else onPress(d<0?'q':'e'); } }
   else if(S==='shop'){ if(!shop.confirm) onPress(big?(d<0?'q':'e'):(d<0?'arrowleft':'arrowright')); }
   else if(S==='sys') menuClick(null,()=>sysShoulder(d,big));
+  else if(S==='battle'&&B&&big) stepPace(d);                                       /* (L2 slower, R2 quicker: the user, Dec 22) */
   else if(S==='battle'&&B&&B.turn==='player'&&!B.over&&['skills','items','pep'].includes(B.menu)) menuClick(null,()=>{ const n=subList().length; if(n) setSub(clamp(B.sub+d*SUB_ROWS,0,n-1)); });
   else if(S==='ask'&&ask) menuClick(null,()=>{ ask.idx=clamp(ask.idx+d*ASK_FIT,0,askChoices().length-1); askScroll(); });
   else if(S==='menu') menuClick(null,()=>{ menu.idx=clamp(menu.idx+d*seedFit(),0,menu.items.length-1); seedSee(); });
 }
 function sysShoulder(d,big){
   if(sys.prune){ if(!big) pruneSwap(); else if(sysTab()==='Skill Tree') stepWho(d); return; }   /* (Gerald's pruning: the two trees, and whose) */
+  if(sys.eq&&big&&!modal()){ const E=sys.eq; E.idx=clamp(E.idx+d*eqFit(),0,E.list.length-1); eqSee(); return; }      /* (a page of the gear to pick from) */
   if(modal()||sys.share||sys.eq||sys.focus==='sing') return;
+  if(folkPage()){ fkFlip(d); return; }
   if(sys.loreSel){ loreFlip(d); return; }
   const list=sys.focus==='list', t=sysTab();
   if(!big||!list){                                         /* (from inside a page, straight into the next tab's) */
@@ -143,10 +150,8 @@ function sysShoulder(d,big){
     if(list){ if(pagesWho()) sysOpenWho(who); else sysOpenTab(); } else sys.focus='tabs';
     return; }
   if(pagesWho()){ stepWho(d); return; }
-  if(t==='Items'&&sys.cat){ stepCat(d); return; }
   if(t==='Party') return;
-  const n=sysRows().rows.length; if(!n) return;
-  sys.idx=clamp(sys.idx+d*rowsFit(),0,n-1); if((sysRows().rows[sys.idx]||{}).head) sys.idx=clamp(sys.idx+1,0,n-1); sysSee(sys.idx);
+  sysPageBy(d);                                            /* (a page up or down the list, an Items list too: the user, Dec 21; left and right past its edge still change its kind) */
 }
 /* a key, a click or a tap: their hints again */
 addEventListener('keydown',e=>{ if(e.isTrusted&&/^([a-z0-9 ]|arrow\w+|enter|escape|shift)$/i.test(e.key)) padUse(false); if(AC&&AC.state==='suspended') AC.resume(); });
@@ -164,22 +169,38 @@ function padWords(s){ const C=PADCH;
     .replace(/Any key \(B to stop\)/g,"Any button ("+C.circle+" to stop)").replace(/\b([Aa])ny key\b/g,"$1ny button")
     .replace(/▲ prev {2}Q/g,C.l2+" prev").replace(/E {2}next ▼/g,"next "+C.r2).replace(/\bB\b/g,C.r1).replace(/\(A( to [^)]*)?\)/g,(_,x)=>"("+C.cross+(x||"")+")")
     .replace(/\b[Pp]ress J\b/g,m0=>m0.slice(0,6)+C.cross).replace(/\bJ\b/g,C.cross).replace(/\bH\b/g,C.circle); }
-const HT=(touch,key)=>padOn()?padWords(key):IS_TOUCH?touch:key;
+const HT=(touch,key)=>padOn()?padWords(key):IS_TOUCH?touch:typeof keyWords==='function'?keyWords(key):key;
+/* a button that isn't one she'd guess (Optimize, a favorite, the radar...), before what it does: a controller's symbol, or the key bound to it; nothing on a
+   touch screen, where the words are the button. (The everyday ones, move, accept, back, are never named: the user, Dec 22) */
+const sideBtn=(btn,job)=>padOn()?PADCH[btn]+" ":IS_TOUCH?"":(typeof KEYMAP!=='undefined'?KEYMAP[job]:'o').toUpperCase()+"  ";
 /* words said whatever's in her hands, with a button in them ("Hold B to run") */
-const HB=t=>padOn()?padWords(t):t;
+const HB=t=>IS_TOUCH&&!padOn()?t:t==="B switches"?"Switches":t.replace(/ B /g," ");      /* (the touch deck's own B; with keys or a controller no button's named: the user, Dec 22) */
 const TITLE_PAD=()=>"move: stick    act: "+PADCH.cross+"    back: "+PADCH.circle+"    menu: "+PADCH.triangle;
 /* ---------- the symbols ---------- */
-const PAD_LOOK={ps:{cross:['#8ab4ff'],circle:['#ff8a8a'],square:['#f0a0dc'],triangle:['#7ae0b8'],l1:['L1'],r1:['R1'],l2:['L2'],r2:['R2'],rs:['#e8eeff','R'],opt:['#e8eeff','≡'],dl:['#e8eeff'],dr:['#e8eeff']},
-  xbox:{cross:['#7ee08a','A'],circle:['#ff8a7a','B'],square:['#7ab0ff','X'],triangle:['#ffd860','Y'],l1:['LB'],r1:['RB'],l2:['LT'],r2:['RT'],rs:['#e8eeff','R'],opt:['#e8eeff','≡'],dl:['#e8eeff'],dr:['#e8eeff']}};
+const PAD_LOOK={ps:{cross:['#8ab4ff'],circle:['#ff8a8a'],square:['#f0a0dc'],triangle:['#7ae0b8'],l1:['L1'],r1:['R1'],l2:['L2'],r2:['R2'],rs:['#e8eeff','R'],ls:['#e8eeff','L'],share:['#e8eeff','C'],opt:['#e8eeff','≡'],dl:['#e8eeff'],dr:['#e8eeff']},
+  xbox:{cross:['#7ee08a','A'],circle:['#ff8a7a','B'],square:['#7ab0ff','X'],triangle:['#ffd860','Y'],l1:['LB'],r1:['RB'],l2:['LT'],r2:['RT'],rs:['#e8eeff','R'],ls:['#e8eeff','L'],share:['#e8eeff','V'],opt:['#e8eeff','≡'],dl:['#e8eeff'],dr:['#e8eeff']}};
 const PADCH_NAME={}; for(const k in PADCH) PADCH_NAME[PADCH[k]]=k;
-/* swapping confirm and cancel (Settings > Confirm button, kgs-padswap; the user, Dec 17): cross and circle trade jobs as
-   the controller's read (gpPoll), everywhere but the rhythm game's lanes, and the hints follow: PADCH's cross and circle
-   mean "confirm" and "back", so they trade symbols (PADCH_NAME, made first, keeps each symbol's own picture) */
-let PAD_SWAP=(()=>{ try{ return localStorage.getItem('kgs-padswap')==='1'; }catch(e){ return false; } })();
-const PADCH_ORIG={cross:PADCH.cross,circle:PADCH.circle};
-function padSwapApply(){ PADCH.cross=PAD_SWAP?PADCH_ORIG.circle:PADCH_ORIG.cross; PADCH.circle=PAD_SWAP?PADCH_ORIG.cross:PADCH_ORIG.circle; }
-function setPadSwap(on){ PAD_SWAP=!!on; try{ localStorage.setItem('kgs-padswap',PAD_SWAP?'1':'0'); }catch(e){} padSwapApply(); }
-padSwapApply();
+/* which of the controller's buttons does each job (Settings > Controls, 74-controls.js; the user, Dec 22): PADMAP[job] is the
+   button, both numbered in the standard order (PAD_BTN: 0 cross ... 11 the right stick pressed in). gpPoll reads the buttons
+   through it (padAs) everywhere but the rhythm game's lanes, and Big Bro's Backyard goes by where the buttons sit. The hints
+   follow: PADCH's cross means "confirm", so each name gets the symbol of the button that does its job (PADCH_NAME, made first,
+   keeps each symbol's own picture; PADCH_ORIG: a button's own symbol, whatever it does). Settings > Confirm button
+   (setPadSwap, the user, Dec 17) puts confirm on cross or circle, the other job going where confirm was. Kept in
+   kgs-padkeys (kgs-pad is the symbols' style; a kgs-padswap from before is read once) */
+const PAD_BTN=['cross','circle','square','triangle','l1','r1','l2','r2','share','opt','ls','rs'];
+const PADMAP_DEF=()=>PAD_BTN.map((_,i)=>i);
+let PADMAP=(()=>{ try{ const L=JSON.parse(localStorage.getItem('kgs-padkeys')||'null');
+    if(Array.isArray(L)&&L.length===12&&L.slice().sort((a,z)=>a-z).every((v,i)=>v===i)) return L;
+    if(localStorage.getItem('kgs-padswap')==='1'){ const S=PADMAP_DEF(); S[0]=1; S[1]=0; return S; } }catch(e){} return PADMAP_DEF(); })();
+let PAD_SWAP=false;
+const PADCH_ORIG={...PADCH};
+const padAs=b=>b.map((d,i)=>i<12?b[PADMAP[i]]:d);
+function padMapApply(){ PAD_BTN.forEach((n,i)=>{ PADCH[n]=PADCH_ORIG[PAD_BTN[PADMAP[i]]]; }); PAD_SWAP=PADMAP[0]===1; }
+function padMapSet(L){ PADMAP=L; try{ localStorage.setItem('kgs-padkeys',JSON.stringify(L)); }catch(e){} padMapApply(); }
+/* a job given a button: whichever job had that button gets this one's (a swap) */
+function padBind(job,btn){ const L=PADMAP.slice(), j=L.indexOf(btn); L[j]=L[job]; L[job]=btn; padMapSet(L); }
+function setPadSwap(on){ padBind(0,on?1:0); }
+padMapApply();
 const padWide=(n,px)=>(/^[lr]\d/.test(n)?1.75:1.12)*px;
 /* one symbol, its middle at x,y in c's px, px the words' size; bare: without its badge (the deck's own buttons) */
 function padSym(c,n,x,y,px,bare,col){

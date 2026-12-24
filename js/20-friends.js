@@ -66,7 +66,7 @@ const hereNow=()=>G.area==='garden'?(G.indoors?'house':'garden'):G.area;
 /* the friend she's next to, awake (f: reach factor, as for prompts) */
 function nearFriend(f=1){
   const P=G.player, where=hereNow();
-  return friendsHere(where).find(fr=>fr.mood!=='sleep'&&fr.anim!=='walk'&&
+  return friendsHere(where).find(fr=>(fr.mood!=='sleep'||where==='house')&&fr.anim!=='walk'&&      /* (at home, asleep too: Tituba's always curled on the bed: the user, Dec 21) */
     (where==='house'?Math.hypot(P.x-fr.x,P.y-fr.y)<64*f:Math.hypot(P.x-fr.x,P.y+10-fr.y)<(fr.id==='tex'?40:30)*f));
 }
 function talkFriend(fr){
@@ -78,12 +78,14 @@ function talkFriend(fr){
                                  :fishInBag().length?[{say:'tituba',label:"Siamese cat",text:"... (She sniffs the air. Then she sniffs your bag.)"},{run:askTituFish}]
                                  :[{say:'tituba',label:"Siamese cat",text:"Mrrow. (She flicks her tail and stares at your empty hands.)"}]);
     else playStory([{say:'tituba',text:isHurt(id)?"Mrrrow... (She's licking her wounds. Back in "+daysLeft(id)+".)"
+                                                  :G.clock>=FRIEND_SLEEPS?"(She's sound asleep, curled up on the quilt. One ear twitches.)"
                                                   :"Mrrp. (She stretches, then goes right back to her nap. Add "+PARTY_INFO.tituba.name+" to your party from the menu.)"}]);
     return; }
   if(id==='tex'){ const s=texStage();
     if(s==='stuck') playStory(texMeets());
-    else playStory([{say:'tex',text:isHurt(id)?"Oof... these old bones need a little more rest. ("+daysLeft(id)+" to go.)"
-                                              :"Hmm? Oh... just resting my eyes. (Add "+PARTY_INFO.tex.name+" to your party from the menu.)"}]);
+    else playStory([{say:'tex',text:isHurt(id)?"(He's pulled into his shell to mend. Back in "+daysLeft(id)+".)"        /* (no words: each animal speaks once, a gag and a mystery: the user, Dec 21) */
+                                              :G.clock>=FRIEND_SLEEPS?"(He's tucked into his shell by the fire. A tiny, steady snore.)"
+                                              :"(He opens one eye, blinks very slowly, and settles back down by the fire. Add "+PARTY_INFO.tex.name+" to your party from the menu.)"}]);
   }
 }
 const daysLeft=id=>{ const n=G.allies[id].hurtUntil-G.day; return n+" day"+(n===1?"":"s"); };
@@ -236,8 +238,9 @@ function sleepingImg(id){
   return im.complete&&im.naturalWidth?im:null;
 }
 function drawFriendMap(c,id,x,y,s,anim,mood,flip){
+  if(id==='dracula'&&drawDraculaMap(c,x,y,s,mood,flip)) return;        /* (standing about in his own art: 52-dracula.js) */
   const A=PARTY_ART[id], img=id==='dracula'?draculaImg():partyImg(), curl=anim==='curl'&&sleepingImg(id);
-  if(curl&&A&&A.stance){ const k=2/SC*s, w=(A.stance.bw||A.stance.r[2])*k*SLEEP_SIZE, h=w*curl.naturalHeight/curl.naturalWidth;
+  if(curl&&A&&A.stance){ const k=2/SC*s/(A.hd||1), w=(A.stance.bw||A.stance.r[2])*k*SLEEP_SIZE, h=w*curl.naturalHeight/curl.naturalWidth;
     c.globalAlpha=hlDrawing?0:.22; c.fillStyle='#1a2810'; c.beginPath(); c.ellipse(x,y-h*0.08,w*0.46,Math.max(2,w*0.08),0,0,7); c.fill(); c.globalAlpha=1;
     c.save(); c.imageSmoothingEnabled=true; c.translate(x,y); if(flip) c.scale(-1,1); c.drawImage(curl,-w/2,-h,w,h); c.restore();
     if(mood&&!hlDrawing) drawMood(c,x+w*0.2,y-h-6,mood);
@@ -247,7 +250,7 @@ function drawFriendMap(c,id,x,y,s,anim,mood,flip){
   else if(A&&anim==='tuck'&&A.spell){ const f=A.spell.f; r=f[Math.floor(f.length/2)]; ax=A.spell.ax; ay=A.spell.ay; }
   else if(A&&A.stance){ r=A.stance.r; bw=A.stance.bw||0; ax=A.stance.ax; ay=A.stance.ay; }
   else if(A){ r=A.ready[0]; ax=A.ax; ay=A.ay; }
-  const k=2/SC*s/st, w=r?(bw||r[2])*k:20*s;
+  const k=2/SC*s/st/(A&&A.hd||1), w=r?(bw||r[2])*k:20*s;
   c.globalAlpha=.28; c.fillStyle='#1a2810';
   c.beginPath(); c.ellipse(x,y,w*0.42,Math.max(2,w*0.09),0,0,7); c.fill(); c.globalAlpha=1;
   let top=y-24*s;

@@ -1,6 +1,6 @@
 # Editor tools
 
-All the tools you can use while making Garden Song. Start the local server first; every page below needs it.
+All the tools you can use while making Sunshine Song. Start the local server first; every page below needs it.
 
 ```
 python serve.py
@@ -10,7 +10,7 @@ python serve.py
 
 | Tool | Address | What it's for |
 |---|---|---|
-| Prop editor | http://localhost:8000/tools/prop-editor.html | Touch up each map's walls, front layer and props (what Kaitlyn walks behind) for every place, indoors and out, in every season. Split long things like rails into lengths. Groups: see which props are drawn together as one piece and where each stands (its foot, the dashed line: she's drawn in front of it when her feet are lower), pick a piece (or Alt+click) to make it a group of your own, paint props into it, set its foot by hand. Ways in/out: paint the patches that lead to other places, picking where each goes. **Chests: drag the treasure chests about, add and delete them, and change what's in them.** Walk Kaitlyn about to try them. |
+| Prop editor | http://localhost:8000/tools/prop-editor.html | Touch up each map's walls, front layer and props (what Kaitlyn walks behind) for every place, indoors and out, in every season. Split long things like rails into lengths. Groups: see which props are drawn together as one piece and where each stands (its foot, the dashed line: she's drawn in front of it when her feet are lower), pick a piece (or Alt+click) to make it a group of your own, paint props into it, set its foot by hand. Ways in/out: paint the patches that lead to other places, picking where each goes. **Chests: drag the treasure chests about, add and delete them, and change what's in them.** Walk Kaitlyn about to try them. **Highlights: see and reshape the gold outlines the game draws round what A will act on (doors, the bed, the stove, the armoire...).** |
 | Fashion editor | http://localhost:8000/tools/fashion-editor.html | See and correct which part of Kaitlyn is which (hair, eyes, skin, flannel, cuffs, undershirt, skirt, legs, boots, bikini, sunglasses, and freckles, lips and blush on her portraits), so the right things change colour. Every picture of her is in the list on the left: walking, running, battle, bikini, changing, all her portraits and the boutique doll. Pick a part on the right and paint it; painting a part replaces what was there. Erase hands pixels to whatever is beside them, Whole patch changes a whole joined patch in one click, Automatic takes hand work away, and right click does the opposite. Show > Try on colours previews dyes and outfits (a preview only). **Legs:** pick Legs to set where socks go and, with the coloured lines (crew green, knee yellow, thigh pink), where each length ends: drag a line to push it, an end to tilt it, its middle square to bend it; right click takes one away or brings the automatic one back. **Fill in between:** editing a frame marks it yours (or tick My frame); Fill in between works out every other frame from your nearest ones, following how she moves, and never changes yours. It fills her legs when Legs is picked, and the painted parts otherwise. A bar shows how far a fill or save has got, and a green message says when it's done. **Revert frame** puts back only the frame you're on. Ctrl+Z undoes, Ctrl+S saves. (The old legs editor address leads here.) |
 | Song editor | http://localhost:8000/tools/song-editor.html?song=NAME | Fix the notes of a rhythm-game song by hand. |
 | Sound effects editor | http://localhost:8000/tools/sfx-editor.html | Every sound effect outside fights and the ambience, by moment, in groups (menus, the garden, footsteps, doors, shops and gifts, the Heartwood, fishing, cooking, animals, the story): see what each plays, hear it, swap or add sounds, set how loud and how long after the moment, or make it play nothing; Back to the game's own undoes one. The sound list on the right shows which recordings aren't used anywhere yet. Drop a new recording (.wav or .mp3) on it to add it to the game (about a minute). Save, then reload the game. |
@@ -25,7 +25,7 @@ python serve.py
 - **Left click:** use the tool (Brush, Shape, Smart shape or Split).
 - **Split** (props only): click one end, then the other, of a line across a piece. It's cut in two, so each part goes in front of or behind Kaitlyn by its own foot (a long rail into lengths). With Erase, click a line to take it away.
 - **Right click:** swap Add and Erase (Block and Open on walls).
-- **Double right click:** next layer (props, groups, walls and so on, round to chests).
+- **Double right click:** next layer (props, groups, walls and so on, round to chests and highlights).
 - **Tilt the wheel left or right:** last or next tool.
 - **Shift+wheel:** brush size (also `[` and `]`).
 - **Wheel:** zoom. **Middle-drag:** pan. **Double middle click:** fit.
@@ -45,6 +45,17 @@ python serve.py
 - The garden's pool, Heartwood and decorations aren't on this map, and the red box doesn't know about them. Chests can't go inside the house.
 - A chest you've already opened in your save stays open, wherever you move it and whatever you put in it. A new chest starts shut.
 
+### The prop editor's Highlights layer
+- Press **Highlights**, or open http://localhost:8000/tools/prop-editor.html?place=house&layer=highlights. It shows every gold outline of that place, each with its name.
+- **Click** an outline to pick it. **Drag a point** to move it. **Click its line** to add a point. **Right click** a point (or **Delete**) takes it away.
+- **Drag inside it** to move all of it. The **arrows** nudge the picked point, or all of it, with **Shift** by 5.
+- **New outline**, then click round it; click the first point again, double-click or press **Enter** to finish. Then give it its name.
+- **Name**: the game looks an outline up by its place and name. A door's is the place it leads to (`cafe`, `bar`...), a room's way out is `out`. Any other new name shows only once the game's code asks for it.
+- **Set its foot**, then click where it stands on the ground (the dashed line): with her feet above that line she's behind it, and its outline is drawn over her. **No foot**: always drawn just behind her.
+- **Drawn over everything**: for a door behind a post, or a room's near wall (the armoire's and the cabana's door are).
+- **Highlights** under Show lets you see them while editing any other layer.
+- **Save** writes `js/data/highlights.js` (the old one goes to the art folder's `backup/`). Reload the game to see it. They're the same in every season.
+
 ### Ambience editor controls
 - **Space** listens or stops. **M** turns the music on or off (only in the editor), with its own volume beside it.
 - **The list on the left** shows what's playing in every place at the hour, season and weather picked at the top.
@@ -60,7 +71,7 @@ python serve.py
 
 | Add | What it does |
 |---|---|
-| `?alltest` | Everything unlocked: the whole party at Lv.44 (add `&lv=20` for another level), every item, 50,000 coins, and all the Starloam the Heartwood's roots take, to watch the garden's Heartwood grow. Nothing is saved. |
+| `?alltest` | Everything unlocked: the whole party at Lv.44 (add `&lv=20` for another level) with every skill tree full, every item, 50,000 coins, and a Heartwood just planted with all the Starloam its roots take, to watch it grow. Nothing is saved. |
 | `?partytest` | Big fights: Kaitlyn at Lv.6 with four Ivys, in spring. Nothing is saved. Console: `partyTestFight(5,'rows')`. |
 | `&pest=raccoon` | With `?alltest` or `?partytest`: keeps one of that pest in the garden beside her. |
 | `?songtest` | Every recorded song at the music stand, playing by itself, with no EXP or time passing. |
@@ -76,10 +87,14 @@ python serve.py
 | `?alltest`, then `saplingTest('letter')` in the console | The HOA President's part of the story: `'letter'` on the porch, `'door'` in the village, `'inspect'` in the garden, `'beaten'` after the fight, `'fall'` for Dizzy's. |
 | `?alltest&kathmandu` | Tonight's one of Kathmandu's: `wildTest('kathmandu')` in the console goes to the dune trail after dark. |
 | `?alltest&florida` | Florida Man's on his dock: `wildTest('florida')` goes there. |
+| `?alltest&cold&weather=snow` | The winter cold, which the test modes leave out otherwise: then `G.day=33` in the console. |
+| `?alltest&xmas=week` (then New Game) | Christmas, on a phone too: `week` (the tree and ornaments), `eve` (that morning), `church` (that night, everyone by candlelight), `day` (the presents), `carols` (round the fountain). Or `xmasTest('eve')` in the console. |
+| `?alltest`, then `jrTest(1)` in the console | Panama Jr.'s sparring matches: 1, 2 or 3. `jrTest('jr')` finds Panama Jr. Jr. at the cove, to chase. |
 | `?alltest&gates` | The black brambles across the paths, which the test modes leave out otherwise. |
 | `?alltest&tour` (then New Game) | Dizzy's tour of the village: walk after her and each stop greets you. Works on a phone. `?alltest&tour=4` starts from the fifth stop (or `tourTest(4)` in the console). Nothing is saved. |
 | `?ending` | The first draft of the ending (stand-ins for most of it), with New Game. Nothing is saved. `?ending=dawn` and `?ending=town` start further on. Its words are at the top of `js/51-ending.js`. |
 | `?alltest&dracula` | `?alltest` with Dracula in Tex's place (in plain `?alltest` he's at home). Console: `draculaTest(3)` starts a fight with that many pests. Also works with `?fxtest`, to tune his moves. |
+| `bossTest('shark')` | In the console of `?alltest` or `?partytest`: starts a fight with that boss where it belongs (`'shark'` is Chumgrinder; also `'cancer'`, `'bigfoot'`, `'hoa'`). |
 | `?faces=portrait` | The townsfolk's portraits in the talk box instead of their standing pictures. |
 | `?oldfx` | The old square-pixel battle effects, to compare. |
 | `?cal=1` | The menu's old one-row calendar. |
@@ -125,3 +140,8 @@ In Settings, **Rhythm timing** calibrates the sound delay of the device you're p
 | `python tools/trace_places.py`, `place_maps.py` | The scripts that first traced the beach's and other places' maps. |
 
 The full details of every tool are in `CLAUDE.md`. Perchance prompts are in `tools/perchance-prompts.md`.
+
+## Overnight Dec 21-22: test switches
+- `?alltest&onighee` (`&onighee=1..6`): the Onighee's final fight; `onigheeTest(part, level, ending)` in the console.
+- `nbTest()` / `nbTest(false)` in a test mode's console: put the Nightbloom outfit on (with the gear) or take it off.
+- `mailTest('yard0')`..`mailTest('yard4')`: one of Chason's letters into the mailbox.

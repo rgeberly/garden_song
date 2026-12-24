@@ -71,7 +71,7 @@ function nearTinyNest(f=1){
 /* the nest is in the way once it's built */
 const tinyNestSolid=(x,y)=>{ const st=tinyStage(); return !!st&&st!=='lost'&&st!=='egg'&&Math.hypot(x-TINY_NEST.x,(y-TINY_NEST.y)*1.4)<16; };
 /* he's at home in the nest (when joined: left at home, or hurt) */
-const tinyHome=()=>!G.party.includes('tiny')||isHurt('tiny');
+const tinyHome=()=>!G.party.includes('tiny')||isHurt('tiny')||xmDay();      /* (and at Christmas, whoever's in her party: 86-christmas.js) */
 function tinyInteract(){
   const st=tinyStage(), name=PARTY_INFO.tiny.name;
   if(st==='egg'){

@@ -10,9 +10,9 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_ko import cut, small, read, ROOT, ART, SPR
 # how wide each is drawn, in the game's px (three of the sheet's to one)
-WIDE = {'board': 192, 'pan': 186, 'pot': 152, 'bowl': 146, 'knife': 96, 'spoon': 20, 'shaker': 58, 'scarecrow': 92}
+WIDE = {'board': 192, 'pan': 186, 'pot': 152, 'bowl': 146, 'knife': 96, 'spoon': 20, 'shaker': 58, 'scarecrow': 92, 'oven': 216, 'tart': 124, 'masher': 44}
 
-GAPS = {'pot': ((0, .16), (.84, 1)), 'pan': ((.92, 1),), 'spoon': ((0, 1),)}      # (where a ringed white patch is a gap: between a handle and its pot)
+GAPS = {'pot': ((0, .16), (.84, 1)), 'pan': ((.92, 1),), 'spoon': ((0, 1),), 'oven': ((0, 1),), 'masher': ((0, 1),)}      # (where a ringed white patch is a gap: between a handle and its pot)
 
 
 def main():

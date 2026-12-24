@@ -80,6 +80,7 @@ const TOUR_STOPS=[
   {who:'Gerald',  at:[236,548],dir:2, dz:[262,528], leg:[[262,500],[262,528]]},         /* (up the path from his stand to meet them: down at it, the talk box would hide them) */
   {board:true,                        dz:[336,578], leg:[[256,560],[300,584],[336,578]]}];
 const TOUR_SP=0.05, TOUR_FAR=130, TOUR_NEAR=100, TOUR_MEET=62, TOUR_WOOF=6500, TOUR_OUT=16;      /* (px a ms; px: she stops if Kaitlyn's this far behind, goes on once she's this near, greets at this; ms between woofs; px a shopkeeper steps out) */
+const TOUR_CLOSER=2.2;      /* (the most a stop's view comes closer: tourLook) */
 const TOUR={on:false,rest:false,leg:null,woofT:0,test:false};
 const tourOn=()=>TOUR.on&&G.area==='town';
 const tourCan=()=>G.area==='town'&&!G.indoors&&!openingOn()&&!endingOn()&&!NIGHT1.on&&G.story&&G.story.opened!==false&&!!G.allies.dizzy&&!isHurt('dizzy')&&!G.story.dizFell&&(!NO_SAVE||TOUR.test);
@@ -92,24 +93,51 @@ function tourDue(){
 function tourHides(){ if(!tourOn()) return null; const i=typeof G.story.tour==='number'?G.story.tour:0;
   return new Set(TOUR_STOPS.slice(i).map(S=>S.who).filter(Boolean).concat(Object.keys(OP.actors))); }
 const tourActors=()=>tourOn()?opFolk():[];
-/* the view on everyone at a stop, so the talk box doesn't cover them (their feet a little above it: the view's own clamp may keep it
-   from going far enough at the map's foot) */
-const tourLook={run:()=>{ const L=[[G.player.x,G.player.y+9],[DIZ.x,DIZ.y]].concat(Object.values(OP.actors).map(a=>[a.x,a.y]));
-  const x=L.reduce((s,p)=>s+p[0],0)/L.length, y=Math.max(...L.map(p=>p[1])), vh=VIEW_H/ZV, c=OP.cam||{x:G.player.x,y:G.player.y};
-  OP.cam={x:c.x,y:c.y,tx:x,ty:y-0.08*vh-15}; }};
+/* the view on everyone at a stop, so the talk box doesn't cover them (their feet a little above it). At the map's foot (the notice board) the view's own
+   clamp keeps it from going far enough, so there it also comes closer, just enough to lift their feet clear of the box (OP.zTo, as opClose; it eases
+   back by itself once she's walking again: opTick) */
+const tourLook={run:()=>{ const L=[[G.player.x,G.player.y+12],[DIZ.x,DIZ.y]].concat(Object.values(OP.actors).map(a=>[a.x,a.y]));
+  const x=L.reduce((s,p)=>s+p[0],0)/L.length, y=Math.max(...L.map(p=>p[1])), c=OP.cam||{x:G.player.x,y:G.player.y};
+  const need=(TALK_ROOM+10)/Math.max(24,placeH(curPlace())-y-4), zv=Math.max(ZV,Math.min(need,ZV*TOUR_CLOSER)), vh=VIEW_H/zv;
+  if(zv>ZV*1.01) OP.zTo=zv/WORLD_ZOOM/(zoomCur*zoomBase());          /* (what camera() makes of it: zoomView) */
+  OP.cam={x:c.x,y:c.y,tx:x,ty:y+vh/2-15-Math.min(0.58*VIEW_H,VIEW_H-TALK_ROOM-10)/zv}; }};          /* (the lowest feet 0.58 of the way down the view, as it was, or higher where the view's short) */
 function tourBegin(){
   const first=G.story.tour==null, P=G.player;
   TOUR.on=true; TOUR.rest=false; TOUR.leg=null; TOUR.woofT=TOUR_WOOF; OP.actors={}; OP.mv=[]; enemySheet('woo');
-  dizzySet({x:P.x+16,y:P.y+9+6,face:false,pose:'stand',wet:false});
-  if(!first){ playStory(TOURW.resume.concat([{run:()=>tourLeg(G.story.tour)}])); return; }
+  const by=[[16,6],[-16,6],[0,10],[0,2]].find(o=>!placeSolid(P.x+o[0],P.y+9+o[1],true))||[16,6];      /* (beside her, not in a wall: she may have come out of a door) */
+  dizzySet({x:P.x+by[0],y:P.y+9+by[1],face:false,pose:'stand',wet:false});
+  if(!first){ playStory(TOURW.resume.concat([{run:()=>tourLeg(G.story.tour,true)}])); return; }
   const later={run:()=>{ G.story.tourAsk=G.day; TOUR.on=false; TOUR.rest=true; dizzyPose('lie'); }};
   playStory(TOURW.start.concat([{run:()=>askFolk(null,{title:TOURW.askTitle,sub:TOURW.ask,
     answers:[{name:TOURW.yes,say:{run:()=>{ G.story.tour=0; tourLeg(0); }}},{name:TOURW.no,say:TOURW.declined.concat([{run:()=>{ G.story.tour='no'; TOUR.on=false; TOUR.rest=true; dizzyPose('lie'); }}])}],none:later})}]));
 }
 /* off to stop i: whoever stands there (not a shop) is put there now, so they're in sight as she goes */
-function tourLeg(i){ const S=TOUR_STOPS[i]; if(!S){ tourEnd(); return; }
+function tourLeg(i,resumed){ const S=TOUR_STOPS[i]; if(!S){ tourEnd(); return; }
   if(S.at) opPut(S.who,S.at[0],S.at[1],S.dir??4);
-  TOUR.leg=S.leg.map(p=>p.slice()); TOUR.woofT=TOUR_WOOF; }
+  const leg=resumed&&DIZ.on?tourJoin([DIZ.x,DIZ.y],S.leg):S.leg.map(p=>p.slice());
+  TOUR.leg=(DIZ.on?tourWay([DIZ.x,DIZ.y],leg[0]):[]).concat(leg); TOUR.woofT=TOUR_WOOF; }
+/* a leg carried on from somewhere else (tourBegin): from the point along it that's nearest a (the later one of two as near), not its first point, which
+   could take her back past where she'd been */
+function tourJoin(a,leg){ let best=null;
+  for(let k=leg.length-1;k>=0;k--){ const q=leg[k], p=k?leg[k-1]:q, vx=q[0]-p[0], vy=q[1]-p[1], L=Math.hypot(vx,vy), u=L?clamp(((a[0]-p[0])*vx+(a[1]-p[1])*vy)/(L*L),0,1):1;
+    const m=[p[0]+vx*u,p[1]+vy*u], d=Math.hypot(a[0]-m[0],a[1]-m[1]); if(!best||d<best.d-1) best={d,m,k,u}; }
+  return (best.u<1?[best.m]:[]).concat(leg.slice(best.k).map(p=>p.slice())); }
+/* a way round the walls from a to b (village px), its corners only; [] when she can go straight, or there's none. A leg starts from
+   the stop before; carried on from another door or road, the tour starts from wherever Kaitlyn came in, and straight from there
+   was through the buildings (Dec 22) */
+function tourWay(a,b){
+  const c=4, W=placeW(PLACES.town)/c|0, H=placeH(PLACES.town)/c|0, shut=(x,y)=>placeSolid(x,y,true);
+  const clear=(p,q)=>{ const n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/2)||1; for(let i=0;i<=n;i++) if(shut(p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n)) return false; return true; };
+  if(clear(a,b)) return [];
+  const at=p=>(p[1]/c|0)*W+(p[0]/c|0), mid=k=>[(k%W)*c+c/2,(k/W|0)*c+c/2], D=new Int32Array(W*H).fill(-1), s=at(a), e=at(b), Q=[e]; D[e]=0;
+  for(let h=0;h<Q.length&&D[s]<0;h++){ const k=Q[h], i=k%W, j=k/W|0;
+    for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){ const ni=i+di, nj=j+dj, n=nj*W+ni; if(ni<0||nj<0||ni>=W||nj>=H||D[n]>=0) continue;
+      const m=mid(n); if(n!==s&&shut(m[0],m[1])) continue; D[n]=D[k]+1; Q.push(n); } }
+  if(D[s]<0) return [];
+  const cells=[]; for(let k=s;k!==e;){ const i=k%W, j=k/W|0; let nx=-1; for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){ const n=(j+dj)*W+i+di; if(i+di>=0&&j+dj>=0&&i+di<W&&j+dj<H&&D[n]===D[k]-1){ nx=n; break; } } if(nx<0) return []; k=nx; cells.push(mid(k)); }
+  const out=[]; let from=a, i=0;
+  while(i<cells.length&&!clear(from,b)){ let j=cells.length-1; while(j>i&&!clear(from,cells[j])) j--; out.push(cells[j]); from=cells[j]; i=j+1; }
+  return out; }
 function tourPause(){ TOUR.on=false; TOUR.rest=false; TOUR.leg=null; OP.actors={}; OP.mv=[]; OP.cam=null; dizzyGone(); }
 function tourEnd(){ G.story.tour='done'; TOUR.on=false; TOUR.rest=true; OP.actors={}; OP.mv=[]; }
 /* the greeting at stop i */

@@ -39,7 +39,7 @@ function waterFx(cam,area,kz){
   b.save(); b.translate(-cam.x,-cam.y);
   L.forEach(w=>{ b.save(); waterPath(b,w); b.clip(); drawShimmer(w,k); b.restore(); });
   b.restore();
-  L.forEach(w=>drawReflection(w,cam,k,kz||1/WORLD_ZOOM));
+  L.forEach(w=>{ thingsReflect(w,cam,k); drawReflection(w,cam,k,kz||1/WORLD_ZOOM); });
 }
 /* ---------- falling water (Dec 18, 2026): Mount Smoky's cascades and the village's fountain,
    each a seamless loop baked from the painting (tools/build_falls.py: assets/sprites/falls_<painting>.webp,
@@ -88,7 +88,7 @@ const CALM_STYLE={
   swamp:{refl:{drop:46, tint:'#3a5a58', a:0.78}, haze:[2.4,1.2], up:1, slow:0.5, pond:3, light:0.45, touch:2.6, ring:80, thick:0.018},
   trail:{refl:{drop:42, tint:'#5f8494', a:0.82}, haze:[1.3,0.7], up:0.6, slow:0.5, pond:2, light:0.5, touch:3.4, ring:40, thick:0.022},
   fishshop:{k:3, thick:0.028, fr:0.5, haze:[2.6,1.6], up:1.5, slow:0.9, pond:2, light:0.25, asp:0.5, glint:0.35,
-    refl:{drop:-46, tint:'#7fb4bc', a:0.6},
+    refl:null, /* (no reflection of her: the tanks stand higher than she does: the user, Dec 24) */
     pour:[[[284,541],[288,546],[292,554],[294,561]]], lands:[[294,562,26],[308,530,20]], bubbles:[[[287,648],[289,606]],[[331,640],[328,606]],[[402,534],[405,490]],[[430,532],[428,490]],[[424,588],[426,555]]]},
   church:{refl:{drop:-97, tint:'#7d939c', a:0.6}, k:3, thick:0.035, fr:0.6, haze:[1.4,0.9], up:0.7, slow:0.5, light:0, glint:0.25, asp:0.5, touch:6.5, at:[350.5,745,19]}};      /* (the holy water: a ring now and then) */
 for(const s of ['spring','summer','fall','winter']) CALM_STYLE['cove_'+s]={refl:{drop:8, tint:'#3f7f88', a:0.76}, wave:[1.5,0.9], haze:[1.6,0.9], up:0.7, v:24, pond:3, light:0.9};      /* (Bottlenose Cove: its stream runs; its tide pools hardly stir) */
@@ -110,7 +110,7 @@ function drawCalm(cam,area){
     calmMake(key,D,S,imgs,K,Math.max(0,x0-40),Math.max(0,y0-40),Math.min(D.w,x1+40),Math.min(D.h,y1+40));      /* (a little round it, as she walks) */
   b.save(); b.translate(-cam.x,-cam.y); b.imageSmoothingEnabled=true;
   b.drawImage(CALM.a,x0,y0,x1-x0,y1-y0,(D.x+x0)*f,(D.y+y0)*f,(x1-x0)*f,(y1-y0)*f);
-  const R=S.refl; calmReflect(cam,R.drop,R.tint,R.a*Math.min(1,0.4+0.6*k),mask,D.refl?2*D.h:0,D.w,D.h,D.x*f,D.y*f,D.w*f,D.h*f);
+  const R=S.refl; if(R) calmReflect(cam,R.drop,R.tint,R.a*Math.min(1,0.4+0.6*k),mask,D.refl?2*D.h:0,D.w,D.h,D.x*f,D.y*f,D.w*f,D.h*f);
   /* a few glints, twinkling */
   const t=G.t/1000, night=typeof nightK==='function'&&nightK(tintAt(G.clock/60))>0.2; b.globalCompositeOperation='lighter';
   D.glints.forEach(([x,y],i)=>{ const tw=Math.sin(t*(0.9+(i%7)*0.17)+i*2.4); if(tw<0.86) return; glowAt(x*f,y*f,1.2+(i%3)*0.4,'#eefaff',(tw-0.86)*7*S.glint*K*(night?0.5:1)); });
@@ -124,9 +124,11 @@ function calmMake(key,D,S,[im,mask,light],K,x0,y0,x1,y1){
   const q0=clamp(Math.round(D.pond-20-D.y),y0,y1);                 /* (where the pond's part starts) */
   ga.clearRect(x0,y0,w,h);
   /* row by row, short waves running down it. The stream's straight into A; the pond's into B */
+  /* (only the stretch being made, and a little past its ends for the waves' sideways shift: the slough's water is far wider than the view) */
+  const rx=Math.max(0,x0-12), rw=Math.min(D.w,x1+12)-rx;
   for(let y=y0;y<y1;y+=2){ const pond=y>=q0, g=pond?gb:ga, py=y+D.y, u=clamp((py-D.pond)/50,0,1), X=(S.wave[0]*(1-u)+S.haze[0]*u)*K, Y=(S.wave[1]*(1-u)+S.haze[1]*u)*K;
     const dx=X*(0.45*sin(py*0.29*o-t*3.6)+0.35*sin(py*0.17*o-t*2.4+1)+0.2*sin(py*0.43*o-t*5.1+2)), dy=Y*(0.6*sin(py*0.23*o-t*2.9+4)+0.4*sin(py*0.37*o-t*4.3));
-    g.drawImage(im,0,clamp(y-dy,0,D.h-2),D.w,2,dx,y,D.w,2); }
+    g.drawImage(im,rx,clamp(y-dy,0,D.h-2),rw,2,rx+dx,y,rw,2); }
   /* the pond, column by column, up and down */
   if(q0<y1){ const z=S.up*K, hh=y1-q0; ga.drawImage(B,x0,q0,w,hh,x0,q0,w,hh); ga.save(); ga.beginPath(); ga.rect(x0,q0,w,hh); ga.clip();
     for(let x=x0;x<x1;x+=2) ga.drawImage(B,x,q0,2,hh,x,q0+z*(0.5*sin(x*0.23*o-t*3.1+1)+0.3*sin(x*0.155*o+t*2.3)+0.2*sin(x*0.36*o-t*4.4)),2,hh);
@@ -285,6 +287,23 @@ function drawShimmer(w,k){
     for(let j=0;j<5;j++){ const wob=Math.sin(t*1.7+j)*3; glowAt(mx+wob,my+j*4-8,6-j*0.6,'#dfe8ff',0.5*k); } }
   b.restore();
 }
+/* what stands by the water and shows in it (the user, Dec 22: the Flower Arch over the garden pool's steps), each flipped about its foot:
+   garden px of its foot and how it's drawn there (at the place's own scale) */
+const REFL_THINGS=()=>G.area==='garden'&&!G.indoors&&G.yard&&G.yard.arch&&typeof DECOR_SPOT!=='undefined'&&cropsReady()?[{x:DECOR_SPOT.arch[0],y:DECOR_SPOT.arch[1],draw:(c,x,y)=>drawCropArt(c,'decor arch',x,y)}]:[];
+const reflThing=(c,o,cam)=>{ const x=o.x-cam.x, y=o.y-cam.y; c.save(); c.translate(x,y); c.scale(1,-1); c.translate(-x,-y); o.draw(c,x,y); c.restore(); };
+function thingsReflect(w,cam,k){
+  const L=REFL_THINGS(); if(!L.length) return;
+  const W=b.canvas.width, H=b.canvas.height; if(REF.width!==W||REF.height!==H){ REF.width=W; REF.height=H; }
+  const T=b.getTransform(), ice=season()==='winter';
+  REFC.setTransform(1,0,0,1,0,0); REFC.clearRect(0,0,W,H); REFC.setTransform(T); L.forEach(o=>reflThing(REFC,o,cam));
+  REFC.setTransform(1,0,0,1,0,0); REFC.globalCompositeOperation='source-atop';
+  REFC.fillStyle=ice?'#d8ecf8':w.col; REFC.globalAlpha=ice?0.5:0.45; REFC.fillRect(0,0,W,H); REFC.globalAlpha=1; REFC.globalCompositeOperation='source-over';
+  b.save(); b.translate(-cam.x,-cam.y); waterPath(b,w); b.restore(); b.save(); b.clip(); b.setTransform(1,0,0,1,0,0);
+  const A0=Math.min(0.75,0.8*k)*(ice?0.45:1), t=G.t/1000, step=Math.max(2,Math.round(SC*2)), wave=ice?0:1;
+  for(const o of L){ const at=T.transformPoint(new DOMPoint(o.x-cam.x,o.y-cam.y)), y0=Math.max(0,Math.round(at.y)), y1=Math.min(H,Math.round(at.y+320*T.a)), x0=Math.max(0,Math.round(at.x-160*T.a)), x1=Math.min(W,Math.round(at.x+160*T.a));      /* (room for all of it: the water's clip does the rest) */
+    for(let y=y0;y<y1;y+=step){ const dx=wave*Math.sin(y*0.045+t*2.4)*1.6*SC*(0.5+(y-y0)/(y1-y0+1)); b.globalAlpha=A0; b.drawImage(REF,x0,y,x1-x0,step,x0+dx,y,x1-x0,step); } }
+  b.restore();
+}
 /* her reflection: when she's on the bank close above the water, or wading in it */
 function drawReflection(w,cam,k,kz){
   const P=G.player; if(G.indoors||!animReady) return;
@@ -302,6 +321,8 @@ function drawReflection(w,cam,k,kz){
   const mirror=wading?-wadeUp():0;                                  /* (local units above her feet) */
   REFC.translate(0,2*mirror); REFC.scale(1,-1); REFC.translate(-sx,-sy);
   drawKaitlynNow(REFC,sx,sy);                                        /* (whatever she shows: changing, playing her flute...) */
+  /* standing behind something that shows in the water (the arch), it's in front of her in the water too: her reflection cut where it is */
+  if(!wading){ const L=REFL_THINGS().filter(o=>o.y>fy-12); if(L.length){ REFC.setTransform(T); REFC.globalCompositeOperation='destination-out'; L.forEach(o=>reflThing(REFC,o,cam)); REFC.globalCompositeOperation='source-over'; } }
   REFC.setTransform(1,0,0,1,0,0); REFC.globalCompositeOperation='source-atop';
   REFC.fillStyle=ice?'#d8ecf8':w.col; REFC.globalAlpha=ice?0.5:0.45; REFC.fillRect(0,0,W,H); REFC.globalAlpha=1; REFC.globalCompositeOperation='source-over';
   /* onto the view, clipped to the water (and below the waterline when wading), in thin rippling strips */
@@ -351,26 +372,39 @@ if(typeof SEA_ART!=='undefined'){ SEA_ART.foam.forEach(f=>seaImg(f.img)); seaImg
 /* (its foam and the sand under it by season: tools/season_tint.py) */
 const seaArt=src=>tintOf('beach',src.slice(0,-5))+'.webp', seaReady=()=>typeof SEA_ART==='undefined'||[SEA_ART.shore,...SEA_ART.foam].every(f=>{ const s=seaArt(f.img); return !!seaImg(s)||SEA_IMG[s]._n>=2; });
 const SEA_OC=[document.createElement('canvas'),document.createElement('canvas')];
-function seaLayer(i){ const c=SEA_OC[i], W=b.canvas.width, H=b.canvas.height; if(c.width!==W||c.height!==H){ c.width=W; c.height=H; }
-  const g=c.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-over'; g.globalAlpha=1; g.clearRect(0,0,W,H); g.setTransform(b.getTransform()); return g; }
+/* (R: the part of the screen the sea's in, [x,y,w,h] in the canvas's own px: only that is cleared, drawn and laid on, so with the
+   sea in a corner of the view its layers cost a corner's worth) */
+function seaLayer(i,R){ const c=SEA_OC[i], W=b.canvas.width, H=b.canvas.height; if(c.width!==W||c.height!==H){ c.width=W; c.height=H; c._sv=false; } R=R||[0,0,W,H];
+  const g=c.getContext('2d'); if(c._sv) g.restore(); g.save(); c._sv=true;
+  g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-over'; g.globalAlpha=1; g.beginPath(); g.rect(R[0],R[1],R[2],R[3]); g.clip(); g.clearRect(R[0],R[1],R[2],R[3]); g.setTransform(b.getTransform()); return g; }
+/* the canvas's own px that x0,y0..x1,y1 (in what b is drawing in now) cover, a px to spare, kept to the canvas */
+function seaRect(x0,y0,x1,y1){ const t=b.getTransform(), W=b.canvas.width, H=b.canvas.height, X0=clamp(Math.floor(t.a*x0+t.e)-1,0,W), Y0=clamp(Math.floor(t.d*y0+t.f)-1,0,H);
+  return [X0,Y0,clamp(Math.ceil(t.a*x1+t.e)+1,0,W)-X0,clamp(Math.ceil(t.d*y1+t.f)+1,0,H)-Y0]; }
+/* the painted streaks with a little of the open water's own shape under them, put together once (they were two screens' worth each frame) */
+let SEA_LIT=null;
+function seaLit(streaks,deep){ if(SEA_LIT&&SEA_LIT.s===streaks&&SEA_LIT.d===deep) return SEA_LIT.cv;
+  const cv=document.createElement('canvas'); cv.width=streaks.naturalWidth; cv.height=streaks.naturalHeight; const g=cv.getContext('2d');
+  g.drawImage(streaks,0,0); g.globalAlpha=0.22; g.drawImage(deep,0,0,cv.width,cv.height); SEA_LIT={s:streaks,d:deep,cv}; return cv; }
 function drawSea(cam,k){
   const t=G.t/1000, day=daylight(), night=typeof nightK==='function'&&nightK(tintAt(G.clock/60))>0.2;
   const A=typeof SEA_ART!=='undefined'?SEA_ART:null, P=curPlace(), f=placeW(P)/(A?A.paint[0]:1);   /* (painting px to the place's) */
   const pim=placeImg(G.area), deep=A&&seaImg(A.deep.img), streaks=A&&seaImg(A.deep.streaks);
   const vx0=cam.x, vy0=cam.y, vx1=cam.x+SCR_W/ZV, vy1=cam.y+VIEW_H/ZV;
   b.save(); b.translate(-cam.x,-cam.y);
-  if(A&&pim&&deep){
+  const D0=A&&A.deep, sy0=D0?Math.max(D0.y*f,vy0)|0:0, sy1=D0?Math.min((D0.y+D0.h)*f,vy1):0, sx0=D0?Math.max(D0.x*f,vx0):0, sx1=D0?Math.min((D0.x+D0.w)*f,vx1):0;
+  const R=seaRect(sx0,sy0,sx1,sy1+2);
+  if(A&&pim&&deep&&R[2]>0&&R[3]>0){
     const D=A.deep, dx=D.x*f, dy=D.y*f, dw=D.w*f, dh=D.h*f, sc=pim.naturalWidth/placeW(P);
     /* the water further out, rippling: the painting's rows nudged side to side, kept to the water */
-    const g=seaLayer(0); g.imageSmoothingEnabled=true;         /* (b's transform, camera and all) */
-    const y0=Math.max(dy,vy0)|0, y1=Math.min(dy+dh,vy1), x0=Math.max(dx,vx0), x1=Math.min(dx+dw,vx1), step=2;
+    const g=seaLayer(0,R); g.imageSmoothingEnabled=true;         /* (b's transform, camera and all) */
+    const y0=sy0, y1=sy1, x0=sx0, x1=sx1, step=2;
     for(let y=y0;y<y1;y+=step){ const o=(Math.sin(y*0.11+t*0.9)*0.6+Math.sin(y*0.037-t*0.55)*0.4)*SEA_RIPPLE*f*k;
       g.drawImage(pim,x0*sc,y*sc,(x1-x0)*sc,step*sc,x0+o,y,x1-x0,step); }
     g.globalCompositeOperation='destination-in'; g.drawImage(deep,dx,dy,dw,dh);
-    b.save(); b.setTransform(1,0,0,1,0,0); b.drawImage(SEA_OC[0],0,0); b.restore();
+    b.save(); b.setTransform(1,0,0,1,0,0); b.drawImage(SEA_OC[0],R[0],R[1],R[2],R[3],R[0],R[1],R[2],R[3]); b.restore();
     /* crests of light running in to the shore, parallel to it, lighting the painted streaks */
-    if(streaks){ const h=seaLayer(1);
-      h.drawImage(streaks,dx,dy,dw,dh); h.globalAlpha=0.22; h.drawImage(deep,dx,dy,dw,dh); h.globalAlpha=1;
+    if(streaks){ const h=seaLayer(1,R);
+      h.drawImage(seaLit(streaks,deep),dx,dy,dw,dh);
       h.globalCompositeOperation='destination-in';
       const ox=640, oy=420; h.translate(ox,oy); h.transform(SEA_DIR[0],SEA_DIR[1],SEA_N[0],SEA_N[1],0,0);
       const gr=h.createLinearGradient(0,-60,0,SEA_FAR);
@@ -379,7 +413,7 @@ function drawSea(cam,k){
         [[p-wdt,0],[p,a],[p+wdt,0]].forEach(([q,al])=>{ if(q>0&&q<1) gr.addColorStop(q,'rgba(255,255,255,'+al+')'); }); }
       h.fillStyle=gr; h.fillRect(-1200,-60,2400,SEA_FAR+60);
       b.save(); b.setTransform(1,0,0,1,0,0); b.globalCompositeOperation='lighter'; b.globalAlpha=Math.min(1,0.5*k*(0.3+0.7*day));
-      b.drawImage(SEA_OC[1],0,0); b.restore(); }
+      b.drawImage(SEA_OC[1],R[0],R[1],R[2],R[3],R[0],R[1],R[2],R[3]); b.restore(); }
   }
   /* the foam: the painting under it, then the foam itself washed up the sand and back */
   if(A){ const S=A.shore, sh=seaImg(seaArt(S.img));

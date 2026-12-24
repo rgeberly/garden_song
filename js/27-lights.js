@@ -45,9 +45,10 @@ const STRING_LIGHTS={town:{season:'winter',src:'assets/sprites/string_lights.web
 function stringLights(area){ const S=STRING_LIGHTS[area]; if(!S||season()!==S.season) return null; if(!S.img) S.img=fetchImg(S.src); return S.img.complete&&S.img.naturalWidth?S:null; }
 function lightsHere(area){
   const L=area==='garden'&&openingOn()&&!OP.fire&&!opIs('morning')?[]:(LIGHTS[area]||[]).slice();      /* (nobody home: 48-opening.js) */
+  if(typeof cartLights==='function') L.push(...cartLights(area));      /* (Panama's cart's lantern: 79-panama.js) */
   if(area==='garden'&&typeof heartwoodLights==='function') L.push(...heartwoodLights());   /* (the Heartwood's glow: 44-trees.js) */
   if(area==='garden'&&yardOn('lantern')){ const [x,y]=DECOR_SPOT.lantern; L.push({x,y:y-4,r:100,col:'#ffcf80',a:1,fl:1,gy:-36,core:0.35},{x,y:y-38,r:13,col:'#ffa848',a:1.1,fl:1,core:2.6}); }   /* (its light round its foot, and the flame in its firebox) */
-  if(area==='town'&&typeof festNow==='function'&&festNow()) L.push({x:FEST_BOOTH.x,y:FEST_BOOTH.y,r:70,col:'#ffd080',a:0.9,fl:1});
+  if(area==='town'&&typeof festBooth==='function'&&festBooth()) L.push({x:FEST_BOOTH.x,y:FEST_BOOTH.y,r:70,col:'#ffd080',a:0.9,fl:1});
   return L;
 }
 let rimCap=null;                       /* (where Kaitlyn was drawn this frame: rimCapture) */
@@ -96,7 +97,9 @@ function drawRim(c,L,k){
   if(!best) return;
   const W=c.canvas.width, H=c.canvas.height;
   if(RIM.width!==W||RIM.height!==H){ RIM.width=W; RIM.height=H; }
-  const at=C.tf.transformPoint(new DOMPoint(C.sx,C.sy)), bx=Math.max(0,at.x-260), by=Math.max(0,at.y-560), bw=Math.min(W-bx,520), bh=Math.min(H-by,640);
+  /* (the box round her: as big as she's drawn here: measured, she reaches 10 of her own px each side of her feet, 55 up and none down, so 36, 84 and 16; never more than it was, 520 x 640. On a phone that's a ninth of it) */
+  const u=Math.hypot(C.tf.a,C.tf.b), hx=Math.min(260,Math.ceil(36*u)), up=Math.min(560,Math.ceil(84*u)), dn=Math.min(80,Math.ceil(16*u));
+  const at=C.tf.transformPoint(new DOMPoint(C.sx,C.sy)), bx=Math.max(0,Math.floor(at.x-hx)), by=Math.max(0,Math.floor(at.y-up)), bw=Math.min(W-bx,2*hx), bh=Math.min(H-by,up+dn);
   if(bw<=0||bh<=0) return;
   RIMC.setTransform(1,0,0,1,0,0); RIMC.globalCompositeOperation='source-over'; RIMC.clearRect(bx,by,bw,bh);
   RIMC.setTransform(C.tf); drawKaitlyn(RIMC,C.sx,C.sy,P.dir,P.animT||0,false,P.moving);

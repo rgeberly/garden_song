@@ -21,7 +21,7 @@
    openShop in 09-menu-shop.js.)
    ------------------------------------------------------------------ */
 const GARDEN={w:864, h:864,
-  pool:{x:231,y:646,w:402,h:105, ladder:{x:432,top:591,water:669,half:26},             /* (the painted water's own edges, Dec 17) */
+  pool:{x:231,y:646,w:402,h:105, ladder:{x:432,top:591,water:672,half:26},             /* (the painted water's own edges, Dec 17) */
     edge:{x0:225,x1:639,y0:640,y1:757}, steps:{x0:386,x1:479,y0:604},
     frogSwim:[[270,680],[598,680],[320,725],[548,725]],
     /* the painted water's own outline (its far edge narrower, in the painting's perspective, and the nook the steps go down
@@ -50,7 +50,7 @@ const GARDEN_V=1;
 const POOL=GARDEN.pool;
 const HOUSE_DOOR=GARDEN.door;
 const DECOR_SPOT=GARDEN.decor, DECOR_SOLID=GARDEN.decorSolid;
-const FROGS=GARDEN.frogs.map(([x,y],k)=>({x,y,k}));
+const FROGS=GARDEN.frogs.map(([x,y],k)=>({x,y,k,face:x<GARDEN.pool.x+GARDEN.pool.w/2?1:-1}));   /* (k: which look, FROG_LOOKS; face: 1 right, -1 left, toward the pool to start) */
 
 /* the plots, from the layout */
 const plots=GARDEN.plots.map(q=>({x:q.x,y:q.y,tree:q.kind==='tree',raised:q.kind==='raised',
@@ -83,7 +83,7 @@ const WILD=[];
    (frames listed in CREATURE_ART, all facing right). Each kind: how often it shows up,
    how fast it flies (world px per ms), one wing-beat cycle in ms, and whether it
    swoops (bird) or flutters (butterfly). New kinds in the sheet join in automatically. */
-const IMG_CREATURES=new Image(); IMG_CREATURES.src=ASSET_CREATURES;
+const IMG_CREATURES=fetchImg(ASSET_CREATURES);
 const CREATURE_KIND={bluebird:{weight:1,speed:0.08,cycle:620,bird:true},
                      monarch:{weight:2,speed:0.033,cycle:900},
                      bumblebee:{weight:2,speed:0.028,cycle:260},          /* a slow, buzzing drift */
@@ -157,14 +157,18 @@ function propKey(area){
 /* each piece as an entity {y, f}: y where it stands in the area's px (aw: the area's width, as
    the painting's px are to it), at(x,y) the screen's place for an area px, s the screen px per area
    px, after(x,y,w,h) anything to draw over the piece once it's drawn (its rect in painting px) */
-function propEnts(key,aw,at,s,after){
+/* ry: how much taller the place is drawn than its painting's own shape (PROP_STRETCH: Mount Smoky is 1446 high, its painting's shape 1440:
+   its props were drawn 1440 high over a painting stretched to 1446, so they stood a few px off it, more toward its foot; the user, Dec 22) */
+const PROP_STRETCH={mountain:1446/1440};
+function propEnts(key,aw,at,s,after,ry=1){
   const P=typeof PROPS!=='undefined'&&PROPS[key], im=propImg(key); if(!P||!im) return [];
-  const f=aw/P.w;
-  return P.list.map(([sx,sy,w,h,x,y,base],i)=>({y:base*f,f:()=>{ const [X,Y]=at(x*f,y*f), T=b.getTransform(), l=T.a*X+T.e, t=T.d*Y+T.f, k=f*s;
-    if(l>b.canvas.width||t>b.canvas.height||l+w*k*T.a<0||t+h*k*T.d<0) return;                  /* (out of view) */
+  const f=aw/P.w, fy=f*ry;
+  return P.list.map(([sx,sy,w,h,x,y,base],i)=>({y:base*fy,f:()=>{ const [X,Y]=at(x*f,y*fy), T=b.getTransform(), l=T.a*X+T.e, t=T.d*Y+T.f, k=f*s;
+    if(l>b.canvas.width||t>b.canvas.height||l+w*k*T.a<0||t+h*fy*s*T.d<0) return;                  /* (out of view) */
     b.imageSmoothingEnabled=true;
-    if(SHADE.her) propShade(tintOf(key),i,im,sx,sy,w,h,X,Y,w*f*s,h*f*s);      /* (she's drawn already: it's in front of her) */
-    b.drawImage(im,sx,sy,w,h,X,Y,w*f*s,h*f*s);
+    if(SHADE.her) propShade(tintOf(key),i,im,sx,sy,w,h,X,Y,w*f*s,h*fy*s);      /* (she's drawn already: it's in front of her) */
+    const see=typeof titucSee==='function'?titucSee(x*f,y*fy,w*f,h*fy,base*fy):1;      /* (what's in front of a scene behind a building turns see-through: 82-tituba-chest.js) */
+    if(see<1){ b.save(); b.globalAlpha*=see; b.drawImage(im,sx,sy,w,h,X,Y,w*f*s,h*fy*s); b.restore(); } else b.drawImage(im,sx,sy,w,h,X,Y,w*f*s,h*fy*s);
     if(after) after(x,y,w,h); }}));          /* (after: what's lit on it, drawn again over it: the house's candles) */
 }
 /* Where a prop in front of Kaitlyn passes over her (the user, Dec 14; their pick of the editor's
@@ -262,6 +266,7 @@ function drawMap(cam){
   const map=placeImg('garden');
   if(!map){ placeLoading=true; return; }              /* (still on its way: "Loading...", and the clock waits) */
   b.imageSmoothingEnabled=true; b.drawImage(map,-cam.x,-cam.y,GARDEN.w,GARDEN.h);
+  drawRingStones(cam,false);          /* (the clearing's stones, once the Heartwood's last growth has shoved them about: 44-trees.js) */
   drawRingCovers(cam);
 }
 /* the two outer stone rings, grassed over until Two More Rings is bought (the user, Dec 20: all four are painted alike, so it
@@ -286,7 +291,7 @@ function solidAt(x,y){
     const [sx,sy]=DECOR_SPOT[id];
     for(const [dx,dy,r] of DECOR_SOLID[id]) if(Math.hypot(x-sx-dx,y-sy-dy)<r) return true; }
   if(typeof heartwoodSolid==='function'&&heartwoodSolid(x,y)) return true;
-  if(chestSolid(x,y)||typeof gateSolid==='function'&&gateSolid(x,y)) return true;          /* (53-chests.js, 62-gates.js) */
+  if(typeof chestSolid==='function'&&chestSolid(x,y)||typeof gateSolid==='function'&&gateSolid(x,y)) return true;          /* (53-chests.js, 62-gates.js) */
   if(gardenLook()==='withered'&&inPoly(FALLEN_BIRDHOUSE,x,y)) return true;
   return placeSolidIn('garden',x,y);
 }

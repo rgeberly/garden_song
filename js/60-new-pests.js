@@ -123,12 +123,12 @@ Object.assign(GOODS,{
 });
 /* the finds of theirs that aren't in the level-50 plan's list of gear (61-gear50.js has the rest) */
 Object.assign(EQUIP,{
-  citronella:  {name:"Citronella Charm",slot:'acc',desc:"The party's own porch candle. +4 Defense, +15 max HP, and a 6% chance to dodge.",own:()=>!!G.gear.citronella,stats:{def:4,hp:15},perks:{dodge:0.06}},
-  dilloshield: {name:"Armadillo Shield",slot:'acc',desc:"Rolls up around whoever wears it. +9 Defense, -2 Agility.",own:()=>!!G.gear.dilloshield,stats:{def:9,agi:-2}},
-  orangetooth: {name:"Orange Tooth",slot:'acc',desc:"Worn with pride. +8 Strength.",own:()=>!!G.gear.orangetooth,stats:{str:8}},
-  toetag:      {name:"Toe Tag",slot:'acc',desc:"Pests think you're already done. They go for whoever wears it a good deal less.",own:()=>!!G.gear.toetag,perks:{quiet:0.5}},
-  batears:     {name:"Bat Ears",slot:'acc',desc:"+6 Agility, and whoever wears them can't be Hushed or Blinded.",own:()=>!!G.gear.batears,stats:{agi:6},perks:{immune:['hush','blind']}},
-  tinyfiddle:  {name:"Tiny Fiddle",slot:'acc',who:['kaitlyn','tiny'],desc:"+5 Intelligence. Songs hit 15% harder and heal 10% more.",own:()=>!!G.gear.tinyfiddle,stats:{int:5},perks:{song:0.15,heal:0.1}},
+  citronella:  {name:"Citronella Charm",slot:'acc',desc:"The party's own porch candle. +40 max HP.",own:()=>!!G.gear.citronella,stats:{hp:40}},
+  dilloshield: {name:"Armadillo Shield",slot:'acc',desc:"Rolls up around whoever wears it. +15 Defense, -5 Agility.",own:()=>!!G.gear.dilloshield,stats:{def:15,agi:-5}},
+  orangetooth: {name:"Orange Tooth",slot:'acc',desc:"Worn with pride. Gnaws through a quarter of a pest's defense.",own:()=>!!G.gear.orangetooth,perks:{gnaw:0.25}},
+  toetag:      {name:"Toe Tag",slot:'acc',desc:"Pests think you're already done. They go for whoever wears it a good deal less.",own:()=>!!G.gear.toetag,perks:{quiet:0.35}},
+  batears:     {name:"Bat Ears",slot:'acc',desc:"+12 Agility, and whoever wears them can't be Hushed or Blinded.",own:()=>!!G.gear.batears,stats:{agi:12},perks:{immune:['hush','blind']}},
+  tinyfiddle:  {name:"Tiny Fiddle",slot:'acc',who:['kaitlyn','tiny'],desc:"Songs hit 15% harder and heal 15% more.",own:()=>!!G.gear.tinyfiddle,perks:{song:0.15,heal:0.15}},
 });
 
 /* ---------- where they roam ---------- */
@@ -138,18 +138,22 @@ Object.assign(ROAM_MAX,{cove:5,swamp:5,backlane:4,den:4}); Object.assign(ROAM_KE
 const BINGBONG_P={cove:0.1,swamp:1/60,den:1/60,deepwoods:1/60};
 { const pool=areaPool; areaPool=y=>{ const L=pool(y); return G.area==='cove'?L.concat(COVE_ALSO):G.area==='backlane'?L.concat(LANE_ALSO.filter(k=>outNow(PESTS[k]))):L; };
   const roll=rollChamp; rollChamp=sp=>!PESTS[sp].noChamp&&roll(sp); }
-const bingbongDue=()=>!!BINGBONG_P[G.area]&&!roamList().some(p=>p.species==='bingbong')&&Math.random()<BINGBONG_P[G.area];
+const bingbongKind=()=>PESTS.panjrjr&&jrOut()&&Math.random()<JRJR_P?'panjrjr':'bingbong', JRJR_P=1/8;          /* (one in eight is Panama Jr. Jr. instead, once she's met his father: 88-panama-jr.js) */
+const bingbongDue=()=>!!BINGBONG_P[G.area]&&!roamList().some(p=>PESTS[p.species].tiny)&&Math.random()<BINGBONG_P[G.area];
 /* ---------- a shy one on the map: it runs from her, and gives out ----------
    It hops off once she's within SHY_SEES of it, a little quicker than she walks and well under her run (SHY_PACE of her walk, on average); after SHY_PUFF ms of
    being chased it sits down for SHY_REST to get its breath back. It never goes where she can't. */
 const SHY_SEES=125, SHY_SAFE=230, SHY_PACE=1.12, SHY_PUFF=5000, SHY_REST=2200, SHY_HOP=430;
+/* (a pest's own: PESTS' shyAs {sees, safe, pace, puff, rest}) */
 function shyTick(p,dt,near,calm){
+  const own=PESTS[p.species].shyAs||{}, sees=own.sees||SHY_SEES, pace=own.pace||SHY_PACE, puff=own.puff||SHY_PUFF, rest=own.rest||SHY_REST, safe=own.safe||SHY_SAFE;
   const P=G.player, W=placeW(curPlace()), H=placeH(curPlace()); p.moving=false;
+  if(p.waits){ if(Math.hypot(G.player.x-p.waits[0],G.player.y-p.waits[1])<4) return; p.waits=null; }      /* (jrTest: till she's moved) */
   if(p.tired>0){ p.tired-=dt; p.hop=0; if(p.tired<=0) p.puff=0; return; }
-  if(!p.scared&&near<SHY_SEES&&!calm) p.scared=true; if(p.scared&&near>SHY_SAFE){ p.scared=false; p.roam=null; }
-  p.puff=Math.max(0,(p.puff||0)+(p.scared&&near<SHY_SEES*1.3?dt:-dt*0.5)); if(p.puff>SHY_PUFF){ p.tired=SHY_REST; return; }
+  if(!p.scared&&near<sees&&!calm) p.scared=true; if(p.scared&&near>safe){ p.scared=false; p.roam=null; }
+  p.puff=Math.max(0,(p.puff||0)+(p.scared&&near<sees*1.3?dt:-dt*0.5)); if(p.puff>puff){ p.tired=rest; return; }
   p.hop=((p.hop||0)+dt)%SHY_HOP; if(p.hop/SHY_HOP>0.76) return;                          /* (a short stop between hops) */
-  const open=(x,y)=>x>24&&y>60&&x<W-24&&y<H-30&&!placeSolid(x,y+9)&&!inSea(x,y+9), sp=WALK_SPEED*placePace()*(p.scared?SHY_PACE:0.55)/0.76*dt;
+  const open=(x,y)=>x>24&&y>60&&x<W-24&&y<H-30&&!placeSolid(x,y+9)&&!inSea(x,y+9), sp=WALK_SPEED*placePace()*(p.scared?pace:0.55)/0.76*dt;
   if(p.scared){ if(!p.aim||p.aimT<=0){ p.aimT=260; let best=null, bs=-1e9; for(let i=0;i<16;i++){ const a=i/16*TAU, cx=Math.cos(a), cy=Math.sin(a); let far=0; for(const d of [12,26,44,66,90]){ if(!open(p.x+cx*d,p.y+cy*d)) break; far=d; }
       if(!far) continue; const nx=p.x+cx*far, ny=p.y+cy*far, s=Math.hypot(nx-P.x,ny-P.y)+far*0.5+(p.aim?(cx*p.aim[0]+cy*p.aim[1])*14:0)+Math.random()*8; if(s>bs){ bs=s; best=[cx,cy]; } } p.aim=best; } p.aimT-=dt; }
   else { if(!p.roam||Math.hypot(p.roam.x-p.x,p.roam.y-p.y)<8||p.stuck>500){ p.stuck=0; p.roam=null; for(let i=0;i<10;i++){ const x=p.x+rnd(-110,110), y=p.y+rnd(-110,110); if(open(x,y)){ p.roam={x,y}; break; } } }
@@ -161,7 +165,7 @@ const shyHop=p=>PESTS[p.species].shy&&p.hop&&p.hop/SHY_HOP<0.76?Math.sin(p.hop/S
 function drawPuffed(p,x,y,s){ if(!(p.tired>0)) return; b.save(); b.fillStyle='#9ad8ff'; for(let i=0;i<4;i++){ const q=((G.t/520)+i/4)%1, a=-0.5-i*0.7; b.globalAlpha=1-q; b.beginPath(); b.arc(x+Math.cos(a)*(8+q*13)*s,y+(-13+Math.sin(a)*(5+q*12)+q*q*13)*s,1.7*s,0,TAU); b.fill(); } b.restore(); }
 
 /* ---------- beating Bingbong: his own fanfare ---------- */
-function bingbongWon(){ ['level_up','perfect'].forEach((k,i)=>setTimeout(()=>sfx(k,0.8),i*260)); [523,659,784,1047,784,1047,1319].forEach((f,i)=>setTimeout(()=>blip(f,0.14,0.22,'square'),i*95)); if(B) B.bingT=performance.now(); }
+function bingbongWon(sp){ ['level_up','perfect'].forEach((k,i)=>setTimeout(()=>sfx(k,0.8),i*260)); [523,659,784,1047,784,1047,1319].forEach((f,i)=>setTimeout(()=>blip(f,0.14,0.22,'square'),i*95)); if(B){ B.bingT=performance.now(); B.bingSp=sp; } }
 /* (in VICTORY!'s place while everyone's cheering: 12-battle.js; stamped down like a rating) */
 function drawBingbong(y){ const t=performance.now()-B.bingT, q=clamp(t/220,0,1), sc=1+(1-q)*(1-q)*2.2; m.save(); m.scale(SC,SC); m.translate(180,y); m.rotate(-0.08+Math.sin(t/300)*0.02); m.scale(sc,sc); m.globalAlpha=q;
-  m.font='bold 46px '+FONT; m.textAlign='center'; m.textBaseline='middle'; m.lineJoin='round'; m.lineWidth=12; m.strokeStyle='#14300a'; m.strokeText("BINGBONG!",0,0); m.lineWidth=6; m.strokeStyle='#ffffff'; m.strokeText("BINGBONG!",0,0); m.fillStyle='#7ed820'; m.fillText("BINGBONG!",0,0); m.restore(); }
+  m.font='bold 46px '+FONT; m.textAlign='center'; m.textBaseline='middle'; m.lineJoin='round'; const W=PESTS[B.bingSp]&&PESTS[B.bingSp].cheer||["BINGBONG!",'#7ed820','#14300a']; m.lineWidth=12; m.strokeStyle=W[2]; m.strokeText(W[0],0,0); m.lineWidth=6; m.strokeStyle='#ffffff'; m.strokeText(W[0],0,0); m.fillStyle=W[1]; m.fillText(W[0],0,0); m.restore(); }

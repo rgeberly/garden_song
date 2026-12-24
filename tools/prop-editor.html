@@ -11,7 +11,9 @@
      step with the props as the game does. Save (serve.py's /api/props-save, room_maps.py
      --set-layer) backs up each changed file in the art folder's backup/, writes it and makes the
      game's copy. The Chests layer is every treasure chest (js/data/chests.js, saved through
-     /api/chests-save, tools/chest_data.py): dragged about, and what's in them. -->
+     /api/chests-save, tools/chest_data.py): dragged about, and what's in them. The Highlights layer is
+     every gold outline the game draws round what A will act on (js/data/highlights.js, in each place's
+     own px, saved through /api/highlights-save, tools/highlight_data.py): its points, foot and name. -->
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#141a2e;color:#e8ecfa;font:13px Verdana,sans-serif}
   #side{position:absolute;left:0;top:0;bottom:0;width:272px;padding:12px 14px;box-sizing:border-box;background:#1b2240;border-right:1px solid #2f3a6a;overflow-y:auto}
@@ -31,7 +33,7 @@
   .keys{color:#9aa6d0;font-size:11px;line-height:1.6}
   .keys kbd{background:#0e1430;border:1px solid #4a5690;border-radius:3px;padding:0 4px;color:#fff;font:11px monospace}
   .fld{display:block;margin:6px 0 0;color:#9aa6d0;font-size:11px} .fld select,.fld input,.fld textarea{margin-top:2px}
-  input[type=number],textarea{background:#0e1430;color:#fff;border:1px solid #4a5690;border-radius:4px;padding:4px;font:13px Verdana,sans-serif;width:100%;box-sizing:border-box}
+  input[type=number],input[type=text],textarea{background:#0e1430;color:#fff;border:1px solid #4a5690;border-radius:4px;padding:4px;font:13px Verdana,sans-serif;width:100%;box-sizing:border-box}
   textarea{height:62px;resize:vertical} .warn{color:#ffb060;font-size:12px;line-height:1.4;margin-top:6px}
   #status{color:#e8d070;min-height:2.6em;line-height:1.3}
   #pos{color:#9aa6d0;font-family:monospace}
@@ -45,7 +47,21 @@
     <button id="lProps" class="on">Props</button><button id="lWalls">Walls</button><button id="lFront">Front layer</button>
     <button id="lGroups" title="Which props are drawn together as one piece, and where each piece stands">Groups</button><button id="lWays" title="The ways in and out: doors and paths to other places">Ways in/out</button>
     <button id="lChests" title="The treasure chests: where they stand and what's in them">Chests</button>
+    <button id="lHighlights" title="The gold outlines the game draws round what A will act on: doors, the bed, the stove...">Highlights</button>
   </div>
+  <div class="grp" id="hPanel" style="display:none"><b>Highlights</b>
+    <div class="keys" style="margin-bottom:6px">The gold outline the game draws round what A will act on here. Click one to pick it. Drag a point to move it; click its line to add a point; right click a point (or <kbd>Delete</kbd>) takes it away; drag inside it to move all of it (arrows nudge the picked point, or all of it, with <kbd>Shift</kbd> by 5). They're the same in every season.</div>
+    <button id="hNew" title="Then click round it">New outline</button><button id="hDel">Delete outline</button>
+    <select id="hList" style="margin-top:4px"></select>
+    <div id="hForm">
+      <label class="fld">Name (what the game asks for)<input type="text" id="hName" list="hNames" maxlength="40" spellcheck="false"></label><datalist id="hNames"></datalist>
+      <div class="keys" style="margin-top:3px">A door's is the place it leads to; a room's way out is "out". Any other name shows once the game's code asks for it.</div>
+      <label class="ck" style="margin-top:6px"><input type="checkbox" id="hOver"> Drawn over everything (a door behind a post, a room's near wall)</label>
+      <div style="margin-top:6px"><button id="hFoot" title="Click where it stands on the ground">Set its foot</button><button id="hFootClear">No foot</button></div>
+      <div id="hFootInfo" class="keys"></div>
+      <label class="fld">Note (for us; the game doesn't read it)<textarea id="hNote" maxlength="300"></textarea></label>
+    </div>
+    <div id="hInfo" class="keys" style="margin-top:8px"></div></div>
   <div class="grp" id="cPanel" style="display:none"><b>Chests</b>
     <div class="keys" style="margin-bottom:6px">Click a chest to pick it and drag it to move it (arrows nudge, with <kbd>Shift</kbd> by 10). It's shown as the game will, so one behind a tree is behind a tree. Chests are the same in every season.</div>
     <button id="cNew">New chest</button><button id="cDel">Delete</button>
@@ -85,6 +101,7 @@
     <label class="ck"><input type="checkbox" id="walls"> Walls (where she can't walk)</label>
     <label class="ck"><input type="checkbox" id="front"> Front layer (always over her)</label>
     <label class="ck"><input type="checkbox" id="kait"> Kaitlyn (<kbd>K</kbd> puts her at the mouse)</label>
+    <label class="ck"><input type="checkbox" id="hShow"> Highlights (the gold outlines round what A acts on)</label>
     <div class="noCh"><div style="margin-top:4px">Edge on Kaitlyn, where a prop covers her (the game's is the 4th)</div>
     <select id="edge">
       <option value="black">Black outline + shadow</option>
@@ -107,6 +124,7 @@
     Wheel zooms · middle-drag or <kbd>Space</kbd>-drag pans · double middle click or <kbd>F</kbd> fits<br>
     Split (props): click one end, then the other, of a line across a piece to cut it in two (a long rail into lengths); with Erase, click a line to take it away<br>
     Shapes: click round it, then click the first point, double-click or <kbd>Enter</kbd> · <kbd>Backspace</kbd> takes back a point · <kbd>Esc</kbd> drops it<br>
+    Highlights: drag a point, click the line for a new one, right click a point takes it away, drag inside to move it all<br>
     Kaitlyn: <kbd>K</kbd> puts her down, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrows walk, <kbd>Shift</kbd> runs<br>
     <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save
   </div>
@@ -146,7 +164,7 @@ function isDirty(l){ const o=L[l]; if(!o) return false; if(o.dirty!==undefined) 
 const anyDirty=()=>LAYERS.some(isDirty);      // (this place's maps; the chests are every place's, and stay as they are from one to the next: chDirty)
 function markDirty(){
   for(const l of ALL_LAYERS){ if(L[l]) L[l].dirty=undefined; $('l'+l[0].toUpperCase()+l.slice(1)).classList.toggle('changed',isDirty(l)); }
-  const d=LAYERS.filter(isDirty).map(l=>LAYER_NAME[l]); if(chDirty()) d.push('chests'); $('lChests').classList.toggle('changed',chDirty());
+  const d=LAYERS.filter(isDirty).map(l=>LAYER_NAME[l]); if(chDirty()) d.push('chests'); $('lChests').classList.toggle('changed',chDirty()); if(hlDirty()) d.push('highlights'); $('lHighlights').classList.toggle('changed',hlDirty());
   $('save').classList.toggle('dirty',d.length>0); $('save').textContent=d.length?'Save ('+d.join(', ')+')':'Save';
 }
 
@@ -158,8 +176,9 @@ async function init(){
   const q=new URLSearchParams(location.search), want=q.get('place');
   if(want&&areas.some(a=>a.key===want)) $('area').value=want;
   try{ await loadChests(); }catch(e){ setStatus('The chests could not be read: '+e.message); }
+  try{ await loadHighlights(); }catch(e){ setStatus('The highlights could not be read: '+e.message); }
   await openArea($('area').value,q.get('season'));
-  if(q.get('layer')==='chests') setLayer('chests');
+  if(q.get('layer')==='chests') setLayer('chests'); if(q.get('layer')==='highlights') setLayer('highlights');
 }
 function seasonList(a,want){
   const sel=$('season'); sel.innerHTML=''; sel.style.display=a.seasons.length>1?'':'none';
@@ -195,7 +214,7 @@ async function openArea(k,want){
     L.walls={mask, src:null}; }
   for(const l of ALL_LAYERS) $('l'+l[0].toUpperCase()+l.slice(1)).style.display=has(l)?'':'none';
   $('walls').parentNode.style.display=has('walls')?'':'none'; $('front').parentNode.style.display=has('front')?'':'none';
-  if(layer!=='chests'&&!has(layer)) setLayer(LAYERS[0]);
+  if(!offMap()&&!has(layer)) setLayer(LAYERS[0]);
   undoMax=Math.max(8,Math.min(40,Math.floor(160e6/(W*H))));
   for(const l of LAYERS){ const o=L[l]; o.saved=o.mask.slice(); o.undo=[]; o.redo=[]; o.cv=mk(W,H); o.data=o.cv.getContext('2d').createImageData(W,H);
     o.edge=mk(W,H); o.edata=o.edge.getContext('2d').createImageData(W,H); refresh(l,0,0,W,H); }
@@ -204,7 +223,7 @@ async function openArea(k,want){
   if(a.outlines){ try{ const j=await (await fetch(u('regions'))).json();
     if(j.regions){ const im=await loadImg(j.regions), d=pixels(im,W,H).data; regions=new Uint8Array(W*H); for(let i=0;i<W*H;i++) regions[i]=d[i*4]; regionBases=j.bases||[]; } }catch(e){} }
   wallGrid=null; bands=null; kait=null; $('kait').checked=false; shape=[]; smart=null;
-  fit(); markDirty(); setStatus(''); CH.reach=null; if(layer==='chests') chestPanel();
+  fit(); markDirty(); setStatus(''); CH.reach=null; if(layer==='chests') chestPanel(); HLE.sel=null; HLE.pt=-1; hlOff(); hlPanel();
   history.replaceState(null,'','?place='+k+(ss?'&season='+ss:''));
 }
 // the pieces as last built (js/data/props.js), for drawing Kaitlyn in step with them as the game does
@@ -260,8 +279,8 @@ let undoMax=40;      // (fewer for a big painting: each is a copy of the whole m
 const snapOf=o=>({m:o.mask.slice(), sp:o.splits?JSON.parse(JSON.stringify(o.splits)):null});
 function pushUndo(){ const o=cur(); o.undo.push(snapOf(o)); if(o.undo.length>undoMax) o.undo.shift(); o.redo=[]; }
 function swapIn(st){ const o=cur(); o.mask=st.m; if(st.sp) o.splits=st.sp; refresh(layer,0,0,W,H); bands=null; markDirty(); }
-function undo(){ if(layer==='chests'){ chStep(CH.undo,CH.redo); return; } const o=cur(); if(shape.length||smart&&smart.pts.length||splitAt){ backPoint(); return; } if(!o.undo.length) return; const now=snapOf(o); swapIn(o.undo.pop()); o.redo.push(now); }
-function redo(){ if(layer==='chests'){ chStep(CH.redo,CH.undo); return; } const o=cur(); if(!o.redo.length) return; const now=snapOf(o); swapIn(o.redo.pop()); o.undo.push(now); }
+function undo(){ if(layer==='chests'){ chStep(CH.undo,CH.redo); return; } if(layer==='highlights'){ if(HLE.put&&shape.length){ shape.pop(); need=true; return; } hlStep(HLE.undo,HLE.redo); return; } const o=cur(); if(shape.length||smart&&smart.pts.length||splitAt){ backPoint(); return; } if(!o.undo.length) return; const now=snapOf(o); swapIn(o.undo.pop()); o.redo.push(now); }
+function redo(){ if(layer==='chests'){ chStep(CH.redo,CH.undo); return; } if(layer==='highlights'){ hlStep(HLE.redo,HLE.undo); return; } const o=cur(); if(!o.redo.length) return; const now=snapOf(o); swapIn(o.redo.pop()); o.undo.push(now); }
 const curMode=()=>mode;
 function stamp(cx,cy){
   const r=size/2, v=curMode()==='add'?addVal():0, m=cur().mask;
@@ -608,17 +627,17 @@ function draw(){
   vc.setTransform(1,0,0,1,0,0); vc.fillStyle='#0b1028'; vc.fillRect(0,0,view.width,view.height);
   if(!cPaint) return;
   vc.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy); vc.imageSmoothingEnabled=s<1;
-  const inCh=layer==='chests', kOn=$('kait').checked&&kait, o=inCh?(L.props||L.walls):cur(), lay=layer==='groups'?(groupsView()||o.cv):o.cv;
-  if(show==='only'&&!inCh){
+  const inHl=layer==='highlights', inCh=layer==='chests', off=inCh||inHl, kOn=$('kait').checked&&kait, o=off?(L.props||L.walls):cur(), lay=layer==='groups'?(groupsView()||o.cv):o.cv;
+  if(show==='only'&&!off){
     if(!checker){ const c=mk(16,16), x=c.getContext('2d'); x.fillStyle='#777'; x.fillRect(0,0,16,16); x.fillStyle='#999'; x.fillRect(0,0,8,8); x.fillRect(8,8,8,8); checker=vc.createPattern(c,'repeat'); }
     if(layer==='walls'){ vc.fillStyle='#fff'; vc.fillRect(0,0,W,H); vc.filter='brightness(0)'; for(let i=0;i<4;i++) vc.drawImage(o.cv,0,0); vc.filter='none'; }
     else { vc.fillStyle=checker; vc.fillRect(0,0,W,H); vc.drawImage(lay,0,0); }
   } else {
     // the room as the game draws it when Kaitlyn's out (the painting, her, the props in front of her,
     // the front layer); otherwise the painting with what isn't being edited dimmed
-    if(kOn||show==='paint'||layer==='walls'||inCh) vc.drawImage(cPaint,0,0); else vc.drawImage(cDim,0,0);
+    if(kOn||show==='paint'||layer==='walls'||off) vc.drawImage(cPaint,0,0); else vc.drawImage(cDim,0,0);
     if(layer==='walls'&&show==='edit'&&!kOn){ vc.globalAlpha=dimK*0.6; vc.drawImage(cDim,0,0); vc.globalAlpha=1; }
-    if(!kOn&&show==='edit'&&layer!=='walls'&&!inCh) vc.drawImage(lay,0,0);
+    if(!kOn&&show==='edit'&&layer!=='walls'&&!off) vc.drawImage(lay,0,0);
     if((kOn||inCh)&&!bands&&!painting) makeBands();
     if(inCh&&!kOn){ chestsAmong(-1,1e9); if(L.front) vc.drawImage(L.front.cv,0,0); }
     if(kOn){ const kf=kait.y+gameOf().foot*H/gameOf().h; chestsAmong(-1,kf); drawKait(vc); const ky=kait.y+gameOf().foot*H/gameOf().h, fronts=(bands||[]).filter(b=>b.b>ky);
@@ -626,7 +645,7 @@ function draw(){
     if(layer==='walls'&&show==='edit') vc.drawImage(o.cv,0,0);
     else if($('walls').checked&&L.walls) vc.drawImage(L.walls.cv,0,0);
     if($('front').checked&&L.front&&layer!=='front'){ vc.globalAlpha=0.5; vc.filter='sepia(1) hue-rotate(160deg) saturate(3)'; vc.drawImage(L.front.cv,0,0); vc.filter='none'; vc.globalAlpha=1; vc.drawImage(L.front.edge,0,0); }
-    if($('edges').checked&&!inCh) vc.drawImage(o.edge,0,0);
+    if($('edges').checked&&!off) vc.drawImage(o.edge,0,0);
     if(layer==='groups'&&show!=='paint'&&pieceInfo){            // (each piece's foot: a dashed line under it, in its colour)
       vc.save(); vc.setLineDash([6/s,4/s]);
       for(const [k,e] of pieceInfo){ if(e.n<30&&!e.group) continue; const col=labCol(k), on=e.group&&e.group===groupSel;
@@ -639,6 +658,7 @@ function draw(){
     const g=gameOf(), y=kait.y+g.foot*H/g.h; vc.fillStyle=blocked(kait.x,kait.y)?'#ff4040':'#60ff90';
     vc.beginPath(); vc.arc(ox+kait.x*s,oy+y*s,3,0,7); vc.fill(); }
   if(inCh) chestMarks();
+  if(inHl||$('hShow').checked) hlMarks(inHl);
   vc.lineWidth=1.5; vc.strokeStyle='#ffe060';
   if(shape.length){
     vc.beginPath(); shape.forEach((p,i)=>{ const X=ox+p.x*s, Y=oy+p.y*s; i?vc.lineTo(X,Y):vc.moveTo(X,Y); });
@@ -659,11 +679,11 @@ function draw(){
     const f=smart.pts[0]; vc.strokeStyle='#ffe060'; vc.strokeRect(ox+(f.x+0.5)*s-6,oy+(f.y+0.5)*s-6,12,12);
   }
   if(mouse&&!panning){
-    const add=curMode()==='add'||inCh, col=inCh?'#ffe060':add?'#60ff90':'#ff6070';
+    const add=curMode()==='add'||off, col=off?'#ffe060':add?'#60ff90':'#ff6070';
     vc.strokeStyle='#000'; vc.lineWidth=3;
-    if(tool==='brush'&&!inCh){ const r=Math.max(2,size/2*s); vc.beginPath(); vc.arc(mouse.sx,mouse.sy,r,0,7); vc.stroke(); vc.strokeStyle=col; vc.lineWidth=1.5; vc.stroke(); }
+    if(tool==='brush'&&!off){ const r=Math.max(2,size/2*s); vc.beginPath(); vc.arc(mouse.sx,mouse.sy,r,0,7); vc.stroke(); vc.strokeStyle=col; vc.lineWidth=1.5; vc.stroke(); }
     vc.strokeStyle=col; vc.lineWidth=1.5; vc.beginPath(); vc.moveTo(mouse.sx-5,mouse.sy); vc.lineTo(mouse.sx+5,mouse.sy); vc.moveTo(mouse.sx,mouse.sy-5); vc.lineTo(mouse.sx,mouse.sy+5); vc.stroke();
-    if(tool==='smart'&&!inCh){ vc.beginPath(); vc.arc(mouse.sx,mouse.sy,7,0,7); vc.stroke(); }
+    if(tool==='smart'&&!off){ vc.beginPath(); vc.arc(mouse.sx,mouse.sy,7,0,7); vc.stroke(); }
   }
 }
 let lastT=performance.now();
@@ -684,12 +704,13 @@ function sizeStep(k){ const i=k>0?SIZES.findIndex(v=>v>size):SIZES.length-1-[...
 view.addEventListener('contextmenu',e=>e.preventDefault());
 view.addEventListener('pointerdown',e=>{
   if(!W) return; view.setPointerCapture(e.pointerId); const p=toPx(e); mouse=p;
-  if(e.button===2){ e.preventDefault(); setMode(mode==='add'?'erase':'add'); const all=[...LAYERS,'chests'];
+  if(e.button===2){ e.preventDefault(); if(layer==='highlights'&&hlRight(p)) return; setMode(mode==='add'?'erase':'add'); const all=[...LAYERS,'chests','highlights'];
     if(pressedTwice(2,e)) setLayer(all[(all.indexOf(layer)+1)%all.length]); return; }
   if(e.button===1){ e.preventDefault(); if(pressedTwice(1,e)){ fit(); return; } }
   if(e.button===1||(e.button===0&&spaceDown)){ e.preventDefault(); panning={x:e.clientX,y:e.clientY,ox,oy}; return; }
   if(e.button!==0) return;
   if(layer==='chests'){ chestPress(p); need=true; return; }
+  if(layer==='highlights'){ hlPress(p); need=true; return; }
   if(layer==='groups'&&gFootNext){ setFoot(p); return; }
   if(layer==='groups'&&(gPickNext||e.altKey)){ pickGroup(p); return; }
   if(tool==='brush'){ pushUndo(); painting=true; last=null; strokeTo(p); }
@@ -703,6 +724,7 @@ view.addEventListener('pointermove',e=>{
   if(panning){ ox=panning.ox+e.clientX-panning.x; oy=panning.oy+e.clientY-panning.y; }
   else if(painting) strokeTo(p);
   else if(CH.drag) chestDrag(p);
+  else if(HLE.drag) hlDrag(p);
   let what='';
   if(W&&p.x>=0&&p.y>=0&&p.x<W&&p.y<H){ const i=Math.floor(p.y)*W+Math.floor(p.x);
     if(layer==='ways'&&L.ways&&L.ways.mask[i]){ const d=A.dests.find(x=>x[0]===L.ways.mask[i]); what='  · to '+(d?d[1]:'?'); }
@@ -710,11 +732,11 @@ view.addEventListener('pointermove',e=>{
   $('pos').textContent=W?('x '+Math.floor(p.x)+'  y '+Math.floor(p.y)+'  zoom '+Math.round(s*100)+'%'+what):'';
   need=true;
 });
-const endDrag=()=>{ if(CH.drag){ if(CH.drag.moved){ markDirty(); chestPanel(); } CH.drag=null; } if(painting){ painting=false; last=null; markDirty(); } panning=null; need=true; };
+const endDrag=()=>{ if(HLE.drag){ if(HLE.drag.moved){ markDirty(); hlPanel(); } HLE.drag=null; } if(CH.drag){ if(CH.drag.moved){ markDirty(); chestPanel(); } CH.drag=null; } if(painting){ painting=false; last=null; markDirty(); } panning=null; need=true; };
 view.addEventListener('pointerup',endDrag); view.addEventListener('pointercancel',endDrag);
 view.addEventListener('pointerleave',()=>{ if(!painting&&!panning){ mouse=null; need=true; } });
 view.addEventListener('auxclick',e=>{ if(e.button===1) e.preventDefault(); });
-view.addEventListener('dblclick',()=>{ if(layer==='chests') return;
+view.addEventListener('dblclick',()=>{ if(layer==='chests') return; if(layer==='highlights'){ if(HLE.put&&shape.length>3){ shape.pop(); hlClose(); } return; }
   if(tool==='shape'&&shape.length){ shape.pop(); closeShape(); }
   if(tool==='smart'&&smart){ smart.pts.pop(); smart.segs.pop(); if(smart.pts.length) smart.win=livewire(smart.pts[smart.pts.length-1]); smartClose(); }
 });
@@ -737,8 +759,9 @@ view.addEventListener('wheel',e=>{
 },{passive:false});
 function zoomBy(k){ const r=view.getBoundingClientRect(), cx=r.width/2, cy=r.height/2, px=(cx-ox)/s, py=(cy-oy)/s; s=Math.min(24,Math.max(0.1,s*k)); ox=cx-px*s; oy=cy-py*s; need=true; }
 
-function setLayer(l){ layer=l; $('lChests').classList.toggle('on',l==='chests'); $('cPanel').style.display=l==='chests'?'':'none'; $('toolGrp').style.display=l==='chests'?'none':''; for(const e of document.querySelectorAll('.noCh')) e.style.display=l==='chests'?'none':''; CH.put=false;
-  if(l==='chests'){ chestPanel(); chestLists(); } shape=[]; smart=null; for(const x of ALL_LAYERS) $('l'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on',x===l);
+function setLayer(l){ layer=l; const off=offMap(); $('lChests').classList.toggle('on',l==='chests'); $('cPanel').style.display=l==='chests'?'':'none'; $('toolGrp').style.display=off?'none':''; for(const e of document.querySelectorAll('.noCh')) e.style.display=off?'none':''; CH.put=false;
+  $('lHighlights').classList.toggle('on',l==='highlights'); $('hPanel').style.display=l==='highlights'?'':'none'; $('hShow').parentNode.style.display=l==='highlights'?'none':''; hlOff();
+  if(l==='chests'){ chestPanel(); chestLists(); } if(l==='highlights') hlPanel(); shape=[]; smart=null; for(const x of ALL_LAYERS) $('l'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on',x===l);
   $('gPanel').style.display=l==='groups'?'':'none'; $('wPanel').style.display=l==='ways'?'':'none';
   if(l==='groups'){ if(tool==='split') setTool('brush'); groupInfo(); }
   $('mAdd').textContent=l==='walls'?'Block':'Add'; $('mErase').textContent=l==='walls'?'Open':'Erase'; need=true; }
@@ -749,7 +772,7 @@ function setShow(v){ show=v; for(const [id,w] of [['vEdit','edit'],['vPaint','pa
 function setSize(v){ size=Math.max(1,Math.min(80,v|0)); $('size').value=size; $('sizeV').textContent=size; need=true; }
 $('lProps').onclick=()=>setLayer('props'); $('lWalls').onclick=()=>setLayer('walls'); $('lFront').onclick=()=>setLayer('front');
 $('lGroups').onclick=()=>setLayer('groups'); $('lWays').onclick=()=>setLayer('ways');
-$('lChests').onclick=()=>setLayer('chests');
+$('lChests').onclick=()=>setLayer('chests'); $('lHighlights').onclick=()=>setLayer('highlights');
 $('gPick').onclick=()=>{ gPickNext=!gPickNext; gFootNext=false; $('gPick').classList.toggle('on',gPickNext); $('gFoot').classList.remove('on'); setStatus(gPickNext?'Click a piece.':''); };
 $('gNew').onclick=()=>{ newGroup(); setStatus('Group '+groupSel+': Add paints props into it.'); };
 $('gFoot').onclick=()=>{ gFootNext=!gFootNext; gPickNext=false; $('gFoot').classList.toggle('on',gFootNext); $('gPick').classList.remove('on'); setStatus(gFootNext?'Click where group '+groupSel+' stands (its foot\'s y).':''); };
@@ -759,7 +782,7 @@ $('mAdd').onclick=()=>setMode('add'); $('mErase').onclick=()=>setMode('erase');
 $('vEdit').onclick=()=>setShow('edit'); $('vPaint').onclick=()=>setShow('paint'); $('vOnly').onclick=()=>setShow('only');
 $('size').oninput=e=>setSize(+e.target.value);
 $('dim').oninput=e=>{ dimK=e.target.value/100; $('dimV').textContent=e.target.value; makeDim(); };
-for(const id of ['edges','walls','front']) $(id).onchange=()=>{ need=true; };
+for(const id of ['edges','walls','front','hShow']) $(id).onchange=()=>{ need=true; };
 $('edge').value=edgeStyle; $('edge').onchange=e=>{ edgeStyle=e.target.value; localStorage.setItem('kgs-edge',edgeStyle); need=true; };
 function putKait(p){ kait={x:p.x,y:p.y,dir:0,t:0,moving:false,run:false}; $('kait').checked=true; need=true; }
 $('kait').onchange=()=>{ if($('kait').checked&&!kait) putKait({x:W/2,y:H*0.7}); need=true; };
@@ -783,17 +806,17 @@ $('area').onchange=e=>{ const want=e.target.value; e.target.value=key; askUnsave
 $('season').onchange=e=>{ const want=e.target.value; e.target.value=season; askUnsaved(()=>openArea(key,want),()=>{}); };
 // put the map back as it was last saved (every layer of this place and season)
 $('revert').onclick=()=>{
-  if(!anyDirty()&&!chDirty()){ setStatus('Nothing to revert: it\'s as last saved.'); return; }
-  showBox('Put this map'+(chDirty()?', and every chest,':'')+' back as it was last saved? Your changes since then will be lost.',[
-    ['Revert',async()=>{ for(const l of LAYERS) L[l].dirty=false; if(CH.was&&chDirty()){ chKeep(); CH.list=JSON.parse(CH.was); CH.sel=null; } const k=kait&&{...kait}, view={s,ox,oy}; await openArea(key,season);
+  if(!anyDirty()&&!chDirty()&&!hlDirty()){ setStatus('Nothing to revert: it\'s as last saved.'); return; }
+  showBox('Put this map'+(chDirty()?', and every chest,':'')+(hlDirty()?', and every highlight,':'')+' back as it was last saved? Your changes since then will be lost.',[
+    ['Revert',async()=>{ for(const l of LAYERS) L[l].dirty=false; if(CH.was&&chDirty()){ chKeep(); CH.list=JSON.parse(CH.was); CH.sel=null; } if(hlDirty()){ hlKeep(); HLE.data=JSON.parse(HLE.was); } const k=kait&&{...kait}, view={s,ox,oy}; await openArea(key,season);
       ({s,ox,oy}=view); if(k){ kait=k; $('kait').checked=true; } need=true; setStatus('Reverted to the last save.'); }],
     ['Cancel',()=>{}]]);
 };
-addEventListener('beforeunload',e=>{ if(anyDirty()||chDirty()){ e.preventDefault(); e.returnValue=''; } });
+addEventListener('beforeunload',e=>{ if(anyDirty()||chDirty()||hlDirty()){ e.preventDefault(); e.returnValue=''; } });
 addEventListener('resize',resize);
 const WALK_KEYS=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'];
 addEventListener('keydown',e=>{
-  const k=e.key.toLowerCase(), words=e.target.tagName==='TEXTAREA'||e.target.type==='number';
+  const k=e.key.toLowerCase(), words=e.target.tagName==='TEXTAREA'||e.target.type==='number'||e.target.type==='text';
   if(words&&(e.ctrlKey||e.metaKey)&&k==='s'){ e.preventDefault(); e.target.blur(); save(); return; }
   if(e.target.tagName==='SELECT'||words) return;
   if(k==='shift') held.add('shift');
@@ -803,6 +826,7 @@ addEventListener('keydown',e=>{
   }
   if(layer==='chests'&&CH.sel&&k.startsWith('arrow')&&!(kait&&$('kait').checked)){ e.preventDefault(); chestNudge(k,e.shiftKey?10:1,e.repeat); return; }
   if(layer==='chests'&&e.key==='Delete'){ e.preventDefault(); $('cDel').click(); return; }
+  if(layer==='highlights'&&hlKey(e,k)) return;
   if(WALK_KEYS.includes(k)){ e.preventDefault(); if(kait&&$('kait').checked) held.add(k); return; }
   if(e.key===' '){ spaceDown=true; e.preventDefault(); return; }
   if(e.key==='[') sizeStep(-1); else if(e.key===']') sizeStep(1);
@@ -810,7 +834,7 @@ addEventListener('keydown',e=>{
   else if(k==='k'&&mouse) putKait(mouse);
   else if(e.key==='Enter'){ if(shape.length) closeShape(); else if(smart) smartClose(); }
   else if(e.key==='Backspace'){ e.preventDefault(); backPoint(); }
-  else if(e.key==='Escape'){ if(CH.put){ CH.put=false; $('cNew').classList.remove('on'); setStatus(''); } shape=[]; smart=null; splitAt=null; need=true; }
+  else if(e.key==='Escape'){ hlOff(); if(CH.put){ CH.put=false; $('cNew').classList.remove('on'); setStatus(''); } shape=[]; smart=null; splitAt=null; need=true; }
 });
 addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); held.delete(k); if(e.key===' ') spaceDown=false; need=true; });
 addEventListener('blur',()=>{ spaceDown=false; held.clear(); });
@@ -873,7 +897,7 @@ function chestReach(q){ const r=reachable(); if(!r) return true;
   return false; }
 function chestWrong(q){ const out=[]; if(q.area!==key) return out;
   if(!chestReach(q)) out.push('She can\'t get near enough to open it here.');
-  const h=chestHidden(q); if(h>0.6) out.push('It\'s almost all behind something here: hard to find.');
+  const h=chestHidden(q); if(h>0.97) out.push('Nothing of it shows here: it can\'t be found.');      // (partly hidden is wanted: the user, Dec 22)
   if(CH.list.some(o=>o!==q&&o.area===key&&Math.hypot(o.x-q.x,o.y-q.y)<34)) out.push('It\'s very close to another chest.');
   if(L.ways&&L.ways.mask[Math.min(H-1,Math.floor(q.y*chK()))*W+Math.min(W-1,Math.floor(q.x*chK()))]) out.push('It\'s standing in a way out.');
   return out; }
@@ -947,11 +971,105 @@ $('cNeed').onchange=e=>{ const v=e.target.value; e.target.blur(); chEdit(q=>{ if
 $('cMimic').onchange=e=>{ const v=e.target.value; e.target.blur(); chEdit(q=>{ if(v) q.mimic=v; else delete q.mimic; }); };
 $('cSay').onchange=e=>{ const v=e.target.value.trim(); chEdit(q=>{ if(v) q.say=v; else delete q.say; }); };
 
+/* ---------- the Highlights layer ----------
+   The gold outlines the game draws round what A will act on (js/data/highlights.js, HIGHLIGHTS; js/49-highlights.js):
+   HLE.data is the file as it is, {place: {name: {pts, foot, over, note}}}, in each place's own px (the game's: gameOf()),
+   which become the editor's by hlK (across and down apart: the house's aren't quite the same). Every place's are saved
+   together, apart from the place's maps, as the chests are. A point is kept to a tenth of a game px. */
+const HLE={data:{},was:null,sel:null,pt:-1,drag:null,put:false,footNext:false,undo:[],redo:[]};
+const offMap=()=>layer==='chests'||layer==='highlights';        // (layers that aren't one of the place's maps)
+const HL_GOLD='#fff6b0', HL_NAME=/^[A-Za-z0-9_]{1,40}$/;
+const hlK=()=>[W/gameOf().w,H/gameOf().h], hlR=v=>Math.round(v*10)/10;
+const hlDirty=()=>HLE.was!==null&&JSON.stringify(HLE.data)!==HLE.was;
+const hlHere=()=>HLE.data[key]||{}, hlSel=()=>(HLE.sel&&hlHere()[HLE.sel])||null;
+const hlKeep=()=>{ HLE.undo.push(JSON.stringify({d:HLE.data,s:HLE.sel,k:key})); if(HLE.undo.length>200) HLE.undo.shift(); HLE.redo=[]; };
+function hlStep(from,to){ if(!from.length) return; to.push(JSON.stringify({d:HLE.data,s:HLE.sel,k:key})); const o=JSON.parse(from.pop()); HLE.data=o.d; HLE.sel=o.k===key?o.s:null; HLE.pt=-1; markDirty(); hlPanel(); need=true; }
+function hlOff(){ if(HLE.put){ shape=[]; } HLE.put=false; HLE.footNext=false; $('hNew').classList.remove('on'); $('hFoot').classList.remove('on'); need=true; }
+async function loadHighlights(){ const t=await (await fetch('/js/data/highlights.js?t='+Date.now())).text(), a='const HIGHLIGHTS=';
+  HLE.data=JSON.parse(t.slice(t.indexOf(a)+a.length,t.lastIndexOf(';'))); HLE.was=JSON.stringify(HLE.data); HLE.undo=[]; HLE.redo=[]; }
+async function saveHighlights(){ setStatus('Saving the highlights...');
+  try{ const r=await fetch('/api/highlights-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({highlights:HLE.data,was:JSON.parse(HLE.was)})}), j=await r.json();
+    if(!j.ok) throw new Error(/^no song called/.test(j.error)?'serve.py was started before it could save highlights. Stop it and start it again (python serve.py), then Save: nothing here is lost':j.error);
+    HLE.data=j.highlights; HLE.was=JSON.stringify(HLE.data); markDirty(); hlPanel(); return true; }
+  catch(e){ setStatus('The highlights were not saved: '+e.message); markDirty(); return false; } }
+/* drawing: as the game does (a soft glow and a thin line, HL_COL), with a dark line under it so it shows on a pale painting;
+   the picked one's points, and its foot dashed */
+function hlMarks(edit){ const [kx,ky]=hlK(), X=x=>ox+x*kx*s, Y=y=>oy+y*ky*s; vc.save(); vc.lineJoin='round'; vc.font='bold 12px Verdana,sans-serif'; vc.textAlign='center';
+  for(const [k,S] of Object.entries(hlHere())){ const on=edit&&k===HLE.sel;
+    vc.beginPath(); S.pts.forEach(([x,y],i)=>i?vc.lineTo(X(x),Y(y)):vc.moveTo(X(x),Y(y))); vc.closePath();
+    vc.strokeStyle='#0009'; vc.lineWidth=on?4:3; vc.stroke();
+    vc.globalCompositeOperation='lighter'; vc.globalAlpha=0.25; vc.strokeStyle=HL_GOLD; vc.lineWidth=on?8:6; vc.stroke();
+    vc.globalCompositeOperation='source-over'; vc.globalAlpha=1; vc.lineWidth=on?2:1.5; vc.stroke();
+    const xs=S.pts.map(p=>X(p[0])), ys=S.pts.map(p=>Y(p[1])), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+    if(S.foot!==undefined&&(on||edit)){ const fy=Y(S.foot); vc.setLineDash([6,4]); vc.lineWidth=on?3.5:2.5; vc.strokeStyle='#000a'; vc.beginPath(); vc.moveTo(x0-8,fy); vc.lineTo(x1+8,fy); vc.stroke(); vc.lineWidth=on?2:1.2; vc.strokeStyle=HL_GOLD; vc.stroke(); vc.setLineDash([]); }
+    if(on) S.pts.forEach(([x,y],i)=>{ const r=i===HLE.pt?4.5:3.5; vc.fillStyle=i===HLE.pt?'#fff':HL_GOLD; vc.strokeStyle='#000'; vc.lineWidth=1.2; vc.fillRect(X(x)-r,Y(y)-r,r*2,r*2); vc.strokeRect(X(x)-r,Y(y)-r,r*2,r*2); });
+    const t=k+(S.over?' · over':'')+(S.foot!==undefined?' · foot':''), tw=vc.measureText(t).width/2+4, tx=Math.max(tw,Math.min(view.width/devicePixelRatio-tw,(x0+x1)/2)), ty=y0<20?y1+16:y0-7;
+    vc.lineWidth=4; vc.strokeStyle='#000d'; vc.strokeText(t,tx,ty); vc.fillStyle=on?'#ffe060':'#fff'; vc.fillText(t,tx,ty); }
+  vc.restore(); }
+/* what's under the mouse (screen px): a point of the picked one, a spot on its line, or an outline it's inside (the smallest) */
+const hlScr=S=>{ const [kx,ky]=hlK(); return S.pts.map(([x,y])=>[ox+x*kx*s,oy+y*ky*s]); };
+function hlPointAt(S,p){ let best=-1, bd=8; hlScr(S).forEach(([x,y],i)=>{ const d=Math.hypot(p.sx-x,p.sy-y); if(d<bd){ bd=d; best=i; } }); return best; }
+function hlEdgeAt(S,p){ const P=hlScr(S); let best=null, bd=6;
+  P.forEach((a,i)=>{ const b=P[(i+1)%P.length], dx=b[0]-a[0], dy=b[1]-a[1], l=dx*dx+dy*dy||1, u=Math.max(0,Math.min(1,((p.sx-a[0])*dx+(p.sy-a[1])*dy)/l)), d=Math.hypot(p.sx-a[0]-dx*u,p.sy-a[1]-dy*u); if(d<bd){ bd=d; best=i; } }); return best; }
+function hlInside(S,p){ const P=hlScr(S); let inn=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const a=P[i], b=P[j]; if((a[1]>p.sy)!==(b[1]>p.sy)&&p.sx<(b[0]-a[0])*(p.sy-a[1])/(b[1]-a[1])+a[0]) inn=!inn; } return inn; }
+const hlArea=S=>Math.abs(S.pts.reduce((n,a,i)=>{ const b=S.pts[(i+1)%S.pts.length]; return n+a[0]*b[1]-b[0]*a[1]; },0));
+function hlShapeAt(p){ let best=null, ba=1e18; for(const [k,S] of Object.entries(hlHere())) if(hlInside(S,p)||hlEdgeAt(S,p)!==null){ const a=hlArea(S); if(a<ba){ ba=a; best=k; } } return best; }
+function hlPress(p){ const [kx,ky]=hlK(), gx=p.x/kx, gy=p.y/ky; let S=hlSel();
+  if(HLE.footNext&&S){ hlKeep(); S.foot=hlR(gy); hlOff(); markDirty(); hlPanel(); setStatus('Its foot is at y '+S.foot+'.'); return; }
+  if(HLE.put){ if(shape.length>=3&&Math.hypot(p.sx-(ox+shape[0].x*s),p.sy-(oy+shape[0].y*s))<8) hlClose(); else shape.push({x:p.x,y:p.y}); return; }
+  if(S){ let i=hlPointAt(S,p), kept=false;
+    if(i<0){ const e=hlEdgeAt(S,p); if(e!==null){ hlKeep(); kept=true; S.pts.splice(e+1,0,[hlR(gx),hlR(gy)]); i=e+1; markDirty(); setStatus('A new point: drag it where it goes (right click takes it away).'); } }
+    if(i>=0){ HLE.pt=i; HLE.drag={i,sx:p.sx,sy:p.sy,kept,moved:kept}; hlPanel(); return; }
+    if(hlInside(S,p)){ HLE.pt=-1; HLE.drag={all:JSON.stringify(S),gx,gy,sx:p.sx,sy:p.sy,kept:false,moved:false}; hlPanel(); return; } }
+  HLE.sel=hlShapeAt(p); HLE.pt=-1; S=hlSel(); if(S) HLE.drag={all:JSON.stringify(S),gx,gy,sx:p.sx,sy:p.sy,kept:false,moved:false}; hlPanel(); }
+function hlDrag(p){ const D=HLE.drag, S=hlSel(), [kx,ky]=hlK(); if(!S) return; if(!D.moved&&Math.hypot(p.sx-D.sx,p.sy-D.sy)<4) return;
+  if(!D.kept){ hlKeep(); D.kept=true; } D.moved=true;
+  if(D.all){ const o=JSON.parse(D.all), dx=p.x/kx-D.gx, dy=p.y/ky-D.gy; S.pts=o.pts.map(([x,y])=>[hlR(x+dx),hlR(y+dy)]); if(o.foot!==undefined) S.foot=hlR(o.foot+dy); }
+  else S.pts[D.i]=[hlR(p.x/kx),hlR(p.y/ky)]; }
+function hlDropPoint(i){ const S=hlSel(); if(!S||i<0) return; if(S.pts.length<=3){ setStatus('An outline needs three points: Delete outline takes all of it away.'); return; }
+  hlKeep(); S.pts.splice(i,1); HLE.pt=-1; markDirty(); hlPanel(); need=true; }
+function hlRight(p){ const S=hlSel(); if(HLE.put){ if(shape.length){ shape.pop(); need=true; } return true; } if(!S) return false; const i=hlPointAt(S,p); if(i<0) return false; hlDropPoint(i); return true; }
+function hlClose(){ const [kx,ky]=hlK(), pts=shape.map(p=>[hlR(p.x/kx),hlR(p.y/ky)]); shape=[]; hlOff(); if(pts.length<3) return;
+  hlKeep(); let n=1; while(hlHere()['new'+n]) n++; if(!HLE.data[key]) HLE.data[key]={}; HLE.data[key]['new'+n]={pts}; HLE.sel='new'+n; HLE.pt=-1; markDirty(); hlPanel();
+  setStatus('Give it its name on the left: the game looks an outline up by its place and name.'); $('hName').focus(); $('hName').select(); }
+function hlKey(e,k){ const S=hlSel();
+  if(e.key==='Enter'&&HLE.put){ if(shape.length>=3) hlClose(); return true; }
+  if(e.key==='Backspace'&&HLE.put){ e.preventDefault(); shape.pop(); need=true; return true; }
+  if(e.key==='Delete'){ e.preventDefault(); if(S&&HLE.pt>=0) hlDropPoint(HLE.pt); return true; }
+  if(S&&k.startsWith('arrow')&&!(kait&&$('kait').checked)){ e.preventDefault(); const d=e.shiftKey?5:0.5, dx=k==='arrowright'?d:k==='arrowleft'?-d:0, dy=k==='arrowdown'?d:k==='arrowup'?-d:0; if(!e.repeat) hlKeep();
+    if(HLE.pt>=0) S.pts[HLE.pt]=[hlR(S.pts[HLE.pt][0]+dx),hlR(S.pts[HLE.pt][1]+dy)]; else { S.pts=S.pts.map(([x,y])=>[hlR(x+dx),hlR(y+dy)]); if(S.foot!==undefined) S.foot=hlR(S.foot+dy); }
+    markDirty(); hlPanel(); need=true; return true; }
+  return false; }
+/* the panel */
+function hlPanel(){ if(layer!=='highlights') return; const S=hlSel(), here=Object.keys(hlHere());
+  fill($('hList'),[['',[['',here.length?'This place\'s outlines ('+here.length+')':'No outlines here yet']].concat(here.map(k=>[k,k]))]],S?HLE.sel:'');
+  $('hDel').disabled=!S; $('hForm').style.display=S?'':'none';
+  if(!$('hNames').children.length) for(const n of ['out'].concat(areas.map(a=>a.key))){ const o=document.createElement('option'); o.value=n; $('hNames').appendChild(o); }
+  if(S){ if(document.activeElement!==$('hName')) $('hName').value=HLE.sel; $('hOver').checked=!!S.over; if(document.activeElement!==$('hNote')) $('hNote').value=S.note||'';
+    $('hFootClear').disabled=S.foot===undefined;
+    $('hFootInfo').textContent=S.foot!==undefined?'Its foot (the dashed line) is at y '+S.foot+': where it stands on the ground. With her feet above that line she\'s behind it, and its outline is drawn over her.':'No foot: its outline is always drawn just behind her.'; }
+  const n=Object.values(HLE.data).reduce((a,o)=>a+Object.keys(o).length,0), g=gameOf();
+  $('hInfo').textContent='In all: '+n+' outlines in '+Object.keys(HLE.data).length+' places. This place is '+g.w+' x '+g.h+' in the game\'s own measure, which the outlines are kept in.'; need=true; }
+function hlEdit(f){ const S=hlSel(); if(!S) return; hlKeep(); f(S); markDirty(); hlPanel(); }
+$('hNew').onclick=()=>{ const on=!HLE.put; hlOff(); HLE.put=on; shape=[]; $('hNew').classList.toggle('on',on); setStatus(on?'Click round it; click the first point again, double-click or press Enter to finish (Backspace takes back a point, Esc drops it).':''); };
+$('hDel').onclick=()=>{ const S=hlSel(), k=HLE.sel; if(!S) return; hlKeep(); delete HLE.data[key][k]; if(!Object.keys(HLE.data[key]).length) delete HLE.data[key]; HLE.sel=null; HLE.pt=-1; markDirty(); hlPanel(); setStatus('Took out the outline "'+k+'" (Undo brings it back).'); };
+$('hList').onchange=e=>{ HLE.sel=e.target.value||null; HLE.pt=-1; e.target.blur(); hlPanel(); };
+$('hName').onchange=e=>{ const v=e.target.value.trim(), was=HLE.sel; if(!hlSel()||v===was) return;
+  if(!HL_NAME.test(v)){ setStatus('A name is letters, numbers and _ only.'); e.target.value=was; return; }
+  if(hlHere()[v]){ setStatus('This place already has an outline called "'+v+'".'); e.target.value=was; return; }
+  hlKeep(); const o={}; for(const [k,S] of Object.entries(HLE.data[key])) o[k===was?v:k]=S; HLE.data[key]=o; HLE.sel=v; e.target.blur(); markDirty(); hlPanel(); setStatus(''); };
+$('hOver').onchange=e=>{ const v=e.target.checked; hlEdit(S=>{ if(v) S.over=true; else delete S.over; }); };
+$('hFoot').onclick=()=>{ const on=!HLE.footNext; hlOff(); HLE.footNext=on; $('hFoot').classList.toggle('on',on); setStatus(on?'Click where it stands on the ground (its foot\'s y).':''); };
+$('hFootClear').onclick=()=>hlEdit(S=>{ delete S.foot; });
+$('hNote').onchange=e=>{ const v=e.target.value.replace(/\s+/g,' ').trim(); hlEdit(S=>{ if(v) S.note=v; else delete S.note; }); };
+
 async function save(){
   if(!W) return;
-  const todo=LAYERS.filter(isDirty), ch=chDirty();
+  const todo=LAYERS.filter(isDirty), ch=chDirty(), hl=hlDirty();
   if(ch&&!await saveChests()) return;
-  if(!todo.length){ setStatus(ch?'Saved the chests (the old list is in the art folder\'s backup/). Reload the game to see it.':'Nothing has changed.'); return; }
+  if(hl&&!await saveHighlights()) return;
+  const lists=(ch?['chests']:[]).concat(hl?['highlights']:[]);
+  if(!todo.length){ setStatus(lists.length?'Saved the '+lists.join(' and ')+' (the old list is in the art folder\'s backup/). Reload the game to see it.':'Nothing has changed.'); return; }
   for(const l of todo){
     setStatus('Saving the '+LAYER_NAME[l]+'...');
     const c=mk(W,H), x=c.getContext('2d'), d=x.createImageData(W,H), m=L[l].mask;
@@ -965,7 +1083,7 @@ async function save(){
     }catch(e){ setStatus('The '+LAYER_NAME[l]+' were not saved: '+e.message); markDirty(); return; }
   }
   markDirty(); if(todo.includes('props')||todo.includes('groups')){ await loadPieces(); bands=null; cGroups=null; } need=true;
-  setStatus('Saved the '+todo.map(l=>LAYER_NAME[l]).concat(ch?['chests']:[]).join(' and ')+' (the old ones are in the art folder\'s backup/). Reload the game to see it.');
+  setStatus('Saved the '+todo.map(l=>LAYER_NAME[l]).concat(lists).join(' and ')+' (the old ones are in the art folder\'s backup/). Reload the game to see it.');
 }
 resize(); init();
 </script>

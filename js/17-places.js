@@ -133,10 +133,27 @@ const GOODS={
   cider:      {name:"Mug of Cider",     value:0,  kind:'food', drink:true, col:'#d8902a', use:{hpAll:20,mpAll:10}, flavor:"Hot spiced apple cider from the Tipsy Toad. Warms you right down to your boots."},
   toddy:      {name:"Hot Toddy",        value:0,  kind:'food', drink:true, col:'#c86a2a', use:{mpAll:25}, flavor:"Honey, lemon and a little something. Phil swears it cures everything."},
 };
-const goodsList=()=>Object.keys(GOODS).filter(k=>G.goods[k]>0);
+/* everything she has, in a sensible order (the user, Dec 21: it looked random): by kind (food, drink, supplies, forage, fish, finds,
+   key things, clothes), then by what it does (HP, MP, both, everyone, cures, revives, for fights, the rest, nothing), then by worth; a
+   dish's better ones (★★, ★★★) just after it. Every list of goods (the bag, shops' Sell tabs, gifts, fights' items) goes by it. */
+const GOOD_KIND_RANK={food:0,supply:2,forage:3,fish:4,drop:5,quest:6,wardrobe:7};
+function goodDoes(k){ const e=goodEffect(k); if(!e) return 9;
+  if(e.revive) return 5; if(e.cure&&!e.hp&&!e.mp&&!e.hpAll&&!e.mpAll) return 4; if(e.hpAll||e.mpAll) return 3;
+  if(e.hp&&e.mp) return 2; if(e.mp) return 1; if(e.hp) return 0;
+  if(e.foe||e.foeAll||e.guard||e.guardAll||e.fire||e.fireAll) return 6; return 7; }
+let GOOD_IX=null;
+const goodIx=k=>{ if(!GOOD_IX||!(k in GOOD_IX)){ GOOD_IX={}; Object.keys(GOODS).forEach((q,i)=>GOOD_IX[q]=i); } return GOOD_IX[k]; };
+function goodOrder(a,z){ const A=GOODS[a], Z=GOODS[z], ka=GOOD_KIND_RANK[A.kind]??8, kz=GOOD_KIND_RANK[Z.kind]??8;
+  if(ka!==kz) return ka-kz;
+  if(A.kind==='food'&&!!A.drink!==!!Z.drink) return A.drink?1:-1;
+  if(A.kind==='wardrobe') return goodIx(a)-goodIx(z);   /* (clothes as the Wardrobe lists them) */
+  const ba=A.base&&GOODS[A.base]?A.base:a, bz=Z.base&&GOODS[Z.base]?Z.base:z;
+  if(ba===bz) return (A.stars||1)-(Z.stars||1);
+  return goodDoes(ba)-goodDoes(bz)||(GOODS[ba].value||0)-(GOODS[bz].value||0)||GOODS[ba].name.localeCompare(GOODS[bz].name); }
+const goodsList=()=>Object.keys(GOODS).filter(k=>G.goods[k]>0).sort(goodOrder);
 const sellGoods=()=>goodsList().filter(k=>!boughtGood(k)&&GOODS[k].kind!=='quest'&&GOODS[k].kind!=='wardrobe');   /* (nor her Wardrobe's clothes: 35-boutique.js) */   /* quest things are kept, and bought ones (26-items.js) */
 /* the ones with no use but selling (nothing to eat or drink): Sell all unusable */
-const uselessGoods=()=>sellGoods().filter(k=>!(GOODS[k].eat||GOODS[k].use));
+const uselessGoods=()=>sellGoods().filter(k=>['trinkets','equip'].includes(goodCat(k)));      /* (trinkets, and spares of gear she has: not Sister Colette's materials: the user, Dec 24) */
 const addGood=(k,n)=>{ G.goods[k]=(G.goods[k]||0)+(n||1); };
 const goodsPrice=k=>Math.round(GOODS[k].value*(yardOn('arch')?1.15:1));
 
@@ -248,7 +265,7 @@ const PLACES={
     arrive:{town:{x:52,y:322,dir:2}, mountain:{x:238,y:40,dir:4}, trail:{x:812,y:470,dir:6}, beach:{x:812,y:470,dir:6}, house:{x:634,y:262,dir:4}}},
   beach:{name:"The Beach", ground:'#e8dcb8', path:'#d8c8a0', w:1244, h:700, paths:[], trees:[], exits:[],
     pond:{x:944,y:470,rx:40,ry:30}, sea:true,                     /* (the end of the dock: sea fishing, 18-fishing.js) */
-    arrive:{garden:{x:80,y:150,dir:3},trail:{x:80,y:150,dir:3},boutique:{x:690,y:300,dir:4},cove:{x:1202,y:209,dir:6,fixed:true}}, people:[]},
+    arrive:{garden:{x:80,y:150,dir:3},trail:{x:80,y:150,dir:3},boutique:{x:506,y:272,dir:4,fixed:true},cove:{x:1202,y:209,dir:6,fixed:true}}, people:[]},
 };
 /* Town hours (minutes of the day): shops are open from 8 AM to 6 PM, the bar from 6 PM.
    A person's at: 'shop' (while the shops are open), 'day' (until 6 PM), 'kid' (until 8 PM),
@@ -281,9 +298,10 @@ const ROOM_KAIT=1;                   /* (a room's size for her unless PLACE_KAIT
 const PLACE_DEPTH={mountain:[240,0.38,1446,1.0],
   /* the rooms (Dec 18): each painted as a dollhouse, its floor narrower at the back wall; from its traced floor
      (room_maps.py's R floor: its side walls fitted and run on to where they'd meet), her size as before at the
-     floor's middle */
+     floor's middle; the music shop's two sizes up (the user, Dec 23 and 24: its counter looked six feet tall): its
+     counter comes to her waist now, and the cello and guitars are as big beside her as they should be */
   cafe:[233,1.02,482,1.28], bar:[202,1.01,482,1.29], fishshop:[226,0.96,482,1.34], boutique:[249,0.98,482,1.32],
-  music:[217,1.03,482,1.27], clinic:[234,0.96,482,1.34], church:[245,0.90,482,1.10],
+  music:[217,1.38,482,1.63], clinic:[234,0.96,482,1.34], church:[245,0.90,482,1.10],
   /* out of doors (Dec 18, the user: the town's road behind the Tipsy Toad against the one to the garden, both forests,
      a bit on the dune trail and in the graveyard, very little at the beach; judged by eye, each its old size half way
      down). The garden by the user's own marks: two trees and two fence posts that should be the same size, front
@@ -390,7 +408,7 @@ const curPlace=()=>PLACES[G.area];
    Going into the house it's HOME_TAG (not while the opening has G.story.opened false: she finds it empty then); stepping
    out of it, nothing, as she's back where she was. */
 const AREA_TAG_MS=5000, AREA_TAG_IN=500, AREA_TAG_OUT=1200, HOME_TAG="Home Sweet Home";
-let areaTag=null, areaTagWas=null;
+let areaTag=null, areaTagWas=null; const AREA_TAG_TV=1.5;          /* (how much bigger on a wide screen) */
 const pestsRoam=()=>G.area==='garden'||!!ROAM_MAX[G.area];
 function pestsLevel(){
   const pool=pestPool(); if(!pool.length) return 0;
@@ -412,6 +430,7 @@ function drawAreaTag(){
   if(t>=AREA_TAG_MS){ areaTag=null; return; } if(a<=0) return;
   const x=8, y=20, name=areaTag.name, left=G.gear.lightbox?chestsLeft():0, lv=[areaTag.lv?"Lv "+areaTag.lv:"",left?left+" chest"+(left>1?"s":""):""].filter(Boolean).join("   ");      /* (chests: once Doc's worked out where they came down, 53-chests.js) */
   const sz=26, lz=20, gap=12, nw=TW(name,sz,true), w=nw+(lv?gap+TW(lv,lz,true):0);
+  if(WIDE){ m.save(); m.scale(AREA_TAG_TV,AREA_TAG_TV); }          /* (a wide screen: all of it bigger, from the corner) */
   m.save(); m.globalAlpha=a; m.scale(SC,SC);
   const g=m.createLinearGradient(0,0,x+w+50,0);
   g.addColorStop(0,'rgba(10,15,42,.6)'); g.addColorStop(0.7,'rgba(10,15,42,.5)'); g.addColorStop(1,'rgba(10,15,42,0)');
@@ -424,13 +443,15 @@ function drawAreaTag(){
   TS(name,x,y+4,sz,'#f4f0e0','left',true);
   if(lv) TS(lv,x+nw+gap,y+4,lz,'#ffe08a','left',true);
   m.restore();
+  if(WIDE) m.restore();
 }
 function goTo(area){
   if(openingOn()&&opExit(area)) return;             /* (in the opening, only where it goes: 48-opening.js) */
   placeImg(area); folkReady(area);              /* start loading its painting, and whoever's there, during the fade */
+  placeExtras(area);                            /* (and its props, front layer and water, so they don't arrive after it) */
   if(area==='mountain'&&typeof fishImg==='function') fishImg();      /* and the pond, for fishing */
   travel(()=>{
-    const from=G.area; G.area=area; G.swim=false;
+    const from=G.area; G.area=area; G.swim=false; placeRelease(from); placeRelease(area);
     const z=zoneArrival(area,from);         /* from the entry/exit maps, feet; else the old spots */
     const a=z?{x:z.x,y:z.y-9,dir:z.dir}:PLACES[area].arrive[from]||PLACES[area].arrive.garden||Object.values(PLACES[area].arrive)[0];
     G.player.x=a.x; G.player.y=a.y; G.player.dir=a.dir; G.player.moving=false; exitArmed=false;
@@ -449,7 +470,7 @@ function placeSolid(x,y,alone){                        /* (alone: the walls, wit
   const C=placeCol(G.area);
   if(C){ const cx=Math.floor(x/PLACE_GRID), cy=Math.floor(y/PLACE_GRID);
     if(cx<0||cy<0||cx>=C.w||cy>=C.h||C.M[cy*C.w+cx]===1) return true;
-    return chestSolid(x,y)||typeof gateSolid==='function'&&gateSolid(x,y)||shopStandSolid(x,y)||boardSolid(x,y)||boothSolid(x,y)||!alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
+    return typeof chestSolid==='function'&&chestSolid(x,y)||typeof florSolid==='function'&&florSolid(x,y)||typeof gateSolid==='function'&&gateSolid(x,y)||shopStandSolid(x,y)||boardSolid(x,y)||boothSolid(x,y)||!alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
   if(P.cliffs&&y<150) return true;
   if(P.room&&(y<P.wall+14||(P.furn||[]).some(([fx,fy,fw,fh])=>x>fx-8&&x<fx+fw+8&&y>fy-2&&y<fy+fh+8))) return true;
   if(P.fountain&&Math.hypot(x-P.fountain.x,y-P.fountain.y)<P.fountain.r+6) return true;
@@ -499,13 +520,14 @@ function mtnPool(){
     return P.where==='mountain'?P.lv<=lv+3:MTN_ALSO.includes(k)&&(!P.night||isNight()); });
 }
 function spawnMtnPest(){
-  const P=G.player, pool=crabNight()?['cancer']:typeof bingbongDue==='function'&&bingbongDue()?['bingbong']:G.area==='forest'?forestPool():G.area==='mountain'?mtnPool():areaPool(), M=curPlace(); if(!pool.length) return;
+  const P=G.player, pool=crabNight()?['cancer']:typeof bingbongDue==='function'&&bingbongDue()?[bingbongKind()]:G.area==='forest'?forestPool():G.area==='mountain'?mtnPool():areaPool(), M=curPlace(); if(!pool.length) return;
   for(let i=0;i<30;i++){ const x=rnd(40,placeW(M)-40), y=rnd(160,placeH(M)-60);
     if(placeSolid(x,y+9)||inSea(x,y+9)||onBoardwalk(x,y)||Math.hypot(x-P.x,y-P.y)<180) continue;
-    const here=G.area==='trail'?areaPool(y):pool, sp=here[ri(0,here.length-1)], lv=pestLevel(sp==='bingbong'?areaPool()[0]:sp);          /* (Bingbong's always at the place's own level) */
-    roamList().push({species:sp,lv,x,y,hp:pestStats(sp,lv).hp,roam:null,champ:rollChamp(sp)}); return; }
+    const here=G.area==='trail'?areaPool(y):pool, sp=here[ri(0,here.length-1)], lv=pestLevel(PESTS[sp].tiny?areaPool()[0]:sp);          /* (Bingbong's always at the place's own level) */
+    roamList().push({species:sp,lv,x,y,hp:pestStats(sp,lv).hp,roam:null,champ:rollChamp(sp),born:G.t}); return; }
 }
-/* true when a fight starts */
+/* true when a fight starts. A pest after her that meets a wall slides along it; no nearer after CHASE_QUIT ms of that, it wanders off for CHASE_BORED */
+const CHASE_QUIT=2500, CHASE_BORED=[5000,8000];
 function updateMountainPests(dt){
   const P=G.player, M=curPlace(), W=placeW(M), H=placeH(M);
   /* (pests and finds left where the forest was before it was zoomed out, Dec 14: gone, or found again) */
@@ -524,13 +546,22 @@ function updateMountainPests(dt){
     if(PESTS[p.species].shy){ shyTick(p,dt,near,calm); continue; }          /* (60-new-pests.js) */
     if(PESTS[p.species].still){ p.moving=false; p.face=P.x>p.x; continue; }          /* (the moray stays in its rock, and waits) */
     const see=PESTS[p.species].sees||110;
-    if(near<see&&!calm) p.roam={x:P.x,y:P.y+6};               /* it's seen her */
+    const after=near<see&&!calm&&!(p.bored>G.t);               /* it's seen her (bored: it couldn't get to her, and has given up for a bit) */
+    if(after) p.roam={x:P.x,y:P.y+6};
     else if(!p.roam||Math.hypot(p.roam.x-p.x,p.roam.y-p.y)<6||p.stuck>600){ p.stuck=0; p.roam=null;
-      for(let i=0;i<10;i++){ const x=p.x+rnd(-120,120), y=p.y+rnd(-120,120); if(!placeSolid(x,y+9)&&!inSea(x,y+9)&&!onBoardwalk(x,y)){ p.roam={x,y}; break; } } }
+      for(let i=0;i<10;i++){ const x=p.x+rnd(-120,120), y=p.y+rnd(-120,120), q=8/(Math.hypot(x-p.x,y-p.y)||1);          /* (and its first steps that way are clear, when there's such a spot: not straight back at the wall that stopped it) */
+        if(!placeSolid(x,y+9)&&!inSea(x,y+9)&&!onBoardwalk(x,y)&&(i>6||!placeSolid(p.x+(x-p.x)*q,p.y+(y-p.y)*q+9))){ p.roam={x,y}; break; } } }
     p.moving=false; if(!p.roam) continue;
-    const dx=p.roam.x-p.x, dy=p.roam.y-p.y, d=Math.hypot(dx,dy)||1, sp=(near<see&&!calm?0.03*(PESTS[p.species].chase||1):0.02)*dt;
+    const dx=p.roam.x-p.x, dy=p.roam.y-p.y, d=Math.hypot(dx,dy)||1, sp=(after?0.03*(PESTS[p.species].chase||1):0.02)*dt;
     const nx=p.x+dx/d*sp, ny=p.y+dy/d*sp;
-    if(placeSolid(nx,ny+9)) p.stuck=(p.stuck||0)+dt; else { p.x=nx; p.y=ny; p.face=dx>0; p.moving=true; }
+    if(!placeSolid(nx,ny+9)){ p.x=nx; p.y=ny; if(Math.abs(dx)>Math.abs(dy)*0.2+1) p.face=dx>0; p.moving=true; if(after&&near<(p.nearest||1e9)-4){ p.nearest=near; p.stuck=0; } }
+    else if(after){          /* a wall between them: along it, the way that's nearer her, and if that gets it no nearer for CHASE_QUIT ms it gives up and wanders */
+      const sx=Math.sign(dx)*sp, sy=Math.sign(dy)*sp, tryX=Math.abs(dx)>2&&!placeSolid(p.x+sx,p.y+9), tryY=Math.abs(dy)>2&&!placeSolid(p.x,p.y+sy+9);
+      if(tryX&&(!tryY||Math.abs(dx)>=Math.abs(dy))){ p.x+=sx; p.face=dx>0; p.moving=true; } else if(tryY){ p.y+=sy; p.moving=true; }
+      if(near<(p.nearest||1e9)-4){ p.nearest=near; p.stuck=0; }
+      if((p.stuck=(p.stuck||0)+dt)>CHASE_QUIT){ p.stuck=0; p.nearest=0; p.roam=null; p.bored=G.t+rnd(CHASE_BORED[0],CHASE_BORED[1]); } }
+    else p.stuck=(p.stuck||0)+dt;
+    if(!after) p.nearest=0;
   }
   return false;
 }
@@ -601,7 +632,7 @@ function nearPlaceExit(f=1){
    18), except the first time, when they say their hello and then it's asked. */
 function folkOptions(who){
   const L=[{id:'chat',name:"Chat",mark:personMarked(who)||who.name===PRUNER&&hwPlanted()&&!G.story.peteHw,run:()=>talkPerson(who,true)}];
-  if(hasHearts(who.name)&&!giftedToday(who.name)&&giftable().length) L.push({id:'gift',name:"Gift",run:()=>openTownShop('gift',who)});
+  if(hasHearts(who.name)&&!giftedToday(who.name)&&giftable(who.name).length) L.push({id:'gift',name:"Gift",run:()=>openTownShop('gift',who)});
   if(who.shop) L.push({id:'shop',name:TOWN_SHOPS[who.shop].act||"Shop",run:()=>openTownShop(who.shop,who)});
   if(who.name==='Doc'&&G.area==='clinic'&&!(G.goods.propranolol>0)) L.push({id:'rx',name:"Prescription",run:()=>docRefill(who)});       /* (26-items.js) */
   if(who.name===PRUNER&&prunable()) L.push({id:'prune',name:"Prune",run:()=>askPrune(who)});       /* (Gerald prunes skill trees: 44-trees.js) */
@@ -626,7 +657,7 @@ const nearDress=(f=1)=>{ const d=curPlace().dress; return !!d&&Math.hypot(G.play
 function placeInteract(){
   if(G.changing) return;
   if(graveInteract()) return;                        /* (Sunshine's grave: 48-opening.js) */
-  if(chestInteract()||gateInteract()||florInteract()) return;                        /* (53-chests.js, 62-gates.js) */
+  if(florInteract()||chestInteract()||gateInteract()) return;                        /* (65-wild-bosses.js, 53-chests.js, 62-gates.js; in placeTarget's order: Florida Man before his padlocked chest) */
   if(beachInteract()) return;                        /* (the cabana; nowhere to go in her bikini: 37-beach.js) */
   const ex=nearPlaceExit(); if(ex){ goTo(ex.to); return; }
   const who=nearPerson();
@@ -640,18 +671,20 @@ function placeInteract(){
   if(typeof nearVanity==='function'&&nearVanity()){ openBoutique('makeover','boutique'); return; }
   if(nearBoard()){ openBoard(); return; }
   if(nearBooth()){ boothTalk(); return; }
-  if(nearShopStand()){ askStand('ginger'); return; }               /* (Ginger's music stand: 15-house.js) */
+  if(nearShopStand()){ askStand('ginger'); return; }
+  if(nearBand()){ lookBand(); return; }                        /* (Sister Colette's band: 80-village-life.js) */
+  if(nearFishWall()){ openFishWall(); return; }                  /* (Cap'n's Record Wall: 70-fish-wall.js) */               /* (Ginger's music stand: 15-house.js) */
   if(who) return talkPerson(who);
   if(hoaDoor()) return;                              /* (63-sapling.js) */
   if(nearCabin()){ cabinKnock(); return; }
   if(nearStall()&&geraldAway()){ say("Gerald's stand is open 8 AM to 6 PM."); sfxAt('cant_do_that'); return; }
-  if(nearSummit()){ const k=summitBloom(); (G.daily.picked||(G.daily.picked=[])).push('summit'); G.goods[k]=(G.goods[k]||0)+1;
+  if(nearSummit()){ const k=summitBloom(); (G.daily.picked||(G.daily.picked=[])).push('summit'); popOut((c,x,y,box)=>drawGoodIcon(c,k,x,y,box),SUMMIT.x,SUMMIT.y); G.goods[k]=(G.goods[k]||0)+1;
     const nm=GOODS[k].name; say("Found "+(/^[aeiou]/i.test(nm)?"an ":"a ")+nm+"! A rare flower from the top of the mountain."); sfxAt('summit_flower'); passTime(5); autoSave(); return; }
   const g=nearGather();
-  if(g>=0){ const k=gatherAt(g), two=Math.random()<hwPerk('gather'); gatherPicked().push(g); G.goods[k]=(G.goods[k]||0)+(two?2:1);   /* (two: the Heartwood's Forager's Fortune) */
+  if(g>=0){ const k=gatherAt(g), two=Math.random()<hwPerk('gather'); { const S=gatherSpots()[g]; for(let i=0;i<(two?2:1);i++) popOut((c,x,y,box)=>drawGoodIcon(c,k,x,y,box),S[0],S[1],i*2); } gatherPicked().push(g); G.goods[k]=(G.goods[k]||0)+(two?2:1);   /* (two: the Heartwood's Forager's Fortune) */
     say((two?"Found two of "+GOODS[k].name+"!":"Found "+GOODS[k].name+"!")+tinyFoundText(k)); sfxAt('gather'); passTime(5); autoSave(); return; }
   if(nearPond()){ if(!G.rod) say("You'll need a rod and reel. Cap'n Dolph sells them in town."); else startFishing(); return; }
-  say(G.area==='town'?"Sweetbay is bustling today.":G.area==='beach'?"The sea breeze is lovely.":"The mountain air is lovely.");
+  { const t={town:"Sweetbay is bustling today.",beach:"The sea breeze is lovely.",cove:"The sea breeze is lovely.",mountain:"The mountain air is lovely."}[G.area]; if(t) say(t); }
 }
 /* a shop that closes (TOWN_HOURS) with her inside: its keeper says so, then she's shown out to town */
 const CLOSING={cafe:"Sorry, we're closed now! Kitchen opens again at 8. Go eat a real dinner, sis.",
@@ -711,6 +744,28 @@ function placeKeyImg(key,area){
   if(!PLACE_IMG[key]) PLACE_IMG[key]=fetchImg('assets/places/'+key+(PLACE_WEBP.includes(area)?'.webp':'.jpg'));
   return PLACE_IMG[key].complete&&PLACE_IMG[key].naturalWidth?PLACE_IMG[key]:null;
 }
+/* Places she's left let their pictures go (Dec 22): a place's painting, props, front layer, falling water and still water are 50 to 100 MB
+   unpacked, and every one she'd visited was kept for good. Kept: where she is, the last PLACE_KEEP places before it (a shop and the street
+   outside), the garden and the house. A place let go loads again as it did the first time (goTo asks for it as she sets off). Called as
+   she arrives (goTo). A cache's keys are <place>, <place>_<season> or <place>_<look>. */
+const PLACE_KEEP=2, PLACE_SEEN=[];
+function placeRelease(area){
+  const i=PLACE_SEEN.indexOf(area); if(i>=0) PLACE_SEEN.splice(i,1); PLACE_SEEN.unshift(area); PLACE_SEEN.length=Math.min(PLACE_SEEN.length,PLACE_KEEP+1);
+  const keep=new Set([...PLACE_SEEN,'garden','house']), names=Object.keys(PLACES).concat('house').sort((a,z)=>z.length-a.length);
+  const of=key=>names.find(a=>key===a||key.startsWith(a+'_'));
+  [PLACE_IMG, typeof FRONT_IMG!=='undefined'&&FRONT_IMG, typeof PROP_IMG!=='undefined'&&PROP_IMG, typeof FALLS_IMG!=='undefined'&&FALLS_IMG, typeof CALM_IMG!=='undefined'&&CALM_IMG]
+    .forEach(C=>{ if(C) Object.keys(C).forEach(k=>{ const a=of(k); if(a&&!keep.has(a)) delete C[k]; }); });
+  /* and the pests' sheets (6 to 14 MB each): only those of pests about on some map now, the bosses, Bella's and Dizzy's, and the Bestiary's page's */
+  if(typeof ENEMY_SHEET!=='undefined'&&!B){ const on=new Set(['woo']); [G.pests,...roamLists().map(k=>G[k])].forEach(L=>(L||[]).forEach(p=>on.add(p.species)));
+    if(typeof sys!=='undefined'&&sys&&sys.loreShown) on.add(sys.loreShown);
+    const oni=sp=>/^onighee/.test(sp), ending=typeof endingOn==='function'&&endingOn();      /* (the Onighee's, 35 and 48 MB: kept by a lost fight and by the ending, let go on the next walk anywhere) */
+    Object.keys(ENEMY_SHEET).forEach(sp=>{ if(!on.has(sp)&&PESTS[sp]&&(oni(sp)?!ending:!PESTS[sp].boss)) delete ENEMY_SHEET[sp]; }); }
+}
+/* a place's other pictures, asked for (goTo), and whether they've come (drawPlace shows "Loading..." until then, so props and the front layer
+   never pop in after the painting; one that failed twice isn't waited for) */
+function placeExtras(area){ try{ propImg(propKey(area)); frontImg(placeMapKey(area)||area); fallsReady(area); }catch(e){} }
+function placeExtrasIn(area){ const got=(C,k)=>!C[k]||(C[k].complete&&C[k].naturalWidth)||C[k]._n>=2, pk=propKey(area), fk=placeMapKey(area)||area;
+  return (propsReady(pk)||got(PROP_IMG,tintOf(pk)))&&(frontReady(fk)||got(FRONT_IMG,tintOf(fk))); }
 /* a townsperson: a simple stand-in figure until they have art */
 function drawPerson(c,p,noShadow){
   const x=p.x, y=p.y, bob=Math.sin(G.t/600+p.x)*0.6;
@@ -749,7 +804,7 @@ function drawPlace(){
   b.save(); b.beginPath(); b.rect(0,0,SCR_W,VIEW_H); b.clip();
   b.save(); b.scale(ZV,ZV);
   /* the painting (black while it loads) */
-  const pim=placeImg(G.area);
+  const pim=placeExtrasIn(G.area)?placeImg(G.area):(placeImg(G.area),null);
   b.imageSmoothingEnabled=true;
   if(pim){ b.drawImage(pim,-cam.x,-cam.y,placeW(P),placeH(P)); drawPlaceEdges(pim,cam,P); }
   else placeLoading=true;                                  /* (still on its way: drawPlace says so, over the black) */
@@ -767,9 +822,9 @@ function drawPlace(){
     if(p.pet){ drawBella(b,p,x,y,placeKait(p.y)); return; }                  /* Lil's dog */
     const ps=psOf(p); if(!P.room) groundShadow(b,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps);     /* (out of doors: cast by the sun) */
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y},!P.room); b.restore(); }}));
-  ents.push(...friendPlaceEnts(cam),...chestEnts(cam),...gateEnts(cam),...shopStandEnts(cam),...tourEnts(cam));          /* Tituba by the Tipsy Toad; chests (53-chests.js) */
+  ents.push(...friendPlaceEnts(cam),...chestEnts(cam),...gateEnts(cam),...shopStandEnts(cam),...cartEnts(cam),...tourEnts(cam));          /* Tituba by the Tipsy Toad; chests (53-chests.js) */
   if(G.area==='town') ents.push({y:BOARD.y,o:'board',f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
-  if(G.area==='town'&&festNow()) ents.push({y:FEST_BOOTH.y,o:'booth',f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */
+  if(G.area==='town'&&festBooth()) ents.push({y:FEST_BOOTH.y,o:'booth',f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */
   if(nearTinyEgg(9)) ents.push({y:TINY_EGG.y,o:'egg',f:()=>drawTinyEgg(b,TINY_EGG.x-cam.x,TINY_EGG.y-cam.y)});   /* Tiny One's egg, under the pine */
   if(gatherSpots()) gatherSpots().forEach(([x,y],i)=>{ const k=gatherAt(i); if(k) ents.push({y,o:'g'+i,f:()=>drawGatherSpot(b,x-cam.x,y-cam.y,k)}); });
   const sb=summitBloom();          /* the summit's rare flower, sparkling */
@@ -778,13 +833,14 @@ function drawPlace(){
     for(let i=0;i<3;i++){ const q=(G.t/900+i/3)%1; glowAt(x+Math.sin(i*2.1+G.t/500)*12,y-8-q*22,2.2,'#ffffff',Math.sin(q*Math.PI)); } }});
   /* the pests, scaled like her here (shadow and all), around their feet */
   if(ROAM_MAX[G.area]) roamList().forEach(p=>ents.push({y:p.y,sh:c=>{ if(p.sea) return; const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y);
-      c.translate(x,y); c.scale(s,s); c.translate(-x,-y); pestShadow(c,p.species,x,y,G.t,p.face,p.ph||0,p.moving); },
+      c.globalAlpha*=pestFade(p); c.translate(x,y); c.scale(s,s); c.translate(-x,-y); pestShadow(c,p.species,x,y,G.t,p.face,p.ph||0,p.moving); },
     f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y);
     if(p.sea){ drawSeaPest(p,x,y,s); return; }
-    b.save(); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
+    b.save(); b.globalAlpha=pestFade(p); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
     drawPestWorld(b,p.species,x,y-shyHop(p),G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ); b.restore(); if(p.tired>0) drawPuffed(p,x,y,s); }}));
   ents.push(...sharkEnts(cam),...turtleEnts(cam),...opEnts(cam),...kathEnts(cam),...florEnts(cam));                 /* (the fin of Summer 4: 39-sea-pests.js) */
   if(!(typeof kaitInBooth==='function'&&kaitInBooth())) ents.push({y:G.player.y+9,sh:c=>{ if(G.swim) return;
+      const ca=typeof cabanaShows==='function'?cabanaShows():1; if(ca<=0) return; c.globalAlpha*=ca;     /* (inside the beach's cabana, or going in or out: 37-beach.js) */
       const sx=G.player.x-cam.x+kaitShake(), sy=G.player.y+12-cam.y, K=placeKait()/WORLD_ZOOM, sp=atBeach()&&kaitlynSpecial();
       c.translate(sx,sy); c.scale(K,K); c.translate(-sx,-sy);
       drawKaitlynShadow(c,sx,sy,G.player.dir,G.player.animT||0,sp?false:G.player.moving,!sp&&!!(PLACES[G.area]&&PLACES[G.area].room)); },
@@ -794,15 +850,15 @@ function drawPlace(){
     const bc=typeof boothClipX==='function'?boothClipX():null;   /* (behind the boutique's changing curtain: only right of its edge) */
     if(bc!==null){ b.save(); b.beginPath(); b.rect(bc-cam.x,sy-400,800,800); b.clip(); }
     b.save(); b.translate(sx,sy); b.scale(K,K); b.translate(-sx,-sy); b.imageSmoothingEnabled=placeKait()!==1;
-    if(!G.swim&&!(atBeach()&&kaitlynSpecial())) drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving,!!(PLACES[G.area]&&PLACES[G.area].room));   /* (in a shop or the bar: no sun, just the patch; none in the sea) */
+    if(!G.swim&&!(atBeach()&&kaitlynSpecial())&&!(typeof cabanaShows==='function'&&cabanaShows()<1)) drawKaitlynShadow(b,sx,sy,G.player.dir,G.player.animT||0,G.player.moving,!!(PLACES[G.area]&&PLACES[G.area].room));   /* (in a shop or the bar: no sun, just the patch; none in the sea) */
     if(drawBeachKait(sx,sy)){}                       /* (changing at the cabana, or in the sea: 37-beach.js) */
     else if(typeof drawChangePose==='function'&&drawChangePose(b,sx,sy)){}   /* (her pose out of the boutique's curtain: 35-boutique.js) */
     else if(G.cast){ drawBattleRow(b,'flute',fluteFrame(G.cast.t,90),sx,sy,1/(BATL_META.grow||1)); }
     else { drawKaitlyn(b,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving); rimCapture(sx,sy,K);
       propShadeHer(c=>drawKaitlyn(c,sx,sy,G.player.dir,G.player.animT||0,false,G.player.moving),sx,sy); }   /* (for the props' shadow on her) */
     b.restore(); if(bc!==null) b.restore(); }});
-  ents.push(...propEnts(propKey(G.area),placeW(P),(x,y)=>[x-cam.x,y-cam.y],1));     /* a room's tables and counter, a place's trees, houses and rails, in step with everyone */
-  ents.push(...fallsEnts(cam),...stillEnts(cam));                 /* (the fountain's moving water, the Chumgrinder's tanks: 28-water.js) */
+  ents.push(...propEnts(propKey(G.area),placeW(P),(x,y)=>[x-cam.x,y-cam.y],1,null,PROP_STRETCH[G.area]||1));     /* a room's tables and counter, a place's trees, houses and rails, in step with everyone */
+  ents.push(...bandEnts(cam)); ents.push(...fallsEnts(cam),...stillEnts(cam));                 /* (the fountain's moving water, the Chumgrinder's tanks: 28-water.js) */
   const fire=roomFire(G.area), ff=fire&&placeW(P)/fire.w, fireAt=fire&&[G.area,(x,y)=>[x*ff-cam.x,y*ff-cam.y],ff]; if(fire) drawRoomFire(...fireAt);      /* (the Bistro's oven, the Tipsy Toad's hearth: 34-hearth.js) */
   if(!P.room){ drawWaterFx(cam,G.area,placeKait()/WORLD_ZOOM); drawPrints(cam); }     /* (the pond's reflections and light: 28-water.js; footprints: 31-world.js) */
   const now=performance.now(), gdt=Math.min(50,now-(drawPlace.last||now)); drawPlace.last=now;
@@ -812,9 +868,9 @@ function drawPlace(){
   if(atBeach()){ b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(gdt); drawDrips(gdt); b.restore(); }   /* (splashes and drips) */
   /* what she walks behind (maps/<place>_<season>_front: tree tops and the like) goes over everyone */
   const fr=frontImg(placeMapKey(G.area)||G.area+'_'+season());       /* (the painting's own: it may be another season's) */ if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,placeW(P),placeH(P)); }
-  hlOver();
+  hlOver(); drawDarts(b,cam);                              /* (Scooter's darts: 80-village-life.js) */
   if(fire) drawRoomGlow(...fireAt);
-  if(G.cast) drawCastFx(cam);                    /* (a field song's effect: 10-menu-pause.js) */
+  drawPopOuts(cam); if(G.cast) drawCastFx(cam);                    /* (a field song's effect: 10-menu-pause.js) */
   drawFestDecor(cam);                            /* a festival's bunting over the plaza */
   /* no name tags over people (they're told apart by their looks, and named in the talk box);
      just a "!" over someone with something new to say */
@@ -827,8 +883,9 @@ function drawPlace(){
   b.restore();
   drawClockBack(); drawBuffsBack(); if(G.changing) drawChangingBar(false);
   blit();
+  if(G.scene==='world'&&!story) lifeBubbles(cam);                 /* (villagers talking to each other: 80-village-life.js) */
   drawClockText(); drawBuffsText(); if(G.changing) drawChangingBar(true);
-  if(placeLoading) TDots("Loading",1+Math.floor(G.t/400)%3,SCR_W/2,VIEW_H/2,22,'#cfe0c4');
+  if(placeLoading) TDots("Loading",1+Math.floor(G.t/400)%3,SCR_W/2,VIEW_H/2,WIDE?wpx(13):22,'#cfe0c4');
   drawHUD();
 }
 
@@ -841,6 +898,7 @@ function drawPlace(){
    bought at once (up to that many), have is how many she already has, art picks its
    picture (see drawShopArt). startTab: which tab it opens on. */
 /* (food, drink and supplies are sold by goodRow: 26-items.js) */
+const MURA_STAGE=4;                              /* how big the Heartwood is before Ginger has the Muramatsu in (till the Fermata's built) */
 const TOWN_SHOPS={
   cafe:{title:"Big Bro's Bistro", act:"Order", tabs:[{name:"Menu", items:()=>goodRows(CAFE_MENU)}]},      /* (26-items.js) */
   /* Gerald's stand on the village green: seeds, yard upgrades, and what she's grown (its tabs are openShop's: 09-menu-shop.js) */
@@ -850,7 +908,7 @@ const TOWN_SHOPS={
   /* Ginger's music shop: flutes and things for them, and sheet music for new songs to
      practice at the music stand */
   music:{title:"Ginger's Music Shop", tabs:[
-    {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi','muramatsu',...(heartwoodStage()>=3?['rosewood']:[]),'reedwhistle','brasswhistle','tinwhistle','polish','cloth','metronome','cardigan']).concat(goodRows(MUSIC_SUPPLIES))},
+    {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi',...(heartwoodStage()>=3?['rosewood']:[]),...(heartwoodStage()>=MURA_STAGE?['muramatsu']:[]),'reedwhistle','brasswhistle','tinwhistle','polish','cloth','metronome','cardigan']).concat(goodRows(MUSIC_SUPPLIES))},
     {name:"Sheet music", empty:"Nothing new in yet. Check back soon!", items:()=>
       PRACTICE_SONGS.filter(s=>!songKnown(s)).map(s=>({name:s.name,cost:s.cost,art:{shop:'sheet music'},
         desc:"A new song to practice at home: up to "+practiceXp(1,s)+" EXP a day.",buy:()=>{ G.sheets.push(s.id); }}))}]},
@@ -861,18 +919,18 @@ const TOWN_SHOPS={
   /* Lil sells gear, buys forage, fish and what pests leave behind, and sells back
      anything she bought from you (G.pawn) for half again as much */
   junk:{title:"Raisin Brands", startTab:()=>sellGoods().length?1:0, tabs:[
-    {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['charm','can','basket','apron','overalls','redflannel','sundress','coinpurse','venomcaps','hoodie','twincharm','mosswrap','acorncap','thimblehelmet','fangcaps',
+    {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['charm','can','basket','apron','overalls','redflannel','sundress','coinpurse','venomcaps','hoodie','mosswrap','acorncap','thimblehelmet','fangcaps',
       'kickers','scalecharm','scarf','clover','fangpolish','bell',
       'clawtips','ribbon','catnip','moonstone','dentures','mossshell','sunstone','shellpolish']).concat(goodRows(JUNK_SUPPLIES))},
     {name:"Sell", empty:"Nothing to sell — try foraging on the mountain!", items:()=>{
       const L=sellGoods().map(k=>({sell:true,name:GOODS[k].name,count:G.goods[k],cost:goodsPrice(k),art:{good:k},
-        desc:(GOODS[k].flavor?GOODS[k].flavor+" ":"")+"You can buy it back later for "+buyBackPrice(k)+"c.",btn:"Sell 1  ·  "+goodsPrice(k)+"c",
+        note:catName(goodCat(k))+(spareGear(k)&&goodCat(k)==='equip'?" (a spare)":""),desc:(GOODS[k].flavor?GOODS[k].flavor+" ":"")+"You can buy it back later for "+buyBackPrice(k)+"c.",btn:"Sell 1  ·  "+goodsPrice(k)+"c",
         buy:()=>{ G.goods[k]--; if(G.goods[k]<=0) delete G.goods[k]; G.coins+=goodsPrice(k); pawn(k,1); }}));
       if(L.length){ const tot=sellGoods().reduce((a,k)=>a+goodsPrice(k)*G.goods[k],0), n=sellGoods().reduce((a,k)=>a+G.goods[k],0);
         const U=uselessGoods(), ut=U.reduce((a,k)=>a+goodsPrice(k)*G.goods[k],0), un=U.reduce((a,k)=>a+G.goods[k],0);
-        if(U.length&&U.length<sellGoods().length) L.unshift({sell:true,all:true,name:"Sell all unusable",cost:ut,art:{shop:'harvest basket'},
-          desc:"Sell the "+un+" things that are only good for selling. Anything you can eat or use is kept.",btn:"Sell unusable  ·  "+ut+"c",
-          done:"Sold everything unusable for "+ut+"c!",
+        if(U.length&&U.length<sellGoods().length) L.unshift({sell:true,all:true,name:"Sell trinkets and spares",cost:ut,art:{shop:'harvest basket'},
+          desc:"Sell "+(un>1?"the "+un+" trinkets and spare pieces of gear":"it")+". Anything to eat, use, wear or craft with is kept.",btn:"Sell them  ·  "+ut+"c",
+          done:"Sold them all for "+ut+"c!",
           buy:()=>{ G.coins+=ut; U.forEach(k=>{ pawn(k,G.goods[k]); delete G.goods[k]; }); }});
         L.unshift({sell:true,all:true,name:"Sell everything",cost:tot,art:{shop:'harvest basket'},desc:"Sell all "+n+" of your forage, fish and pest finds.",btn:"Sell all  ·  "+tot+"c",
           buy:()=>{ G.coins+=tot; sellGoods().forEach(k=>{ pawn(k,G.goods[k]); delete G.goods[k]; }); }}); }
@@ -897,6 +955,13 @@ const buyBackPrice=k=>Math.ceil(goodsPrice(k)*1.5);
 function gearRows(keys){
   /* (nothing for a friend she hasn't met yet; a tall screen's card says who it's for, a wide one shows their faces: wearers) */
   const here=k=>!EQUIP[k]||!EQUIP[k].who||EQUIP[k].who.some(id=>member(id));
+  /* in order (the user, Dec 21): garden gear, then whose (Kaitlyn first, then the party's usual order; for anyone last), weapon, clothes,
+     accessory, then by price */
+  const WHO=['kaitlyn','ivy','tiny','tituba','tex','dracula'], SLOT={weapon:0,clothes:1,acc:2};
+  const rank=k=>{ const E=EQUIP[k]; if(!E) return [-1,0,0]; const w=E.who&&E.who.length===1?WHO.indexOf(E.who[0]):E.who?WHO.length:WHO.length+1;
+    return [w<0?WHO.length:w,SLOT[E.slot]??3,0]; };
+  const cost=k=>(EQUIP[k]||GEAR.find(x=>x.id===k)||{}).cost||0;
+  keys=keys.slice().sort((a,z)=>{ const A=rank(a), Z=rank(z); return A[0]-Z[0]||A[1]-Z[1]||cost(a)-cost(z); });
   return keys.filter(k=>!G.gear[k]&&here(k)).map(k=>{ const E=EQUIP[k], g=GEAR.find(x=>x.id===k), it=E||g;
     const who=WIDE||!E?"":E.who?" For "+listAnd(E.who.filter(id=>member(id)).map(id=>PARTY_INFO[id].name))+".":" For anyone.";
     return {name:it.name,cost:it.cost,art:E?{shop:equipPic(k)}:undefined,eq:E?k:undefined,desc:E?equipDesc(k)+who:cap(it.desc)+(/\.$/.test(it.desc)?"":".")+" Garden gear.",

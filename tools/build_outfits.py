@@ -144,6 +144,37 @@ def swim_rows(find, scale):
             'dirs': DIRS, 'rows': [{'dir': d, 'n': len(sets[d])} for d in DIRS]}
 
 
+def towel_lies(sh, cw, ch, per, toss=18, dressed=33, fade=(41, 49)):
+    """changing back (the lime sheet): the white towel she tosses down turned, the frame after it lands, into a dark blue heap
+    (her skirt, which then took her skirt's dye too: the user, Dec 21, "her towel changes color as she tosses it down").
+    The heap on the ground is made the towel's own white, keeping its folds and dark line, and lies there while she
+    dresses, behind her, fading out before her pose's frames (35-boutique.js POSE.everyday). It can be run again on a sheet already done."""
+    def cell(i): r, k = divmod(i, per); return sh[r * ch:(r + 1) * ch, k * cw:(k + 1) * cw]
+    def loose(f):                 # (what's drawn apart from her: the heap)
+        n, lb, st, _ = cv2.connectedComponentsWithStats((f[..., 3] > 40).astype(np.uint8), connectivity=8)
+        if n < 3: return np.zeros(f.shape[:2], bool)
+        her = 1 + int(np.argmax(st[1:, 4])); m = (lb > 0) & (lb != her)
+        return cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    n = sh.shape[0] // ch * per; heap = None
+    for i in range(toss + 1, min(dressed, n)):
+        f = cell(i); m = loose(f) & (f[..., 3] > 0)
+        if not m.any(): continue
+        lab = cv2.cvtColor(np.ascontiguousarray(f[..., :3]), cv2.COLOR_BGR2LAB).astype(np.float32); L = lab[..., 0]
+        if np.median(np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)[m & (L > 60)]) > 8:      # (still the blue heap: not done before)
+            lo, hi = np.percentile(L[m & (L > 60)], [5, 95]); k = np.clip((L - lo) / max(1, hi - lo), 0, 1)
+            w = np.clip((L - 35) / 30, 0, 1)                   # (its dark line stays)
+            lab[..., 0] = np.where(m, L * (1 - w) + (188 + 62 * k) * w, L)
+            lab[..., 1] = np.where(m, 128 + (lab[..., 1] - 128) * (1 - w) - 1 * w, lab[..., 1]); lab[..., 2] = np.where(m, 128 + (lab[..., 2] - 128) * (1 - w) - 5 * w, lab[..., 2])
+            f[..., :3] = np.where(m[..., None], cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR), f[..., :3])
+        heap = np.where(m[..., None], f, 0)
+    if heap is None: return
+    for i in range(dressed, min(fade[1], n)):                  # (and on, while she pulls on her skirt and boots, then gone)
+        f = cell(i); old = loose(f); f[old] = 0
+        a = 1.0 if i < fade[0] else 1 - (i - fade[0] + 1) / (fade[1] - fade[0] + 1)
+        free = (f[..., 3] == 0) & (heap[..., 3] > 0) & ~(cv2.dilate((f[..., 3] > 0).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0)
+        f[free] = heap[free]; f[..., 3][free] = np.round(heap[..., 3][free] * a).astype(np.uint8)
+
+
 def main():
     names = os.listdir(ART)
     find = lambda pat: next((n for n in sorted(names) if re.fullmatch(pat, n, re.I)), None)
@@ -207,6 +238,7 @@ def main():
             r, k = divmod(i, per)
             sh[r * CH:(r + 1) * CH, k * w2:(k + 1) * w2] = strip[:, i * w2:(i + 1) * w2]
         outline.even_sheet(sh, outline.cells(sh, w2, CH), outline.MAP_T)
+        if n == lime_n and key == 'SWIM_OUT_META': towel_lies(sh, w2, CH, per)
         cv2.imwrite(os.path.join(OUT_SPR, out), sh, [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q])
         meta[key] = {'img': 'assets/sprites/' + out, 'cw': w2, 'ch': CH, 'foot': FOOT, 'n': len(fr), 'per': per}
     with open(OUT_JS, 'w', encoding='utf-8', newline='\n') as f:

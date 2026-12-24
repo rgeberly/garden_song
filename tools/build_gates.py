@@ -77,4 +77,26 @@ def pieces():
     print('brambles', sheet.shape[1], 'x', sheet.shape[0], list(out))
 
 
+def alone():
+    """the Veil Lantern by itself, off its post, standing on a base of its own (Dec 22; made in AutoSprite from the user's painting of it on its post:
+    maps/veil lantern alone.png and its lit twin, the same lantern pixel for pixel but for the flame and the violet in its panes), for the ending, where
+    she sets it down and lights it: both cut by the unlit one's outline, so one lies exactly over the other, the white inside its carrying ring out too;
+    veil_lantern_alone.webp and veil_lantern_alone_lit.webp, ALONE px tall. Prints where the flame is, as shares of the picture (LAMP_FLAME, 51-ending.js)"""
+    ALONE = 240
+    a = cv2.imread(ART + 'veil lantern alone.png')[..., :3]; b = cv2.imread(ART + 'veil lantern alone lit.png')[..., :3]
+    o = cut_white(a); al = o[..., 3]; ys, xs = np.nonzero(al > 8); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    white = (((255 - a.astype(int)).max(2) < 24) & (al > 0)).astype(np.uint8); n, lab, st, cen = cv2.connectedComponentsWithStats(white, connectivity=4)
+    for i in range(1, n):                       # (the hole in its ring: white ringed by iron, at its very top)
+        if st[i][4] > 200 and cen[i][1] < y0 + (y1 - y0) * 0.2: al[cv2.dilate((lab == i).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0] = 0
+    al = cv2.GaussianBlur(al, (3, 3), 0); s = ALONE / (y1 - y0)
+    for name, c in (('veil_lantern_alone', a), ('veil_lantern_alone_lit', b)):
+        p = np.dstack([c, al])[y0:y1, x0:x1].astype(np.float32); p[..., :3] = np.where((p[..., 3:] < 250), np.minimum(p[..., :3], 60), p[..., :3]) * p[..., 3:] / 255
+        p = cv2.resize(p, (round((x1 - x0) * s), ALONE), interpolation=cv2.INTER_AREA); p[..., :3] = p[..., :3] / np.maximum(p[..., 3:] / 255, 1e-3)
+        cv2.imwrite(os.path.join(OUT, name + '.webp'), np.clip(p, 0, 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 94]); print(name, p.shape[1], 'x', p.shape[0])
+    v = b[y0:y1, x0:x1].astype(int); hot = (v.min(2) > 225) & (v[..., 0] >= v[..., 1]); hot[:int((y1 - y0) * 0.45)] = False; hot[int((y1 - y0) * 0.8):] = False; hot[:, :int((x1 - x0) * 0.3)] = False; hot[:, int((x1 - x0) * 0.7):] = False
+    n, lab, st, cen = cv2.connectedComponentsWithStats(hot.astype(np.uint8)); i = 1 + int(np.argmax(st[1:, 4]))
+    print('flame at', round(cen[i][0] / (x1 - x0), 3), round(cen[i][1] / (y1 - y0), 3), 'of the picture')
+
+
+alone()
 pieces()

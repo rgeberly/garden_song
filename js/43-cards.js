@@ -23,7 +23,7 @@ const cardMode=()=>WIDE&&!!sys&&pagesWho()&&!onHome();
 const CARD_GAP=10;
 const deckW=()=>homeCard(0).w;
 function cardPanel(){ const P=SYSW.page, x=P.x+deckW()+CARD_GAP, w=P.x+P.w-x;
-  Object.assign(EQP,{slotW:Math.round(w*0.46),statX:Math.round(w*0.46)+18,slotY:84,slotH:37,statY:98,statH:18.3,optY:238,optH:22,listY:272,row:22,foot:96});   /* (the Equip page, its words bigger here: ez) */
+  Object.assign(EQP,{slotW:Math.round(w*0.46),statX:Math.round(w*0.46)+18,slotY:84,slotH:37,statY:98,statH:17.4,optY:238,optH:22,listY:272,row:22,foot:96});   /* (the Equip page, its words bigger here: ez) */
   return {x,y:P.y,w,h:P.h}; }
 
 /* ---------- a card as a picture ----------
@@ -49,7 +49,7 @@ function cgauge(c,x,y,w,h,v,max,col,hi){
   const k=clamp(max?v/max:0,0,1); if(k<=0) return; const g=c.createLinearGradient(0,y,0,y+h); g.addColorStop(0,hi); g.addColorStop(1,col);
   c.fillStyle=g; c.beginPath(); c.roundRect(x,y,Math.max(h,w*k),h,h/2); c.fill();
 }
-function cardKey(id,w,h){ const M=member(id), im=portraitImg(id);
+function cardKey(id,w,h){ const M=member(id), im=portFace(id)||portraitImg(id);
   return [id,Math.round(w),Math.round(h),shownHp(id),M.maxhp,M.mp,memberMaxMp(id),M.lv,M.xp,M.next,G.party.includes(id),isHurt(id),TEXT_SIZE,PARTY_INFO[id].name,im?(im.src||'c')+im.width:'-'].join('|'); }
 function cardImg(id,w,h){
   const key=cardKey(id,w,h); let cv0=CARD_IMG.get(key); if(cv0) return cv0;
@@ -61,7 +61,7 @@ function cardImg(id,w,h){
 function cardPaint(c,id,w,h){
   const M=member(id), away=!G.party.includes(id), hurt=isHurt(id), tall=h>CARD_SHORT+20, grow=Math.max(0,h-CARD_SHORT), ph=CARD.port+grow*0.5, d=ph-CARD.port, cx=w/2, inner=w-24;
   cwin(c,0,0,w,h);
-  portFill(id,7,7,w-14,ph,{z:PORT_Z[id]||1},c);
+  portFill(id,7,7,w-14,ph,{z:PORT_Z[id]||1,top:!!PORT_TOP[id]},c);
   if(away){ c.fillStyle=hurt?'rgba(60,10,20,.5)':'rgba(10,15,42,.45)'; c.beginPath(); c.roundRect(7,7,w-14,ph,5); c.fill(); }
   ctext(c,PARTY_INFO[id].name,cx,224+d,20,away?'#aab6e8':'#f4f6ff','center',true,w-12);
   ctext(c,MEMBER_CLASS[id]||"",cx,243+d,13,'#ffe08a','center',false,w-12);
@@ -188,7 +188,7 @@ function cardHeader(P,t){
    picked row in a short window at the foot. */
 const SROW={top:84,h:24,foot:60}, SCOL=0.45;
 const statMax=k=>({hp:300,mp:120}[k]||80);
-function statusRows(){ return STATS.map(k=>({stat:k})).concat([{crit:true},{rename:true}]); }
+function statusRows(){ return STATS.map(k=>({stat:k})).concat(RATE_KEYS.map(k=>({rate:k})),[{rename:true}]); }
 function statusRowY(P,i){ return P.y+SROW.top+i*SROW.h; }
 const statusColW=P=>Math.round(P.w*SCOL);
 function statusLay(P){ const fy=P.y+P.h-SROW.foot-6, ex=P.x+statusColW(P)+4; return {fy,ex,ey:P.y+SROW.top-4,ew:P.x+P.w-10-ex,eh:fy-6-(P.y+SROW.top-4)}; }
@@ -212,16 +212,16 @@ function drawStatusPanel(){
   else R.forEach((r,i)=>{ const y=statusRowY(P,i), sel=sys.idx===i;
     if(sel){ b.fillStyle='rgba(150,180,255,.28)'; b.beginPath(); b.roundRect(P.x+8,y,CW-8,SROW.h-2,5); b.fill(); b.strokeStyle='rgba(255,224,138,.65)'; b.lineWidth=1.2; b.stroke(); }
     if(r.rename) return;
-    if(r.crit){ cbar(b,bx,y+9,bw,6,critBase(id),0.4,0,'#ff9a3a','#ffd0a0'); return; }
+    if(r.rate){ const Q=RATES[r.rate]; cbar(b,bx,y+9,bw,6,Q.get(id),Q.max,0,...Q.col); return; }
     const v=statOf(id,r.stat), eb=equipBonus(id,r.stat); cbar(b,bx,y+9,bw,6,v,statMax(r.stat),eb,'#f0c84a','#fff0b0'); });
   blit();
   const ws=TAB_WORDS(T); drawSysInfoText(sysBackBtn()?{...I,h:sysBackBtn().y-6-I.y}:I); ws();
   cardHeader(P,'Status');
-  { const F0=flipBtn(P); WSfit((padOn()?PADCH.square+" ":IS_TOUCH?"":"O: ")+(radar?"Bars":"Radar"),F0.x+F0.w/2,F0.y+F0.h/2+5.5,F0.w-10,13.5,'#ffe08a','center',true); }
+  { const F0=flipBtn(P); WSfit(sideBtn("square","opt")+(radar?"Bars":"Radar"),F0.x+F0.w/2,F0.y+F0.h/2+5.5,F0.w-10,13.5,'#ffe08a','center',true); }
   if(radar) drawRadarText(P,id,R);
   else R.forEach((r,i)=>{ const y=statusRowY(P,i)+16, sel=sys.idx===i;
     if(r.rename){ WSfit("✎  Rename "+PARTY_INFO[id].name,P.x+20,y,CW-30,13,'#ffe08a','left',sel); return; }
-    if(r.crit){ WS("Crit",P.x+20,y,13,'#e4e8ff','left',sel); WS(critText(critBase(id)),vx,y,13.5,'#ffffff','right',true); return; }
+    if(r.rate){ WS(RATES[r.rate].short,P.x+20,y,13,'#e4e8ff','left',sel); WS(critText(RATES[r.rate].get(id)),vx,y,13.5,'#ffffff','right',true); return; }
     const v=statOf(id,r.stat), eb=equipBonus(id,r.stat);
     WS(STAT_NAME[r.stat],P.x+20,y,13,'#e4e8ff','left',sel);
     WS(r.stat==='hp'?M.hp+"/"+v:r.stat==='mp'?M.mp+"/"+v:String(v),vx,y,13.5,'#ffffff','right',true);
@@ -245,8 +245,8 @@ function drawStatusPanel(){
    px a ms to its end, still again, then a fade back to the top (a: how faded); each list its own clock from when it's shown */
 const CREDITS={}, CREDIT_PX=0.018, CREDIT_FADE=350;
 function creditsAt(key,over){ if(over<=0) return {off:0,a:1};
-  const now=performance.now(); if(!CREDITS[key]||now-CREDITS[key].seen>500) CREDITS[key]={t0:now}; CREDITS[key].seen=now;
-  const run=over/CREDIT_PX, span=SCROLL_WAIT*2+run+CREDIT_FADE, q=(now-CREDITS[key].t0)%span;
+  const now=performance.now(); if(!CREDITS[key]||now-CREDITS[key].seen>500) CREDITS[key]={t0:now,seen:now}; const S=CREDITS[key], dt=now-S.seen; S.seen=now;
+  const run=over/CREDIT_PX, span=SCROLL_WAIT*2+run+CREDIT_FADE; let q=(now-S.t0)%span; { const h=rollHand(S,q,run,dt); if(h!==q){ q=Math.max(0,h); S.t0=now-q; } }      /* (by hand: 12-battle.js) */
   return {off:clamp((q-SCROLL_WAIT)/run,0,1)*over,a:q>span-CREDIT_FADE?(span-q)/CREDIT_FADE:Math.min(1,0.2+q/CREDIT_FADE)}; }
 /* a line of words in a width (size: as WS): as it is if it fits; else after SCROLL_WAIT it slides along to its end,
    waits, and starts again (each line its own clock, from when it's first shown) */
@@ -290,7 +290,7 @@ function drawRadarText(P,id,R){
   WS("their own",P.x+30,P.y+SROW.top+6,11,'#aab6e8'); WS("with gear",P.x+30,P.y+SROW.top+21,11,'#aab6e8');
   /* the row picked, under the shape (HP, MP, crit and renaming aren't on it) */
   const r=R[sys.idx], y=G0.cy+G0.r+50, cx=P.x+8+CW/2;
-  if(r){ let t=""; if(r.rename) t="✎  Rename "+PARTY_INFO[id].name; else if(r.crit) t="Crit rate  "+critText(critBase(id));
+  if(r){ let t=""; if(r.rename) t="✎  Rename "+PARTY_INFO[id].name; else if(r.rate) t=RATES[r.rate].name+"  "+critText(RATES[r.rate].get(id));
     else { const v=statOf(id,r.stat), eb=equipBonus(id,r.stat); t=STAT_NAME[r.stat]+"  "+(r.stat==='hp'?M.hp+"/"+v:r.stat==='mp'?M.mp+"/"+v:v)+(eb?"  (+"+eb+" gear)":""); }
     WSfit(t,cx,y,CW-20,14,'#ffe08a','center',true); WS("▲ ▼",cx,y+18,11,'#8a94c4','center'); }
 }

@@ -26,7 +26,7 @@ const SAPW={
   letter:["NOTICE","To the Occupant, Lot 1:",
     "It has come to the attention of the Sweetbay Homeowners' Association that your garden is in violation. The list of violations is too long for this letter, which has been kept to regulation length.",
     "You are to appear at the President's residence, between 8 AM and 6 PM. Wipe your feet before you leave home, and again when you arrive.",
-    "This is your first and final first notice.",
+    "This is your first and final notice.",
     "The President"],
   read:[K('questioning',"\"The Occupant\"?"),K('determined',"...I have a name.")],
   /* his door, before and after */

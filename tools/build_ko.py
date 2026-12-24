@@ -19,8 +19,8 @@ import outline
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = ROOT + '-art'
 SPR = os.path.join(ROOT, 'assets', 'sprites')
-WHO = {'kaitlyn': 'Kaitlyn/kaitlyn', 'bikini': 'Kaitlyn/outfits/lime bikini/kaitlyn', 'ivy': 'Ivy/ivy', 'tiny': 'Tiny One/tiny one', 'tituba': 'Tituba/tituba', 'tex': 'Tex/tex', 'dizzy': 'Dizzy/dizzy'}
-AREA = {'kaitlyn': 0.85, 'bikini': 0.72, 'ivy': 1.0, 'tex': 1.0, 'tiny': 1.0, 'tituba': 0.9, 'dizzy': 0.75}
+WHO = {'kaitlyn': 'Kaitlyn/kaitlyn', 'bikini': 'Kaitlyn/outfits/lime bikini/kaitlyn', 'ivy': 'Ivy/ivy', 'tiny': 'Tiny One/tiny one', 'tituba': 'Tituba/tituba', 'tex': 'Tex/tex', 'dizzy': 'Dizzy/dizzy', 'dracula': 'Dracula/dracula'}
+AREA = {'kaitlyn': 0.85, 'bikini': 0.72, 'ivy': 1.0, 'tex': 1.0, 'tiny': 1.0, 'tituba': 0.9, 'dizzy': 0.75, 'dracula': 0.6}      # (Dracula's stance is on guard, his coat and sword spread wide: less of it, so he lies about as long as he stands tall)
 HER = {'kaitlyn': ('ko_kaitlyn.png', 4, 0.66), 'bikini': ('ko_kaitlyn_bikini.png', 5, 0.72)}      # (pictures of their own: file, sheet number, foot)
 FOOT = 0.8                    # how far down the picture is the ground line they lie along
 
@@ -34,7 +34,7 @@ def js(path, name):
     return json.loads(re.search(r'const %s=(.*?);\s*$' % name, t, re.M).group(1))
 
 
-GAPS = {'kaitlyn': ((0, .4), (.84, 1, 0, 190, .7)), 'bikini': ((.78, 1, .45, 190),), 'tituba': ((0, .3),)}     # where (across them; how far down the picture from, how pale at least, how far down to: not her flute's end) a ringed white patch is a gap, not theirs
+GAPS = {'kaitlyn': ((0, .4), (.84, 1, 0, 190, .7)), 'bikini': ((.78, 1, .45, 190),), 'tituba': ((0, .3),), 'dracula': ((0, .22, 0, 238),)}     # (Dracula's: pure white between his curls, Dec 22; his face is a pinker white)     # where (across them; how far down the picture from, how pale at least, how far down to: not her flute's end) a ringed white patch is a gap, not theirs
 
 
 def cut(im, gaps=()):
@@ -71,13 +71,14 @@ def small(f, k):
 def main():
     party = read(os.path.join(SPR, 'party.webp')); dz = read(os.path.join(SPR, 'dizzy.webp')); pose = read(os.path.join(SPR, 'pose.png'))
     PA = js('js/data/art.js', 'PARTY_ART'); DA = js('js/data/dizzy.js', 'DIZZY_ART')
+    OWN = {'dizzy': (DA, dz), 'dracula': (js('js/data/dracula.js', 'DRACULA_ART'), read(os.path.join(SPR, 'dracula.webp')))}          # (in sheets of their own)
     out, frames = {}, {}
     for who, p in WHO.items():
         f = os.path.join(ART, 'party', p + ' - knocked out.png')
         if not os.path.exists(f): continue
         if who in HER: st = pose[:, :pose.shape[1] // 2]
         else:
-            x, y, w, h = (DA if who == 'dizzy' else PA[who])['stance']['r'][:4]; st = (dz if who == 'dizzy' else party)[y:y + h, x:x + w]
+            art, sh = OWN.get(who) or (PA[who], party); x, y, w, h = art['stance']['r'][:4]; st = sh[y:y + h, x:x + w]
         want = (st[..., 3] > 128).sum() * AREA[who]
         c = cut(read(f), GAPS.get(who, ())); ys, xs = np.where(c[..., 3] > 0); c = c[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         body = c[..., 3] > 128; n, lab, stt, _ = cv2.connectedComponentsWithStats(body.astype(np.uint8)); have = stt[1:, 4].max()      # (not the feather or the flute)

@@ -83,11 +83,23 @@ def face_parts(im, eyes, hair):
 
 def glasses_of(im, hair, eyes, big=True):
     """the white frames of the sunglasses on her head: white round their lenses, or (small pictures) pure
-    white touching her hair, away from her eyes"""
+    white touching her hair, away from her eyes. In a big picture the whole frame (Dec 21: it was only the rims,
+    as only white within a few px of a lens was taken): all the white joined to the rims, so the bridge, the
+    hinges and the arms going back into her hair too, with their grey shading, inside a box round the lenses"""
     hsv = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2HSV).astype(int)
     white = (hsv[..., 1] < (45 if big else 28)) & (hsv[..., 2] > (190 if big else 200)) & (im[..., 3] > 0)
     near = lambda m, r: cv2.dilate(m.astype(np.uint8), np.ones((2 * r + 1, 2 * r + 1), np.uint8)) > 0
-    g = white & near(lenses_of(im), 8 if big else 3)
+    lens = lenses_of(im)
+    g = white & near(lens, 8 if big else 3)
+    if big and lens.any():
+        ys, xs = np.nonzero(lens); lw, lh = np.ptp(xs) + 1, np.ptp(ys) + 1
+        box = np.zeros(im.shape[:2], bool); box[max(0, ys.min() - lh // 2):ys.max() + int(lh * 1.6), max(0, xs.min() - lw // 5):xs.max() + lw // 5] = True
+        n, lb, st, _ = cv2.connectedComponentsWithStats((white & box).astype(np.uint8), connectivity=8)
+        g = np.isin(lb, [i for i in np.unique(lb[g]) if i > 0])
+        for _ in range(2):        # (an arm past the dark line of its hinge)
+            g = np.isin(lb, [i for i in np.unique(lb[near(g, max(3, lw // 25))]) if i > 0])
+        shade = (hsv[..., 1] < 60) & (hsv[..., 2] > 135) & (im[..., 3] > 0) & box & ~lens     # (its grey shading and soft edge, grown from the white)
+        for _ in range(3): g |= shade & near(g, 1)
     if not big:                   # (small: pale, touching her hair, in the top fifth of her figure)
         ys = np.nonzero(im[..., 3].max(1) > 0)[0]
         if not len(ys): return np.zeros(im.shape[:2], bool)
@@ -393,6 +405,7 @@ def build(name, im, portrait, bikini=False):
             m = np.zeros(im.shape[:2], bool); m[:h] = mk; parts[m & (im[..., 3] > 0) & (parts != DOLL_PARTS.index('bikini') + 1)] = DOLL_PARTS.index(k) + 1
         nofreck = im.copy(); nofreck[:h] = R.freckle(head, HM, 0.0)
     parts = fill_skin(im, parts, shine_from=None if portrait else int(im.shape[0] * HEAD))
+    if bikini: parts[lenses_of(im) & (parts != DOLL_PARTS.index('glasses') + 1)] = 0     # (the lenses' shine isn't her skin)
     parts = drop_buttons(im, parts, portrait)
     lg, lt, la = legs_of(im, parts) if not portrait and not bikini else (None, None, None)
     if lg is not None: parts[lg] = DOLL_PARTS.index('legs') + 1

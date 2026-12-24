@@ -74,7 +74,7 @@ Object.assign(GOODS,{
   /* stronger: a trip takes 10 minutes (potentMin, fishMinutes in 18-fishing.js) */
   potentchum:{name:"Potent Chum",        value:0, kind:'supply', col:'#6a5a2a', use:{potent:120}, full:true, flavor:"A bucket of chum that Cap'n accidentally stepped in, increasing potency. Shortens the time needed to fish to 10 minutes. Lasts 2 hours."},
   /* the sand fleas' rare find */
-  sunscreen: {name:"Sunscreen",          value:0, kind:'supply', col:'#f0c060', use:{hpAll:20,guardAll:1}, flavor:"SPF 30. Blocks a shocking amount."},
+  sunscreen: {name:"Sunscreen",          value:0, kind:'supply', col:'#f0c060', use:{hp:20,guard:1}, flavor:"SPF 30. Blocks a shocking amount."},
   /* the Deep Forest's forage (where: gathered there, not on the mountain) */
   fiddlehead:{name:"Fiddleheads",        value:18, kind:'forage', where:'forest', season:'spring', col:'#7ab84a', eat:{hp:15}, flavor:"Curled-up baby ferns. Pick them before they unroll."},
   ramps:     {name:"Wild Ramps",         value:24, kind:'forage', where:'forest', season:'spring', col:'#8ac86a', flavor:"Like garlic and onion had a very strong baby."},
@@ -103,7 +103,7 @@ const troubleWords=L=>L==='all'?"every trouble":listAnd(L.map(s=>STATUS[s].name)
 function effText(e){
   if(!e) return "";
   return [e.hp&&"+"+e.hp+"% HP",e.mp&&"+"+e.mp+"% MP",e.hpAll&&"+"+e.hpAll+"% HP to everyone",
-    e.mpAll&&"+"+e.mpAll+"% MP to everyone",e.coffee&&"walk faster for "+Math.round(e.coffee/60000)+" min",
+    e.mpAll&&"+"+e.mpAll+"% MP to everyone",e.coffee&&"Perky Step (walk faster) for "+Math.round(e.coffee/60000)+" min",
     e.revive&&"a fallen friend is back up with "+e.revive+"% HP",
     e.clock&&(e.clock>1?"the clock runs twice as fast":"the clock runs at half speed")+" for "+CLOCK_FX_MIN/60+" hours",
     e.lure&&"more pests for "+Math.round(e.lure/60000)+" min",
@@ -158,22 +158,55 @@ function eatGood(k,id){
   if(battleOnly(e)){ say("Save the "+g.name+" for a fight."); sfxAt('cant_do_that'); return; }
   id=id||'kaitlyn';
   const t=useGood(k,id), who=PARTY_INFO[id].name;
-  say(e.revive?t+"! ("+g.name+")":(g.noGift?who+" took a "+g.name:g.kind==='supply'?"Used the "+g.name:who+(g.kind==='food'?" had the ":" ate the ")+g.name)+": "+t+".");
+  say(e.revive?t+"! ("+g.name+")":(g.noGift?who+" took "+aOrAn(g.name):g.kind==='supply'?"Used the "+g.name:who+(g.kind==='food'?" had the ":" ate the ")+g.name)+": "+t+".");
   if(g.drink) sfxAt('drink'); else if(!(sfxAt('eat_item')>0)) blip(620,0.06,0.1,'sine'); autoSave();
 }
-/* what can be used in a fight: crops (by species) and goods ('g:'+key) that heal or help,
-   or that can be thrown at a pest */
+/* ---------- ITEMS IN A FIGHT: all the rules, here (the user, Dec 22: healing items were too strong and too many;
+   the reasoning and the numbers before and after: drafts/items-balance-draft.md) ----------
+   Out of a fight everything works as it always did. In a fight:
+   - A meal can't be eaten: no cooked dish (whatever its stars) and nothing off the Bistro's or the Toad's menu,
+     but the few quick bites and drinks in FIGHT_SNACKS. So nothing bought or cooked heals the whole party in a fight.
+   - Raw crops, forage and finds that heal can be eaten as before (one friend each), and every supply used as before.
+   - Each friend can be fed FIGHT_BITES things that give HP or MP in one fight (bitesLimited: food, crops, forage, finds;
+     not supplies, a revive, or a drink that only fires up); after that they're full (fullUp; counted in B.ate as it's eaten,
+     with what's already planned for them this round).
+   Food that heals but can't be used in a fight says "Not in fights." in the bag and the shops (fightWords). */
+const FIGHT_SNACKS=['muffin','pretzel','latte','mead','shake','courage','cake'];
+const FIGHT_BITES=3;
+const goodHeals=e=>!!e&&!!(e.hp||e.mp||e.hpAll||e.mpAll||e.revive);
+function fightOK(k){ const g=GOODS[k], e=goodEffect(k); if(!g||!e) return false;
+  if(g.kind==='food') return FIGHT_SNACKS.includes(k);
+  return !!(e.hp||e.mp||e.hpAll||e.mpAll||BATTLE_KEYS.some(q=>e[q])); }
+const fightWords=k=>GOODS[k].kind==='food'&&goodHeals(goodEffect(k))&&!fightOK(k)?" Not in fights.":"";
+function bitesLimited(x){ if(typeof x!=='string') return false;
+  if(!isGoodKey(x)){ const e=EAT[x]; return !!(e&&(e.hp||e.mp)); }
+  const g=GOODS[x.slice(2)], e=goodEffect(x.slice(2)); return !!(g&&e&&g.kind!=='supply'&&(e.hp||e.mp)); }
+const bitesOf=id=>(B&&B.ate&&B.ate[id])||0;
+/* (Zoomies: its two moves count too, those picked so far, B.zoom.got, and once it's planned, its then) */
+const fullUp=(x,to)=>bitesLimited(x)&&bitesOf(to)+Object.values(B.plan||{}).flatMap(P=>P?[P].concat(P.then||[]):[]).concat(B.zoom?B.zoom.got:[]).filter(P=>P&&P.kind==='item'&&P.to===to&&bitesLimited(P.x)).length>=FIGHT_BITES;
+function noteBite(x,to){ if(B&&bitesLimited(x)){ B.ate=B.ate||{}; B.ate[to]=(B.ate[to]||0)+1; } }
+/* what can be used in a fight: crops (by species) and goods ('g:'+key) that heal or help, or that can be thrown at a pest,
+   in the user's order (Dec 22, fightRank): what gives HP, the least first; MP; both, by their sum; everyone's; revives; cures; what helps
+   a friend (guards, fires up); what's thrown at pests. Favourites first, in the same order (a star by each: 12-battle.js) */
+function fightRank(x){ const good=isGoodKey(x), e=(good?goodEffect(x.slice(2)):EAT[x])||{}, s=(e.guard||e.guardAll||e.fire||e.fireAll)?0.5:0;     /* (as much HP and something more: just after) */
+  if(e.revive) return [4,e.revive]; if(e.hpAll||e.mpAll) return [3,(e.hpAll||0)+(e.mpAll||0)];
+  if(e.hp&&e.mp) return [2,e.hp+e.mp+s]; if(e.mp) return [1,e.mp+s]; if(e.hp) return [0,e.hp+s];
+  if(e.cure) return [5,e.cure==='all'?99:Array.isArray(e.cure)?e.cure.length:1];
+  if(e.guard) return [6,0]; if(e.guardAll) return [6,1]; if(e.fire) return [6,2]; if(e.fireAll) return [6,3];
+  if(e.foe) return [7,0]; if(e.foeAll) return [7,1]; return [8,0]; }
 function battleItems(){
-  return cropList().filter(sp=>EAT[sp]&&(EAT[sp].hp||EAT[sp].mp)).concat(
-    goodsList().filter(k=>{ const e=goodEffect(k); return e&&(e.hp||e.mp||e.hpAll||e.mpAll||BATTLE_KEYS.some(q=>e[q])); }).map(k=>'g:'+k));
+  const L=goodsList().filter(fightOK).map(k=>'g:'+k).concat(cropList().filter(sp=>EAT[sp]&&(EAT[sp].hp||EAT[sp].mp))), R=new Map(L.map(x=>[x,fightRank(x)]));
+  L.sort((a,z)=>{ const A=R.get(a), Z=R.get(z); return (itemFav(z)-itemFav(a))||A[0]-Z[0]||A[1]-Z[1]||itemName(a).localeCompare(itemName(z)); });
+  return L;
 }
+const itemFav=x=>G.favs&&G.favs[isGoodKey(x)?x:'c:'+x]?1:0;
 const itemEff=x=>typeof x==='string'&&isGoodKey(x)?goodEffect(x.slice(2)):null;
 /* thrown at one pest, or every pest (foeAll): its trouble takes (a boss shakes it off half the time) */
 function throwInBattle(x,f){
   const id=actor(), e=itemEff(x), s=e.foe||e.foeAll;
   B.turn='busy'; B.menu='cmd';
   const T=e.foeAll?liveFoes():[f&&f.hp>0?f:liveFoes()[0]].filter(Boolean);
-  hitSound('whoosh',0.6);
+  if(!FX2) hitSound('whoosh',0.6);          /* (else as it leaves their hand: 85-battle-poses.js) */
   anim('eat',800,()=>{ G.goods[x.slice(2)]--; if(G.goods[x.slice(2)]<=0) delete G.goods[x.slice(2)];
     T.forEach(t=>{ focus(t);
       if(t.boss&&Math.random()<0.5){ pop("shrugs it off",EX,EY-34,'#e8eef8',16); return; }
@@ -186,8 +219,7 @@ function throwInBattle(x,f){
    standing: partyPerk), steal (points), song, venom (shares more), bind (a plain hit's chance
    to Bind), twin (the Genji Gloves), immune (troubles they can't get: immuneTo). */
 /* what the older one-off gear does, as perks like any other's, so every bonus of a kind is added up in one place (Dec 19) */
-const GEAR_BONUS={kickers:{kick:0.25},fangpolish:{fang:0.5},polish:{song:0.3},bell:{heal:0.2},catnip:{focus:0.5},moonstone:{dodge:0.1},
-  clawtips:{crit:0.06},sunstone:{regen:0.05},shellpolish:{guard:0.3},moonfeather:{night:0.25},mask:{steal:STEAL_MASK},stickypaws:{steal:STEAL_STICKY}};
+const GEAR_BONUS={clawtips:{crit:0.06},mask:{steal:STEAL_MASK},stickypaws:{steal:STEAL_STICKY}};
 function perkOf(id,k){ const E=G.equip[id]||{}; let n=0;
   for(const [s] of EQUIP_SLOTS){ const it=EQUIP[E[s]], v=it&&it.perks&&it.perks[k]; if(typeof v==='number') n+=v; const g=GEAR_BONUS[E[s]]; if(g&&g[k]) n+=g[k]; } return n+(typeof treePerk==='function'?treePerk(id,k):0); }   /* (and their skill tree's: 44-trees.js) */
 const partyPerk=k=>(B&&G.scene==='battle'?B.party.filter(standing):G.party).reduce((a,id)=>a+perkOf(id,k),0)+(typeof hwPerk==='function'?hwPerk(k):0);   /* (and the Heartwood's roots, once) */
@@ -204,14 +236,14 @@ function dropsToGear(){
    Every bonus of a kind as one line, however many things it comes from (their gear, their skill tree, the Heartwood's
    roots): what's really added up in a fight (perkOf, partyPerk). party: everyone's. Plain stats show in the bars, but
    for the skill tree's, listed here too. */
-const OWN_FX=['kick','fang','song','night','crit','dodge','heal','regen','guard','focus','pep','venom','venomTurns','steal','bind','rarefish','quiet'];
+const OWN_FX=['kick','fang','song','night','crit','dodge','heal','regen','guard','focus','pep','venom','venomTurns','steal','bind','rarefish','quiet','day','gnaw','inspire','songCost','songFirst','mpRegen','rest','shake','fourth'];
 const PARTY_FX=['coin','xp','rare'], pct=v=>Math.round(v*100)+"%";
 function memberEffects(id){
   const L=[], add=(t,party)=>L.push({t,party:!!party}), words=(fx,party)=>{ if(Object.keys(fx).length) fxWords(fx).replace(/\.$/,'').split('. ').forEach(t=>add(t,party)); };
   const own={}, all={}, worn=EQUIP_SLOTS.map(([s])=>(G.equip[id]||{})[s]).filter(Boolean);
   OWN_FX.forEach(k=>{ const v=perkOf(id,k); if(v) own[k]=v; });
   if(typeof treeStat==='function') TREE_STAT_KEYS.forEach(k=>{ const v=treeStat(id,k); if(v) own[k]=v; });
-  if(perkOf(id,'twin')>0) add("Physical attacks land twice");
+  if(perkOf(id,'twin')>0) add("Physical attacks land twice, at 80%");
   words(own);
   if(worn.includes('dentures')) add("Pests go for him more");
   Object.keys(STATUS).filter(s=>immuneTo(id,s)).forEach(s=>add("Can't be "+STATUS[s].name));
@@ -221,7 +253,7 @@ function memberEffects(id){
   return L; }
 /* ---------- the shops' rows ---------- */
 /* (full: its flavor says just what it does, the user's own words, so that's shown instead) */
-const goodRow=(k,cost)=>({name:GOODS[k].name,cost,art:{good:k},desc:GOODS[k].full?GOODS[k].flavor:cap(effText(goodEffect(k)))+". Goes in your bag.",
+const goodRow=(k,cost)=>({name:GOODS[k].name,cost,art:{good:k},desc:GOODS[k].full?GOODS[k].flavor:cap(effText(goodEffect(k)))+"."+fightWords(k),
   stock:SHOP_MAX_QTY,have:G.goods[k]||0,buy:()=>addGood(k)});
 const CAFE_MENU=[['coffee',30],['tea',24],['bun',28],['muffin',18],['latte',22],['quiche',45],['potpie',300],
   ['lemonade',300],['espresso',60],['chamomile',120],['cake',500],['sampler',1000],

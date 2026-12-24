@@ -11,6 +11,7 @@ const koOk=i=>!!i&&i.complete&&i.naturalWidth>0;
 OWN_SHEET[3]=()=>koSheet(); OWN_SHEET[4]=()=>styledImg('ko',koKait()); OWN_SHEET[5]=()=>styledImg('kobikini',koBikini());
 /* which picture is theirs now, or null (the bikini's only once it's in her colours: its lime never shows) */
 function koOf(id){
+  if(id==='kaitlyn'&&typeof nbBatl==='function'&&nbBatl()) return nbKo();      /* (in her Nightbloom outfit: 73-nightbloom.js) */
   const suit=id==='kaitlyn'&&batlBikini(), k=suit?'bikini':id; if(typeof KO_ART==='undefined'||!KO_ART[k]) return null;
   return (suit?styleMade('kobikini')&&koOk(koBikini()):koOk(id==='kaitlyn'?koKait():koSheet()))?KO_ART[k]:null;
 }

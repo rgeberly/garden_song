@@ -85,9 +85,9 @@ function interact(){
   if(frog){
     if(G.frogT<=0){ everyoneUp().concat('kaitlyn').forEach(id=>member(id).hp=member(id).maxhp); G.frogT=gearOn('charm')?12000:25000;
       say(G.party.length>1?"A frog croaks a healing chord. Everyone's HP is full!":"A frog croaks a healing chord. HP full!");
-      G.croak={t:0,x:frog.x,y:frog.y};
+      G.croak={t:0,x:frog.x,y:frog.y}; frogsGlad(frog);
       if(!(sfxAt('frog_heal')>0)&&AC){flute(2,AC.currentTime,.7,.6);flute(9,AC.currentTime+.05,.8,.5);} }   /* (sfx/frog croak.wav) */
-    else { say("The frog blinks sleepily."); sfxAt('frog_sleepy'); }
+    else { say("The frog blinks sleepily."); sfxAt('frog_sleepy'); frogLooks(frog); frog.sleepyT=G.t; }
     return;
   }
   if(nearRing()){ plantSeed(); return; }                   /* (the Heartwood Seed, in the clearing's ring: 44-trees.js) */
@@ -144,9 +144,10 @@ function spawnPest(){
   do{ const e=ri(0,3);
       const S=GARDEN.spawn; x=e===0?S.x0:e===1?S.x1:ri(S.x0,S.x1);
       y=e===2?S.y0:e===3?S.y1:ri(S.y0,S.y1);
-  } while(solidAt(x,y)&&guard++<40);
+  } while(!pestOpen(x,y)&&guard++<200);          /* (only where she can walk: 76-pest-paths.js) */
+  if(!pestOpen(x,y)) return;
   const lv=pestLevel(sp);
-  G.pests.push({species:sp,lv,x,y,target:planted.length?planted[ri(0,planted.length-1)]:null,hp:pestStats(sp,lv).hp,chew:0,champ:rollChamp(sp)});
+  G.pests.push({species:sp,lv,x,y,target:planted.length?planted[ri(0,planted.length-1)]:null,hp:pestStats(sp,lv).hp,chew:0,champ:rollChamp(sp),born:G.t});
   if(sp==='hoa') say("The HOA President is inspecting your yard!");
 }
 /* In ?partytest or ?alltest, &pest=<species> (e.g. &pest=raccoon) keeps one of that pest in
@@ -158,14 +159,14 @@ function keepTestPest(dt){
   if(!TEST_PEST||!PESTS[TEST_PEST]||G.pests.some(p=>p.species===TEST_PEST)) return;
   testPestT-=dt; if(testPestT>0) return; testPestT=3000;
   const P=G.player, lv=Math.round(G.party.reduce((a,id)=>a+member(id).lv,0)/G.party.length);
-  let x=P.x+90, y=P.y; if(solidAt(x,y)) x=P.x-90;
-  G.pests.push({species:TEST_PEST,lv,x,y,target:null,hp:pestStats(TEST_PEST,lv).hp,chew:0});
+  let x=P.x+90, y=P.y; if(!pestOpen(x,y)) x=P.x-90; if(!pestOpen(x,y)){ x=P.x; y=P.y+60; }
+  G.pests.push({species:TEST_PEST,lv,x,y,target:null,hp:pestStats(TEST_PEST,lv).hp,chew:0,born:G.t});
 }
 const WANDER_SPAWN=0.35;
 const TIMID_GAP=3, TIMID_NEAR=90;   /* see updateWorld */   /* chance a pest still comes when nothing is planted */
 function wanderSpot(){
   let x,y,guard=0;
-  const S=GARDEN.wander; do{ x=ri(S.x0,S.x1); y=ri(S.y0,S.y1); } while(solidAt(x,y)&&guard++<30);
+  const S=GARDEN.wander; do{ x=ri(S.x0,S.x1); y=ri(S.y0,S.y1); } while(!pestOpen(x,y)&&guard++<60);
   return {x,y};
 }
 /* WASD / arrows / the pad move her at speed (px per ms) unless blocked(x,y) says no;
@@ -276,6 +277,7 @@ function updateWorld(dt){
   const P=G.player;
   if(G.poolSeq) updatePoolSeq(dt);
   else walk(dt,WALK_SPEED*placePace(),(x,y)=>solidAt(x,y+9)||poolWall(x,y+9));     /* (her pace with her size where she is: PLACE_DEPTH) */
+  if(G.suit) poolRoom(dt);
   P.x=clamp(P.x,21,GARDEN.w-21); P.y=clamp(P.y,24,GARDEN.h-30);
   /* walking onto the path to town, the mountain or the dune trail takes her there (nearPlaceExit, as everywhere) */
   const ex=nearPlaceExit();
@@ -295,9 +297,10 @@ function updateWorld(dt){
       if(sw) swimWake(); else poolRipple(P.x,P.y+POOL_LINE,P.moving); } }
   /* her HP and MP pills fade away once both are full (METER_FADE_AFTER, over METER_FADE_MS) */
   G.meterFull=G.swim&&P.hp>=P.maxhp&&P.mp>=maxMp()?(G.meterFull||0)+dt:0;
-  /* the water restores everyone's MP a point at a time and HP by a share of it (POOL_HP_TICK) */
+  /* the water restores everyone's HP and MP by a share of their most each tick (POOL_HP_TICK, POOL_MP_TICK; MP went a point at a time,
+     slow at a high level: the user, Dec 21) */
   if(G.swim){ G.mpTick+=dt; if(G.mpTick>380){ G.mpTick=0;
-    everyoneUp().forEach(id=>{ const M=member(id); if(M.mp<memberMaxMp(id)) M.mp++;
+    everyoneUp().forEach(id=>{ const M=member(id), mm=memberMaxMp(id); if(M.mp<mm) M.mp=Math.min(mm,M.mp+Math.max(1,Math.round(mm*POOL_MP_TICK)));
       if(M.hp<M.maxhp) M.hp=Math.min(M.maxhp,M.hp+Math.max(1,Math.round(M.maxhp*POOL_HP_TICK))); });
     if(!everyoneUp().some(id=>{ const M=member(id); return M.mp<memberMaxMp(id)||M.hp<M.maxhp; })) { if(!G.mpFullSaid) say("HP and MP full!"); G.mpFullSaid=true; } else G.mpFullSaid=false; } }
   if(!opWithered()) updateFrogs(dt); heartwoodTick(dt);
@@ -311,29 +314,26 @@ function updateWorld(dt){
   else pestsLeave(dt);
   const meanLv=G.party.reduce((a,id)=>a+member(id).lv,0)/G.party.length;
   for(const p of (shy?[]:G.pests)){
-    /* (a pest at a crop in the raised bed is on its soil, where she can't go: she fights it from as far as she tends the bed) */
-    const onBed=p.target&&p.target.raised&&Math.hypot(p.target.x-p.x,p.target.y-p.y)<14;
-    if((onBed?Math.hypot(p.x-P.x,p.y-P.y)<PLOT_REACH.raised:Math.hypot(p.x-P.x,p.y-(P.y+6))<20)&&!pestCalm(p)){ enterBattle(p); return; }     /* (not one she just ran from: pestCalm) */
+    if(Math.hypot(p.x-P.x,p.y-(P.y+6))<20&&!pestCalm(p)){ enterBattle(p); return; }     /* (not one she just ran from: pestCalm) */
     /* a pest well below the party (more than TIMID_GAP levels) turns tail when she comes near */
     const near=Math.hypot(p.x-P.x,p.y-P.y);
-    p.flee=!PESTS[p.species].boss&&(p.lv||PESTS[p.species].lv)<meanLv-TIMID_GAP&&near<TIMID_NEAR;
+    p.flee=!PESTS[p.species].boss&&(p.lv||PESTS[p.species].lv)<meanLv-TIMID_GAP&&near<TIMID_NEAR+(p.flee?45:0);          /* (well clear of her before it stops: at one same distance it turned back and ran by turns, shaking) */
     if(p.flee){ const fx=(p.x-P.x)/(near||1), fy=(p.y-P.y)/(near||1), sp=0.05*dt;
       const R=GARDEN.roam, nx=clamp(p.x+fx*sp,R.x0,R.x1), ny=clamp(p.y+fy*sp,R.y0,R.y1);
-      if(!solidAt(nx,p.y)) p.x=nx; if(!solidAt(p.x,ny)) p.y=ny;
-      p.face=fx>0; p.roam=null; p.moving=true; continue; }
+      if(pestOpen(nx,p.y)) p.x=nx; if(pestOpen(p.x,ny)) p.y=ny; p.way=null;
+      if(Math.abs(fx)>0.2) p.face=fx>0; p.roam=null; p.moving=true; continue; }
     if(!p.target||!p.target.sp||!active(p.target)){
       const growing=plots.filter(q=>active(q)&&q.sp);
       p.target=growing.length?growing[ri(0,growing.length-1)]:null;
     }
     /* no crop to chew: amble between random open spots on the lawn */
-    if(!p.target&&(!p.roam||Math.hypot(p.roam.x-p.x,p.roam.y-p.y)<6)) p.roam=wanderSpot();
-    const goal=p.target||p.roam, ddx=goal.x-p.x, ddy=goal.y-p.y, d=Math.hypot(ddx,ddy)||1;
+    if(!p.target&&(!p.roam||p.roamed)){ p.roam=wanderSpot(); p.roamed=false; p.roamF=null; }
     const spd=(p.species==='hoa'?0.017:0.024)*(p.slow||1)*(p.target?1:0.6);
-    p.moving=d>9||!p.target;
-    /* (facing the way it's heading, left or right: only a clear sideways step turns it, so it
-       doesn't flicker when walking straight up or down) */
-    if(p.moving){ p.x+=ddx/d*spd*dt; p.y+=ddy/d*spd*dt; if(Math.abs(ddx)>Math.abs(ddy)*0.25) p.face=ddx>0; }
-    else if(p.target.sp){
+    /* (round the walls, never over them: 76-pest-paths.js. It faces the way it's heading: only a clear sideways step turns it) */
+    p.moving=false; const F=p.target?plotField(p.target):p.roamF&&p.roamK===PG.key?p.roamF:(p.roamF=roamField(p)); p.roamK=PG.key; if(!F) continue;
+    const there=pestStep(p,F,spd*dt);
+    if(!p.target) p.roamed=there;
+    else if(there&&p.target.sp){ p.face=p.target.x>p.x;
       p.chew+=dt;
       if(p.chew>1600){ p.chew=0;
         const bite=p.species==='hoa'?12:6;
@@ -368,6 +368,10 @@ function camAlong(v,size,view){ return size<=view?(size-view)/2:clamp(v,0,size-v
 const toView=(wx,wy,cam)=>[(wx-cam.x)*ZV,(wy-cam.y)*ZV];
 /* how wide the soft patch under each yard decoration is (garden px) */
 const DECOR_SHADOW_W={fountain:22,arch:[[-32,13],[32,13]],lantern:12,bath:14};   /* the arch: one under each post */
+/* their shadows as dark and long as the painted things' round them (the user, Dec 21: they had next to none, the soft
+   patch faint and the cast one flat at noon): a darker patch, the cast shape longer, kept once made */
+const DECOR_SHADE={pool:0.75,len:2.6};
+const decorShadow=(c,id,x,y)=>groundShadow(c,cc=>drawDecor(cc,id,0,0,0),x,y,DECOR_SHADOW_W[id]||16,0,cropsReady()?'decor'+id:null,DECOR_SHADE);
 /* a frog's healing croak: green rings ripple out from it, notes rise, and sparkles
    lift off Kaitlyn as she's healed */
 const CROAK_MS=1800;
@@ -392,7 +396,7 @@ function drawWorld(){
   b.save(); b.beginPath(); b.rect(0,0,SCR_W,VIEW_H); b.clip();
   b.save(); b.scale(ZV,ZV);           /* the zoomed-out garden */
   drawMap(cam);
-  drawPoolRipples(cam);                               /* rings and glints on the water (not on ice) */
+  b.save(); b.translate(-cam.x,-cam.y); poolClip(b); b.translate(cam.x,cam.y); drawPoolRipples(cam); b.restore();                               /* rings and glints on the water (not on ice) */
   b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); b.restore();   /* (under everyone) */
   const ents=[];
   const tgt=G.scene==='world'&&!openingOn()?plotTarget():null;      /* (the plot A would act on: outlined, plotHighlight) */
@@ -402,19 +406,19 @@ function drawWorld(){
       if(p.dead){ drawRuined(b,x,y,p.tree); if(wormIn(p)) drawWorms(b,p,x,y); }
       else if(p.sp){ if(p.sungDay===G.day) drawSungGlow(b,p,x,y);
         if(p.stage>0) groundShadow(b,c=>drawPlant(c,0,0,p.sp,p.stage,p.tree),x,y,p.tree?14:8,0,cropsReady()?p.sp+p.stage+(p.tree?'t':''):null);
-        drawPlant(b,x,y,p.sp,p.stage,p.tree);
+        { const z=sproutZ(p); if(z){ b.save(); b.translate(x,y); b.scale(z[0],z[1]); drawPlant(b,0,0,p.sp,p.stage,p.tree); b.restore(); } else drawPlant(b,x,y,p.sp,p.stage,p.tree); }      /* (just planted, it springs up) */
         drawMeter(b,x,y+(p.tree?26:14),p.growth/plantNeed(p),p.stage>=3,p.health);
         if(p.sungDay===G.day) drawSungNote(b,p,x,y); } }}); });
   Object.keys(DECOR_SPOT).forEach(id=>{ if(!G.yard[id])return;
-    const [x,y]=DECOR_SPOT[id]; ents.push({y,sh:c=>groundShadow(c,cc=>drawDecor(cc,id,0,0,G.t),x-cam.x,y-cam.y,DECOR_SHADOW_W[id]||16),f:()=>{
-      groundShadow(b,c=>drawDecor(c,id,0,0,G.t),x-cam.x,y-cam.y,DECOR_SHADOW_W[id]||16);
+    const [x,y]=DECOR_SPOT[id]; ents.push({y,sh:c=>decorShadow(c,id,x-cam.x,y-cam.y),f:()=>{
+      decorShadow(b,id,x-cam.x,y-cam.y);
       drawDecor(b,id,x-cam.x,y-cam.y,G.t); }}); });
   /* the frogs, each on its own shadow (a soft patch, and its shape laid along the ground away
      from the sun, like everything else; its feet are 13 px below its spot) */
   (opWithered()?[]:OP.frog?FROGS.concat(OP.frog):FROGS).forEach(f=>ents.push({y:f.y,o:f,sh:c=>frogShadow(c,f,cam),f:()=>drawGardenFrog(f,cam)}));
-  G.pests.forEach(p=>ents.push({y:p.y,sh:c=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y); c.translate(x,y); c.scale(s,s); c.translate(-x,-y); pestShadow(c,p.species,x,y,G.t,p.face,p.ph||0,p.moving); },
+  G.pests.forEach(p=>ents.push({y:p.y,sh:c=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y); c.translate(x,y); c.scale(s,s); c.translate(-x,-y); c.globalAlpha*=pestFade(p); pestShadow(c,p.species,x,y,G.t,p.face,p.ph||0,p.moving); },
     f:()=>{ const x=p.x-cam.x, y=p.y-cam.y, s=placeKait(p.y);     /* (scaled like her, round their feet) */
-    b.save(); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
+    b.save(); b.globalAlpha=pestFade(p); b.translate(x,y); b.scale(s,s); b.translate(-x,-y);
     drawPestWorld(b,p.species,x,y,G.t,p.face,p.ph||(p.ph=Math.random()*6.3),p.moving,p.champ); b.restore(); }}));
   WILD.forEach(w=>ents.push({y:w.bird?GARDEN.h+80:w.y,sh:c=>wildShadow(c,w,cam),f:()=>drawWild(b,w,cam)}));
   /* Ivy, at her own size like Kaitlyn (the zoom undone around her) */
@@ -450,7 +454,7 @@ function drawWorld(){
     b.restore();
   }});
   const now=performance.now(), gdt=Math.min(50,now-(drawWorld.last||now)); drawWorld.last=now;
-  b.save(); b.translate(-cam.x,-cam.y); drawSceneGlowUnder(gdt); b.restore();     /* the pool's ripples, under her */
+  b.save(); b.translate(-cam.x,-cam.y); poolClip(b); drawSceneGlowUnder(gdt); b.restore();     /* the pool's ripples, under her: only on the painted water (the user, Dec 22) */
   drawWaterFx(cam,'garden',placeKait()/WORLD_ZOOM);   /* (reflections and light on the pool: 28-water.js) */
   drawPrints(cam);                                     /* (footprints in snow or sand: 31-world.js) */
   ents.push(...propEnts(propKey('garden'),GARDEN.w,(x,y)=>[x-cam.x,y-cam.y],1));     /* the trees and bushes she can walk behind, in step with everyone */
@@ -458,10 +462,11 @@ function drawWorld(){
   propShadeReset(); drawEnts(ents);                 /* (their shadows first, as one layer: 14-daytime.js) */
   /* the front layer (tree tops and the like) goes over everyone */
   const fr=frontImg(placeMapKey('garden')); if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,GARDEN.w,GARDEN.h); }
+  hlOver();                                            /* (an outline marked "over everything" in the prop editor: the garden left it out till Dec 22, so the door's vanished once it was ticked) */
   if(tgt) plotHighlight(tgt,tgt.x-cam.x,tgt.y-cam.y);      /* (over everything, the pergola and tree tops too: the user, Dec 17) */
-  if(G.cast) drawCastFx(cam);
+  drawPopOuts(cam); if(G.cast) drawCastFx(cam);
   if(G.croak) drawCroakFx(cam);
-  b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(gdt); drawDrips(gdt); b.restore();   /* splashes, drips (garden px) */
+  b.save(); b.translate(-cam.x,-cam.y); b.save(); poolClip(b); drawSceneGlow(gdt,true); b.restore(); drawSceneGlow(gdt,false); drawDrips(gdt); b.restore();   /* splashes (kept to the water too), other lights, drips (garden px) */
   /* shadows drift across the ground in world space, so they stay put
      relative to the garden while the camera moves */
   const day=daylight();
@@ -481,7 +486,7 @@ function drawWorld(){
   drawClockBack(); drawBuffsBack();
   blit();
   drawClockText(); drawBuffsText();
-  if(placeLoading) TDots("Loading",1+Math.floor(G.t/400)%3,SCR_W/2,VIEW_H/2,22,'#cfe0c4');   /* (its painting still on its way) */
+  if(placeLoading) TDots("Loading",1+Math.floor(G.t/400)%3,SCR_W/2,VIEW_H/2,WIDE?wpx(13):22,'#cfe0c4');   /* (its painting still on its way) */
   drawHUD();
 }
 /* ---------- the pool's water effects (FX2: soft light, like the battles') ----------
@@ -490,14 +495,15 @@ function drawWorld(){
    waterline 21 of her px above them) */
 const WATER_UP=29;                         /* the water comes up to her waist: her px above her feet */
 const POOL_LINE=12-WATER_UP/WORLD_ZOOM;
+const poolClip=c=>{ waterPath(c,WATERS.garden[0]); c.clip(); };          /* (the pool's painted outline: 28-water.js) */
 function poolSplash(x,y,k){
   if(!(sfxAt('pool_splash',k)>0)&&!(k>=1&&sfx('jump_in_water')>0)&&!(sfx('fish_jump',0.5*k)>0)) blip(500,0.12,0.15,'sine');
   if(!FX2) return;
-  glow({x,y,ring:true,r0:3,r1:26*k+8,w:2.6,col:'#cfefff',life:760,a:0.9});
-  glow({x,y,ring:true,r0:2,r1:16*k+6,w:1.8,col:'#9fdcff',life:560,a:0.8});
+  glow({wet:true,x,y,ring:true,r0:3,r1:26*k+8,w:2.6,col:'#cfefff',life:760,a:0.9});
+  glow({wet:true,x,y,ring:true,r0:2,r1:16*k+6,w:1.8,col:'#9fdcff',life:560,a:0.8});
   for(let i=0;i<Math.round(16*k);i++){ const a=rnd(-Math.PI*0.95,-Math.PI*0.05), sp=rnd(0.07,0.17)*(0.6+k*0.5);
-    glow({x:x+rnd(-5,5),y:y-4,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*1.5,g:0.00062,size:rnd(1.6,3),col:i%3?'#dff6ff':'#9fe0ff',life:rnd(520,860),streak:true}); }
-  for(let i=0;i<5;i++) glow({x:x+rnd(-10,10),y:y-rnd(2,10),vx:rnd(-0.01,0.01),vy:rnd(-0.03,-0.012),size:rnd(7,11),col:'#bfe8ff',life:rnd(420,640),a:0.35});
+    glow({wet:true,x:x+rnd(-5,5),y:y-4,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*1.5,g:0.00062,size:rnd(1.6,3),col:i%3?'#dff6ff':'#9fe0ff',life:rnd(520,860),streak:true}); }
+  for(let i=0;i<5;i++) glow({wet:true,x:x+rnd(-10,10),y:y-rnd(2,10),vx:rnd(-0.01,0.01),vy:rnd(-0.03,-0.012),size:rnd(7,11),col:'#bfe8ff',life:rnd(420,640),a:0.35});
 }
 /* swimming: a wider wake (rings and foam where she kicks, behind her) every SWIM_WAKE_MS, and
    with each stroke a splash of drops where her hand comes down, ahead of her (SWIM_REACH
@@ -516,7 +522,7 @@ function swimWake(){
   glowUnder({x,y,ring:true,r0:5,r1:rnd(24,32),w:1.8,col:'#bfe8ff',life:900,a:0.6});
   for(let i=0;i<3;i++) glowUnder({x:x+rnd(-7,7),y:y+rnd(-3,3),vx:-ax*0.02+rnd(-0.02,0.02),vy:-ay*0.015+rnd(-0.02,0.01),
     size:rnd(2.2,3.6),col:'#eefaff',life:rnd(420,700),a:0.75});
-  for(let i=0;i<2;i++) glow({x:x+rnd(-5,5),y:y-2,vx:rnd(-0.04,0.04),vy:rnd(-0.1,-0.05),g:0.0005,size:rnd(1.2,2),col:'#dff6ff',life:rnd(280,420),streak:true});
+  for(let i=0;i<2;i++) glow({wet:true,x:x+rnd(-5,5),y:y-2,vx:rnd(-0.04,0.04),vy:rnd(-0.1,-0.05),g:0.0005,size:rnd(1.2,2),col:'#dff6ff',life:rnd(280,420),streak:true});
 }
 function swimSplash(){
   if(!FX2) return;
@@ -524,7 +530,7 @@ function swimSplash(){
   const x=P.x+ax*SWIM_REACH-ay*8*side, y=P.y+POOL_LINE+ay*SWIM_REACH*0.7+ax*4*side;
   glowUnder({x,y,ring:true,r0:3,r1:20,w:1.6,col:'#cfefff',life:640,a:0.7});
   for(let i=0;i<8;i++){ const a=rnd(-Math.PI*0.9,-Math.PI*0.1), sp=rnd(0.06,0.13);
-    glow({x:x+rnd(-4,4),y:y-3,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*1.4,g:0.0006,size:rnd(1.4,2.6),col:i%3?'#dff6ff':'#9fe0ff',life:rnd(420,700),streak:true}); }
+    glow({wet:true,x:x+rnd(-4,4),y:y-3,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*1.4,g:0.0006,size:rnd(1.4,2.6),col:i%3?'#dff6ff':'#9fe0ff',life:rnd(420,700),streak:true}); }
 }
 /* a quiet ring where she floats, or a little wake (rings and drops behind her) as she swims */
 function poolRipple(x,y,moving){
@@ -547,7 +553,7 @@ const LADDER=POOL.ladder;
    garden px) are walled off, and a little more above the steps (STEPS_EDGE), so she
    changes on the grass before them */
 const POOL_EDGE=POOL.edge, STEPS_EDGE=POOL.steps;
-const POOL_HP_TICK=0.025;                  /* the pool's HP back each MP point: a share of max HP */
+const POOL_HP_TICK=0.04, POOL_MP_TICK=0.04;     /* the pool's HP and MP back each tick (every 380 ms): a share of the most (empty to full in about 10 s) */
 const onPoolEdge=(x,fy)=>x>POOL_EDGE.x0&&x<POOL_EDGE.x1&&fy<POOL_EDGE.y1&&
   (fy>POOL_EDGE.y0||x>STEPS_EDGE.x0&&x<STEPS_EDGE.x1&&fy>STEPS_EDGE.y0);
 const SWIM_CHANGE_MS=4096;                 /* 64 frames, 64 ms each: the length of their sounds */
@@ -557,7 +563,25 @@ const swimSeason=()=>season()!=='winter';
 const atLadderTop=()=>swimSeason()&&!G.suit&&!G.poolSeq&&Math.abs(G.player.x-LADDER.x)<LADDER.half&&
                       G.player.y>LADDER.top-14&&!inPool(G.player.x,G.player.y+9);
 const atLadderWater=()=>!!G.suit&&G.swim&&!G.poolSeq&&Math.abs(G.player.x-LADDER.x)<LADDER.half+6&&G.player.y<LADDER.water+16;
-const poolWall=(x,fy)=>swimSeason()&&(G.suit?!inPool(x,fy):onPoolEdge(x,fy));
+const poolWall=(x,fy)=>swimSeason()&&(G.suit?!inPool(x,fy)||fy<POOL_TOP&&fy<G.player.y+9||poolFar(x,fy-9)>Math.max(0.01,poolFar(G.player.x,G.player.y)):onPoolEdge(x,fy));
+/* (the user, Dec 22: she went too far north, over the deck, most of all swimming.) What has to stay inside the painted water is
+   her at the waterline, which is WATER_UP of her px above her feet, not her feet: wading she stops at POOL_TOP, and swimming she's
+   eased back (poolRoom) till all of her, as far as her stroke reaches the way she's facing (STROKE_REACH: up, down, left, right of
+   her middle, in her swim sheet's px, measured), is off the edges. To move an edge: POOL_SIDE, garden px along the painted water;
+   walls painted in the pool in the prop editor stop her too, like anywhere */
+const POOL_SIDE={top:645, bottom:749, left:y=>240-(y-650)*0.225, right:y=>624+(y-654)*0.216};
+const STROKE_REACH=[[78,60,62,62],[76,66,80,84],[24,42,80,84],[66,82,80,84],[74,82,78,78],[66,82,84,80],[24,42,86,80],[76,66,84,80]];
+const swimK=()=>placeKait(G.player.y)/WORLD_ZOOM;
+const POOL_TOP=676;                    /* (her feet as she wades: her waist just clear of the far edge) */
+/* how far past each edge she'd be at (x,y): [top, bottom, left, right], 0 or less inside */
+function poolPast(x,py){ const P=G.player, k=swimK(), y=py+12-WATER_UP*k, r=(P.running||swimStroke()?STROKE_REACH[P.dir&7]:[12,-99,24,24]).map(v=>v/SC*k);
+  return [POOL_SIDE.top-(y-r[0]),y+r[1]-POOL_SIDE.bottom,POOL_SIDE.left(y)-(x-r[2]),x+r[3]-POOL_SIDE.right(y)]; }
+const poolFar=(x,y)=>G.swim?poolPast(x,y).reduce((a,v)=>a+Math.max(0,v),0):0;
+function poolRoom(dt){
+  const P=G.player; if(!G.swim||!swimSeason()||G.poolSeq) return; const m=0.11*dt;
+  const [over,under,l,q]=poolPast(P.x,P.y), to=(x,yy)=>{ if(inPool(x,yy+9)&&!solidAt(x,yy+9)){ P.x=x; P.y=yy; } };
+  if(over>0) to(P.x,P.y+Math.min(m,over)); else if(under>0) to(P.x,P.y-Math.min(m,under));
+  if(l>0) to(P.x+Math.min(m,l),P.y); else if(q>0) to(P.x-Math.min(m,q),P.y); }
 /* on the steps the change is gradual: going down, her shadow and her reflection from the bank
    fade out before she reaches the water (stepFade: 1 at the top, 0 where she steps in,
    STEP_WET_Y), then the water rises up her legs to her waist by their foot (wadeUp, her px
@@ -573,6 +597,7 @@ function startPoolSeq(steps){ G.poolSeq={steps,i:0,t:0}; padVec={x:0,y:0}; for(c
 function updatePoolSeq(dt){
   const S=G.poolSeq, P=G.player, st=S.steps[S.i];
   if(!st){ G.poolSeq=null; P.moving=false; return; }
+  if(st.show){ P.moving=false; P.dir=4; S.t+=dt; if(S.t>=(typeof CABANA_WAY!=='undefined'?CABANA_WAY.SHOW_MS:300)){ S.i++; S.t=0; } return; }   /* (back out of the cabana's door: 37-beach.js) */
   if(st.walk){
     const dx=st.walk.x-P.x, dy=st.walk.y-P.y, d=Math.hypot(dx,dy), mul=G.swim?0.62:1, sp=WALK_SPEED*mul*dt;
     if(d<=sp){ P.x=st.walk.x; P.y=st.walk.y; S.i++; S.t=0; return; }
@@ -593,20 +618,94 @@ function updatePoolSeq(dt){
   if(S.t>=SWIM_CHANGE_MS){ G.suit=st.change==='in'; S.i++; S.t=0;
     if(!G.suit) say("All dried off."); }
 }
-/* ---------- the frogs swim with her ----------
+/* ---------- the frogs ----------
+   Their pictures (Dec 21: the user's frog, creatures/new frog/, built into creatures.png by build_art.py --creatures):
+   FX_ART['frog idle'] (sitting, its throat swelling, a blink), ['frog hop'] (a crouch, FROG_PREP frames; in the air, up to
+   FROG_AIR; landing and settling) and ['frog happy'] (three glad bounces), each frame [sx,sy,w,h,ox,oy], its corner from the
+   middle of its feet, 3 px a garden px, facing right (f.face -1: mirrored). One frog drawn; the others are it recoloured
+   a little, made once (FROG_LOOKS by f.k, frogLook). Sized with Kaitlyn by how far down the garden it is (frogSize).
+   Sitting, it mostly holds still: its idle once through, then a rest (FROG_IDLE, each frog its own). Now and then it takes
+   a little hop about its spot (FROG_ROAM: every so long, within r of its home, not into walls or the pool, not while she's
+   beside it). Healed by one, it bounces (frogsGlad: f.gladT; the others join in a moment later), and a frog that's
+   already healed her today gives a slow blink (f.sleepyT, FROG_SLEEPY) and turns to look at her (frogLooks).
    When she gets into the water the frogs hop in after her, one at a time in a random order
    (FROG_GAP apart), each to its own place in the pool (FROG_SWIM, garden px of its feet),
    splash in, and paddle about near it, bobbing, with rings round them; when she gets out
    they hop back to their spots (FROGS' hx, hy). Each frog's st: home, hop, swim; a hop goes
-   from (fx,fy) to (tx,ty) over FROG_HOP_MS, FROG_HOP_H high at the top. Not saved: away from
-   the garden they're home at once (frogsHome). */
+   from (fx,fy) to (tx,ty) over f.ms (t below 0: crouching first), its picture's own leap and f.H more at the top.
+   Not saved: away from the garden they're home at once (frogsHome). */
 const FROG_SWIM=POOL.frogSwim;
-const FROG_HOP_MS=640, FROG_HOP_H=24, FROG_GAP=380, FROG_SUNK=8, FROG_PADDLE=0.008;
+const FROG_HOP_MS=640, FROG_HOP_H=12, FROG_GAP=380, FROG_SUNK=7, FROG_PADDLE=0.008;
+const FROG_PREP=5, FROG_AIR=12, FROG_PREP_MS=55, FROG_SETTLE_MS=75, FROG_GLAD_MS=80;
+const FROG_IDLE={ms:105,rest:[3200,7600]}, FROG_SLEEPY={ms:125,seq:[1,2,3,4,4,4,4,3,2,1]};
+const FROG_ROAM={every:[9000,26000],r:15,ms:400,least:6,shy:46};
+const FROG_AT=0.9;                         /* (the size Kaitlyn is, placeKait, where a frog is as big as it's drawn) */
+/* each frog's colours: none for the first, the user's own; then how far its hue is turned (degrees), and its colour and light */
+const FROG_LOOKS=[null,{hue:-10,sat:1.04,lit:1.04},{hue:15,sat:0.96,lit:0.93},{hue:-30,sat:0.74,lit:0.9}];
+const FROG_PICS=[];
+const frogArt=()=>typeof FX_ART!=='undefined'&&FX_ART['frog idle']&&FX_ART['frog hop']&&FX_ART['frog happy']&&IMG_CREATURES.complete&&IMG_CREATURES.naturalWidth>0;
+function frogLook(k){
+  k=((k|0)%FROG_LOOKS.length+FROG_LOOKS.length)%FROG_LOOKS.length;
+  if(FROG_PICS[k]) return FROG_PICS[k];
+  const F={idle:FX_ART['frog idle'],hop:FX_ART['frog hop'],happy:FX_ART['frog happy']}, L=FROG_LOOKS[k];
+  if(!L) return FROG_PICS[k]={img:IMG_CREATURES,F};
+  /* its own little sheet: every frame laid out again, its colours turned */
+  const cv=document.createElement('canvas'), out={}; let x=0, y=0, row=0; const W=1024, at=[];
+  Object.keys(F).forEach(m=>F[m].forEach((r,i)=>{ if(x+r[2]>W){ x=0; y+=row+1; row=0; } at.push([m,i,x,y]); x+=r[2]+1; row=Math.max(row,r[3]); }));
+  cv.width=W; cv.height=y+row; const g=cv.getContext('2d',{willReadFrequently:true});
+  at.forEach(([m,i,dx,dy])=>{ const r=F[m][i]; g.drawImage(IMG_CREATURES,r[0],r[1],r[2],r[3],dx,dy,r[2],r[3]); (out[m]=out[m]||[])[i]=[dx,dy,r[2],r[3],r[4],r[5]]; });
+  try{ const d=g.getImageData(0,0,cv.width,cv.height), p=d.data, a=L.hue*Math.PI/180, c=Math.cos(a), s=Math.sin(a);
+    const M=[0.213+c*0.787-s*0.213,0.715-c*0.715-s*0.715,0.072-c*0.072+s*0.928, 0.213-c*0.213+s*0.143,0.715+c*0.285+s*0.140,0.072-c*0.072-s*0.283, 0.213-c*0.213-s*0.787,0.715-c*0.715+s*0.715,0.072+c*0.928+s*0.072];
+    for(let i=0;i<p.length;i+=4){ if(!p[i+3]) continue; const r=p[i], gg=p[i+1], bl=p[i+2];
+      let R=M[0]*r+M[1]*gg+M[2]*bl, Gn=M[3]*r+M[4]*gg+M[5]*bl, B=M[6]*r+M[7]*gg+M[8]*bl; const lum=0.213*R+0.715*Gn+0.072*B;
+      const w=clamp((gg-Math.max(r,bl))/36,0,1);             /* (only its green: its eyes, belly and mouth stay as they are) */
+      p[i]=r+((lum+(R-lum)*L.sat)*L.lit-r)*w; p[i+1]=gg+((lum+(Gn-lum)*L.sat)*L.lit-gg)*w; p[i+2]=bl+((lum+(B-lum)*L.sat)*L.lit-bl)*w; }
+    g.putImageData(d,0,0); }catch(e){}
+  return FROG_PICS[k]={img:cv,F:out};
+}
+const frogSize=f=>G.area==='garden'&&!G.indoors?placeKait(f.y+13)/FROG_AT:1;
+const frogRest=f=>FROG_IDLE.rest[0]+((f.k|0)*379%997)/997*(FROG_IDLE.rest[1]-FROG_IDLE.rest[0]);
+/* which picture a frog shows now: [move, frame] */
+function frogFrame(f){
+  if(f.st==='hop'){ const ms=f.ms||FROG_HOP_MS;
+    if(f.t<0) return ['hop',clamp(Math.floor((1+f.t/(FROG_PREP*FROG_PREP_MS))*FROG_PREP),0,FROG_PREP-1)];
+    if(f.t<ms) return ['hop',FROG_PREP+Math.min(FROG_AIR-FROG_PREP-1,Math.floor(f.t/ms*(FROG_AIR-FROG_PREP)))];
+    return ['hop',Math.min(FX_ART['frog hop'].length-1,FROG_AIR+Math.floor((f.t-ms)/FROG_SETTLE_MS))]; }
+  if((f.lift||0)>0.2){                                       /* (moved by something else, the opening's frog: by how high it is) */
+    f.top=Math.max(f.top||0,f.lift); const u=f.lift/f.top*0.5, k=f.lift>=(f.was||0)?u:1-u; f.was=f.lift;
+    return ['hop',FROG_PREP+Math.min(FROG_AIR-FROG_PREP-1,Math.floor(k*(FROG_AIR-FROG_PREP)))]; }
+  f.was=0;
+  const n=FX_ART['frog happy'].length;
+  if(f.happy) return ['happy',Math.floor(G.t/FROG_GLAD_MS)%n];
+  if(f.gladT!==undefined){ const i=Math.floor((G.t-f.gladT)/FROG_GLAD_MS); if(i>=0&&i<n) return ['happy',i]; if(i>=n) f.gladT=undefined; }
+  if(f.sleepyT!==undefined){ const i=Math.floor((G.t-f.sleepyT)/FROG_SLEEPY.ms); if(i>=0&&i<FROG_SLEEPY.seq.length) return ['idle',FROG_SLEEPY.seq[i]]; f.sleepyT=undefined; }
+  const N=FX_ART['frog idle'].length, go=N*FROG_IDLE.ms, q=(G.t+(f.k|0)*2711)%(go+frogRest(f));
+  return ['idle',q<go?Math.floor(q/FROG_IDLE.ms):0];
+}
+/* one picture of it, the middle of its feet at x, y; flat: standing on the ground whatever the frame (for its shadow) */
+function frogPic(c,f,m,i,x,y,s,flat){
+  const L=frogLook(f.k), r=L.F[m][i]; if(!r) return;
+  c.save(); c.translate(x,y); c.scale((f.face<0?-1:1)*s/SC,s/SC); c.imageSmoothingEnabled=true;
+  c.drawImage(L.img,r[0],r[1],r[2],r[3],r[4],flat?-r[3]:r[5],r[2],r[3]); c.restore(); }
+/* how far off the ground its picture has it (garden px) */
+const frogRise=(m,i)=>{ const r=FX_ART['frog '+m][i]; return r?Math.max(0,-(r[5]+r[3]))/SC:0; };
 let frogsIn=false;
 function frogsHome(){ frogsIn=false;
-  FROGS.forEach(f=>{ if(f.hx!==undefined){ f.x=f.hx; f.y=f.hy; } f.st='home'; f.wait=0; }); }
-function frogHop(f,tx,ty){ Object.assign(f,{st:'hop',fx:f.x,fy:f.y,tx,ty,t:0}); }
+  FROGS.forEach(f=>{ if(f.hx!==undefined){ f.x=f.hx; f.y=f.hy; } f.st='home'; f.wait=0; f.lift=0; }); }
+function frogHop(f,tx,ty,o){ Object.assign(f,{st:'hop',fx:f.x,fy:f.y,tx,ty,t:0,ms:FROG_HOP_MS,H:FROG_HOP_H},o||{});
+  if(Math.abs(tx-f.x)>0.5) f.face=tx>f.x?1:-1; }
 const frogWet=(x,y)=>inPool(x,y+13);
+function frogLooks(f){ const dx=G.player.x-f.x; if(Math.abs(dx)>3) f.face=dx>0?1:-1; }
+/* the frog that healed her bounces, and the others on the lawn after it */
+function frogsGlad(frog){ frogLooks(frog); frog.gladT=G.t; frog.sleepyT=undefined;
+  FROGS.filter(f=>f!==frog&&(!f.st||f.st==='home')).forEach((f,n)=>f.gladT=G.t+260+n*170); }
+/* a little hop about its spot */
+function frogRoam(f){
+  for(let n=0;n<6;n++){ const a=rnd(0,Math.PI*2), d=rnd(FROG_ROAM.least,FROG_ROAM.r), tx=f.hx+Math.cos(a)*d, ty=f.hy+Math.sin(a)*d*0.6;
+    if(Math.hypot(tx-f.x,ty-f.y)<FROG_ROAM.least) continue;
+    if([[0,0],[-9,0],[9,0],[0,-5],[0,4]].some(([ox,oy])=>solidAt(tx+ox,ty+13+oy)||frogWet(tx+ox,ty+oy)||onPoolEdge(tx+ox,ty+13+oy))) continue;
+    if(Math.hypot(tx-G.player.x,ty+4-G.player.y)<20) continue;
+    frogHop(f,tx,ty,{t:-FROG_PREP*FROG_PREP_MS,ms:FROG_ROAM.ms,H:0}); return; } }
 function updateFrogs(dt){
   const want=G.swim&&swimSeason();
   if(want!==frogsIn){ frogsIn=want;                       /* off they go, one after another */
@@ -614,15 +713,22 @@ function updateFrogs(dt){
     if(G.area==='garden'&&!G.indoors) setTimeout(()=>sfxAt('frogs_hop'),want?320:220); }   /* (sfx/frog hop.wav: all of them hopping, one sound) */
   FROGS.forEach((f,i)=>{
     if(f.hx===undefined){ f.hx=f.x; f.hy=f.y; f.st='home'; }
-    if(f.st==='hop'){ f.t+=dt; const k=Math.min(1,f.t/FROG_HOP_MS);
-      f.x=f.fx+(f.tx-f.fx)*k; f.y=f.fy+(f.ty-f.fy)*k; f.lift=FROG_HOP_H*4*k*(1-k);
+    if(f.st==='hop'){ const ms=f.ms||FROG_HOP_MS; f.t+=dt; const k=clamp(f.t/ms,0,1);
+      f.x=f.fx+(f.tx-f.fx)*k; f.y=f.fy+(f.ty-f.fy)*k; f.lift=(f.H===undefined?FROG_HOP_H:f.H)*4*k*(1-k);
       if(k>=1){ f.lift=0; const wet=frogWet(f.x,f.y);
-        f.st=wet?'swim':'home'; f.pt=null; f.ring=rnd(300,900);
-        if(wet) poolSplash(f.x,f.y+13-FROG_SUNK/2,0.4); }
+        if(wet){ f.st='swim'; f.pt=null; f.ring=rnd(300,900); poolSplash(f.x,f.y+13-FROG_SUNK/2,0.4); }
+        else if(f.t>=ms+(FX_ART['frog hop'].length-FROG_AIR)*FROG_SETTLE_MS||!frogArt()){ f.st='home'; f.roam=rnd(...FROG_ROAM.every); }   /* (settled) */
+        if(f.st!=='hop') f.ms=f.H=undefined; }
       return; }
     if((f.st==='home')===frogsIn){ if((f.wait-=dt)>0) return;  /* its turn to hop in or out */
-      if(frogsIn){ const [tx,ty]=FROG_SWIM[i%FROG_SWIM.length]; frogHop(f,tx,ty); }
+      if(frogsIn){ const [tx,ty]=FROG_SWIM[i%FROG_SWIM.length]; frogHop(f,tx,ty,{t:-FROG_PREP*FROG_PREP_MS}); }
       else { poolRipple(f.x,f.y+13-FROG_SUNK/2,true); frogHop(f,f.hx,f.hy); }
+      return; }
+    if(f.st==='home'){                                         /* sitting: a little hop now and then */
+      if(f.roam===undefined) f.roam=rnd(...FROG_ROAM.every);
+      if(f.gladT!==undefined||f.sleepyT!==undefined||!frogArt()) return;
+      if((f.roam-=dt)<=0){ f.roam=rnd(...FROG_ROAM.every);
+        if(G.area==='garden'&&!G.indoors&&G.scene==='world'&&Math.hypot(f.x-G.player.x,f.y-G.player.y)>FROG_ROAM.shy&&frogFrame(f)[1]===0) frogRoam(f); }
       return; }
     if(f.st==='swim'){                                         /* paddling about near its place */
       const [hx,hy]=FROG_SWIM[i%FROG_SWIM.length];
@@ -630,31 +736,34 @@ function updateFrogs(dt){
         if((f.rest=(f.rest||0)-dt)<=0){ f.rest=rnd(1500,4200);
           const nx=hx+rnd(-34,34), ny=hy+rnd(-12,12); if(frogWet(nx,ny)) f.pt=[nx,ny]; } }
       if(f.pt){ const dx=f.pt[0]-f.x, dy=f.pt[1]-f.y, d=Math.hypot(dx,dy), s=Math.min(d,FROG_PADDLE*dt);
-        f.x+=dx/d*s; f.y+=dy/d*s; }
+        f.x+=dx/d*s; f.y+=dy/d*s; if(Math.abs(dx)>3) f.face=dx>0?1:-1; }
       if((f.ring-=dt)<=0){ f.ring=f.pt?rnd(260,380):rnd(1400,2400); poolRipple(f.x,f.y+13-FROG_SUNK/2,!!f.pt); } }
   });
 }
 /* a frog where it is: on the lawn on its shadow, in the air over its shadow, or in the water
    up to its middle (its lower part faint under the water, a light line where it meets it) */
 function drawGardenFrog(f,cam){
-  const x=f.x-cam.x, y=f.y-cam.y, lift=f.lift||0;
+  const x=f.x-cam.x, y=f.y-cam.y;
+  if(!frogArt()){ frogShadow(b,f,cam); drawFrog(b,x-11,y-11-(f.lift||0),G.t,f.k); return; }   /* (till the sheet's loaded: the old drawn ones) */
+  if(f.st===undefined&&f.px!==undefined&&Math.abs(f.x-f.px)>0.05) f.face=f.x>f.px?1:-1;       /* (one moved by something else faces the way it goes) */
+  f.px=f.x;
+  const s=frogSize(f), [m,i]=frogFrame(f);
   if(f.st==='swim'){
-    const bob=Math.sin(G.t/420+f.k*1.7)*0.8, wl=y+13-FROG_SUNK+bob;
-    b.save(); b.beginPath(); b.rect(x-30,wl,60,40); b.clip(); b.globalAlpha=0.28;
-    drawFrog(b,x-11,y-11+bob,G.t,f.k); b.restore();
+    const bob=Math.sin(G.t/420+f.k*1.7)*0.8, sunk=FROG_SUNK*s, wl=y+13-sunk+bob;
+    b.save(); b.beginPath(); b.rect(x-30,wl,60,40); b.clip(); b.globalAlpha*=0.28;
+    frogPic(b,f,m,i,x,y+13+bob,s); b.restore();
     b.save(); b.beginPath(); b.rect(x-30,wl-60,60,60); b.clip();
-    drawFrog(b,x-11,y-11+bob,G.t,f.k); b.restore();
-    b.save(); b.globalAlpha=0.55; b.strokeStyle='#dff6ff'; b.lineWidth=0.8;
-    b.beginPath(); b.ellipse(x,wl,9,2.2,0,0,Math.PI*2); b.stroke(); b.restore();
+    frogPic(b,f,m,i,x,y+13+bob,s); b.restore();
+    if(!hlDrawing){ b.save(); b.globalAlpha*=0.55; b.strokeStyle='#dff6ff'; b.lineWidth=0.8;
+      b.beginPath(); b.ellipse(x,wl,11*s,2.4*s,0,0,Math.PI*2); b.stroke(); b.restore(); }
     return; }
   frogShadow(b,f,cam);
-  /* stretched as he springs, squashed a little as he lands, and bouncing on the spot when he's pleased (f.happy: the opening) */
-  const up=clamp(lift/FROG_HOP_H,0,1), was=f.up||0, glad=f.happy?Math.abs(Math.sin(G.t/150)):0; f.up=up; if(was>0.05&&up<=0.05) f.land=G.t;
-  const sq=f.land&&G.t-f.land<170?0.2*(1-(G.t-f.land)/170):0, sy=1+0.2*up-sq+0.1*glad, sx=1-0.1*up+sq*0.8-0.06*glad;
-  b.save(); b.translate(x,y+13-lift-glad*5); b.scale(sx,sy); drawFrog(b,-11,-24,G.t,f.k); b.restore();
+  frogPic(b,f,m,i,x,y+13-(f.st==='hop'?f.lift||0:0),s);
 }
-function frogShadow(c,f,cam){ if(f.st==='swim'||frogWet(f.x,f.y)) return; const lift=f.lift||0;
-  groundShadow(c,cc=>drawFrog(cc,-11,-24,G.t,f.k),f.x-cam.x,f.y-cam.y+13,8*(1-lift/(FROG_HOP_H*2))); }
+function frogShadow(c,f,cam){ if(f.st==='swim'||frogWet(f.x,f.y)) return;
+  if(!frogArt()){ groundShadow(c,cc=>drawFrog(cc,-11,-24,G.t,f.k),f.x-cam.x,f.y-cam.y+13,8*(1-(f.lift||0)/48)); return; }
+  const s=frogSize(f), [m,i]=frogFrame(f), up=frogRise(m,i)*s+(f.st==='hop'?f.lift||0:0), still=m==='idle'&&i===0;
+  groundShadow(c,cc=>frogPic(cc,f,m,i,0,0,s,true),f.x-cam.x,f.y-cam.y+13,9.5*s*(1-Math.min(0.6,up/40)),0,still?'frog'+(f.face<0?'L':'R')+Math.round(s*50):null); }
 /* water running off her as she climbs out and changes back: drops (DRIPS, garden px) that
    fall from her hair and body (her figure is about DRIP_H tall above her feet) to the
    ground and leave a little ring there. Drawn as drops, not light, so they show on the
@@ -677,14 +786,12 @@ function drawDrips(dt){
     return true; });
   b.restore();
 }
-/* in her bikini: every pest about runs off the nearest edge of the garden */
+/* in her bikini: every pest about runs off by the nearest way out of the garden */
 function pestsLeave(dt){
   const P=G.player;
   for(let i=G.pests.length-1;i>=0;i--){ const p=G.pests[i];
-    if(!p.leave){ const ex=p.x<GARDEN.w/2?-40:GARDEN.w+40; p.leave={x:ex,y:p.y}; }
-    const dx=p.leave.x-p.x, dy=p.leave.y-p.y, d=Math.hypot(dx,dy)||1, sp=0.09*dt;
-    p.x+=dx/d*sp; p.y+=dy/d*sp; p.face=dx>0; p.moving=true; p.target=null; p.roam=null; p.flee=true;
-    if(d<sp+2||p.x<-30||p.x>GARDEN.w+30) G.pests.splice(i,1); }
+    p.moving=true; p.target=null; p.roam=null; p.flee=true; const F=pestExit();
+    if(!F||pestStep(p,F,0.09*dt)) G.pests.splice(i,1); }
 }
 /* her legs under the water (in her own px, feet at sy): drawn again below the waterline
    (UW_TOP above her feet), tinted the pool's blue, faint and fading with depth (UW_A, UW_DEPTH),
@@ -696,6 +803,7 @@ const UW_K=2, UW_W=120, UW_H=80, UW_FOOT=64, UW_TOP=WATER_UP, UW_A=0.55, UW_DEPT
 function kaitlynSpecial(){ const ch=G.poolSeq&&G.poolSeq.steps[G.poolSeq.i]; return !!(ch&&ch.change&&SWIM_IMG.in)||!!G.cast; }
 function drawKaitlynNow(c,sx,sy){
   const ch=G.poolSeq&&G.poolSeq.steps[G.poolSeq.i], P=G.player;
+  if(ch&&ch.change&&ch.hidden) return;                                 /* (changing out of sight, in the beach's cabana) */
   if(ch&&ch.change&&drawSwimChange(c,ch.change,Math.min(1,G.poolSeq.t/SWIM_CHANGE_MS),sx,sy)) return;
   if(G.cast){ drawBattleRow(c,'flute',fluteFrame(G.cast.t,90),sx,sy,1/(BATL_META.grow||1)); return; }
   drawKaitlyn(c,sx,sy,P.dir,P.animT||0,!!G.swim,P.moving);

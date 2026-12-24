@@ -21,6 +21,9 @@ const NEEDS={
   tiny:{no:"The key's right there. On a branch. Forty feet up.",yes:"(Tiny One comes back with the key. And a worm. The worm's for him.)"},
   tex:{no:"There's a boulder leaning on the lid. It isn't in a hurry.",yes:"(Tex leans on the boulder. Nothing happens for a good long while. Then the boulder gives up.)"},
   song:{no:"It's asleep.",yes:"(It's a chest, and it's asleep. She plays it something gentle. The lid comes up with a yawn.)"}};
+/* a chest that's someone's, shut till she's beaten them (the user, Dec 21: Florida Man's on the fish camp's porch could be had on a day he
+   wasn't there, or by walking past him; he stands on the only steps up now: florSolid, 65-wild-bosses.js) */
+const CHEST_BEAT={p2:{who:'florida',no:"A padlock the size of my fist. Florida Man's, I'd bet. He'll have the key on him."}};
 const CHEST_R={w:15,h:8};                        /* px either side of its foot, and up from it, that's solid */
 const chestOpen=id=>!!(G.lore.chests&&G.lore.chests[id]), chestsHere=()=>G.area==='garden'&&G.indoors||openingOn()?[]:CHESTS.filter(q=>q.area===G.area);
 const chestsOpened=()=>Object.keys(G.lore.chests||{}).length, chestsLeft=()=>chestsHere().filter(q=>!chestOpen(q.id)).length;
@@ -32,6 +35,8 @@ const withHer=id=>id==='song'||G.party.includes(id)&&!isHurt(id);
 function chestInteract(){
   const q=nearChest(); if(!q) return false; const N=q.need&&NEEDS[q.need];
   if(N&&!withHer(q.need)){ sfxAt('cant_do_that'); playStory([{say:'kaitlyn',face:'kaitlyn-questioning',text:N.aloud?N.no:"("+N.no+")"}]); return true; }
+  const L=CHEST_BEAT[q.id]; if(L&&!(beatN(L.who)>0)){ sfxAt('cant_do_that'); playStory([{say:'kaitlyn',face:'kaitlyn-questioning',text:"("+L.no+")"}]); return true; }
+  if(q.need==='tituba'&&typeof titubaChest==='function') return titubaChest(q);       /* (a scene of its own: 82-tituba-chest.js) */
   const go=[{run:()=>{ G.player.dir=dirFromVec(q.x-G.player.x,q.y-G.player.y-9); G.player.moving=false; }}];
   if(N) go.push({say:'kaitlyn',face:'kaitlyn-grin',text:N.yes});
   if(q.mimic) go.push({run:()=>{ CHEST_ANIM={id:q.id,t0:G.t}; sfxAt('chest_mimic'); }},{wait:700},{say:'kaitlyn',face:'kaitlyn-amazed',text:q.mimic==='raccoon'?"...Is that chest wearing a raccoon? No. Other way round.":"...That chest is looking at me."},
@@ -45,19 +50,19 @@ function giveChest(q){ const g=q.get;
   if(g.film!==undefined) return [{run:()=>{ (G.lore.films||(G.lore.films={}))[g.film]=G.day; }},{film:g.film},{popup:"Found one of Doc's lost films!"}].concat(filmsFound()?[]:FILM_FIRST);
   const give=()=>{ if(g.coins) G.coins+=g.coins; else if(g.gear) G.gear[g.gear]=1; else G.goods[g.good]=(G.goods[g.good]||0)+(g.n||1); };
   if(q.mimic){ give(); return []; }
-  return [{run:give},{popup:g.coins?"Found "+g.coins+" coins!":g.gear?"Found the "+EQUIP[g.gear].name+"!":"Found "+(g.n>1?g.n+" x ":"")+GOODS[g.good].name+"!"}].concat(q.say?[{say:'kaitlyn',face:'kaitlyn-warm-smile',text:"("+q.say+")"}]:[]); }
+  return [{run:give},{popup:g.coins?"Found "+g.coins+" coins!":g.gear?"Found the "+EQUIP[g.gear].name+"!":"Found "+(g.n>1?g.n+" x ":"")+GOODS[g.good].name+"!",item:g}].concat(q.say?[{say:'kaitlyn',face:'kaitlyn-warm-smile',text:"("+q.say+")"}]:[]); }
 
 /* gear found nowhere else (until Dec 20 two of them had the keys of things the shops sell, and took their place: a save that opened those chests gets
    both) */
 const CHEST_GEAR_WAS={y2:'tinymetronome',f3:'mossblanket'};
 const chestGearFix=()=>{ const O=G.lore&&G.lore.chests||{}; for(const id in CHEST_GEAR_WAS) if(O[id]&&!G.gear[CHEST_GEAR_WAS[id]]) G.gear[CHEST_GEAR_WAS[id]]=1; };
 Object.assign(EQUIP,{
-  tinymetronome:{name:"Tiny Metronome",slot:'acc',who:['kaitlyn'],desc:"It ticks a hair ahead of the beat, to keep you honest. Her songs hit 15% harder.",own:()=>!!G.gear.tinymetronome,perks:{song:0.15}},
-  yarnball:  {name:"Ball of Yarn",slot:'acc',who:['tituba'],desc:"She'd like it known that she's only holding it. +4 Agility, and her steals work more often.",own:()=>!!G.gear.yarnball,stats:{agi:4},perks:{steal:8}},
+  tinymetronome:{name:"Tiny Metronome",slot:'acc',who:['kaitlyn'],desc:"It ticks a hair ahead of the beat, to keep you honest. Her songs go first in the round.",own:()=>!!G.gear.tinymetronome,perks:{songFirst:1}},
+  yarnball:  {name:"Ball of Yarn",slot:'acc',who:['tituba'],desc:"She'd like it known that she's only holding it. Her steals work much more often.",own:()=>!!G.gear.yarnball,perks:{steal:15}},
   tuningfork:{name:"Tuning Fork",slot:'acc',who:['tiny'],desc:"He perches on it, humming. His songs heal 15% more.",own:()=>!!G.gear.tuningfork,perks:{heal:0.15}},
   heatrock:  {name:"Heat Rock",slot:'acc',who:['ivy'],desc:"Always warm. Nobody knows why. She mends 4% of her max HP each turn.",own:()=>!!G.gear.heatrock,perks:{regen:0.04}},
   mossblanket:{name:"Moss Blanket",slot:'clothes',who:['tex'],desc:"A hundred years of moss, off somebody else's shell. +6 Defense, +15 HP.",own:()=>!!G.gear.mossblanket,stats:{def:6,hp:15}},
-  fourleaf:  {name:"Four-Leaf Clover",slot:'acc',desc:"Pressed flat in an old hymnal. +8 Luck.",own:()=>!!G.gear.fourleaf,stats:{luk:8}},
+  fourleaf:  {name:"Eight-Leaf Clover",slot:'acc',desc:"Pressed flat in an old hymnal. +8 Luck, +8% critical hit chance, and an 8% chance to dodge.",own:()=>!!G.gear.fourleaf,stats:{luk:8},perks:{crit:0.08,dodge:0.08}},
   leadapron: {name:"Lead Apron",slot:'clothes',desc:"Doc insists. +5 Defense, -1 Agility, and no Poison gets through it.",own:()=>!!G.gear.leadapron,stats:{def:5,agi:-1},perks:{immune:['poison']}},
   reflexhammer:{name:"Reflex Hammer",slot:'weapon',who:['tex'],desc:"A little rubber hammer. In the right jaws it's a big one. +12 Strength, and his bite may Bind.",own:()=>!!G.gear.reflexhammer,stats:{str:12},perks:{bind:0.1}},
   stethoscope:{name:"Stethoscope",slot:'acc',desc:"You can hear just where it'll hurt. +8% critical hit chance.",own:()=>!!G.gear.stethoscope,perks:{crit:0.08}},
@@ -111,8 +116,9 @@ function handFilms(who){
   out.push(S(L.length>1?"You've got... that's "+L.length+" of them. Oh. Oh, good. Let me get the hooks.":"Is that one of mine? ...It is. It is. Let me get a hook."));
   if(!G.story.films) out.push(S("The storm, the day of the funeral. It blew the window in. My whole library went out over the valley."),S("I haven't told anyone. It's only films. It's only... everybody I've ever looked after."),{run:()=>{ G.story.films=G.day; }});
   out.push({run:()=>{ const M=G.lore.filmsIn||(G.lore.filmsIn={}); L.forEach(i=>M[i]=G.day); befriend('Doc',L.length); sfxAt('films_hung'); autoSave(); }},{popup:"Doc hangs "+(L.length>1?"them":"it")+" up: "+(before+L.length)+" of "+FILMS.length});
-  FILM_GIFTS.filter(([n])=>n>before&&n<=before+L.length).forEach(([n,g,t])=>out.push({...S(t),face:'doc-grin'},{run:()=>{ if(g.coins) G.coins+=g.coins; else if(g.gear) G.gear[g.gear]=1; else if(g.light) G.gear.lightbox=1; else G.goods[g.good]=(G.goods[g.good]||0)+g.n; }},
-    {popup:g.coins?"Got "+g.coins+" coins!":g.gear?"Got the "+EQUIP[g.gear].name+"!":g.light?"Chests left in a place now show with its name":"Got "+(g.n>1?g.n+" x ":"a ")+GOODS[g.good].name+"!"}));
+  /* (several of his thank-yous earned in one go: he says only the last, and the rest are just handed over. Dec 22: they all played, back to back) */
+  FILM_GIFTS.filter(([n])=>n>before&&n<=before+L.length).forEach(([n,g,t],j,A)=>out.push(...(j===A.length-1?[{...S(t),face:'doc-grin'}]:[]),{run:()=>{ if(g.coins) G.coins+=g.coins; else if(g.gear) G.gear[g.gear]=1; else if(g.light) G.gear.lightbox=1; else G.goods[g.good]=(G.goods[g.good]||0)+g.n; }},
+    {popup:g.coins?"Got "+g.coins+" coins!":g.gear?"Got the "+EQUIP[g.gear].name+"!":g.light?"Chests left in a place now show with its name":"Got "+(g.n>1?g.n+" x ":"a ")+GOODS[g.good].name+"!",item:g}));
   const M=G.lore.filmsIn||{}, was=SCANS.every(i=>M[i]), now=SCANS.every(i=>M[i]||L.includes(i));
   if(now&&!was) out.push(...scanScene(who)); else if(L.some(i=>SCANS.includes(i))) out.push(S("...That one's hers. I know it by heart. Give it here. It goes at the end."));
   playStory(out); }
@@ -155,7 +161,7 @@ function scanPic(n,base){
       c.lineWidth=11; c.beginPath(); c.moveTo(150+q*36,250); c.quadraticCurveTo(150+q*92,262,150+q*88,340); c.lineTo(150+q*78,388); c.stroke(); c.lineWidth=4; for(let h=-1;h<=1;h++){ c.beginPath(); c.moveTo(150+q*78,384); c.lineTo(150+q*76+h*9,400); c.stroke(); } } c.globalAlpha=1; c.filter='none'; }
   return cv; }
 const FILM_BOX={w:212,h:283};
-const filmRows=(F,tw)=>F.rep?wrapLines('"'+F.rep+'"',19,tw-28):[];
+const filmRows=(F,tw)=>F.rep?wrapLines('"'+F.rep+'"',WIDE?wpx(13.2):19,tw-28):[];          /* (wide: a TV's sizes, wpx) */
 function drawFilm(n){
   const t=story.t, k=clamp(t/700,0,1), on=k<1?(Math.sin(k*40)>0?1:0.35)*k:0.97+0.03*Math.sin(performance.now()/90), F=n==='stack'?{who:"CHEST. SUNSHINE. ALL FIVE",rep:"",pic:'stack:1'}:FILMS[n];
   const im=filmPic(F.pic), W=FILM_BOX.w, H=FILM_BOX.h, x=WIDE?LW/2-W-22:(LW-W)/2, y=WIDE?Math.max(14,(VIEW_H-H)/2):26;
@@ -163,8 +169,8 @@ function drawFilm(n){
   b.save(); b.fillStyle='#2a3040'; b.strokeStyle='#0a0e1c'; b.lineWidth=3; b.beginPath(); b.roundRect(x-9,y-9,W+18,H+18,7); b.fill(); b.stroke(); b.fillStyle='rgb('+[214,232,250].map(v=>Math.round(v*on*(n==='stack'?0.5:1))).join()+')'; b.fillRect(x,y,W,H);
   if(im){ const iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height, s=Math.min((W-12)/iw,(H-12)/ih), e=1-Math.pow(1-k,3); b.globalAlpha=k; b.imageSmoothingEnabled=true; b.drawImage(im,x+(W-iw*s)/2,y+(H-ih*s)/2-(1-e)*40,iw*s,ih*s); b.globalAlpha=1; }
   b.fillStyle='#8a94a8'; b.fillRect(x+W*0.2,y-6,W*0.6,5); b.restore();
-  const tx=WIDE?LW/2+2:16, ty=WIDE?y+10:y+H+22, tw=WIDE?Math.min(270,SCR_W/2-24):LW-32, L=filmRows(F,tw), th=40+L.length*20+18; panel(tx,ty,tw,th); blit();
-  TS(F.who,tx+14,ty+25,18,'#ffe08a','left',true); const shown=Math.floor(t/22); let c=0; L.forEach((l,i)=>{ const q=l.slice(0,Math.max(0,shown-c)); c+=l.length; if(q) TS(q,tx+14,ty+48+i*20,19,'#f4f6ff'); });
+  const tx=WIDE?LW/2+2:16, ty=WIDE?y+10:y+H+22, tw=WIDE?Math.min(380,SCR_W/2-24):LW-32, L=filmRows(F,tw), lh=WIDE?23:20, th=(WIDE?46:40)+L.length*lh+18; panel(tx,ty,tw,th); blit();
+  if(WIDE) TSfit(F.who,tx+14,ty+28,tw-28,wpx(12.5),'#ffe08a','left',true,0.7); else TS(F.who,tx+14,ty+25,18,'#ffe08a','left',true); const shown=Math.floor(t/22); let c=0; L.forEach((l,i)=>{ const q=l.slice(0,Math.max(0,shown-c)); c+=l.length; if(q) TS(q,tx+14,ty+(WIDE?54:48)+i*lh,WIDE?wpx(13):19,'#f4f6ff'); });
   if(t>900&&Math.floor(G.t/400)%2===0) TS("▼",tx+tw-14,ty+th-9,15,WIN_TXT.gold,'center'); }
 
 /* ---------- drawing a chest ---------- */
@@ -178,7 +184,9 @@ function drawChest(c,q,x,y,s){
   const im=shopArtImg(), A0=CHEST_ANIM&&CHEST_ANIM.id===q.id?G.t-CHEST_ANIM.t0:null, was=chestOpen(q.id), R=typeof SHOP_ART!=='undefined'&&SHOP_ART[chestPic(q,A0,was)], R0=R&&SHOP_ART['chest closed'];
   if(im&&R0){ const k=CHEST_W*s/R0[2], w=R[2]*k, h=R[3]*k, hop=A0===null?0:Math.max(0,Math.sin(clamp(A0/210,0,1)*Math.PI))*3*s+(q.mimic&&A0<700?Math.abs(Math.sin(A0/45))*1.2*s:0), sq=A0===null||A0<210?1:1+Math.exp(-(A0-210)/90)*0.09; c.save();
     if(!hlDrawing){ c.globalAlpha=0.28; c.fillStyle='#1a2810'; c.beginPath(); c.ellipse(x,y-1.5*s,CHEST_W*s*0.56,CHEST_W*s*0.17,0,0,TAU); c.fill(); c.globalAlpha=1; }
-    c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,R[0],R[1],R[2],R[3],x-w/2,y-h*sq+1.5*s-hop,w,h*sq); c.restore(); if(!hlDrawing) chestGlow(c,q,x,y,s,h*0.75,A0,was); return; }
+    c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high';
+    if(R!==R0&&chestPic(q,A0,was)==='chest open'){ c.translate(2*x,0); c.scale(-1,1); }   /* (the open chest's picture faces the other way: mirrored, so it doesn't turn as it opens: the user, Dec 21) */
+    c.drawImage(shopCut(chestPic(q,A0,was)),x-w/2,y-h*sq+1.5*s-hop,w,h*sq); c.restore(); if(!hlDrawing) chestGlow(c,q,x,y,s,h*0.75,A0,was); return; }
   const A=A0, done=was, e=done?1:A===null?0:1-Math.pow(1-clamp(A/420,0,1),3), w=27*s, h=15*s, lw=1.3*s; c.save(); c.lineJoin='round';
   if(!hlDrawing){ c.globalAlpha=0.26; c.fillStyle='#1a2810'; c.beginPath(); c.ellipse(x,y,w*0.62,w*0.17,0,0,TAU); c.fill(); c.globalAlpha=1; }
   c.lineWidth=lw; c.strokeStyle='#2c1a0e';
@@ -188,4 +196,4 @@ function drawChest(c,q,x,y,s){
   c.lineWidth=lw*0.8; c.fillStyle='#ffe08a'; c.beginPath(); c.roundRect(x-3*s,y-h-2*s,6*s,7*s,1.2*s); c.fill(); c.stroke(); c.restore();
   if(hlDrawing) return;
   chestGlow(c,q,x,y,s,h+6*s,A,done); }
-const chestEnts=cam=>chestsHere().map(q=>({y:q.y,o:'chest'+q.id,f:()=>drawChest(b,q,q.x-cam.x,q.y-cam.y,placeKait(q.y))}));
+const chestEnts=cam=>chestsHere().map(q=>({y:q.y,o:'chest'+q.id,f:()=>drawChest(b,q,q.x-cam.x,q.y-cam.y,placeKait(q.y))})).concat(typeof titucEnts==='function'?titucEnts(cam):[]);

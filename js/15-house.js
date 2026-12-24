@@ -221,6 +221,7 @@ function houseInteract(){
   say("Home sweet home.");
 }
 function updateHouse(dt){
+  if(typeof armoireTick==='function') armoireTick(dt);
   if(typeof updateChanging==='function'&&updateChanging(dt)){ updateTiny(dt); return; }   /* (changing behind her wardrobe: 35-boutique.js) */
   /* outside's pace on screen, stretched with her size so her feet don't slide */
   walk(dt,WALK_SPEED*WORLD_ZOOM*houseKait()/houseK(),houseSolid);
@@ -260,6 +261,7 @@ function drawHouse(){
   if(bl&&bl.inside) ents.push({y:bl.y,o:'ivy',f:()=>drawIvyMap(b,bl.x*k,cam.top+(bl.y-cam.y)*k,IVY_W*houseKait(bl.y),bl.mood,false,false)});
   const tn=tinyHouseEnt(k,cam); if(tn) ents.push(tn);
   ents.push(...friendHouseEnts(k,cam),...dizzyHouseEnts(at));
+  if(typeof armoireEnts==='function') ents.push(...armoireEnts(k,cam,im));   /* (its door, while she changes: 35-boutique.js) */
   ents.push(...propEnts('house',HOUSE.w,at,k,(x,y,w,h)=>drawFiresIn(at,k,pk,x,y,w,h)));   /* the furniture she can walk behind (its candles lit again over it) */
   ents.push(...hlSet(at,k,P.y));                  /* (what A does here: 49-highlights.js) */
   propShadeReset(); drawEnts(ents);                 /* (their shadows first, as one layer: 14-daytime.js) */
@@ -322,7 +324,7 @@ async function makeShareCard(){
   c.strokeStyle='rgba(255,255,255,.85)'; c.lineWidth=8; c.beginPath(); c.roundRect(14,14,W-28,H-28,40); c.stroke();
   /* the logo, or the name */
   if(logo){ const lh=Math.min(230,logo.height*2), lw=lh*logo.width/logo.height; c.drawImage(logo,(W-lw)/2,36,lw,lh); }
-  else txt("Garden Song",W/2,150,92,'#ffe08a','center',true,true);
+  else txt("Sunshine Song",W/2,150,92,'#ffe08a','center',true,true);
   /* Kaitlyn, in a warm glow */
   const cx=290, cy=690, gl=c.createRadialGradient(cx,cy,20,cx,cy,330); gl.addColorStop(0,'rgba(255,224,138,.35)'); gl.addColorStop(1,'rgba(255,224,138,0)');
   c.fillStyle=gl; c.fillRect(cx-340,cy-340,680,680);
@@ -355,17 +357,17 @@ async function makeShareCard(){
     txt(r,W-96,y-4,40,r==='S'?'#ffe08a':'#c8d4ff','center',true,true); });
   /* where to play */
   const site=(location.host+location.pathname).replace(/index\.html$/,'').replace(/\/$/,'');
-  txt("Play Garden Song at "+site,W/2,1262,24,'rgba(220,228,255,.8)','center');
+  txt("Play Sunshine Song at "+site,W/2,1262,24,'rgba(220,228,255,.8)','center');
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
   const file=blob&&typeof File!=='undefined'?new File([blob],'garden-song-flute-mastery.png',{type:'image/png'}):null;
-  return {cv,blob,file,text:"My Flute Mastery in Garden Song: "+m.toLocaleString()+" ("+T.name+")"};
+  return {cv,blob,file,text:"My Flute Mastery in Sunshine Song: "+m.toLocaleString()+" ("+T.name+")"};
 }
 const canShareCard=S=>!!(S&&S.file&&navigator.canShare&&navigator.canShare({files:[S.file]}));
 /* share it (the phone's share sheet), or save the picture where there's no sheet */
 function shareCard(){
   const S=sys&&sys.share; if(!S||S.busy||!S.blob) return;
   if(canShareCard(S)){
-    navigator.share({files:[S.file],title:"Garden Song",text:S.text}).then(()=>{ S.msg="Shared!"; })
+    navigator.share({files:[S.file],title:"Sunshine Song",text:S.text}).then(()=>{ S.msg="Shared!"; })
       .catch(e=>{ if(!e||e.name!=='AbortError'){ saveCard(S); } });
     return; }
   saveCard(S);

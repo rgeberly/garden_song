@@ -143,6 +143,8 @@ function dollLoad(){
   if(DOLL.asked) return DOLL.ready; DOLL.asked=true;
   const want={body:'doll_body',bodyParts:'doll_body_parts',bodyNo:'doll_body_nofreck',face:'doll_face',faceParts:'doll_face_parts',faceNo:'doll_face_nofreck',
     bikini:'doll_bikini',bikiniParts:'doll_bikini_parts',bikiniNo:'doll_bikini_nofreck'};
+  if(typeof NB_DOLL!=='undefined'){ want.nb='doll_nb'; want.nbParts='doll_nb_parts'; }        /* (her Nightbloom outfit: 73-nightbloom.js) */
+  DC.forEach(o=>{ if(dcHas(o)){ want[o]='doll_'+o; want[o+'Parts']='doll_'+o+'_parts'; } });                 /* (her Sunday dress and winter coat: 77-sunday-dress.js) */
   let n=-1; const keys=Object.keys(want);
   printsLoad().then(()=>{ if(++n===keys.length){ DOLL.ready=true; DOLL.dirty=true; } });     /* (the prints too) */
   keys.forEach(k=>{ const im=new Image(); im.onerror=()=>{ if(++n===keys.length){ DOLL.ready=true; DOLL.dirty=true; } }; im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height;
@@ -219,6 +221,8 @@ function bikiniPaint(o,tall,labs){
 /* how much of a tint a pixel takes, by its own lightness (Lab): none for the black lines drawn round and in
    her hair and clothes, so blonde hair or a pale flannel keeps its lines (the user, Dec 16) */
 const tintTakes=(L,part)=>clamp(part==='hair'?(L-10)/14:(L-6)/10,0,1);
+/* room for the biggest of her figures (the winter hat's pompom, Nightbloom's bun): all are drawn at one size, so she's as tall in each */
+const DOLL_ROOM=[314,988];
 function dollDress(which,sel){
   const base=DOLL[which], P=DOLL[which+'Parts'].data, no=DOLL[which+'No'];
   const W=base.width, H=base.height, out=new ImageData(new Uint8ClampedArray(base.data),W,H), d=out.data;
@@ -249,6 +253,7 @@ function dollDress(which,sel){
   const hr=val('hair'); if(hr) tint('hair',hr,1.1,0.2);
   const ey=val('eyes'); if(ey) tint('eyes',ey,1,0.15);
   const gl=val('glasses'); if(gl) tint('glasses',gl,0.7,0.2);
+  if(typeof nbDollPaint==='function') nbDollPaint(which,{tint,sel});
   return out;
 }
 /* foundation: the blush on her cheeks evened out to the skin round it (its own lightness kept, a little lifted) */
@@ -262,9 +267,12 @@ function dollFoundation(d,P,W,H,id){
 const DOLL_CV={body:document.createElement('canvas'),face:document.createElement('canvas')};
 function dollRedraw(){
   DOLL.inBikini=dollInBikini();
-  for(const w of ['body','face']){ const im=dollDress(w==='body'&&DOLL.inBikini?'bikini':w,boutique.sel), c=DOLL_CV[w]; c.width=im.width; c.height=im.height; c.getContext('2d').putImageData(im,0,0); }
+  const nb=typeof dollInNb==='function'&&dollInNb(), dc=dcDoll();
+  for(const w of ['body','face']){ const im=dollDress(w==='body'&&DOLL.inBikini?'bikini':w==='body'&&nb?'nb':w==='body'&&dc?dc:w,boutique.sel), c=DOLL_CV[w]; c.width=im.width; c.height=im.height; c.getContext('2d').putImageData(im,0,0); }
   DOLL.dirty=false;
   if(DOLL.inBikini) dollPtBikini(boutique.sel);
+  if(nb) nbDollPt(boutique.sel);
+  if(dc) dcDollPt(dc,boutique.sel);
 }
 /* in her bikini the face is her bikini portrait (sunglasses and all), made in the look tried on as her
    sets are (36-style.js's styleBuild), the last one shown till the new one's made */
@@ -307,14 +315,15 @@ function drawWardIcon(k,cx,cy,bw,bh){
 }
 /* ---------- the doll screens ---------- */
 let boutique=null;
-const DOLL_OUTFITS=[{k:'everyday',name:"Everyday",pic:'body'},{k:'bikini',name:"Bikini",pic:'bikini',shown:()=>BIKINI_LOOKS()&&boutique&&boutique.where==='boutique'}];
+const DOLL_OUTFITS=[{k:'everyday',name:"Everyday",pic:'body'},{k:'nightbloom',name:"Nightbloom",pic:'nb',shown:()=>typeof nbOwned==='function'&&nbOwned()},
+  {k:'sunday',name:"Sunday Dress",pic:'sunday',shown:()=>dcOwned('sunday')},{k:'coat',name:"Winter Coat",pic:'coat',shown:()=>dcOwned('coat')},{k:'bikini',name:"Bikini",pic:'bikini',shown:()=>BIKINI_LOOKS()&&boutique&&boutique.where==='boutique'}];
 const dollOutfits=()=>DOLL_OUTFITS.filter(o=>!o.shown||o.shown());
 const dollOutfit=()=>{ const L=dollOutfits(); return L[Math.min(boutique&&boutique.outfit||0,L.length-1)]; };
 /* the doll's in her bikini: the outfit picked in the Wardrobe; in the Makeover, the one she has on */
 const dollInBikini=()=>!!boutique&&!!DOLL.bikini&&(boutique.mode==='makeover'?!!G.suit:dollOutfit().pic==='bikini');
 const OUTFIT_ROW={k:'_outfit',name:"Outfit"};
 /* the rows: the Wardrobe's outfit and then its clothes; the Makeover's */
-const styleRows=()=>!boutique?[]:boutique.mode==='makeover'?MAKEOVER_ROWS:[OUTFIT_ROW].concat(WARDROBE_ROWS.filter(r=>r.outfit===dollOutfit().k&&(r.k!=='legLen'||styleVal('legs',boutique.sel))));
+const styleRows=()=>!boutique?[]:boutique.mode==='makeover'?MAKEOVER_ROWS:[OUTFIT_ROW].concat(WARDROBE_ROWS.filter(r=>r.outfit===dollOutfit().k&&!r.one&&(r.k!=='legLen'||styleVal('legs',boutique.sel))),santaRow());
 /* a row's choices: the outfits; the clothes she owns; every makeover option, in its order */
 function rowOpts(R){
   if(R.k==='_outfit') return dollOutfits().map(o=>({id:o.k,name:o.name}));
@@ -331,8 +340,9 @@ const BQ_ROWS=()=>styleRows().length+3;                        /* (Wear this, De
 const BQ_BTN={x:BQ.x+12,w:104,step:108};
 function bqLay(){
   const H=WIDE?464:440, by=BQ.y+H-62, y0=BQ.y+34, hh=by-10-y0, PR=299/330;
-  if(WIDE){ const in_=BQ.w-36, rw=Math.round(in_*0.40), fw=Math.round(in_*0.31), dw=in_-rw-fw-20, fh=Math.round(fw/PR), rowH=55, n=Math.floor(hh/rowH);
-    return {H,by,doll:{x:BQ.x+18,y:y0,w:dw,h:hh},face:{x:BQ.x+18+dw+10,y:y0+Math.max(0,(hh-fh)/2),w:fw,h:fh},rows:{x:BQ.x+BQ.w-18-rw,y:y0+Math.round((hh-n*rowH)/2),w:rw,rowH,n}}; }
+  if(WIDE){ const t=Math.floor((BQ.w-36-24)/3), rowH=55, n=Math.floor(hh/rowH), fh=Math.min(hh,Math.round(t/PR)), fw=Math.round(fh*PR);   /* (thirds: her figure, the list, her face: the user, Dec 21) */
+    const rx=BQ.x+18+t+12, fx=rx+t+12;
+    return {H,by,doll:{x:BQ.x+18,y:y0,w:t,h:hh},rows:{x:rx+6,y:y0+Math.round((hh-n*rowH)/2),w:t-12,rowH,n},face:{x:fx+(t-fw)/2,y:y0+Math.max(0,(hh-fh)/2),w:fw,h:fh}}; }
   const rw=BQ.w-182-12, fw=136, fh=Math.round(fw/PR), ry=y0+fh+12, rowH=30;
   return {H,by,doll:{x:BQ.x+12,y:y0,w:164,h:hh},face:{x:BQ.x+182+(rw-fw)/2,y:y0,w:fw,h:fh},rows:{x:BQ.x+182,y:ry,w:rw,rowH,n:Math.floor((by-8-ry)/rowH)}}; }
 /* the first row showing, so the one picked is among them */
@@ -342,7 +352,7 @@ function openBoutique(mode,where){
   wardrobeSync();
   mode=mode||'wardrobe'; where=where||(G.indoors?'home':'boutique');
   boutique={mode,where,row:0,sel:Object.assign({},styleWear()),msg:"",msgT:0,outfit:0,top:0};
-  boutique.outfit=Math.max(0,dollOutfits().findIndex(o=>o.k===(G.suit?'bikini':'everyday')));
+  boutique.outfit=Math.max(0,dollOutfits().findIndex(o=>o.k===(G.suit?'bikini':typeof nbWorn==='function'&&nbWorn()?'nightbloom':dcWorn()||'everyday')));
   dollLoad(); DOLL.dirty=true; G.scene='boutique'; padVec={x:0,y:0}; padId=null;
 }
 const boutiqueTitle=()=>boutique.mode==='makeover'?"Beach Boutique Makeover":boutique.where==='home'?"Home Wardrobe":"Beach Boutique Wardrobe";
@@ -351,7 +361,8 @@ const boutiqueCost=()=>boutique.mode!=='makeover'?0:MAKEOVER_ROWS.filter(r=>styl
 const wearSame=(a,b2)=>STYLE_ROWS.every(r=>styleOptOf(r.k,a).id===styleOptOf(r.k,b2).id);
 function boutiqueBuy(){
   const B=boutique, cost=boutiqueCost(), wear=Object.assign({},B.sel), suit=B.mode==='makeover'?!!G.suit:dollOutfit().k==='bikini';
-  if(wearSame(wear,styleWear())&&suit===!!G.suit){ closeBoutique(); return; }
+  if(B.mode!=='makeover'){ const o=dollOutfit().k; if(o==='nightbloom'||DC.includes(o)) wear.outfit=o; else if(o==='everyday') delete wear.outfit; }     /* (the outfit under her bikini: worn again when she's out of it) */
+  if(wearSame(wear,styleWear())&&(wear.outfit||'')===(styleWear().outfit||'')&&suit===!!G.suit){ closeBoutique(); return; }
   if(G.coins<cost){ B.msg="Not enough coins, darling."; B.msgT=2600; sfxAt('cant_do_that'); return; }
   G.coins-=cost; if(cost) sfxAt('buy');
   const kind=B.mode==='makeover'?'makeover':B.where;
@@ -378,7 +389,7 @@ function boutiqueKey(k){
   if(isUp(k)) B.row=btn?Math.max(0,rows.length-1):B.row?B.row-1:rows.length;
   else if(isDown(k)) B.row=btn?0:B.row+1;
   else if(isLeft(k)||isRight(k)){ if(btn) B.row=n+(B.row-n+(isLeft(k)?2:1))%3; else boutiqueStep(B.row,isLeft(k)?-1:1); }
-  else if(isOk(k)){ if(B.row===rows.length) boutiqueBuy(); else if(B.row===n+1) boutiqueDefault(); else if(B.row===n+2) closeBoutique(); else boutiqueStep(B.row,1); }
+  else if(isOk(k)){ if(B.row===rows.length) boutiqueBuy(); else if(B.row===n+1) boutiqueDefault(); else if(B.row===n+2) closeBoutique(); else { B.row=n; sfxAt('menu_move'); } }   /* (on a row: down to Wear this; left and right change it: the user, Dec 21) */
   else if(k==='r') boutiqueDefault();
   else if(isBack(k)) closeBoutique();
 }
@@ -402,15 +413,15 @@ function drawBoutique(dt){
   const g=b.createRadialGradient(D.x+D.w/2,D.y+D.h-14,4,D.x+D.w/2,D.y+D.h-14,70);
   g.addColorStop(0,'rgba(255,200,230,.35)'); g.addColorStop(1,'rgba(255,200,230,0)'); b.fillStyle=g; b.fillRect(D.x,D.y,D.w,D.h);
   if(DOLL.ready){
-    const bc=DOLL_CV.body, s=Math.min((D.h-14)/bc.height,(D.w-4)/bc.width,1.4), bw=bc.width*s, bh=bc.height*s;
+    const bc=DOLL_CV.body, s=Math.min((D.h-14)/DOLL_ROOM[1],(D.w-4)/DOLL_ROOM[0],1.4), bw=bc.width*s, bh=bc.height*s;
     b.imageSmoothingEnabled=bc.height>400;
     b.drawImage(bc,D.x+(D.w-bw)/2,D.y+D.h-8-bh,bw,bh); b.imageSmoothingEnabled=true;
-    const fc=DOLL.inBikini&&DOLL.pt||DOLL_CV.face;
+    const fc=DOLL.inBikini&&DOLL.pt||typeof dollInNb==='function'&&dollInNb()&&DOLL.nbPt||dcDollFace()||DOLL_CV.face;
     b.save(); b.beginPath(); b.roundRect(F.x,F.y,F.w,F.h,8); b.clip();
     b.fillStyle='rgba(255,220,240,.12)'; b.fillRect(F.x,F.y,F.w,F.h);
     b.imageSmoothingQuality='high'; b.drawImage(fc,F.x,F.y,F.w,F.h); b.restore(); }
   /* the rows (as many as there's room for, gliding), and the buttons */
-  const top=bqTop(Ly), vt=glide(B,'vtop',top,B.mode+dollOutfit().k), rowY=i=>R.y+(i-vt)*R.rowH, many=rows.length>R.n, sz=WIDE?[17,25]:[13,17];
+  const top=bqTop(Ly), vt=glide(B,'vtop',top,B.mode+dollOutfit().k), rowY=i=>R.y+(i-vt)*R.rowH, many=rows.length>R.n, sz=WIDE?[wpx(11.5),wpx(14.5)]:[13,17];          /* (wide: a TV's sizes, wpx, 42-wide-menus.js) */
   const near=i=>i>vt-1&&i<vt+R.n, box=c=>clipTo(c,R.x-6,R.y,R.w+12,R.n*R.rowH);
   box(b);
   rows.forEach((r,i)=>{ if(!near(i)) return; const ry=rowY(i), on=B.row===i, cy=ry+R.rowH/2;
@@ -424,18 +435,18 @@ function drawBoutique(dt){
   const cost=boutiqueCost();
   [0,1,2].forEach(j=>winButton(BQ_BTN.x+j*BQ_BTN.step,by,BQ_BTN.w,30,B.row===rows.length+j,false));
   blit();
-  TS(boutiqueTitle(),LW/2,BQ.y+24,WIDE?22:18,WIN_TXT.title,'center',true);
+  TS(boutiqueTitle(),LW/2,BQ.y+(WIDE?25:24),WIDE?wpx(15):18,WIN_TXT.title,'center',true);
   box(m);
   rows.forEach((r,i)=>{ if(!near(i)) return; const ry=rowY(i), L=rowOpts(r), o=L.find(o=>o.id===rowPick(r))||L[0], arrows=L.length>1;
     TS(r.name,R.x+4,ry+(WIDE?20:12),sz[0],WIN_TXT.note,'left');
     TSfit((arrows?"◀ ":"")+(o?o.name:"")+(arrows?" ▶":""),R.x+4,ry+(WIDE?45:26),R.w-(WIDE?34:24),sz[1],WIN_TXT.body,'left',B.row===i); });
   unclip(m);
   if(many){ if(top>0) TS("▲",R.x+R.w/2,R.y-1,12,WIN_TXT.gold,'center'); if(top+R.n<rows.length) TS("▼",R.x+R.w/2,R.y+R.n*R.rowH+11,12,WIN_TXT.gold,'center'); }
-  const mk=B.mode==='makeover', btnX=j=>BQ_BTN.x+j*BQ_BTN.step+BQ_BTN.w/2, bs=WIDE?17:13.5;
+  const mk=B.mode==='makeover', btnX=j=>BQ_BTN.x+j*BQ_BTN.step+BQ_BTN.w/2, bs=WIDE?wpx(12.5):13.5;
   TS(mk?(cost?"Buy  ·  "+cost+"c":"No changes"):"Wear this",btnX(0),by+20.5,bs,G.coins>=cost?WIN_TXT.gold:WIN_TXT.bad,'center',true);
-  TS((padOn()?PADCH.square+" ":"")+"Default look",btnX(1),by+20.5,WIDE?bs:padOn()?11:bs,WIN_TXT.body,'center',true);
+  { const dl=sideBtn("square","dflt")+"Default look"; TS(dl,btnX(1),by+20.5,Math.min(bs,fitSize(dl,bs,(btnX(1)-btnX(0))-8,true,9)),WIN_TXT.body,'center',true); }
   TS("Leave",btnX(2),by+20.5,bs,WIN_TXT.body,'center',true);
-  TS(B.msgT>0?B.msg:mk?MAKEOVER_COST+"c a change  ·  You have "+G.coins+"c":B.where==='home'?"Ruby's boutique sells more clothes":"Free: wear anything in your wardrobe",LW/2,by+49,WIDE?15:12.5,B.msgT>0?WIN_TXT.good:WIN_TXT.note,'center');
+  TS(B.msgT>0?B.msg:mk?MAKEOVER_COST+"c a change  ·  You have "+G.coins+"c":B.where==='home'?"Ruby's boutique sells more clothes":"Free: wear anything in your wardrobe",LW/2,by+(WIDE?50:49),WIDE?wpx(11):12.5,B.msgT>0?WIN_TXT.good:WIN_TXT.note,'center');
 }
 /* ---- changing (the user, Dec 14-15): she walks to a changing spot and out of sight behind it (the boutique's
    curtain, through the open side of its booth; her wardrobe at home), keeping her old look till she's
@@ -445,14 +456,14 @@ function drawBoutique(dt){
    room out and in instead. She can't be moved meanwhile, and the clock waits. A spot's path is her place
    (not her feet in a place; her feet at home), clip: she's drawn only on that side of x while in it. ---- */
 const CHANGE_MIN=1200, CHANGE_MAX=20000, FADE_MS=450, POSE_FRAME_MS=64;
-const CHANGE_SETS=()=>typeof STYLE_MAP!=='undefined'?STYLE_MAP.concat(STYLE_REST,['bikinirun'],Object.keys(STYLE_SETS).filter(k=>/^face:/.test(k)),G.suit?['batlbikini','kobikini','ptbikinibattle']:[]):[];   /* (everything, her faces and bikini run too: nothing plain after) */
+const CHANGE_SETS=()=>typeof STYLE_MAP!=='undefined'?STYLE_MAP.concat(STYLE_REST,['bikinirun'],Object.keys(STYLE_SETS).filter(k=>/^face:/.test(k)),G.suit?['batlbikini','kobikini','ptbikinibattle']:[],typeof nbWorn==='function'&&nbWorn()?nbSets():[],dcSets()):[];   /* (everything, her faces and bikini run too: nothing plain after) */
 const CHANGE_SPOTS={boutique:{out:{x:190,y:252},door:{x:190,y:232},hide:{x:132,y:232},clipX:170,front:250},
-  home:{out:{x:200,y:448},door:{x:198,y:418},hide:{x:142,y:418},clipX:181,front:432}};
+  home:{out:{x:214,y:352},hide:{x:150,y:384},clipX:null,face:6,direct:true}};   /* (at home: straight to the armoire, all the way behind the hutch, so none of her shows; its doors open, she changes, they shut, out she walks: the user, Dec 21) */
 /* her pose as she comes out: in her bikini her getting-ready frames 34-64, else her done-swimming 50-64 */
 const POSE={bikini:{way:'in',from:33,to:63},everyday:{way:'out',from:49,to:63}};
 const BOOTH=CHANGE_SPOTS.boutique;
 function startChanging(o){
-  const S=CHANGE_SPOTS[o.kind], C={t:0,phase:'in',kind:o.kind,pend:o,bar:0,path:S?[S.out,S.door,S.hide]:[]};
+  const S=CHANGE_SPOTS[o.kind], C={t:0,phase:'in',kind:o.kind,pend:o,bar:0,path:S?(S.direct?[S.hide]:[S.out,S.door,S.hide]):[]};
   G.changing=C; Object.assign(G.player,{moving:false,running:false}); padVec={x:0,y:0};
 }
 const changingHere=()=>{ const C=G.changing; return !!C&&(C.kind==='home'?G.indoors:!G.indoors&&G.area==='boutique'); };
@@ -474,26 +485,135 @@ function updateChanging(dt){
   const P=G.player, mk=C.kind==='makeover';
   if(C.phase==='in'){
     if(mk?(C.t+=dt)<FADE_MS:boothWalk(dt,C.path)) return true;
+    P.dir=CHANGE_SPOTS[C.kind]&&CHANGE_SPOTS[C.kind].face||4; P.moving=false; C.t=0;
+    if(C.kind==='home'){ C.phase='opening'; ARMOIRE.to=1; sfxAt('armoire_open'); }        /* (at home the armoire's doors open first) */
+    else C.phase='dress'; }
+  if(C.phase==='opening'){ P.idleT=(P.idleT||0)+dt; P.animT=P.idleT; if(ARMOIRE.k<1) return true; C.phase='dress'; }
+  if(C.phase==='dress'){
     G.style.wear=C.pend.wear; if(C.pend.suit!==!!G.suit){ G.suit=C.pend.suit; G.wet=false; }   /* (out of sight: the new look goes on) */
-    autoSave(); C.phase='wait'; C.t=0; P.dir=4; P.moving=false; }
+    autoSave(); C.phase='wait'; C.t=0; }
   C.bar=Math.max(C.bar||0,typeof styleProgress==='function'?styleProgress(CHANGE_SETS()):1);
   if(C.phase==='wait'){ C.t+=dt; P.idleT=(P.idleT||0)+dt; P.animT=P.idleT;
-    if(C.t>=CHANGE_MIN&&(C.bar>=1||C.t>=CHANGE_MAX)){ C.phase='out'; C.t=0; C.path=mk?[]:[CHANGE_SPOTS[C.kind].door,CHANGE_SPOTS[C.kind].out]; sfxAt('changed_clothes'); }   /* (CHANGE_MAX: out she comes whatever's still being made) */
+    if(C.t>=CHANGE_MIN&&(C.bar>=1||C.t>=CHANGE_MAX)){ const S=CHANGE_SPOTS[C.kind]; C.t=0; sfxAt('changed_clothes');   /* (CHANGE_MAX: out she comes whatever's still being made) */
+      C.path=mk?[]:S.direct?[S.out]:[S.door,S.out];
+      if(C.kind==='home'){ C.phase='closing'; ARMOIRE.to=0; sfxAt('armoire_close'); } else C.phase='out'; }
     return true; }
+  if(C.phase==='closing'){ P.idleT=(P.idleT||0)+dt; P.animT=P.idleT; if(ARMOIRE.k>0) return true; C.phase='out'; }
   if(C.phase==='out'){ if(mk?(C.t+=dt)<FADE_MS:boothWalk(dt,C.path)) return true; C.phase='pose'; C.t=0; P.dir=4; P.moving=false; }
   if(C.phase==='pose'){ const Q=POSE[G.suit?'bikini':'everyday']; C.t+=dt;
-    if(C.t<(Q.to-Q.from+1)*POSE_FRAME_MS) return true; }
+    if(!(typeof nbOn==='function'&&nbOn())&&!dcOn()&&C.t<(Q.to-Q.from+1)*POSE_FRAME_MS) return true; }      /* (no pose in her Nightbloom outfit: those frames are her everyday clothes) */
   G.changing=null; P.dir=4; P.moving=false; return false;
+}
+/* ---- the armoire at home (the user, Dec 21) ----
+   A tall box against the west wall, south of the bed, seen from above and the south: its doors are on its east face, the narrow face
+   between the front edge (x FRONT) and the back edge (x BACK), a pair meeting at the middle line (x MID), each opening outward on its
+   own hinge: the near one on the front edge, the far one on the back. Every place on the face is house px; its top runs along the
+   crown's lower line (topAt: falling SLOPE px for each px back toward the front, parallel to the box's own top edges), and each door is
+   DOOR_H tall, its upright edges leaning right going down as the painting's do (the user, Dec 21: each hinge parallel to the box's own
+   edge there), the front one LEAN_F px for each px down, the back one LEAN_B (measured on the painting: they converge a little), each
+   door turning about its own hinge's line. Opening, a door's free edge goes from the middle line round to straight out east (OUT: what a door's width is, laid
+   east-west on the floor), so at the end each stands square to the face, as in the user's drawing: the near one showing its outside
+   to us, the far one its inside. While it turns, the painting's own door is shown first, then a drawn one in its colours, so nothing
+   jumps at the start. Drawn as an entity among the furniture, at the box's foot (FOOT), so the hutch's prop goes over whatever's
+   behind it, and the potted plant's leaves left of the hutch are kept in front (AREA, LEAVES). ARMOIRE.k: how open, 0-1. */
+const ARMOIRE={k:0,to:0,ms:620, FRONT:98.9, BACK:118.5, MID:108.7, TOP:[117,250], SLOPE:2.52, DOOR_H:92, LEAN_F:0.131, LEAN_B:0.107, OUT:[31,0], MAX:Math.PI/2,
+  FOOT:345, EDGE:'#3c2410', DARK:'#1a110a',
+  /* drawn first into a canvas of its own over AREA (house px), at RES times the painting's px, and the potted plant's leaves in front of
+     its foot (LEAVES: where to look, house px; green in the painting) taken back out of it, so they stay in front of the doors */
+  AREA:[92,225,170,400], RES:2, LEAVES:[88,330,114,400], cv:null, leaf:null,
+  /* its doors' faces are the hutch's own right-hand lower door, in the painting (house px), stretched only through its plain bands so its
+     frame, panel corners and knob keep their shape (the user, Dec 21: the house's own wood); the inside of a door is that door's plain panel, lighter */
+  SKIN:{x0:145.2,x1:175.6, rows:[[401.4,407,0],[407,411.2,1],[411.2,416.8,0],[416.8,420.4,1],[420.4,425.6,0]]}, PLAIN:[151,406.5,170,410.8], tex:null};
+/* the doors' faces, made once from the painting: out (the hutch's door, its knob at the free edge) and in (plain, lighter), each as tall as a door */
+function armTex(im){
+  const A=ARMOIRE; if(A.tex) return A.tex;
+  const pk=im.naturalWidth/HOUSE.w, S=A.SKIN, W=Math.round((S.x1-S.x0)*pk), H=Math.round(W*A.DOOR_H/Math.hypot(...A.OUT));
+  const keep=S.rows.filter(r=>!r[2]).reduce((a,r)=>a+(r[1]-r[0])*pk,0), grow=S.rows.filter(r=>r[2]).reduce((a,r)=>a+(r[1]-r[0])*pk,0), stretch=(H-keep)/grow;
+  const out=document.createElement('canvas'); out.width=W; out.height=H; const o=out.getContext('2d'); o.imageSmoothingEnabled=true;
+  o.translate(W,0); o.scale(-1,1);                                                    /* (mirrored: its knob, by the hutch door's left edge, at the free edge) */
+  let y=0; for(const [a,z,g] of S.rows){ const sh=(z-a)*pk, dh=g?sh*stretch:sh; o.drawImage(im,S.x0*pk,a*pk,W,sh,0,y,W,dh+0.6); y+=dh; }
+  const inn=document.createElement('canvas'); inn.width=W; inn.height=H; const n=inn.getContext('2d'); n.imageSmoothingEnabled=true;
+  const [px0,py0,px1,py1]=A.PLAIN; n.filter='brightness(1.22) saturate(0.85)'; n.drawImage(im,px0*pk,py0*pk,(px1-px0)*pk,(py1-py0)*pk,0,0,W,H); n.filter='none';
+  n.strokeStyle='rgba(60,36,16,.55)'; n.lineWidth=Math.max(1,W*0.06); n.strokeRect(n.lineWidth/2,n.lineWidth/2,W-n.lineWidth,H-n.lineWidth);
+  return A.tex={out,inn,W,H}; }
+const armTop=x=>ARMOIRE.TOP[1]-(x-ARMOIRE.TOP[0])*ARMOIRE.SLOPE;
+function armoireTick(dt){ const A=ARMOIRE; if(A.k===A.to) return; const s=dt/A.ms; A.k=A.to>A.k?Math.min(A.to,A.k+s):Math.max(A.to,A.k-s); }
+/* the potted plant's leaves over AREA, as a mask (its green, within LEAVES), made once from the painting at its own px */
+function armLeaves(im){
+  const A=ARMOIRE, pk=im.naturalWidth/HOUSE.w, [ax0,ay0,ax1,ay1]=A.AREA, W=Math.ceil((ax1-ax0)*pk), H=Math.ceil((ay1-ay0)*pk);
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d',{willReadFrequently:true});
+  x.drawImage(im,ax0*pk,ay0*pk,W,H,0,0,W,H);
+  let d; try{ d=x.getImageData(0,0,W,H); } catch(err){ return null; }
+  const [lx0,ly0,lx1,ly1]=A.LEAVES, q=d.data;
+  for(let j=0;j<H;j++) for(let i=0;i<W;i++){ const p=(j*W+i)*4, hx=ax0+i/pk, hy=ay0+j/pk, r=q[p], g=q[p+1], bl=q[p+2];
+    const leaf=hx>=lx0&&hx<lx1&&hy>=ly0&&hy<ly1&&g>r+6&&g>bl+10;
+    q[p]=q[p+1]=q[p+2]=0; q[p+3]=leaf?255:0; }
+  x.putImageData(d,0,0);
+  /* (grown a pixel, so their dark outlines go with them) */
+  const g=document.createElement('canvas'); g.width=W; g.height=H; const gx=g.getContext('2d');
+  for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) gx.drawImage(c,dx,dy);
+  return g; }
+/* a door at angle th: its four corners (hinge top, free top, free foot, hinge foot), house px */
+function armDoor(hx,th){
+  const A=ARMOIRE, hy=armTop(hx), ux=A.MID-hx, uy=armTop(A.MID)-hy, H=A.DOOR_H;
+  const fx=hx+ux*Math.cos(th)+A.OUT[0]*Math.sin(th), fy=hy+uy*Math.cos(th)+A.OUT[1]*Math.sin(th);
+  const ln=hx===A.FRONT?A.LEAN_F:A.LEAN_B;                                        /* (a door's two edges stay parallel: it's rigid) */
+  return [[hx,hy],[fx,fy],[fx+ln*H,fy+H],[hx+ln*H,hy+H]]; }
+const armPath=(c,Q)=>{ c.beginPath(); Q.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y)); c.closePath(); };
+const armAt=(Q,s,t)=>[Q[0][0]+(Q[1][0]-Q[0][0])*s+(Q[3][0]-Q[0][0])*t, Q[0][1]+(Q[1][1]-Q[0][1])*s+(Q[3][1]-Q[0][1])*t];   /* (s across from the hinge, t down) */
+function armoireEnts(k,cam,im){
+  const A=ARMOIRE; if(!(A.k>0)||!im||!im.naturalWidth) return [];
+  return [{y:A.FOOT,f:()=>{
+    const e=A.k<0.5?2*A.k*A.k:1-Math.pow(-2*A.k+2,2)/2, th=e*A.MAX, S=HOUSE.w/im.naturalWidth;
+    const [ax0,ay0,ax1,ay1]=A.AREA, rs=A.RES*im.naturalWidth/HOUSE.w, was=b;
+    if(!A.cv){ A.cv=document.createElement('canvas'); A.cv.width=Math.ceil((ax1-ax0)*rs); A.cv.height=Math.ceil((ay1-ay0)*rs); A.leaf=armLeaves(im); }
+    const o=A.cv.getContext('2d'); o.setTransform(1,0,0,1,0,0); o.clearRect(0,0,A.cv.width,A.cv.height); o.globalCompositeOperation='source-over';
+    b=o; try{
+    b.save(); b.setTransform(rs,0,0,rs,-ax0*rs,-ay0*rs); b.imageSmoothingEnabled=true;  /* (house px from here) */
+    const lw=1.6/Math.max(1,k);                                                    /* (lines about as thick as the painting's) */
+    /* inside: dark, deeper toward the back, a rail and a little of what hangs there */
+    const face=[[A.FRONT,armTop(A.FRONT)],[A.BACK,armTop(A.BACK)],[A.BACK+A.LEAN_B*A.DOOR_H,armTop(A.BACK)+A.DOOR_H],[A.FRONT+A.LEAN_F*A.DOOR_H,armTop(A.FRONT)+A.DOOR_H]];
+    b.save(); armPath(b,face); b.clip();
+    const g=b.createLinearGradient(A.FRONT,0,A.BACK,0); g.addColorStop(0,'#2a1a10'); g.addColorStop(1,A.DARK); b.fillStyle=g; b.fill();
+    const rail=x=>armTop(x)+6; b.globalAlpha=Math.min(1,e*1.6);
+    /* (her clothes on hangers, back to front: a hook, sloping shoulders, a little shade down one side) */
+    [['#9c3a32',0.86,30],['#3f5f8f',0.66,22],['#e4ddcb',0.44,27],['#4f7a3a',0.2,31]].forEach(([c,s,len])=>{ const x=A.FRONT+(A.BACK-A.FRONT)*s, y=rail(x);
+      b.strokeStyle='#7a6440'; b.lineWidth=lw*0.6; b.beginPath(); b.arc(x,y-0.6,1.1,Math.PI*1.1,Math.PI*0.1,false); b.stroke();
+      b.fillStyle=c; b.beginPath(); b.moveTo(x-0.8,y+1.2); b.lineTo(x+0.8,y+1.2); b.lineTo(x+3.6,y+4); b.lineTo(x+3.3,y+len); b.lineTo(x-3.3,y+len); b.lineTo(x-3.6,y+4); b.closePath(); b.fill();
+      b.fillStyle='rgba(0,0,0,.32)'; b.beginPath(); b.moveTo(x+1.2,y+2.6); b.lineTo(x+3.6,y+4); b.lineTo(x+3.3,y+len); b.lineTo(x+1.4,y+len); b.closePath(); b.fill();
+      b.strokeStyle='rgba(0,0,0,.45)'; b.lineWidth=lw*0.6; b.stroke(); });
+    b.globalAlpha=1; b.strokeStyle='#4a3420'; b.lineWidth=lw; b.beginPath(); b.moveTo(A.FRONT,rail(A.FRONT)); b.lineTo(A.BACK,rail(A.BACK)); b.stroke();
+    b.restore();
+    /* the doors: the far one first (it's behind), then the near one */
+    const paintK=clamp(1-th/0.32,0,1);                                             /* (the painting's own door, fading into the drawn one as it turns) */
+    for(const hx of [A.BACK,A.FRONT]){
+      const Q=armDoor(hx,th), cr=(Q[1][0]-Q[0][0])*(Q[3][1]-Q[0][1]), out=hx===A.FRONT?cr>0:cr<0;   /* (which side of it faces us) */
+      /* its face: the hutch door's wood carried onto it (texture x from the hinge to the free edge, y down), darker the more side-on it's seen */
+      { const T=armTex(im), c=out?T.out:T.inn; b.save(); armPath(b,Q); b.clip();
+        b.transform((Q[1][0]-Q[0][0])/T.W,(Q[1][1]-Q[0][1])/T.W,(Q[3][0]-Q[0][0])/T.H,(Q[3][1]-Q[0][1])/T.H,Q[0][0],Q[0][1]); b.drawImage(c,0,0); b.restore();
+        const side=1-Math.abs(Q[1][0]-Q[0][0])/Math.hypot(A.OUT[0],A.OUT[1]); if(side>0.02){ armPath(b,Q); b.fillStyle='rgba(30,16,6,'+(0.3*side)+')'; b.fill(); } }
+      /* the painting's own door over it at first: the closed door's pixels carried round with it */
+      if(paintK>0){ const C=armDoor(hx,0), ux=C[1][0]-C[0][0], uy=C[1][1]-C[0][1], dx=Q[1][0]-Q[0][0], dy=Q[1][1]-Q[0][1], wx=Q[3][0]-Q[0][0], wy=Q[3][1]-Q[0][1];
+        b.save(); armPath(b,Q); b.clip(); b.globalAlpha=paintK;
+        /* (the closed door carried round: the map taking its width u to d and its height w to itself, about the hinge's top) */
+        const det=ux*wy-wx*uy, ia=wy/det, ib=-uy/det, ic=-wx/det, id=ux/det;                      /* ([u w] inverted) */
+        const a=dx*ia+wx*ib, bb=dy*ia+wy*ib, c=dx*ic+wx*id, d=dy*ic+wy*id, [ox,oy]=Q[0];
+        b.transform(a,bb,c,d,ox-a*ox-c*oy,oy-bb*ox-d*oy);
+        b.drawImage(im,0,0,im.naturalWidth,im.naturalHeight,0,0,HOUSE.w,im.naturalHeight*S); b.restore(); }
+      armPath(b,Q); b.strokeStyle=A.EDGE; b.lineWidth=lw; b.stroke(); }
+    b.restore(); } finally { b=was; }
+    if(A.leaf){ o.setTransform(1,0,0,1,0,0); o.globalCompositeOperation='destination-out'; o.drawImage(A.leaf,0,0,A.cv.width,A.cv.height); o.globalCompositeOperation='source-over'; }
+    b.save(); b.translate(0,cam.top-cam.y*k); b.scale(k,k); b.imageSmoothingEnabled=true; b.drawImage(A.cv,ax0,ay0,ax1-ax0,ay1-ay0); b.restore(); }}];
 }
 /* while behind her wardrobe at home: she's drawn only right of its edge (screen x for xs), else null */
 const changeClip=()=>{ const C=G.changing; if(!C||C.kind!=='home'||!changingHere()) return null;   /* (at the boutique the curtain's a prop she goes behind: the user, Dec 15) */
-  const S=CHANGE_SPOTS[C.kind]; return G.player.y<S.front?S.clipX:null; };
+  const S=CHANGE_SPOTS[C.kind]; return S.clipX!=null&&G.player.y<S.front?S.clipX:null; };
 const boothClipX=()=>changeClip();
 const kaitInBooth=()=>!!G.changing&&G.changing.kind==='makeover'&&G.changing.phase==='wait';
 function drawBoothCurtain(){}
 /* her pose as she comes out (drawn in place of her, round her feet): true if drawn */
 function drawChangePose(c,sx,sy){
-  const C=G.changing; if(!C||C.phase!=='pose') return false;
+  const C=G.changing; if(!C||C.phase!=='pose'||typeof nbOn==='function'&&nbOn()||dcOn()) return false;
   const Q=POSE[G.suit?'bikini':'everyday'], i=Math.min(Q.to,Q.from+Math.floor(C.t/POSE_FRAME_MS));
   return typeof drawChangeFrame==='function'&&drawChangeFrame(c,Q.way,i,sx,sy);
 }
@@ -510,7 +630,7 @@ function drawChangingBar(words){
   b.fillStyle='rgba(20,18,40,.82)'; b.beginPath(); b.roundRect(x-10,y-26,w+20,52,10); b.fill();
   b.fillStyle='rgba(255,255,255,.15)'; b.beginPath(); b.roundRect(x,y+4,w,10,5); b.fill();
   b.fillStyle='#ffe08a'; b.beginPath(); b.roundRect(x,y+4,Math.max(8,w*Math.min(1,C.bar||0)),10,5); b.fill();
-  b.font='bold '+(fontPx(15)/SC)+'px '+FONT; b.textAlign='left'; b.fillStyle='#0a0f2a';
+  b.font='bold '+(WIDE?12:fontPx(15)/SC)+'px '+FONT; b.textAlign='left'; b.fillStyle='#0a0f2a';          /* (wide: a TV's size) */
   const t=word+'.'.repeat(1+Math.floor(G.t/400)%3), x0=SCR_W/2-b.measureText(word+"...").width/2;   /* (the word stays put as the dots come and go) */
   b.fillText(t,x0+0.8,y-7.2); b.fillStyle=WIN_TXT.title; b.fillText(t,x0,y-8);
 }
@@ -531,7 +651,7 @@ const RUBY_LINES=["New stock every season. Well. Some seasons.","That outfit? Cu
 /* her shop: what she sells that Kaitlyn hasn't got, straight into her wardrobe */
 function rubyRows(){
   wardrobeSync();
-  return WARDROBE_ROWS.filter(r=>!r.free&&(r.outfit!=='bikini'||BIKINI_LOOKS())).flatMap(r=>r.opts.filter(o=>o.price&&!wardOwned(r,o)).map(o=>{ const k=wardKey(r,o);
+  return WARDROBE_ROWS.filter(r=>!r.free&&(r.outfit!=='bikini'||BIKINI_LOOKS())&&(r.outfit!=='nightbloom'||typeof nbOwned==='function'&&nbOwned())).flatMap(r=>r.opts.filter(o=>o.price&&!wardOwned(r,o)).map(o=>{ const k=wardKey(r,o);
     return {name:o.name,cost:o.price,desc:o.flavor+" Goes in your Wardrobe.",art:{good:k},
       buy:()=>{ G.goods[k]=1; say("The "+o.name+" is in your wardrobe now."); return true; }}; }));
 }

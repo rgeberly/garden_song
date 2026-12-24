@@ -7,7 +7,7 @@
    To add one: a line in SFX_MOMENTS, and sfxAt('<its id>') where it happens. Battle moves are the effect tester's
    (?fxtest), the background sounds and music the ambience editor's.
    ================================================================ */
-const SFX_GROUPS=["Menus","Garden","Footsteps","Doors and places","Shops, gifts and friends","Heartwood and trees","Fishing","Cooking","Animals and voices","Story","Rhythm game"];
+const SFX_GROUPS=["Menus","Garden","Footsteps","Doors and places","Shops, gifts and friends","Heartwood and trees","Fishing","Cooking","Animals and voices","Story","Rhythm game","Big Bro's Backyard"];
 /* (id, group, name, when it plays, def: [[key, vol, delay ms]...], more: {madeup, loop, note}) */
 const SM=(id,group,name,when,def,more)=>Object.assign({id,group,name,when,def:def.map(([key,vol,delay])=>({key,vol:vol??1,delay:delay||0}))},more||{});
 const SFX_MOMENTS=[
@@ -24,6 +24,9 @@ const SFX_MOMENTS=[
   SM('status_flip',"Menus","Status page turned over","Turning the Status page over to the radar and back.",[['page_turn']],{note:"(Change tab plays if this has no sound)"}),
   SM('found_popup',"Menus","Got something!","The banner when she gets something special: the Heartwood Seed, a necklace, a film, a chest's find.",[['get_key_item']],{madeup:"three rising flute notes"}),
   SM('lore_scarecrow',"Menus","The Bestiary's scarecrow","The scarecrow put up on a pest's Bestiary page.",[['pickup',0.6]]),
+  SM('pep_ready',"Menus","Pep Rally ready","In a fight, when the Pep meter is full and the choice to play a Pep Rally comes up.",[['sword',0.8]]),
+  SM('item_out',"Menus","An item held up in a fight","In a fight, as the item somebody uses pops out of their hand (what it does as it lands is the effect tester's: Food item, Drink item).",[['pickup',0.5]]),
+  SM('item_toss',"Menus","An item tossed in a fight","In a fight, as it's tossed up, or over to a friend.",[['light_swing_weapon',0.35]]),
   SM('level_up',"Menus","Level up","The level-up screen after a fight, and each friend's page after the first.",[['level_up']]),
   SM('flute_title',"Menus","New flute title","A new Flute Mastery title after a song.",[['fantasy_flute_stinger']],{note:"(Level up plays if this has no sound)"}),
   /* Garden */
@@ -72,13 +75,19 @@ const SFX_MOMENTS=[
   SM('requests_more',"Shops, gifts and friends","More requests go up","The day's first three requests done: three more go up.",[['success_notification',0.7]]),
   SM('festival_win',"Shops, gifts and friends","Festival: first place","Winning first place at a festival.",[['level_up']]),
   SM('festival_place',"Shops, gifts and friends","Festival: a prize","Second or third place at a festival.",[['buy']]),
+  SM('crate_knock',"Shops, gifts and friends","Mystery Crate wobbles","Each of the three knocks as Panama's Mystery Crate is about to open.",[['wood_step',0.9]]),
+  SM('crate_open',"Shops, gifts and friends","Mystery Crate opens","Panama's Mystery Crate going up in a puff of dust, and what was in it.",[['whoosh',0.8],['low_boom',0.3],['magic_sparkle',0.6,130]]),
   SM('prescription',"Shops, gifts and friends","Doc's prescription","Doc fills her prescription.",[['get_key_item']]),
   SM('films_hung',"Shops, gifts and friends","Films handed to Doc","Doc hangs up the films she brings him.",[['correct_order']]),
   SM('changed_clothes',"Shops, gifts and friends","Changed","She steps out of the boutique's curtain in her new look.",[['equip']]),
+  SM('armoire_open',"Shops, gifts and friends","The armoire opens","Its door swinging open as she changes at home.",[['open_door',0.35]]),
+  SM('armoire_close',"Shops, gifts and friends","The armoire shuts","Its door shutting as she comes out.",[['close_door',0.3]]),
   SM('wardrobe_look',"Shops, gifts and friends","A look picked at home","Picking an outfit at her wardrobe at home.",[['equip']],{note:"(Confirm plays if this has no sound)"}),
   SM('revive_item',"Shops, gifts and friends","Back on their feet","Someone brought back up by an item in a fight.",[['holy_spell']]),
   /* Heartwood and trees */
   SM('tree_node',"Heartwood and trees","A skill tree node grows","Growing a node on a friend's skill tree.",[['magic_sparkle']],{note:"(Level up plays if this has no sound)"}),
+  SM('tree_branch',"Heartwood and trees","A whole branch in leaf","The last node of a skill tree's branch grown: the branch bursts into leaf.",[],{madeup:"a run of flute notes going up"}),
+  SM('tree_root_full',"Heartwood and trees","A whole root grown","The last node of a skill tree's root grown: its rootlets and moss spread.",[],{madeup:"four soft flute notes"}),
   SM('hw_root',"Heartwood and trees","A Heartwood root grows","Growing one of the Heartwood's roots.",[['fantasy_flute_stinger']],{note:"(Level up plays if this has no sound)"}),
   SM('hw_open',"Heartwood and trees","Opening the Heartwood","Opening the Heartwood's page in the menu.",[['heartwood']],{madeup:"a rising flute shimmer"}),
   SM('hw_stage',"Heartwood and trees","The Heartwood grows","The Heartwood in the garden grows to a new stage.",[['get_key_item']]),
@@ -92,12 +101,19 @@ const SFX_MOMENTS=[
   SM('fish_snap',"Fishing","The line snaps","Too much tension, or a fish too strong for the rod.",[['fishing_line_break']]),
   SM('fish_away',"Fishing","It got away","The fish runs all the line out.",[['fishing_casting']]),
   SM('fish_caught',"Fishing","Caught!","Landing a fish.",[['catch_fish']]),
+  SM('fish_tired',"Fishing","It's tiring","A hooked fish runs out of fight.",[['droplet',0.7]]),
+  SM('fish_wall_open',"Fishing","Record wall","Reading Cap'n's Record Wall at the Chumgrinder.",[['menu_confirm']]),
+  SM('fish_wall_pin',"Fishing","Pinned on the wall","Cap'n pins a record catch on his wall (and pays a bounty).",[['correct_order']]),
   /* Cooking */
-  SM('cook_chop',"Cooking","Chopping","Each chop of the knife.",[['chop_food',0.9]]),
+  SM('cook_chop',"Cooking","Chopping","Each chop of the knife.",[['chop_food_one_chop',0.9]]),
   SM('cook_flip',"Cooking","Flipping","Each flip in the pan.",[['cooking_stir',0.8]]),
   SM('cook_stir',"Cooking","Stirring","Stirring the pot, now and then while it's held.",[['cooking_stir',0.5]]),
   SM('cook_sizzle',"Cooking","Sizzling (loop)","The pan on the stove while she flips.",[['cook_on_stove',0.5]],{loop:true}),
   SM('cook_boil',"Cooking","Boiling (loop)","The pot boiling while she stirs.",[['boil_water',0.5]],{loop:true}),
+  SM('cook_mash',"Cooking","Mashing","Each push of the masher.",[['pinch',0.45]]),
+  SM('cook_bake',"Cooking","The oven (loop)","The oven while something bakes.",[['cook_on_stove',0.22]],{loop:true}),
+  SM('cook_smell',"Cooking","Nearly done","A few moments before what's in the oven is golden.",[['bubbles_short',0.25]]),
+  SM('cook_ding',"Cooking","Out of the oven","Taking it out.",[['close_door',0.45]]),
   SM('cook_done',"Cooking","A dish made","A dish finished at the stove.",[['correct_order']]),
   SM('cook_quick',"Cooking","A dish made (no stove game)","A dish made straight from the recipe list.",[['eat_crop']],{note:"(Confirm plays if this has no sound)"}),
   SM('cook_perfect',"Cooking","Three stars","A three-star dish.",[['level_up']]),
@@ -110,15 +126,49 @@ const SFX_MOMENTS=[
   SM('bella_whine',"Animals and voices","Bella whines","Bella's whining lines, and while she waits outside the Tipsy Toad.",[['bella_whine']],{madeup:"a whine"}),
   SM('bella_tilt',"Animals and voices","Bella tilts her head","Bella's head-tilt lines.",[['bella_tilt']],{madeup:"a curious chirp"}),
   SM('bella_growl',"Animals and voices","Bella growls","Bella's growling lines.",[['dog_growl',0.3]]),
+  SM('dart_hit',"Animals and voices","A dart in the board","Scooter throwing darts in the Tipsy Toad.",[],{madeup:"a small thock"}),
+  SM('titu_pick',"Animals and voices","Tituba picks a lock","Her paws at the lock of a chest.",[['pinch',0.5],['snap_1',0.25,420],['pinch',0.4,760]]),
+  SM('titu_cough',"Animals and voices","Tituba coughs something up","Her hacking, by the chest she couldn't open.",[],{madeup:"dry little hacks"}),
+  SM('titu_key',"Animals and voices","The key lands","The key she coughed up, bouncing on the ground.",[],{madeup:"a small metal tink"}),
   SM('tituba_meow',"Animals and voices","Tituba meows","Tituba's lines with a meow.",[['tituba_meow']]),
   SM('tiny_tweet',"Animals and voices","Tiny One tweets","Tiny One's lines that start with a tweet.",[['tiny_tweet',0.8]]),
   SM('dizzy_fall',"Animals and voices","Dizzy falls down the steps","Dizzy tumbling down the porch steps (the opening, and her first night).",[['dizzy_fall']],{madeup:"claws scrabbling and a bump on each step"}),
   /* Story */
   SM('op_beams',"Story","Sunbeams over the grave","The light coming down over Grandma's grave in the opening.",[['heartwood',0.9]]),
+  SM('night_shade',"Story","The thing by the tree","A faint \"ghee ghee ghee\" as the shadow by the Heartwood scurries off, the first night.",[['gheegheeghee_(head_1)',0.16]]),
+  SM('bingbong_hello',"Animals and voices","I am Bingbong","A fight with Bingbong in it starting.",[['i_am_bingbong']]),
+  SM('panjr_hello',"Animals and voices","Panama Jr. steps up","A fight with Panama Jr. or Panama Jr. Jr. starting: he's made of wood.",[['wood_step',0.9],['wood_step',0.9,170],['wood_step',1,520]]),
+  SM('onighee_hello',"Story","The Onighee: \"Play with me\"","The fight with the Onighee starting, under the Heartwood.",[['play_with_me']]),
   SM('end_pup',"Story","The ending: a light at the tree","The light that waits for Dizzy, in the ending.",[['mystical_chime',0.7]]),
   SM('end_tree',"Story","The ending: the tree","The Heartwood at the very end.",[['heartwood']]),
   /* Rhythm game */
   SM('rank_stamp',"Rhythm game","The score's stamp","The rank stamped on a song's score.",[['stamp']],{madeup:"a thump"}),
+  SM('frogs_approve',"Rhythm game","The frogs approve","With the stamp, on a song good enough for \"the frogs approve!\" (an S; not at Ginger's stand).",[]),
+  /* Big Bro's Backyard (67-backyard.js) */
+  SM('yard_start',"Big Bro's Backyard","The kicks begin","The first pad's about to come up.",[['battle_start',0.45]]),
+  SM('yard_kick',"Big Bro's Backyard","A good kick","A kick on the pad, near enough on time.",[['kick_hit',0.7]]),
+  SM('yard_perfect',"Big Bro's Backyard","A perfect kick","A kick right as the ring closes.",[['punch_strong',0.95],['kick_hit',0.4]]),
+  SM('yard_miss',"Big Bro's Backyard","A miss","The wrong height, or too early or late.",[['miss',0.6]]),
+  SM('yard_switch',"Big Bro's Backyard","He switches","Chason moves the pads at the last moment.",[['whoosh',0.45]]),
+  SM('yard_hold',"Big Bro's Backyard","Winding up","Holding for the big one.",[['focus',0.45]]),
+  SM('yard_big',"Big Bro's Backyard","The big one lands","Let go in the gold.",[['critical_hit',0.75],['heavy_hit',0.7]]),
+  SM('yard_done',"Big Bro's Backyard","All done","The card after the last kick.",[['success_notification',0.7]]),
+  SM('yard_belt',"Big Bro's Backyard","A new belt","The card, when she's earned a new belt.",[['get_key_item']]),
+  SM('yard_tell',"Big Bro's Backyard","He's about to switch","A glint at his eye and a shimmy of the pads, from his call till he moves them.",[['pickup',0.6]]),
+  SM('yard_won',"Big Bro's Backyard","A challenge won","The card, when she's matched a rival's form or better.",[['success_notification',0.7],['get_key_item',0.6,350]]),
+  SM('yard_lost',"Big Bro's Backyard","A challenge lost","The card, when the rival's form was better.",[['fail_level',0.45]]),
+  SM('yard_gift',"Big Bro's Backyard","Sister Colette's gift","The card, the first time, when she's given Kaitlyn the cheongsam.",[['get_key_item']]),
+  SM('yard_colette_kick',"Big Bro's Backyard","Sister Colette's kick","Her one kick, as Chason leaves the ground.",[['cinematic_impact',0.9],['critical_hit',0.8],['whoosh',0.6,120]]),
+  SM('yard_colette_star',"Big Bro's Backyard","Chason, a star","The twinkle in the sky where he went.",[['magic_sparkle',0.55]]),
+  SM('yard_colette_land',"Big Bro's Backyard","Chason lands","Somewhere past the fence.",[['low_boom',0.6],['crows',0.4,350]]),
+  /* Cooking, since the kitchen was redone (54-cooking.js) */
+  SM('cook_count',"Cooking","Three, two, one","Each count before a step at the stove begins.",[],{madeup:"a soft tick"}),
+  SM('cook_go',"Cooking","Go!","A step at the stove beginning.",[],{madeup:"a higher tick"}),
+  SM('cook_shake',"Cooking","A dash from the shaker","Each shake of salt or sugar.",[],{madeup:"a tiny rattle"}),
+  SM('cook_step_best',"Cooking","A step done perfectly","A step at the stove that went just right.",[['correct_order']]),
+  SM('cook_step_good',"Cooking","A step done well","A step at the stove that went well enough.",[['menu_confirm']]),
+  SM('cook_step_bad',"Cooking","A step gone wrong","A step at the stove that went badly.",[['burn_food',0.6]]),
+  SM('cook_verdict',"Cooking","The verdict","The judging's words coming up under a finished dish's stars.",[['stamp',0.7]]),
 ];
 const SFX_BY_ID={}; SFX_MOMENTS.forEach(m=>SFX_BY_ID[m.id]=m);
 /* footsteps: the ground's sound -> its moment */

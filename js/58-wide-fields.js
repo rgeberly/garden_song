@@ -24,7 +24,7 @@ const WIDE_SPOTS=[[-212,288],[-312,306],[-104,324],[-322,350],[-206,360]];
 const WIDE_FOES={1:[[196,332]],2:[[146,316],[272,350]],3:[[196,292],[112,330],[288,354]],
   rows:{4:[[112,328],[190,292],[212,361],[306,330]],5:[[102,330],[180,292],[196,361],[270,310],[342,346]]},
   arrow:{4:[[108,326],[196,294],[196,360],[306,326]],5:[[98,326],[180,292],[180,360],[272,304],[330,352]]}},
-  WIDE_FOE_SCALE={1:1.06,2:1,3:0.92,4:0.86,5:0.82};              /* (more room, so they shrink less when there are many) */
+  WIDE_FOE_SCALE=0.92, WIDE_BOSS_SCALE=1.06;              /* (more room: a little bigger. foeSize) */
 const wideX=x=>LW/2+x*clamp(SCR_W/WIDE_REF,0.72,1.18);
 const wideFoes=n=>(n>3?WIDE_FOES[BATTLE_LAYOUT][n]:WIDE_FOES[n]).map(([x,y])=>[wideX(x),y]);
 function placeBattle(){
@@ -42,8 +42,10 @@ function placeBattle(){
   Object.assign(BWIN.list,{x:x0,y,w:lw,h}); Object.assign(BWIN.linfo,{x:x0+lw+gap,y,w:over?w-lw-gap:left,h}); BWIN.linfo.over=over;
   Object.assign(BWIN.msg,{x:LW/2-230,y:8,w:460}); Object.assign(BWIN.foe,{x:LW/2-120,y:56,w:240});
 }
-/* the commands: one column, or on a wide screen two of three, read down */
-const CMD_COL=3, cmdCell=(W,i,ct)=>WIDE?{x:W.cmd.x+6+Math.floor(i/CMD_COL)*Math.floor((W.cmd.w-12)/2),y:W.cmd.y+6+(i%CMD_COL)*28,w:Math.floor((W.cmd.w-12)/2)-2,h:26}
+/* the commands: one column, or on a wide screen two of three, read down (of four, closer together, with a seventh command: the Onighee's Hum
+   put Flee in a third column, outside the window: Dec 22; cmdRowsW) */
+const CMD_COL=3, cmdRowsW=()=>Math.max(CMD_COL,Math.ceil(CMDS.length/2)), cmdPitch=W=>cmdRowsW()>CMD_COL?Math.floor((W.cmd.h-12)/cmdRowsW()):28,
+  cmdCell=(W,i,ct)=>WIDE?{x:W.cmd.x+6+Math.floor(i/cmdRowsW())*Math.floor((W.cmd.w-12)/2),y:W.cmd.y+6+(i%cmdRowsW())*cmdPitch(W),w:Math.floor((W.cmd.w-12)/2)-2,h:cmdPitch(W)-2}
   :{x:W.cmd.x+6,y:cmdTop(W)+(i-ct)*CMD_ROW,w:W.cmd.w-12,h:CMD_ROW-2};
 const cmdAt=(W,x,y)=>{ for(let i=0;i<CMDS.length;i++){ const c=cmdCell(W,i,B.ctop||0); if(!WIDE&&(i<(B.ctop||0)||i>=(B.ctop||0)+CMD_VIS)) continue; if(x>=c.x-6&&x<=c.x+c.w+6&&y>=c.y&&y<c.y+c.h+2) return i; } return -1; };
 /* ---------- fishing ----------

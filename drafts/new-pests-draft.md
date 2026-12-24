@@ -287,3 +287,31 @@ gnome, bats, mole, scarecrow, pumpkin. New, to add there once these are approved
 3. All the new pests are wanted.
 4. **More kinds under the Heartwood**: it's six screens. Done above.
 5. **A frightening pest in the well**, in the spirit of Zelda's Redead: the Mourner, above.
+
+## Panama Jr. (Dec 23, 2026: the user's idea)
+
+> **Built Dec 23** (`js/88-panama-jr.js`), both, as below but for the little one: the user made him **Panama Jr. Jr.**, Panama Jr. but smaller, who runs
+> faster than Bingbong, wherever Bingbong is and rarer (one in eight). Three levels, 20 HP, 45% dodge.
+
+The whittled pineapple boy. Panama calls him his son and nobody questions it. The user asked for a boss who's surprisingly tough (a nod to
+Jinx in Super Mario RPG) or a rare find worth even more than Bingbong. **My pick: both, as two different things.**
+
+**1. Panama Jr., the sparring partner.** He's sitting on the cart. "He would like to fight you. I would not." Three matches, each harder, one a day at most:
+
+| Match | When | Level | What's new |
+|---|---|---|---|
+| 1 | Once she's met Panama and the party's Lv.12 | party's level | Tiny Kick, Pit Toss. She'll expect a joke; he hits like a grumpy pest of her level |
+| 2 | Heartwood at Young | party's level + 2 | Crown Spin (hits everyone), and two turns a round |
+| 3 | Heartwood at Great | Lv.45 at least | Sugar Rush (two turns become three below half HP), and **Pineapple Express**: once a fight, one of the party down to 1 HP, never knocked out |
+
+- Physical blows only, no troubles, no healing: a clean fight about bracing, Tex's cover and Tituba's dodging.
+- He can't be poisoned or put to sleep ("He is a pineapple"). He can be Bound. Nobody's knocked-out sleep at home: losing costs nothing, as it's sparring.
+- He never speaks. Panama says what he means: "He says you drop your left side. He says it with love."
+- Prizes: match 1, a Whittled Charm (accessory: +4 to every stat); match 2, 2,000 coins and a heart with Panama; match 3, the **Pineapple Belt**
+  (accessory: Karate Kick, Quick Kick and friends' plain attacks +15%, and one more turn at the start of a fight, one time in four).
+- After the third he bows, gets back on the cart, and doesn't move again while she's looking.
+
+**2. The liquid metal one: Bingbing**, Bingbong's golden little brother. About one Bingbong in twelve is him instead. Two hits land for 1 each at
+most, he runs away sooner, and he's worth **three levels**. Same art as Bingbong recoloured gold, so it costs no credits.
+
+To decide: is it both, or just one? Are three matches right? Should he be found on the map as a pest too, or only through Panama?

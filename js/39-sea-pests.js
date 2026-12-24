@@ -56,7 +56,7 @@ function jellyTick(dt){
   jellyT-=dt*(diff().spawn*wxSpawn());
   if(jellyT<=0){ jellyT=rnd(...JELLY_GAP);
     if(L.filter(p=>p.sea).length<SEA_JELLIES&&!(G.calmT>0)){ const s=seaSpot(inSeaOk,170);
-      if(s){ const lv=pestLevel('jelly'); enemySheet('jelly'); L.push({species:'jelly',sea:true,lv,x:s.x,y:s.y,hp:pestStats('jelly',lv).hp,roam:null,champ:rollChamp('jelly')}); } } }
+      if(s){ const lv=pestLevel('jelly'); enemySheet('jelly'); L.push({species:'jelly',sea:true,lv,x:s.x,y:s.y,hp:pestStats('jelly',lv).hp,roam:null,champ:rollChamp('jelly'),born:G.t}); } } }
   for(const p of L){ if(!p.sea) continue;
     const near=Math.hypot(p.x-P.x,p.y-(P.y+6)), calm=!G.swim||pestCalm(p);
     if(near<20&&!calm){ enterBattle(p); return true; }

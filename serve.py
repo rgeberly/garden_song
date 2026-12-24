@@ -156,6 +156,9 @@ class H(http.server.SimpleHTTPRequestHandler):
             # the prop editor's Chests layer saves every chest (js/data/chests.js)
             if self.path=='/api/chests-save':
                 import chest_data as CD; self.reply(200,{'ok':True,'chests':CD.save(body.get('chests'),body.get('was'))}); return
+            # and its Highlights layer every gold outline (js/data/highlights.js)
+            if self.path=='/api/highlights-save':
+                import highlight_data as HD; self.reply(200,{'ok':True,'highlights':HD.save(body.get('highlights'),body.get('was'))}); return
             # the ambience editor (tools/ambience-editor.html) saves what plays where
             if self.path=='/api/ambience-save':
                 import ambience_data as AD; AD.save_places(body.get('places')); self.reply(200,{'ok':True}); return

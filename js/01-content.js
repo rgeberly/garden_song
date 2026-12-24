@@ -66,7 +66,7 @@ function eatText(sp){
   const e=EAT[sp]||{}, L=[];
   if(e.hp) L.push("+"+e.hp+"% HP");
   if(e.mp) L.push("+"+e.mp+"% MP");
-  if(e.speed) L.push("faster for "+Math.round(e.speed/1000)+"s");
+  if(e.speed) L.push("Perky Step (walk faster) for "+Math.round(e.speed/1000)+"s");
   if(e.calm) L.push("fewer pests for "+Math.round(e.calm/60000)+" min");
   if(e.lure) L.push("more pests for "+Math.round(e.lure/60000)+" min");
   return L.join(", ")||"tasty";
@@ -310,7 +310,7 @@ const PEST_LATE=6, PEST_LATE_ATK=0.05, PEST_LATE_HP=0.03, PEST_LATE_CAP=11;
 function pestStats(sp,lv){
   const P=PESTS[sp], b=P.lv, L=Math.max(b,lv||b), d=L-b, kh=(L+2)/(b+2), ka=PEST_ATK_CURVE(L)/PEST_ATK_CURVE(b);
   const late=P.boss?0:clamp(L-PEST_LATE,0,PEST_LATE_CAP), la=1+PEST_LATE_ATK*late, lh=1+PEST_LATE_HP*Math.max(0,late-2);
-  if(P.tiny){ const l=Math.max(1,lv||b); return {hp:P.hp,atk:P.atk*PEST_ATK_CURVE(l)/PEST_ATK_CURVE(b),def:P.def,agi:P.agi+Math.max(0,l-b),xp:P.level?xpNeed(l):P.xp,coin:P.coin}; }      /* (Bingbong: the same few HP at any level, and worth a whole one) */
+  if(P.tiny){ const l=Math.max(1,lv||b); return {hp:P.hp,atk:P.atk*PEST_ATK_CURVE(l)/PEST_ATK_CURVE(b),def:P.def,agi:P.agi+Math.max(0,l-b),xp:P.level?Array.from({length:+P.level},(_,i)=>xpNeed(l+i)).reduce((a,v)=>a+v,0):P.xp,coin:P.coin}; }      /* (Bingbong: the same few HP at any level, and worth a whole one; Panama Jr. Jr. three) */
   return {hp:Math.round(P.hp*kh*lh),atk:P.atk*ka*la,def:P.def*(1+0.06*d),agi:P.agi+d*0.5,xp:Math.round(P.xp*ka),coin:Math.round(P.coin*kh)};
 }
 /* the party's level: the average of who's out */
@@ -356,7 +356,7 @@ const GEAR=[
   {id:'charm',  name:"Frog Charm",     cost:340, desc:"frogs heal 2x as often"},
   {id:'trellis',name:"Trellis Kit",    cost:560, desc:"double harmony bonus"},
   {id:'basket', name:"Harvest Basket", cost:680, desc:"harvest every ripe plant in that part of the garden at once"},
-  {id:'apron',  name:"Seed Apron",     cost:600, desc:"planting fills every empty spot in that part of the garden"},
+  {id:'apron',  name:"Seed Apron",     cost:600, desc:"plant as many seeds as you like at once, in that part of the garden"},
 ];
 /* Equipment: what each party member wears, in four slots. EQUIP lists what can be worn:
    key: {name, slot 'weapon'|'clothes'|'acc' (either accessory slot), who: ids who can wear it
@@ -367,8 +367,9 @@ const EQUIP={
   recorder:{name:"Wooden Recorder",slot:'weapon',who:['kaitlyn'],desc:"Her trusty first flute. No bonus.",own:()=>true,stats:{}},
   silver:  {name:"Silver Flute",   slot:'weapon',who:['kaitlyn'],cost:800, desc:"+3 Intelligence, +4 max MP.",own:()=>!!G.gear.silver,stats:FLUTE_INFO.silver.stats},
   dizi:    {name:"Mystic Dizi",    slot:'weapon',who:['kaitlyn'],cost:1800,desc:"+7 Intelligence, +10 max MP.",own:()=>!!G.gear.dizi,stats:FLUTE_INFO.dizi.stats},
-  /* the finest flute there is: for sale at Ginger's for now, found in a later area one day */
-  muramatsu:{name:"Muramatsu",     slot:'weapon',who:['kaitlyn'],cost:10000,desc:"A master's handmade gold flute. +14 Intelligence, +20 max MP, +3 Luck.",own:()=>!!G.gear.muramatsu,stats:FLUTE_INFO.muramatsu.stats},
+  /* the finest flute there is, and the only one that lends her kicks its strength (Dec 23: its Lv.50 numbers). It's to come off the Fermata; till
+     that's built Ginger has it, once the Heartwood's Great (MURA_STAGE). In her hands a song forgives one wrong note (forgive, 11-rhythm.js) */
+  muramatsu:{name:"Muramatsu",     slot:'weapon',who:['kaitlyn'],cost:40000,desc:"A master's handmade gold flute, weighted like a good kick. +25 Intelligence, +25 Strength, +25 max MP, +6 Luck, and it forgives one wrong note a song.",own:()=>!!G.gear.muramatsu,stats:FLUTE_INFO.muramatsu.stats},
   fife:    {name:"Bamboo Fife",    slot:'weapon',who:['kaitlyn'],cost:450, desc:"A light little fife. +2 Intelligence, +2 Agility.",own:()=>!!G.gear.fife,stats:FLUTE_INFO.fife.stats},
   /* the others' weapons */
   fangcaps:{name:"Fang Caps",pic:'silver fang caps',slot:'weapon',who:['ivy'],cost:480,desc:"Shiny caps for her fangs. +3 Strength.",own:()=>!!G.gear.fangcaps,stats:{str:3}},
@@ -387,42 +388,42 @@ const EQUIP={
   mosswrap:{name:"Mossy Wrap",     slot:'clothes',who:['ivy'],cost:400,desc:"Soft moss and ivy leaves. +2 Defense, +2 Agility.",own:()=>!!G.gear.mosswrap,stats:{def:2,agi:2}},
   acorncap:{name:"Acorn Cap",      slot:'clothes',who:['tiny'],cost:360,desc:"A little hat just her size. +2 Defense, +5 max HP.",own:()=>!!G.gear.acorncap,stats:{def:2,hp:5}},
   /* accessories (owned once bought: G.gear[key]) */
-  metronome:{name:"Metronome",     slot:'acc',who:['kaitlyn'],cost:500,desc:"Keeps her songs in perfect time: they hit 15% harder.",own:()=>!!G.gear.metronome,perks:{song:0.15}},
+  metronome:{name:"Metronome",     slot:'acc',who:['kaitlyn'],cost:500,desc:"Keeps her songs in perfect time: they hit 10% harder.",own:()=>!!G.gear.metronome,perks:{song:0.1}},
   coinpurse:{name:"Coin Purse",    slot:'acc',cost:550,desc:"The party picks up 20% more coins from fights.",own:()=>!!G.gear.coinpurse,perks:{coin:0.2}},
   /* the best there is: plain attacks and damaging skills land twice (twinHit, 12-battle.js) */
-  twincharm:{name:"Genji Gloves",  slot:'acc',cost:4800,desc:"Physical attacks land twice, even kicks, pecks, and bites. The name \"GREG\" seems to be written inside with a Sharpie.",own:()=>!!G.gear.twincharm,perks:{twin:1}},
-  polish:  {name:"Flute Polish",   slot:'acc',who:['kaitlyn'],cost:420,desc:"Songs do 30% more damage.",own:()=>!!G.gear.polish},
-  cloth:   {name:"Cleaning Cloth", slot:'acc',cost:480,desc:"+8 max MP.",own:()=>!!G.gear.cloth,stats:{mp:8}},
-  kickers: {name:"Spiked Boots",slot:'acc',who:['kaitlyn'],cost:380,desc:"Kicks hit 25% harder.",own:()=>!!G.gear.kickers},
-  fangpolish:{name:"Fang Polish",  slot:'acc',who:['ivy'],cost:450,desc:"Ivy's Venom Bite hits 50% harder.",own:()=>!!G.gear.fangpolish},
+  twincharm:{name:"Genji Gloves",  slot:'acc',desc:"Physical attacks land twice, each a little softer: even kicks, pecks, and bites. The name \"GREG\" seems to be written inside with a Sharpie.",own:()=>!!G.gear.twincharm,perks:{twin:1}},
+  polish:  {name:"Flute Polish",   slot:'acc',who:['kaitlyn'],cost:420,desc:"The notes come easier. Her songs cost 15% less MP.",own:()=>!!G.gear.polish,perks:{songCost:0.15}},
+  cloth:   {name:"Cleaning Cloth", slot:'acc',cost:480,desc:"A clean flute is a happy flute. 2 MP back at the start of each turn.",own:()=>!!G.gear.cloth,perks:{mpRegen:2}},
+  kickers: {name:"Spiked Boots",slot:'acc',who:['kaitlyn'],cost:380,desc:"Kicks hit 10% harder.",own:()=>!!G.gear.kickers,perks:{kick:0.1}},
+  fangpolish:{name:"Fang Polish",  slot:'acc',who:['ivy'],cost:450,desc:"Ivy's Venom Bite hits 15% harder.",own:()=>!!G.gear.fangpolish,perks:{fang:0.15}},
   scalecharm:{name:"Scale Charm",  slot:'acc',cost:380,desc:"+3 Defense.",own:()=>!!G.gear.scalecharm,stats:{def:3}},
-  bell:    {name:"Silver Bell",    slot:'acc',who:['tiny'],cost:520,desc:"Tiny One's Tweet and healing songs heal 20% more.",own:()=>!!G.gear.bell},
-  scarf:   {name:"Downy Scarf",    slot:'acc',cost:400,desc:"+10 max HP.",own:()=>!!G.gear.scarf,stats:{hp:10}},
+  bell:    {name:"Silver Bell",    slot:'acc',who:['tiny'],cost:520,desc:"Tiny One's Tweet and healing songs heal 10% more.",own:()=>!!G.gear.bell,perks:{heal:0.1}},
+  scarf:   {name:"Downy Scarf",    slot:'acc',cost:400,desc:"+15 max HP.",own:()=>!!G.gear.scarf,stats:{hp:15}},
   clover:  {name:"Four-Leaf Clover",slot:'acc',cost:300,desc:"+4 Luck.",own:()=>!!G.gear.clover,stats:{luk:4}},
   /* Tituba's and Tex's (sold at Lil's) */
   clawtips:{name:"Silver Claws",slot:'weapon',who:['tituba'],cost:520,desc:"A set of curved silver claws, sharp as can be. +4 Strength, more critical hits.",own:()=>!!G.gear.clawtips,stats:{str:4}},
   ribbon:  {name:"Velvet Ribbon",  slot:'clothes',who:['tituba'],cost:420,desc:"A soft ribbon with a bow. +1 Defense, +4 Agility.",own:()=>!!G.gear.ribbon,stats:{def:1,agi:4}},
   hoodie:  {name:"Cat Burglar Hoodie",slot:'clothes',who:['tituba'],cost:560,desc:"A tiny black hoodie with ear holes. +2 Defense, +3 Agility, and her steals work more often.",own:()=>!!G.gear.hoodie,stats:{def:2,agi:3},perks:{steal:10}},
-  catnip:  {name:"Catnip Sachet",  slot:'acc',who:['tituba'],cost:450,desc:"Focus charges her next hit to x2.5 instead of x2.",own:()=>!!G.gear.catnip},
-  moonstone:{name:"Moonstone Collar",slot:'acc',who:['tituba'],cost:600,desc:"+4 Luck, and a 10% chance to dodge a pest's hit.",own:()=>!!G.gear.moonstone,stats:{luk:4}},
+  catnip:  {name:"Catnip Sachet",  slot:'acc',who:['tituba'],cost:450,desc:"Focus charges her next hit to x2.25 instead of x2.",own:()=>!!G.gear.catnip,perks:{focus:0.25}},
+  moonstone:{name:"Moonstone Collar",slot:'acc',who:['tituba'],cost:600,desc:"An 8% chance to dodge a pest's hit.",own:()=>!!G.gear.moonstone,perks:{dodge:0.08}},
   dentures:{name:"Wooden Dentures",slot:'weapon',who:['tex'],cost:480,desc:"Someone's old wooden false teeth. +4 Strength, and pests go for him more.",own:()=>!!G.gear.dentures,stats:{str:4}},
   mossshell:{name:"Mossy Shell Cover",slot:'clothes',who:['tex'],cost:520,desc:"A cozy coat of moss for his shell. +3 Defense, +12 max HP.",own:()=>!!G.gear.mossshell,stats:{def:3,hp:12}},
-  sunstone:{name:"Sun-Warmed Stone",slot:'acc',who:['tex'],cost:500,desc:"Mends 5% of his max HP at the start of each of his turns.",own:()=>!!G.gear.sunstone},
-  shellpolish:{name:"Shell Polish", slot:'acc',who:['tex'],cost:450,desc:"+2 Defense, and he takes 30% less while covering someone.",own:()=>!!G.gear.shellpolish,stats:{def:2}},
+  sunstone:{name:"Sun-Warmed Stone",slot:'acc',who:['tex'],cost:500,desc:"Mends 3% of his max HP at the start of each of his turns.",own:()=>!!G.gear.sunstone,perks:{regen:0.03}},
+  shellpolish:{name:"Shell Polish", slot:'acc',who:['tex'],cost:450,desc:"He takes 15% less while covering someone.",own:()=>!!G.gear.shellpolish,perks:{guard:0.15}},
   /* found, not bought: rare drops in the Deep Forest (the first one found is kept to wear) */
   silverfang:{name:"Silver Wolf Fang",pic:'silver fang',slot:'weapon',who:['ivy'],desc:"A wolf's silver fang, fitted for Ivy. +7 Strength, +3 Luck.",own:()=>!!G.gear.silverfang,stats:{str:7,luk:3}},
-  clawcharm:{name:"Claw Charm",    slot:'acc',desc:"A badger's claw on a cord. +5 Strength.",own:()=>!!G.gear.clawcharm,stats:{str:5}},
-  wishbone:{name:"Golden Wishbone",slot:'acc',desc:"Make a wish. +12 Luck.",own:()=>!!G.gear.wishbone,stats:{luk:12}},
+  clawcharm:{name:"Claw Charm",    slot:'acc',desc:"A badger's claw on a cord. +10 Strength.",own:()=>!!G.gear.clawcharm,stats:{str:10}},
+  wishbone:{name:"Golden Wishbone",slot:'acc',desc:"Make a wish. Skills and songs are inspired half again as often.",own:()=>!!G.gear.wishbone,perks:{inspire:0.5}},
   sunnecklace:{name:"Sunshine Necklace",slot:'acc',desc:"Grandma's. Warm, even in the rain. The party gets 10% more EXP.",own:()=>!!G.gear.sunnecklace,perks:{xp:0.1}},      /* (the opening: 95% or better on Sunshine's Song) */
-  moonfeather:{name:"Moonlit Feather",slot:'acc',desc:"Hits 25% harder at night.",own:()=>!!G.gear.moonfeather},
+  moonfeather:{name:"Moonlit Feather",slot:'acc',desc:"Hits 25% harder at night.",own:()=>!!G.gear.moonfeather,perks:{night:0.25}},
   /* pests' finds that can be worn (the first one found is kept to wear: gainDrop; DROP_GEAR
      names the ones whose gear has a key of its own), each with its find's picture */
-  collar:{name:"Fancy Collar",slot:'acc',desc:"Tricky Woo's jewelled collar. +5 Luck, and the party picks up 15% more coins.",own:()=>!!G.gear.collar,stats:{luk:5},perks:{coin:0.15}},
-  lostring:{name:"Lost Ring",slot:'acc',desc:"A little gold ring. +3 Intelligence, +3 Luck.",own:()=>!!G.gear.lostring,stats:{int:3,luk:3}},
-  locket:{name:"Ghostly Locket",slot:'acc',desc:"A faded picture of someone smiling. Whoever wears it can't be Scared.",own:()=>!!G.gear.locket,perks:{immune:['scared']}},
+  collar:{name:"Fancy Collar",slot:'acc',desc:"Tricky Woo's jewelled collar. The party picks up 30% more coins.",own:()=>!!G.gear.collar,perks:{coin:0.3}},
+  lostring:{name:"Lost Ring",slot:'acc',desc:"A little gold ring. +4 Intelligence.",own:()=>!!G.gear.lostring,stats:{int:4}},
+  locket:{name:"Ghostly Locket",slot:'acc',desc:"A faded picture of someone smiling. +3 Strength, and whoever wears it can't be Scared.",own:()=>!!G.gear.locket,stats:{str:3},perks:{immune:['scared']}},
   mtnbell:{name:"Mountain Bell",pic:'mountain bell',slot:'acc',desc:"Rings sweetly with every step. The party gets 15% more EXP.",own:()=>!!G.gear.mtnbell,perks:{xp:0.15}},
-  spoon:{name:"Shiny Spoon",slot:'acc',desc:"Polished to a mirror shine by a crow. Rare finds turn up 50% more often.",own:()=>!!G.gear.spoon,perks:{rare:0.5}},
-  pearlearring:{name:"Pearl Earring",pic:'pearl',slot:'acc',desc:"A hermit crab's pearl, set as an earring. +6 Intelligence.",own:()=>!!G.gear.pearlearring,stats:{int:6}},
+  spoon:{name:"Shiny Spoon",slot:'acc',desc:"Polished to a mirror shine by a crow. Rare finds turn up 25% more often.",own:()=>!!G.gear.spoon,perks:{rare:0.25}},
+  pearlearring:{name:"Pearl Earring",pic:'pearl',slot:'acc',desc:"A hermit crab's pearl, set as an earring. +3 Intelligence, +6 max MP.",own:()=>!!G.gear.pearlearring,stats:{int:3,mp:6}},
   blurryphoto:{name:"Blurry Photo",slot:'acc',desc:"Definitely Bigfoot. Rare finds turn up twice as often.",own:()=>!!G.gear.blurryphoto,perks:{rare:1}},
   irishell:{name:"Iridescent Shell",slot:'clothes',who:['tex'],desc:"A beetle's shimmering shell, fitted over his own. +4 Defense, +4 Intelligence.",own:()=>!!G.gear.irishell,stats:{def:4,int:4}},
   velvetantler:{name:"Velvet Antler",slot:'weapon',who:['tex'],desc:"A moose's fuzzy antler to butt with. +9 Strength.",own:()=>!!G.gear.velvetantler,stats:{str:9}},
@@ -432,18 +433,18 @@ const EQUIP={
   /* the black bear's rare drop: claws for Tituba, not strong, but things stick to them (STEAL_STICKY) */
   /* the beach's and the Deeper Woods' finds (Dec 15) */
   ghostlyclaw:{name:"Ghostly Claw",slot:'weapon',who:['tituba'],desc:"A ghost crab's pale claw, light and quick. +4 Strength, +5 Agility.",own:()=>!!G.gear.ghostlyclaw,stats:{str:4,agi:5}},
-  stillwater:{name:"Stillwater Charm",pic:'stillwater charm',slot:'acc',who:['kaitlyn'],desc:"A heron standing on one leg, in carved wood. +3 Luck, and rare fish bite more often.",own:()=>!!G.gear.stillwater,stats:{luk:3},perks:{rarefish:0.5}},
-  jellycharm:{name:"Moon Jelly Charm",slot:'acc',desc:"A moon jellyfish in glass, on a silver chain. +3 Intelligence, and whoever wears it can't be Poisoned.",own:()=>!!G.gear.jellycharm,stats:{int:3},perks:{immune:['poison']}},
-  sunglasses:{name:"Lost Sunglasses",slot:'acc',who:['kaitlyn'],desc:"Somebody's white-framed shades. +4 Luck, and she can't be Blinded.",own:()=>!!G.gear.sunglasses,stats:{luk:4},perks:{immune:['blind']}},
+  stillwater:{name:"Stillwater Charm",pic:'stillwater charm',slot:'acc',who:['kaitlyn'],desc:"A heron standing on one leg, in carved wood. Rare fish bite more often.",own:()=>!!G.gear.stillwater,perks:{rarefish:0.5}},
+  jellycharm:{name:"Moon Jelly Charm",slot:'acc',desc:"A moon jellyfish in glass, on a silver chain. +10 max HP, and whoever wears it can't be Poisoned.",own:()=>!!G.gear.jellycharm,stats:{hp:10},perks:{immune:['poison']}},
+  sunglasses:{name:"Lost Sunglasses",slot:'acc',who:['kaitlyn'],desc:"Somebody's white-framed shades. +3% critical hit chance, and she can't be Blinded.",own:()=>!!G.gear.sunglasses,perks:{crit:0.03,immune:['blind']}},
   carapace:{name:"Ancient Carapace",slot:'clothes',who:['tex'],desc:"Horseshoe crab armor, half a billion years in the making. +6 Defense, +10 max HP.",own:()=>!!G.gear.carapace,stats:{def:6,hp:10}},
-  crabcrown:{name:"Crab King's Crown",slot:'acc',desc:"A little gold crown with pincer points. +5 Strength, +4 Defense, and whoever wears it can't be Bound.",own:()=>!!G.gear.crabcrown,stats:{str:5,def:4},perks:{immune:['bound']}},
-  sharktooth:{name:"Shark Tooth",slot:'acc',desc:"Chumgrinder's own, black as night. +10 Strength, +6 Luck.",own:()=>!!G.gear.sharktooth,stats:{str:10,luk:6}},
-  sunrosette:{name:"Sun Rosette",slot:'acc',desc:"A gold medallion stamped with a jaguar's rosette. +6 Agility, +4 Luck.",own:()=>!!G.gear.sunrosette,stats:{agi:6,luk:4}},
+  crabcrown:{name:"Crab King's Crown",slot:'acc',desc:"A little gold crown with pincer points. +7 Strength, and whoever wears it can't be Bound.",own:()=>!!G.gear.crabcrown,stats:{str:7},perks:{immune:['bound']}},
+  sharktooth:{name:"Shark Tooth",slot:'acc',desc:"Chumgrinder's own, black as night. +25 Strength, +10% critical hit chance.",own:()=>!!G.gear.sharktooth,stats:{str:25},perks:{crit:0.1}},
+  sunrosette:{name:"Sun Rosette",slot:'acc',desc:"A gold medallion stamped with a jaguar's rosette. Hits 15% harder by day.",own:()=>!!G.gear.sunrosette,perks:{day:0.15}},
   shadowclaw:{name:"Shadow Claw",slot:'weapon',who:['tituba'],desc:"A black claw wrapped in shadow. +10 Strength, +3 Agility.",own:()=>!!G.gear.shadowclaw,stats:{str:10,agi:3}},
   copperheadfang:{name:"Copperhead Fang",slot:'weapon',who:['ivy'],desc:"Her rival's fang, fitted for Ivy. +8 Strength, and her venom does 50% more.",own:()=>!!G.gear.copperheadfang,stats:{str:8},perks:{venom:0.5}},
   oldsnapper:{name:"Old Snapper's Shell",slot:'clothes',who:['tex'],desc:"An old snapper's ridged shell, worn over his own. +7 Defense, +20 max HP.",own:()=>!!G.gear.oldsnapper,stats:{def:7,hp:20}},
-  chuckswill:{name:"Chuck's Will",slot:'acc',who:['tiny'],desc:"Chuck left everything to whoever found this. The party gets 15% more EXP and coins.",own:()=>!!G.gear.chuckswill,perks:{xp:0.15,coin:0.15}},
-  lanterncharm:{name:"Lantern Charm",slot:'acc',desc:"A little lantern that always shows the way. +5 Intelligence, and whoever wears it can't be Confused.",own:()=>!!G.gear.lanterncharm,stats:{int:5},perks:{immune:['confuse']}},
+  chuckswill:{name:"Chuck's Will",slot:'acc',who:['tiny'],desc:"Chuck left everything to whoever found this. The party gets 20% more EXP and coins.",own:()=>!!G.gear.chuckswill,perks:{xp:0.2,coin:0.2}},
+  lanterncharm:{name:"Lantern Charm",slot:'acc',desc:"A little lantern that always shows the way. +10 Intelligence, and whoever wears it can't be Confused.",own:()=>!!G.gear.lanterncharm,stats:{int:10},perks:{immune:['confuse']}},
   stickypaws:{name:"Sticky Paws",slot:'weapon',who:['tituba'],desc:"Little siamese paws dripping with wild honey. +2 Strength, +3 Luck, and her steals work much more often.",own:()=>!!G.gear.stickypaws,stats:{str:2,luk:3}},
   mask:{name:"Bandit Mask",slot:'clothes',who:['tituba'],desc:"Tiny, stylish and suspicious. +3 Luck, +2 Agility, and her steals work more often.",own:()=>!!G.gear.mask,stats:{luk:3,agi:2}},
 };
@@ -472,9 +473,23 @@ const slotKind=slot=>slot.startsWith('acc')?'acc':slot;
    nobody else has on (and isn't in their other accessory slot) */
 function equipChoices(id,slot){
   const worn=new Set(); for(const m in G.equip) for(const s in G.equip[m]) if(!(m===id&&s===slot)&&G.equip[m][s]) worn.add(G.equip[m][s]);
-  return [null].concat(Object.keys(EQUIP).filter(k=>{ const E=EQUIP[k];
-    return E.slot===slotKind(slot)&&(!E.who||E.who.includes(id))&&(!E.own||E.own())&&!worn.has(k); }));
+  return [null].concat(equipOrder(id,slotKind(slot),Object.keys(EQUIP).filter(k=>{ const E=EQUIP[k];
+    return E.slot===slotKind(slot)&&(!E.who||E.who.includes(id))&&(!E.own||E.own())&&!worn.has(k); })));
 }
+/* the Equip list's order (the user, Dec 23): weapons and clothes the best for whoever it is first (gearScore, as Optimize goes by);
+   accessories together by what they mostly do, ACC_GROUPS, the best first in each */
+const ACC_GROUPS=[
+  ['attack',{str:1.3},['kick','crit','fang','night','drain','twin','venom','venomTurns','bind','focus','thrice','again','startle','day','gnaw','inspire','fourth']],
+  ['songs and healing',{int:1.4,mp:0.4},['song','heal','songBlind','songHeal','advice','songCost','songFirst','mpRegen']],
+  ['defense',{def:1,hp:0.3},['regen','guard','thorns','rest']],
+  ['speed',{agi:1},['dodge','first','firstOnce','quiet']],
+  ['luck',{luk:0.8},['steal']],
+  ['troubles kept off',{},['immune','partyImmune','shake']],
+  ['rewards',{},['xp','coin','rare','rarefish']]];
+function accGroup(k){ const E=EQUIP[k], P={...(E.perks||{}),...(typeof GEAR_BONUS!=='undefined'&&GEAR_BONUS[k]||{})}; let best=0, at=ACC_GROUPS.length;
+  ACC_GROUPS.forEach(([,S,L],i)=>{ let n=0; for(const s in S) n+=S[s]*Math.max(0,(E.stats||{})[s]||0); L.forEach(p=>{ if(P[p]) n+=p==='immune'?3:6; }); if(n>best){ best=n; at=i; } }); return at; }
+function equipOrder(id,kind,L){ const sc={}, gr={}; L.forEach(k=>{ sc[k]=gearScore(id,k); gr[k]=kind==='acc'?accGroup(k):0; });
+  return L.sort((a,z)=>gr[a]-gr[z]||sc[z]-sc[a]||EQUIP[a].name.localeCompare(EQUIP[z].name)); }
 /* put k (an EQUIP key, or null for nothing) in one of a member's slots */
 function wearEquip(id,slot,k){
   if(k==='redflannel'&&typeof RED_IMG!=='undefined') Object.values(RED_IMG).forEach(im=>{ if(im.decode) im.decode().catch(()=>{}); });   /* (her red pictures, ready before they're needed) */
@@ -490,14 +505,15 @@ function wearEquip(id,slot,k){
    accessories are just different. */
 const OPT_STATS={kaitlyn:{int:1.6,str:0.9,def:1,agi:0.6,luk:0.4,mp:0.3,hp:0.25},ivy:{str:1.6,int:0.3,def:1,agi:0.7,luk:0.4,mp:0.25,hp:0.3},
   tiny:{int:1.5,str:0.1,def:1,agi:0.8,luk:0.4,mp:0.4,hp:0.35},tituba:{str:1.6,int:0.2,def:0.9,agi:0.8,luk:0.6,mp:0.25,hp:0.3},tex:{str:1.1,int:0.2,def:1.5,agi:0.3,luk:0.3,mp:0.2,hp:0.35}};
-const OPT_PERKS={song:60,venom:10,steal:0.35,bind:14,xp:18,coin:8,rare:3,rarefish:1}, OPT_IMMUNE=2,
-  OPT_EXTRA={polish:13,kickers:6,fangpolish:9,bell:12,catnip:4,moonstone:5,sunstone:9,shellpolish:5,moonfeather:5,clawtips:3,mask:4,stickypaws:6},
+const OPT_PERKS={song:60,venom:10,steal:0.35,bind:14,xp:18,coin:8,rare:3,rarefish:1,kick:27,fang:27,heal:60,focus:12,crit:55,dodge:45,regen:180,guard:28,night:20,day:34,songCost:45,mpRegen:3,songFirst:4,inspire:14,gnaw:40,shake:12,rest:50,
+    quiet:12,startle:23,drain:40,advice:56,again:12,first:12,firstOnce:4,fourth:9,thorns:18,songBlind:44,songHeal:600,venomTurns:0.16,thrice:90,poison:24}, OPT_IMMUNE=2, OPT_BLOWS=['fang','night','day','gnaw','crit','inspire'],
+  OPT_EXTRA={clawtips:3,mask:4,stickypaws:6},
   OPT_TWIN={kaitlyn:10,ivy:13,tiny:4,tituba:16,tex:12};
 function gearScore(id,k){
   const E=EQUIP[k], W=OPT_STATS[id]||OPT_STATS.kaitlyn; let n=0.1;
   for(const s in E.stats||{}) n+=E.stats[s]*(W[s]||0.3);
-  for(const p in E.perks||{}){ const v=E.perks[p]; n+=p==='immune'?v.length*OPT_IMMUNE:p==='twin'?(OPT_TWIN[id]||8):typeof v==='number'?v*(OPT_PERKS[p]||0):0; }
-  return n+(OPT_EXTRA[k]||0)*(k==='moonfeather'&&id==='tiny'?0.4:1);
+  for(const p in E.perks||{}){ const v=E.perks[p]; n+=p==='immune'?v.length*OPT_IMMUNE:p==='twin'?(OPT_TWIN[id]||8):typeof v==='number'?v*(OPT_PERKS[p]||0)*(id==='tiny'&&OPT_BLOWS.includes(p)?0.4:1):0; }      /* (OPT_BLOWS: worth little to Tiny One, who hardly hits) */
+  return n+(OPT_EXTRA[k]||0);
 }
 function optimizeGear(id){
   const E=equipOf(id), other=new Set(); for(const m in G.equip) if(m!==id) for(const s in G.equip[m]) if(G.equip[m][s]) other.add(G.equip[m][s]);
@@ -541,7 +557,7 @@ const MOVES=[
   {id:'moon',  name:"Harvest Moon",    lv:14,mp:0,  hpCost:0.15,pow:1.1, heal:0, fx:'kick', all:true,
    flavor:"A flying flip kick that sweeps through every pest in reach. Hard on the landing."},
   /* (spins: goes through them all that many times; row: whose battle row it plays) */
-  {id:'hurricane',name:"Hurricane Kick",lv:26,mp:0, hpCost:0.2, pow:0.85,heal:0, fx:'kick', all:true, spins:2, row:'moon',
+  {id:'hurricane',name:"Hurricane Kick",lv:26,mp:0, hpCost:0.2, pow:0.85,heal:0, fx:'kick', all:true, spins:2, row:'hurricane',
    flavor:"Round and round and round. Somebody board up the windows."},
   {id:'sprout',name:"Sprout Strike",   lv:1, mp:3,  notes:4,  pow:0.9,  heal:0, fx:'sprout', song:true, weak:0.75,
    flavor:"A peppy tune that makes roots burst up underfoot."},
@@ -653,12 +669,12 @@ const ALLY_SKILLS={
      desc:"A song about home, and everyone in it. Heals everyone 15% of their max HP, then 15% more at the start of each of their next 3 turns."},
     {id:'wake',   name:"Wake-Up Call",  lv:18,mp:8, revive:0.3, song:true, fieldUse:true,
      desc:"The loudest, most insistent good morning. Brings a friend who's down back into the fight with 30% of their max HP, or fills a friend who's still up to full HP."},
-    /* (mendLow: that share of what each one's missing too; mock: the last song or skill a friend used this round, again, as his own
-       (he waits for theirs): doMock, 12-battle.js; reviveAll: everyone who's down, with that share of their HP) */
+    /* (mendLow: that share of what each one's missing too; mock: the last song or skill the friend he picks used this fight, again, as his own
+       (he goes last, so it can be this round's): doMock, 12-battle.js; reviveAll: everyone who's down, with that share of their HP) */
     {id:'lark',   name:"Lark Ascending",lv:26,mp:15, mendAll:0.2, mendLow:0.5, song:true,
      desc:"Up, and up, and up, until he's only a sound. Heals everyone 20% of their max HP, and half of whatever they're still missing."},
-    {id:'mock',   name:"Mockingbird",   lv:34,mp:10, mock:true, song:true,
-     desc:"He's been listening. He waits, then sings back the last song or skill a friend used this round as his own, with his own Intelligence. Not guards, kicks or blessings."},
+    {id:'mock',   name:"Mockingbird",   lv:34,mp:30, mock:true, song:true,
+     desc:"He's been listening. Pick a friend: he goes last and sings back the last song or skill they used this fight as his own, with his own Intelligence. Not guards, kicks or blessings."},
     {id:'hallelujah',name:"Hallelujah Morning",lv:44,mp:32, reviveAll:0.5, song:true,
      desc:"Everybody up. EVERYBODY up. Every friend who's down is back in the fight with half their HP."},
   ],
@@ -685,7 +701,7 @@ const ALLY_SKILLS={
     /* (zoom: she picks two moves, and does both; prowl: nothing can hit her until her next turn, and her next blow is
        sure to be critical; critX: that many times as likely to be critical) */
     {id:'zoomies', name:"Zoomies",        lv:26,mp:12, zoom:true,
-     desc:"It's three in the morning somewhere. She does two things this round, one straight after the other."},
+     desc:"It's three in the morning somewhere. She does two things this round, one straight after the other, each hitting a little softer."},
     {id:'prowl',   name:"Midnight Prowl", lv:34,mp:10, prowl:true,
      desc:"There was a cat here a second ago. Nothing can hit her until her next turn, and her next blow is sure to be a critical hit."},
     {id:'catastrophe',name:"Catastrophe", lv:44,mp:20, pecks:5, pow:0.8, stat:'str', full:true, critX:2,
@@ -772,6 +788,9 @@ function pestShadow(c,sp,x,y,t,flip,ph,moving){ const P=PESTS[sp]; if(!P||P.noSh
   const onFoot=MAP_WALKERS.includes(sp), walk=enemyAnim(sp,'walk'), s=pestMapS(sp), lift=P.fly&&!onFoot?8:0;
   const pose=walk?(moving===false?(onFoot?{kind:'walk',f:0}:{kind:'stance',t:t+(ph||0)*1000}):{kind:'walk',t:t+(ph||0)*1000}):null;
   groundShadow(c,cc=>{ if(flip) cc.scale(-1,1); drawEnemyArt(cc,sp,0,0,s,pose); },x,y,P.boss?20:9,lift); }
+/* a pest that's just turned up on a map fades in over PEST_FADE_MS (the user, Dec 21: they popped in); born: G.t then, dropped once in */
+const PEST_FADE_MS=900;
+function pestFade(p){ if(!p.born) return 1; const k=(G.t-p.born)/PEST_FADE_MS; if(k<0||k>=1){ delete p.born; return 1; } return k*k*(3-2*k); }
 function drawPestWorld(c,sp,x,y,t,flip,ph,moving,champ){
   /* (one with animations walks while it moves, and stands in its battle stance while it stops to chew, instead of bobbing;
      a flyer that walks on the map, the seagull, stands still on its first walking frame instead, on the ground) */
@@ -782,16 +801,16 @@ function drawPestWorld(c,sp,x,y,t,flip,ph,moving,champ){
   pestShadow(c,sp,x,y,t,flip,ph,moving);
   if(champ&&c===b){ champAura(c,x,y-bob-lift-8,14,t);          /* a grumpy one glows, edged in red */
     champOutline(cc=>{ if(flip) cc.scale(-1,1); drawEnemyArt(cc,sp,0,0,s,pose); },x,y-bob-lift,0.65+0.25*Math.sin(t/260)); }
-  c.globalAlpha=P.night?.85:1;
+  const a0=c.globalAlpha; c.globalAlpha=a0*(P.night?.85:1);
   c.save(); if(flip){ c.translate(x,0); c.scale(-1,1); c.translate(-x,0); }
   drawEnemyArt(c,sp,x,y-bob-lift,s,pose);
-  c.restore(); c.globalAlpha=1;
+  c.restore(); c.globalAlpha=a0;
 }
 
 /* ---------------- painted crops, soil and stand (assets/sprites/crops.png) ----------------
    Stage 0 is the shared sprout, 1 a smaller baby, 2 the baby, 3 mature (fruit trees are
    built larger). */
-const IMG_CROPS=new Image(); IMG_CROPS.src=ASSET_CROPS;
+const IMG_CROPS=fetchImg(ASSET_CROPS);
 const CROP_STAGE=['sprout','baby','baby','mature'], CROP_STAGE_SCALE=[1,0.8,1,1];
 const cropsReady=()=>IMG_CROPS.complete&&IMG_CROPS.naturalWidth>0;
 /* draw a crops.png picture standing on logical point x,y at scale s */

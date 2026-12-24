@@ -67,12 +67,22 @@ function afterBeachWalk(dt){
       if(sw) swimWake(); else poolRipple(P.x,P.y+POOL_LINE,P.moving); } }
   else if(G.wet&&G.suit){ drip(dt); if((G.dryT=(G.dryT||0)+dt)>DRY_MS) G.wet=false; }
 }
+/* Changing at the cabana (the user, Dec 21: she should go into it, not change in front of it as at her pool): up its steps, in at
+   its door, fading as she goes through (a walk's fade), changed inside out of sight (a change that's hidden: no changing pictures,
+   its sound and time the same), out again through the door (show) and back down to the sand (beach px of her feet) */
+const CABANA_WAY={foot:{x:126,y:550}, top:{x:120,y:522}, door:{x:112,y:507}, DOOR_FADE:12, SHOW_MS:320};
+const cabanaSeq=way=>{ const W=CABANA_WAY; return [{walk:W.foot},{walk:W.top},{walk:W.door,fade:'out'},{change:way,hidden:true},{show:true},{walk:W.top},{walk:W.foot}]; };
+/* how much of her shows (1 all, 0 none) while she goes in and out of the cabana */
+function cabanaShows(){ const S=G.poolSeq; if(!S||!atBeach()) return 1; const st=S.steps[S.i]; if(!st) return 1;
+  if(st.hidden) return 0;
+  if(st.show) return clamp(S.t/CABANA_WAY.SHOW_MS,0,1);
+  if(st.walk&&st.fade==='out'){ const P=G.player; return clamp(Math.hypot(st.walk.x-P.x,st.walk.y-P.y)/CABANA_WAY.DOOR_FADE,0,1); }
+  return 1; }
 /* A at the beach: the cabana, and nowhere she'd go in her bikini. True if it's handled */
 function beachInteract(){
   if(!atBeach()) return false;
   if(nearCabana(1.2)){
-    if(G.suit) startPoolSeq([{walk:{x:CABANA.x,y:CABANA.y}},{change:'out'}]);
-    else startPoolSeq([{walk:{x:CABANA.x,y:CABANA.y}},{change:'in'}]);
+    startPoolSeq(cabanaSeq(G.suit?'out':'in'));
     return true; }
   const ex=nearPlaceExit(); if(G.suit&&ex&&!SUIT_PLACES.includes(ex.to)){ needChange(); return true; }   /* (the boutique's door and fishing off the dock are fine in it) */
   return false;
@@ -83,6 +93,7 @@ function beachInteract(){
 function drawBeachKait(sx,sy){
   if(!atBeach()) return false;
   const P=G.player;
+  { const a=cabanaShows(); if(a<1){ if(a>0){ b.save(); b.globalAlpha*=a; drawKaitlynShadow(b,sx,sy,P.dir,P.animT||0,P.moving,false); drawKaitlyn(b,sx,sy,P.dir,P.animT||0,false,P.moving); b.restore(); } return true; } }   /* (going into the cabana or coming out) */
   if(kaitlynSpecial()){ drawKaitlynShadow(b,sx,sy,P.dir,P.animT||0,false,false); drawKaitlynNow(b,sx,sy); return true; }
   if(!G.swim) return false;
   if(swimStroke()){ drawKaitlynSwim(b,sx,sy-WATER_UP,P.dir,P.animT||0); return true; }

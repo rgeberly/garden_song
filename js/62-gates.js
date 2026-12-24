@@ -67,8 +67,14 @@ function gatePieces(g,gi,W,H){
 function gateEnts(cam){ const T=gateMap(); if(!T||!T.any) return []; bramblesImg(); const E=[], [W,H]=areaSize();
   T.list.forEach((g,gi)=>{ if(!g.pieces) g.pieces=gatePieces(g,gi,W,H);
     if(!hlDrawing&&(g.x1-cam.x<-160||g.x0-cam.x>SCR_W/Math.min(viewZ,ZV)+160)) return;
-    g.pieces.forEach(q=>E.push({y:q.y,o:'gate'+gi,f:()=>drawBrambles(b,q,q.x-cam.x,q.y-cam.y)})); });
+    const L=g.pieces.map(q=>({y:q.y,o:'gate'+gi,f:()=>drawBrambles(b,q,q.x-cam.x,q.y-cam.y)}));
+    L.reduce((a,e)=>e.y>=a.y?e:a).whole=L;          /* (the one drawn last has them all, for the gold outline round the lot: hlEnt, 49-highlights.js) */
+    E.push(...L); });
   return E; }
+/* what A would look at here (actTarget, 49-highlights.js): the brambles she's by, all their pieces as one thing (box: round them, the place's px) */
+function gateTarget(){ const g=nearGate(), T=g&&gateMap(); if(!g||!g.pieces||!bramblesImg()) return null; let x0=1e9, y0=1e9, x1=-1e9, y1=-1e9;
+  g.pieces.forEach(q=>{ const R=BRAMBLES[q.n]; if(!R) return; const w=R[2]*q.h/R[3]*0.6+q.h*0.1; x0=Math.min(x0,q.x-w); x1=Math.max(x1,q.x+w); y0=Math.min(y0,q.y-q.h-4); y1=Math.max(y1,q.y+8); });
+  return x1>x0?{o:'gate'+T.list.indexOf(g),box:[x0,y0,x1,y1]}:null; }
 function drawBrambles(c,q,x,y,a){ const im=bramblesImg(), R=BRAMBLES[q.n]; if(!im||!R) return; const s=q.h/R[3], w=R[2]*s, sway=Math.sin(G.t/1500+q.ph)*q.s; c.save(); c.globalAlpha=a===undefined?1:a;
   if(!hlDrawing){ c.save(); c.globalAlpha*=q.h>40?0.26:0.16; c.fillStyle='#120e1c'; c.beginPath(); c.ellipse(x,y-1,w*0.42,Math.min(q.h*0.11,w*0.14),0,0,TAU); c.fill(); c.restore(); }
   c.translate(x,y); c.transform(q.flip?-1:1,0,sway,1,0,0); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,R[0],R[1],R[2],R[3],-w/2,-R[4]*s,w,q.h); c.restore(); }

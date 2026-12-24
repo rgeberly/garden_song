@@ -356,7 +356,7 @@ Clothes and accessories give less, as now, but in the same tiers.
 | Tex | accessory | **Pocket Watch** | 3 | once each fight, he acts first | the Fermata, a chest (it stopped at four bells) |
 | Tex | accessory | **Old Spectacles** | 5 | Sage Advice also heals whoever he advises | the Bookworm's rare drop (the catacombs) |
 | Dracula | weapon | **Muramasa** | 5 | +28 Strength; Midnight Snack drains more | under the Heartwood, a chest |
-| Dracula | weapon | **Crissaegrim** | 5 | nothing to his stats, but his regular attack hits **three times**, each on a pest at random | Sister Colette makes it (the user, Dec 20): below |
+| Dracula | weapon | **Crissaegrim** | 5 | nothing to his stats, but his regular attack hits **four times** (Dec 24; eight with the Genji Gloves), those after the first on a pest at random | Sister Colette makes it (the user, Dec 20): below |
 | Dracula | clothes | **Smoking Jacket** | 4 | +16 Defense, +10 max MP | the catacombs, the banquet hall, a chest (behind his door, so after the Heart Collector) |
 | Dracula | clothes | **Twilight Cloak** | 5 | +22 Defense; dodges a little | under the Heartwood, a chest |
 | Dracula | accessory | **Signet Ring** | 5 | his drains take more | Sister Colette (it was in her drawer all along; she doesn't say why) |

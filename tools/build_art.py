@@ -82,6 +82,12 @@ CREATURE_FLIP = {'carolina wren'}       # (drawn facing left: they all face righ
 # creatures that stay on the ground instead of flying across the garden (garden effects)
 GROUND_CREATURES = {'earthworm'}
 CREATURE_CELL = 256
+# the garden's frogs (creatures/new frog/Frog <move>-spritesheet.png, 256 px cells, one frog facing right, standing in the same
+# place in every cell: FROG_FOOT, the middle of its feet): how many of each move's frames are kept (the rest are it sitting
+# still again), and FROG_W, how wide its sitting body is in the sheet (3 px a garden px). Each frame is packed trimmed, with
+# where its corner is from the foot: FX_ART['frog idle'|'frog hop'|'frog happy'] = [x, y, w, h, ox, oy]
+FROG_KEEP = {'idle': 24, 'hop': 16, 'happy': 20}
+FROG_FOOT, FROG_W = (128, 164), 66
 LINE_PAD = 3            # room round a frame for its thin black line (outline.py)
 # ...and these, where the background caught inside is off-white too (between legs, inside loops)
 SHOP_SOFT_HOLES = {'music stand': 40, 'mossy wrap': 400}
@@ -99,6 +105,8 @@ SHOP_CUTOUT = set()
 POCKET_MIN = 30
 SHOP_POCKET_MIN = {'flute polish': 0, 'shell polish': 0, 'eye drops': 0, 'fang polish': 0, 'honey mead': 0,
                    'white undershirt': 0,   # (it's white all over, inside its outline: the user, Dec 20)
+                   'bouncy ball': 0,        # (its eyes and teeth: the user, Dec 21)
+                   'exotic bait': 0,        # (the box's white lettering: Dec 21)
                    'frog charm': 1000, 'coffee': 1000, 'live bait': 1000,
                    'squash seed': 1000, 'sunflower seed': 1000, 'muscadine seed': 1000}
 # A soft glow round the outline, cleared up to the outline (glow_bg)
@@ -113,8 +121,11 @@ SHOP_FLOOR = {'music stand': 0.65}
 # seed packets whose white body touches the white background: filled back in (fill_packet)
 SHOP_PACKETS = {'squash seed', 'lemongrass seed'}
 # white all over, inside an outline that the background's white seeps through: cut along the outline instead (closed_cut)
-SHOP_CLOSED = {'white undershirt'}
-SHOP_HOLES = {'harvest basket': 2000, 'coffee': 2000, 'watering can': 2000, 'seed apron': 2000, 'moonstone collar': 2000,
+SHOP_CLOSED = {'white undershirt', 'moonwhisker choker'}      # (the choker's thin white whiskers went with the background: Dec 22)
+# ...and what's still background inside such an outline, cleared from points (the choker's ring, its clasp's loop)
+SHOP_CLOSED_HOLES = {'moonwhisker choker': [(512, 395), (512, 315), (508, 310), (516, 320), (505, 316), (520, 314)]}
+SHOP_HOLES = {'flower arch': 12,         # (the white between its slats and vines: the user, Dec 22; its white flowers aren't pure white)
+              'harvest basket': 2000, 'coffee': 2000, 'watering can': 2000, 'seed apron': 2000, 'moonstone collar': 2000,
     'lavender latte': 2000, 'chamomile tea': 2000, 'soft pretzel': 2000, 'brass whistle': 2000,   # (handles, a pretzel's holes, a whistle's cord)
     'claw charm': 5000, 'reed whistle': 5000, 'bandit mask': 5000, 'fancy collar': 5000, 'lost ring': 5000,   # (cords, eye holes, rings)
     'trellis kit': 800, 'mountain bell': 2000, 'scale charm': 2000, 'wooden dentures': 5000,
@@ -157,7 +168,11 @@ ENEMY_FLAT = {'woo'}
 # the white joined to each point (clear_holes). For gaps that are too like the picture's own
 # white to find by rule (between a goat's horns and head, an octopus's tentacles).
 ENEMY_HOLES = {'beetle': [(357, 638)], 'wasp': [(776, 608), (591, 1001)], 'crab': [(301, 486), (325, 485)],
-               'goat': [(172, 433), (290, 451)], 'boar': [(796, 923)], 'hoa': [(857, 585)], 'heron': [(565, 760)]}
+               'goat': [(172, 433), (290, 451)], 'boar': [(796, 923)], 'hoa': [(857, 585)], 'heron': [(565, 760)],
+               # (Dec 21: between the nightjar's legs, the cave cricket's legs, the copperhead's coils, the reef octopus's tentacles)
+               'nightjar': [(509, 802)], 'cavecricket': [(630, 417), (759, 558), (684, 556), (492, 728)],
+               'copperhead': [(403, 556), (568, 628), (481, 905)],
+               'octopus': [(261, 659), (500, 726), (598, 804), (735, 791), (653, 816), (754, 816), (767, 816), (661, 830), (236, 831), (449, 856)]}
 SHOP_POINT_HOLES = {'shiny button': [(443, 443), (592, 443), (592, 595), (443, 595)],   # (its four holes)
     # (the loops of their ties and bows, and between the top's strings: the user, Dec 20)
     'red bikini': [(434, 119), (585, 119), (511, 350), (230, 648), (793, 648), (260, 695), (763, 695), (291, 730), (732, 730)],
@@ -165,7 +180,9 @@ SHOP_POINT_HOLES = {'shiny button': [(443, 443), (592, 443), (592, 595), (443, 5
     'heirloom melon seed': [(510, 127)],   # (its hanging hole, beside a white logo)
     'octopus': [(626, 664), (608, 765), (655, 622), (581, 708), (629, 753)],   # (the two slivers between its body and the tentacle under it)
     # (just the handle's gap: a hole size would also clear the lemon slices' and the cup's own white)
-    'pink lemonade': [(777, 409)], 'double espresso': [(760, 518)]}
+    'pink lemonade': [(777, 409)], 'double espresso': [(760, 518)],
+    # (Dec 21: the toddy's handle, which a hole size left; white caught among two saplings' roots)
+    'hot toddy': [(817, 507)], 'muscadine sapling': [(512, 879), (497, 864)], 'satsuma sapling': [(451, 735), (412, 753), (459, 838), (497, 868)]}
 # Kaitlyn's expressions share one body: white slivers between her hair and her outline there
 PORTRAIT_HOLES = {'kaitlyn': [(100, 798), (881, 764)]}
 PORTRAIT_HOLES_OF = {'kaitlyn-overwhelmed': [(195, 574), (804, 538), (815, 560), (881, 724), (137, 772), (880, 771)]}      # (and one expression's own)
@@ -173,7 +190,15 @@ PORTRAIT_HOLES_OF = {'kaitlyn-overwhelmed': [(195, 574), (804, 538), (815, 560),
 # for these kinds (attack2: a second attack, played instead of the first half the time). Kept at their own size and enlarged in the game (hard-edged pixel art), all
 # kinds at the scale that makes the battle stance's first frame the enemy's battle height. They
 # face left like the still pictures; ENEMY_ANIM_FLIP lists sheets drawn facing right.
-ENEMY_ANIM_KINDS = ('stance', 'walk', 'attack', 'attack2', 'dead')      # (dead: the possum, playing it)
+ENEMY_ANIM_KINDS = ('stance', 'walk', 'attack', 'attack2', 'dead', 'dive', 'fin', 'breach', 'split', 'two', 'two attack', 'cornered', 'calm', 'calm split', 'rocking', 'grow', 'settle')      # (dead: the possum, playing it; dive, fin, breach: Chumgrinder going under and coming up, Dec 21; the last five the Onighee's)
+# sheets that don't begin with the pest's stance: a frame of it is put in front to size and place them by, and left out of the game
+ENEMY_ANIM_LEAD = {('shark', 'fin'), ('shark', 'breach'), ('onighee', 'two'), ('onighee', 'two attack'), ('onighee', 'calm split'), ('onighee', 'rocking'),
+                   ('onighee6', 'grow'), ('onighee8', 'grow'), ('onighee8', 'calm split'), ('onighee8', 'settle')}      # (the Onighee's later forms, Dec 22: enemies/onighee six, onighee eight)
+# one with a great many moves: kept a little smaller, most of its moves every other frame (played at half the rate: ENEMY_FPS_OF in
+# 00-core.js), or its sheet would be too big for a phone to unpack
+ENEMY_KEEP_OF, ENEMY_HALVED = {'onighee': 0.58}, {'onighee'}
+# kinds kept as every other frame, by pest (the Onighee's six- and eight-limbed forms: their sheets would be too big for a phone)
+ENEMY_HALVE_KINDS = {'onighee6': ('stance', 'grow'), 'onighee8': ('stance', 'attack2', 'cornered', 'grow', 'calm', 'calm split', 'settle')}
 ENEMY_ANIM_KEEP = 0.7     # (build_enemies: how much of its height in a fight a pest made in 512 px cells keeps in its sheet)
 ENEMY_ANIM_FLIP = {('hoa', 'walk'),       # (the HOA President's walk was made facing right)
                    ('snapper', 'attack'), ('nightjar', 'attack')}   # (their second tries, the user's picks, Dec 15)
@@ -248,15 +273,18 @@ ENEMIES = {'dung beetle': ('beetle', 190), 'paper wasp': ('wasp', 220), 'garden 
            'alligator': ('gator', 140), 'cottonmouth': ('cottonmouth', 250), 'mosquito swarm': ('mosquito', 270), 'armadillo': ('armadillo', 170),
            'nutria': ('nutria', 190), 'possum': ('possum', 190), 'bat swarm': ('bats', 260), 'cave cricket': ('cavecricket', 240),
            # (Dec 21: the two bosses out there, js/65-wild-bosses.js)
-           'florida man': ('florida', 400), 'kathmandu': ('kathmandu', 440)}
+           'florida man': ('florida', 400), 'kathmandu': ('kathmandu', 440), 'panama jr': ('panjr', 250),      # (Panama Jr.'s are tools/make_panama_jr.py's until he has his own)
+           # (Dec 21: the last fight's; so far only the ending draws it: js/51-ending.js)
+           'onighee': ('onighee', 380), 'onighee six': ('onighee6', 450), 'onighee eight': ('onighee8', 370),
+           'root hand': ('roothand', 320), 'bramble hound': ('bramblehound', 260)}      # (the Onighee calls them: 72-onighee.js, Dec 22)
 # (Dec 20: the dungeons' own, made the same way and waiting in the art folder: move each into ENEMIES once its dungeon's in the game)
 ENEMIES_LATER = {'gnome': ('gnome', 210), 'mole': ('mole', 230), 'scarecrow': ('scarecrow', 380), 'pumpkin': ('pumpkin', 430), 'doll': ('doll', 560), 'doll left': ('dollleft', 500),
                  'doll right': ('dollright', 500), 'captain': ('captain', 420),      # (the spooky graveyard's, and two of the story's bosses: Dec 21)
                  'mourner': ('mourner', 430), 'blind crayfish': ('crayfish', 240), 'mudpuppy': ('mudpuppy', 150), 'jack in the box': ('jackbox', 340),
                  'bilge rat': ('bilgerat', 270), 'barnacle back': ('barnacle', 230), 'drowned deckhand': ('deckhand', 380), 'dead gull': ('deadgull', 260),
                  'candle wisp': ('candle', 200), 'bookworm': ('bookworm', 260), 'loose cannon': ('cannon', 230), 'hardtack weevils': ('weevils', 170),
-                 'root hand': ('roothand', 320), 'glow moth': ('glowmoth', 260), 'mole cricket': ('molecricket', 190), 'blight grub': ('grub', 190),
-                 'bramble knot': ('brambleknot', 230), 'pill bug': ('pillbug', 200), 'bramble hound': ('bramblehound', 260), 'echo': ('echo', 300),
+                 'glow moth': ('glowmoth', 260), 'mole cricket': ('molecricket', 190), 'blight grub': ('grub', 190),
+                 'bramble knot': ('brambleknot', 230), 'pill bug': ('pillbug', 200), 'echo': ('echo', 300),
                  'cicada': ('cicada', 210), 'tin drummer': ('tindrummer', 320), 'hornworm': ('hornworm', 250), 'clay children': ('claychild', 230)}
 SLEEP_W = 300          # a party member's sleeping picture, px wide
 SLEEP_HOLE = 150       # (curled up, the white gaps between paws and tail are smaller)
@@ -368,6 +396,31 @@ def glow_bg(a, dark=160, close=5):
     for _ in range(close + 2):
         bg = cv2.dilate(bg.astype(np.uint8), _disk(1)).astype(bool) & ~darkm
     return bg
+
+
+def cut_logo(im):
+    """the title logo off its white: what's white out from the edges, and the white caught between the vines, but not the
+    shine on the gold letters (white ringed by gold) or on the sun's face"""
+    c = im[:, :, :3]; lo = c.min(2).astype(np.int16); sat = c.max(2).astype(np.int16) - lo
+    w = ((lo > 232) & (sat < 14)).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(w, connectivity=4)
+    h, wd = w.shape; hsv = cv2.cvtColor(c, cv2.COLOR_BGR2HSV); gold = (hsv[:, :, 0] > 14) & (hsv[:, :, 0] < 34) & (hsv[:, :, 1] > 40) & (hsv[:, :, 2] > 190)
+    bg = np.zeros((h, wd), bool); edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    for k in range(1, n):
+        m = lab == k
+        if k in edge: bg |= m; continue
+        if st[k, 4] < 12: continue
+        ring = cv2.dilate(m.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool) & ~m
+        if gold[ring].mean() < 0.4: bg |= m
+    # the edge's own softness: how far from white each pixel by the background is
+    near = cv2.dilate(bg.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    a = np.where(bg, 0, 255).astype(np.float32); soft = np.clip((255 - lo) / 110.0, 0, 1) * 255
+    e = near & ~bg & ~gold; a[e] = np.minimum(a[e], np.maximum(soft[e], 0))
+    k = np.clip(a / 255.0, 0.02, 1)[..., None]; col = np.where(e[..., None], np.clip((c - 255 * (1 - k)) / k, 0, 255), c)
+    out = np.dstack([col, a]).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats((out[:, :, 3] > 60).astype(np.uint8))      # (specks of the white's grain)
+    for q in range(1, n):
+        if st[q, 4] < 14: out[lab == q] = 0
+    ys, xs = np.nonzero(out[:, :, 3] > 20); return out[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
 def remove_white(a, hole=0, soft_holes=False, pixel=False, pockets=0):
@@ -525,6 +578,24 @@ def clear_holes(im, src, points, tol=40, chroma=30, most=0.05):
     out = im.copy(); out[hole, 3] = 0
     rim = cv2.dilate(hole.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & ~hole
     out[rim, 3] = np.minimum(out[rim, 3], 150)
+    return out
+
+
+# White specks left round a pest's still picture (Dec 21): bits of the background a pixel or two big, caught in the crooks of its
+# outline, which the flood from the edges (4-connected) doesn't reach. Any patch of the background's own colour up to ENEMY_SPECK px
+# that lies against the cleared background is cleared too; ENEMY_SPECKS: pests with such bits further in (between Bigfoot's
+# fingers, in Kathmandu's fur): (how far in, in the picture's px, and how big a patch)
+ENEMY_SPECK = (2.5, 60)
+ENEMY_SPECKS = {'bigfoot': (9, 40), 'kathmandu': (9, 40)}
+def clear_specks(im, src, near=2.5, most=60, tol=14):
+    c = src[..., :3].astype(np.float32); bgc = np.median(np.concatenate([c[0], c[-1], c[:, 0], c[:, -1]]), axis=0)
+    m = ((np.abs(c - bgc).max(axis=2) < tol) & (im[..., 3] > 0)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=4)
+    if n < 2: return im
+    d = cv2.distanceTransform((im[..., 3] > 0).astype(np.uint8), cv2.DIST_L2, 3)
+    lo = np.full(n, 1e9, np.float32); np.minimum.at(lo, lab.ravel(), d.ravel())
+    sel = (st[:, 4] <= most) & (lo <= near); sel[0] = False
+    out = im.copy(); out[sel[lab], 3] = 0
     return out
 
 
@@ -1005,7 +1076,7 @@ def build_maps():
             if not f: continue
             a = load(f)
             if a[..., 3].min() == 255: a[a[..., :3].min(2) > 240, 3] = 0
-            if not a[..., 3].any(): continue
+            if not a[..., 3].any() or place == 'garden': continue          # (the garden's is packed with its props: map_edit.py's FRONT_PIECES)
             cv2.imwrite(os.path.join(OUT, 'front_' + place + '_' + when + '.webp'), a, [cv2.IMWRITE_WEBP_QUALITY, 90])
             fronts.append(place + '_' + when)
     pmaps = {}
@@ -1087,6 +1158,7 @@ def build_items():
         if name in SHOP_POINT_HOLES: im = clear_holes(im, src, SHOP_POINT_HOLES[name], 70, 40, SHOP_POINT_MOST.get(name, 0.05))
         if name in SHOP_PACKETS: im = fill_packet(im, src)
         if name in SHOP_CLOSED: im = closed_cut(im, src)
+        if name in SHOP_CLOSED_HOLES: im = clear_holes(im, src, SHOP_CLOSED_HOLES[name], 70, 40, 0.2)
         if name in SHOP_FLOOR:
             hsv = cv2.cvtColor(np.ascontiguousarray(im[..., :3]), cv2.COLOR_BGR2HSV)
             floor = (hsv[..., 2] > 140) & (hsv[..., 1] < 85); floor[:int(im.shape[0] * SHOP_FLOOR[name])] = False
@@ -1130,6 +1202,66 @@ def trim_glow(big=150, rim=15):
     return f
 
 
+# (Dec 21) the panther's white claw-swipe drawn into its attack (the game draws its own marks): each big light, colourless patch
+# of a frame taken out with the paler fringe round it, and what's left loose; and the white the cave cricket's sheets have caught
+# between its feelers in some frames (it has no white of its own): (least px in a 256 px cell, how light, how colourless, fringe,
+# and whether the dark line drawn round the patch goes too)
+ENEMY_ANIM_PALE = {('panther', 'attack'): (150, 150, 26, 3, False), ('cavecricket', 'stance'): (12, 215, 22, 3, True), ('cavecricket', 'walk'): (12, 215, 22, 3, True),
+                   ('cavecricket', 'attack'): (12, 215, 22, 3, True),
+                   ('kathmandu', 'attack2'): (25, 232, 14, 1, False)}      # (a patch of white left under his arm in one frame)
+# bits a sheet has floating loose of the pest (a scrap before the possum's nose as it plays dead, ink spatter by the mosquitoes):
+# anything smaller than this share of its biggest piece goes
+ENEMY_ANIM_LOOSE = {('possum', 'dead'): 0.02, ('mosquito', 'stance'): 0.012, ('mosquito', 'attack'): 0.012}
+# (Dec 22, free fixes from the cut-out check, instead of new animations)
+def rat_whiskers(f):
+    """the garden rat's whisker tips came out red and yellow in most frames: recoloured the whiskers' own pale grey (left of its face only)"""
+    out = f.copy(); b, g, r = [out[..., i].astype(int) for i in range(3)]; w = f.shape[1]
+    bad = (out[..., 3] > 0) & (((r - g > 90) & (r - b > 90)) | ((r > 170) & (g > 150) & (b < 90) & (r - b > 110)))
+    xs = np.arange(w)[None, :]; ys = np.nonzero((f[..., 3] > 20).any(1))[0]; x0 = np.nonzero((f[..., 3] > 20).any(0))[0]
+    if not len(x0): return f
+    bad &= xs < x0[0] + 0.4 * (x0[-1] - x0[0])
+    out[bad, 0], out[bad, 1], out[bad, 2] = 178, 190, 200
+    return out
+def beetle_blob(f):
+    """a pale beige ball the dung beetle's walk sprouts in front of its head (frames 18-21): its beige and the outline round it taken out"""
+    b, g, r = [f[..., i].astype(int) for i in range(3)]
+    blob = ((f[..., 3] > 0) & (r > 180) & (g > 150) & (r - b > 40) & (r - b < 120)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(blob, connectivity=8); w = f.shape[1]
+    keep = [i for i in range(1, n) if st[i, 4] >= 30 and st[i, 0] + st[i, 2] / 2 < 0.26 * w]
+    if not keep: return f
+    m = np.isin(lab, keep).astype(np.uint8); hull = np.zeros_like(m)
+    cv2.fillPoly(hull, [cv2.convexHull(np.argwhere(m > 0)[:, ::-1].astype(np.int32))], 1)
+    gone = (cv2.dilate(hull, np.ones((9, 9), np.uint8)) > 0) & (np.arange(w)[None, :] < 0.3 * w)      # (the ball, its rim and what it covered, never the head)
+    out = f.copy(); out[gone, 3] = 0
+    return drop_loose(out, 0.01)
+ENEMY_ANIM_MEND = {('cavecricket', 'walk'): lambda fr: fr[:10] + [fr[9].copy()] + fr[11:],          # (frame 10's broken feelers and pale leg: frame 9 again)
+                   ('rat', 'stance'): lambda fr: [rat_whiskers(f) for f in fr], ('rat', 'walk'): lambda fr: [rat_whiskers(f) for f in fr],
+                   ('beetle', 'walk'): lambda fr: [beetle_blob(f) if 18 <= i <= 21 else f for i, f in enumerate(fr)]}
+def drop_loose(f, share):
+    n, lab, st, _ = cv2.connectedComponentsWithStats((f[..., 3] > 20).astype(np.uint8), connectivity=8)
+    if n < 3: return f
+    small = np.isin(lab, [i for i in range(1, n) if st[i, 4] < share * st[1:, 4].max()])
+    out = f.copy(); out[small, 3] = 0
+    return out
+def trim_pale(f, least, light, grey, rim, ink=False):
+    rgb = f[..., :3].astype(int); a = f[..., 3] > 0
+    pale = (a & (rgb.min(2) >= light) & (rgb.max(2) - rgb.min(2) <= grey)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(pale, connectivity=8)
+    big = np.isin(lab, [i for i in range(1, n) if st[i, 4] >= least])
+    if not big.any(): return f
+    out = f.copy(); out[big, 3] = 0
+    near = cv2.dilate(big.astype(np.uint8), np.ones((2 * rim + 1, 2 * rim + 1), np.uint8)) > 0
+    out[near & (rgb.min(2) >= 70) & (rgb.max(2) - rgb.min(2) <= grey + 10), 3] = 0          # (its greyer edge, not the dark paw beside it)
+    if ink: out[near & ((rgb.max(2) < 70) | (rgb.min(2) >= 170)), 3] = 0
+    near = cv2.dilate(big.astype(np.uint8), np.ones((16 * rim + 1, 16 * rim + 1), np.uint8)) > 0
+    n, lab, st, _ = cv2.connectedComponentsWithStats((out[..., 3] > 0).astype(np.uint8), connectivity=8)
+    if n > 2:
+        main = st[1:, 4].max()
+        for i in range(1, n):
+            if st[i, 4] < main * 0.02 and (near[lab == i]).any(): out[lab == i, 3] = 0       # (bits of its outline left loose)
+    return out
+
+
 def enemy_sheet(name):
     """one animated pest's sheet, assets/sprites/enemy_<key>.webp: (key, its ENEMY_ANIM entry), or None without a stance"""
     key, h = ENEMIES[name]
@@ -1141,11 +1273,15 @@ def enemy_sheet(name):
     x0, y0, x1, y1 = bbox(grid_frames(sheets['stance'], anim_cell(sheets['stance']))[0])
     # (a stance made in 512 px cells, as the beach's of Dec 16 are, is kept at ENEMY_ANIM_KEEP of its height in a
     # fight: sharper than the 256 px ones, but no more than a phone can hold)
-    fit = min(1.0, ENEMY_ANIM_KEEP * h / (y1 - y0)) if anim_cell(sheets['stance']) != 256 else 1.0
+    fit = min(1.0, ENEMY_KEEP_OF.get(key, ENEMY_ANIM_KEEP) * h / (y1 - y0)) if anim_cell(sheets['stance']) != 256 else 1.0
     y1 = y0 + (y1 - y0) * fit
     line = float(np.clip(2 * (y1 - y0) / h, 0.95, 1.7)); P = LINE_PAD                      # (its thin black line: about 2 px of the screen's in a fight)
     for ak, p in sheets.items():
         C = anim_cell(p); fr = grid_frames(p, C)
+        if (key, ak) in ENEMY_ANIM_PALE:
+            least, light, grey, rim, ink = ENEMY_ANIM_PALE[(key, ak)]; fr = [trim_pale(f, least * (C // 256) ** 2, light, grey, rim * (C // 256), ink) for f in fr]
+        if (key, ak) in ENEMY_ANIM_LOOSE: fr = [drop_loose(f, ENEMY_ANIM_LOOSE[(key, ak)]) for f in fr]
+        if (key, ak) in ENEMY_ANIM_MEND: fr = ENEMY_ANIM_MEND[(key, ak)](fr)
         if C != 256:
             # a sheet made bigger and padded (the pest made smaller in its frame, so a lunge stays in
             # it): scaled so its first frame, its battle stance, is as tall as the stance sheet's
@@ -1154,6 +1290,9 @@ def enemy_sheet(name):
         if (key, ak) in ENEMY_ANIM_TRIM: fr = [trim_glow()(f) for f in fr]
         if (key, ak) in ENEMY_ANIM_FLIP: fr = [np.ascontiguousarray(f[:, ::-1]) for f in fr]
         ax, ay = foot(fr[0])
+        if (key, ak) in ENEMY_ANIM_LEAD: fr = fr[1:]
+        if key in ENEMY_HALVED and ak not in ('stance', 'attack', 'two attack'): fr = fr[::2]
+        if ak in ENEMY_HALVE_KINDS.get(key, ()): fr = fr[::2]
         for i, f in enumerate(fr): aframes.append(('%s %d' % (ak, i), outline.even_line(cv2.copyMakeBorder(f, P, P, P, P, cv2.BORDER_CONSTANT), line, own_dark=True)))
         A[ak] = {'ax': ax + P, 'ay': ay + P, 'n': len(fr)}
     A['k'] = round(h / (y1 - y0), 4)
@@ -1178,6 +1317,9 @@ def build_enemies():
         im = remove_checker(src) if name in ENEMY_CHECKERED else remove_edge_colour(src, 8 if key in ENEMY_FLAT else 14, key in ENEMY_FLAT)
         if key in ENEMY_POCKETS: im = clear_low_pockets(im, *ENEMY_POCKETS[key])
         if key in ENEMY_HOLES: im = clear_holes(im, src, ENEMY_HOLES[key])
+        if (src[..., 3] < 250).mean() <= 0.02:
+            im = clear_specks(im, src, *ENEMY_SPECK)
+            if key in ENEMY_SPECKS: im = clear_specks(im, src, *ENEMY_SPECKS[key])
         im = trim(im, 0)
         s = h / im.shape[0]
         if s > 1:   # small pixel art: hard-edged enlargement
@@ -1225,10 +1367,25 @@ def build_creatures():
         sc = CREATURE_W.get(name, 54) / box[0].shape[1]
         for i, x in enumerate(box): frames.append((name + ' %d' % i, shrink(x, sc)))
         cmeta[name] = len(box)
+    frog = {}
+    for f in sorted(glob.glob(os.path.join(SRC, 'creatures', 'new frog', 'Frog *-spritesheet.png'))):
+        move = os.path.basename(f)[len('Frog '):-len('-spritesheet.png')].strip().lower()
+        a, C = load(f), CREATURE_CELL
+        cells = [a[r*C:(r+1)*C, c*C:(c+1)*C] for r in range(a.shape[0] // C) for c in range(a.shape[1] // C)]
+        cells = cells[:FROG_KEEP.get(move, len(cells))]
+        if move == 'idle': x0, _, x1, _ = bbox(cells[0]); frog['sc'] = FROG_W / (x1 - x0)
+        frog[move] = cells
+    for move, cells in frog.items():
+        if move == 'sc': continue
+        name = 'frog ' + move; kind[name] = 'fx'; cmeta[name] = len(cells); frog[move] = []
+        for i, x in enumerate(cells):
+            x0, y0, x1, y1 = bbox(x); g = shrink(x[y0:y1, x0:x1], frog['sc'])
+            frames.append((name + ' %d' % i, g))
+            frog[move].append([round((x0 - FROG_FOOT[0]) * frog['sc']), round((y1 - FROG_FOOT[1]) * frog['sc']) - g.shape[0]])
     if frames:
         csheet, cpos = pack(frames)
         cv2.imwrite(os.path.join(OUT, 'creatures.png'), csheet, [cv2.IMWRITE_PNG_COMPRESSION, 9])
-        cmeta = {n: [cpos['%s %d' % (n, i)] for i in range(k)] for n, k in cmeta.items()}
+        cmeta = {n: [cpos['%s %d' % (n, i)] + (frog[n[5:]][i] if n.startswith('frog ') else []) for i in range(k)] for n, k in cmeta.items()}
     return cmeta, kind
 
 
@@ -1389,6 +1546,8 @@ def main():
     bg = (find_pic(os.path.join(SRC, 'rhythm', 'background 3')) or find_pic(os.path.join(SRC, 'rhythm', 'background 2'))
           or find_pic(os.path.join(SRC, 'rhythm', 'background')))
     if bg: save_jpg(bg, os.path.join(ROOT, 'assets', 'scenes', 'rhythm_bg.jpg'))
+    wide = find_pic(os.path.join(SRC, 'rhythm', 'background wide'))      # (the same meadow from further back, for a wide screen)
+    if wide: save_jpg(wide, os.path.join(ROOT, 'assets', 'scenes', 'rhythm_bg_wide.jpg'))
     nmeta = []
     gems = find_pic(os.path.join(SRC, 'rhythm', 'notes'))
     if gems:
@@ -1439,8 +1598,7 @@ def main():
     for lk, name in (('words', 'logo'), ('frame', 'logo frame')):
         f = find_pic(os.path.join(SRC, name))
         if not f: continue
-        im = trim(remove_white(load(f), 40, soft_holes=True))    # and the white caught inside the vines
-        im = shrink(im, min(1.0, 1020 / im.shape[1]))
+        im = cut_logo(load(f)); im = shrink(im, min(1.0, 1020 / im.shape[1]))
         cv2.imwrite(os.path.join(OUT, 'logo.png'), im, [cv2.IMWRITE_PNG_COMPRESSION, 9])
         logo_kind = lk; print('logo.png', im.shape[1], 'x', im.shape[0], '(' + lk + ')')
         break

@@ -8,9 +8,11 @@
      look is unlocked by owning its clothes (OUTFITS' from); "Match my clothes" follows what
      she has on. G.look (save key lk). The ask window, kind 'wardrobe'.
    ================================================================ */
-const KITCHEN={x:356,y:356}, WARDROBE={x:151,y:450};    /* (house px: by the stove on the right wall; the drawers under the shelves on the left) */
+const KITCHEN={x:356,y:356}, WARDROBE={x:165,y:330};    /* (house px: by the stove on the right wall; the armoire against the west wall south of the bed, reached from the floor behind the hutch: the user, Dec 21) */
 const nearKitchen=(f=1)=>G.indoors&&Math.hypot(G.player.x-KITCHEN.x,G.player.y-KITCHEN.y)<40*f;
-const nearWardrobe=(f=1)=>G.indoors&&Math.hypot(G.player.x-WARDROBE.x,G.player.y-WARDROBE.y)<38*f;
+/* (and all the floor behind the hutch, right down to it: the user, Dec 24) */
+const HUTCH_BACK=[140,296,188,392], behindHutch=()=>{ const P=G.player, [x0,y0,x1,y1]=HUTCH_BACK; return G.indoors&&P.x>x0&&P.x<x1&&P.y>y0&&P.y<y1; };
+const nearWardrobe=(f=1)=>G.indoors&&(behindHutch()||Math.hypot(G.player.x-WARDROBE.x,G.player.y-WARDROBE.y)<38*f);
 
 /* ---------- cooking ---------- */
 Object.assign(GOODS,{

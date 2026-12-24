@@ -36,7 +36,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OLD_CW, OLD_CH, OLD_N = 190, 196, 14
 OLD_ROWS = ['kick', 'kick2', 'flute', 'victory']     # (in the old battle.png)
 KEEP_OLD = ['flute', 'victory']
-NEW_ROWS = [('kick', 'kaitlyn - kick.png'), ('karate', 'kaitlyn - karate kick.png'), ('moon', 'kaitlyn - harvest moon.png')]
+NEW_ROWS = [('kick', 'kaitlyn - kick.png'), ('karate', 'kaitlyn - karate kick.png'), ('moon', 'kaitlyn - harvest moon.png'),
+            ('low', 'kaitlyn - low kick.png', 3, 18), ('hurricane', 'kaitlyn - hurricane kick.png', 1, 20),
+            ('kick2', 'kaitlyn - kick 2.png', 0, 23),
+            ('focus', 'kaitlyn - focus.png', 0, 15), ('item', 'kaitlyn - item.png', 0, 18)]             # (Dec 22: her second plain attack, a turning back kick; new rows go last, so the others keep their places)      # (Dec 21: Big Bro's Backyard's low kick; Hurricane Kick. The frames kept, from and up to)
 NEW_CELL, NEW_COLS = 512, 5
 CW, CH = 234, 224                  # the old cells: frames are placed from their bottom centre
 VICTORY_SCALE = 1.15
@@ -98,6 +101,22 @@ def trim(a, pad=1):
     return a[y0:y1, x0:x1], x0, y0
 
 
+def clean_notes(sheet, meta):
+    """the flute's notes (Dec 23, 2026; the user: the loop was jerky): black, yellow and green bits left in them by the old art's cut flickered as she
+    played, and one frame's had caught her outline. Bits of the staves' lines take the notes' pale green, that outline goes; she isn't touched"""
+    for f in next(r for r in meta['rows'] if r['name'] == 'flute')['f']:
+        x, y, w, h = f[:4]; c = sheet[y:y + h, x:x + w]; a = (c[..., 3] > 60).astype(np.uint8)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)), connectivity=8)
+        her = cv2.dilate((lab == 1 + int(np.argmax(st[1:, 4]))).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+        ys, xs = np.nonzero(her); reach = xs[ys < ys.min() + (ys.max() - ys.min()) * 0.16].max()          # (how far right her head comes: the notes are past it)
+        note = (a > 0) & ~her & (np.arange(w)[None] > reach - 4); note[int(h * 0.6):] = False
+        px = c[..., :3].astype(int); hi, lo = px.max(2), px.min(2); dark = note & (hi < 90)
+        k, dl, ds, _ = cv2.connectedComponentsWithStats(dark.astype(np.uint8), connectivity=8)
+        for i in range(1, k):
+            if ds[i, 4] > 60: c[dl == i] = 0; dark[dl == i] = False                                        # (an outline round them)
+        loud = note & (hi - lo > 70); c[dark | loud, :3] = (196, 232, 200)
+
+
 def main():
     old = cv2.imread(os.path.join(ART, 'battle.png'), cv2.IMREAD_UNCHANGED)
     kx0, ky0, kx1, ky1 = bbox(old[0:OLD_CH, 0:OLD_CW])     # her in the old kick row's first frame
@@ -121,14 +140,15 @@ def main():
             frames.append((t, round(mid_x - (kx0 + kx1) / 2 * g) + x - CW // 2, round(feet_y - ky1 * g) + y - CH))
         rows.append((name, frames))
     k = None
-    for name, file in NEW_ROWS:
+    for name, file, *keep in NEW_ROWS:
         im = cv2.imread(os.path.join(ART, file), cv2.IMREAD_UNCHANGED)
         n = (im.shape[0] // NEW_CELL) * NEW_COLS
         cells = [im[(i // NEW_COLS) * NEW_CELL:(i // NEW_COLS + 1) * NEW_CELL,
                     (i % NEW_COLS) * NEW_CELL:(i % NEW_COLS + 1) * NEW_CELL] for i in range(n)]
         cells = [c for c in cells if (c[..., 3] > 40).any()]
         fx0, fy0, fx1, fy1 = bbox(cells[0])               # her stance, the same in every sheet
-        if k is None: k = (py1 - py0) / (fy1 - fy0)
+        if k is None or keep: k = (py1 - py0) / (fy1 - fy0)
+        if keep: cells = cells[keep[0]:keep[1]]
         # the whole cell shrunk, so every frame moves the same (no wobble from trimming first)
         ox0, oy0 = round(mid_x - (fx0 + fx1) / 2 * k), round(feet_y - fy1 * k)
         frames = []
@@ -153,7 +173,7 @@ def main():
             F.append([px, py, t.shape[1], t.shape[0], int(ox), int(oy)])
         meta['rows'].append({'name': name, 'n': len(F), 'f': F})
 
-    line_frames(sheet, meta)
+    line_frames(sheet, meta); clean_notes(sheet, meta)
     cv2.imwrite(os.path.join(ROOT, 'assets', 'sprites', 'battle.png'), sheet, [cv2.IMWRITE_PNG_COMPRESSION, 9])
     path = os.path.join(ROOT, 'js', 'assets.js')
     src = open(path, encoding='utf-8').read()
@@ -164,4 +184,8 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    if '--notes' in sys.argv:          # (just the notes, in the sheet as it's built)
+        p = os.path.join(ROOT, 'assets', 'sprites', 'battle.png'); s = cv2.imread(p, cv2.IMREAD_UNCHANGED)
+        clean_notes(s, json.loads(re.search(r'const BATL_META=(\{.*?\});', open(os.path.join(ROOT, 'js', 'assets.js'), encoding='utf-8').read()).group(1)))
+        cv2.imwrite(p, s, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    else: main()

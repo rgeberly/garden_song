@@ -8,8 +8,8 @@
    ================================================================ */
 const IMG_MOVES=new Image(), KACT_ROW={}, KACT_MS=62, KACT_PAT=95, KACT_HOLD=[8,16]; let KACT=null;
 KAIT_MOVES.rows.forEach((r,i)=>{ KACT_ROW[r.k]=i; });
-const kaitMovesImg=()=>IMG_MOVES.src?IMG_MOVES:(IMG_MOVES.src=KAIT_MOVES.img,IMG_MOVES);
-function kaitAct(k,flip,ms){ if(typeof suited==='function'&&suited()) return; const P=G.player; kaitMovesImg(); if(typeof styleReady==='function') styleReady(['moves']); P.moving=false; P.dir=k==='kneel'&&flip?6:KAIT_MOVES.rows[KACT_ROW[k]].dir;
+const kaitMovesImg=()=>IMG_MOVES.src?IMG_MOVES:fetchImg(KAIT_MOVES.img,IMG_MOVES);
+function kaitAct(k,flip,ms){ if(typeof suited==='function'&&suited()||typeof nbOn==='function'&&nbOn()) return; const P=G.player; kaitMovesImg(); if(typeof styleReady==='function') styleReady(['moves']); P.moving=false; P.dir=k==='kneel'&&flip?6:KAIT_MOVES.rows[KACT_ROW[k]].dir;
   KACT={k,flip:!!flip,t0:G.t,up:0,ms:ms||0,x:P.x,y:P.y,bag:duffelOn()}; }
 function kaitRise(){ if(KACT&&KACT.k!=='wind'&&!KACT.up) KACT.up=G.t; }
 const KACT_UP=(25-KACT_HOLD[1])*KACT_MS;                /* (how long she takes getting up) */
@@ -19,7 +19,7 @@ function kaitActNow(){ const A=KACT; if(!A) return null; const P=G.player, n=KAI
   if(!imgOk(IMG_MOVES)||typeof styleMade==='function'&&!styleMade('moves')){ A.t0=G.t; return A.up?(KACT=null):null; }
   if(A.k==='wind'){ const i=Math.floor((G.t-A.t0)/((A.ms||2400)/n)); if(i>=n){ KACT=null; return null; } return i; }
   if(A.up){ const from=A.upFrom??(A.upFrom=G.t-A.t0<h0*KACT_MS?n-1-Math.floor((G.t-A.t0)/KACT_MS):h1), i=from+Math.floor((G.t-A.up)/KACT_MS); if(i>=n){ KACT=null; return null; } return i; }
-  const e=(G.t-A.t0)/KACT_MS; if(e<h0) return Math.floor(e); const L=h1-h0, q=((G.t-A.t0-h0*KACT_MS)/KACT_PAT)%(2*L); return h0+Math.floor(q<L?q:2*L-q); }
+  const now=A.rest||G.t, e=(now-A.t0)/KACT_MS; if(e<h0) return Math.floor(e); const L=h1-h0, q=((now-A.t0-h0*KACT_MS)/KACT_PAT)%(2*L);      /* (KACT.rest: her hand's stopped where it was then: the ending) */ return h0+Math.floor(q<L?q:2*L-q); }
 function kaitActFrame(){ const i=kaitActNow(); if(i===null) return null; const M=KAIT_MOVES;
   return {img:kaitImg(IMG_MOVES,'moves'), sx:i*M.cw, sy:KACT_ROW[KACT.k]*M.ch, cw:M.cw, ch:M.ch, foot:M.foot, flip:KACT.flip}; }
 /* steps for a story: down (and stroking), and up again */

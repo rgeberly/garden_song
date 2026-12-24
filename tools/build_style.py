@@ -29,8 +29,10 @@ STYLE_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots
 # sets where her bikini is (Dec 14: the user's bikini art in one flat lime key colour, found exactly: build_doll.lime_of;
 # the game paints it in the colour or print she wears, and always, as the lime's never shown)
 LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout', 'ptbikini', 'ptbikinibattle', 'batlbikini', 'kobikini')
-# (socks and tights: never in her bikini; changing back, only once she's dressed, for her pose: 35-boutique.js POSE.everyday)
-LEGS_FROM = {'swimout': 49}
+# (socks and tights: never in her bikini. Changing, they come and go with her skirt (the user, Dec 21): changing back, from the frame it's
+# pulled up, the 35th; changing in, till it starts to fall, the 15th. Until then: none changing in, and back only from the 50th, her pose)
+LEGS_FROM = {'swimout': 34}
+LEGS_TILL = {'swimin': 14}
 RAISED = ('run', 'batl')                  # (sets where a boot's held up high: build_doll.raised_boots)
 ONLY_BIKINI = ('bikini', 'bikiniswim', 'bikinirun', 'ptbikini', 'ptbikinibattle', 'batlbikini', 'kobikini')       # (her in just her bikini: no flannel, skirt or boots)
 
@@ -315,15 +317,39 @@ def touch_legs(f, p, g, bl, add, rem):
     near = lab[new] - 1; g[new] = g[ys[near], xs[near]]; bl[new] = bl[ys[near], xs[near]]
 
 
-def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, legs_from=0, touch=None, autos=None, paint=None, tick=None, found=None, moves=None):
+def kick2_boots(f, p):
+    """her turning back kick (battle row kick2, Dec 22): the boot she kicks with is up by her hip, beside her hair and flannel, where
+    the finders take it for hair or leave it out. Leather-brown blobs with her skin by them and little bright hair round them are boots"""
+    Hr, Bo, near_ = STYLE_PARTS.index('hair') + 1, STYLE_PARTS.index('boots') + 1, [STYLE_PARTS.index(k) + 1 for k in ('skin', 'legs', 'boots')]
+    a = f[..., 3] > 127
+    lab = cv2.cvtColor(np.ascontiguousarray(f[..., :3]), cv2.COLOR_BGR2LAB).astype(np.float32); L = lab[..., 0]
+    C = np.hypot(lab[..., 1] - 128, lab[..., 2] - 128); hu = np.degrees(np.arctan2(lab[..., 2] - 128, lab[..., 1] - 128))
+    brown = a & np.isin(p, [0, Hr]) & (hu > 10) & (hu < 85) & (C >= 9) & (C < 51) & (L >= 26) & (L < 104)
+    core = cv2.morphologyEx(brown.astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(core, connectivity=8)
+    k5 = np.ones((5, 5), np.uint8); took = np.zeros(p.shape, bool)
+    for i in range(1, n):
+        if not 60 <= st[i, 4] <= 1600: continue
+        m = lb == i; ring = (cv2.dilate(m.astype(np.uint8), k5) > 0) & ~m & a
+        if (ring & np.isin(p, near_)).sum() < 3: continue
+        if (ring & (p == Hr) & ((C >= 51) | (L >= 104))).sum() > 0.3 * ring.sum(): continue        # (a shadow in her hair)
+        took |= m
+    if not took.any(): return p
+    p = p.copy()            # (and its darker edge and shading)
+    p[took | (cv2.dilate(took.astype(np.uint8), k5) > 0) & a & np.isin(p, [0, Hr]) & (C < 51) & (L < 104)] = Bo
+    return p
+
+
+def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, legs_from=0, touch=None, autos=None, paint=None, tick=None, found=None, moves=None, legs_till=None):
     """the parts map for a sheet, region by region (each a frame); her legs (for socks and tights) only from
-    frame legs_from on, none if None. paint: parts painted by hand (fashion.py); found: a map to fill with what
+    frame legs_from on (and before legs_till, if given), none if None. paint: parts painted by hand (fashion.py); found: a map to fill with what
     was found, plus 1, where hand work (painted parts, leg touch-ups) covers it, for the fashion editor;
     moves: {'group': which animation each frame's in, 'loop', 'offs'}, for mend.py's look over them all together"""
     import build_red, build_doll
     H, W = im.shape[:2]; out = np.zeros((H, W, 3), np.uint8)
     hs = [int(np.ptp(np.nonzero(im[y:y + h, x:x + w, 3].max(1) > 0)[0])) + 1 for x, y, w, h in regions if im.shape[2] == 4 and im[y:y + h, x:x + w, 3].max() > 0]
     tall = float(np.percentile(hs, 75)) if hs else None   # (her standing height in this sheet: legs measured by it, every frame alike)
+    legs_on = lambda fi: not portrait and legs_from is not None and fi >= legs_from and (legs_till is None or fi < legs_till)
     seen = []                     # (each frame as it's first found; then all of them looked over together: mend.py; then the rest)
     for fi, (x, y, w, h) in enumerate(regions):
         f = im[y:y + h, x:x + w]; notHer = None
@@ -403,6 +429,7 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
             p = build_doll.fill_skin(f, p, shine_from=int(h * 0.62))
         if key == 'batl': p = build_doll.fix_boots(f, p)    # (a kicked-up boot isn't hair: in battle, where she kicks)
         if key in RAISED: p = build_doll.raised_boots(f, p)
+        if key == 'batl' and moves and moves.get('names') and moves['names'][moves['group'][fi]] == 'kick2': p = kick2_boots(f, p)
         if key in LIME_SETS and not portrait and moves:       # (her sunglasses take no dye)
             ln = mend.shades(f, 0.42 if key == 'swimin' and 29 <= fi < 33 else 0.17)
             if key in ONLY_BIKINI: ln |= build_doll.lenses_of(f)
@@ -414,6 +441,10 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
             p[towel] = 0; notHer = notHer | (towel | (cv2.dilate(towel.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0) & (p == 0))
             if fi < 18:
                 pale = R.lch(f); pale = (f[..., 3] > 0) & (pale[1] < 10) & (pale[0] > 120); p[pale & (p != STYLE_PARTS.index('bikini') + 1)] = 0; notHer |= pale
+        if key == 'swimout' and fi >= 18:                     # (and the towel lying on the ground while she dresses, apart from her: no part of her, Dec 21;
+            n_, lb_, st_, _ = cv2.connectedComponentsWithStats((f[..., 3] > 0).astype(np.uint8), connectivity=8)      #  build_outfits.towel_lies)
+            if n_ > 2:
+                heap = (lb_ > 0) & (lb_ != 1 + int(np.argmax(st_[1:, 4]))); p[heap] = 0; notHer = heap if notHer is None else notHer | heap
         seen.append([fi, f, M, p, notHer])
     if moves and seen:
         only = ('skin', 'hair', 'bikini') if key in ONLY_BIKINI else None if key in LIME_SETS else ('skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'boots')
@@ -427,12 +458,24 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
                     n_, lb_, st_, _ = cv2.connectedComponentsWithStats(fl.astype(np.uint8), connectivity=8); bk_ = cv2.dilate((s[3] == STYLE_PARTS.index('bikini') + 1).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
                     for i in range(1, n_):
                         if st_[i, 4] < 45 and (bk_ & (lb_ == i)).any(): s[3][lb_ == i] = STYLE_PARTS.index('bikini') + 1
+            if key in ONLY_BIKINI:                             # (a dark patch on its own isn't her bikini: the shadow between her arm and her side, running,
+                n_, lb_, st_, _ = cv2.connectedComponentsWithStats((s[3] == STYLE_PARTS.index('bikini') + 1).astype(np.uint8), connectivity=8)       #  which took a print brightly. Dec 21)
+                v_ = s[1][..., :3].max(2)
+                for i in range(1, n_):
+                    if 10 <= st_[i, 4] < 400 and np.median(v_[lb_ == i]) < 70: s[3][lb_ == i] = 0
             for i, k in enumerate(STYLE_PARTS):
                 if s[2].get(k) is not None: s[2][k] = s[3] == i + 1
     for fi, f, M, p, _ in seen:
         x, y, w, h = regions[fi]
         if portrait:
             mend.portrait(f, p, STYLE_PARTS)
+            if lime:                                           # (her irises' darker greens aren't her bikini, Dec 21: the flannel's finder takes them, and in
+                ez = (p == STYLE_PARTS.index('eyes') + 1).astype(np.uint8)     #  her bikini pictures all of the flannel's green is bikini; round each eye they're her eye)
+                n_, lb_, st_, _ = cv2.connectedComponentsWithStats(ez, connectivity=8); zone = np.zeros_like(ez)
+                for i in range(1, n_):
+                    if st_[i, 4] >= 40: cv2.fillPoly(zone, [cv2.convexHull(np.argwhere(lb_ == i)[:, ::-1].astype(np.int32))], 1)
+                zone = cv2.dilate(zone, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))) > 0
+                p[zone & np.isin(p, [STYLE_PARTS.index(k) + 1 for k in ('bikini', 'plaid', 'cuff')])] = STYLE_PARTS.index('eyes') + 1
             if face == 'kaitlyn-incantation':                  # (her hair under the spell's glow: warm still, but washed out)
                 lc_ = mend.lch(f); hr_ = (p == STYLE_PARTS.index('hair') + 1).astype(np.uint8); hr_[int(h * 0.36):] = 0; hull = cv2.convexHull(np.argwhere(hr_)[:, ::-1].astype(np.int32)); near = np.zeros_like(hr_); cv2.fillPoly(near, [hull], 1); near[int(h * 0.36):] = 0
                 p[(near > 0) & (p != STYLE_PARTS.index('eyes') + 1) & (lc_[2] > 15) & (lc_[2] < 66) & (lc_[1] > 17) & (mend.hairy(lc_[0], lc_[1]) > -16) & ((p != STYLE_PARTS.index('skin') + 1) | (np.indices(p.shape)[0] < h * 0.2) | (np.abs(np.indices(p.shape)[1] - w / 2) > w * 0.17))] = STYLE_PARTS.index('hair') + 1
@@ -449,11 +492,11 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
             for i, k in enumerate(STYLE_PARTS):
                 if M.get(k) is not None: M[k] = p == i + 1
         p = build_doll.drop_buttons(f, p, portrait)    # (her flannel's buttons stay white: Dec 15)
-        lg, lt, la = build_doll.legs_of(f, p, tall, key in ('anim', 'run')) if not portrait and legs_from is not None and fi >= legs_from else (None, None, None)   # (her bare legs, for tights and socks: green how far up)
+        lg, lt, la = build_doll.legs_of(f, p, tall, key in ('anim', 'run')) if legs_on(fi) else (None, None, None)   # (her bare legs, for tights and socks: green how far up)
         if lg is not None: p[lg] = STYLE_PARTS.index('legs') + 1
         g = np.zeros_like(p); bl = np.zeros_like(p)
         if lg is not None: g[lg] = lt[lg]; bl[lg] = la[lg]     # (green: how far up her leg, its share; blue: in units of her height)
-        if not portrait and legs_from is not None and fi >= legs_from:
+        if legs_on(fi):
             if touch is not None and touch['add'] is not None:   # (as touched up by hand)
                 if found is not None:
                     on = touch['add'][y:y + h, x:x + w] | touch['rem'][y:y + h, x:x + w]; found[y:y + h, x:x + w][on] = p[on] + 1
@@ -475,17 +518,43 @@ def parts_of(im, regions, portrait, face=None, lime=False, key='', anchor=None, 
         if M['freckles'].any():
             nof = R.freckle(f, M, 0.0)
             L = cv2.cvtColor(nof[..., :3], cv2.COLOR_BGR2LAB)[..., 0]; bl[M['freckles']] = L[M['freckles']]
-        if lime and not portrait and isinstance(anchor, dict):   # (packed frames, her battle sheet: each one's top left from her feet, as drawn)
-            bkm = p == STYLE_PARTS.index('bikini') + 1; ys_, xs_ = np.nonzero(bkm); ox_, oy_ = anchor['offs'][fi]
-            g[ys_, xs_] = np.clip(128 + ox_ + xs_, 0, 255).astype(np.uint8)
-            bl[ys_, xs_] = np.clip(anchor['y'] + 3 + oy_ + ys_, 0, 255).astype(np.uint8)
-        elif lime and not portrait and anchor:  # (on the bikini, each pixel's place in its frame from the middle of her feet
-            bkm = p == STYLE_PARTS.index('bikini') + 1         #  (or of her, swimming), as the doll's is: a print's drawn from there,
-            ys_, xs_ = np.nonzero(bkm)                         #  so it's the same frame to frame, and as on the doll; green x+128, blue y+oy)
-            g[ys_, xs_] = np.clip(128 + xs_ - w // 2, 0, 255).astype(np.uint8)
-            bl[ys_, xs_] = np.clip(anchor[1] + ys_ - anchor[0], 0, 255).astype(np.uint8)
         out[y:y + h, x:x + w] = np.dstack([bl, g, p])          # (BGR: red is the part)
+    if lime and not portrait and anchor: stuck(im, regions, out, key, anchor, moves)
     return out
+
+
+STUCK = {}                        # (each set's STYLE_ANCHOR, as stuck() made it)
+def stuck(im, regions, out, key, anchor, moves):
+    """on the bikini, where each pixel's bit of fabric is in its animation's reference frame, from the middle of her feet there
+    (or of her, swimming), as the doll's is measured: a print's drawn from there, so it's as on the doll and goes with the
+    fabric as she moves (Dec 21: tools/stick.py; till then each pixel's own place in its frame, so the print stood still
+    while she moved under it). Green: x, blue: y, each times STYLE_ANCHOR's third number (2: half pixels, where they fit
+    in a byte) plus its first and second. An idle and its walk share a reference (moves' 'pair'), so setting off doesn't
+    change the print."""
+    import stick
+    BK = STYLE_PARTS.index('bikini') + 1; packed = isinstance(anchor, dict); frames = []
+    for fi, (x, y, w, h) in enumerate(regions):
+        ox, oy = (anchor['offs'][fi][0], anchor['offs'][fi][1] + 3) if packed else (-(w // 2), -anchor[0])
+        frames.append((im[y:y + h, x:x + w], out[y:y + h, x:x + w, 2] == BK, int(ox), int(oy)))
+    groups = list(moves['group']) if moves else [0] * len(frames); ref_of = {}; seqs = list(groups)
+    if moves and moves.get('pair'):
+        groups = [g // moves['pair'] for g in groups]
+    if moves and moves.get('loop'):       # (a loop's reference is its first frame; else the one with the usual amount of bikini showing)
+        for g in set(groups): ref_of[g] = next((i for i, k in enumerate(groups) if k == g and frames[i][1].any()), 0)
+    uv = stick.places(frames, groups, ref_of, seqs, bool(moves and moves.get('loop')), say=lambda g, r, n, bad: bad and print('   %s: animation %s, %d piece-frames of %d frames not found (settled from those beside them)' % (key, g, bad, n)))
+    US, VS = [], []
+    for fr, q in zip(frames, uv):
+        m = fr[1]; ys, xs = np.nonzero(m)
+        US.append(q[0][m] if q is not None else (xs + fr[2]).astype(np.float32)); VS.append(q[1][m] if q is not None else (ys + fr[3]).astype(np.float32))
+    au, av = np.concatenate(US), np.concatenate(VS)
+    if not len(au): return
+    lo_u, hi_u, lo_v, hi_v = [float(np.percentile(a, p)) for a, p in ((au, 0.2), (au, 99.8), (av, 0.2), (av, 99.8))]
+    sc = 2 if max(hi_u - lo_u, hi_v - lo_v) * 2 <= 250 else 1
+    a0 = int(round(128 - sc * (lo_u + hi_u) / 2)); a1 = int(round(128 - sc * (lo_v + hi_v) / 2))
+    for (x, y, w, h), fr, U, V in zip(regions, frames, US, VS):
+        m = fr[1]; o = out[y:y + h, x:x + w]
+        o[..., 1][m] = np.clip(np.round(a0 + sc * U), 0, 255).astype(np.uint8); o[..., 0][m] = np.clip(np.round(a1 + sc * V), 0, 255).astype(np.uint8)
+    STUCK[key] = [a0, a1, sc]
 
 
 def leg_frames():
@@ -736,10 +805,10 @@ def main():
         SETS.append(('face:' + m.group(1), os.path.basename(p), lambda H, W: [(0, 0, W, H)], True, m.group(1)))
     # (which animation each frame's in, for looking at each with those before and after: mend.py; none for a single picture)
     by_y = lambda ch, loop: lambda R_: {'group': [r[1] // ch for r in R_], 'loop': loop}
-    by_row = lambda M_: lambda R_: {'group': [k for k, r in enumerate(M_['rows']) for f in r['f']], 'loop': False, 'offs': [(int(f[4]), int(f[5])) for r in M_['rows'] for f in r['f']]}
+    by_row = lambda M_: lambda R_: {'group': [k for k, r in enumerate(M_['rows']) for f in r['f']], 'names': [r['name'] for r in M_['rows']], 'loop': False, 'offs': [(int(f[4]), int(f[5])) for r in M_['rows'] for f in r['f']]}
     MOVES = {'moves': by_y(KM['ch'], False), 'anim': by_y(AM['ch'], True), 'run': by_y(RM['ch'], True), 'batl': by_row(BM), 'pose': by_y(PM['ch'], False), 'party': lambda R_: {'group': list(range(len(R_))), 'loop': False},
              'swimin': lambda R_: {'group': [0] * len(R_), 'loop': False}, 'swimout': lambda R_: {'group': [0] * len(R_), 'loop': False},
-             'bikini': by_y(BK['ch'], True), 'bikiniswim': by_y(BS['ch'], True), 'bikinirun': by_y(BR['ch'], True)}
+             'bikini': lambda R_: dict(by_y(BK['ch'], True)(R_), pair=2), 'bikiniswim': by_y(BS['ch'], True), 'bikinirun': by_y(BR['ch'], True)}
     if BBM: MOVES['batlbikini'] = by_row(BBM)
     # (where a print's measured from in a frame: [her feet's row in the cell, the blue that stands for it])
     ANCHOR = {'bikini': [BK['foot'], 192], 'bikinirun': [BR.get('foot', 173), 192], 'swimin': [SI['foot'], 192], 'swimout': [SO['foot'], 192],
@@ -749,6 +818,8 @@ def main():
     made = js_const('STYLE_SETS', 'js/data/style.js') if have else {}
     try: lime = js_const('STYLE_LIME', 'js/data/style.js') if have else {}
     except Exception: lime = {}
+    try: anch = js_const('STYLE_ANCHOR', 'js/data/style.js') if have else {}
+    except Exception: anch = {}
     only = [a for a in sys.argv[1:] if not a.startswith('-')]
     for key, f, regions, portrait, face in SETS:
         if only and key not in only and ('--exact' in sys.argv or not any(key.startswith(o) for o in only)): continue
@@ -757,9 +828,9 @@ def main():
         t = time.time()
         if key in ('ko', 'kobikini'): im = np.rot90(im).copy()          # (lying down, head to the right: found as if she stood)
         P = parts_of(im, regions(*im.shape[:2]), portrait, face, ('only' if key in ONLY_BIKINI else True) if key in LIME_SETS else False, key, ANCHOR.get(key),
-                     LEGS_FROM.get(key) if key in LIME_SETS else 0, legs_touch(key) if key in LEG_SETS else None, autos := ({} if key in LEG_SETS else None),
+                     LEGS_FROM.get(key, 0 if key in LEGS_TILL else None) if key in LIME_SETS else 0, legs_touch(key) if key in LEG_SETS else None, autos := ({} if key in LEG_SETS else None),
                      paint=(painting := fashion.painted(key, im.shape)), tick=fashion.ticker, found=(found := np.zeros(im.shape[:2], np.uint8)),
-                     moves=MOVES[key](regions(*im.shape[:2])) if key in MOVES else None)
+                     moves=MOVES[key](regions(*im.shape[:2])) if key in MOVES else None, legs_till=LEGS_TILL.get(key))
         fashion.save_found(key, found)
         if not portrait:          # (the line round her is no part of her: dye and clothes leave it black)
             for x, y, w, h in regions(*im.shape[:2]): P[y:y + h, x:x + w][outline.on_line(im[y:y + h, x:x + w])] = 0
@@ -776,6 +847,7 @@ def main():
                   if im[y:y + h, x:x + w, 3].max() > 0]
             lime[key] = int(np.median(hs))
         else: lime.pop(key, None)
+        if key in STUCK: anch[key] = STUCK[key]
         name = os.path.splitext(f)[0] + '_parts.png'
         cv2.imwrite(os.path.join(SPR, name), P, [cv2.IMWRITE_PNG_COMPRESSION, 9])
         made[key] = name
@@ -788,8 +860,8 @@ def main():
         'const STYLE_SETS=%s;\n' % json.dumps(made, separators=(',', ':')),
         '/* sets with her lime bikini in them: her height in their frames */\n',
         'const STYLE_LIME=%s;\n' % json.dumps(lime, separators=(',', ':')),
-        '/* sets whose bikini pixels hold their place in the frame (green: x+128 from its middle; blue: y + the second from her feet, or her middle swimming), for a print placed alike in every frame and on the doll */\n',
-        'const STYLE_ANCHOR=%s;\n' % json.dumps({k: [128, v[1]] for k, v in ANCHOR.items() if k in lime}, separators=(',', ':')),
+        '/* sets whose bikini pixels hold where their bit of fabric is in the reference frame of its animation, from her feet (or her middle swimming): green x, blue y, each times the third number, plus the first and second (tools/stick.py), for a print that goes with her and is placed as on the doll */\n',
+        'const STYLE_ANCHOR=%s;\n' % json.dumps({k: v for k, v in anch.items() if k in lime and k in ANCHOR}, separators=(',', ':')),
         'const STYLE_XY={ptbikini:%s,ptbikinibattle:%s};\n' % (json.dumps(XY), json.dumps(XY))]))
     print('done in %.0fs' % (time.time() - t0))
 

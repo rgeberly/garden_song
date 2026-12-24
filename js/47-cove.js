@@ -41,14 +41,15 @@ function drawCoveSea(cam,k){
   if(vx1<S.foam[1].x-40||vy1<S.deep[1]) return;                                     /* (none of it in view) */
   b.save(); b.translate(-cam.x,-cam.y); b.scale(f,f); b.imageSmoothingEnabled=true;
   if(pim&&deep){
-    const g=seaLayer(0), sc=pim.naturalWidth/S.paint[0], y0=Math.max(Y,vy0)|0, y1=Math.min(Y+H,vy1), x0=Math.max(X,vx0), x1=Math.min(X+W,vx1), step=3; g.imageSmoothingEnabled=true;
+    const sc=pim.naturalWidth/S.paint[0], y0=Math.max(Y,vy0)|0, y1=Math.min(Y+H,vy1), x0=Math.max(X,vx0), x1=Math.min(X+W,vx1), step=6;      /* (painting px: about 2 of the place's, as the beach's sea is cut; at 3 it was over 500 slices a frame) */
+    const R=seaRect(x0,y0,Math.max(x0,x1),Math.max(y0,y1+step)), g=seaLayer(0,R); g.imageSmoothingEnabled=true;      /* (R: only the part of the screen the sea's in is cleared, drawn and laid on: 28-water.js) */
     if(x1>x0){ for(let y=y0;y<y1;y+=step){ const o=(Math.sin(y*0.066+t*0.9)*0.6+Math.sin(y*0.023-t*0.55)*0.4)*COVE_RIPPLE*2*k; g.drawImage(pim,x0*sc,y*sc,(x1-x0)*sc,step*sc,x0+o,y,x1-x0,step); }
-      g.globalCompositeOperation='destination-in'; g.drawImage(deep,X,Y,W,H); b.save(); b.setTransform(1,0,0,1,0,0); b.drawImage(SEA_OC[0],0,0); b.restore(); }
-    if(streaks&&x1>x0){ const h=seaLayer(1), Q=S.lines, far=Q.from+Q.step*(Q.list.length-1); h.lineCap='round'; h.lineJoin='round'; h.strokeStyle='#fff';
+      g.globalCompositeOperation='destination-in'; g.drawImage(deep,X,Y,W,H); if(R[2]>0&&R[3]>0){ b.save(); b.setTransform(1,0,0,1,0,0); b.drawImage(SEA_OC[0],R[0],R[1],R[2],R[3],R[0],R[1],R[2],R[3]); b.restore(); } }
+    if(streaks&&x1>x0&&R[2]>0&&R[3]>0){ const h=seaLayer(1,R), Q=S.lines, far=Q.from+Q.step*(Q.list.length-1); h.lineCap='round'; h.lineJoin='round'; h.strokeStyle='#fff';
       for(let i=0;i<4;i++){ const u=(t/COVE_SWELL_S+i/4)%1, d=far*(1-u), a=Math.sin(Math.PI*Math.min(1,u*1.04));         /* (born far out, fading as it reaches the shore) */
         coveLine(h,d); for(const [lw,al] of [[84,0.16],[54,0.24],[28,0.34],[10,0.4]]){ h.lineWidth=lw; h.globalAlpha=al*a; h.stroke(); } }
       h.globalAlpha=1; h.globalCompositeOperation='destination-in'; const z=coveLit(deep,streaks); h.drawImage(z,X,Y,W,H);
-      b.save(); b.setTransform(1,0,0,1,0,0); b.globalCompositeOperation='lighter'; b.globalAlpha=Math.min(1,0.5*k*(0.3+0.7*day)); b.drawImage(SEA_OC[1],0,0); b.restore(); } }
+      b.save(); b.setTransform(1,0,0,1,0,0); b.globalCompositeOperation='lighter'; b.globalAlpha=Math.min(1,0.5*k*(0.3+0.7*day)); b.drawImage(SEA_OC[1],R[0],R[1],R[2],R[3],R[0],R[1],R[2],R[3]); b.restore(); } }
   /* the foam: the painting under it, then the foam itself */
   const un=coveImg('under_'+season()), pics=S.foam.map(F=>coveImg('foam_'+F.n));
   if(un&&pics.every(Boolean)){ const [x,y,w,h]=S.under; b.drawImage(un,x,y,w,h);

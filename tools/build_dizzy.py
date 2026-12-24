@@ -82,7 +82,7 @@ def main():
     for q in D: D[q] = {'ax': D[q]['ax'], 'ay': D[q]['ay'], 'f': [[*at[i], out[i].shape[1], out[i].shape[0], 2] for i in D[q]['i']]}
     R = D['ready']; xs = np.nonzero((out[0][..., 3] > 0).any(0))[0]
     ART = {'ax': R['ax'], 'ay': R['ay'], 'stance': {'bw': int(xs[-1] - xs[0]), 'ax': R['ax'], 'ay': R['ay'], 'r': R['f'][0]}, 'attack': D['attack'], 'rest': D['rest'], 'victory': R, 'ready': R['f']}
-    a = BP.plain_cut(cv2.imread(SRC + 'Dizzy front.png')); ys, xs = np.where(a[..., 3] > BP.ALPHA); w = xs.max() - xs.min(); mid = (xs.min() + xs.max()) // 2; q = int(w * 1.12); y0 = ys.min() - int(q * 0.04)
+    a = BP.plain_cut(cv2.imread(SRC + 'Dizzy front.png'), 5.5); ys, xs = np.where(a[..., 3] > BP.ALPHA); w = xs.max() - xs.min(); mid = (xs.min() + xs.max()) // 2; q = int(w * 1.12); y0 = ys.min() - int(q * 0.04)
     p = a[y0:y0 + q, mid - q // 2:mid - q // 2 + q]; cv2.imwrite(os.path.join(SPR, 'portrait_dizzy.png'), cv2.resize(p, (BP.PORTRAIT_H,) * 2, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_PNG_COMPRESSION, 9])
     with open(os.path.join(HERE, 'js', 'data', 'dizzy.js'), 'w', encoding='utf8', newline='\n') as f:
         f.write('/* made by tools/build_dizzy.py: Dizzy on the map, and in a fight */\nconst DIZZY_MAP=' + json.dumps(MAP, separators=(',', ':')) + ';\nconst DIZZY_PUP=' + json.dumps(PUP, separators=(',', ':')) + ';\nconst DIZZY_ART=' + json.dumps(ART, separators=(',', ':')) + ';\n')

@@ -6,10 +6,10 @@
    picture (assets/scenes/title.jpg), over a drawn sky, once it has loaded. */
 const TITLE_RISE=11000, TITLE_HORIZON=0.5;     /* how long the sunrise takes (ms); where the horizon is */
 /* where the light comes from in the title picture (shares of its width and height) */
-const TITLE_SUN={x:0.88,y:0.62};
+const TITLE_SUN={x:0.88,y:0.62}, TITLE_SUN_WIDE={x:0.74,y:0.47};
 let titleT0=null, TITLE_IMG=null;
 function titleImg(){
-  if(!TITLE_IMG){ TITLE_IMG=new Image(); TITLE_IMG.src='assets/scenes/title.jpg'; }
+  const k=hasWidePic('title')?'title_wide':'title'; if(!TITLE_IMG||TITLE_IMG.k!==k){ TITLE_IMG=new Image(); TITLE_IMG.k=k; TITLE_IMG.src='assets/scenes/'+k+'.jpg'; }
   return TITLE_IMG.complete&&TITLE_IMG.naturalWidth?TITLE_IMG:null;
 }
 /* the logo (logo or logo frame in the art folder, as assets/sprites/logo.png): with the
@@ -31,16 +31,17 @@ function drawTitle(){
   if(titleT0===null) titleT0=G.t;
   const top=BAND_TOP(), bot=BAND_BOT(), H=bot-top, hy=top+H*TITLE_HORIZON;
   const raw=clamp((G.t-titleT0)/TITLE_RISE,0,1), k=raw*raw*(3-2*raw);    /* eased */
-  const im=titleImg();
+  /* on a wide screen its wide painting (scenes wide/title), a little closer and held at its left, so she stands clear of the menu */
+  const wide=hasWidePic('title'), im=titleImg(), X0=FX0(), S=wide?TITLE_SUN_WIDE:TITLE_SUN;
   /* the picture covers the scene; the sun's glow and rays come from its bright spot */
   let pic=null, sunX=LW*0.66, sunY=hy+26-k*96;
-  if(im){ const r=im.naturalWidth/im.naturalHeight, h=Math.max(H,LW/r), w=h*r;
-    pic={x:(LW-w)/2,y:top+(H-h)/2,w,h}; sunX=pic.x+w*TITLE_SUN.x; sunY=pic.y+h*TITLE_SUN.y+(1-k)*24; }
+  if(im){ const r=im.naturalWidth/im.naturalHeight, h=wide?Math.max(H,SCR_W/r)*1.12:Math.max(H,LW/r), w=h*r;
+    pic=wide?{x:Math.min(X0,X0+SCR_W-w*0.745),y:top+(H-h)*0.7,w,h}:{x:(LW-w)/2,y:top+(H-h)/2,w,h}; sunX=pic.x+w*S.x; sunY=pic.y+h*S.y+(1-k)*24; }
   /* the sky: night blue to dawn pink to morning */
   const sky=b.createLinearGradient(0,top,0,hy);
   sky.addColorStop(0,mixCol('#141a44','#78b8ec',k)); sky.addColorStop(0.65,mixCol('#4a3a78','#bcdcf0',k));
   sky.addColorStop(1,mixCol('#e8784a','#fff0c8',k));
-  b.fillStyle=sky; b.fillRect(0,top,LW,hy-top+2);
+  b.fillStyle=sky; b.fillRect(X0,top,SCR_W,hy-top+2);
   /* the last stars */
   for(let i=0;i<34;i++){ const x=(i*97.1)%LW, y=top+((i*53.7)%(H*0.42));
     b.globalAlpha=Math.max(0,1-k*2.2)*(0.5+0.5*Math.sin(G.t/400+i)); px(b,x,y,1.5,1.5,'#ffffff'); }
@@ -49,7 +50,7 @@ function drawTitle(){
   const glow=b.createRadialGradient(sunX,sunY,4,sunX,sunY,190);
   glow.addColorStop(0,'rgba(255,240,200,'+(0.55+0.3*k)+')'); glow.addColorStop(0.25,'rgba(255,200,120,'+(0.35*(1-k*0.4))+')');
   glow.addColorStop(1,'rgba(255,170,100,0)');
-  b.fillStyle=glow; b.fillRect(0,top,LW,H);
+  b.fillStyle=glow; b.fillRect(X0,top,SCR_W,H);
   b.fillStyle=mixCol('#ffb070','#fff6dc',k); b.beginPath(); b.arc(sunX,sunY,20,0,7); b.fill();
   /* soft clouds drifting by, pink at first */
   b.fillStyle=k<0.5?'rgba(255,190,200,.45)':'rgba(255,255,255,.55)';
@@ -61,10 +62,10 @@ function drawTitle(){
   }
   /* before sunrise everything is in shadow; the warm light comes up with the sun */
   b.save(); b.globalCompositeOperation='multiply'; b.globalAlpha=(1-k)*0.55;
-  b.fillStyle='#3a3a78'; b.fillRect(0,top,LW,H); b.restore();
+  b.fillStyle='#3a3a78'; b.fillRect(X0,top,SCR_W,H); b.restore();
   b.save(); b.globalCompositeOperation='screen'; b.globalAlpha=0.35*Math.sin(Math.PI*Math.min(1,k*1.3));
-  const warm=b.createRadialGradient(sunX,sunY,10,sunX,sunY,LW); warm.addColorStop(0,'#ffb060'); warm.addColorStop(1,'rgba(255,176,96,0)');
-  b.fillStyle=warm; b.fillRect(0,top,LW,H); b.restore();
+  const warm=b.createRadialGradient(sunX,sunY,10,sunX,sunY,SCR_W); warm.addColorStop(0,'#ffb060'); warm.addColorStop(1,'rgba(255,176,96,0)');
+  b.fillStyle=warm; b.fillRect(X0,top,SCR_W,H); b.restore();
   /* rays once it's up */
   if(k>0.35){ b.save(); b.globalCompositeOperation='screen'; b.globalAlpha=(k-0.35)*0.15;
     for(let i=0;i<9;i++){ const a=Math.PI*(0.62+i*0.11)+Math.sin(G.t/3000+i)*0.02;
@@ -72,10 +73,10 @@ function drawTitle(){
       b.lineTo(sunX+Math.cos(a-0.03)*600,sunY+Math.sin(a-0.03)*600); b.lineTo(sunX+Math.cos(a+0.03)*600,sunY+Math.sin(a+0.03)*600); b.fill(); }
     b.restore(); }
   const dawn=clamp((G.t-titleT0)/TITLE_FADE,0,1);
-  if(dawn<1){ b.fillStyle='rgba(0,0,0,'+(1-dawn)+')'; b.fillRect(0,top,LW,H); }
+  if(dawn<1){ b.fillStyle='rgba(0,0,0,'+(1-dawn)+')'; b.fillRect(X0,top,SCR_W,H); }
   /* a dark band behind the words at the bottom */
   const fade=b.createLinearGradient(0,bot-110,0,bot); fade.addColorStop(0,'rgba(10,16,12,0)'); fade.addColorStop(1,'rgba(10,16,12,.7)');
-  b.fillStyle=fade; b.fillRect(0,bot-110,LW,110);
+  b.fillStyle=fade; b.fillRect(X0,bot-110,SCR_W,110);
   if(titleWoken) drawTitleMenuBack(bot);
   /* the logo rises into the sky as the sun comes up, fading in as it goes */
   const lk=clamp((G.t-titleT0-LOGO_DELAY)/LOGO_RISE,0,1), le=1-Math.pow(1-lk,3), lg=logoImg();
@@ -85,12 +86,12 @@ function drawTitle(){
   blit();
   m.globalAlpha=le;
   if(!lg||TITLE_LOGO==='frame'){ const cy=lcy-20;
-    TO("Kaitlyn's",180,cy,54,'#ffcf3a','center',true,2);
-    TO("Garden Song",180,cy+40,54,'#ffcf3a','center',true,2); }
+    TO("Sunshine",180,cy,54,'#ffcf3a','center',true,2);
+    TO("Song",180,cy+40,54,'#ffcf3a','center',true,2); }
   m.globalAlpha=1;
   if(titleWoken) drawTitleMenuWords(bot);
-  else if(Math.floor(G.t/500)%2===0) TS(padOn()?"♪  PRESS "+PADCH.cross+" TO START  ♪":"♪  TAP TO START  ♪",180,bot-36,28,'#f7f0dc','center',true);
-  TS(padOn()?(AC&&AC.state==="running"?TITLE_PAD():"For sound, tap the screen or press any key once"):IS_TOUCH?"move: stick    act: A    back: B":"move: stick / WASD    act: A / J / space    back: H / esc",
+  else if(Math.floor(G.t/500)%2===0) TS(padOn()?"♪  PRESS TO START  ♪":"♪  TAP TO START  ♪",180,bot-36,28,'#f7f0dc','center',true);
+  TS(padOn()?(AC&&AC.state==="running"?TITLE_PAD():"For sound, tap the screen or press any key once"):IS_TOUCH?"move: stick    act: A    back: B":TITLE_KEYS(),
     180,bot-16,20,'#b8d0b0','center');
 }
 /* ---------- the title's menu ----------
@@ -169,8 +170,8 @@ function drawFade(dt){
   m.save(); m.setTransform(1,0,0,1,0,0); m.fillStyle='rgba(0,0,0,'+a+')'; m.fillRect(0,0,m.canvas.width,m.canvas.height); m.restore();
   /* still waiting for something to arrive: say so, rather than a plain black screen */
   if(FT&&FT.phase==='hold'&&FT.t>700){ const dots='.'.repeat(1+Math.floor(FT.t/400)%3);
-    TDots("Loading",dots.length,DRAW_W/2,SCREEN_H*0.5,22,'#cfe0c4');
-    if(FT.t>12000) T("Still loading: check your connection",DRAW_W/2,SCREEN_H*0.5+26,15,'#9fb2c6','center'); }
+    TDots("Loading",dots.length,DRAW_W/2,SCREEN_H*0.5,WIDE&&typeof wpx==='function'?wpx(13):22,'#cfe0c4');
+    if(FT.t>12000) T("Still loading: check your connection",DRAW_W/2,SCREEN_H*0.5+26,WIDE&&typeof wpx==='function'?wpx(10.5):15,'#9fb2c6','center'); }
 }
 /* is the garden (or wherever she is) ready to show: its painting and the sprites */
 const imgReady=im=>!im||(im.complete&&im.naturalWidth>0);
@@ -256,7 +257,7 @@ function fpsTick(now){
   if(!SHOW_FPS||!fps.shown) return;
   /* (wide: beside the menu button on the slim HUD. Tall: at the view's lower left, above the HUD and the touch buttons, and big enough to
      read: at the very bottom of a phone it was lost among the buttons, or under the phone's own bar: the user, Dec 20) */
-  const s=WIDE?7.5:12, fx=WIDE?G.scene==='world'?SCR_W-38:SCR_W-6:8, fy=WIDE?SCREEN_H-2:fullScene()?VIEW_H-7-(G.scene==='world'?activeBuffs().length*20:0):deckShown()?SCREEN_H-DECK_H-7:SCREEN_H-14, t=fps.shown+(WIDE?"":" fps");
+  const s=WIDE?7.5:12, fx=WIDE?wideStrip()&&G.scene==='world'?SCR_W-38:SCR_W-6:8, fy=WIDE?(wideStrip()?SCREEN_H-2:9):fullScene()?VIEW_H-7-(G.scene==='world'?activeBuffs().length*20:0):deckShown()?SCREEN_H-DECK_H-7:SCREEN_H-14, t=fps.shown+(WIDE?"":" fps");
   m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=WIDE?0.6:0.9; m.font=(WIDE?'':'bold ')+(s*SC)+'px '+FONT; m.textAlign=WIDE?'right':'left'; m.lineJoin='round';
   m.lineWidth=(WIDE?1:3)*SC; m.strokeStyle='#0a0f2a'; m.strokeText(t,fx*SC,fy*SC); m.fillStyle='#e8f0ff'; m.fillText(t,fx*SC,fy*SC); m.restore();
 }
@@ -268,7 +269,7 @@ function fpsTick(now){
    over MELT_MS (a page of the pause menu over MELT_PAGE): its last frame is kept as the change comes (meltKeep, at the
    start of a frame, before it's wiped) and laid over the new one, fading (drawMelt). Nothing waits for it. Going into a
    fight, a place, the pond or a saved game has its own. */
-const MELT_MS=200, MELT_PAGE=120, MELT_SCENES=['world','sys','calendar','shop','menu','boutique','calib','levelup','ask','story','rhythm','cooking'];
+const MELT_MS=200, MELT_PAGE=120, MELT_SCENES=['world','sys','calendar','shop','menu','boutique','calib','levelup','ask','story','rhythm','cooking','fishwall'];
 const MELT_CV=document.createElement('canvas'); let melt=null, meltWas=null, meltPage='';
 const pageKey=()=>G.scene==='sys'?[onHome()?'home':sys.tab,sys.cat,sys.lore,sys.loreSel&&sys.loreSel.k,sys.gfx,modal()?1:0,!!sys.share].join('|'):'';
 function meltKeep(now){
@@ -283,7 +284,7 @@ function drawMelt(now){
    Behind the menus: the screen as it last was out on the map, HUD and all, just where it was, blurred and dark (kept as
    a menu opens: sidesKeep), so nothing jumps. Beside a fight, the pond, the rhythm game, the title or a story picture:
    its own picture, blurred out to the edges (drawSides). */
-const SIDE_SCENES=['title','fishing','rhythm'], MENU_SCENES_BACK=['sys','calendar','shop','menu','boutique','calib'];
+const SIDE_SCENES=['title','fishing'], MENU_SCENES_BACK=['sys','calendar','shop','menu','boutique','calib'];
 const SIDE_CV=document.createElement('canvas'), SIDE_G=SIDE_CV.getContext('2d'), GLOW_CV=document.createElement('canvas'), GLOW_G=GLOW_CV.getContext('2d');
 let sideWas=null, sideMap=false;
 function sidesKeep(){
@@ -321,8 +322,12 @@ const HZ_USUAL=[30,48,50,60,72,75,90,100,120,144,165,180,240,360], HZ_SAMPLES=90
 let REFRESH_HZ=60, hzSeen=[], hzLast=0, capCount=0;
 /* (the screen's frames come no quicker than it shows them, but slower whenever the game can't keep up, as while it loads: so
    it goes by the quickest tenth of each 90, and goes on looking, as a phone measured at 60 while busy was really 120: the user, Dec 20) */
-let hzRounds=0;
+let hzRounds=0, hzScreen='', hzLook=0;
+/* which screen the window is on (its size, sharpness and where it starts): moved to another (a laptop's 165 Hz screen to a 60 Hz TV:
+   the user, Dec 22), the rate is measured afresh, and may come out lower */
+const hzWhere=()=>[screen.width,screen.height,devicePixelRatio,screen.availLeft||0,screen.availTop||0].join(',');
 function hzTick(now){
+  if(now-hzLook>1000){ hzLook=now; const w=hzWhere(); if(hzScreen&&w!==hzScreen){ hzRounds=0; hzSeen=[]; hzLast=0; } hzScreen=w; }
   if(hzRounds>=8) return; if(document.hidden){ hzLast=0; return; }
   if(hzLast){ const d=now-hzLast; if(d>2&&d<60) hzSeen.push(d);
     if(hzSeen.length===HZ_SAMPLES){ const q=[...hzSeen].sort((a,b)=>a-b)[Math.floor(HZ_SAMPLES/10)], hz=1000/q, snap=HZ_USUAL.reduce((a,b2)=>Math.abs(b2-hz)<Math.abs(a-hz)?b2:a);
@@ -355,10 +360,10 @@ function frame(now){
          else if(G.scene==='sleep') updateSleep(dt);
          else if(G.scene==='story'){ updateStory(dt); heartwoodTick(dt); }   /* (the seed planted: its growing plays on) */
          else if(G.msgT>0) G.msgT-=dt; }
-  if(G.scene==='world'||G.scene==='story'){ updateIvy(dt); opTick(dt); tourTick(dt); }      /* (the opening's scenes: 48-opening.js; Dizzy's tour of the village: 56-tour.js) */
+  if(G.scene==='world'||G.scene==='story'){ updateIvy(dt); opTick(dt); tourTick(dt); titucTick(dt); }      /* (the opening's scenes: 48-opening.js; Dizzy's tour of the village: 56-tour.js) */
   if(G.scene==='world'&&!openingOn()&&G.daily.rained!==G.day&&wx().water) wxMorning();      /* (a rainy day loaded or begun) */
   updateWeatherSound(); updateAmbience();
-  if(G.scene==='world'&&LV_UPS.length){ G.scene='levelup'; lvT=0; padVec={x:0,y:0}; padId=null; sfxAt('level_up'); }
+  if(G.scene==='world'&&LV_UPS.length&&!endLvWait()){ G.scene='levelup'; lvT=0; padVec={x:0,y:0}; padId=null; sfxAt('level_up'); }
   padRepeat(dt); keyRepeat(dt);
   /* out and about (and in the menus over it), the music follows the place and season */
   if(musicOn&&AREA_SCENES.includes(G.scene)){ setMusic(areaMusic()); updateNightMusic(); }   /* (fading out late at night outdoors) */
@@ -379,6 +384,8 @@ function frame(now){
   else if(G.scene==='calendar') drawCalendar();                /* (the wide screen's calendar: 42-wide-menus.js) */
   else if(G.scene==='calib'){ updateCalib(dt); drawCalib(); }
   else if(G.scene==='cooking') drawCooking(dt);              /* (54-cooking.js) */
+  else if(G.scene==='yard') drawYard(dt);
+  else if(G.scene==='fishwall') drawFishWall(dt);              /* (Cap'n's Record Wall: 70-fish-wall.js) */              /* (Big Bro's Backyard: 67-backyard.js) */
   else if(G.scene==='boutique') drawBoutique(dt);              /* (the beach boutique's dress-up doll: 35-boutique.js) */
   else if(G.scene==='rhythm') drawRhythm();
   else if(G.scene==='battle') drawBattle(dt);
@@ -389,7 +396,7 @@ function frame(now){
   else if(G.scene==='fishing') drawFishing(dt);
   /* the garden's HUD draws the deck itself; everywhere else it goes on top */
   if(deckShown()&&G.scene!=='world'&&G.scene!=='ask'&&G.scene!=='battleIn'&&G.scene!=='fade') drawDeck();
-  if(WIDE){ if(SIDE_SCENES.includes(G.scene)&&!(G.scene==='fishing'&&fishWide())) drawSides(); if(ctrlOn()&&!['ask','battleIn','fade'].includes(G.scene)) drawSideControls(); }
+  if(WIDE){ if(SIDE_SCENES.includes(G.scene)&&!(G.scene==='fishing'&&fishWide())&&!(G.scene==='title'&&hasWidePic('title'))) drawSides(); if(ctrlOn()&&!['ask','battleIn','fade'].includes(G.scene)) drawSideControls(); }
   drawMelt(now);
   drawFade(dt);
   drawGiftCard(dt);                       /* how much a gift meant (32-social.js) */
@@ -406,7 +413,7 @@ function drawLoading(){
   m.fillStyle='#2b1c12'; m.fillRect((x-3)*SC,(y-3)*SC,(w+6)*SC,20*SC);
   m.fillStyle='#3d5240'; m.fillRect(x*SC,y*SC,w*SC,14*SC);
   m.fillStyle='#c9a84a'; m.fillRect(x*SC,y*SC,w*p*SC,14*SC);
-  T("Kaitlyn's Garden Song",SCR_W/2,SCREEN_H*0.44,40,'#ffcf3a','center',true);
+  T("Sunshine Song",SCR_W/2,SCREEN_H*0.44,40,'#ffcf3a','center',true);
   T(loadErr.length?("Could not load "+loadErr.length+" file(s)"):("Loading  "+Math.round(p*100)+"%"),
     SCR_W/2,y+34,24,loadErr.length?'#e08a7a':'#cfe0c4','center');
   if(loadErr.length)
@@ -416,8 +423,10 @@ let booted=false;
 function boot(){
   if(booted) return;
   /* the title theme is tried straight away, while the pictures are still loading */
-  if(!boot.tried){ boot.tried=true; titleMusic(true); titleImg(); }
-  if(assetsReady<IMG_TOTAL){ drawLoading(); requestAnimationFrame(boot); return; }
+  if(!boot.tried){ boot.tried=true; titleMusic(true); }
+  const inYet=document.readyState!=='loading';       /* (every file of the game's read: the title and the loop use the later ones too) */
+  if(inYet) titleImg();
+  if(!inYet||assetsReady<IMG_TOTAL){ drawLoading(); requestAnimationFrame(boot); return; }
   booted=true;
   buildWorld();
   FRESH_SAVE=saveObj();                    /* a new game starts from exactly this */

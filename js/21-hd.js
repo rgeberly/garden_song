@@ -161,6 +161,7 @@ function hdLight(dt,k,T0,T1,indoors,ox=0,oy=0,z=1){           /* (z: the map's z
   const nm=Math.round(HD_MOTES*gfxK('motes')*0.85*DRAW_W/LW/z), first=!HD_MOTE.length; if(HD_MOTE.length>nm) HD_MOTE.length=nm;
   while(HD_MOTE.length<nm) HD_MOTE.push({x:rnd(0,DRAW_W)+ox,y:rnd(T0,T0+H*0.8)+oy,t:first?rnd(0,6000):0,life:rnd(4000,8000),
     vx:rnd(-0.004,0.008),vy:rnd(-0.006,0.002),ph:rnd(0,TAU),s:rnd(1.6,3)});
+  if(typeof endStill==='function'&&endStill()) HD_MOTE.length=0;          /* (the ending's dawn: no motes or fireflies, so the one light at the tree is Sunshine's) */
   HD_MOTE.forEach(p=>{ p.t+=dt; p.x+=(p.vx*dt+Math.sin(G.t/900+p.ph)*0.02)*z; p.y+=(p.vy*dt+Math.cos(G.t/1100+p.ph)*0.015)*z;
     const q=Math.sin(Math.PI*clamp(p.t/p.life,0,1)), x=p.x-ox, y=p.y-oy;
     if(night>0.5&&NO_FIREFLIES.includes(G.area)&&!G.indoors&&G.scene!=='battle') return;                 /* (out over the sea) */

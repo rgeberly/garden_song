@@ -39,8 +39,8 @@ Object.assign(GOODS,{
   kathearring: {name:"Kathmandu's Earring",value:900,kind:'drop',col:'#e8b83a',flavor:"He took it off himself, and held it out. You've never been so afraid of good manners."},
 });
 Object.assign(EQUIP,{
-  lawnchair:   {name:"Lawn Chair",slot:'acc',desc:"Folds up under one arm. +8 Defense, +6 Strength, and whoever hits its owner gets a fifth of it back.",own:()=>!!G.gear.lawnchair,stats:{def:8,str:6},perks:{thorns:0.2}},
-  kathearring: {name:"Kathmandu's Earring",slot:'acc',desc:"+10 Agility, +8 Strength. 8% more critical hits, and everything hits 25% harder at night.",own:()=>!!G.gear.kathearring,stats:{agi:10,str:8},perks:{crit:0.08,night:0.25}},
+  lawnchair:   {name:"Lawn Chair",slot:'acc',desc:"Folds out in one motion. +40 max HP, and whoever has it mends 15% of their HP when they Focus or Meditate.",own:()=>!!G.gear.lawnchair,stats:{hp:40},perks:{rest:0.15}},
+  kathearring: {name:"Kathmandu's Earring",slot:'acc',desc:"+15 Agility. 12% more critical hits, and everything hits 25% harder at night.",own:()=>!!G.gear.kathearring,stats:{agi:15},perks:{crit:0.12,night:0.25}},
 });
 MAP_BIGGER.florida=0.85; MAP_BIGGER.kathmandu=0.92;
 const WILD_Q=location.search;
@@ -109,7 +109,8 @@ const FLORW={
   beaten:[FM("GOOD fight! GREAT fight! Same time tomorrow? No! I got court."),K('grin',"Good luck!"),FM("I'm on the JURY!")],
   capn:["You met him, didn't you? Shorts? Lawn chair?","That man owes me a boat."], chason:["You met my guy from the slough! Legend.","We don't talk about the mower, sis."] };
 const florBeaten=()=>beatN('florida')>(G.story.florBeat||0);
-const florHere=()=>G.area==='swamp'&&!openingOn()&&(FLOR.off||(/[?&]florida\b/.test(WILD_Q)||FLOR.test||!(G.story.flor&&G.day-G.story.flor<FLOR_AWAY)&&dayRoll(2)<1/FLOR_DAYS)&&G.clock>=9*60&&G.clock<20*60&&!wx().storm&&wxOf(G.day)!=='storm'&&season()!=='winter');
+const florHere=()=>G.area==='swamp'&&!openingOn()&&(FLOR.off||!(G.story.flor&&G.day-G.story.flor<FLOR_AWAY)&&(/[?&]florida\b/.test(WILD_Q)||FLOR.test||dayRoll(2)<1/FLOR_DAYS)&&G.clock>=9*60&&G.clock<20*60&&!wx().storm&&wxOf(G.day)!=='storm'&&season()!=='winter');
+const florSolid=(x,y)=>florHere()&&!FLOR.off&&Math.hypot(x-FLOR.x,y-FLOR.y)<18;     /* (he stands on the only steps up to his porch and its chest) */
 const nearFlor=(f=1)=>florHere()&&!FLOR.off&&Math.hypot(G.player.x-FLOR.x,G.player.y+9-FLOR.y)<44*f;
 /* each frame in the slough (updateMountainPests) */
 function florTick(dt){
@@ -127,6 +128,12 @@ function florEnts(cam){ if(!florHere()) return []; const at=()=>[FLOR.x-cam.x,FL
 /* two who know him say so, once she's met him */
 for(const [n,t] of [["Cap'n",FLORW.capn],['Chason',FLORW.chason]]) if(FOLK_TALK[n]&&FOLK_TALK[n].lines) FOLK_TALK[n].lines.push({t,once:'florida-'+n,now:true,w:4,if:()=>!!G.story.florMet&&!openingOn()});
 
+/* beaten with Kaitlyn knocked out, she's carried home and never sees the trail or the slough that day (carriedHome, 12-battle.js; L: what she says as
+   she wakes): Kathmandu's first line is said then, after it (she didn't see him bow, and Tituba's part is where he stood); Florida Man's is his own goodbye on his dock, so it's
+   not said at all. Either way it's settled now, not the next time she's there, days later */
+function wildWoke(L){
+  const n=beatN('kathmandu'); if(n>(G.story.kathBeat||0)){ const first=!G.story.kathBeat; G.story.kathBeat=n; G.story.kath=G.day; KATH=null; G.trlPests=(G.trlPests||[]).filter(p=>p.species!=='kathmandu'); if(first&&L) L.push(KATHW.beaten[0]); }
+  if(florBeaten()){ G.story.florBeat=beatN('florida'); G.story.flor=G.day; FLOR.test=false; FLOR.off=0; } }
 function wildTest(who){ if(!ALL_TEST&&!PARTY_TEST) return "Open the game with ?alltest first."; story=null; G.scene='world'; G.indoors=false;
   if(who==='kathmandu'){ G.area='trail'; placeImg('trail'); G.clock=21*60; G.trlPests=[]; KATH={day:-1,test:true}; delete G.story.kath; place(270,660,0); return "Look at the ground."; }
   if(who==='florida'){ G.area='swamp'; placeImg('swamp'); G.clock=11*60; FLOR.test=true; FLOR.off=0; FLOR.day=0; delete G.story.flor; place(FLOR.x-34,FLOR.y+16,2); return "On the dock."; }
