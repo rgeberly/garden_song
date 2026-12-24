@@ -9,7 +9,7 @@ const TITLE_RISE=11000, TITLE_HORIZON=0.5;     /* how long the sunrise takes (ms
 const TITLE_SUN={x:0.88,y:0.62}, TITLE_SUN_WIDE={x:0.74,y:0.47};
 let titleT0=null, TITLE_IMG=null;
 function titleImg(){
-  const k=hasWidePic('title')?'title_wide':'title'; if(!TITLE_IMG||TITLE_IMG.k!==k){ TITLE_IMG=new Image(); TITLE_IMG.k=k; TITLE_IMG.src='assets/scenes/'+k+'.jpg'; }
+  const k=hasWidePic('title')?'title_wide':'title'; if(!TITLE_IMG||TITLE_IMG.k!==k){ TITLE_IMG=fetchImg('assets/scenes/'+k+'.jpg'); TITLE_IMG.k=k; }
   return TITLE_IMG.complete&&TITLE_IMG.naturalWidth?TITLE_IMG:null;
 }
 /* the logo (logo or logo frame in the art folder, as assets/sprites/logo.png): with the
@@ -17,7 +17,7 @@ function titleImg(){
 let LOGO_IMG=null;
 function logoImg(){
   if(typeof TITLE_LOGO==='undefined'||!TITLE_LOGO) return null;
-  if(!LOGO_IMG){ LOGO_IMG=new Image(); LOGO_IMG.src='assets/sprites/logo.png'; }
+  if(!LOGO_IMG) LOGO_IMG=fetchImg('assets/sprites/logo.png');
   return LOGO_IMG.complete&&LOGO_IMG.naturalWidth?LOGO_IMG:null;
 }
 const LOGO_W=320;                 /* how wide the logo is drawn (logical px), at most */
@@ -182,7 +182,7 @@ function areaReady(){
   if(G.indoors||!PLACES[G.area]) return imgReady(houseImg())&&propsReady('house')&&frontReady('house');      /* (the house: the garden, indoors) */
   const walls=typeof PLACE_COLS==='undefined'||!PLACE_COLS.includes(G.area)||!!placeCol(G.area);
   const zones=typeof AREA_ZONES==='undefined'||!AREA_ZONES[G.area]||!!AREA_ZONE[G.area];
-  return !!placeImg(G.area)&&walls&&zones&&propsReady(propKey(G.area))&&frontReady(placeMapKey(G.area)||G.area)&&fallsReady(G.area)&&folkReady(G.area)&&(G.area!=='garden'||ringsReady())&&(G.area!=='music'||!!standImg()||!!IMG_STAND.failed);
+  return !!placeImg(G.area)&&walls&&zones&&propsReady(propKey(G.area))&&frontReady(placeMapKey(G.area)||G.area)&&fallsReady(G.area)&&folkReady(G.area)&&(!openingOn()||opArtIn())&&(G.area!=='garden'||ringsReady())&&(G.area!=='music'||!!standImg()||!!IMG_STAND.failed);
 }
 function worldReady(){ return assetsReady>=IMG_TOTAL&&areaReady(); }
 /* a slot for a new game, or for a pasted code */
@@ -408,7 +408,7 @@ function frame(now){
 function drawLoading(){
   m.setTransform(1,0,0,1,0,0);
   m.fillStyle='#1a2a1e'; m.fillRect(0,0,SCR_W*SC,SCREEN_H*SC);
-  const done=assetsReady, tot=IMG_TOTAL, p=Math.min(1,done/tot);
+  const done=assetsReady+(TITLE_IMG&&TITLE_IMG.naturalWidth?1:0)+(LOGO_IMG&&LOGO_IMG.naturalWidth?1:0), tot=IMG_TOTAL+2, p=Math.min(1,done/tot);
   const w=LW*0.6, x=(SCR_W-w)/2, y=SCREEN_H*0.54;
   m.fillStyle='#2b1c12'; m.fillRect((x-3)*SC,(y-3)*SC,(w+6)*SC,20*SC);
   m.fillStyle='#3d5240'; m.fillRect(x*SC,y*SC,w*SC,14*SC);
@@ -419,14 +419,16 @@ function drawLoading(){
   if(loadErr.length)
     T("Run this from a web server, not file://",SCR_W/2,y+56,18,'#9fb2c6','center');
 }
-let booted=false;
+let booted=false; const TITLE_WAIT=15000;      /* (ms, at most, for the title's picture once everything else is in) */
 function boot(){
   if(booted) return;
   /* the title theme is tried straight away, while the pictures are still loading */
   if(!boot.tried){ boot.tried=true; titleMusic(true); }
   const inYet=document.readyState!=='loading';       /* (every file of the game's read: the title and the loop use the later ones too) */
-  if(inYet) titleImg();
-  if(!inYet||assetsReady<IMG_TOTAL){ drawLoading(); requestAnimationFrame(boot); return; }
+  /* (and the title waits for its picture and its logo, so it's never the drawn sky with plain words over it; but not for ever: the user, Dec 24) */
+  const titleIn=inYet&&[titleImg(),typeof TITLE_LOGO==='undefined'||!TITLE_LOGO||logoImg()].every(Boolean);
+  if(assetsReady>=IMG_TOTAL&&!boot.t) boot.t=performance.now();
+  if(!inYet||assetsReady<IMG_TOTAL||!titleIn&&performance.now()-boot.t<TITLE_WAIT){ drawLoading(); requestAnimationFrame(boot); return; }
   booted=true;
   buildWorld();
   FRESH_SAVE=saveObj();                    /* a new game starts from exactly this */

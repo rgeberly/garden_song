@@ -744,11 +744,13 @@ function calibFinish(){
    the hands, lined up on one 1024 px square), the lanes' colours and their buttons' own symbols laid between and beside. It borrows the
    calibration's scene */
 let GRIP_IMG=null; const gripImgs=()=>{ if(!GRIP_IMG) GRIP_IMG=['controller','hands'].map(n=>fetchImg('assets/menus/grip_'+n+'.webp')); return GRIP_IMG.every(im=>im.complete&&im.naturalWidth)?GRIP_IMG:null; };
-function gripOpen(){ gripImgs(); calib={grip:true,was:G.scene}; G.scene='calib'; sfxAt('menu_confirm'); }
+function gripOpen(next){ gripImgs(); calib={grip:true,was:G.scene,next}; G.scene='calib'; if(!next) sfxAt('menu_confirm'); }      /* (next: what it goes on to, before the opening's song: opAskSong) */
 /* (px of the picture: each lane's button, and where its symbol sits, clear of the fingers) */
 const GRIP_AT=[['dl',178,356,150,440],['dr',302,356,330,440],['square',695,350,640,262],['circle',860,350,930,262]], GRIP_THUMB=[412,170];
 function drawGrip(){
-  drawSys(); wipeBuf(); b.fillStyle='rgba(6,10,26,.8)'; fillAcross(-20,SCREEN_H+20);
+  if(calib.next){ const im=placeImg('graveyard'), W=m.canvas.width, H=m.canvas.height; wipeBuf(); m.save(); m.setTransform(1,0,0,1,0,0); m.fillStyle='#060a1a'; m.fillRect(0,0,W,H);      /* (over the graveyard, dark) */
+    if(imgOk(im)){ const z=Math.max(W/im.naturalWidth,H/im.naturalHeight); m.globalAlpha=0.32; m.drawImage(im,(W-im.naturalWidth*z)/2,(H-im.naturalHeight*z)/2,im.naturalWidth*z,im.naturalHeight*z); } m.restore(); }
+  else { drawSys(); wipeBuf(); b.fillStyle='rgba(6,10,26,.8)'; fillAcross(-20,SCREEN_H+20); }
   const X=CAL_WIN.x-8, Y=CAL_WIN.y, W=CAL_WIN.w+16, H=CAL_WIN.h; panel(X,Y,W,H);
   const cx=LW/2, w=W-24, k=w/1024, px0=X+12, py0=Y+48, h=236, at=(x,y)=>[px0+x*k,py0+y*k], I=gripImgs();
   b.save(); b.beginPath(); b.roundRect(px0,py0,w,h,10); b.clip(); const g=b.createLinearGradient(0,py0,0,py0+h); g.addColorStop(0,'#8fc4dc'); g.addColorStop(1,'#4f86b8'); b.fillStyle=g; b.fillRect(px0,py0,w,h);
@@ -769,7 +771,7 @@ function drawGrip(){
 }
 function calibClose(){ calibStopClicks(); const C=calib;
   if(C&&C.then){ if(!C.closing){ C.closing=true; C.then(); } return; }      /* (a new game's: it stays on screen as the opening fades in, which ends it: calibDone) */
-  calib=null; G.scene=C?C.was:'sys'; }
+  calib=null; if(C&&C.next){ G.scene='world'; C.next(); return; } G.scene=C?C.was:'sys'; }
 const calibDone=()=>{ if(calib&&calib.then) calib=null; };
 function updateCalib(dt){
   const C=calib; if(!C||C.grip) return;
@@ -777,7 +779,7 @@ function updateCalib(dt){
   if(!C.result&&AC.currentTime>C.beats[C.beats.length-1]+0.5) calibFinish();
 }
 function calibKey(k){
-  const C=calib; if(!C) return; if(C.grip){ if(isOk(k)||isBack(k)){ calibClose(); sfxAt('menu_cancel'); } return; }
+  const C=calib; if(!C) return; if(C.grip){ if(isOk(k)||isBack(k)){ sfxAt(C.next?'menu_confirm':'menu_cancel'); calibClose(); } return; }
   if(C.closing) return;
   if(isBack(k)){ calibClose(); return; }
   /* (done or again, picked left and right, Done first so a stray press doesn't start it over: the user, Dec 20; up and down nudge it) */

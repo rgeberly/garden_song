@@ -65,7 +65,7 @@ const friendsHere=where=>FRIENDS.map(friendHere).filter(f=>f&&f.where===where);
 const hereNow=()=>G.area==='garden'?(G.indoors?'house':'garden'):G.area;
 /* the friend she's next to, awake (f: reach factor, as for prompts) */
 function nearFriend(f=1){
-  const P=G.player, where=hereNow();
+  const P=G.player, where=hereNow(); if(where==='house'&&nearDizzy()) return undefined;       /* (standing right by Dizzy's bed, it's her: Dec 24) */
   return friendsHere(where).find(fr=>(fr.mood!=='sleep'||where==='house')&&fr.anim!=='walk'&&      /* (at home, asleep too: Tituba's always curled on the bed: the user, Dec 21) */
     (where==='house'?Math.hypot(P.x-fr.x,P.y-fr.y)<64*f:Math.hypot(P.x-fr.x,P.y+10-fr.y)<(fr.id==='tex'?40:30)*f));
 }

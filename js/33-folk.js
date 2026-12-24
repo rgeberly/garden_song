@@ -234,7 +234,7 @@ function folkHere(key){
     const s=folkSeg(F); if(!s||s.place!==key||hide&&hide.has(F.name)) continue;
     const o=F.obj, rt=F.rt;
     o.shop=s.shop; o.reach=s.reach; o.seg=s; o.run=!!s.run; o.sleepy=!!s.sleepy; o.busk=!!s.busk;
-    o.fade=1; o.act=null; o.seated=false;
+    o.fade=1; o.act=null; o.seated=false; o.umbrella=o.name==='Sister Colette'&&!PLACES[key].room;      /* (hers goes everywhere out of doors with her, rain or shine; everyone's from the funeral stayed in their hands: the user, Dec 24) */
     if(s.route){ const R=s.route, L=routeLen(R), d=folkRouteD(s,L), p=routeAt(R,d);
       o.x=p.x; o.y=p.y; o.dir=p.dir; o.moving=d<L; o.walkD=d;
       const h=R.hop&&hopAt(R,d); if(h){ o.x=h.x; o.y=h.y; o.dir=h.dir; o.moving=false; o.fade=h.a; } }                    /* (walkD: how far they've come, for their steps: drawFolk) */
@@ -457,6 +457,7 @@ function folkFrame(p){ const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[p.art], i
   const row=wet||A.rows[kind+'_'+dir]||A.rows.idle_down; if(!wet) folkRow='idle_'+dir;
   const ar=!p.moving&&!wet&&(p.act||p.gest||p.busk)&&lifeFrame(p,A,im); if(ar) return ar;        /* (busy with something, or talking to someone, from a sheet of its own: 80-village-life.js) */
   if(p.gest&&!p.moving&&!wet) return [im,...row[Math.floor((G.t-p.gest)/95)%row.length]];                      /* (talking to someone: LIFE.talk) */
+  if(wet&&!p.moving) return [im,...row[0]];           /* (under an umbrella they stand quite still: the user, Dec 24) */
   const i=p.moving?Math.floor((p.walkD||0)/folkStride(p,kind)*row.length)%row.length:folkIdleAt(row.length,(p.art||'').length*977+(p.x*7|0),IDLE_BACK[p.art]);
   return [im,...row[i]]; }
 /* standing about: their idle once through at FOLK_IDLE.ms a frame, then still on its first frame for a while (FOLK_IDLE.rest, a little

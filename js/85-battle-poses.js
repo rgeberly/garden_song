@@ -27,14 +27,22 @@ const ITEM_MS=1150, ITEM_LAND=0.72, TOSS={out:0.2,up:0.62,box:27,rise:30};
 function battlePose(id,name){
   if(id==='kaitlyn'){ const r=batlRow(name); if(!r||r.R.name!==name||!!r.bikini!==!!batlBikini()||!!r.nb!==!!(typeof nbBatl==='function'&&nbBatl())) return null;
     return {n:r.R.n,draw:(c,i,x,y)=>{ drawBattleRow(c,name,i,x,y); return true; }}; }
+  if(id==='dizzy'&&name==='focus'&&B&&B.anim&&B.anim.kind==='meditate') return dizzyNap();
   const a=PARTY_ART[id]&&PARTY_ART[id][name]; if(!a||!a.f||!poseReady(a)) return null;
   return {n:a.f.length,draw:(c,i,x,y)=>partyFrame(c,a.f[i],a.ax,a.ay,x,y)}; }
 const poseOf=A=>!A?null:A.kind==='focus'||A.kind==='meditate'?'focus':A.kind==='eat'&&A.toss?'item':null;
+/* Dizzy meditates by going to sleep (the user, Dec 24): she's down in a blink, breathes slowly, little z's over her head, and up again */
+function dizzyNap(){ const a=PARTY_ART.dizzy.rest, S=PARTY_ART.dizzy.stance; if(!a||!poseReady(a)) return null;
+  return {n:a.f.length,draw:(c,i,x,y)=>{ const A=B.anim, t=A?clamp(A.t,0,A.dur):0, k=A?Math.min(1,t/160,(A.dur-t)/160):1, n=a.f.length, q=Math.floor(t/150)%n;
+    if(k<1){ c.save(); c.globalAlpha*=Math.min(1,2-2*k); partyFrame(c,S.r,S.ax,S.ay,x,y); c.restore(); }
+    c.save(); c.globalAlpha*=Math.min(1,2*k); partyFrame(c,a.f[q],a.ax,a.ay,x,y); c.restore();
+    if(!hlDrawing&&c===b&&t>300) for(let j=0;j<3;j++){ const u=((t-300)/1500+j/3)%1; if((t-300)/1500+j/3<1&&j) continue; c.save(); c.globalAlpha*=Math.sin(u*Math.PI)*k; c.font='bold '+(7+u*6)+'px '+FONT; c.textAlign='center'; c.lineWidth=2.5; c.strokeStyle='rgba(16,22,48,.8)'; const zx=x+27+u*9+Math.sin(u*5+j)*2, zy=y-20-u*24;
+      c.strokeText(j%2?'Z':'z',zx,zy); c.fillStyle='#eef4ff'; c.fillText(j%2?'Z':'z',zx,zy); c.restore(); } return true; }}; }
 const handsOf=id=>typeof BATTLE_HANDS==='undefined'?null:BATTLE_HANDS[id!=='kaitlyn'?id:batlBikini()?'kaitlyn_bikini':typeof nbBatl==='function'&&nbBatl()?'kaitlyn_nb':'kaitlyn'];
 /* Focus and Meditate: each one's best frames, a to z, go slowly from i to o of the way through (the user, Dec 24: "most members could hold
    their best "meditate" frame for longer"), and the whole pose lasts FOCUS_MS, so it fills the move and what shines round them; it takes up
    most of the pause that came after, so the fight's no slower. Dracula's takes his time over his glass. When they land hasn't changed */
-const FOCUS_HOLD={kaitlyn:[4,10,0.17,0.84],ivy:[7,11,0.2,0.82],tiny:[5,10,0.18,0.84],tituba:[7,10,0.24,0.8],tex:[5,10,0.2,0.82],dracula:[8,11,0.36,0.78]}, FOCUS_MS=1700, FOCUS_MS_OF={dracula:2350}, FOCUS_GAP=120;
+const FOCUS_HOLD={kaitlyn:[4,10,0.17,0.84],ivy:[7,11,0.2,0.82],tiny:[5,10,0.18,0.84],tituba:[7,10,0.24,0.8],tex:[5,10,0.2,0.82],dracula:[8,11,0.36,0.78]}, FOCUS_MS=1700, FOCUS_MS_OF={dracula:2350,dizzy:2300}, FOCUS_GAP=120;
 /* the frame shown now: an item's comes out, and leaves, on the frames it was drawn to */
 function poseFrame(A,name,n){
   const t=clamp(A.t,0,A.dur); if(name!=='item'){ const H=FOCUS_HOLD[A.who]; if(!H) return Math.min(n-1,Math.floor(t/A.dur*n));
@@ -61,7 +69,7 @@ function drawItemPic(x,box){ if(isGoodKey(x)){ const g=GOODS[x.slice(2)]; return
 /* where the hand is now, on the screen (whoever has no table: over their nose) */
 function handAt(A){ const id=A.who, s=slotOf(id), H=handsOf(id), P=battlePose(id,'item'), z=s.s*(MEMBER_SIZE[id]||1);
   if(H&&P){ const h=H.h[clamp(poseFrame(A,'item',P.n),0,H.h.length-1)]; if(h) return {x:s.x+h[0]*z,y:s.y+h[1]*z,s:s.s}; }
-  return id==='kaitlyn'?{x:s.x+10*z,y:headOf(id)-4*z,s:s.s}:{x:s.x+37*z,y:headOf(id)-24*z,s:s.s}; }
+  return id==='kaitlyn'?{x:s.x+10*z,y:headOf(id)-4*z,s:s.s}:{x:s.x+27*z,y:headOf(id)-12*z,s:s.s}; }
 function tossTo(T){
   if(T.foes){ const L=T.foes.map(foeBox); return L.length?{x:L.reduce((a,r)=>a+r.x+r.w/2,0)/L.length,y:L.reduce((a,r)=>a+r.y+r.h*0.45,0)/L.length,s:1}:null; }
   if(T.to){ const s=slotOf(T.to); return {x:s.x,y:standing(T.to)?headOf(T.to)-15*s.s:s.y-62*s.s,s:s.s}; }

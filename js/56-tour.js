@@ -82,7 +82,7 @@ const TOUR_STOPS=[
 const TOUR_SP=0.05, TOUR_FAR=130, TOUR_NEAR=100, TOUR_MEET=62, TOUR_WOOF=6500, TOUR_OUT=16;      /* (px a ms; px: she stops if Kaitlyn's this far behind, goes on once she's this near, greets at this; ms between woofs; px a shopkeeper steps out) */
 const TOUR_CLOSER=2.2;      /* (the most a stop's view comes closer: tourLook) */
 const TOUR={on:false,rest:false,leg:null,woofT:0,test:false};
-const tourOn=()=>TOUR.on&&G.area==='town';
+const tourOn=()=>(TOUR.on||TOUR.tail)&&G.area==='town';                /* (tail: the tour's over, but someone's still on their way off) */
 const tourCan=()=>G.area==='town'&&!G.indoors&&!openingOn()&&!endingOn()&&!NIGHT1.on&&G.story&&G.story.opened!==false&&!!G.allies.dizzy&&!isHurt('dizzy')&&!G.story.dizFell&&(!NO_SAVE||TOUR.test);
 function tourDue(){
   const s=G.story&&G.story.tour; if(s==='done'||s==='no'||!tourCan()) return false;
@@ -90,8 +90,8 @@ function tourDue(){
   return G.clock<18*60; }
 /* who of the townsfolk the tour has, so their usual day keeps them out of the way: whoever's greeting them now (OP.actors, as in the
    opening) and those still to come (folkHere, 33-folk.js) */
-function tourHides(){ if(!tourOn()) return null; const i=typeof G.story.tour==='number'?G.story.tour:0;
-  return new Set(TOUR_STOPS.slice(i).map(S=>S.who).filter(Boolean).concat(Object.keys(OP.actors))); }
+function tourHides(){ if(!tourOn()) return null; const i=typeof G.story.tour==='number'?G.story.tour:G.story.tour?TOUR_STOPS.length:0;
+  return new Set(TOUR_STOPS.slice(i).filter(S=>S.door).map(S=>S.who).concat(Object.keys(OP.actors))); }      /* (those out of doors go about their day till it's their turn) */
 const tourActors=()=>tourOn()?opFolk():[];
 /* the view on everyone at a stop, so the talk box doesn't cover them (their feet a little above it). At the map's foot (the notice board) the view's own
    clamp keeps it from going far enough, so there it also comes closer, just enough to lift their feet clear of the box (OP.zTo, as opClose; it eases
@@ -106,14 +106,25 @@ function tourBegin(){
   TOUR.on=true; TOUR.rest=false; TOUR.leg=null; TOUR.woofT=TOUR_WOOF; OP.actors={}; OP.mv=[]; enemySheet('woo');
   const by=[[16,6],[-16,6],[0,10],[0,2]].find(o=>!placeSolid(P.x+o[0],P.y+9+o[1],true))||[16,6];      /* (beside her, not in a wall: she may have come out of a door) */
   dizzySet({x:P.x+by[0],y:P.y+9+by[1],face:false,pose:'stand',wet:false});
+  tourSet(first?0:G.story.tour);
   if(!first){ playStory(TOURW.resume.concat([{run:()=>tourLeg(G.story.tour,true)}])); return; }
   const later={run:()=>{ G.story.tourAsk=G.day; TOUR.on=false; TOUR.rest=true; dizzyPose('lie'); }};
   playStory(TOURW.start.concat([{run:()=>askFolk(null,{title:TOURW.askTitle,sub:TOURW.ask,
     answers:[{name:TOURW.yes,say:{run:()=>{ G.story.tour=0; tourLeg(0); }}},{name:TOURW.no,say:TOURW.declined.concat([{run:()=>{ G.story.tour='no'; TOUR.on=false; TOUR.rest=true; dizzyPose('lie'); }}])}],none:later})}]));
 }
-/* off to stop i: whoever stands there (not a shop) is put there now, so they're in sight as she goes */
+/* whoever's out in the village by day (Lil, Scooter, Gerald): are they about there now, as their day has them? */
+const tourAbout=n=>{ const F=FOLK_BY_NAME[n], s=folkSeg(F); return s&&s.place==='town'&&!s.route&&s.life&&F.rt.seg===s?F:null; };
+/* those of them who aren't (it's early yet, or he's in out of the rain) stand waiting from the start, so nobody appears as she watches */
+function tourSet(i){ for(const S of TOUR_STOPS.slice(i)) if(S.at&&!tourAbout(S.who)&&!OP.actors[S.who]) opPut(S.who,S.at[0],S.at[1],S.dir??4); }
+/* someone out of doors goes back to their day after their stop (the user, Dec 24: Scooter and Gerald jumped back to their spots): they walk, by the villagers'
+   own ways (rt.come: lifeMove, 80-village-life.js), or, if they've no spot out here now, off down the road */
+function tourBack(n){ const a=OP.actors[n], F=FOLK_BY_NAME[n], s=folkSeg(F), rt=F.rt; if(!a) return;
+  if(s&&s.place==='town'&&!s.route&&s.life){ lifeStop(rt); Object.assign(rt,{seg:s,x:a.x,y:a.y,dir:a.dir,moving:false,homing:false,tx:null,wait:0,dist:rt.dist||0,come:true}); delete OP.actors[n]; return; }
+  const to=TOWN_AT[s&&s.place]||TOWN_AT.road; OP.mv=OP.mv.filter(v=>v.who!==n); OP.mv.push({who:n,path:tourWay([a.x,a.y],to).concat([to.slice()]),leave:true}); }
+/* off to stop i: whoever stands there (not a shop) sets off to meet her there from wherever they are */
 function tourLeg(i,resumed){ const S=TOUR_STOPS[i]; if(!S){ tourEnd(); return; }
-  if(S.at) opPut(S.who,S.at[0],S.at[1],S.dir??4);
+  if(S.at){ const F=tourAbout(S.who); if(F&&!OP.actors[S.who]){ const {x,y,dir}=F.rt; opPut(S.who,x,y,dir); if(Math.hypot(x-S.at[0],y-S.at[1])>2) OP.mv.push({who:S.who,path:tourWay([x,y],S.at).concat([S.at.slice()]),dir:S.dir??4}); }
+    else opPut(S.who,S.at[0],S.at[1],S.dir??4); }
   const leg=resumed&&DIZ.on?tourJoin([DIZ.x,DIZ.y],S.leg):S.leg.map(p=>p.slice());
   TOUR.leg=(DIZ.on?tourWay([DIZ.x,DIZ.y],leg[0]):[]).concat(leg); TOUR.woofT=TOUR_WOOF; }
 /* a leg carried on from somewhere else (tourBegin): from the point along it that's nearest a (the later one of two as near), not its first point, which
@@ -138,8 +149,8 @@ function tourWay(a,b){
   const out=[]; let from=a, i=0;
   while(i<cells.length&&!clear(from,b)){ let j=cells.length-1; while(j>i&&!clear(from,cells[j])) j--; out.push(cells[j]); from=cells[j]; i=j+1; }
   return out; }
-function tourPause(){ TOUR.on=false; TOUR.rest=false; TOUR.leg=null; OP.actors={}; OP.mv=[]; OP.cam=null; dizzyGone(); }
-function tourEnd(){ G.story.tour='done'; TOUR.on=false; TOUR.rest=true; OP.actors={}; OP.mv=[]; }
+function tourPause(){ TOUR.on=TOUR.tail=false; TOUR.rest=false; TOUR.leg=null; OP.actors={}; OP.mv=[]; OP.cam=null; dizzyGone(); }
+function tourEnd(){ G.story.tour='done'; TOUR.on=false; TOUR.rest=true; TOUR.tail=OP.mv.length>0; }
 /* the greeting at stop i */
 function tourStop(i){
   const S=TOUR_STOPS[i], n=S.who, steps=[];
@@ -149,10 +160,10 @@ function tourStop(i){
     {run:()=>{ sfxAt('door_open'); opPut(n,S.door[0],S.door[1],4); }},opGo(n,[[S.door[0],S.door[1]+TOUR_OUT]]),opDone(n));
   if(S.board) steps.push({run:()=>{ const P=G.player; P.moving=false; P.dir=dirFromVec(BOARD.x-P.x,BOARD.y-P.y-9); dizzyTo(BOARD.x,BOARD.y); }},tourLook,...TOURW.stops.board,
     {run:()=>{ if(typeof boardFill==='function') boardFill(); }},...TOURW.end,{run:()=>dizzyPose('lie')},TWHINE,{popup:TOURW.rest},opLookBack,{until:()=>!OP.cam},{run:tourEnd});
-  else { steps.push(meet,tourLook,...TOURW.stops[n],{run:()=>{ metFolk(n); folkTalked(n); }},{wait:200});
+  else { if(S.at) steps.push({run:()=>{ G.player.moving=false; }},{until:()=>!OP.mv.some(v=>v.who===n)||story.t>9000});
+    steps.push(meet,tourLook,...TOURW.stops[n],{run:()=>{ metFolk(n); folkTalked(n); }},{wait:200});
     if(S.door) steps.push(opGo(n,[S.door]),opDone(n),{run:()=>{ sfxAt('door_close'); delete OP.actors[n]; }});
-    else steps.push({run:()=>{ delete OP.actors[n]; }});
-    steps.push(opLookBack,{run:()=>{ G.story.tour=i+1; tourLeg(i+1); }}); }
+    steps.push(opLookBack,{run:()=>{ if(S.at) tourBack(n); G.story.tour=i+1; tourLeg(i+1); }}); }
   playStory(steps);
 }
 /* each frame of world or story (13-main.js) */
@@ -160,6 +171,7 @@ const TOUR_URL=location.search.match(/[?&]tour\b(?:=(\d+))?/);
 function tourTick(dt){
   if(TOUR_URL&&!TOUR.urlDone&&G.scene==='world'&&(ALL_TEST||PARTY_TEST)){ TOUR.urlDone=true; tourTest(TOUR_URL[1]?+TOUR_URL[1]:undefined); return; }      /* (?alltest&tour) */
   if((TOUR.on||TOUR.rest)&&(G.area!=='town'||G.indoors||G.scene==='title')){ tourPause(); return; }
+  if(TOUR.tail&&!OP.mv.length){ TOUR.tail=false; OP.actors={}; }
   if(G.scene!=='world') return;
   if(!TOUR.on){ if(!TOUR.rest&&tourDue()) tourBegin(); return; }
   const i=G.story.tour; if(typeof i!=='number') return;

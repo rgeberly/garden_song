@@ -8,9 +8,9 @@
    ================================================================ */
 const DIZ={on:false,x:0,y:0,face:false,pose:'stand',wet:false,t:0,path:null,sp:0.04};
 const DIZ_STEPS={door:[636,262],top:[627,275],foot:[598,328]};      /* garden px: the porch, the top of its steps and the foot */
-const DIZ_RUG={x:286,y:296};                     /* house px: her end of the rug (the other's Ivy's) */
+const DIZ_RUG={x:286,y:296};                     /* house px: her end of the rug (the other's Ivy's), in her bed there */
 const DIZ_FALL=1250, DIZ_UP=1100;                /* ms */
-const dizzySet=o=>Object.assign(DIZ,{on:true,path:null,t:0,dir:undefined,sprawl:false,shutT:0},o);
+const dizzySet=o=>Object.assign(DIZ,{on:true,in:!!G.indoors,path:null,t:0,dir:undefined,sprawl:false,shutT:0},o);
 const dizzyTo=(x,y)=>{ DIZ.face=x>DIZ.x; DIZ.dir=dirFromVec(x-DIZ.x,y-DIZ.y); };        /* (turned to look at x,y) */
 const dizzyGone=()=>{ DIZ.on=false; DIZ.path=null; };
 const dizzyPose=p=>{ if(DIZ.pose!==p){ DIZ.pose=p; DIZ.t=0; } };
@@ -37,7 +37,7 @@ function dizzyTick(dt){
    day and on her rug from then on (G.story.dizzy: the day it was) */
 function dizzyHere(){
   if(G.area!=='garden') return null;
-  if(openingOn()||endingOn()||NIGHT1.on) return DIZ.on?DIZ:null;
+  if(openingOn()||endingOn()||NIGHT1.on) return DIZ.on&&DIZ.in===!!G.indoors?DIZ:null;          /* (in: put down indoors or out; lying outside by the steps, she showed in the house's wall: Dec 24) */
   const D=G.story&&G.story.dizzy; if(!D) return null;
   if(G.party.includes('dizzy')&&!isHurt('dizzy')) return G.indoors&&G.clock>=20*60?{...DIZ_RUG,face:false,pose:'lie',t:0}:null;      /* (out with her; asleep on the rug at night) */
   if(D===G.day&&DIZ.on) return G.indoors?null:DIZ;
@@ -152,12 +152,23 @@ function dizzyFrame(d){ const R=DIZZY_MAP.rows, at=(row,i,flip)=>[...row[Math.ma
     return q<0.2?(d.sprawl?at(T,n-1,d.face):at(R.sleep,0,d.face)):q<0.75?at(T,n-1-Math.floor((q-0.2)/0.55*4),d.face):at(R['idle_'+DIZ_DIRS[d.face?2:6]],0); }
   const dir=DIZ_DIRS[dizDir(d)&7], kind=d.pose==='walk'?(d.sp>=DIZ_RUN?'run':'walk'):'idle', row=R[kind+'_'+dir];
   return at(row,kind==='idle'?folkIdleAt(row.length,4111):Math.floor(((d.d||0)/DIZ_STRIDE[kind]/DIZZY_MAP.strides[kind]%1)*row.length)); }
+/* her shadow (the user, Dec 24: walking, it lay away from her paws, as it was laid like a person's, from two feet close together): the body's own soft
+   shape on the ground under her, along the way she stands, and by day carried on a little the way the sun throws it. DIZ_FEET, by the way she faces:
+   its middle above her nearest paw, how wide and deep, its slope, and how tall she is there, sheet px */
+const DIZ_FEET={up:[-6,17,13,0,60],northeast:[-13,34,10,-0.55,62],east:[-6,45,10,0,58],southeast:[-13,34,10,0.55,62],down:[-6,17,13,0,60],southwest:[-13,34,10,-0.55,62],west:[-6,45,10,0,58],northwest:[-13,34,10,0.55,62],lie:[-7,48,11,0,34],sprawl:[-15,50,11,-0.3,26]};
+function dizzyShade(c,d,x,y,k,indoors,flip){
+  if(shSkip(c)) return; const lying=d.pose==='lie'||d.pose==='up', [cy,rx,ry,m0,tall]=DIZ_FEET[lying?(d.sprawl||d.pose==='up'?'sprawl':'lie'):DIZ_DIRS[dizDir(d)&7]], m1=flip?-m0:m0;
+  const rgb=SHADOW_RGB[season()].join(','), s=shadeSun(), L=shK(c); c.save(); c.translate(x,y); c.scale(k,k);
+  if(s.strength>0&&!indoors){ const X=tall*s.len*s.gx, Y=tall*s.len*s.gy*GROUND_TILT, n=10; c.save(); c.globalAlpha=Math.min(1,0.34*s.strength*wxShade()*L); c.fillStyle='rgb('+rgb+')'; c.transform(1,m1,0,1,0,cy); c.beginPath();
+    for(let i=0;i<=n;i++){ const u=i/n, z=0.84-0.12*u, ex=X*u, ey=(Y-m1*X)*u; c.moveTo(ex+rx*z,ey); c.ellipse(ex,ey,rx*z,ry*z,0,0,TAU); } c.fill(); c.restore(); }
+  c.save(); c.globalAlpha=Math.min(1,L); c.transform(1,m1,0,1,0,cy); c.scale(rx/22,ry/22); const g=c.createRadialGradient(0,0,0,0,0,22); g.addColorStop(0,'rgba('+rgb+',.46)'); g.addColorStop(.6,'rgba('+rgb+',.28)'); g.addColorStop(1,'rgba('+rgb+',0)');
+  c.fillStyle=g; c.beginPath(); c.arc(0,0,22,0,TAU); c.fill(); c.restore(); c.restore(); }
 /* x, y: her feet; s: the size of things there */
 function drawDizzy(c,d,x,y,s,indoors){
   const im=dizzyMapImg(d.wet); if(!im) return; const F=dizzyFrame(d), [sx,sy,w,h,ox,oy,flip]=F, k=s/WORLD_ZOOM/SC;
   if(d.pose==='fall'){ const q=clamp(d.t/DIZ_FALL,0,1), [x0,y0]=DIZ_STEPS.top, [x1,y1]=DIZ_STEPS.foot, e=q*q*(3-2*q); x+=x0+(x1-x0)*e-d.x; y+=y0+(y1-y0)*e-d.y-Math.abs(Math.sin(q*Math.PI*3))*5*s*(1-q); }
   if(d.wet) x+=Math.sin(G.t/26)*0.3*s;                                                    /* (shivering) */
-  if(!hlDrawing){ c.save(); if(flip){ c.translate(x,0); c.scale(-1,1); c.translate(-x,0); } spriteShadow(c,im,sx,sy,w,h,ox,oy,x,y,k,indoors||d.pose==='fall'); c.restore(); }
+  if(!hlDrawing){ if(d.pose==='fall') spriteShadow(c,im,sx,sy,w,h,ox,oy,x,y,k,true); else dizzyShade(c,d,x,y,k,indoors,flip); }
   c.save(); c.translate(x,y); if(flip) c.scale(-1,1); c.scale(k,k); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,ox,oy,w,h);
   /* her eye closing, as she lies where she fell (the ending): a lid of her own grey coming down over it, then its dark line (her eye is x 20-24, y 37-39 of that picture) */
   if(d.shutT&&d.sprawl&&d.pose==='lie'&&!hlDrawing){ const q=clamp((G.t-d.shutT)/DIZ_SHUT,0,1); c.fillStyle='#a5998f'; c.fillRect(ox+19.6,oy+36.6,5.8,3.5*q); if(q>=1){ c.fillStyle='#4a3a30'; c.fillRect(ox+20,oy+39.3,5,0.9); } }
@@ -166,5 +177,12 @@ function drawDizzy(c,d,x,y,s,indoors){
 /* among everyone in the garden (its px) or the house (at: its px to the view's, k: view px a house px) */
 function dizzyGardenEnts(cam){ const S=NIGHT1.shade, L=S&&!G.indoors?[{y:S.y,f:()=>drawShade(b,S,S.x-cam.x,S.y-cam.y,placeKait(S.y)/WORLD_ZOOM*1.15)}]:[], d=!G.indoors&&dizzyHere(); if(KACT&&KACT.bag&&!G.indoors) L.push(bagEnt(cam)); return d?L.concat([dizzyEnt(d,d.x-cam.x,d.y-cam.y,placeKait(d.y))]):L; }
 const dizzyEnt=(d,x,y,s)=>({y:dizzySortY(d,G.player.y+9),o:'dizzy',sh:c=>drawDizzyShadow(c,d,x,y,s),f:()=>drawDizzy(b,d,x,y,s)});
-function drawDizzyShadow(c,d,x,y,s){ const im=dizzyMapImg(d.wet); if(!im||d.pose==='fall') return; const [sx,sy,w,h,ox,oy]=dizzyFrame(d); spriteShadow(c,im,sx,sy,w,h,ox,oy,x,y,s/WORLD_ZOOM/SC,G.indoors); }
-function dizzyHouseEnts(at){ const d=dizzyHere(); if(!d) return []; const [x,y]=at(d.x,d.y); return [{y:dizzySortY(d,G.player.y),o:'dizzy',f:()=>drawDizzy(b,d,x,y,houseKait(d.y)*WORLD_ZOOM,true)}]; }
+function drawDizzyShadow(c,d,x,y,s){ if(!dizzyMapImg(d.wet)||d.pose==='fall') return; dizzyShade(c,d,x,y,s/WORLD_ZOOM/SC,G.indoors,dizzyFrame(d)[6]); }
+/* her bed, by the fire (the user, Dec 24; a stand-in till it's painted: tools/build_dog_bed.py, P 6 px a house px, 72 x 48 of them, its middle at 36,28): all of
+   it behind her, and the front of its bolster over her. It's always there, whoever's in it; only its foot is solid (houseSolid, 15-house.js) */
+const DIZ_BED={x:287,y:290,rx:29,ry:9.5}; let IMG_DOG_BED=null; const dogBedImg=()=>IMG_DOG_BED||(IMG_DOG_BED=fetchImg('assets/sprites/dog_bed.webp'));
+const inDogBed=(x,y)=>((x-DIZ_BED.x)/DIZ_BED.rx)**2+((y-DIZ_BED.y)/DIZ_BED.ry)**2<1, dogBedSolid=(x,y)=>inDogBed(x,y)&&!inDogBed(G.player.x,G.player.y);      /* (never keeping her in) */
+function dogBedEnts(at){ const im=dogBedImg(); if(!imgOk(im)) return []; const [x,y]=at(DIZ_BED.x,DIZ_BED.y), k=houseK(), w=im.naturalWidth/2, h=im.naturalHeight;
+  const lay=i=>{ b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(im,i*w,0,w,h,x-36*k,y-28*k,72*k,48*k); };
+  return [{y:DIZ_BED.y-DIZ_BED.ry,f:()=>{ b.save(); b.globalAlpha=0.3; b.fillStyle='#24160c'; b.beginPath(); b.ellipse(x+1.5*k,y+3.5*k,33*k,14*k,0,0,TAU); b.fill(); b.restore(); lay(0); }},{y:DIZ_RUG.y+0.5,f:()=>lay(1)}]; }
+function dizzyHouseEnts(at){ const d=dizzyHere(), bed=dogBedEnts(at); if(!d) return bed; const [x,y]=at(d.x,d.y); return [...bed,{y:dizzySortY(d,G.player.y),o:'dizzy',f:()=>drawDizzy(b,d,x,y,houseKait(d.y)*WORLD_ZOOM,true)}]; }

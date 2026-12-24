@@ -53,6 +53,7 @@ EXTRA = {'chason': {'run': 'high_steps'}}
 # the game turns to the nearest one there is (folkFrame: 33-folk.js). UMB_SCALE: a person drawn smaller in those sheets (1: the same)
 UMB_TOP = 0.86                # how much of an umbrella picture's height is the person
 UMBRELLA, UMB_SCALE = {'umbidle': 'umbrella_idle', 'umbwalk': 'umbrella_walk'}, {}
+UMB_ALL = {'colette'}         # whose are built all eight ways, from their folder's 'umbrella (all directions)': Sister Colette carries hers about every day (Dec 24)
 FIG_H = 165                  # Kaitlyn's standing figure in her sheet (build_kaitlyn.py)
 PORTRAIT_H = 468             # half as tall again as Kaitlyn's portrait (312 until Dec 22: a TV stretched them)
 CELL, ALPHA, PAD, STEP = 256, 20, 2, 2
@@ -81,9 +82,17 @@ def sheet_of(folder, kind, d):
             if cell != CELL: c = cv2.resize(c, (CELL, CELL), interpolation=cv2.INTER_AREA)
             c = grey_cut(unframed(c))
             if kind == 'umbrella_idle' and d == 'up' and 'Colette' in folder: c = gaps_shut_in(c)
+            if 'umbrella (all' in folder: c = just_them(c)
             if (c[:, :, 3] > ALPHA).sum() > 200:
                 out.append(c)
     return out
+
+
+def just_them(c):
+    """the person and the umbrella only: AutoSprite left a black shape floating beside Sister Colette as she walks left and right"""
+    a = (c[:, :, 3] > ALPHA).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(a, np.ones((3, 3), np.uint8)))
+    if n > 2: c = c.copy(); c[lab != 1 + int(st[1:, 4].argmax())] = 0
+    return c
 
 
 def gaps_shut_in(c):
@@ -517,7 +526,8 @@ def build(pid, folder, tall_k):
     S = {(k, i): sheet_of(D, extra.get(k, k), FILE_DIR[i]) for k in kinds for i in range(8)}
     for k in UMBRELLA:                                       # (whichever there are)
         for i in range(8):
-            if any(re.match(r'.*iso_(custom_)?%s\d*_%s(-v\d+)?(-trimmed)?( \(\d+\))?\.png$' % (UMBRELLA[k], FILE_DIR[i]), f, re.I) for f in os.listdir(D)): S[(k, i)] = sheet_of(D, UMBRELLA[k], FILE_DIR[i])
+            for U in (D,) + ((os.path.join(D, 'umbrella (all directions)'),) if pid in UMB_ALL else ()):
+                if (k, i) not in S and any(re.match(r'.*iso_(custom_)?%s\d*_%s(-v\d+)?(-trimmed)?( \(\d+\))?\.png$' % (UMBRELLA[k], FILE_DIR[i]), f, re.I) for f in os.listdir(U)): S[(k, i)] = sheet_of(U, UMBRELLA[k], FILE_DIR[i])
     kinds += tuple(k for k in UMBRELLA if any(q[0] == k for q in S))
     for k in [k for k in kinds if k.endswith('walk')]:
         for i in [i for i in range(8) if (k, i) in S]: S[(k, i)] = one_stride(S[(k, i)], STRIDE_AT.get((pid, FILE_DIR[i])))
@@ -541,7 +551,7 @@ def build(pid, folder, tall_k):
         for i in [i for i in range(8) if (k, i) in S]:
             key = k + '_' + DIRS[i]; rows[key] = []
             mid, g = M[(k, i)]['mid'], ground[(k, i)]
-            for f in S[(k, i)][::STEP if not k.endswith('walk') or len(S[(k, i)]) >= 20 else 1]:       # (about 12 frames a stride)
+            for f in S[(k, i)][:1] if k == 'umbidle' else S[(k, i)][::STEP if not k.endswith('walk') or len(S[(k, i)]) >= 20 else 1]:       # (about 12 frames a stride; standing under an umbrella, one: the game holds it still)
                 ys_, xs_ = np.where(f[:, :, 3] > ALPHA)
                 y0, y1, x0, x1 = ys_.min(), ys_.max() + 1, xs_.min(), xs_.max() + 1
                 s = cv2.resize(f[y0:y1, x0:x1], None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA)

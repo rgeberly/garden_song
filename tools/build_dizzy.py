@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_people as BP, outline
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SPR = os.path.join(HERE, 'assets', 'sprites'); SRC = 'C:/kaitlyns-garden-song-art/party/Dizzy/'
 MAP_H = 62           # how tall she stands on the map, sheet px (Kaitlyn's 165)
-TALL = 100           # and in a fight (Tituba's 87, Kaitlyn's 197)
+TALL = 73            # and in a fight (Tituba's 87, Kaitlyn's 197): as big beside Kaitlyn as on the map (it was 100, her head bigger than Kaitlyn's: the user, Dec 24)
 CELL = 256
 PUP_RUN, PUP_STRIDES = 1.9, 7      # as a puppy: how much smaller her running sheets are than her standing picture, and the strides in a row
 STRIDES = {'walk': 3, 'run': 6}      # (how many strides a row holds: her poses come back every 5 and a third frames, and every 2 and two thirds)

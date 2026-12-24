@@ -165,7 +165,7 @@ let assetsReady=0; const loadErr=[];
    walls and ways out, the house and the front layers (fetchImg) */
 function fetchImg(src,im){
   im=im||new Image(); im._n=0;
-  im.onerror=()=>{ if(im._n>=8) return; const n=++im._n;
+  im.onerror=()=>{ if(im._n>=8){ if(im._gone) im._gone(); return; } const n=++im._n;
     setTimeout(()=>{ im.src=src+(src.includes('?')?'&':'?')+'retry='+n; },Math.min(8000,800*n)); };
   im.src=src; return im;
 }
@@ -177,8 +177,7 @@ const IMG_FROG=new Image(), IMG_FLBIG=new Image();
  [IMG_FLBIG,ASSET_FLBIG]].forEach(([im,src])=>{
   const own=im.onload;                    /* keep a handler set above (the collision mask's) */
   im.onload=()=>{ if(own) own(); assetsReady++; };
-  im.onerror=()=>loadErr.push(src);
-  im.src=src;
+  im._gone=()=>loadErr.push(src); fetchImg(src,im);          /* (tried again when the network drops it: one lost picture used to stop the game here. Dec 24) */
 });
 const BROW={}; BATL_META.rows.forEach((r,i)=>BROW[r.name]=i);
 const BRN=BATL_META.rows.map(r=>r.n);
@@ -197,8 +196,8 @@ function drawDev(c,img,sx,sy,sw,sh,cxL,footL,zoom,padBottom,flip){
 /* --- directional idle / walk animation set --- */
 const IMG_ANIM=new Image(); let animReady=false;
 IMG_ANIM.onload=()=>{animReady=true;assetsReady++;};
-IMG_ANIM.onerror=()=>{loadErr.push('anim');};
-IMG_ANIM.src=ASSET_ANIM;
+IMG_ANIM._gone=()=>{loadErr.push('anim');};
+fetchImg(ASSET_ANIM,IMG_ANIM);
 const AM=ANIM_META;
 /* Her sheets (tools/build_kaitlyn.py, js/data/kaitlyn.js): a row per direction, all eight
    (none mirrored), idle and walk in one sheet (ANIM_META) and running in another (RUN_META).
@@ -407,7 +406,10 @@ function drawSwimChange(c,way,k,cx,footY){
    made; loaded only then */
 const DUFFEL_TEST=/[?&]duffel\b/.test(location.search);
 const IMG_DUFFEL=new Image(), DUFFEL_ROW={};
-if(typeof DUFFEL_META!=='undefined'){ DUFFEL_META.rows.forEach((r,i)=>{ DUFFEL_ROW[r.anim+'_'+r.dir]=i; }); if(DUFFEL_TEST) IMG_DUFFEL.src=DUFFEL_META.img; }
+if(typeof DUFFEL_META!=='undefined'){ DUFFEL_META.rows.forEach((r,i)=>{ DUFFEL_ROW[r.anim+'_'+r.dir]=i; }); if(DUFFEL_TEST) duffelImg(); }
+function duffelImg(){ if(!IMG_DUFFEL.src) fetchImg(DUFFEL_META.img,IMG_DUFFEL); return IMG_DUFFEL; }
+/* (the opening waits for it: areaReady, 13-main.js; the user, Dec 24: she arrived without her bag) */
+const duffelIn=()=>!(DUFFEL_TEST||opDuffel())||imgOk(duffelImg())||IMG_DUFFEL._n>=8;
 const duffelOn=()=>(DUFFEL_TEST||opDuffel())&&imgOk(IMG_DUFFEL);
 function kaitlynFrame(dir,frameT,moving){
   if(KACT){ const A=kaitActFrame(); if(A) return A; }            /* (kneeling, planting, the wind: 66-kait-moves.js) */

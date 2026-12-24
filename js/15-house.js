@@ -46,7 +46,7 @@ if(typeof HOUSE_MASK!=='undefined'&&HOUSE_MASK){ const im=new Image();
     for(let i=0;i<HOUSE_COL.length;i++) HOUSE_COL[i]=d[i*4]>128?0:1; };
   im.src='assets/sprites/house_collision.png'; }
 function houseSolid(x,y){
-  if(tinyNestSolid(x,y)) return true;                      /* Tiny One's nest on the hearth */
+  if(tinyNestSolid(x,y)||dogBedSolid(x,y)) return true;      /* Tiny One's nest on the hearth; Dizzy's bed */
   if(HOUSE_COL){ const xi=x|0, yi=y|0;
     return xi<0||yi<0||xi>=HOUSE.w||yi>=HOUSE.h||HOUSE_COL[yi*HOUSE.w+xi]===1; }
   const F=HOUSE_FLOOR;

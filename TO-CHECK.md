@@ -18,6 +18,14 @@ Test switches are in `EDITOR-TOOLS.md`. Most of these are quickest in `?alltest`
 - [ ] **Eight small things on your own maps**: yours to do in the prop editor when you like (each circled in `overnight/maps-check/the 8 map items.png`)
 - [ ] **Source art worth redoing** (`tools/perchance-prompts.md`, "Cut-out check (Dec 21-22)")
 - [ ] **Panama and the Onighee's art**: keep them, or start over?
+- [ ] **Dizzy's bed**: a stand-in I drew in code (Dec 24). Keep it, or have it painted? (prompt in `tools/perchance-prompts.md`)
+
+## The opening and first day, from your list (Dec 24, not pushed yet)
+
+- [ ] Play the opening again: Dizzy stays sprawled, nobody bobs at the funeral, the controller picture before the lesson
+- [ ] Dizzy in a fight: her new size, and Meditate as a nap
+- [ ] Her shadow as she walks (`?alltest&tour`), and Scooter and Gerald walking off after they've talked
+- [ ] Sister Colette with her umbrella out of doors only
 
 ## Words to read (all first drafts of mine unless said)
 

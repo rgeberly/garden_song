@@ -1,4 +1,4 @@
-const CACHE='kgs-v237';
+const CACHE='kgs-v238';
 const FILES=[
  "./",
  "assets/audio/music_battle.m4a",
@@ -180,17 +180,30 @@ const FILES=[
  "js/data/sfxmap.js","js/data/battle_hands.js",
  "manifest.json"
 ];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
+/* The files are fetched a few at a time, so the game being opened isn't kept waiting behind them, and one that fails doesn't stop the rest
+   (the fetches below keep a copy of it later). Dec 24 */
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(async c=>{
+  for(let i=0;i<FILES.length;i+=5) await Promise.all(FILES.slice(i,i+5).map(f=>c.add(new Request(f,{cache:'no-cache'})).catch(()=>{})));
+}).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim()));});
 // Network first so edits and updates show up right away; the cache is only the offline fallback.
 // Full (200) responses to plain URLs refresh the cached copy as we go.
+// The browser's own copies are checked with the site first ('no-cache'), so just after an update new files and old ones aren't mixed; and a
+// file that fails, or a server too busy to give it, is asked for again before falling back (Dec 24: a first load came up with pieces missing).
+const AGAIN=[500,1500], wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function ask(req){
+  const media=req.headers.has('range')||/\.(m4a|mp3|wav)$/.test(new URL(req.url).pathname), kept=()=>caches.match(req,{ignoreSearch:true});
+  for(let i=0;;i++){
+    let r=null; try{ r=await (media?fetch(req):fetch(req,{cache:'no-cache'})); }catch(x){}
+    if(r&&r.status!==429&&r.status<500) return r;
+    if(i>=AGAIN.length||self.navigator.onLine===false) return (await kept())||r||Response.error();
+    await wait(AGAIN[i]); }
+}
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET') return;
-  const url=new URL(e.request.url);
-  e.respondWith(fetch(e.request).then(r=>{
-    if(r.status===200&&url.origin===location.origin&&!url.search){
-      const copy=r.clone(); caches.open(CACHE).then(c=>c.put(e.request,copy));
-    }
+  const url=new URL(e.request.url); if(url.origin!==location.origin) return;
+  e.respondWith(ask(e.request).then(r=>{
+    if(r.status===200&&!url.search){ const copy=r.clone(); caches.open(CACHE).then(c=>c.put(e.request,copy)); }
     return r;
-  }).catch(()=>caches.match(e.request,{ignoreSearch:true})));
+  }));
 });

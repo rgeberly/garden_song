@@ -229,3 +229,7 @@ style. Pixel art with an outline may stand out there, so they're left as they ar
 
 - More garden wildlife (`creatures/<Name>-spritesheet.png`, like the bluebird, monarch, bumblebee and
   hummingbird: frames in a grid of 256 px cells, facing right). The dragonfly and ladybug are in (Dec 21), and a sea turtle at the beach.
+
+## Dizzy's bed (Dec 24; the game has a stand-in: tools/build_dog_bed.py)
+
+A big old dog's bed on a plain grey background, seen from above at about 45 degrees, straight on: a wide oval bolster of faded blue-green cloth, dipped a little at the front, round a flattened cream cushion with a worn hollow in it, mended by hand with three squares of patchwork quilt (red, mustard, green) and visible stitches. Cosy storybook watercolour with a dark brown ink outline, warm light from the upper left. Empty, no dog, no shadow on the ground, no text.

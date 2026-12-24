@@ -171,18 +171,20 @@ function opStage(s){ G.story.op=s; OP.rain=false; OP.wet=0; OP.hum=opIs('walk','
 function openingNew(){
   if(NO_SAVE&&!OPEN_TEST) return;
   opStage(OPEN_TEST&&OPEN_TEST[1]||'garden'); G.story.opened=false; delete G.goods.hwseed; G.hw.planted=false; delete G.hw.shown;
-  OP.ask=!OPEN_TEST&&typeof SLOTS!=='undefined'&&SLOTS.some(Boolean); IMG_DUFFEL.src||(IMG_DUFFEL.src=DUFFEL_META.img);
+  OP.ask=!OPEN_TEST&&typeof SLOTS!=='undefined'&&SLOTS.some(Boolean); opArtIn();
   if(opIs('walk','home')) G.goods.hwseed=1; if(opIs('morning')){ G.hw.planted=true; G.hw.shown=0; }
 }
 /* the game's on screen: play the stage it's at (startGame, 06-overworld.js) */
 function openingStart(){
-  G.daily.rained=G.day; G.pests=[]; opClear(); if(opDuffel()) IMG_DUFFEL.src||(IMG_DUFFEL.src=DUFFEL_META.img);
+  G.daily.rained=G.day; G.pests=[]; opClear(); opArtIn();
   if(opIs('door')) opStage('garden');
   const go=()=>({garden:opGarden,letter:opLetter,run:opRunOut,square:opSquare,funeral:opFuneral,grave:opGrave,after:()=>opAfter(G.story.opAcc||0),walk:opWalk,home:opHome,morning:opMorning}[G.story.op]||opGarden)();
   if(OP.ask){ OP.ask=false; opAt('garden','town');       /* (someone who's played before can skip it) */
     askFolk(null,{title:"A new beginning",sub:"You've played before. See the opening again?",answers:[{name:"Yes, from the start",say:{run:go}},{name:"Skip to the garden",say:{run:opSkip}}],none:{run:go}}); return; }
   go();
 }
+/* (her bag, and Dizzy's pictures, asked for as it starts and waited for: areaReady, 13-main.js) */
+function opArtIn(){ const d=dizzyMapImg(); if(typeof kaitMovesImg==='function') kaitMovesImg(); return duffelIn()&&(!!d||DIZ_IMG.dry._n>=8); }
 function opSkip(){ OP.mus=OP.musTo=1; G.story.op=null; G.story.opened=true; G.story.dizzy=G.day; G.goods.hwseed=1; G.clock=6*60; opClear(); joinDizzy(); place(GARDEN.wake.x,GARDEN.wake.y,0); G.scene='world'; autoSave(); }
 function opClear(){ OP.actors={}; OP.coffin=null; OP.mv=[]; OP.cam=null; OP.beam=OP.beamTo=0; OP.seed=0; OP.envelope=false; OP.frog=null; OP.fire=false; dizzyGone(); }
 /* into an area, as if by its way from another */
@@ -191,7 +193,7 @@ function opAt(area,from){ G.area=area; G.indoors=false; G.swim=false; placeImg(a
 /* ---------- moving people about ----------
    opGo(who,path,{sp,run}): a step that sets someone off ('K' for her) along points, and opDone(who...): one that waits till
    they're there. opPut: they stand somewhere, facing dir. Places' own px, their feet (hers as G.player's). */
-const opPut=(name,x,y,dir=4,more)=>{ OP.actors[name]=Object.assign(OP.actors[name]||{},{x,y,dir,moving:false,walkD:0,umbrella:!!(wx().rain)&&name!=='Bella'},more); };
+const opPut=(name,x,y,dir=4,more)=>{ OP.actors[name]=Object.assign(OP.actors[name]||{},{x,y,dir,moving:false,walkD:0,umbrella:openingOn()&&!!(wx().rain)&&name!=='Bella'},more); };
 const opGo=(who,path,o={})=>({run:()=>{ OP.mv=OP.mv.filter(v=>v.who!==who); OP.mv.push({who,path:path.map(p=>p.slice()),...o}); }});
 /* (till they've nearly come to the end of their way: px) */
 const opNear=(who,px)=>({until:()=>{ const v=OP.mv.find(v=>v.who===who); if(!v) return true; const o=who==='K'?G.player:OP.actors[who]; let x=o.x, y=o.y, d=0; v.path.forEach(([a,c])=>{ d+=Math.hypot(a-x,c-y); x=a; y=c; }); return d<px; }});
@@ -403,7 +405,8 @@ function opGarden(){
     [opThunder,{wait:2400}],OPW.frogs,
     [{run:()=>{ OP.cam=null; opStage('door'); }}]));
 }
-/* Dizzy comes out to meet her, and goes down the steps on her own nose; then she's told to wait there */
+/* Dizzy comes out to meet her, and goes down the steps on her own nose; then she's told to wait there. She lies as she fell from then on, while
+   she's petted, while Kaitlyn's inside and as she runs off (the user, Dec 24) */
 const opDog=o=>({run:()=>dizzySet(o)}), opWoof=k=>({run:()=>dizzyVoice(k||'woof')}), opDogStill={until:()=>!DIZ.path&&DIZ.pose!=='fall'&&DIZ.pose!=='up'};
 const OP_BY=[569,329];
 /* (the view goes to her on the steps as she goes down them: the user, Dec 20) */
@@ -412,7 +415,7 @@ function opDizzy(){
   OP.met=true; const P=G.player, far=Math.hypot(P.x-OP_BY[0],P.y-OP_BY[1]), [x0,y0]=DIZ_STEPS.door;
   playStory([{run:()=>sfxAt('door_open')},{wait:700},opDog({x:x0,y:y0,face:false,pose:'stand',wet:false}),opGo('K',far>24&&P.y<OP_BY[1]-18?[OP_BY]:[[P.x,P.y]],{dir:1}),{wait:700},opWoof(),{wait:500}].concat(OPW.dizzy,
     [opWoof(),{run:()=>dizzyGo([DIZ_STEPS.top],0.012)},opFallCam,opClose(1.9),{until:()=>!DIZ.path},{wait:250},{run:dizzyFall},{wait:420}],OPW.fell,
-    [opDogStill,opLookBack,opToDizzy(),opClose(1.6),opDone('K'),opKneel,opWoof('whine'),{wait:1700}],OPW.wait.slice(0,1),[{run:()=>dizzyPose('up')},opDogStill,{wait:400}],OPW.wait.slice(1),opRise,[opClose(1),{wait:500}]));
+    [opDogStill,opLookBack,opToDizzy(),opClose(1.6),opDone('K'),opKneel,opWoof('whine'),{wait:1700}],OPW.wait,opRise,[opClose(1),{wait:500}]));
 }
 function opLetter(){
   playStory([{run:()=>sfxAt('door_open')},{fade:'out',ms:900},
@@ -425,8 +428,8 @@ function opLetter(){
 function opRunOut(){
   opClear(); FOLK_PEOPLE.forEach(F=>folkSheet(F.art));            /* (everyone's, ready for the square) */
   G.area='garden'; leaveHouse(); exitArmed=false; enemySheet('woo'); const [fx,fy]=DIZ_STEPS.foot;
-  playStory([{fade:'out',ms:1},opDog({x:fx,y:fy,face:true,pose:'stand',wet:false}),opReady,{run:()=>sfxAt('door_close')},{fade:'in',ms:700},
-    opGo('K',[DIZ_STEPS.top,[586,318],[520,346],[300,348],[30,342]],{run:true}),opNear('K',500),{run:()=>{ DIZ.face=false; DIZ.dir=undefined; }},opNear('K',300),opWoof('whine'),opNear('K',110),{fade:'out',ms:800},
+  playStory([{fade:'out',ms:1},opDog({x:fx,y:fy,face:false,pose:'lie',sprawl:true,wet:false}),opReady,{run:()=>sfxAt('door_close')},{fade:'in',ms:700},
+    opGo('K',[DIZ_STEPS.top,[619,308],[616,326],[596,338],[520,346],[300,348],[30,342]],{run:true})      /* (down the steps' near side and round her) */,opNear('K',300),opWoof('whine'),opNear('K',110),{fade:'out',ms:800},
     {run:()=>{ dizzyGone(); OP.mv=[]; opAt('town','garden'); exitArmed=false; }},opReady,{fade:'in',ms:800},{wait:500},opThunder,{wait:1500},{run:()=>{ OP.rain=true; OP.wet=0; }}]); story.fade=1;
 }
 function opSquare(){
@@ -466,7 +469,7 @@ function opGrave(){
 /* "Ready to play?": the song starts when she says so. Show me how: a short lesson (playLesson, 11-rhythm.js), then asked again */
 function opAskSong(go){
   const again=()=>opAskSong(go), no=OPW.notReady.concat([{run:again}]);
-  askFolk(null,{title:"Sunshine's Song",sub:"Ready to play?",answers:[{name:"I'm ready",say:{run:go}},{name:"Show me how to play",say:{run:()=>playLesson(again)}},{name:"Not yet",say:no}],none:no}); }
+  askFolk(null,{title:"Sunshine's Song",sub:"Ready to play?",answers:[{name:"I'm ready",say:{run:go}},{name:"Show me how to play",say:{run:()=>padOn()?gripOpen(()=>playLesson(again)):playLesson(again)}}      /* (with a controller, how to hold it first: the user, Dec 24) */,{name:"Not yet",say:no}],none:no}); }
 /* her song for Grandma, over the graveyard's painting (bg: drawRhythm, 11-rhythm.js) */
 function playSunshine(done){
   startRhythm(null,{practice:true,free:true,notes:0,name:"Sunshine's Song",mp:0,song:'sunshine',bg:()=>{ const im=placeImg('graveyard'); return im; },stop:()=>{ G.scene='world'; done(0); },      /* (Stop, partway: the story goes on) */
