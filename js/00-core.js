@@ -169,6 +169,29 @@ function fetchImg(src,im){
     setTimeout(()=>{ im.src=src+(src.includes('?')?'&':'?')+'retry='+n; },Math.min(8000,800*n)); };
   im.src=src; return im;
 }
+/* ---------- big sheets drawn from small pieces ----------
+   A phone's browser keeps only so many MB of pictures on its graphics chip (about 96 in Chrome on Android), and many chips can't hold one over 4096 px a side at all.
+   The village's props (36 MB, 4434 px tall), whoever's about (13 to 26 MB each) and its painting together were more than that, so whole sheets were sent over again
+   every frame: 20 to 34 FPS there, 60 in the garden (the user, Dec 20 and 24). So a big sheet is cut into small canvases, a row of somebody's frames or one prop each,
+   and only those drawn now count. cutSheet(im, groups): groups of frames ([x,y,w,h,...] in the sheet), a canvas each, made now, or on an iPhone (KEEP_BIG false: it
+   allows a page less canvas) as each is first drawn. Nothing else needs to know: whatever draws a frame of that picture, with its usual numbers, gets the piece (drawImage,
+   below), so hats, shadows and outlines still go by the sheet and place. Kept in memory rather than on the chip (willReadFrequently). */
+const KEEP_BIG=!(/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg/.test(navigator.userAgent));      /* (not on an iPhone or in Safari: they allow a page only so many MB of canvas) */
+const NATIVE_DRAW=CanvasRenderingContext2D.prototype.drawImage, CUT_W=2048;
+function cutSheet(im,groups,later){              /* (later: each made only as it's first drawn) */
+  const at=new Map(), G_=groups.map(L=>({L,cv:null})); G_.forEach(g=>{ let x=0,y=0,h=0,W=0; g.at=g.L.map(f=>{ if(x&&x+f[2]>CUT_W){ y+=h+2; x=h=0; } const q=[x,y]; x+=f[2]+2; h=Math.max(h,f[3]); W=Math.max(W,x); return q; }); g.w=W; g.h=y+h; g.L.forEach((f,i)=>{ const k=f[0]*16384+f[1]; if(!at.has(k)) at.set(k,[g,i]); }); });
+  const make=g=>{ const c=document.createElement('canvas'); c.width=g.w; c.height=g.h; const x=c.getContext('2d',{willReadFrequently:true}); if(!x) return null; g.L.forEach((f,i)=>NATIVE_DRAW.call(x,im,f[0],f[1],f[2],f[3],g.at[i][0],g.at[i][1],f[2],f[3])); return g.cv=c; };
+  /* the piece a rectangle of the sheet is in, and how far it moved: by its corner, else by whichever frame holds it */
+  im._cut=(sx,sy,sw,sh)=>{ let q=at.get(sx*16384+sy); if(!q){ if(im._last&&inFrame(im._last,sx,sy,sw,sh)) q=im._last; else for(const g of G_){ const i=g.L.findIndex(f=>sx>=f[0]&&sy>=f[1]&&sx+sw<=f[0]+f[2]&&sy+sh<=f[1]+f[3]); if(i>=0){ q=[g,i]; break; } } if(!q) return null; im._last=q; }
+    const [g,i]=q, f=g.L[i]; if(sx+sw>f[0]+f[2]+0.5||sy+sh>f[1]+f[3]+0.5) return null; const c=g.cv||make(g); return c?[c,f[0]-g.at[i][0],f[1]-g.at[i][1]]:null; };
+  im._free=()=>G_.forEach(g=>{ if(g.cv){ g.cv.width=g.cv.height=0; g.cv=null; } });      /* (let go with the sheet: an iPhone is slow to notice a canvas nobody wants) */
+  if(KEEP_BIG&&!later) G_.forEach(make); }
+const inFrame=([g,i],sx,sy,sw,sh)=>{ const f=g.L[i]; return sx>=f[0]&&sy>=f[1]&&sx+sw<=f[0]+f[2]&&sy+sh<=f[1]+f[3]; };
+CanvasRenderingContext2D.prototype.drawImage=function(im,sx,sy,sw,sh,dx,dy,dw,dh){ if(dh!==undefined&&im._cut){ const q=im._cut(sx,sy,sw,sh); if(q) return NATIVE_DRAW.call(this,q[0],sx-q[1],sy-q[2],sw,sh,dx,dy,dw,dh); } return NATIVE_DRAW.apply(this,arguments); };
+/* every row of frames in a sheet's data ({f:[...]} or {r:[...]} anywhere in it; own: only those of a party frame's fifth number) */
+function framesIn(o,own,out=[]){ if(!o||typeof o!=='object') return out; if(Array.isArray(o)) return out; for(const k in o){ const v=o[k]; if(k==='f'&&Array.isArray(v)&&Array.isArray(v[0])){ const L=v.filter(f=>(f[4]||undefined)===own); if(L.length) out.push(L); } else if(k==='r'&&Array.isArray(v)&&typeof v[0]==='number'){ if((v[4]||undefined)===own) out.push([v]); } else framesIn(v,own,out); } return out; }
+const CUT_OVER=20e6;                 /* (bytes unpacked: a sheet smaller than that is left whole, unless it's too tall) */
+const bigSheet=im=>im.naturalWidth*im.naturalHeight*4>CUT_OVER||Math.max(im.naturalWidth,im.naturalHeight)>4096;
 const IMG_FROG=new Image(), IMG_FLBIG=new Image();
 /* (the garden's painting and walls were loaded here until Dec 17, 2026: it's a place like the others now,
    PLACES.garden in 17-places.js) */
@@ -496,7 +519,7 @@ function enemySheet(sp){
   const E=typeof ENEMY_ANIM!=='undefined'&&ENEMY_ANIM[sp]; if(!E||!E.img) return null;
   let S=ENEMY_SHEET[sp];
   if(!S){ const im=new Image(); S=ENEMY_SHEET[sp]={im,ready:false};
-    im.onload=()=>{ (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{ S.ready=true; }); }; fetchImg(E.img,im); }
+    im.onload=()=>{ (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{ if(bigSheet(im)) cutSheet(im,framesIn(E)); S.ready=true; }); }; fetchImg(E.img,im); }
   return S.ready?S.im:null;
 }
 function drawEnemyArt(c,species,cx,footY,s,pose){
@@ -507,7 +530,7 @@ function drawEnemyArt(c,species,cx,footY,s,pose){
     c.drawImage(sheet,sx,sy,w,h,-A.ax,-A.ay,w,h); c.restore();
     return true; }
   /* its still picture (also while its animations load) */
-  if(!IMG_EN.complete||!IMG_EN.naturalWidth) return false;
+  if(!IMG_EN.complete||!IMG_EN.naturalWidth) return false; if(!IMG_EN._cut) cutSheet(IMG_EN,framesIn(ENEMY_ART),true);
   const a=typeof ENEMY_ART!=='undefined'&&ENEMY_ART[species]; if(!a) return false;
   const [sx,sy,w,h]=a.r, k=(s||1)/SC*(a.q||1);      /* (q: a still kept smaller in the sheet: build_art.py's ENEMY_SMALL) */
   c.save(); c.translate(cx,footY); c.scale(k,k); c.imageSmoothingEnabled=true;

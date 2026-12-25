@@ -44,7 +44,7 @@ function clockText(){
    times its first size */
 const CK=1.5, CLOCK={w:84*CK,h:27*CK,get x(){ return SCR_W-84*CK-5; }}, CLOCK_GLASS=0.7;
 const clockY=()=>WIDE&&IS_TOUCH&&!deckGone()?5:VIEW_H-CLOCK.h-5;       /* (up top on a wide touch screen: the buttons are at the bottom) */           /* bottom-right corner of the garden view */
-const clockHidden=()=>(!WIDE&&G.scene==='story')||openingOn()||endingOn()||G.scene==='cooking'||G.scene==='fishwall'||typeof CAT!=='undefined'&&!!(CAT.mem||CAT.dawn);   /* (not under a screen that covers the map: the kitchen's showed through, Dec 21) */
+const clockHidden=()=>(!WIDE&&G.scene==='story'&&!(typeof WK!=='undefined'&&WK.strobe))||openingOn()||endingOn()||G.scene==='cooking'||G.scene==='fishwall'||typeof CAT!=='undefined'&&!!(CAT.mem||CAT.dawn);   /* (not under a screen that covers the map: the kitchen's showed through, Dec 21) */
 function drawClockBack(){ if(clockHidden()) return;
   const {x,w,h}=CLOCK, y=clockY();
   rpgWin({x,y,w,h},CLOCK_GLASS);

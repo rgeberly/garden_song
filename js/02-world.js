@@ -139,12 +139,14 @@ function frontImg(key){
    its chairs, a counter, a coat rack), cut from the painting along its dark outline and drawn in
    step with everyone by where it stands on the floor (its base), so she's behind it when her feet
    are behind its foot and in front of it otherwise; only its footprint is walled */
-const PROP_IMG={};
+const PROP_IMG={}, PROP_CUT_OVER=8e6;
 function propImg(key){
   if(typeof PROPS==='undefined'||!PROPS[key]) return null;
-  key=tintOf(key);
-  if(!PROP_IMG[key]) PROP_IMG[key]=fetchImg('assets/sprites/props_'+key+'.webp');
-  return PROP_IMG[key].complete&&PROP_IMG[key].naturalWidth?PROP_IMG[key]:null;
+  const of=key; key=tintOf(key);
+  const im=PROP_IMG[key]||(PROP_IMG[key]=fetchImg('assets/sprites/props_'+key+'.webp'));
+  if(!im.complete||!im.naturalWidth) return null;
+  if(!im._cut&&im.naturalWidth*im.naturalHeight*4>PROP_CUT_OVER) cutSheet(im,PROPS[of].list.map(p=>[p]));      /* (a piece each, so only those in view count: 00-core.js) */
+  return im;
 }
 const frontReady=key=>typeof FRONT_LAYERS==='undefined'||!FRONT_LAYERS.includes(key)||!!frontImg(key);      /* (a place waits for it: she was over a room's near wall for a moment, Dec 20) */
 const propsReady=key=>typeof PROPS==='undefined'||!PROPS[key]||!!propImg(key);

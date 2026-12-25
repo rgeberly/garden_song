@@ -15,7 +15,7 @@
    - Greg's locker on the gun deck (THE LOCKER), and Greg (GREG'S FIGHT; his art's a stand-in till enemies/greg is built: gregArt).
    dungS('ship') (saved) is S here: aboard (the day she first came), rung (how many bells, in order), open (the rope's undone), recipe, captain (the day he
    was relieved), locker (she's read the door), note (she's opened it), greg (the day he was beaten), met (she's met him), cut (cutlasses picked up).
-   G.story.mura: {page (the order book shown), parcel, left (the day it was left with Ginger), done}.
+   G.story.mura: {page (the order book shown), parcel, left (the day it was left with Ginger), letter (the day hers came), done}.
    To try it: ?alltest&ship, or shipTest('boat'|'deck'|'bells'|'gundeck'|'galley'|'hold'|'captain'|'fight'|'after'|'ginger'|'locker'|'greg'|'gregfight').
    ================================================================ */
 const shipS=()=>dungS('ship'), aboard=()=>!G.indoors&&dungOf(G.area)==='ship', shipFree=()=>!!shipS().captain&&!SHIP.cap;        /* (relieved, and gone below: it's set, and the fog starts to go, partway through his goodbye) */
@@ -52,6 +52,7 @@ const SHIPW=(()=>{ const C=(t,f)=>({say:'npc',who:{name:"The Captain"},text:t,..
   cardsEnd:[K('questioning',"The one with the threes wins. He was going to fold."),"...","...I was going to FOLD?",K('warm-smile',"(Somebody laughs so hard his lantern goes out.)"),"Well, now we'll have to play another one."],
   cook:[["Supper's at eight bells, miss.",K('questioning',"There's nothing in the pot."),"There will be."],["You have to keep it moving, or it sticks.",K('concerned',"...Nothing sticks?"),"Nothing's the worst for it."]],
   cookRecipe:["You've found that, have you? It came aboard with the boxes in the hold.","Take it, miss. We've never once had the eggs."],
+  recipeFalls:K('questioning',"(The bell's shaken something loose from the wall.)"),
   recipe:[K('questioning',"(It's a recipe card, in somebody's careful hand. Quiche.)"),K('questioning',"(Eggs, cream, thyme. Five... it says hearts. Artichokes, I think. I hope.)"),K('warm-smile',"(And on the bottom: \"He likes it with five.\")")],
   gotRecipe:"Got the Quiche Recipe!",
   shanty:[[K('questioning',"(A shanty book.)"),K('questioning',"(Whoever it belongs to drew a big R over every single rest.)"),K('bashful',"(I did that too. When I was six.)")],[K('questioning',"(R. R. R. There's one song that's nothing but.)")]],
@@ -88,8 +89,10 @@ const SHIPW=(()=>{ const C=(t,f)=>({say:'npc',who:{name:"The Captain"},text:t,..
   page2:[GI("One flute, from Japan. By sea, on the Fermata. \"Expected.\"",'sad'),K('questioning',"When was it supposed to get here?"),GI("A hundred years ago in the spring. The ship never came in."),GI("Everybody who's had the shop has left the line there. In pencil you'd have rubbed it out, and it's ink, so..."),GI("...Well. You'd have to know for certain.",'blush')],
   parcelOpt:"The parcel", fluteOpt:"The flute",
   give:[K('warm-smile',"I've got a delivery for you. Sorry it's late."),GI("I'm not expecting any..."),{wait:700},GI("Kaitlyn. Where did you get this.",'surprised'),K('bashful',"The Captain asked me to bring it."),GI("...",'surprised'),
-    GI("It has a hundred years of sea air in it. It'll want new pads, every one. I can't just... I have to do this properly."),GI("Come back tomorrow.",'blush')],
-  notYet:[GI("Tomorrow. I've got nine pads done, and I've had to sit down twice.",'blush')],
+    GI("It has a hundred years of sea air in it. It'll want new pads, every one, and I'll have to send away for them."),GI("I can't just... I have to do this properly."),GI("I'll write to you when it's ready. A real letter.",'blush')],
+  notYet:[GI("The pads haven't come yet. I've written to ask. Twice.",'blush'),GI("I'll send you a letter. I've already picked out the envelope.")],
+  letter:{from:"Ginger",title:"Ginger: it's ready",text:["Dear Kaitlyn,","It's ready.","The pads came on Tuesday. I put in the last one this morning, and then I put the kettle on, because my hands were shaking, and then I forgot the kettle.","I haven't played it. I thought somebody else should be first.",
+    "There's one thing left to do, and it's in the order book. Could you come by the shop? Any time before six. I'll have the good pen out.","Ginger","P.S. A wren was sitting on the case when I opened the shop. I let it stay."]},
   arrived:[GI("You'd better see this. I wanted somebody here when I did it.")], arrived2:[GI("There.",'blush'),{wait:600},GI("It wasn't ordered for anyone, you know. I looked. It only says who it's for on the last line."),GI("\"For whoever would play it.\""),GI("So.",'blush')],
   gotFlute:"Got the Muramatsu!",
   had:[GI("You've got one already. I sold you that one, because I'd stopped waiting for this one."),GI("I'd like to hang this one over the counter, if you don't mind. Somebody ought to see it came."),GI("And this is yours. You shouldn't have to pay for a flute that was already on its way to you.",'blush')],
@@ -328,8 +331,11 @@ function ringBell(){ const S=shipS(), k=G.area, Q=BELL_AT[k]; G.player.dir=dirTo
   bellSound(k); SHIP.ring=G.t; SHIP.wh=null; SHIP.whT=Math.max(SHIP.whT,4600); const mark=L=>{ SHIP.marks=[{x:Q.mark[0],y:Q.mark[1]+Q.mark[2]+30,h:34+Q.mark[2],t:G.t,L}]; };
   if(S.open){ mark([{k}]); return; } const n=S.rung||0;
   if(n&&BELL_ORDER[n-1]===k){ mark([{k}]); return; }                    /* (the one just rung: only its sound) */
-  if(BELL_ORDER[n]===k){ S.rung=n+1; SHIP.rungT=G.t; mark(BELL_ORDER.map((q,i)=>i<=n?{k:q}:null)); if(n<3) say(SHIPW.rung[n]); else bellsDone(); return; }
-  mark([{k}]); if(n){ S.rung=0; SHIP.wrongT=G.t; say(SHIPW.wrong); sfx('low_boom',0.5); } }
+  if(BELL_ORDER[n]===k){ S.rung=n+1; SHIP.rungT=G.t; mark(BELL_ORDER.map((q,i)=>i<=n?{k:q}:null)); if(n<3) say(SHIPW.rung[n]); else bellsDone(); recipeLoose(k); return; }
+  mark([{k}]); recipeLoose(k); if(n){ S.rung=0; SHIP.wrongT=G.t; say(SHIPW.wrong); sfx('low_boom',0.5); } }
+/* the quiche recipe hangs by the galley's bell, and that bell has to be rung to come to the Captain, so she can't go without it (the user, Dec 24): if she hasn't
+   looked at the card by then, the bell shakes it down */
+function recipeLoose(k){ if(k!=='galley'||shipS().recipe||shipFree()||story) return; playStory([{wait:1500},SHIPW.recipeFalls].concat(recipeSteps())); }
 function bellsDone(){ const S=shipS(); S.open=true; S.rung=0; SHIP.wh=null;
   playStory([{wait:1500},{run:()=>{ ropeSound(); quake2(260); if(G.area==='shipdeck') SHIP.ropeT=G.t; }},{wait:700}].concat(G.area==='shipdeck'?SHIPW.openHere:SHIPW.open)); }
 const quake2=ms=>{ SHIP.quake=G.t+ms; };
@@ -399,7 +405,8 @@ const nearLook=()=>{ if(nearChest()) return null; let best=null,bd=1e9; for(cons
 function lookCards(){ const w={name:"Deckhand",ghost:'#a8f0de'}, L=t=>typeof t==='string'?{say:'npc',who:w,text:t}:t; const W=SHIPW.cardsAsk; const n=SHIP.looks.cards||0;
   playStory(shipOne('cards',SHIPW.cards).map(L).concat(n%2===1?[{run:()=>askFolk(w,{title:W.title,sub:W.sub,none:[{wait:1}],answers:[{name:W.tell,say:SHIPW.cardsEnd},{name:W.leave,say:[{wait:1}]}]})}]:[])); }
 function lookCook(){ const S=shipS(); playStory((S.recipe&&!S.cookSaid?(S.cookSaid=1,SHIPW.cookRecipe):shipOne('cook',SHIPW.cook)).map(t=>typeof t==='string'?SHIPW.CK(t):t)); }
-function lookRecipe(){ playStory(SHIPW.recipe.concat([{run:()=>{ shipS().recipe=G.day; G.goods.quicherecipe=1; }},{popup:SHIPW.gotRecipe,item:{good:'quicherecipe'}}])); }
+const recipeSteps=()=>SHIPW.recipe.concat([{run:()=>{ shipS().recipe=G.day; G.goods.quicherecipe=1; }},{popup:SHIPW.gotRecipe,item:{good:'quicherecipe'}}]);
+function lookRecipe(){ playStory(recipeSteps()); }
 
 /* ================= the hooks ================= */
 for(const k in PLACES) if(!PLACES[k].key) PLACES[k].key=k;          /* (Panama's looked for by it: placePeople) */
@@ -422,6 +429,7 @@ const shipCommon={noHome:()=>true,
     if(G.area==='shipdeck'){ if(S.open&&!S.ropeSeen&&!shipFree()){ S.ropeSeen=1; SHIP.ropeT=G.t+500; setTimeout(ropeSound,500); } if(S.lampOut===1&&from&&from!=='cove'&&!shipFree()){ S.lampOut=2; SHIP.lampBack=true; } } },
   leave(to){ if(dungOf(to)!=='ship'){ const S=shipS(); S.rung=0; SHIP.tint=SHIP.wheelIm=SHIP.hamIm=null; SHIP.crew=null; SHIP.crewAt=null;  } },
   tick(dt){ crewTick(dt); whistleTick(dt); const S=shipS(); if(!shipFree()) SHIP.wheel+=dt*0.001; if(SHIP.lampBack&&G.scene==='world'&&G.t-dungSince>1600){ SHIP.lampBack=false; playStory(SHIPW.lampBack); }
+    if(G.area==='galley'&&S.open&&!S.recipe&&G.scene==='world'&&!story&&G.t-dungSince>1400) lookRecipe();      /* (a game from before the bell did it) */
     if(G.area==='shipdeck'&&S.heard&&S.heard===1&&SHIP.wh&&SHIP.wh.t>3200&&G.scene==='world'&&!story){ S.heard=2; playStory(SHIPW.whistle); } return shipSceneTick(dt); },
   over(cam){ if(G.area==='shipdeck') lampsDark(cam); }, top(cam){ drawNotes(cam); capTop(cam); }};
 let dungSince=0;
@@ -603,9 +611,14 @@ function wrapInk(t,w){ const L=[]; let ln=''; t.split(' ').forEach(q=>{ const z=
 FOLK_TALK.Ginger.lines.push({t:SHIPW.page.concat(bookStep('expected'),SHIPW.page2,[{run:()=>{ muraS().page=G.day; }}]),once:'mura_page',now:true,hearts:2,if:()=>G.area==='music'&&!muraS().parcel},
   {t:SHIPW.gingerAfter,if:()=>!!muraS().done,w:3},{t:SHIPW.gingerRest,once:'greg_rest',now:true,if:()=>!!shipS().locker&&!shipS().note});
 function giveParcel(){ playStory(SHIPW.give.concat([{run:()=>{ const M=muraS(); M.left=G.day; M.page=M.page||G.day; delete G.goods.parcel; }}])); }
-function getFlute(){ const M=muraS(); if(G.day<=M.left){ playStory(SHIPW.notYet); return; } const had=!!G.gear.muramatsu, pay=EQUIP.muramatsu.cost||40000, drac=G.party.includes('dracula');
+/* it's ready once the Heartwood's Ancient (MURA_STAGE; the user, Dec 24: not before, as it's the finest flute there is), and two nights after she left it at the soonest: a letter
+   from Ginger comes that morning, and then she can fetch it, whether she's read it or not */
+const MURA_STAGE=5, muraReady=()=>{ const M=G.story.mura; return !!(M&&M.left&&M.letter); };
+MAILW.letters.ginger_flute=SHIPW.letter;
+MAIL_CHECKS.push(()=>{ const M=G.story.mura; if(!M||!M.left||M.done||M.letter||G.day<M.left+2||heartwoodStage()<MURA_STAGE) return; M.letter=G.day; mailSend('ginger_flute'); });
+function getFlute(){ const M=muraS(); if(!muraReady()){ playStory(SHIPW.notYet); return; } const had=!!G.gear.muramatsu, pay=EQUIP.muramatsu.cost||40000, drac=G.party.includes('dracula');
   playStory(SHIPW.arrived.concat(bookStep('arrived'),SHIPW.arrived2.slice(0,had?4:9),had?SHIPW.had.concat([{run:()=>{ G.coins+=pay; M.done=G.day; M.over=1; }},{popup:"Got "+pay.toLocaleString()+" coins back!",item:{coins:pay}}]):[{run:()=>{ G.gear.muramatsu=1; M.done=G.day; }},{popup:SHIPW.gotFlute,item:{gear:'muramatsu'}}],drac?SHIPW.dracula:[],[{run:()=>autoSave()}])); }
-{ const opts=folkOptions; folkOptions=function(who){ const L=opts(who); if(who.name==='Ginger'&&G.area==='music'){ const M=G.story.mura; if(M&&M.parcel&&!M.left&&G.goods.parcel) L.unshift({id:'parcel',name:SHIPW.parcelOpt,mark:true,run:giveParcel}); else if(M&&M.left&&!M.done) L.unshift({id:'flute',name:SHIPW.fluteOpt,mark:G.day>M.left,run:getFlute}); } return L; }; }
+{ const opts=folkOptions; folkOptions=function(who){ const L=opts(who); if(who.name==='Ginger'&&G.area==='music'){ const M=G.story.mura; if(M&&M.parcel&&!M.left&&G.goods.parcel) L.unshift({id:'parcel',name:SHIPW.parcelOpt,mark:true,run:giveParcel}); else if(M&&M.left&&!M.done) L.unshift({id:'flute',name:SHIPW.fluteOpt,mark:muraReady(),run:getFlute}); } return L; }; }
 
 /* ================= THE LOCKER ================= */
 const LOCK_WORD='GREG', ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ', nearLocker=()=>nearFeet(LOCKER.at[0],LOCKER.at[1],LOCKER.r);
@@ -704,7 +717,7 @@ function shipTest(what){ if(!ALL_TEST&&!PARTY_TEST) return "Open the game with ?
   if(what==='fight'){ fresh(); S.open=true; go('quarterdeck',560,300); capFight(); return "The Captain."; }
   if(what==='relieve'){ fresh(); S.open=true; go('quarterdeck',500,310); capRelieve(); return "He's waiting."; }
   if(what==='after'){ done(); go('shipdeck'); return "The morning after."; }
-  if(what==='ginger'||what==='flute'){ done(); const M=muraS(); M.parcel=G.day; delete M.done; if(what==='flute'){ G.day=Math.max(2,G.day); M.left=G.day-1; } else { delete M.left; G.goods.parcel=1; } G.area='music'; G.clock=12*60; placeImg('music'); placeExtras('music'); const a=Object.values(PLACES.music.arrive)[0]; G.player.x=a.x; G.player.y=a.y; dungWas=null; return "Ginger's behind the counter."; }
+  if(what==='ginger'||what==='flute'){ done(); const M=muraS(); M.parcel=G.day; delete M.done; delete M.letter; if(what==='flute'){ G.day=Math.max(4,G.day); M.left=G.day-3; M.letter=G.day; mailTest('ginger_flute'); } else { delete M.left; G.goods.parcel=1; } G.area='music'; G.clock=12*60; placeImg('music'); placeExtras('music'); const a=Object.values(PLACES.music.arrive)[0]; G.player.x=a.x; G.player.y=a.y; dungWas=null; return "Ginger's behind the counter."; }
   if(what==='page'){ G.scene='world'; playStory(SHIPW.page.concat(bookStep('expected'),SHIPW.page2)); return "The order book."; }
   if(what==='locker'){ delete S.note; go('gundeck',LOCKER.at[0],LOCKER.at[1]-9); return "The locker."; }
   if(what==='greg'){ done(); S.note=G.day; delete S.greg; go('quarterdeck',400,300); return "He's in the middle of the deck."; }

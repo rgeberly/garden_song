@@ -157,7 +157,7 @@ function drawPuppy(c,d,x,y,s){ const im=pupImg(); if(!imgOk(im)) return; const R
 const DIZ_PUP_STRIDE=26;
 const dizDir=d=>d.dir!==undefined?d.dir:d.face?2:6;
 /* the frame she's in: [x,y,w,h, its top left from her feet, turned round or not] */
-function dizzyFrame(d){ const R=DIZZY_MAP.rows, at=(row,i,flip)=>[...row[Math.max(0,Math.min(row.length-1,i))],!!flip], T=R.tumble, n=T.length;
+function dizzyFrame(d){ const R=DIZZY_MAP.rows, at=(row,i,flip)=>{ i=Math.max(0,Math.min(row.length-1,i)); return [...row[i],!!flip,i]; }, T=R.tumble, n=T.length;
   if(d.pose==='fall') return at(T,Math.floor(clamp(d.t/DIZ_FALL,0,0.999)*n),false);
   if(d.pose==='lie') return d.sprawl?at(T,n-1,d.face):at(R.sleep,Math.floor(G.t/170)%R.sleep.length,d.face);
   if(d.pose==='up'){ const q=clamp(d.t/DIZ_UP,0,1); if(d.try) return at(T,n-1-Math.round(Math.sin(q*Math.PI)*2),d.face);                     /* (try: she can't, quite) */

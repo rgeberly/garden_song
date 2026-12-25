@@ -754,12 +754,12 @@ function placeRelease(area){
   const keep=new Set([...PLACE_SEEN,'garden','house']), names=Object.keys(PLACES).concat('house').sort((a,z)=>z.length-a.length);
   const of=key=>names.find(a=>key===a||key.startsWith(a+'_'));
   [PLACE_IMG, typeof FRONT_IMG!=='undefined'&&FRONT_IMG, typeof PROP_IMG!=='undefined'&&PROP_IMG, typeof FALLS_IMG!=='undefined'&&FALLS_IMG, typeof CALM_IMG!=='undefined'&&CALM_IMG]
-    .forEach(C=>{ if(C) Object.keys(C).forEach(k=>{ const a=of(k); if(a&&!keep.has(a)) delete C[k]; }); });
+    .forEach(C=>{ if(C) Object.keys(C).forEach(k=>{ const a=of(k); if(a&&!keep.has(a)){ if(C[k]&&C[k]._free) C[k]._free(); delete C[k]; } }); });
   /* and the pests' sheets (6 to 14 MB each): only those of pests about on some map now, the bosses, Bella's and Dizzy's, and the Bestiary's page's */
   if(typeof ENEMY_SHEET!=='undefined'&&!B){ const on=new Set(['woo']); [G.pests,...roamLists().map(k=>G[k])].forEach(L=>(L||[]).forEach(p=>on.add(p.species)));
     if(typeof sys!=='undefined'&&sys&&sys.loreShown) on.add(sys.loreShown);
     const oni=sp=>/^onighee/.test(sp), ending=typeof endingOn==='function'&&endingOn();      /* (the Onighee's, 35 and 48 MB: kept by a lost fight and by the ending, let go on the next walk anywhere) */
-    Object.keys(ENEMY_SHEET).forEach(sp=>{ if(!on.has(sp)&&PESTS[sp]&&(oni(sp)?!ending:!PESTS[sp].boss)) delete ENEMY_SHEET[sp]; }); }
+    Object.keys(ENEMY_SHEET).forEach(sp=>{ if(!on.has(sp)&&PESTS[sp]&&(oni(sp)?!ending:!PESTS[sp].boss)){ const S=ENEMY_SHEET[sp]; if(S&&S.im&&S.im._free) S.im._free(); delete ENEMY_SHEET[sp]; } }); }
 }
 /* a place's other pictures, asked for (goTo), and whether they've come (drawPlace shows "Loading..." until then, so props and the front layer
    never pop in after the painting; one that failed twice isn't waited for) */

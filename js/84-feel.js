@@ -109,20 +109,20 @@ function runDust(){ const P=G.player; if(!FX2||!P.running||G.swim||G.indoors||(c
 { const step0=footstep; footstep=function(vol){ step0(vol); runDust(); };
   const prints0=drawPrints;
   drawPrints=function(cam){ prints0(cam); if(!DUST.length) return; const dt=clamp(G.t-(drawPrints.last||G.t),0,50); drawPrints.last=G.t;
-    for(const o of DUST){ o.t+=dt; const q=o.t/o.life; if(q>=1||o.area!==G.area) continue; o.x+=o.vx*dt; b.globalAlpha=0.42*(1-q)*Math.min(1,q*6); b.fillStyle=o.col; b.beginPath(); b.ellipse(o.x-cam.x,o.y-cam.y-4*q,o.r*(0.8+1.5*q),o.r*(0.55+1*q),0,0,TAU); b.fill(); }
+    for(const o of DUST){ o.t+=dt; const q=o.t/o.life; if(q>=1||o.area!==G.area) continue; o.x+=o.vx*dt; if(o.vy) o.y+=o.vy*dt; b.globalAlpha=(o.k||0.42)*(1-q)*Math.min(1,q*6); b.fillStyle=o.col; b.beginPath(); b.ellipse(o.x-cam.x,o.y-cam.y-4*q,o.r*(0.8+1.5*q),o.r*(0.55+1*q),0,0,TAU); b.fill(); }
     b.globalAlpha=1; DUST=DUST.filter(o=>o.t<o.life&&o.area===G.area); if(!DUST.length) drawPrints.last=0; }; }
 
 /* ---------- her own big sheets kept unpacked ----------
    Her walk is 34 to 50 MB unpacked, her run about 26: with a crowd or a big place about, whichever wasn't being drawn fell out of the browser's
    picture cache, and going from running to walking stopped the game for up to a second as it was unpacked again (the user, Dec 24). So the two
-   in use are kept as canvases (keepUnpacked, 33-folk.js), her run made ready while she's still walking; one not drawn for a minute is let go.
+   in use are cut into rows (cutSheet, 00-core.js), her run made ready while she's still walking; one not drawn for a minute is let go.
    (One in her own dyes is a canvas already.) */
 const HER_KEPT=new Map(), HER_BIG=4e6;
-function herSheet(im){ if(!im||im.getContext||!(im.naturalWidth*im.naturalHeight>HER_BIG)||!KEEP_BIG) return im; let K=HER_KEPT.get(im), now=performance.now();
-  if(!K){ K={cv:null}; HER_KEPT.set(im,K); (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{ K.cv=keepUnpacked(im); });
-    for(const [i,q] of HER_KEPT) if(q!==K&&q.cv&&now-q.used>60000){ if(q.cv.getContext) q.cv.width=q.cv.height=0; HER_KEPT.delete(i); } }
-  K.used=now; return K.cv||im; }
+function herSheet(im,cw,ch){ if(!im||im.getContext||!(im.naturalWidth*im.naturalHeight>HER_BIG)) return im; let K=HER_KEPT.get(im), now=performance.now();
+  if(!K){ K={}; HER_KEPT.set(im,K); (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{ if(HER_KEPT.get(im)!==K||im._cut) return; const rows=[]; for(let y=0;y+ch<=im.naturalHeight+1;y+=ch){ const L=[]; for(let x=0;x+cw<=im.naturalWidth+1;x+=cw) L.push([x,y,cw,ch]); rows.push(L); } cutSheet(im,rows); });
+    for(const [i,q] of HER_KEPT) if(q!==K&&now-q.used>60000){ if(i._free) i._free(); i._cut=null; HER_KEPT.delete(i); } }
+  K.used=now; return im; }
 let herRunAt=0;
-kaitlynFrame=(was=>function(dir,t,moving){ const f=was(dir,t,moving); if(!f) return f; f.img=herSheet(f.img);
-  const P=G&&G.player, now=performance.now(); if(P&&now-herRunAt>1500){ herRunAt=now; const r=P.running; try{ for(const run of [true,false]){ P.running=run; const q=was(dir,0,true); if(q) herSheet(q.img); } } finally{ P.running=r; } }
+kaitlynFrame=(was=>function(dir,t,moving){ const f=was(dir,t,moving); if(!f) return f; f.img=herSheet(f.img,f.cw,f.ch);
+  const P=G&&G.player, now=performance.now(); if(P&&now-herRunAt>1500){ herRunAt=now; const r=P.running; try{ for(const run of [true,false]){ P.running=run; const q=was(dir,0,true); if(q) herSheet(q.img,q.cw,q.ch); } } finally{ P.running=r; } }
   return f; })(kaitlynFrame);

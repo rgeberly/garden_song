@@ -168,7 +168,7 @@ function winButton(x,y,w,h,on,off){
 let IMG_SHOPART=null;
 function shopArtImg(){
   if(!IMG_SHOPART) IMG_SHOPART=fetchImg(ASSET_SHOPART);          /* (tried again if it fails: without it every item's picture was a plain dot till the page was reloaded) */
-  return IMG_SHOPART.complete&&IMG_SHOPART.naturalWidth?IMG_SHOPART:null;
+  if(!IMG_SHOPART.complete||!IMG_SHOPART.naturalWidth) return null; if(!IMG_SHOPART._cut) cutSheet(IMG_SHOPART,Object.values(SHOP_ART).map(r=>[r]),true); return IMG_SHOPART;
 }
 /* one of them cut out on its own, for what's drawn on a map every frame (the chests, the notice board): the whole sheet is 74 MB unpacked */
 const SHOP_CUT={};
@@ -206,7 +206,7 @@ const kaitFace=(id,im)=>{ if(!/^kaitlyn-/.test(id)||typeof styledImg!=='function
   const PT=kaitImg(IMG_PT,'pt'); return PT===IMG_PT?s:PT; };        /* (that face isn't made in her outfit yet: her usual one, which is, never her own clothes) */
 function drawShopPic(key,cx,cy,bw,bh){
   if(typeof key==='string'&&key.startsWith('wd_')) return typeof drawWardIcon==='function'&&drawWardIcon(key,cx,cy,bw,bh);   /* (a Wardrobe item recoloured: 35-boutique.js) */
-  const r=SHOP_ART[key], cut=SHOP_CUT[key], img=cut||shopArtImg(); if(!r||!img) return false;
+  const r=SHOP_ART[key], cut=shopCut(key), img=cut||shopArtImg(); if(!r||!img) return false;
   const [sx,sy,w,h]=cut?[0,0,r[2],r[3]]:r, s=Math.min(1,bw*SC/w,bh*SC/h);
   b.save(); b.scale(1/SC,1/SC); b.imageSmoothingEnabled=true;
   b.drawImage(img,sx,sy,w,h,Math.round(cx*SC-w*s/2),Math.round(cy*SC-h*s/2),w*s,h*s);

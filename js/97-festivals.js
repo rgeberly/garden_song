@@ -71,14 +71,14 @@ folkHere=(was=>function(key){
     if(talkingTo(n)) p.dir=dirFromVec(G.player.x-x,G.player.y+9-y); return p; }).filter(Boolean)); })(folkHere);
 lifeTick=(was=>function(dt){ if(festSpots(G.area)) return; was(dt); })(lifeTick);
 /* Everyone at once: ten of them out means ten sheets of about 19 MB unpacked, more than a browser keeps, so one that draws from the
-   pictures themselves (an iPhone, or a tab that's not in front: keepUnpacked, 33-folk.js) unpacked them again every frame, 1.9 s of
+   pictures themselves (an iPhone, or a tab that's not in front: cutSheet, 00-core.js) unpacked them again every frame, 1.9 s of
    it. Standing about, they need a row each, so each is drawn from a little copy of the row they're in: every day, not only at a fair, wherever sheets
    can't be kept whole (fzSmall does nothing where they can). */
 const FZ_ROWS=new WeakMap();
 function fzRow1(im,A,sx,sy){ let M=FZ_ROWS.get(im); if(!M){ M={at:new Map(),cv:new Map()}; FZ_ROWS.set(im,M); for(const k in A.rows) A.rows[k].forEach((f,i)=>{ const q=f[0]+','+f[1]; if(!M.at.has(q)) M.at.set(q,[A.rows[k],i]); }); }
   const q=M.at.get(sx+','+sy); if(!q) return null; let C=M.cv.get(q[0]); if(!C){ const R=q[0]; C=document.createElement('canvas'); C.at=[]; let x=0; R.forEach(f=>{ C.at.push(x); x+=f[2]+2; }); C.width=x; C.height=Math.max(...R.map(f=>f[3])); const g=C.getContext('2d'); R.forEach((f,i)=>g.drawImage(im,f[0],f[1],f[2],f[3],C.at[i],0,f[2],f[3])); M.cv.set(R,C); }
   return [C,C.at[q[1]],0]; }
-const fzSmall=(im,A,sx,sy)=>im.getContext||!A?null:fzRow1(im,A,sx,sy);
+const fzSmall=(im,A,sx,sy)=>{ if(im._cut) im._cut(sx,sy,1,1); return im._cut||im.getContext||!A?null:fzRow1(im,A,sx,sy); };      /* (cut up already since Dec 24: cutSheet, 00-core.js; the row it's in made ready) */
 folkFrame=(was=>function(p){ const F=was(p); if(!F||p.moving||F[0]!==folkSheet(p.art)) return F; const q=fzSmall(F[0],FOLK_ART[p.art],F[1],F[2]); if(q){ F[0]=q[0]; F[1]=q[1]; F[2]=q[2]; } return F; })(folkFrame);
 /* (made in the dark as she arrives, or as a contest opens; and whoever's at the fair is waited for like anyone about) */
 const fzWarm=(id,rows)=>{ const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[id]; if(!A) return true; const im=folkSheet(id); if(!im) return false; rows.forEach(k=>{ const R=A.rows['idle_'+k]; if(R) fzSmall(im,A,R[0][0],R[0][1]); }); return true; };

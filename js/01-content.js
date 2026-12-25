@@ -834,11 +834,15 @@ function drawRuined(c,x,y,tree){
 }
 /* a small picture of a picked crop (crops/harvest <name>; the grown plant until it has
    one) fitted into a box centred on cx,cy */
+/* a crop's bag picture cut out on its own, so the whole sheet needn't be unpacked for it in a fight */
+const CROP_CUT={};
+function cropCut(sp){ if(CROP_CUT[sp]) return CROP_CUT[sp]; const n=SPECIES[sp]&&SPECIES[sp].name.toLowerCase(), a=n&&(CROP_ART['harvest '+n]||CROP_ART['mature '+n]); if(!a||!cropsReady()) return null;
+  const k=document.createElement('canvas'); k.width=a.r[2]; k.height=a.r[3]; k.getContext('2d').drawImage(IMG_CROPS,a.r[0],a.r[1],a.r[2],a.r[3],0,0,a.r[2],a.r[3]); return CROP_CUT[sp]=k; }
 function drawCropIcon(c,sp,cx,cy,box){
-  const n=SPECIES[sp].name.toLowerCase(), a=CROP_ART['harvest '+n]||CROP_ART['mature '+n];
-  if(a&&cropsReady()){ const [sx,sy,w,h]=a.r, s=Math.min(box*SC/w,box*SC/h);
+  const cut=cropCut(sp);
+  if(cut){ const w=cut.width, h=cut.height, s=Math.min(box*SC/w,box*SC/h);
     c.save(); c.scale(1/SC,1/SC); c.imageSmoothingEnabled=true;
-    c.drawImage(IMG_CROPS,sx,sy,w,h,Math.round(cx*SC-w*s/2),Math.round(cy*SC-h*s/2),w*s,h*s);
+    c.drawImage(cut,0,0,w,h,Math.round(cx*SC-w*s/2),Math.round(cy*SC-h*s/2),w*s,h*s);
     c.restore(); return; }
   const S=SPECIES[sp]; px(c,cx-5,cy-5,10,10,S.fruit); px(c,cx-5,cy-5,5,5,S.dk);
 }

@@ -423,19 +423,14 @@ function folkSheet(id){
   const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[id]; if(!A) return null;
   let S=FOLK_SHEET[id];
   if(!S){ const im=new Image(); S=FOLK_SHEET[id]={im,ready:false};
-    im.onload=()=>{ const ok=()=>{ S.ready=true; }; (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{ S.im=keepUnpacked(im); ok(); }); setTimeout(ok,1500); }; fetchImg(A.img,im); }   /* (a tab behind another never finishes unpacking: a place mustn't wait on it) */
+    im.onload=()=>{ const ok=()=>{ S.ready=true; }; (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{ cutSheet(im,Object.values(A.rows)); ok(); }); setTimeout(ok,1500); }; fetchImg(A.img,im); }   /* (a tab behind another never finishes unpacking: a place mustn't wait on it) */
   S.used=performance.now(); return S.ready?S.im:null;
 }
-/* A sheet kept unpacked (a canvas that passes for the picture; an ImageBitmap doesn't do: Chrome keeps the packed picture behind it). A browser unpacks a drawn picture into a cache of only so many
-   MB: with everyone out for carols (their sheets 13 to 26 MB each, about 210 in all, and hers) it overflowed, and whole sheets were
-   unpacked again in the middle of a frame, 0.5 to 1.5 s, most of all as she went from running to walking to standing, each a sheet of
-   its own (the user, Dec 24: 3 FPS by the fountain at Christmas). One that isn't an Image isn't in that cache. */
-const KEEP_BIG=!(/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg/.test(navigator.userAgent));      /* (not on an iPhone or in Safari: they allow a page only so many MB of canvas) */
-function keepUnpacked(im){ if(!KEEP_BIG) return im; const k=document.createElement('canvas'), g=k.getContext('2d'); if(!g||!im.naturalWidth) return im; k.width=im.naturalWidth; k.height=im.naturalHeight; g.drawImage(im,0,0);
-  k.src=im.src; k.complete=true; k.naturalWidth=k.width; k.naturalHeight=k.height; return k; }
+/* Their sheets are cut into rows (cutSheet, 00-core.js): with everyone out for carols whole ones came to 210 MB, more than a browser keeps unpacked, and were
+   unpacked again in the middle of a frame, 0.5 to 1.5 s, as anyone went from running to walking to standing (the user, Dec 24: 3 FPS by the fountain). */
 /* (so they're let go here: those nobody's drawn for a minute, as she sets off somewhere) */
 const FOLK_KEEP=60000;
-placeRelease=(was=>function(){ was.apply(this,arguments); for(const id in FOLK_SHEET){ const S=FOLK_SHEET[id]; if(S.ready&&performance.now()-S.used>FOLK_KEEP){ if(S.im.getContext) S.im.width=S.im.height=0; delete FOLK_SHEET[id]; } } })(placeRelease);
+placeRelease=(was=>function(){ was.apply(this,arguments); for(const id in FOLK_SHEET){ const S=FOLK_SHEET[id]; if(S.ready&&performance.now()-S.used>FOLK_KEEP){ if(S.im._free) S.im._free(); delete FOLK_SHEET[id]; } } })(placeRelease);
 /* the sheets of whoever's in a place now (asked for as she sets off for it: goTo, 17-places.js); nobody's drawn as a plain
    figure while theirs is still coming */
 let folkReady=key=>FOLK_PEOPLE.map(F=>{ const s=folkSeg(F); if(!s||s.place!==key) return true; portraitImg(F.name.toLowerCase()); if(typeof folkActs==='function') folkActs(F.art); return !!folkSheet(F.art); }).every(Boolean);

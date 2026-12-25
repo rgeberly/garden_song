@@ -24,6 +24,10 @@ const CATW={
   shut:[K('questioning',"(An old iron lamp post. The brambles have it all to themselves.)")],
   first:[K('questioning',"(There's a lantern on it. Old iron. There's even a candle in it.)"),K('concerned',"(...It's cold. Really cold.)")],
   firstLit:[K('amazed',"I didn't touch it!"),K('concerned',"(...The graveyard didn't look like this a minute ago.)")],
+  /* the graveyard has to be cleared first: five fights, then what they were all growing round, then the stairs (the user, Dec 24) */
+  clear:[K('determined',"(They're all over Sunshine's grave.)"),K('determined',"(No. Not here. I'm clearing out every last one of them.)")], count:n=>n+"/5 defeated",
+  pump:[K('amazed',"(...That's a very big pumpkin.)"),K('side-eye',"(It's sitting on something.)")],
+  opens:K('concerned',"(It's gone. ...So what's still moving?)"),
   tituba:{say:'tituba',text:"(Every hair on her is standing up. She'd like it known that she did that on purpose.)"},
   candle:"A candle end was lying in the bottom of the lantern. It burns violet too.",
   out:"(She closes the little iron door, and the flame goes to sleep.)",
@@ -32,7 +36,7 @@ const CATW={
   unbolted:"The bolt slides back. Fresh air.",
   low:"The violet flame's burning low.", flameOut:"The flame's out. It's only a cellar now. A big, cold cellar.",
   /* the stair */
-  stair:[K('concerned',"(A hundred steps. I counted.)")],
+  stair:[K('concerned',"(A hundred steps. I counted.)")], burns:"Her candle burns down as she goes. Any lit candle will light it again.",
   names:[[K('concerned',"(Names. Hundreds of them, all the way up.)"),K('questioning',"(Somebody's scratched a little heart next to each one. And ticked it.)")],
     [K('concerned',"(Agnes. Wilhelm. Little Thomas. Mrs. Odette Plum.)"),K('questioning',"(All ticked. Like a shopping list.)")],
     [K('concerned',"(The last one's just an L. It's ticked twice.)")]],
@@ -42,7 +46,8 @@ const CATW={
   roast:[K('amazed',"There's a pot roast in the wall."),K('questioning',"It's still warm.")],
   wallAfter:K('questioning',"(I've checked the rest of the wall. No potatoes.)"),
   /* the chapel */
-  window:[K('questioning',"(A woman in a garden. She's smiling at somebody, only there's nobody there.)")],
+  window:[K('questioning',"(A woman in a garden. She's smiling at somebody, only there's nobody there.)"),K('questioning',"(It's so dark in here. Four big candlesticks, and only one of them's lit.)")],
+  glass:["","(Part of the window's come up bright.)","(Most of the window's bright now. It wants one more candle.)"],
   snake:K('amazed',"(...There's a snake in the glass. There wasn't a snake.)"),
   ivy:{say:'ivy',text:"(Ivy looks at the window for a long time.)"},
   windowLit:[K('warm-smile',"(A woman in a garden, telling a snake a joke.)")],
@@ -54,7 +59,6 @@ const CATW={
   kitchen:[K('questioning',"(\"One Hundred Suppers for Two.\" It's never been opened. The ribbon's still in its wrapper.)")],
   /* the five-hearts door */
   carved:[{say:'npc',who:{name:"Carved in the door",ghost:'#8a5cff',look:['heartsdoor',310,136,86]},text:"FIVE HEARTS, TOGETHER."},{say:'npc',who:{name:"Smaller, underneath",ghost:'#8a5cff',look:['heartsdoor',310,168,34]},text:"One at a time is also fine."}],
-  dizzy:[K('questioning',"Dizzy? Did you follow me all the way out here?"),K('concerned',"(She looks at the steps. She looks at me. She sits down.)"),K('warm-smile',"...Okay. You guard the top.")],
   few:(n)=>K('questioning',["","(One heart lit up. ...That one's me.)","(Two of the hearts lit up. That's us. It wants three more.)","(Three hearts. It wants two more.)","(Four hearts! ...One short.)"][n]||"(It wants five of us.)"),
   five:K('warm-smile',"(Five. That's all of us.)"),
   still:K('concerned',"(It won't budge.)"),
@@ -134,11 +138,13 @@ ROAM_KEY.graveyard='dg_graveyard'; Object.defineProperty(ROAM_MAX,'graveyard',{e
 /* (which pests are about in one of their places: PESTS' `at`, 90-dungeon-pests.js) */
 const catPests=k=>Object.keys(PESTS).filter(s=>PESTS[s].at&&PESTS[s].at.includes(k)&&!PESTS[s].boss);
 const nearLant=(f=1)=>catYard()&&!openingOn()&&!endingOn()&&catFar(LANT.x,LANT.y)<50*f;
-const catNearHole=()=>catYard()&&catLit()?Object.keys(HOLES).find(k=>catFar(HOLES[k].x,HOLES[k].y)<54)||null:null;
+const catNearHole=()=>catYard()&&catLit()&&catOpen()?Object.keys(HOLES).find(k=>catFar(HOLES[k].x,HOLES[k].y)<54)||null:null;
 /* (not Sunshine's grave while it's like that, nor her humming there) */
 { const w=graveInteract; graveInteract=function(){ return catLit()?false:w.apply(this,arguments); };
   const s=snowAt; snowAt=function(x,y){ return catLit()?false:s(x,y); }; }
 /* its look changes in the dark, once the other painting's here */
+/* the stairs: under the ground till the pumpkin's gone (GRAVE_COVER, part 6 of this) */
+const catOpen=()=>{ const S=catS(); return !!(S.opened||S.down||S.short||S.collector); };
 const catLoaded=()=>{ placeImg(G.area); return placeExtrasIn(G.area)&&catOk(placeImg(G.area)); };
 const catWait=()=>{ const t0=performance.now(); return {until:()=>{ placeExtras(G.area); return catLoaded()||performance.now()-t0>9000; }}; };
 const catSwitch=lit=>[{fade:'out',ms:520},{run:()=>{ const S=catS(); S.lit=lit?1:0; if(lit) S.flame=1; G.dg_graveyard=[]; placeExtras(G.area); }},catWait(),{wait:260},{fade:'in',ms:900}];
@@ -174,7 +180,7 @@ const stickLit=f=>!f.stick||!!(catS().candles&(1<<f.stick));
 function catFire(){ if(!catLit()||!catBelow()) return null; const L=CAT_FIRES[G.area]||[]; let best=null, d=1e9; for(const f of L){ const q=catFar(f.x,f.y); if(q<(f.r||40)&&q<d){ best=f; d=q; } }
   if(!best) return null; return stickLit(best)?catFlame()<0.9?best:null:catFlame()>0?best:null; }
 function catLight(f){ const S=catS(); G.player.dir=dirFromVec(f.at[0]-G.player.x,f.at[1]+40-G.player.y);
-  if(!stickLit(f)){ S.candles=(S.candles||0)|(1<<f.stick); sfxAt('cat_candle'); CAT.fx.push({x:f.at[0],y:f.at[1],t:0}); S.flame=1; S.said=0; if((S.candles&14)===14&&!S.snake){ S.snake=G.day; catSnake(); } return; }
+  if(!stickLit(f)){ S.candles=(S.candles||0)|(1<<f.stick); sfxAt('cat_candle'); CAT.fx.push({x:f.at[0],y:f.at[1],t:0}); S.flame=1; S.said=0; if((S.candles&14)===14&&!S.snake){ S.snake=G.day; catSnake(); } else if(!S.snake) say(CATW.glass[[1,2,3].filter(i=>S.candles&(1<<i)).length]||''); return; }
   sfxAt('cat_candle'); CAT.up=1; CAT.fx.push({x:f.at[0],y:f.at[1],t:0}); S.flame=1; S.said=0; }
 function catBurn(dt){ const S=catS(); if(S.flame===undefined) S.flame=1; if(catAlone()){ S.flame=Math.max(S.flame,0.75); return; }
   const was=S.flame; S.flame=Math.max(0,S.flame-dt/FLAME_MS);
@@ -202,7 +208,7 @@ function catHere(){ const S=catS(), A=G.area;
   return fire||null; }
 const catTarget=()=>{ const h=CAT.on?null:catHere(); return h?h[0]:null; }, catAct=()=>{ const h=CAT.on?null:catHere(); if(!h) return false; h[1](); return true; };
 function catSolid(x,y){ const A=G.area;
-  if(A==='graveyard'){ if(openingOn()||endingOn()) return false; const o=(q,rx,ry)=>((x-q.x)/rx)**2+((y-q.y)/ry)**2<1; if(o(LANT,15,8)) return true; return catLit()&&(o(HOLES.catstair,31,15)||o(HOLES.heartsdoor,24,12)); }
+  if(A==='graveyard'){ if(openingOn()||endingOn()) return false; const o=(q,rx,ry)=>((x-q.x)/rx)**2+((y-q.y)/ry)**2<1; if(o(LANT,15,8)) return true; return catLit()&&catOpen()&&(o(HOLES.catstair,31,15)||o(HOLES.heartsdoor,24,12)); }
   if(A==='banquet'&&dracHome()) return ((x-DRAC_AT[0])/20)**2+((y-DRAC_AT[1])/9)**2<1;
   return false; }
 function catHole(k){ const S=catS(), h=HOLES[k], face=catFaceTo(h.x,h.y);
@@ -235,10 +241,10 @@ const catDust=(x,y,n)=>{ for(let i=0;i<n;i++) CAT.fx.push({x:x+rnd(-30,30),y:y+r
 
 /* ================= every frame ================= */
 /* (she's free to walk) */
-function catTick(dt){ if(!catLit()) { if(catBelow()&&!G.dung.catacombs.lit) catS().lit=1; return false; }
+function catTick(dt){ if(catYardTick()) return true; if(!catLit()) { if(catBelow()&&!G.dung.catacombs.lit) catS().lit=1; return false; }
   if(catBelow()){ catBurn(dt); const S=catS();
     if(G.area==='banquet'&&!CAT.on){ if(!S.lost&&!catAlone()){ catMeet(); return true; } if(S.quiche&&!S.collector){ catAgain(); return true; } }
-    if(G.area==='catstair'&&!S.stair&&!catAlone()&&G.player.y>240){ S.stair=G.day; playStory(CATW.stair); return true; }
+    if(G.area==='catstair'&&!S.stair&&!catAlone()&&G.player.y>240){ S.stair=G.day; playStory([...CATW.stair,{popup:CATW.burns}]); return true; }
     if(G.area==='heartsdoor') CAT.open=S.door&&!catAlone()||S.quiche?1:0; }
   return false; }
 /* (always, a scene going on or not: walking the actors, the camera, what fades) */
@@ -349,8 +355,8 @@ const catCold=()=>1-clamp((catFlame()-0.02)/0.45,0,1);
 function catDark(){ if(CAT.mem||CAT.dawn) return {rgb:[20,14,40],a:0}; if(CAT.warm) return {rgb:[40,24,40],a:0.3*(1-CAT.warm),r:0}; const c=catCold(), f=0.9+0.05*Math.sin(G.t/310)+0.05*Math.sin(G.t/171), warm=G.area==='banquet';
   return {rgb:[Math.round(30-16*c),Math.round(18+2*c),Math.round(58-6*c)],a:(warm?0.42:0.56)+0.2*c,r:catAlone()?70:(112-62*c)*f,col:c>0.9?'#8fa8d8':'#bb8cff',la:0.62-0.34*c}; }
 const violetLight=(x,y,r,a=0.75)=>({x,y,r,a,col:'#a565ff',core:0.7,fl:1});
-function catLights(){ const L=[], A=G.area; if(A==='graveyard'){ if(!catLit()) return CAT.glowUp?[(()=>{ const [x,y]=lantFlame(); return violetLight(x,y-3,90,0.9); })()]:L; const [x,y]=lantFlame(); L.push(violetLight(x,y-3,105,0.95),{x:HOLES.catstair.x,y:HOLES.catstair.y,r:44,a:0.4,col:'#8a5cff',core:0,fl:1}); return L; }
-  if(A==='chapel') CAT_FIRES.chapel.forEach(f=>{ if(f.stick&&stickLit(f)) L.push(violetLight(f.at[0],f.at[1]-4,56)); });
+function catLights(){ const L=[], A=G.area; if(A==='graveyard'){ if(!catLit()) return CAT.glowUp?[(()=>{ const [x,y]=lantFlame(); return violetLight(x,y-3,90,0.9); })()]:L; const [x,y]=lantFlame(); L.push(violetLight(x,y-3,105,0.95),...(catOpen()?[{x:HOLES.catstair.x,y:HOLES.catstair.y,r:44,a:0.4,col:'#8a5cff',core:0,fl:1}]:[])); return L; }
+  if(A==='chapel'){ let n=0; CAT_FIRES.chapel.forEach(f=>{ if(f.stick&&stickLit(f)){ n++; L.push(violetLight(f.at[0],f.at[1]-4,56)); } }); if(n) L.push({x:330,y:122,r:46+18*n,a:0.2+0.16*n,col:'#c8a0ff',core:0,fl:0}); }          /* (the window comes up with each) */
   if(A==='heartsdoor') L.push(violetLight(244,186,78,0.85),violetLight(376,186,78,0.85),{x:548,y:470,r:70,a:0.35,col:'#9ab4e0',core:0,fl:0});
   if(A==='heartsdoor'&&CAT.open>0) L.push({x:310,y:178,r:86*CAT.open,a:0.7,col:'#ffb060',core:0,fl:1});
   (CAT_CANDLES[A]||[]).forEach((q,i)=>{ const a=catCandleA(q[3]); if(a>0.02&&i%2===0) L.push(violetLight(q[0]+(i%4?-3:3),q[1]-q[2]-3,34,0.6*a)); });
@@ -386,10 +392,10 @@ for(const k of CAT_PLACES) Object.assign(DUNG[k]||(DUNG[k]={}),{dark:catDark,lig
   ents:catEnts,under:catUnder,over:catOver,top:catTop,solid:catSolid,target:catTarget,act:catAct,tick:catTick,noHome:()=>catAlone()||CAT.on,enter:from=>{ const S=catS(); S.lit=1; if(from==='graveyard'||S.flame===undefined) S.flame=1; CAT.hearts=0; CAT.snake=S.snake?1:0; if(from==='graveyard') S.said=0; },
   open:to=>to==='banquet'?!!catS().door&&!catAlone():true});
 DUNG.heartsdoor.a=['banquet','graveyard']; 
-Object.assign(DUNG.graveyard||(DUNG.graveyard={}),{dark:()=>catLit()?{rgb:[28,16,60],a:0.34,r:74,col:'#c8b0ff',la:0.35}:null,lights:catLights,ents:cam=>lantEnts(cam).concat(Object.keys(CAT.A).filter(k=>!CAT.A[k].hide).map(k=>catActor(k,CAT.A[k],cam))),top:cam=>{ if(CAT.dawnLight) drawCatDawn(cam); if(CAT.over) CAT.over(cam); },solid:catSolid,target:catTarget,act:catAct,tick:catTick,pool:()=>catLit()?catPests('graveyard'):[]});
+Object.assign(DUNG.graveyard||(DUNG.graveyard={}),{dark:()=>catLit()?{rgb:[28,16,60],a:0.34,r:74,col:'#c8b0ff',la:0.35}:null,lights:catLights,ents:cam=>lantEnts(cam).concat(Object.keys(CAT.A).filter(k=>!CAT.A[k].hide).map(k=>catActor(k,CAT.A[k],cam))),top:cam=>{ if(CAT.dawnLight) drawCatDawn(cam); if(CAT.over) CAT.over(cam); },under:drawGraveCovers,over:catOver,solid:catSolid,target:catTarget,act:catAct,tick:catTick,pool:()=>catLit()?catPests('graveyard'):[]});
 Object.defineProperty(DUNG.graveyard,'back',{configurable:true,get:()=>catLit()?'graveyard_spooky':null});
 /* ---------- the flame, by the clock ---------- */
-function drawCatHud(){ if(!catBelow()||CAT.on||G.scene==='story'||clockHidden()) return; const f=catFlame(), w=34, h=48, top=clockY()<20, x=top?CLOCK.x-w-4:CLOCK.x+CLOCK.w-w, y=top?clockY():clockY()-h-4,      /* (over the clock on a wide screen: beside it, a message lay over it) */
+function drawCatHud(){ if(!catBelow()||CAT.on||catAlone()||G.scene==='story'||clockHidden()) return; const f=catFlame(), w=34, h=48, top=clockY()<20, x=top?CLOCK.x-w-4:CLOCK.x+CLOCK.w-w, y=top?clockY():clockY()-h-4,      /* (over the clock on a wide screen: beside it, a message lay over it) */
      cx=x+w/2, low=f<FLAME_LOW&&f>0, gut=low?0.75+0.25*Math.sin(G.t/90)*Math.sin(G.t/233):1;
   rpgWin({x,y,w,h},CLOCK_GLASS); const sH=4+10*f, by=y+h-7;           /* (the candle's shorter, the less there is) */
   b.save(); b.fillStyle='rgba(8,8,28,.55)'; b.beginPath(); b.ellipse(cx,by+0.5,9.5,2.6,0,0,TAU); b.fill(); b.fillStyle='#c79a4a'; b.beginPath(); b.ellipse(cx,by-0.5,9,2.3,0,0,TAU); b.fill(); b.fillStyle='#8a6428'; b.beginPath(); b.ellipse(cx,by-0.9,6.2,1.4,0,0,TAU); b.fill();
@@ -629,11 +635,35 @@ function drawCatDawn(cam){ const k=0.5+0.5*Math.sin(G.t/2600); b.save(); b.globa
 /* the ledger coming apart: pages, a name on each, going up and out like sparks */
 { const w=CAT.over; CAT.over=cam=>{ w(cam); if(!CAT.pages) return; const T=G.t-CAT.pages; b.save(); for(let i=0;i<34;i++){ const t=T-i*130; if(t<0||t>2600) continue; const q=t/2600, x=580+Math.sin(i*2.7)*24+Math.sin(q*5+i)*26, y=300-q*150-(i%5)*6, a=Math.sin(Math.min(1,q*1.5)*Math.PI/1.5); b.save(); b.translate(x-cam.x,y-cam.y); b.rotate(Math.sin(q*7+i)*0.9); b.globalAlpha=a; const burn=clamp((q-0.45)/0.4,0,1); b.fillStyle=burn>0.6?'#ffb060':'#efe2c4'; b.strokeStyle='#5a4632'; b.lineWidth=0.8; const w2=9*(1-burn*0.8), h2=11*(1-burn*0.8); b.fillRect(-w2/2,-h2/2,w2,h2); b.strokeRect(-w2/2,-h2/2,w2,h2); b.restore(); if(burn>0) glowAt(x-cam.x,y-cam.y,9,'#ff9a4a',0.8*a); } b.restore(); }; }
 
-/* ---------- Dizzy, who stops at the top of the stair the first time, and stays there ---------- */
-{ const w=catHole; catHole=function(k){ const S=catS(); if(k!=='catstair'||S.down||catAlone()||!G.story.dizzy||G.party.includes('dizzy')) return w(k); S.down=G.day; const h=HOLES[k];
-    playStory([catFaceTo(h.x,h.y),...CATW.hole,{run:()=>{ dizzySet({x:404,y:512,face:false,pose:'stand'}); dizzyGo([[346,470],[304,453]],0.075); dizzyVoice('woof'); catPutStep('Z',{f:(x,y,s)=>drawDizzy(b,DIZ,x,y,s,false),x:DIZ.x,y:DIZ.y}).run(); }},{until:()=>{ const Z=CAT.A.Z; if(Z){ Z.x=DIZ.x; Z.y=DIZ.y; } return !DIZ.path; }},catFaceTo(304,453),CATW.dizzy[0],{run:()=>dizzyPose('lie')},{wait:500},...CATW.dizzy.slice(1),{run:()=>{ CAT.A={}; G.scene='world'; goTo(k); }}]); }; }
-const catDizzy=()=>{ const S=catS(); return catYard()&&catLit()&&!!S.down&&!S.lost&&!S.collector&&!!G.story.dizzy&&!G.party.includes('dizzy')&&!CAT.A.Z&&!CAT.on; };
-{ const w=DUNG.graveyard.ents, P={x:304,y:453,face:false,pose:'lie',t:0}; DUNG.graveyard.ents=cam=>{ const L=w(cam); if(catDizzy()&&dizzyMapImg()) L.push({y:P.y,f:()=>drawDizzy(b,P,P.x-cam.x,P.y-cam.y,placeKait(P.y),false)}); return L; }; }
+/* ================= the graveyard, cleared =================
+   (the user, Dec 24: not the stairs, nor the pumpkin, at once.) The first time it's lit there are only pests, all over Sunshine's grave: five fights won there (S.clear, a
+   counter at the foot of the screen: drawCatCount), then the pumpkin comes up (S.pumpSeen), whatever the party's level, and with it beaten (S.pump) the ground falls in over
+   both stairs (S.opened; catOpen). Till then they're closed graves, the fall painting's own in this light (GRAVE_COVER: tools/build_grave_cover.py). Never for the animals on
+   their own. A save that had been down already has it open. The pumpkin that grows back later keeps to its own rule (HAUNT, 90-dungeon-pests.js). */
+const CLEAR_N=5, GRAVE_COVER={catstair:[0,112,77,248,580],heartsdoor:[114,107,61,350,684]}, SUN_GRAVE=[404,388], PUMP_AT=PESTS.pumpkin.haunts.graveyard;      /* (cover: x, w, h in the sheet, and its place, the painting's px of 1024) */
+const catClearing=()=>catYard()&&catLit()&&!catAlone()&&!catOpen();
+{ const H=HAUNT.pumpkin; H.when=()=>{ if(!catLit()||catAlone()) return false; const S=catS(); return catOpen()?partyLevel()>=PUMPKIN_READY:!!S.pumpSeen&&!S.pump; }; }
+function drawGraveCovers(cam){ if(!catLit()||catAlone()) return; const q=CAT.sink?clamp((G.t-CAT.sink)/1500,0,1):catOpen()?1:0; if(q>=1) return; const im=catPic('gravecover'); if(!catOk(im)) return; const k=720/1024;
+  for(const n in GRAVE_COVER){ const [sx,w,h,x,y]=GRAVE_COVER[n]; b.save(); b.globalAlpha*=1-q*q; b.imageSmoothingEnabled=true; b.drawImage(im,sx,0,w,h,x*k-cam.x,y*k-cam.y+5*q,w*k,h*k); b.restore(); } }
+winRewards=(was=>function(){ if(catClearing()){ const S=catS(); if(B.foes.some(f=>f.sp==='pumpkin'&&!f.fled)) S.pump=G.day; else if(!S.pumpSeen&&B.foes.some(f=>!f.fled)&&(S.clear||0)<CLEAR_N){ S.clear=(S.clear||0)+1; CAT.clearT=0; } } return was.apply(this,arguments); })(winRewards);
+/* she steps clear of (x,y) if she's within r of it, to the nearest of these that's open */
+const catClear=(L,r)=>{ const P=G.player; if(!L.some(([x,y])=>Math.hypot(P.x-x,(P.y+9-y)*1.2)<r)) return []; const to=[[398,452],[344,408],[262,392],[372,520],[340,470]].filter(([x,y])=>!placeSolid(x,y+9)&&!L.some(([a,c])=>Math.hypot(a-x,(c-y-9)*1.2)<r)).sort((p,q)=>Math.hypot(p[0]-P.x,p[1]-P.y)-Math.hypot(q[0]-P.x,q[1]-P.y))[0]; return to?[catGoes('K',[to],{sp:1.5}),catDone('K')]:[]; };
+const catCamBack=[{run:()=>{ if(OP.cam) OP.cam.back=true; OP.zTo=1; }},{until:()=>!OP.cam}];
+/* every frame she's free to walk there; true: a scene's begun */
+function catYardTick(){ if(!catClearing()||LV_UPS.length) return false; const S=catS(), P=G.player; catPic('gravecover'); if(!S.pump&&hauntBeaten('pumpkin','graveyard')<1e9) S.pump=G.day;
+  const [px,py]=PUMP_AT, face=(x,y)=>catFaceTo(x,y);
+  if(S.pump){ playStory([{wait:700},...catClear(Object.values(HOLES).map(h=>[h.x,h.y]),46),face(HOLES.catstair.x,HOLES.catstair.y),{run:()=>quakeMap(900)},{wait:500},CATW.opens,catLook(250,452,1.2),{wait:800},{run:()=>{ sfxAt('cat_door'); quakeMap(2400); }},{wait:700},{run:()=>{ CAT.sink=G.t; for(const n in HOLES){ catDust(HOLES[n].x,HOLES[n].y,18); } }},{wait:700},{run:()=>{ for(const n in HOLES) catDust(HOLES[n].x,HOLES[n].y,10); }},{wait:1500},{run:()=>{ S.opened=G.day; CAT.sink=0; }},...catCamBack,{run:()=>autoSave()}]); return true; }
+  if(!S.vow){ playStory([{wait:300},{run:()=>{ const L=catPests('graveyard'), R=G.dg_graveyard=[]; [[438,396],[350,410],[398,424]].forEach(([x,y],i)=>{ if(placeSolid(x,y+9)) return; const sp=L[(G.day+i)%L.length], lv=pestLevel(sp); enemySheet(sp); R.push({species:sp,lv,x,y,hp:pestStats(sp,lv).hp,roam:null,champ:false,born:G.t,bored:G.t+7000,face:x<404}); }); }},face(...SUN_GRAVE),catLook(...SUN_GRAVE,1.35),{wait:1300},...CATW.clear,...catCamBack,{run:()=>{ S.vow=G.day; CAT.clearT=0; autoSave(); }}]); return true; }
+  if((S.clear||0)>=CLEAR_N&&!S.pumpSeen){ playStory([{wait:900},...catClear([[px,py]],74),face(px,py),{run:()=>{ quakeMap(1600); sfxAt('cat_pumpkin'); }},catLook(px,py-14,1.25),{wait:900},{run:()=>{ S.pumpSeen=G.day; const R=roamList(); enemySheet('pumpkin'); if(!R.some(p=>p.species==='pumpkin')) R.push({species:'pumpkin',lv:pestLevel('pumpkin'),x:px,y:py,hp:3,champ:false,ph:0,face:P.x>px,born:G.t}); quakeMap(700); catDust(px,py,30); }},{wait:1500},...CATW.pump,...catCamBack,{run:()=>autoSave()}]); return true; }
+  if(roamList().filter(p=>!PESTS[p.species].boss).length<3) G.mtnT=Math.min(G.mtnT??0,1600);              /* (never long to wait for the next) */
+  return false; }
+/* how many so far: five little flames, lit one by one */
+const catCountBox=()=>{ const w=196, h=38, up=WIDE&&!wideStrip()&&G.msgT>0?66:0; return WIDE?{x:Math.round((SCR_W-w)/2),y:VIEW_H-h-9-up,w,h}:{x:Math.round((SCR_W-w)/2),y:clockY()-h-7,w,h}; };
+const catCounting=()=>catClearing()&&!!catS().vow&&!catS().pumpSeen&&!CAT.on&&(G.scene==='world'||G.scene==='story'&&!(story&&story.steps[story.i]&&(story.steps[story.i].say||story.steps[story.i].popup)));
+function drawCatCount(){ if(!catCounting()) return; const Q=catCountBox(), n=catS().clear||0; if(CAT.clearT===0) CAT.clearT=G.t; const t=G.t-(CAT.clearT||-1e9); rpgWin(Q,CLOCK_GLASS);
+  for(let i=0;i<CLEAR_N;i++){ const x=Q.x+18+i*14, y=Q.y+Q.h/2+9, on=i<n, new_=on&&i===n-1&&t<900, z=new_?1+0.9*Math.sin(clamp(t/900,0,1)*Math.PI):1; b.fillStyle=on?'#e9e0f2':'rgba(233,224,242,.35)'; b.fillRect(x-2,y-6,4,7); if(on){ glowAt(x,y-10,9*z,V_MID,0.6); catFlameAt(b,x,y-6,10*z,i); } else { b.strokeStyle='rgba(233,224,242,.35)'; b.lineWidth=1; b.beginPath(); b.moveTo(x,y-6); b.lineTo(x,y-9); b.stroke(); } } }
+function drawCatCountText(){ if(!catCounting()) return; const Q=catCountBox(); TSfit(CATW.count(catS().clear||0),Q.x+88,Q.y+Q.h/2+6,Q.w-98,29,WIN_TXT.title,'left',true); }
+drawClockBack=(was=>function(){ was(); drawCatCount(); })(drawClockBack); drawClockText=(was=>function(){ was(); drawCatCountText(); })(drawClockText);
 
 /* ================= the Heartwood ================= */
 { const L=HW_BRANCHES.find(x=>x.k==='legend'); if(L&&!L.goals.some(g=>g.id==='collector')) L.goals.push(hg('collector',CATW.goal[0],1,()=>beatN('collector'),1,CATW.goal[1],()=>knowBeast('collector')));
@@ -665,14 +695,15 @@ SFX_MOMENTS.push(
   SM('cat_lost_count','The catacombs','He loses count','Every heart comes back.',[['correct_order',0.7],['heal_four',0.6,200]]),
   SM('cat_balance','The catacombs','It all adds up','The audit went his way.',[['stamp',0.8],['energy',0.6,150]]),
   SM('cat_pages','The catacombs','The ledger burns','',[['fire_spell',0.4],['aura_choir',0.5,300]]),
+  SM('cat_pumpkin','The catacombs','The pumpkin comes up','In the graveyard, after the fifth fight.',[['low_boom',0.9],['heavy_hit',0.5,500]]),
   SM('cat_lights','The catacombs','The lights come up','',[['magic_sparkle',0.6],['heartwood',0.4,200]]));
 
 /* ================= to try it ================= */
 const CAT_URL=/[?&]catacombs\b(?:=(\w+))?/.exec(location.search);
-function catTest(step='lantern'){ if(!NO_SAVE) return "Open the game with ?alltest first."; const S=G.dung.catacombs={}, P=G.player; story=null; B=null; catEnd(); CAT.open=0; CAT.warm=0; CAT.smoke=0; CAT.dawn=false; delete G.goods.veillantern;
+function catTest(step='lantern'){ if(!NO_SAVE) return "Open the game with ?alltest first."; const S=G.dung.catacombs={}, P=G.player; if(G.story.haunt) delete G.story.haunt['pumpkin graveyard']; CAT.sink=0; G.dg_graveyard=[]; story=null; B=null; catEnd(); CAT.open=0; CAT.warm=0; CAT.smoke=0; CAT.dawn=false; delete G.goods.veillantern;
   if(!G.party.includes('kaitlyn')) G.party.unshift('kaitlyn'); G.party=G.party.filter(id=>id!=='dracula'); G.party.forEach(id=>{ const M=member(id); M.hp=M.maxhp; M.mp=memberMaxMp(id); });
   const go=(k,x,y)=>{ S.lit=S.first=S.down=S.stair=1; S.flame=1; dungTest(k,x,y); };
-  const L={lantern:()=>dungTest('graveyard',470,448),stair:()=>go('catstair'),gallery:()=>go('gallery'),chapel:()=>go('chapel'),library:()=>go('library'),door:()=>go('heartsdoor',312,300),
+  const L={lantern:()=>dungTest('graveyard',470,448),pumpkin:()=>{ S.first=S.vow=S.lit=1; S.flame=1; S.clear=4; dungTest('graveyard',470,470); },opens:()=>{ S.first=S.vow=S.lit=S.pumpSeen=S.pump=1; S.flame=1; S.clear=5; (G.story.haunt=G.story.haunt||{})['pumpkin graveyard']=G.day; dungTest('graveyard',400,460); },stair:()=>go('catstair'),gallery:()=>go('gallery'),chapel:()=>go('chapel'),library:()=>go('library'),door:()=>go('heartsdoor',312,300),
     dracula:()=>{ go('banquet'); S.door=1; },bite:()=>{ go('banquet'); S.door=1; S.lost=1; catBite(); },quiche:()=>{ go('heartsdoor',312,300); S.door=1; S.lost=G.day; quicheAtTheDoor(); },
     collector:()=>{ go('banquet'); S.door=S.lost=S.quiche=S.back=1; },after:()=>{ go('banquet'); S.door=S.lost=S.quiche=S.back=S.collector=1; catAfter(); }};
   if(!L[step]) return Object.keys(L).join(' '); G.scene='world'; L[step](); return step; }

@@ -741,7 +741,7 @@ function itemActivate(R){
     feed(k,L[0]); return; }
   /* something that helps one person: choose who (if there's a choice); anything else
      is asked about first */
-  if(oneTarget(k)){ const L=everyoneUp(), i=L.findIndex(n=>!pickFull(k,[n])); sys.pick={k,idx:Math.max(0,i)}; return; }      /* (even with only her: the window shows the bars fill) */
+  if(oneTarget(k)){ const L=everyoneUp(), e=(isGoodKey(k)?goodEffect(k.slice(2)):EAT[k])||{}, w=neediest(e,L), i=w?L.indexOf(w):L.findIndex(n=>!pickFull(k,[n])); sys.pick={k,idx:Math.max(0,i)}; return; }      /* (even with only her: the window shows the bars fill) */
   if(allTarget(k)){ sys.pick={k,idx:0,all:true}; return; }
   sys.ask={k,idx:0};
 }
@@ -796,8 +796,8 @@ const homeRows=()=>sys&&sys.sing&&sys.focus==='sing'?singRows():partySlots();   
 function openSing(id,s){
   const L=singList(), down=L.findIndex(n=>isHurt(n)||member(n).hp<=0);
   sys.sing={by:id,skill:s,idx:s.revive&&down>=0?down:0,fx:{}}; sys.focus='sing';
-  if(!s.revive){                                              /* (the first who could use it) */
-    const i=L.findIndex(n=>!isHurt(n)&&member(n).hp>0&&member(n).hp<member(n).maxhp); if(i>=0) sys.sing.idx=i; }
+  if(!s.revive){                                              /* (whoever needs it most) */
+    const w=neediest({hp:1},L.filter(n=>!isHurt(n)&&member(n).hp>0)); if(w) sys.sing.idx=L.indexOf(w); }
 }
 const singTarget=()=>{ const L=singList(); return L[clamp(sys.sing.idx,0,L.length-1)]; };
 function singNow(){

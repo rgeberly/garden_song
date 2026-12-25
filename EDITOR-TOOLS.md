@@ -149,7 +149,7 @@ The full details of every tool are in `CLAUDE.md`. Perchance prompts are in `too
   `festTest('fall','patch')` in the console.
 - `?alltest&well`: the second night, and down the well; `wellTest('night'|'bottom'|'crawl'|'playroom'|'doll'|'after'|'home')` in the console jumps to a step.
 - `?alltest&ship` (`&ship=boat|bells|captain|ginger|locker|greg` and so on): the Fermata; `shipTest('greg')` in the console.
-- `?alltest&catacombs` (`&catacombs=door` and so on): the Veil Lantern and the catacombs; `catTest('lantern'|'stair'|'gallery'|'chapel'|'library'|'door'|'dracula'|'bite'|'quiche'|'collector'|'after')` in the console.
+- `?alltest&catacombs` (`&catacombs=door` and so on): the Veil Lantern and the catacombs; `catTest('lantern'|'pumpkin'|'opens'|'stair'|'gallery'|'chapel'|'library'|'door'|'dracula'|'bite'|'quiche'|'collector'|'after')` in the console.
 - `?alltest&roots` (`&roots=hole|fall|moss|knots|hands|other|nest|onighee|after`): under the Heartwood; `rootTest('nest')` in the console.
-- `?alltest&without`: the chapter without Kaitlyn; `withoutTest('garden')` and so on in the console.
+- `?alltest&without`: the chapter without Kaitlyn; `withoutTest('garden')` and so on in the console (in order: `door`, `village`, `garden`, `porch`, `go`, `nerve`, `basket`, `fetch`, `seeds`, `plant`, `oven`, `quiche`, `stairs`, `down`).
 - `mailTest('yard0')`..`mailTest('yard4')`: one of Chason's letters into the mailbox.

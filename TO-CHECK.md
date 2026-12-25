@@ -20,7 +20,17 @@ Test switches are in `EDITOR-TOOLS.md`. Most of these are quickest in `?alltest`
 - [ ] **Panama and the Onighee's art**: keep them, or start over?
 - [ ] **Dizzy's bed**: a stand-in I drew in code (Dec 24). Keep it, or have it painted? (prompt in `tools/perchance-prompts.md`)
 
-## Built Dec 24 (not pushed yet)
+## Your list from the catacombs (Dec 24, not pushed yet)
+
+- [ ] The graveyard once she lights the lantern (`?alltest&catacombs`): five fights with the counter, then the pumpkin, then the stairs come up
+- [ ] Without Kaitlyn, the new order (`?alltest&without`): Dizzy on the porch steps, Tex's count, the big stairs and Dizzy's nerve, Sister Colette, back for the basket
+- [ ] Tituba's real eight-way walk, and Dizzy with the basket's handle in her mouth
+- [ ] The chapel's window: does the hint make the puzzle clear? (`catTest('chapel')`)
+- [ ] The Muramatsu: Ginger's letter once the Heartwood's Ancient (`shipTest('flute')`)
+- [ ] Heals start on whoever needs them most; items and moves in a fight no longer stutter the first time
+- [ ] **The village on your phone**: smoother now? If not, `?bench` there says what's slow
+
+## Built Dec 24
 
 The four dungeons and the ending were played through in order in the real game by an automatic player (Dec 24): the second night, the well, the ship,
 the catacombs, Without Kaitlyn, the Heart Collector, under the Heartwood, the Onighee and the ending, then 28 ordinary days. No errors.
@@ -46,7 +56,6 @@ It can't tell you how the fights feel or how anything sounds.
 - [ ] **The festivals** (`?alltest&fest=spring`, `summer` or `fall`; add `&what=evening` for the evening): three contests each, ribbons, a cup and a
       shelf at home. Are the contests fun, and the right difficulty? Fall: Pick of the Patch, Pumpkin Punt, Best in Show, Raisin Hell. Spring: Flower Show,
       Picnic Cook-Off, Board Breaking, lanterns. Summer: the Derby, Crab Boil Cook-Off, Seed Spitting, fireworks. Their words are in `js/97-festivals.js`
-- [ ] On an iPhone, the village with several people about should run more smoothly than before
 - [ ] **Under the Heartwood** (`?alltest&roots`, or `&roots=nest` and so on): the hole and Gerald's ladder, following the hum, playing the
       brambles their notes, the hall of hands, the nest and the first meeting. **Best with headphones: nobody has heard it yet.**
       Its words are in `ROOTW`, `js/94-roots.js`

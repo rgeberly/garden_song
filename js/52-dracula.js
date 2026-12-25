@@ -57,7 +57,7 @@ const joinDracula=lv=>{ const first=!G.allies.dracula; joinParty('dracula',lv||M
 function draculaTest(n){ if(!ALL_TEST) return "Open the game with ?alltest&dracula first."; startBattle({species:'wolf',lv:pestLevel('wolf'),x:0,y:0},['wolf','owl','toadstool','badger','turkey'].slice(0,clamp(n||3,1,5))); }
 
 /* his own sheet (a frame with a fifth number is in it: partyFrame, 12-battle.js) */
-let IMG_DRACULA=null; function draculaImg(){ if(!IMG_DRACULA) IMG_DRACULA=fetchImg('assets/sprites/dracula.webp'); return IMG_DRACULA.complete&&IMG_DRACULA.naturalWidth?IMG_DRACULA:null; }
+let IMG_DRACULA=null; function draculaImg(){ if(!IMG_DRACULA) IMG_DRACULA=fetchImg('assets/sprites/dracula.webp'); if(!IMG_DRACULA.complete||!IMG_DRACULA.naturalWidth) return null; if(!IMG_DRACULA._cut) cutSheet(IMG_DRACULA,framesIn(DRACULA_ART,1)); return IMG_DRACULA; }
 
 /* ---------- how his blows look ---------- */
 /* the Nyltiak: one fast, straight cut, and blue fire left hanging along it (drawMarks; a clock of its own, M.t) */

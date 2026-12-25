@@ -199,8 +199,8 @@ fishing across a wide screen.
 - [ ] Brambles in the well and under the Heartwood too, some to clear on the way to the Onighee (decided Dec 20; how it works is in
       `drafts/dungeons-draft.md`, part 4)
 - [x] The Muramatsu's new stats (+25 STR and INT; Ginger sells it from the Heartwood's Great, until the Fermata is built)
-- [ ] The Muramatsu as a legendary find, not for sale (decided Dec 20: aboard the Fermata, a hundred years late for the music shop;
-      `drafts/story-bible.md`, section 3)
+- [x] The Muramatsu as a legendary find, not for sale: aboard the Fermata, a hundred years late for the music shop. Ginger mends it, and writes
+      when it's ready, once the Heartwood's Ancient (Dec 24)
 - [x] The Heartwood's stages: each also needs the Branch of the Legend filled out far enough (decided: the table in `drafts/story-bible.md`,
       section 4) (built as far as Young: 10 kinds of pest for Sapling, Cancer and the HOA President for Young)
 - [ ] Four or five more Starloam, no more: from the three new Legend bosses and Doc's lost films (62 with the films in, and the roots take 56; the bosses bring it to 65)

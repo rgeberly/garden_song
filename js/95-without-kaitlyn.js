@@ -4,7 +4,7 @@
    five-hearts door), and it ends by calling 93's quicheAtTheDoor() when Tituba's at that door with the five-heart quiche. 93 then calls
    kaitlynBack() (or just sets dungS('catacombs').back), and everyone's as they were.
    withoutKait() is the one question: true while it's on. With it false nothing here changes anything.
-   Saved: dungS('catacombs').without = {s: the step, party, slots: as they were, col: Sister Colette's said it, toad: she's been put out of the
+   Saved: dungS('catacombs').without = {s: the step, party, slots: as they were, toad: she's been put out of the
    Tipsy Toad, xp: what Kaitlyn's missed, wait: Dizzy's at the top of the stairs}. A game closed partway starts again at its step (WK_STEPS).
    ================================================================ */
 /* ---------- every word of it ---------- */
@@ -27,19 +27,28 @@ const WKW=(()=>{ const N=(who,text,face)=>({npc:who,text,face}), T=text=>({say:'
   toad:[N('Phil',"Well, well. Look what the cat dragged in.",'phil-grin'),N('Phil',"...It's just the cat.",'phil-hands-on-chin'),N('Doc',"Phil. It's indoors. It's INDOORS. ...ahh... ahhh... ACHOO!",'doc-anxious')],
   toadFar:[N('Doc',"I'm terribly sorry! It's nothing personal! It's immunoglobulin E!",'doc-bashful'),T("(She stops in the exact middle of the floor, and looks at him.)"),N('Doc',"She's looking at me. Phil? Is she looking at me?",'doc-anxious'),
     N('Phil',"All right, witch. No Kaitlyn, no cats. Out you go.",'phil-hands-on-chin')],
-  colette:N('Sister Colette',"Good kitty. Artichokes. You'll figure it out."),
-  coletteAfter:T("(She watches her go, one ear turned back.)"),
-  notYet:T("(Somebody's standing in the road.)"),
   /* 3. the garden: the meeting, and the door */
   meet:[X("(He lowers himself to the grass. It takes a while. Now it's a meeting.)"),B("Tweet! Tweet tweet! (He has a plan. It's mostly flapping.)"),I("(She draws the door in the dirt. Then the hearts. She stops at four.)"),X("(He thinks about it.)")],
   late:[X("(He's still thinking about it.)"),T("(She rolls her eyes. All the way round.)")],
   leaving:[I("Ssssss! (Oh, no you don't.)"),B("Tweet! Tweet tweet TWEET!"),X("Hhhhnnnngh...")],
   click:"click",
   down:[D("Woof."),X("(He lets out a breath. He's been holding it since the porch.)"),T("(She walks right up and puts her head under Dizzy's chin. Nobody saw that.)")],
-  basket:D("(She's got her basket. Shopping days, there's a list in it.)"),
+  five:[X("(He counts again. Tituba. Ivy. Tiny One. Himself. ...Dizzy.)"),X("(Five.)"),I("(She draws one more heart in the dirt.)"),B("Tweet! Tweet tweet TWEET! (The door! The DOOR!)")],
+  leads:"Dizzy leads the way.",
+  /* the graveyard: all five of them, and the stairs (the user, Dec 24) */
+  nerve:{tex:X("(Five. He's counted the whole way here.)"),look:D("(She looks at the stairs. They go down, and then they keep going down.)"),paw:D("(She puts a paw on the first one. She takes it back.)"),tituba:T("(She's halfway in already. She looks round.)"),
+    no:D("(...)"),ivy:I("(She looks at Dizzy's legs. She comes away from the edge.)"),back:T("...Hmph. (She comes back up. She'd only wanted to see how far it went.)")},
+  colette:N('Sister Colette',"Trying to get beyond the 5 Hearts Door? You'll need your basket. You'll figure it out."),
+  coletteAfter:[T("(She watches her go, one ear turned back.)"),D("(Her basket. It's at home, by the front door, where it lives.)")],
+  /* what the village says as she goes by without it */
+  passing:{Lil:[N('Lil',"Well, hey, old girl! Where's your basket?",'lil-friendly')],"Cap'n":[N("Cap'n","Mornin', courier! No basket? Day off, is it?",'capn-grin')],Ginger:[N('Ginger',"Dizzy! Oh. No basket today?",'ginger-blush')],Scooter:[N('Scooter',"Hey, Diz. Travelin' light, huh?",'scooter-wink')],
+    Gerald:[N('Gerald',"You've come out without your basket, old girl.")],Doc:[N('Doc',"Good morning, Dizzy. You're, uhh, missing something. Not clinically.",'doc-grin')],Phil:[N('Phil',"Morning, Diz. Forget something?",'phil-grin')],Ruby:[N('Ruby',"Oh my gosh, HI. Wait, where's your little basket?",'ruby-happy')],
+    Panama:[N('Panama',"No basket. So it's personal.")],Bella:[N('Bella',"*looks where the basket usually is, then at Dizzy*")]},
+  /* home again, for the basket: she can't do the porch steps */
+  fetch:{look:D("(She looks at the porch steps. They haven't got any shorter.)"),go:T("(She rolls her eyes, and goes up all of them in three hops.)"),back:T("(It's heavier than it looks. She'd like somebody to say so.)")},
+  basket:D("(Her basket. Shopping days, there's a list in it.)"),
   card:B("Tweet! (He drops the card in, where the list goes.)"),
   leaf:I("(She lays a leaf in, where the list goes. She's drawn hearts on it. She counted. Five.)"),      /* (a save without the recipe card) */
-  leads:"Dizzy leads the way.",
   /* 4. Dizzy's shopping. What they say to her (the shops as ever: basket, list), by whoever it is */
   hello:{Lil:[N('Lil',"Well, hey, old girl! Shopping day already? You come see Lil.",'lil-friendly')],"Cap'n":[N("Cap'n","Well, if it ain't the courier! I've kept ye a fish head. I've kept ye several.",'capn-grin')],
     Chason:[N('Chason',"My favorite customer! Here, end of the sausage. It's Sunday somewhere.",'chason-grin'),D("(She's got no back teeth. She manages.)")],
@@ -58,7 +67,7 @@ const WKW=(()=>{ const N=(who,text,face)=>({npc:who,text,face}), T=text=>({say:'
   grown:[I("(She puts her chin on the biggest one. It's warm.)"),D("(One at a time, by the stem. Sunshine showed her how.)")],
   chokes:"Got Five Artichokes!",
   chason:[N('Chason',"Diz! What've you got? Artichokes? FIVE of 'em?",'chason-pumped')],
-  chasonCard:[N('Chason',"And a card. 'He likes it with five.' ...Who does?",'chason-grin'),D("(She sits down to wait.)"),N('Chason',"None of my business. You got it. One five-heart quiche.",'chason-just-do-it')],
+  chasonCard:[N('Chason',"And a recipe. 'He likes it with five.' ...Who does?",'chason-grin'),D("(She sits down to wait.)"),N('Chason',"None of my business. You got it. One five-heart quiche.",'chason-just-do-it')],
   chasonLeaf:[N('Chason',"And a leaf. Five hearts, huh? In a quiche?",'chason-grin'),D("(She sits down to wait.)"),N('Chason',"Best idea anybody's had all week, and it was a dog. Coming up.",'chason-just-do-it')],
   baked:[N('Chason',"There. Eggs, cheese, five hearts. Six, if you count mine.",'chason-pumped'),N('Chason',"On the house. And don't you run with it. ...Ha! Dizzy. Run.",'chason-grin')],
   quiche:"Got the Five-Heart Quiche!",
@@ -70,7 +79,8 @@ const WKW=(()=>{ const N=(who,text,face)=>({npc:who,text,face}), T=text=>({say:'
   /* A with nothing there: what whoever's leading makes of things, by step (and place): never more than an animal would notice */
   hint:{door:{heartsdoor:["(Cold air, from the stairs. It smells like outside.)"],graveyard:["(The gate's down that path. She knows every gap in that wall.)"],square:["(The village is that way. So is home.)"]},
     town:{town:["(Home's down the road, at the bottom of the village.)","(Everybody's looking at her. Good.)"],square:["(The village is that way. So is home.)"],graveyard:["(The gate's down that path.)"]},
-    town2:["(Artichokes. ...Home. The others will want to hear it.)"],
+    go:{garden:["(The graveyard. All the way through the village, and past the church.)"],town:["(The church is at the far end of the village. She'll get there.)"],square:["(Up the path, past the church.)"],graveyard:["(The stairs are over among the headstones.)"]},
+    basket:{garden:["(It's just inside the door. At the top of all those steps.)"],any:["(Home, then. Her basket's by the front door.)"]},
     seeds:{garden:["(She sniffs the list. Village first.)"],town:["(Gerald's stand comes last. It always comes last.)"],any:["(She sniffs the list. Then the door.)"]},
     plant:{garden:["(There's a soft bit of lawn, in front of the house. She's dug there before. She was told not to.)"],any:["(The seeds rattle in the basket. Home, then.)"]},
     quiche:{town:["(She can smell his oven from here.)"],garden:["(Five artichokes. She knows a man with an oven.)"],any:["(She can smell his oven from here.)"]},
@@ -81,7 +91,7 @@ const WKW=(()=>{ const N=(who,text,face)=>({npc:who,text,face}), T=text=>({say:'
   up:n=>n+" up again, slowly."};
 })();
 /* ---------- the question, and what's remembered ---------- */
-const WK={A:{},dist:0,x:0,y:0,area:null,face:true,bub:null,word:null,song:false,row:null,hintN:0,rest:false,clock:null,fresh:false,lead:null};      /* (A: the friends about in a scene; row: the artichokes, growing) */
+const WK={A:{},dist:0,x:0,y:0,area:null,face:true,bub:null,word:null,song:false,row:null,hintN:0,rest:false,clock:null,fresh:false,lead:null,strobe:0,quake:null,hop:0};      /* (A: the friends about in a scene; row: the artichokes, growing) */
 const wkS=()=>{ const C=G.dung&&G.dung.catacombs; return C&&C.without||null; };
 /* (what a place's own file does there that's Kaitlyn's, left be meanwhile: 89-dungeons.js. The catacombs' know when they're on their own) */
 const wkOff=k=>k==='act'||k==='target'||(k==='tick'||k==='enter'||k==='leave'||k==='shut')&&!['heartsdoor','graveyard'].includes(G.area);
@@ -91,7 +101,9 @@ const WK_STEPS={
   door:{lead:'tituba',at:['heartsdoor',380,300,4],lo:18*60+45,hi:19*60+45},
   town:{lead:'tituba',at:['town',60,336,2],lo:19*60+50,hi:21*60},
   meet:{lead:'tituba',at:['garden',452,360,2],lo:21*60,hi:22*60},
-  seeds:{lead:'dizzy',at:['garden',590,340,6],lo:6*60+5,hi:16*60},
+  go:{lead:'dizzy',at:['garden',590,340,6],lo:6*60+5,hi:9*60+40},
+  basket:{lead:'dizzy',at:['graveyard',398,452,4],lo:9*60,hi:10*60+30},
+  seeds:{lead:'dizzy',at:['garden',590,340,6],lo:9*60+15,hi:16*60},
   plant:{lead:'dizzy',at:['garden',500,372,6],lo:9*60+30,hi:16*60},
   quiche:{lead:'dizzy',at:['garden',440,392,4],lo:11*60,hi:16*60+30},
   stairs:{lead:'dizzy',at:['town',130,336,4],lo:16*60+40,hi:19*60+30},
@@ -122,7 +134,7 @@ function wkParty(){
   if(!L.includes('tituba')&&G.allies.tituba) L.push('tituba');
   if(!wkIs('door','town')) for(const id of ['ivy','tiny','tex','dracula']) if(G.allies[id]&&!L.includes(id)&&L.length<4) L.push(id);          /* (whoever'd been left at home joins them there) */
   L.forEach(id=>{ G.allies[id].hurtUntil=0; if(!(member(id).hp>0)) member(id).hp=1; });
-  if(wkIs('seeds','plant','quiche','stairs')){ if(!G.allies.dizzy){ const was=G.story.dizLv, lv=was?was.lv:6, hp=statOf('dizzy','hp',lv); G.allies.dizzy={lv,xp:was&&was.xp||0,next:xpNeed(lv),hp,maxhp:hp,mp:statOf('dizzy','mp',lv),hurtUntil:0}; } L.push('dizzy'); }
+  if(wkIs('go','basket','seeds','plant','quiche','stairs')){ if(!G.allies.dizzy){ const was=G.story.dizLv, lv=was?was.lv:6, hp=statOf('dizzy','hp',lv); G.allies.dizzy={lv,xp:was&&was.xp||0,next:xpNeed(lv),hp,maxhp:hp,mp:statOf('dizzy','mp',lv),hurtUntil:0}; } L.push('dizzy'); }
   else wkNoDizzy();
   const S=(W.slots||[]).map(id=>L.includes(id)?id:null); while(S.length<PARTY_MAX) S.push(null);
   if(L.includes('dizzy')){ const k=(W.slots||[]).indexOf('kaitlyn'); if(k>=0) S[k]='dizzy'; }
@@ -138,39 +150,48 @@ function wkGoes(s,save){ const W=wkS(); W.s=s; WK.lead=null; const k=WK_STEPS[s]
 
 /* ---------- drawing them ----------
    In px as Kaitlyn's own drawing has them: her feet at x,y, one size for all (the place's own size is put round it: drawPlace, drawWorld).
-   Tituba's walk is a stand-in cut from her standing picture (tools/build_tituba_walk.py: 12 frames across, walking, then trotting), facing
-   right, so she turns with a mirror; Dizzy's is her own, eight ways (50-dizzy.js). Between scenes only the leader's seen, as ever. */
-let IMG_TITU_WALK=null; const tituWalkImg=()=>IMG_TITU_WALK||(IMG_TITU_WALK=fetchImg('assets/sprites/tituba_walk.webp'));
-const TW_CELL={w:260,h:210,fx:122,fy:196,n:12}, TW_STRIDE={walk:19,run:30}, TW_K=FRIEND_MAP/SC;
-/* what's in her mouth: where it is from her feet, by the way she faces (Dizzy's sheet px; Tituba's cell px). back: behind her head */
-const WK_MOUTH=[[0,-58,1],[36,-70,1],[50,-34],[36,-22],[0,-32],[-36,-22],[-46,-32],[-36,-70,1]], TW_MOUTH=[64,-112];
+   Tituba's sheet is her own, eight ways (tools/build_tituba_walk.py: TITUBA_MAP), and Dizzy's hers (50-dizzy.js). Between scenes only the
+   leader's seen, as ever. */
+let IMG_TITU_MAP=null; const tituMapImg=()=>IMG_TITU_MAP||(IMG_TITU_MAP=fetchImg(TITUBA_MAP.img));
+const TW_K=0.35, TW_STRIDE={walk:18,run:25};      /* (view px a sheet px; px a stride, where Kaitlyn's full size) */
 const wkBasket=()=>wkIs('seeds','plant','quiche','stairs','down');
-function wkBasketPic(c,x,y,w,full){ const r=SHOP_ART['harvest basket'], im=shopCut('harvest basket'); if(!r||!im) return; const h=w*r[3]/r[2]; c.imageSmoothingEnabled=true;
-  if(full){ const q=SHOP_ART['five-heart quiche'], qi=shopCut('five-heart quiche'); if(q&&qi) c.drawImage(qi,x-w*0.37,y+h*0.16,w*0.74,w*0.74*q[3]/q[2]); }          /* (sitting in it, its front edge in front) */
-  if(!full) c.drawImage(im,x-w/2,y,w,h); else { c.drawImage(im,0,0,r[2],r[3]*0.42,x-w/2,y,w,h*0.42); c.drawImage(im,0,r[3]*0.55,r[2],r[3]*0.45,x-w/2,y+h*0.55,w,h*0.45); } }
+/* the basket in somebody's mouth (the user, Dec 24: "the handle of the basket should look like it is in her mouth"): MOUTHS (tools/build_mouths.py) is where it is
+   in every frame. The handle runs across between the jaws, so side on it's seen nearly from its end (thin); her muzzle's drawn over the top of it again,
+   and facing away the whole basket's behind her. It swings a little as she goes.
+   [how wide the handle looks, behind her, how high above the chin her lips meet, how that line slopes] by the way she faces */
+const WK_HOLD=[[1,1],[0.62,1],[0.4,0,2.5,0.12],[0.66,0,2,0.2],[0.86,0,0.5,0],[0.66,0,2,-0.2],[0.4,0,2.5,-0.12],[0.62,1]], BASKET_RIM=0.385;
+function wkBasketPic(c,x,y,w,full,thin=1){ const r=SHOP_ART['harvest basket'], im=shopCut('harvest basket'); if(!r||!im) return; const h=w*r[3]/r[2], R=BASKET_RIM, tw=w*thin; c.imageSmoothingEnabled=true;
+  if(thin<1) c.drawImage(im,0,r[3]*R,r[2],r[3]*(1-R),x-w/2,y+h*R,w,h*(1-R)); else c.drawImage(im,x-w/2,y,w,h);
+  if(thin<1) c.drawImage(im,0,0,r[2],r[3]*R,x-tw/2,y,tw,h*(R+0.05));                                                  /* (the handle, from the side: down to the middle of the rim) */
+  if(full){ const q=SHOP_ART['five-heart quiche'], qi=shopCut('five-heart quiche'); if(q&&qi) c.drawImage(qi,x-w*0.37,y+h*0.2,w*0.74,w*0.74*q[3]/q[2]); c.drawImage(im,0,r[3]*0.55,r[2],r[3]*0.45,x-w/2,y+h*0.55,w,h*0.45); } }          /* (sitting in it, its front edge in front) */
+/* one of them, feet at 0,0, in their sheet's px, with what they carry: F the frame, at their mouth in it */
+function wkCarrying(c,im,F,at,dir,a,w,swing){
+  const [sx,sy,sw,sh,ox,oy]=F, [thin,back,lip,slope]=WK_HOLD[dir&7], me=()=>c.drawImage(im,sx,sy,sw,sh,ox,oy,sw,sh); if(!a.basket||!at){ me(); return; }
+  const hang=()=>{ c.save(); c.translate(at[0]-(dir&7?0:2),at[1]-(dir&7?back?3:lip+1.5:-7));      /* (from behind, only its side past her shoulder) */
+    c.rotate(swing); wkBasketPic(c,0,0,w,a.full,thin); c.restore(); };
+  if(back){ hang(); me(); return; }
+  me(); hang(); c.save(); c.beginPath(); const y=at[1]-lip; c.moveTo(at[0]-11,y-11*slope); c.lineTo(at[0]+11,y+11*slope); c.lineTo(at[0]+11,y-14); c.lineTo(at[0]-11,y-14); c.closePath(); c.clip(); me(); c.restore(); }
+const wkSwing=(a,s)=>a.moving?Math.sin((a.d||0)/s*TAU)*0.09:Math.sin(G.t/900)*0.02;
 /* a: {dir, moving, run, d: how far she's come, face, pose, t, basket, full} */
+const wkDirOf=a=>(a.dir??(a.face?2:6))&7;
 function wkTituba(c,a,x,y){
-  const flip=!a.face, A=PARTY_ART.tituba, im=tituWalkImg(); c.save(); c.translate(x,y); if(flip) c.scale(-1,1); c.imageSmoothingEnabled=true;
-  if(a.moving&&imgOk(im)){ const k=a.run?'run':'walk', i=Math.floor((a.d||0)/TW_STRIDE[k]*TW_CELL.n)%TW_CELL.n; c.drawImage(im,i*TW_CELL.w,a.run?TW_CELL.h:0,TW_CELL.w,TW_CELL.h,-TW_CELL.fx*TW_K,-TW_CELL.fy*TW_K,TW_CELL.w*TW_K,TW_CELL.h*TW_K); }
-  else { const S=A.stance, pi=partyImg(), k=2*TW_K/(A.hd||1); if(pi) c.drawImage(pi,S.r[0],S.r[1],S.r[2],S.r[3],-S.ax*k,-S.ay*k,S.r[2]*k,S.r[3]*k); }
-  if(a.basket){ const up=a.moving?Math.sin((a.d||0)/TW_STRIDE.walk*TAU*2)*2:0; wkBasketPic(c,TW_MOUTH[0]*TW_K,(TW_MOUTH[1]+up)*TW_K,58*TW_K,a.full); }
-  c.restore(); }
+  const im=tituMapImg(); if(!imgOk(im)) return; const dir=wkDirOf(a), k=(a.moving?'walk_':'idle_')+DIZ_DIRS[dir], row=TITUBA_MAP.rows[k], st=TW_STRIDE[a.run?'run':'walk'], i=a.moving?Math.floor(((a.d||0)/st%1+1)%1*row.length):folkIdleAt(row.length,2057);
+  c.save(); c.translate(x,y); c.scale(TW_K,TW_K); c.imageSmoothingEnabled=true; wkCarrying(c,im,row[i],MOUTHS.tituba[k][i],dir,a,24,wkSwing(a,st)); c.restore(); }
 function wkDizzy(c,a,x,y){
-  const im=dizzyMapImg(); if(!im) return; const lying=a.pose==='lie'||a.pose==='up', d={pose:a.pose||(a.moving?'walk':'stand'),dir:lying?undefined:a.dir,face:a.face,sp:a.run?1:0,d:a.d||0,t:a.t||0,try:a.try}, [sx,sy,w,h,ox,oy,flip]=dizzyFrame(d);
-  const M=WK_MOUTH[(a.dir??(a.face?2:6))&7], bob=a.moving?Math.abs(Math.sin((a.d||0)/DIZ_STRIDE.walk*TAU))*2-(M[2]||M[0]===0?2:5):0, bk=()=>wkBasketPic(c,M[0],M[1]-bob,27,a.full);
-  c.save(); c.translate(x,y); if(flip) c.scale(-1,1); c.scale(1/SC,1/SC); c.imageSmoothingEnabled=true;
-  if(a.basket&&!lying&&M[2]) bk(); c.drawImage(im,sx,sy,w,h,ox,oy,w,h); if(a.basket&&!lying&&!M[2]) bk(); c.restore();
-  if(a.basket&&lying){ c.save(); c.translate(x,y); c.scale(1/SC,1/SC); wkBasketPic(c,(a.face?1:-1)*62,-28,27,a.full); c.restore(); } }          /* (set down by her nose) */
+  const im=dizzyMapImg(); if(!im) return; const lying=a.pose==='lie'||a.pose==='up', d={pose:a.pose||(a.moving?'walk':'stand'),dir:lying?undefined:a.dir,face:a.face,sp:a.run?1:0,d:a.d||0,t:a.t||0,try:a.try}, F=dizzyFrame(d), kind=d.pose==='walk'?(a.run?'run':'walk'):'idle', dir=wkDirOf(a);
+  c.save(); c.translate(x,y); c.scale(1/SC,1/SC); c.imageSmoothingEnabled=true;
+  if(a.basket&&lying) wkBasketPic(c,(a.face?1:-1)*62,-28,27,a.full);                                                            /* (set down by her nose) */
+  if(F[6]) c.scale(-1,1); if(lying) c.drawImage(im,...F.slice(0,4),F[4],F[5],F[2],F[3]); else wkCarrying(c,im,F,MOUTHS.dizzy[kind+'_'+DIZ_DIRS[dir]][F[7]],dir,a,27,wkSwing(a,DIZ_STRIDE[kind]||27)); c.restore(); }
 const wkLeadA=(dir,moving)=>{ if(dir>=1&&dir<=3) WK.face=true; else if(dir>=5&&dir<=7) WK.face=false; return {dir,moving,run:!!G.player.running,d:WK.dist,face:WK.face,basket:wkBasket()&&!WK.handed,full:wkIs('stairs','down'),pose:WK.pose,t:WK.poseT!==undefined?G.t-WK.poseT:0}; };
 drawKaitlyn=(was=>function(c,cx,footY,dir,frameT,swim,moving){ if(!withoutKait()) return was.apply(this,arguments); if(WK.hide) return; (wkLead()==='dizzy'?wkDizzy:wkTituba)(c,wkLeadA(dir,moving),cx,footY); if(WK.lb&&c===b){ b.save(); b.translate(cx,footY); wkBang(WK.lb,WK_TOP.tituba); b.restore(); } })(drawKaitlyn);
 /* (her soft shape on the ground, a four-legged animal's: dizzyShade, 50-dizzy.js) */
-function wkShade(c,id,a,x,y,indoors){ if(id==='dizzy'){ if(dizzyMapImg()) dizzyShade(c,{pose:a.pose||'stand',dir:a.dir??(a.face?2:6)},x,y,1/SC,indoors,(a.pose==='lie'||a.pose==='up')&&!a.face); } else dizzyShade(c,{pose:'stand',dir:a.face?2:6},x,y+1,0.8/SC,indoors,false); }
+function wkShade(c,id,a,x,y,indoors){ if(id==='dizzy'){ if(dizzyMapImg()) dizzyShade(c,{pose:a.pose||'stand',dir:a.dir??(a.face?2:6)},x,y,1/SC,indoors,(a.pose==='lie'||a.pose==='up')&&!a.face); } else dizzyShade(c,{pose:'stand',dir:wkDirOf(a)},x,y,TW_K*0.95,indoors,false); }
 drawKaitlynShadow=(was=>function(c,x,y,dir,frameT,moving,indoors,alpha){ if(!withoutKait()) return was.apply(this,arguments); if(!WK.hide) wkShade(c,wkLead(),wkLeadA(dir,moving),x,y,indoors); })(drawKaitlynShadow);
 /* the others, in a scene (WK.A: x, y their feet in the place's px), and whoever has a "!" over them */
 const WK_TOP={tituba:27,dizzy:26,ivy:16,tiny:17,tex:22};
 function wkFriendEnts(cam){
-  if(!withoutKait()&&!wkWaits()) return []; const L=[]; 
-  for(const id in WK.A){ const a=WK.A[id]; if(a.a<=0) continue; const X=()=>a.x-cam.x, Y=()=>a.y-cam.y, K=placeKait(a.y)/WORLD_ZOOM, four=id==='dizzy'||id==='tituba', in_=(c,f)=>{ c.save(); c.globalAlpha*=a.a??1; c.translate(X(),Y()); c.scale(K,K); f(); c.restore(); };
+  if(!withoutKait()&&!wkWaits()) return []; const L=[], hop=id=>{ const t=G.t-(WK.hop||-1e9); return id==='dizzy'||id==='tituba'||t>190?0:Math.sin(t/190*Math.PI)*4; };
+  for(const id in WK.A){ const a=WK.A[id]; if(a.a<=0) continue; const X=()=>a.x-cam.x, Y=()=>a.y-cam.y-hop(id), K=placeKait(a.y)/WORLD_ZOOM, four=id==='dizzy'||id==='tituba', in_=(c,f)=>{ c.save(); c.globalAlpha*=a.a??1; c.translate(X(),Y()); c.scale(K,K); f(); c.restore(); };
     L.push({y:a.y-0.5,o:'wk:'+id,...(four?{sh:c=>in_(c,()=>wkShade(c,id,a,0,0,false))}:{}),f:()=>in_(b,()=>{ if(four){ if(!hlDrawing) wkShade(b,id,a,0,0,false); (id==='dizzy'?wkDizzy:wkTituba)(b,a,0,0); }
         else if(id==='ivy') drawIvyMap(b,0,0,IVY_W,null,!a.face,a.moving);
         else drawFriendMap(b,id,0,0,FRIEND_MAP,id==='tiny'&&(a.moving||a.sings)?'walk':undefined,null,!a.face); wkBang(a,WK_TOP[id]||20); })}); }
@@ -212,6 +233,8 @@ function wkTick(dt){
   if(WK.fresh){ WK.fresh=false; G.msgT=0; if(W.s==='door'&&!W.off){ wkOut(); return; } if(W.s==='meet'){ wkMeet(); return; } }
   if(WK.lost){ const L=WK.lost; WK.lost=null; wkLost(L); return; }
   if(W.s==='town'&&G.area==='town') wkShoos();
+  if(W.s==='go'&&G.area==='graveyard'&&Math.hypot(P.x-HOLES.heartsdoor.x,P.y+9-HOLES.heartsdoor.y)<62){ wkNerve(); return; }
+  if(W.s==='basket'&&G.area==='garden'&&Math.hypot(P.x-DIZ_STEPS.foot[0],P.y+9-DIZ_STEPS.foot[1])<50){ wkFetch(); return; }
   if(W.s==='stairs'&&G.area==='graveyard'&&Math.hypot(P.x-HOLES.heartsdoor.x,P.y+9-HOLES.heartsdoor.y)<58){ wkStairs(); return; } }
 updateWorld=(was=>function(dt){ const W=wkS(); if(W&&!W.over&&dungS('catacombs').back) kaitlynBack(); if(WKT.url) wkUrl(); was(dt); if(wkWaits()) wkAtTop(dt); if(withoutKait()) wkTick(dt); })(updateWorld);
 updateStory=(was=>function(dt){ was(dt); if(withoutKait()) wkTick(dt); else if(wkWaits()) wkMove(dt); })(updateStory);
@@ -223,27 +246,27 @@ function wkEnter(from){
   if(G.area!=='garden') WK.song=false; WK.bub=null; const W=wkS(); G.suit=G.wet=G.swim=false; G.indoors=false;
   if(wkNight()){ OP.actors={}; OP.mv=[]; if(G.area==='town'&&wkIs('door','town')){ if(W.s==='door') wkGoes('town',false); wkCast(); } }
   else { OP.actors={}; const at={town:8*60+40,square:18*60+20,graveyard:18*60+50}[G.area]; if(at&&G.clock<at&&(G.area==='town'||wkIs('stairs'))) G.clock=at; }
-  if(G.area==='town') wkFaces(wkNight()?[WKW.shooTalk,WKW.toad,WKW.toadFar,WKW.colette]:[WKW.hello,WKW.gerald,WKW.geraldCard,WKW.geraldAfter,WKW.geraldGive,WKW.chason,WKW.chasonCard,WKW.baked]);
+  if(G.area==='town') wkFaces(wkNight()?[WKW.shooTalk,WKW.toad,WKW.toadFar]:[wkBasket()?WKW.hello:WKW.passing,WKW.gerald,WKW.geraldCard,WKW.geraldAfter,WKW.geraldGive,WKW.chason,WKW.chasonCard,WKW.baked]);
   setMusic(areaMusic()); }
 /* the village after dark: whoever's about, where they stand and which way they look */
-const WK_CAST={Gerald:[222,540,4],Chason:[186,322,4],Ginger:[290,292,4],Scooter:[384,462,4],"Cap'n":[486,318,4],Lil:[606,424,4]}, WK_COLETTE=[516,556,4];
-function wkCast(){ OP.actors={}; for(const n in WK_CAST){ const [x,y,d]=WK_CAST[n]; opPut(n,x,y,d); } opPut('Bella',BELLA_HIDE.x,BELLA_HIDE.y,2,{face:false,pose:{kind:'attack',f:6}}); const W=wkS(); if(!W.col) opPut('Sister Colette',...WK_COLETTE,{umbrella:true}); Object.keys(OP.actors).forEach(n=>{ if(n!=='Bella') folkSheet(FOLK_BY_NAME[n].art); }); WK.shooed={}; }
-folkHere=(was=>function(key){ if(!withoutKait()) return was.apply(this,arguments); if(wkNight()) return G.area===key?opFolk():[];
+const WK_CAST={Gerald:[222,540,4],Chason:[186,322,4],Ginger:[290,292,4],Scooter:[384,462,4],"Cap'n":[486,318,4],Lil:[606,424,4]};
+function wkCast(){ OP.actors={}; for(const n in WK_CAST){ const [x,y,d]=WK_CAST[n]; opPut(n,x,y,d); } opPut('Bella',BELLA_HIDE.x,BELLA_HIDE.y,2,{face:false,pose:{kind:'attack',f:6}}); Object.keys(OP.actors).forEach(n=>{ if(n!=='Bella') folkSheet(FOLK_BY_NAME[n].art); }); WK.shooed={}; }
+folkHere=(was=>function(key){ if(!withoutKait()) return was.apply(this,arguments); if(wkNight()||G.area==='graveyard') return G.area===key?opFolk():[];
   const L=was.apply(this,arguments).filter(p=>!(p.name==='Gerald'&&key!=='town')&&!(p.name==='Chason'&&key!=='cafe'));                    /* (the two she needs are at their work, whatever the day) */
-  const own=(n,x,y,dir,more)=>{ if(!L.some(p=>p.name===n&&!p.moving)){ const i=L.findIndex(p=>p.name===n); if(i>=0) L.splice(i,1); L.push(Object.assign(FOLK_BY_NAME[n].obj,{x,y,dir,moving:false,walkD:0,act:null,seated:false,fade:1,umbrella:false},more)); } };
-  if(key==='town'&&G.clock<18*60) own('Gerald',TOWN_SPOTS.gerald[0],TOWN_SPOTS.gerald[1],4,{reach:56}); if(key==='cafe') own('Chason',445,230,4,{reach:110}); return L; })(folkHere);
+  const own=(n,x,y,dir,more,stay)=>{ if(stay||!L.some(p=>p.name===n&&!p.moving)){ const i=L.findIndex(p=>p.name===n); if(i>=0) L.splice(i,1); L.push(Object.assign(FOLK_BY_NAME[n].obj,{x,y,dir,moving:false,walkD:0,act:null,seated:false,fade:1,umbrella:false},more)); } };
+  if(key==='town'&&G.clock<18*60) own('Gerald',TOWN_SPOTS.gerald[0],TOWN_SPOTS.gerald[1],4,{reach:56},wkIs('seeds'));      /* (at his stand, and nowhere else, while she's on her way to it) */
+   if(key==='cafe') own('Chason',445,230,4,{reach:110}); return L; })(folkHere);
 /* the villagers see her coming: each calls out as she gets near, and turns to see her off */
 const WK_SEE=70;
 function wkShoos(){ const P=G.player, S=WK.shooed||(WK.shooed={});
   for(const n in WKW.shoo){ const a=OP.actors[n]; if(!a) continue; const d=Math.hypot(P.x-a.x,P.y+9-a.y); if(d>WK_SEE) continue; a.dir=dirFromVec(P.x-a.x,P.y+9-a.y); if(S[n]&&G.t-S[n].t<9000||WK.bub) continue;
-    const L=WKW.shoo[n], k=S[n]?S[n].n+1:0; S[n]={t:G.t,n:k}; WK.bub={who:n,area:G.area,until:G.t+3000,K:{t0:G.t,text:L[k%L.length],rows:null}}; sfxAt('wk_shoo'); }
-  const c=OP.actors['Sister Colette']; if(c&&!wkS().col&&Math.hypot(P.x-c.x,P.y+9-c.y)<96) wkColette(); }
+    const L=WKW.shoo[n], k=S[n]?S[n].n+1:0; S[n]={t:G.t,n:k}; WK.bub={who:n,area:G.area,until:G.t+3000,K:{t0:G.t,text:L[k%L.length],rows:null}}; sfxAt('wk_shoo'); } }
 /* the ways out she'd take, and those she wouldn't (goTo: walked into, or through a door) */
 const WK_ROOMS=['cafe','fishshop','music'];
-function wkMay(to){ const W=wkS(); if(wkIs('door','town')) return (to==='graveyard'&&G.area!=='town')||to==='square'||to==='town'||to==='garden'&&!!W.col; if(wkIs('down','meet')) return false;
-  return ['garden','town','square'].includes(to)||WK_ROOMS.includes(to)||to==='graveyard'&&W.s==='stairs'; }
+function wkMay(to){ const W=wkS(); if(wkIs('door','town')) return (to==='graveyard'&&G.area!=='town')||to==='square'||to==='town'||to==='garden'; if(wkIs('down','meet')) return false;
+  return ['garden','town','square'].includes(to)||wkBasket()&&WK_ROOMS.includes(to)||to==='graveyard'&&wkIs('go','basket','stairs'); }
 goTo=(was=>function(to){ if(!withoutKait()) return was.apply(this,arguments); const W=wkS();
-  if(to==='garden'&&W.s==='town'){ exitArmed=false; if(!W.col) wkColette(); else { [0,330,660].forEach(d=>setTimeout(()=>footstep(0.8),d)); wkMeet(700); } return; }
+  if(to==='garden'&&W.s==='town'){ exitArmed=false; [0,330,660].forEach(d=>setTimeout(()=>footstep(0.8),d)); wkMeet(700); return; }
   if(!wkMay(to)){ exitArmed=false; const L=WKW.notThere[wkLead()]; playStory([{say:wkLead(),text:L[0]}]); return; }
   return was.apply(this,arguments); })(goTo);
 
@@ -253,17 +276,17 @@ function wkUse(){
   const P=G.player, W=wkS(), A=G.area, s=W.s, at=(x,y,r)=>Math.hypot(P.x-x,P.y+9-y)<r;
   if(A==='heartsdoor'){ if(at(WK_DOOR.x,WK_DOOR.y,52)) return {t:catShape('heartsdoor','banquet',[[310,62],[338,98],[345,130],[345,200],[276,200],[276,130],[283,98]]),go:s==='down'?wkQuiche:()=>playStory([...CATW.carved,wkRun(()=>sfxAt('cant_do_that')),WKW.doorAgain])};
     if(s==='door'&&catNear.gate()) return {t:catShape('heartsdoor','graveyard',[[463,548],[463,470],[487,425],[515,440],[519,524]]),go:()=>{ dungS('catacombs').short=1; goTo('graveyard'); }}; return null; }
-  if(A==='graveyard'){ const h=HOLES.heartsdoor; return s==='stairs'&&at(h.x,h.y,66)?{t:{oval:[h.x,h.y,h.rx+3,h.ry+3]},go:wkStairs}:null; }
+  if(A==='graveyard'){ const h=HOLES.heartsdoor; return wkIs('stairs','go')&&at(h.x,h.y,66)?{t:{oval:[h.x,h.y,h.rx+3,h.ry+3]},go:s==='go'?wkNerve:wkStairs}:null; }
   if(A==='garden'){ const r=WK_ROW[2]; return s==='plant'&&at(r.x,r.y,74)?{t:{oval:[r.x,r.y,72,13]},go:wkPlant}:null; }
   if(A==='town'&&s==='town'){ const d=nearTownDoor(); if(d&&d.to==='bar'&&!W.toad) return {t:shapeT('town','bar'),go:wkToad}; }
-  const w=nearPerson(); if(w){ if(wkNight()) return WKW.shooTalk[w.name]?{t:personT(w),go:()=>{ wkTurn(w); playStory([wkLook(w),...wkNpc(WKW.shooTalk[w.name]),wkBack]); }}:w.name==='Sister Colette'&&!W.col?{t:personT(w),go:wkColette}:null; return WKW.hello[w.name]||s==='seeds'&&w.name==='Gerald'?{t:personT(w),go:()=>wkHello(w)}:null; }
-  if(!wkNight()){ const d=nearTownDoor(); if(d&&(curPlace().room||WK_ROOMS.includes(d.to))&&doorOpen(d)) return {t:curPlace().room?shapeT(A,'out',{over:true}):shapeT(A,d.to),go:()=>goTo(d.to)}; }
+  const w=nearPerson(); if(w){ if(wkNight()) return WKW.shooTalk[w.name]?{t:personT(w),go:()=>{ wkTurn(w); playStory([wkLook(w),...wkNpc(WKW.shooTalk[w.name]),wkBack]); }}:null; return (wkBasket()?WKW.hello:WKW.passing)[w.name]||s==='seeds'&&w.name==='Gerald'?{t:personT(w),go:()=>wkHello(w)}:null; }
+  if(!wkNight()){ const d=nearTownDoor(); if(d&&(curPlace().room||wkBasket()&&WK_ROOMS.includes(d.to))&&doorOpen(d)) return {t:curPlace().room?shapeT(A,'out',{over:true}):shapeT(A,d.to),go:()=>goTo(d.to)}; }
   return null; }
 const wkTurn=w=>{ const a=OP.actors[w.name]; if(a) a.dir=dirFromVec(G.player.x-a.x,G.player.y+9-a.y); talkingWith=w.name; };
 actTarget=(was=>function(){ if(!withoutKait()) return was.apply(this,arguments); if(G.scene!=='world') return null; const u=wkUse(); return u&&u.t||null; })(actTarget);
 interact=(was=>function(){ if(!withoutKait()) return was.apply(this,arguments); const u=wkUse(); if(u) u.go(); else wkHint(); })(interact);
 plotTarget=(was=>function(){ return withoutKait()?null:was.apply(this,arguments); })(plotTarget);
-function wkHint(){ const W=wkS(), H=WKW.hint, h=W.s==='town'&&W.col?H.town2:H[W.s]; if(!h) return; const L=Array.isArray(h)?h:h[G.area]||h.any; if(!L) return; if(G.area==='garden'&&nearDoor()&&!wkIs('meet')){ playStory([{say:wkLead(),text:WKW.home}]); return; }
+function wkHint(){ const W=wkS(), H=WKW.hint, h=H[W.s]; if(!h) return; const L=Array.isArray(h)?h:h[G.area]||h.any; if(!L) return; if(G.area==='garden'&&nearDoor()&&!wkIs('meet')){ playStory([{say:wkLead(),text:WKW.home}]); return; }
   playStory([{say:wkLead(),text:L[WK.hintN++%L.length]}]); }
 /* (over whoever's next, the "!" anyone with news has: personMarked, 19-tiny.js) */
 const wkMarked=who=>!story&&(wkIs('seeds')&&who.name==='Gerald'||wkIs('quiche')&&who.name==='Chason');
@@ -279,9 +302,6 @@ function wkOut(){
     ...L(WKW.out),opGo('K',[[D.x+2,D.y+18]],{dir:0}),opDone('K'),wkRun(()=>{ if(!sfxAt('wk_claws')) scratchSound(6); }),wkWait(700),WKW.scratch,wkWait(300),...L([WKW.counted]),
     opGo('K',[[D.x+56,D.y+46],[D.x+86,D.y+92]],{sp:1.25}),wkWait(500),wkRun(()=>{ for(const id in WK.A) wkFace(WK.A[id],600); }),opDone('K'),WKW.off,...wkGather(),wkRun(()=>{ W.off=1; })]); story.fade=1; }
 /* ---------- 2. the village ---------- */
-function wkColette(){ const W=wkS(), n='Sister Colette', P=G.player; if(!OP.actors[n]) opPut(n,...WK_COLETTE,{umbrella:true}); const a=OP.actors[n], d=Math.hypot(a.x-P.x,a.y-P.y-9), k=Math.min(1,40/Math.max(1,d)); W.col=1; WK.bub=null;
-  const to=[P.x+(a.x-P.x)*k,P.y+9+(a.y-P.y-9)*k], see=wkRun(()=>{ P.moving=false; P.dir=dirFromVec(a.x-P.x,a.y-P.y-9); a.dir=dirFromVec(P.x-a.x,P.y+9-a.y); });
-  playStory([see,wkLook({x:to[0],y:to[1]}),...(d>48?[opGo(n,[to],{sp:1.2}),opDone(n),see]:[]),wkWait(700),...wkNpc([WKW.colette]),wkWait(500),opGo(n,[[440,500],[300,500],[120,342],[14,334]],{leave:true}),wkWait(1500),wkRun(()=>{ P.dir=dirFromVec(a.x-P.x,a.y-P.y); }),WKW.coletteAfter,wkBack]); }
 /* the Tipsy Toad: in at the door, and out again */
 function wkToad(){ const W=wkS(), P=G.player, back=[P.x,P.y,P.dir], cast=OP.actors; W.toad=1; WK.bub=null; folkSheet('phil'); folkSheet('doc');
   playStory([wkRun(()=>sfxAt('door_open')),{fade:'out',ms:600},wkRun(()=>{ wkPlace('bar',300,470,0); OP.actors={}; opPut('Phil',352,222,4); opPut('Doc',381,376,6); OP.cam={x:300,y:326,tx:300,ty:326}; G.msgT=0; ['phil-grin','phil-hands-on-chin','doc-anxious','doc-bashful'].forEach(portraitImg); }),opClose(WIDE?0.8:1,true),wkReady,wkWait(300),{fade:'in',ms:700},opGo('K',[[300,366]],{dir:0}),opDone('K'),wkWait(400),...wkNpc(WKW.toad.slice(0,2)),
@@ -300,18 +320,45 @@ function wkMeet(ms){
     opGo('K',[[430,360],[398,366]],{sp:0.62}),wkWait(700),wkRun(()=>{ for(const id in WK.A) wkFace(WK.A[id],400); }),...say4(WKW.leaving),opNear('K',16),wkWait(500),
     /* the click */
     wkRun(()=>{ sfxAt('wk_click'); WK.word={text:WKW.click,x:S.door[0]+4,y:S.door[1]-46,t0:G.t}; OP.mv=[]; G.player.moving=false; }),wkWait(1100),
-    wkRun(()=>{ wkAct('dizzy',{x:S.door[0],y:S.door[1],dir:5,face:false,a:0,to:1,basket:true}); WK.song=true; setMusic('mouth'); WK.clock={a:G.clock,b:6*60+10,t:0,ms:15000}; for(const id in WK.A) if(id!=='dizzy') wkFace(WK.A[id],700); G.player.dir=2; WK.face=true; }),opLook(546,336),wkWait(700),
-    bang('tiny'),wkWait(420),bang('ivy'),wkWait(420),bang('tex'),wkWait(900),bang('tituba'),wkWait(600),
-    wkGo('dizzy',[S.top],0.012),wkDone('dizzy'),wkWait(1500),wkGo('dizzy',[[(S.top[0]*2+F[0])/3,(S.top[1]*2+F[1])/3]],0.011),wkDone('dizzy'),wkWait(1000),wkGo('dizzy',[[(S.top[0]+F[0]*2)/3,(S.top[1]+F[1]*2)/3]],0.011),wkDone('dizzy'),wkWait(1300),wkGo('dizzy',[F,[F[0]-10,F[1]+12]],0.012),wkDone('dizzy'),wkWait(1100),
+    wkRun(()=>{ wkAct('dizzy',{x:S.door[0],y:S.door[1],dir:5,face:false,a:0,to:1}); WK.song=true; setMusic('mouth'); for(const id in WK.A) if(id!=='dizzy') wkFace(WK.A[id],700); G.player.dir=2; WK.face=true; }),opLook(584,320),opClose(WIDE?1.9:1.45),wkWait(700),
+    bang('tiny'),wkWait(420),bang('ivy'),wkWait(420),bang('tex'),wkWait(900),bang('tituba'),wkWait(700),
+    /* the porch steps, one at a time (the user, Dec 24: more dramatic) */
+    wkRun(()=>{ WK.strobe=G.t; WK.clock={a:G.clock,b:7*60+5,t:0,ms:(WK_STAIRS.length*1700)+900}; }),...WK_STAIRS.flatMap((p,i)=>wkStomp(p,i)),wkWait(900),wkRun(()=>{ WK.strobe=0; }),opLook(556,330),opClose(WIDE?1.5:1.25),
     wkRun(()=>dizzyVoice('woof')),WKW.down[0],...say4([WKW.down[1]]),wkGo('tiny',[[572,350]],0.07),wkGo('ivy',[[548,332]],0.045),wkGo('tex',[[540,350]],0.012),opGo('K',[[520,340],[566,325]],{sp:1.5,dir:2}),opDone('K'),wkDone('tiny','ivy'),WKW.down[2],
-    WKW.basket,...(wkCard()?say4([WKW.card]):say4([WKW.leaf])),
+    wkRun(()=>{ for(const id in WK.A) wkFace(WK.A[id],id==='dizzy'?500:600); }),...say4(WKW.five.slice(0,1)),wkWait(500),...['tiny','ivy','tituba','dizzy'].flatMap(id=>[bang(id),wkWait(140)]),wkWait(260),...say4(WKW.five.slice(1)),
     /* and she's in front */
-    wkRun(()=>{ const d=WK.A.dizzy, P=G.player; wkAct('tituba',{x:P.x,y:P.y+12,face:true,dir:2}); wkGoes('seeds',false); WK.clock=null; G.clock=Math.max(G.clock,6*60+10); delete WK.A.dizzy; P.x=d.x; P.y=d.y-12; P.dir=6; WK.x=P.x; WK.y=P.y; WK.face=false; }),{popup:WKW.leads,who:'dizzy'},...wkGather(),opLookBack,opClose(1),wkWait(400)]);
+    wkRun(()=>{ const d=WK.A.dizzy, P=G.player; wkAct('tituba',{x:P.x,y:P.y+12,face:true,dir:2}); wkGoes('go',false); WK.clock=null; G.clock=Math.max(G.clock,7*60+5); delete WK.A.dizzy; P.x=d.x; P.y=d.y-12; P.dir=6; WK.x=P.x; WK.y=P.y; WK.face=false; }),{popup:WKW.leads,who:'dizzy'},...wkGather(),opLookBack,opClose(1),wkWait(400)]);
   if(!ms) story.fade=1; }
+/* each step of hers down from the porch: a long think, a paw, and the whole map feels it: a shake (camera, below), a boom, dust, and the friends an inch off the ground
+   (not Tituba). Meanwhile the clock runs on, its border flashing red (WK.strobe) */
+const WK_STAIRS=(()=>{ const [a,b]=DIZ_STEPS.top, [c,d]=DIZ_STEPS.foot, L=[[a,b]]; for(let i=1;i<=5;i++) L.push([a+(c-a)*i/5,b+(d-b)*i/5]); L.push([c-10,d+12]); return L; })();
+const wkStomp=(p,i)=>{ const last=i===WK_STAIRS.length-1; return [wkWait(i?760:300),wkGo('dizzy',[p],0.034),wkDone('dizzy'),wkRun(()=>{ const z=last?1.6:1; WK.quake={t:G.t,a:3.4*z,ms:420*z}; WK.hop=G.t; if(!sfxAt('wk_step',last?1:0.85)) thud();
+    for(let n=0;n<(last?30:18);n++){ const s=n%2?1:-1, q=rnd(0.2,1); DUST.push({area:'garden',x:p[0]+s*rnd(4,16),y:p[1]+rnd(-2,3),vx:s*0.045*q*z,vy:-rnd(0.002,0.016),k:0.8,r:rnd(3,5.4)*z,t:0,life:rnd(520,900)*z,col:n%3?'#e4d8bc':'#f4ecd8'}); } }),wkWait(last?900:640)]; };
+camera=(was=>function(){ const c=was.apply(this,arguments), Q=WK.quake; if(Q&&G.t-Q.t<Q.ms&&G.t>=Q.t){ const k=1-(G.t-Q.t)/Q.ms, a=Q.a*k*k; c.y+=Math.cos((G.t-Q.t)*0.075)*a; c.x+=Math.sin((G.t-Q.t)*0.11)*a*0.45; } return c; })(camera);
+drawClockText=(was=>function(){ was.apply(this,arguments); if(!WK.strobe||G.scene!=='story'||clockHidden()) return; const k=0.5+0.5*Math.sin((G.t-WK.strobe)/85), z=2+3*k; m.save(); m.scale(SC,SC); m.globalAlpha=0.35+0.65*k; m.strokeStyle='#ff3a30'; m.lineWidth=z; m.shadowColor='#ff2010'; m.shadowBlur=(6+14*k)*SC; m.beginPath(); m.roundRect(CLOCK.x-1,clockY()-1,CLOCK.w+2,CLOCK.h+2,7); m.stroke(); m.restore(); })(drawClockText);
+/* she can't go back up them, on those legs */
+solidAt=(was=>function(x,y){ if(G.area==='garden'&&!G.indoors&&withoutKait()&&wkLead()==='dizzy'){ const [a,b]=DIZ_STEPS.door, [c,d]=[DIZ_STEPS.foot[0]+5,DIZ_STEPS.foot[1]-10], k=clamp(((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2),0,1); if(Math.hypot(x-a-(c-a)*k,y-b-(d-b)*k)<17) return true; } return was.apply(this,arguments); })(solidAt);
+
+/* ---------- the stairs, all five of them, and Sister Colette ---------- */
+/* (where the others stand by them: on the open grass, clear of the headstones) */
+const wkRing=put=>{ const [x,y]=WK_WAITS; put('ivy',x-6,y-37,false); put('tituba',x+18,y-28,false); put('tiny',x+40,y-20,false); put('tex',x+64,y-30,false); };
+function wkNerve(){
+  const h=HOLES.heartsdoor, S=WKW.nerve, [x0,y0]=WK_WAITS, n='Sister Colette', C=[436,472], P=G.player, two=s=>G.allies[s.say]||s.say==='dizzy'?[s]:[]; folkSheet(FOLK_BY_NAME[n].art); OP.actors={};
+  playStory([wkRun(()=>{ OP.cam={x:P.x,y:P.y,tx:334,ty:500}; G.dg_graveyard=[]; }),opClose(WIDE?2:1.5),opGo('K',[[x0+6,y0-9]],{sp:0.8,dir:6}),opDone('K'),wkRun(()=>{ const put=(id,x,y,f)=>{ if(G.allies[id]) wkAct(id,{x,y,face:f,a:0,to:1}); }; wkRing(put); }),wkWait(900),
+    ...two(S.tex),wkWait(300),S.look,wkWait(400),opGo('K',[[x0-9,y0-9]],{sp:0.35,dir:6}),opDone('K'),wkWait(900),opGo('K',[[x0-8.9,y0-9]],{dir:6}),S.paw,opGo('K',[[x0+12,y0-9]],{sp:0.5,dir:6}),opDone('K'),
+    wkGo('tituba',[[h.x+18,h.y-8],[h.x+6,h.y+4]],0.045),wkDone('tituba'),wkWait(400),wkRun(()=>{ const a=WK.A.tituba; if(a){ a.face=true; a.dir=2; } }),S.tituba,wkRun(()=>{ WK.pose='lie'; WK.poseT=G.t; }),wkWait(900),S.no,...two(S.ivy).flatMap(s=>[s,wkGo('ivy',[[x0-2,y0-42]],0.04)]),wkWait(500),wkGo('tituba',[[h.x+18,h.y-8],[x0+24,y0-22]],0.05),wkDone('tituba'),S.back,
+    wkRun(()=>{ WK.pose='up'; WK.poseT=G.t; }),wkWait(DIZ_UP),wkRun(()=>{ WK.pose=null; opPut(n,C[0],C[1],6,{umbrella:true}); for(const id in WK.A){ const a=WK.A[id]; a.face=true; a.dir=2; } P.dir=2; WK.face=true; }),wkLook({x:C[0],y:C[1]}),wkWait(1100),...wkNpc([WKW.colette]),wkWait(700),
+    opGo(n,[[452,500],[492,540],[508,572],[474,640],[440,706]],{leave:true}),wkWait(2300),...WKW.coletteAfter,wkRun(()=>{ wkGoes('basket',false); }),...wkGather(),opLookBack,opClose(1),wkRun(()=>autoSave())]); }
+/* ---------- home, for her basket: Tituba goes up for it ---------- */
+function wkFetch(){
+  const S=WKW.fetch, D=DIZ_STEPS, P=G.player, say4=l=>l.filter(s=>s.say==='tituba'||s.say==='dizzy'||G.allies[s.say]), up=[D.foot,...[0.33,0.66].map(k=>[D.foot[0]+(D.top[0]-D.foot[0])*k,D.foot[1]+(D.top[1]-D.foot[1])*k]),D.top,D.door];
+  playStory([wkRun(()=>{ OP.cam={x:P.x,y:P.y,tx:584,ty:322}; }),opClose(WIDE?1.5:1.25),opGo('K',[[580,332]],{sp:0.8,dir:1}),opDone('K'),wkRun(()=>{ const put=(id,x,y,f)=>{ if(G.allies[id]) wkAct(id,{x,y,face:f,a:0,to:1}); }; put('tituba',560,352,true); put('ivy',536,344,true); put('tiny',552,326,true); put('tex',528,366,true); }),wkWait(900),S.look,wkWait(500),S.go,
+    wkGo('tituba',up,0.085),wkDone('tituba'),wkRun(()=>{ sfxAt('wk_click'); const a=WK.A.tituba; if(a) a.a=0.001; }),wkWait(900),wkRun(()=>sfxAt('wk_clatter')),wkWait(1300),wkRun(()=>{ const a=WK.A.tituba; if(a){ a.a=0; a.to=1; a.basket=true; a.dir=5; a.face=false; } sfxAt('wk_click'); }),wkWait(500),wkGo('tituba',up.slice(0,-1).reverse().concat([[600,344]]),0.04),wkDone('tituba'),wkRun(()=>{ const a=WK.A.tituba; if(a){ a.face=false; a.dir=6; } P.dir=2; WK.face=true; }),S.back,
+    wkRun(()=>{ const a=WK.A.tituba; if(a) a.basket=false; wkGoes('seeds',false); sfxAt('menu_confirm'); }),wkWait(400),WKW.basket,wkGo('tiny',[[560,336]],0.05),wkDone('tiny'),...say4([wkCard()?WKW.card:WKW.leaf]),...wkGather(),opLookBack,opClose(1),wkRun(()=>autoSave())]); }
 /* ---------- 4. Dizzy's shopping ---------- */
-function wkHello(w){ const n=w.name, L=wkNpc(WKW.hello[n]||[]); wkTurn(w); metFolk(n);
+function wkHello(w){ const n=w.name, L=wkNpc((wkBasket()?WKW.hello:WKW.passing)[n]||[]); wkTurn(w); metFolk(n);
   if(n==='Gerald'&&wkIs('seeds')){ wkGerald(w); return; } if(n==='Chason'&&wkIs('quiche')){ wkBake(w); return; }
-  const shop={Lil:'junk',"Cap'n":'fishing',Chason:'cafe',Gerald:'market',Ginger:G.area==='music'&&'music'}[n];
+  const shop=wkBasket()&&{Lil:'junk',"Cap'n":'fishing',Chason:'cafe',Gerald:'market',Ginger:G.area==='music'&&'music'}[n];
   if(n==='Phil') L.push(wkRun(()=>{ wkMendAll(); sfxAt('wk_drink'); }),{popup:WKW.water,who:'dizzy'});
   const H=WK.hi||(WK.hi={}); if(shop&&H[n]){ openTownShop(shop,w); return; } H[n]=1;                       /* (their hello once, then straight to business) */
   playStory([wkLook(w),...L,wkBack,...(shop?[wkRun(()=>openTownShop(shop,w))]:[])]); }
@@ -334,7 +381,7 @@ function wkBake(w){
 /* ---------- 5. the stairs, and down ---------- */
 function wkStairs(){
   const h=HOLES.heartsdoor, say4=l=>l.filter(s=>!s.say||s.say==='dizzy'||G.allies[s.say]), S=WKW.stairs, [x0,y0]=WK_WAITS;
-  playStory([wkRun(()=>{ OP.cam={x:G.player.x,y:G.player.y,tx:318,ty:506}; G.dg_graveyard=[]; }),opClose(WIDE?2:1.5),opGo('K',[[x0,y0-9]],{sp:0.8,dir:6}),opDone('K'),wkRun(()=>{ const put=(id,x,y,f)=>{ if(G.allies[id]) wkAct(id,{x,y,face:f,a:0,to:1}); }; put('ivy',x0-8,y0+14,false); put('tituba',x0+10,y0+24,false); put('tiny',x0+50,y0-2,false); put('tex',x0+34,y0+42,false); }),wkWait(800),S[0],wkWait(500),wkGo('ivy',[[h.x+12,h.y+14],[h.x-7,h.y+10]],0.04),wkDone('ivy'),...say4([S[1]]),wkWait(400),S[2],wkWait(900),
+  playStory([wkRun(()=>{ OP.cam={x:G.player.x,y:G.player.y,tx:318,ty:506}; G.dg_graveyard=[]; }),opClose(WIDE?2:1.5),opGo('K',[[x0,y0-9]],{sp:0.8,dir:6}),opDone('K'),wkRun(()=>{ const put=(id,x,y,f)=>{ if(G.allies[id]) wkAct(id,{x,y,face:f,a:0,to:1}); }; wkRing(put); }),wkWait(800),S[0],wkWait(500),wkGo('ivy',[[h.x+12,h.y+14],[h.x-7,h.y+10]],0.04),wkDone('ivy'),...say4([S[1]]),wkWait(400),S[2],wkWait(900),
     wkGo('tituba',[[h.x+14,y0+13]],0.04),wkDone('tituba'),S[3],wkRun(()=>{ const a=WK.A.tituba; WK.handed=true; if(a){ a.basket=true; a.full=true; a.face=true; } }),wkWait(400),S[4],wkRun(()=>{ WK.pose='lie'; WK.poseT=G.t; }),wkWait(700),S[5],wkGo('ivy',[[h.x+2,h.y+3]],0.035,{to:0}),wkWait(500),
     wkGo('tituba',[[h.x+6,h.y+4]],0.04,{to:0}),wkGo('tiny',[[h.x,h.y]],0.07),wkGo('tex',[[x0,y0+30]],0.012),wkWait(1100),{fade:'out',ms:900},wkRun(()=>{ [0,300,600].forEach(d=>setTimeout(()=>footstep(0.8),d)); wkGoes('down',false); WK.handed=false; WK.pose=null; WK.poseT=undefined; WK.A={}; OP.cam=null; OP.z=OP.zTo=1; const g=PLACES.heartsdoor.arrive.graveyard; wkPlace('heartsdoor',g.x,g.y-9,0); setMusic(areaMusic()); WK.face=false; }),wkReady,wkWait(500),{fade:'in',ms:900}]); }
 /* (the graveyard's own pests, a few, as they go through it: 93-catacombs.js keeps them away otherwise) */
@@ -388,12 +435,14 @@ drawPlant=(was=>function(c,x,y,sp,stage,tree){ if(sp!=='artichoke'||CROP_ART['ma
   if(stage>=2){ const r=SHOP_ART.artichoke, im=shopCut('artichoke'); if(im){ const h=(g?17:9), w=h*r[2]/r[3]; c.imageSmoothingEnabled=true; c.drawImage(im,x-w/2,y-(g?46:29),w,h); } } })(drawPlant);
 drawCropIcon=(was=>function(c,sp,cx,cy,box){ if(sp==='artichoke'&&!CROP_ART['harvest artichoke']&&drawShopPic('artichoke',cx,cy,box,box)) return; return was.apply(this,arguments); })(drawCropIcon);
 /* a save: who's out, and where they start again */
-applySave=(was=>function(o){ const r=was.apply(this,arguments); WK.A={}; WK.lead=null; WK.song=false; WK.row=null; WK.handed=false; WK.pose=null; WK.lost=null; WK.word=null; WK.bub=null; WK.clock=null; WK.area=null; if(r&&withoutKait()) wkResume(); return r; })(applySave);
+applySave=(was=>function(o){ const r=was.apply(this,arguments); WK.A={}; WK.lead=null; WK.song=false; WK.row=null; WK.handed=false; WK.pose=null; WK.lost=null; WK.word=null; WK.bub=null; WK.clock=null; WK.strobe=0; WK.quake=null; WK.area=null; if(r&&withoutKait()) wkResume(); return r; })(applySave);
 function wkResume(){ OP.cam=null; OP.z=OP.zTo=1; OP.actors={}; OP.mv=[]; const S=wkStep(), [area,x,y,dir]=S.at; wkParty(); G.area=area; G.indoors=false; placeImg(area); G.player.x=x; G.player.y=y; G.player.dir=dir; G.clock=clamp(G.clock%1440,S.lo,S.hi); WK.fresh=true; WK.area=null; exitArmed=false; WK.face=dir<4; if(area==='garden'&&S.lead==='dizzy') WK.song=true; }
 [SM('wk_claws',"The story","Tituba's claws on the door","Before the five-hearts door, without Kaitlyn.",[],{madeup:"claws on stone"}),
  SM('wk_shoo',"The story","The alley cat's shooed","A villager calls out as Tituba goes by.",[['menu_move',0.5]]),
  SM('wk_click',"The story","The front door clicks","The house's door, at the end of the meeting on the grass.",[['open_door',1]]),
  SM('wk_bang',"The story","A \"!\" over somebody's head","The friends see who's at the door.",[['menu_tab',0.7]]),
+ SM('wk_step',"The story","Dizzy comes down a step","The porch steps, at dawn. Each one.",[['low_boom',0.9],['heavy_hit',0.35]]),
+ SM('wk_clatter',"The story","Tituba finds the basket","Inside the house, out of sight.",[['clearing_a_dead_plant',0.6],['heavy_hit',0.3,260]]),
  SM('wk_dig',"The story","Dizzy digs","A hole for an artichoke seed.",[['clearing_a_dead_plant',0.6]]),
  SM('wk_grow',"The story","An artichoke grows","As Tiny One sings them up.",[['planting',0.5]]),
  SM('wk_sing',"The story","Tiny One sings the artichokes up","In the garden, for the five of them.",[['tiny_songs',0.9]]),
@@ -402,7 +451,7 @@ function wkResume(){ OP.cam=null; OP.z=OP.zTo=1; OP.actors={}; OP.mv=[]; const S
 ].forEach(M=>{ SFX_MOMENTS.push(M); SFX_BY_ID[M.id]=M; });
 
 /* ---------- trying it ----------
-   ?alltest&without starts it (&without=garden from that part); withoutTest('door'|'village'|'garden'|'porch'|'seeds'|'plant'|'oven'|'quiche'|'stairs'|'down'|'top') in the console; withoutTest(false): over */
+   ?alltest&without starts it (&without=garden from that part); withoutTest('door'|'village'|'garden'|'porch'|'go'|'nerve'|'basket'|'fetch'|'seeds'|'plant'|'oven'|'quiche'|'stairs'|'down'|'top') in the console; withoutTest(false): over */
 const WKT={url:(location.search.match(/[?&]without(?:=(\w+))?(?:&|$)/)||null)};
 function wkUrl(){ const u=WKT.url; WKT.url=null; if(ALL_TEST||PARTY_TEST) withoutTest(u[1]||'door'); }
 function withoutTest(step='door'){
@@ -411,6 +460,7 @@ function withoutTest(step='door'){
   ['chokeseeds','fivechokes','fivequiche'].forEach(k=>delete G.goods[k]); delete G.allies.dracula;
   if(step==='door'){ startWithoutKaitlyn(); return "Put out."; }
   C.without={s:'door',party:G.party.slice(),slots:(G.slots||[]).slice(),xp:0,off:1}; WK.A={}; WK.row=null; WK.lead=null; WK.song=false; WK.pose=null; WK.handed=false; const W=C.without, at=(s,...p)=>{ wkGoes(s,false); const [a,x,y,d]=p.length?p:WK_STEPS[s].at; wkPlace(a,x,y,d); WK.area=null; setMusic(areaMusic()); };
-  if(step==='village') at('town'); else if(step==='garden'){ W.col=1; wkGoes('town',false); wkMeet(); } else if(step==='porch'){ W.col=1; wkGoes('town',false); wkMeet(); const i=story.steps.findIndex(s=>s.text===WKW.late[1].text); for(let k=0;k<i;k++){ const s=story.steps[k]; if(s.run) s.run(); } story.i=i-1; story.fade=0; nextStep(); }
+  if(step==='village') at('town'); else if(step==='garden'){ wkGoes('town',false); wkMeet(); } else if(step==='porch'){ wkGoes('town',false); wkMeet(); const i=story.steps.findIndex(s=>s.text===WKW.late[1].text); for(let k=0;k<i;k++){ const s=story.steps[k]; if(s.run) s.run(); } story.i=i-1; story.fade=0; nextStep(); }
+  else if(step==='go'){ at('go'); WK.song=true; setMusic('mouth'); } else if(step==='nerve') at('go','graveyard',398,452,6); else if(step==='basket') at('basket'); else if(step==='fetch') at('basket','garden',520,372,2);
   else if(step==='seeds'){ at('seeds'); WK.song=true; setMusic('mouth'); } else if(step==='plant'){ G.goods.chokeseeds=1; at('plant'); } else if(step==='oven'){ G.goods.fivechokes=1; at('quiche'); } else if(step==='quiche'){ G.goods.fivequiche=1; at('stairs'); } else if(step==='stairs'){ G.goods.fivequiche=1; at('stairs','graveyard',392,452,6); G.clock=19*60; } else if(step==='down') at('down'); else if(step==='top'){ at('down'); kaitlynBack(); const q=wkStair(); wkPlace('graveyard',q.x,q.y+16,4); }
-  else return "Steps: door, village, garden, porch, seeds, plant, oven, quiche, stairs, down, top"; return "Without Kaitlyn: "+step; }
+  else return "Steps: door, village, garden, porch, go, nerve, basket, fetch, seeds, plant, oven, quiche, stairs, down, top"; return "Without Kaitlyn: "+step; }

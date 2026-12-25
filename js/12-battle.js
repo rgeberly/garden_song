@@ -171,7 +171,7 @@ function startBattle(pest,kinds,quiet){
   if(foes.some(f=>f.sp==='bingbong')) bLater(()=>sfxAt('bingbong_hello'),650);          /* ("I am Bingbong": the user, Dec 21) */
   if(suited()){ portraitImg('kaitlyn'); portraitImg('kaitlyn-bikini-battle'); }              /* (her portrait in her bikini, made before a cut-in wants it) */
   { const p=Math.max(0,...party.map(id=>perkOf(id,'startle'))); if(p>0) foes.forEach(f=>{ if(!f.boss&&Math.random()<p) foeStatus(f,'scared'); }); }          /* (the Rattle Charm) */
-  foeLines(); loadBattleSheets();
+  foeLines(); loadBattleSheets(); if(FX2) battleItems().forEach(warmItem);      /* (their pictures, cut now while the fight fades in) */
   if(boss) B.bigLog=B.log;                         /* (its opening line gets its moment before the menus come: BOSS_HOLD) */
   bLater(nextActor,(quiet?BI_FADE+400:900)+(boss?BOSS_HOLD-900:0));
 }
@@ -933,6 +933,14 @@ function loadBattleSheets(){
     const ready=()=>{ if(paint.includes(k)) setTimeout(()=>paintImg(k),60*i); };
     if(im.complete&&im.naturalWidth) ready(); else im.addEventListener('load',ready,{once:true}); });
 }
+/* a move's own pictures ready before it starts (the user, Dec 24: items stuttered): its effect sheet unpacked off to one side (decode), and for an item its picture cut out of
+   the big sheet of goods, which is slow to unpack. warmMove starts that as the move's name shows; it says whether it's ready yet, and runPlan holds the move for it, WARM_MAX at most */
+const WARM_MAX=2500;
+function warmSheet(k){ const U=k&&fxUse(k); if(!U||!FX2) return null; const im=SHEET_IMG[U.sheet]||(sheetImg(U.sheet),SHEET_IMG[U.sheet]); if(!im||!im.decode||document.hidden) return null;
+  const W={ok:false}; const go=()=>im.decode().then(()=>{ W.ok=true; },()=>{ W.ok=true; }); if(im.complete&&im.naturalWidth) go(); else { im.addEventListener('load',go,{once:true}); im.addEventListener('error',()=>{ W.ok=true; },{once:true}); } return W; }
+function warmItem(x){ if(isGoodKey(x)){ const g=GOODS[x.slice(2)]; if(g) shopCut(g.pic||g.name.toLowerCase()); } else if(!cropCut(x)) shopCut(x); }
+function warmMove(P){ const x=P&&P.x, L=[]; if(P&&P.kind==='item'){ warmItem(x); const own=isDrink(x)?'drink_item':'food_item'; L.push(warmSheet(fxUse(own)?own:'healing_item')); } else if(x&&x.name) L.push(warmSheet(sheetFor(x.name)));
+  const W=L.filter(Boolean); return ()=>W.every(w=>w.ok); }
 const PREFETCHED=new Set();
 function releaseSheets(){ if(FX_TEST) return;
   Object.keys(SHEET_IMG).forEach(k=>delete SHEET_IMG[k]); Object.keys(PAINT_IMG).forEach(k=>delete PAINT_IMG[k]); }
@@ -1292,7 +1300,7 @@ function runPlan(id){
   else { B.turn='busy'; B.log=P.kind==='item'?itemName(x):x.name;
     if(P.kind!=='item'){ B.inspire=inspirable(x)&&(B.forceCrit||Math.random()<inspireBase(id));     /* (the tester's critical play is inspired too) */
       if(B.inspire) startCutin(id,x,P.kind); B.camWant={who:id,f}; }     /* (29-camera.js) */
-    bLater(()=>{ if(B&&!B.over) runMove(id,P,f,x,L); },NAME_MS); return; }
+    const ready=warmMove(P), go=t=>{ if(!B||B.over) return; if(ready()||t>=WARM_MAX) runMove(id,P,f,x,L); else bLater(()=>go(t+60),60); }; bLater(()=>go(0),NAME_MS); return; }
   runMove(id,P,f,x,L);
 }
 /* (the user, Dec 24: twice at full strength was too much; two at 0.8 make 1.6) */
@@ -1458,6 +1466,13 @@ function chooseFoe(then,friends){
   sfxAt('menu_confirm');
 }
 /* a friend: anyone standing, or those in `list`; the pointer starts on `start` (or whoever's turn it is) */
+/* who a heal's likeliest meant for, so a hurried press isn't wasted (the user, Dec 24): the pointer starts on whoever's lowest on what it gives back, for a cure whoever has the
+   most troubles it cures, never on someone too full to eat it (skip). e: {hp, mp, cure}; one already being healed this round counts as less hurt. Null if nobody needs it */
+function neediest(e,L,skip){
+  const ill=n=>{ const S=e.cure&&B&&B.st&&B.st[n]; return S?(e.cure==='all'?Object.keys(STATUS):[].concat(e.cure)).filter(s=>S[s]>0).length:0; };
+  const coming=(n,k)=>B&&B.plan?Object.values(B.plan).flatMap(P=>P?[P].concat(P.then||[]):[]).filter(P=>P&&P.to===n&&(P.kind==='item'?((itemEff(P.x)||EAT[P.x]||{})[k]):k==='hp'&&P.x&&P.x.mend)).length*0.4:0;
+  const lack=n=>{ const M=member(n), h=e.hp?Math.max(0,1-M.hp/M.maxhp-coming(n,'hp')):0, p=e.mp?Math.max(0,1-M.mp/Math.max(1,memberMaxMp(n))-coming(n,'mp')):0; return h+p*(e.hp?0.4:1)+ill(n); };
+  let best=null, most=0; for(const n of L){ if(skip&&skip(n)) continue; const w=lack(n); if(w>most+1e-6){ most=w; best=n; } } return best; }
 function chooseAlly(then,list,start){
   const L=topDown(list||B.party.filter(standing));
   B.tgt={kind:'ally',list:L,i:Math.max(0,L.indexOf(start||actor())),then,back:B.menu}; B.menu='target';
@@ -1575,12 +1590,12 @@ function useSub(x){
     const e=itemEff(x);
     if(e&&e.revive){ const down=B.party.filter(m=>!standing(m));       /* (a revive: for someone who's down) */
       if(!down.length){ B.log="No one is down."; sfxAt('cant_do_that'); return; }
-      chooseAlly(to=>plan({kind:'item',x,to}),down); }
+      chooseAlly(to=>plan({kind:'item',x,to}),down,down.find(m=>!Object.values(B.plan||{}).some(P=>P&&P.to===m&&(P.x&&P.x.revive||P.kind==='item')))); }
     else if(e&&e.foeAll) chooseAll('foe',()=>plan({kind:'item',x,to:id}));
     else if(e&&e.foe) chooseFoe(f=>plan({kind:'item',x,f,to:id}));
     else if(e&&(e.hpAll||e.mpAll||e.guardAll||e.fireAll)) chooseAll('ally',()=>plan({kind:'item',x,to:id}));
     else chooseAlly(to=>{ if(fullUp(x,to)){ B.log=PARTY_INFO[to].name+" is full."; sfxAt('cant_do_that'); B.menu='items'; return; }    /* (FIGHT_BITES, 26-items.js) */
-      plan({kind:'item',x,to}); });
+      plan({kind:'item',x,to}); },null,neediest(e||EAT[x]||{},topDown(B.party.filter(standing)),n=>fullUp(x,n)));
     return;
   }
   if(!canPay(x,id)){ B.log=x.hpCost?"Too worn out for that!":id==='kaitlyn'?"Not enough Music Points!":"Not enough MP!"; sfxAt('cant_do_that'); return; }
@@ -1589,7 +1604,7 @@ function useSub(x){
   if(x.hpCost){ if(x.all) chooseAll('foe',()=>go()); else chooseFoe(f=>go(f)); }
   else if(x.notes){ if(x.pow>0&&!x.all&&!x.hits) chooseFoe(f=>go(f));
     else chooseAll(x.pow>0?'foe':'ally',()=>go()); }
-  else if(x.mend||x.clear) chooseAlly(to=>go(null,to));
+  else if(x.mend||x.clear) chooseAlly(to=>go(null,to),null,neediest({hp:x.mend,cure:x.clear?'all':null},topDown(B.party.filter(standing))));
   else if(x.mock){ if(!others.length){ B.log="There's no one to copy!"; sfxAt('cant_do_that'); return; }      /* Mockingbird: whose to sing back */
     const H=B.heard||{}, ready=others.find(m=>H[m]||B.plan[m]&&mockable(B.plan[m].x||{})&&(B.plan[m].kind==='song'||B.plan[m].kind==='skill'));
     chooseAlly(to=>plan({kind:'skill',x,copy:to}),others,ready||others[0]); }
@@ -1603,7 +1618,7 @@ function useSub(x){
     if(x.cover) chooseAlly(to=>go(null,to),others,others[0]);
     else chooseAll('ally',()=>go(),others); }
   /* Wake-Up Call: anyone, down or up (the pointer starts on the first one who's down) */
-  else if(x.revive) chooseAlly(to=>go(null,to),B.party,B.party.find(m=>!standing(m)));
+  else if(x.revive) chooseAlly(to=>go(null,to),B.party,B.party.find(m=>!standing(m))||neediest({hp:1},topDown(B.party)));
   else if(x.heal||x.shell||x.graze) chooseAlly(()=>go(),[id]);        /* on themselves */
   else if(x.mendAll||x.cureAll||x.guardAll) chooseAll('ally',()=>go());
   else if(x.all||x.pecks||x.weakAll||x.scareAll) chooseAll('foe',()=>go());
@@ -2662,7 +2677,7 @@ function carriedHome(by,lost){
 let IMG_PARTY=null;
 function partyImg(){
   if(!IMG_PARTY) IMG_PARTY=fetchImg(ASSET_PARTY);          /* (tried again if it fails: fetchImg, 00-core.js) */
-  return IMG_PARTY.complete&&IMG_PARTY.naturalWidth?IMG_PARTY:null;
+  if(!IMG_PARTY.complete||!IMG_PARTY.naturalWidth) return null; if(!IMG_PARTY._cut) cutSheet(IMG_PARTY,framesIn(PARTY_ART)); return IMG_PARTY;
 }
 const READY_MS={kaitlyn:70,ivy:50,tituba:60,tex:80}, READY_FADE=220;
 /* (a frame's fifth number: whose own sheet it's in, 1 Dracula's (52-dracula.js), 2 Dizzy's (50-dizzy.js)) */

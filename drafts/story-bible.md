@@ -259,7 +259,8 @@ Its name is the **Fermata**: the mark that means hold this note until you're tol
 - It's why the captain can't stop: he still has a delivery to make. So he's relieved of two things:
   > **Captain:** There's a parcel for Sweetbay. It's late.
   > **Kaitlyn:** I'm going that way. I'll take it.
-- She takes it to Ginger. A hundred years of sea air, so it needs new pads: "Come back tomorrow." The next day Ginger crosses out "Expected" and
+- She takes it to Ginger. A hundred years of sea air, so it needs new pads, and she has to send away for them: "I'll write to you when it's ready." Once the Heartwood's Ancient, her letter
+  comes (the user, Dec 24: the finest flute there is shouldn't come before then), and at the shop Ginger crosses out "Expected" and
   writes "Arrived", **in ink**. Then she holds it out. "It was ordered for whoever would play it."
 - It's a letter that got here in the end, in a game that begins with one that came too late.
 - Dracula, when he sees it: "FOUR NOTES! The whole way across! I nearly staked MYSELF."
