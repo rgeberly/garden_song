@@ -7,13 +7,12 @@ Checked against the art folder on Dec 21, 2026 (evening): everything below is st
 Panama, Dracula, the Onighee, the ending's cavern, the garden decorations, the dungeon pests, the doll, her halves and the captain.
 
 **Still wanted**, most needed first (each has its prompts below):
-1. **The ending's people**: Sunshine (old, and at six), Din and Crystal: one picture of each is made (Dec 24) and waits on the Good or bad page; then their faces and walks.
+1. **The ending's people**: Sunshine (old, and at six): approved Dec 24, her faces made; their walks are next. Din and Crystal: on hold for now.
 2. The story's dungeons' maps and battle backgrounds: **done** (Dec 24).
-3. **The dungeons' people**: the doll's `split`, the captain's two faces, the deckhand, the ship's cook and Greg: a picture of each waits on the Good or bad page.
-4. **Dracula as the boss**, and **the Heart Collector**: a picture of each waits on the Good or bad page.
+3. The dungeons' people, and 4. Dracula as the boss and the Heart Collector: **done** (Dec 24).
 5. **Dizzy** soaked (`Dizzy-wet`) and getting up (`Dizzy-get up`).
 6. **Animations**: Tituba walking about the map, Scooter playing his dobro, Tiny One singing (no prompts written yet: see "Animations" below).
-7. **Small things** (made, waiting on the Good or bad page: Panama's calendar icon, the painted notice board, Phil with empty hands, Chason mid-sentence, Dizzy's bed). Optional: the "eureka" faces,
+7. Small things: **done** (Dec 24). Optional: the "eureka" faces,
    another go at the Onighee's slam and the doll's halves' attacks (they run off the picture).
 8. The Deep Forest's map in summer, fall and winter (its fight backgrounds for them are made: `new paintings/backdrops wide/`). **Optional**: Gerald's cabin inside, more garden wildlife.
 
@@ -60,6 +59,18 @@ All twenty maps and the six battle backgrounds are made (Gemini, Dec 24; `maps/w
 **In Chrome** (Dec 24; the user allowed it just for this: only AI Mode at google.com/search?udm=50, nothing else): the pictures can be saved without the user: open each picture, press Download; they land in Downloads as `image_<letters>.jpg`. There's a limit a day (about 25 to 50 pictures; it said when it would reset): three pictures an answer, and don't waste any.
 
 **A whole area in one prompt** (tried Dec 24 with the six root maps; it works, and is the way to do it): "Create SIX separate pictures, one for each numbered map below. Do not combine them into one picture, a grid or a collage.", then the rules they share once (style, light, floor, edges, scale), then MAP 1, its name, its shape, its layout, and so on. All six came in one answer, each in its own shape and all looking like one place, better matched than one at a time. Three missed a way in or out, so check each against its Ways; then one more prompt in the same thread naming the good ones to leave alone, and for each other "keep the picture as it is, but ..." with just what's wrong (or "paint this one again from the start"). Say what must NOT be there too ("no path at the bottom edge", "no opening in the back wall"): it likes to add a path toward the viewer and a tunnel in the middle.
+
+## The sea cave: Gemini (Dec 24, the user's idea; in the game on stand-in paintings, `maps/sea cave/cave.png` and `grotto.png`, whose layout these must keep)
+
+Attach the cove's painting made about 1600 px wide (`maps/cove/cove.png`: style only) and the two stand-ins (layout only). One prompt:
+
+> Create TWO separate pictures, one for each numbered map below. Do not combine them into one picture, a grid or a collage. They are maps for a storybook farming game, and both are inside the same sea cave. The FIRST attached picture is for STYLE only: hand-painted watercolor with clean dark ink outlines, the same soft paper grain, the same camera looking down at an angle from high in front, and the same size of rocks, sand ripples and shells; do not copy its place. The SECOND and THIRD attached pictures are rough blockings of map 1 and map 2: keep their LAYOUT exactly (where the sand, the pools, the waterfall, the ledge, the boulders, the jetty and the openings are) but paint everything beautifully, as real rock, sand and water. A person would stand about one seventh of the picture's height. The walkable sand is clean and open, with only small shells, pebbles and driftwood twigs. Wide 16:9 landscape. Paint right up to all four edges: full bleed, no white edge, no border, no frame, no vignette, no fading at the edges. No people, no animals, no text.
+>
+> MAP 1, THE SEA CAVE. Breathtaking, and just slightly unsettling. A huge cavern of layered blue-gray rock. In the middle of the back wall a great waterfall pours down from a round hole in the roof with a shaft of pale daylight falling through its mist, into a wide turquoise pool. Layout, which matters most: the only way in is at the LEFT edge, from halfway down to four fifths of the way down, a wide opening with warm golden daylight spilling across pale sand. The sand sweeps from there along the front and middle of the picture, below the big pool, to a dead end at the right behind a boulder. A flat ledge of bare rock, as wide as two people, runs straight along the back wall BEHIND the falling water, from the sand at the pool's left side (beside a big rounded boulder that half hides where it starts) to just past the waterfall's right side. In the wall behind the water, a little right of the waterfall's middle, is a dark arched doorway at the back of the ledge, only dimly seen through the water. Three small glowing tide pools with starfish lie in the sand: one front left, one front right, one back right. Seawater laps in at the bottom right corner. Fluted rock curtains, long old scratches high on the walls and one or two holes too dark to see into. No other openings, and no path at the bottom edge.
+>
+> MAP 2, BEHIND THE FALLS. Dark, cold and a little eerie, an old pirates' hiding place. Low blue-gray rock walls, dark damp sand, and the only light from three brass lanterns on posts and a faint blue glow at the left edge. Layout, which matters most: the only way in is at the LEFT edge, about halfway down, a low arch with dim blue light. Dark sand widens from there into a rounded chamber filling the left half and the middle. An old open wooden treasure chest, full of nothing but sand, stands against the back wall a little left of the picture's middle, a few gold coins scattered in front of it. A single human skull lies on the sand at about one third across and two thirds down, on its own with room to walk all the way round, one small white flower beside it. The ribs of a rotted rowing boat lie half buried at the front, just right of the middle. A short straight wooden jetty runs out to the RIGHT from the sand at about two thirds across, level, at a little over halfway down, over still black water that fills the whole right side and goes back into darkness under a low roof. EMPTY water below the jetty: no boat there. One lantern stands by the back wall at the left, one where the jetty begins, one at the jetty's end. Tattered rope and a torn dark flag on the wall. No other openings, and no path at the bottom edge.
+
+**Its battle background** (`backdrops wide/seacave_spring`, 16:9): the same cave seen level from the sand, blue-gray walls, a tide pool at one side, the waterfall far off at the back in its shaft of light, the lower half open flat sand.
 
 ## The story's other bosses and people: AutoSprite
 
@@ -167,6 +178,16 @@ these three are left, and until they exist forest fights in those seasons use it
 Start these from the widened spring one (above), so all four seasons line up.
 
 ## Optional: the Deep Forest in other seasons
+
+**In Gemini** (Dec 25: attach the spring map about 1600 px wide, `maps/forest/forest_spring.png`), one prompt for all three:
+
+> Create THREE separate pictures, one for each season below. Do not combine them into one picture, a grid or a collage. The attached picture is a map from a storybook farming game: a forest in spring. Each new picture is THE SAME PLACE in another season, seen from exactly the same camera. Keep everything exactly where it is, at the same size and shape: every tree trunk, root, rock, log, both trails and all their edges. Only the season changes: the leaves, the plants, the ground cover, the light. Same hand-painted watercolor with clean dark ink outlines and soft paper grain, same square shape. The trails stay clear, open and easy to see. Paint right up to all four edges: full bleed, no white edge, no border, no vignette. No people, no animals, no text.
+>
+> SUMMER: lush dark green leaves, dense ferns and moss, dappled sunlight on the trails.
+>
+> FALL: the leafy trees turned orange, red and gold among the dark evergreens, fallen leaves scattered on the ground and thinly on the trails, a few red-capped mushrooms.
+>
+> WINTER: deep clean snow on the ground, the rocks and the branches, leafy trees bare, the trails trodden down through the snow, pale cold light.
 
 The spring painting (`maps/forest/forest_spring.png`) is used all year until these exist. Each one needs its
 own walls and front layer too (I can trace them like spring's).

@@ -26,9 +26,9 @@ ALLY_SKILLS.dracula=[
   {id:'bats',    name:"Cloud of Bats",  lv:6, mp:14, pecks:4, pow:0.95, stat:'str', full:true, bats:true,
    desc:"He comes apart, squeaking. Four hits at random foes, power x0.95 each from Strength, and half of what's aimed at him misses until his next turn."},
   {id:'hellfire',name:"Hellfire",       lv:8, mp:18, pecks:3, pow:1.9, stat:'int', full:true, sureHit:true,
-   desc:"Out from under the cape, very hot. Three fireballs at random foes, power x1.9 each from Intelligence."},
+   desc:"Out from under the coat, very hot. Three fireballs at random foes, power x1.9 each from Intelligence."},
   {id:'entrance',name:"Dramatic Entrance",lv:9, mp:4, scareAll:0.6, weakAll:0.3,
-   desc:"The cape. The thunder. The pause. Each foe may be scared (60%) and weakened (30%). Some are only impressed."},
+   desc:"The coat. The thunder. The pause. Each foe may be scared (60%) and weakened (30%). Some are only impressed."},
   {id:'sunair',  name:"Sun and Air",    lv:11,mp:18, pow:2.8, all:true,
    desc:"Wind and fire, round and round. Every foe, power x2.8. He's very proud of it. Don't ask about the name."},
   {id:'soulsteal',name:"Soul Steal",    lv:13,mp:18, pow:1.8, all:true, drain:0.35,
@@ -39,9 +39,9 @@ ALLY_SKILLS.dracula=[
 FXW.drain=v=>"+"+P100(v)+" HP drained";
 TREES.dracula={branches:[
     {name:"the Blade",col:'#a8c0ff',nodes:[tn("Fencing Lessons",{str:3}),tn("Straight Edge",{crit:0.06},'bloom',"Four hundred years of practice. On and off."),tn("Good Posture",{agi:3}),tn("Nyltiak",{str:5,crit:0.08},'fruit',"It is how these things are done.")]},
-    {name:"the Night",col:'#c0a0ff',nodes:[tn("Night Person",{night:0.08}),tn("Mist",{dodge:0.06},'bloom',"Now you see him. You were meant to."),tn("The Cape",{def:3}),tn("Moonrise",{night:0.17,dodge:0.06},'fruit',"He does his best work after supper.")]},
+    {name:"the Night",col:'#c0a0ff',nodes:[tn("Night Person",{night:0.08}),tn("Mist",{dodge:0.06},'bloom',"Now you see him. You were meant to."),tn("The Good Coat",{def:3}),tn("Moonrise",{night:0.17,dodge:0.06},'fruit',"He does his best work after supper.")]},
     {name:"the Table",col:'#ffb0a0',nodes:[tn("Appetite",{hp:8}),tn("Second Helping",{drain:0.1},'bloom',"He was told it's polite."),tn("Old Vintage",{mp:8}),tn("Bottomless",{drain:0.15,immune:['sleep']},'fruit',"He can't remember the last time he was full.")]}],
-  roots:[{name:"Grit",nodes:[tn("Old Bones",{hp:8}),tn("Lined Cape",{def:2}),tn("Deep Breath",{hp:10},'leaf',"(Out of habit.)")]},
+  roots:[{name:"Grit",nodes:[tn("Old Bones",{hp:8}),tn("Warm Lining",{def:2}),tn("Deep Breath",{hp:10},'leaf',"(Out of habit.)")]},
     {name:"Spirit",nodes:[tn("Quiet Crypt",{mp:6}),tn("Clear Head",{int:2}),tn("Wellspring",{mp:8})]},
     {name:"Footing",nodes:[tn("Light on His Feet",{agi:2}),tn("Lucky Charm",{luk:2}),tn("Nimble",{dodge:0.04})]}]};
 /* his sword: the same name as somebody's, backwards: hers, whatever she's called (reversedName, from applyNames) */

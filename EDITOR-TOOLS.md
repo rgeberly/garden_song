@@ -103,7 +103,7 @@ Story jumps, typed in the console with `?partytest`:
 - `ivyTest('hurt')`: steps of Ivy's story.
 - `tinyTest('egg')`: steps of Tiny One's quest.
 - `tituTest('stray')`: steps of meeting Tituba.
-- `texTest('stuck')`: steps of meeting Tex.
+- `texTest('stuck')`: steps of meeting Tex (`'last'`: the last day of winter).
 
 In Settings, **Rhythm timing** calibrates the sound delay of the device you're playing on.
 
@@ -148,7 +148,8 @@ The full details of every tool are in `CLAUDE.md`. Perchance prompts are in `too
 - `?alltest&fest=spring|summer|fall` (and `&what=patch|punt|show|flowers|cook|boards|derby|boil|spit|evening|shelf|cup`): the festivals;
   `festTest('fall','patch')` in the console.
 - `?alltest&well`: the second night, and down the well; `wellTest('night'|'bottom'|'crawl'|'playroom'|'doll'|'after'|'home')` in the console jumps to a step.
-- `?alltest&ship` (`&ship=boat|bells|captain|ginger|locker|greg` and so on): the Fermata; `shipTest('greg')` in the console.
+- `?alltest&ship` (`&ship=boat|bells|captain|ginger|locker|greg` and so on): the Fermata; `shipTest('greg')` in the console (Greg's in Cypress Slough, by Florida Man's; `shipTest('gregfight')` the duel, `shipTest('sheet')` the locker's hint sheet).
+- `?alltest&cave` (`&cave=cave|behind|boat|door`): the sea cave and Panama's boat; `caveTest('behind')` in the console.
 - `?alltest&catacombs` (`&catacombs=door` and so on): the Veil Lantern and the catacombs; `catTest('lantern'|'pumpkin'|'opens'|'stair'|'gallery'|'chapel'|'library'|'door'|'dracula'|'bite'|'quiche'|'collector'|'after')` in the console.
 - `?alltest&roots` (`&roots=hole|fall|moss|knots|hands|other|nest|onighee|after`): under the Heartwood; `rootTest('nest')` in the console.
 - `?alltest&without`: the chapter without Kaitlyn; `withoutTest('garden')` and so on in the console (in order: `door`, `village`, `garden`, `porch`, `go`, `nerve`, `basket`, `fetch`, `seeds`, `plant`, `oven`, `quiche`, `stairs`, `down`).

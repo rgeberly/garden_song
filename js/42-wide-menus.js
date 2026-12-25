@@ -90,19 +90,24 @@ function wideHint(t,x,my,w,col){
 }
 
 /* ---------- the calendar ----------
-   This season's ten days, each with its weather, festival, songs and requests due, and what's coming up below.
-   Back goes to where it was opened from (calFrom). */
-let calFrom='world';
-function openCalendar(){
-  if(!WIDE||G.cast) return;
-  calFrom=G.scene==='sys'?'sys':'world'; padVec={x:0,y:0}; padId=null; btnHeld=btnBHeld=false; G.scene='calendar';
+   This season's ten days, each with its weather, festival, songs and requests due. One is picked (calPick: today, till
+   she looks about; the arrows, or a tap), and what's on that day is told below (calDay: every line about a day is made
+   there or added to CAL_DAY), beside what's coming up. On a tall screen it's laid out in the column (a tap on a day of the pause menu's
+   own calendar opens it), what's coming up under the day's. Back goes to where it was opened from (calFrom). */
+let calFrom='world', calPick=1;
+function openCalendar(day){
+  if(G.cast) return;
+  calFrom=G.scene==='sys'?'sys':'world'; padVec={x:0,y:0}; padId=null; btnHeld=btnBHeld=false; calPick=day||dayOfSeason(); G.scene='calendar';
 }
 function calendarClose(){ G.scene=calFrom==='sys'&&sys?'sys':'world'; }
-function calendarKey(k){ if(isBack(k)||isOk(k)||k==='c'||k==='m') calendarClose(); }
-const CALW={top:62,h:142,gap:6,low:360};
-const calBox=()=>({x:SYSW_WIDE.x,y:8,w:SYSW_WIDE.w,h:464});
-function calDay(d){ const P=calBox(), w=(P.w-28-CALW.gap*4)/5;
-  return {x:P.x+14+(d%5)*(w+CALW.gap),y:P.y+CALW.top+Math.floor(d/5)*(CALW.h+CALW.gap),w,h:CALW.h}; }
+function calendarKey(k){ if(isBack(k)||k==='c'||k==='m'){ calendarClose(); return; } const n=DAYS_PER_SEASON, was=calPick;
+  if(isLeft(k)) calPick=(calPick+n-2)%n+1; else if(isRight(k)) calPick=calPick%n+1; else if(isUp(k)||isDown(k)) calPick=(calPick+4)%n+1; else if(isOk(k)) calPick=dayOfSeason(); if(calPick!==was) sfxAt('menu_move'); }
+function calendarTouch(x,y){ for(let d=0;d<DAYS_PER_SEASON;d++) if(inRect(calDay(d),x,y)){ if(calPick!==d+1){ calPick=d+1; sfxAt('menu_move'); } return; }
+  const P=calBox(); if(!inRect(P,x,y)||y<P.y+CALW.top||inRect(calBack(),x,y)) calendarClose(); }
+const CALW={top:62,h:124,gap:6,low:330,cy:62,note:99}, CALT={top:50,h:74,gap:5,low:214,cy:46,note:69};
+const calL=()=>WIDE?CALW:CALT, calBox=()=>({x:SYSW_WIDE.x,y:8,w:SYSW_WIDE.w,h:464}), calBack=()=>{ const P=calBox(); return {x:P.x+P.w-92,y:P.y+6,w:84,h:36}; };
+function calDay(d){ const P=calBox(), C=calL(), m=WIDE?14:9, w=(P.w-m*2-C.gap*4)/5;
+  return {x:P.x+m+(d%5)*(w+C.gap),y:P.y+C.top+Math.floor(d/5)*(C.h+C.gap),w,h:C.h}; }
 /* what's on a day: its line, and perhaps a second (a request comes down the morning of its until) */
 function calNotes(day){
   const F=festOf(day), due=reqState().list.filter(r=>r.until-1===day).length, L=[F?F.name:WX_KINDS[wxOf(day)].name];
@@ -110,6 +115,21 @@ function calNotes(day){
   else if(due) L.push(due>1?due+" requests due":"request due");
   return L;
 }
+/* everything there is to say about a day (its number, counted from the first of all): only what she could know. Each of CAL_DAY gives some [words, colour] */
+const CAL_SAY={sunny:"Clear skies.",cloudy:"Clouds, but dry.",rain:"Rain, to water the garden.",storm:"A thunderstorm. It waters the garden, and stirs up the pests.",snow:"Snow.",fog:"Fog, thick enough to lose a fence in."};
+const CAL_DAY=[
+  day=>{ const F=festOf(day); if(!F||F.xmas) return []; const L=typeof FZG!=='undefined'?FZ_ORDER[F.id].map(id=>FZG[id].name).filter(Boolean):[];
+    return [["The "+F.name+", "+(F.id==='derby'?"at the beach":"on the town plaza")+", 9 AM to 6 PM.",'#ffe08a']].concat(L.length?[[listAnd(L)+".",'#f4f6ff']]:[]); },
+  day=>weekdayOf(day)==='Songday'?[["Songday: every song is "+Math.round((SONGDAY_MUL-1)*100)+"% stronger.",'#ffe08a']]:[],
+  day=>{ const q=reqState().list.filter(r=>r.until-1===day); return day<G.day?[]:q.map(r=>["The last day for "+r.who+"'s request: "+howMany(r)+(reqHave(r)>=r.n?". You have enough!":"."),reqHave(r)>=r.n?'#b8f0a0':'#c8d4ff']); },
+  day=>Object.keys(G.allies).filter(id=>isHurt(id)&&G.allies[id].hurtUntil===day).map(id=>[PARTY_INFO[id].name+" comes back, all rested up.",'#b8f0a0']),
+  day=>[[CAL_SAY[wxOf(day)]||WX_KINDS[wxOf(day)].name+".",'#c8d4ff']],
+  /* where people are to be found of an evening, once she's met them */
+  day=>{ const n=(day-1)%DAYS_PER_SEASON+1, w=weekdayOf(day), wet=['rain','storm','snow'].includes(wxOf(day)), T=[]; if(festOf(day)||seasonOf(day)==='winter'&&n===DAYS_PER_SEASON-1) return [];          /* (Christmas Eve: they're all at the church) */
+     if(knownFolk('Doc')&&DOC_NIGHTS.includes(w)) T.push("Doc"); if(knownFolk('Gerald')&&n%2===0) T.push("Gerald"); if(knownFolk('Ruby')&&RUBY_NIGHTS.includes(w)) T.push("Ruby");
+    return (knownFolk('Scooter')&&n%2===0&&!wet?[["Scooter plays by the fountain, 4 to 6 PM.",'#f4f6ff']]:[]).concat(T.length?[[listAnd(T)+" will be at the Tipsy Toad in the evening.",'#f4f6ff']]:[]); },
+];
+const calLines=day=>CAL_DAY.flatMap(f=>{ try{ return f(day)||[]; }catch(e){ return []; } });
 const inDays=n=>n===1?"tomorrow":"in "+n+" days";
 function calComing(){
   const L=[]; let f=0;
@@ -121,34 +141,51 @@ function calComing(){
   return L;
 }
 function drawCalendar(){
-  const P=calBox(), today=dayOfSeason(), first=G.day-today+1, s=season();
-  rpgWin(P,0.95); seasonBadge(b,s,P.x+34,P.y+32,18);
-  for(let d=0;d<DAYS_PER_SEASON;d++){ const C=calDay(d), now=d+1===today, gone=d+1<today, F=festOf(first+d), cx=C.x+C.w/2, cy=C.y+70;
+  const P=calBox(), C0=calL(), today=dayOfSeason(), first=G.day-today+1, s=season(), pick=first+calPick-1;
+  if(!WIDE){ const g=b.createLinearGradient(0,BAND_TOP(),0,BAND_BOT()); g.addColorStop(0,'#141c4a'); g.addColorStop(1,'#070b22'); b.fillStyle=g; b.fillRect(0,BAND_TOP(),LW,BAND_BOT()-BAND_TOP()); }          /* (as the pause menu's: 10-menu-pause.js) */
+  rpgWin(P,0.95); seasonBadge(b,s,P.x+(WIDE?34:26),P.y+(WIDE?32:26),WIDE?18:14);
+  for(let d=0;d<DAYS_PER_SEASON;d++){ const C=calDay(d), now=d+1===today, gone=d+1<today, F=festOf(first+d), cx=C.x+(WIDE?C.w/2:C.w-19), cy=C.y+C0.cy, r=WIDE?20:13;
     b.save(); const g=b.createLinearGradient(0,C.y,0,C.y+C.h);
     if(now){ b.shadowColor='rgba(255,214,110,.8)'; b.shadowBlur=12*SC; g.addColorStop(0,'#fff3c8'); g.addColorStop(1,'#f0c860'); }
     else if(gone){ g.addColorStop(0,'rgba(120,130,175,.4)'); g.addColorStop(1,'rgba(60,70,120,.4)'); }
     else { g.addColorStop(0,'#e8ecfa'); g.addColorStop(1,'#b8c2e4'); }
     b.fillStyle=g; b.beginPath(); b.roundRect(C.x,C.y,C.w,C.h,6); b.fill(); b.shadowBlur=0;
-    b.fillStyle=now?'#c8901a':gone?'rgba(150,160,210,.35)':SEASON_COL[s][0]; b.beginPath(); b.roundRect(C.x,C.y,C.w,8,[6,6,0,0]); b.fill();
-    b.globalAlpha=gone?0.5:1; b.fillStyle='rgba(24,32,74,.85)'; b.beginPath(); b.arc(cx,cy,22,0,TAU); b.fill();
-    if(F) festFlag(b,cx,cy,14,F.icon); else weatherIcon(b,wxOf(first+d),cx,cy,14,false);
+    b.fillStyle=now?'#c8901a':gone?'rgba(150,160,210,.35)':SEASON_COL[s][0]; b.beginPath(); b.roundRect(C.x,C.y,C.w,WIDE?8:5,[6,6,0,0]); b.fill();
+    b.globalAlpha=gone?0.5:1; b.fillStyle='rgba(24,32,74,.85)'; b.beginPath(); b.arc(cx,cy,r,0,TAU); b.fill();
+    if(F) festFlag(b,cx,cy,r*0.64,F.icon); else weatherIcon(b,wxOf(first+d),cx,cy,r*0.64,false);
+    if(calMark(first+d)){ const z=WIDE?30:15; drawShopPic('panama icon',WIDE?C.x+C.w-z*0.62-3:cx-r-4,cy+(WIDE?2:4),z,z*1.25); }
+    b.globalAlpha=1; if(calPick===d+1){ b.strokeStyle='#ffffff'; b.lineWidth=WIDE?3.4:2.6; b.shadowColor='#ffd870'; b.shadowBlur=(7+3*Math.sin(performance.now()/260))*SC; b.beginPath(); b.roundRect(C.x-1.5,C.y-1.5,C.w+3,C.h+3,7); b.stroke(); }
     b.restore(); }
-  b.fillStyle='rgba(10,15,42,.4)'; b.beginPath(); b.roundRect(P.x+14,P.y+CALW.low,P.w-28,P.h-CALW.low-12,6); b.fill();
+  const m0=WIDE?14:9, y0=P.y+C0.low, half=WIDE?Math.round((P.w-28-10)*0.54):P.w-18, dayB={x:P.x+m0,y:y0,w:half,h:WIDE?P.h-C0.low-12:142}, nextB=WIDE?{x:P.x+m0+half+10,y:y0,w:P.w-28-10-half,h:dayB.h}:{x:P.x+m0,y:y0+148,w:half,h:P.h-C0.low-148-9};
+  for(const q of [dayB,nextB]){ b.fillStyle='rgba(10,15,42,.4)'; b.beginPath(); b.roundRect(q.x,q.y,q.w,q.h,6); b.fill(); }
   blit();
-  const ct=clockText();
-  WS(SEASON_NAME[s]+", year "+festYear(G.day),P.x+62,P.y+40,23,'#f4f6ff','left',true);
-  WS(weekday()+", "+SEASON_NAME[s]+" "+today+"  ·  "+ct.h+":"+ct.mm+" "+ct.ap,P.x+P.w-16,P.y+39,15,'#c8d4ff','right');
+  const ct=clockText(), big=t=>WIDE?wpx(t):t;
+  TS(SEASON_NAME[s]+", year "+festYear(G.day),P.x+(WIDE?62:48),P.y+(WIDE?40:32),big(WIDE?23:20),'#f4f6ff','left',true);
+  if(WIDE) WS(weekday()+", "+SEASON_NAME[s]+" "+today+"  ·  "+ct.h+":"+ct.mm+" "+ct.ap,P.x+P.w-16,P.y+39,15,'#c8d4ff','right'); else { const q=calBack(); TS(HT("Close",""),q.x+q.w-8,q.y+24,14,'#9aa6d8','right'); }
   for(let d=0;d<DAYS_PER_SEASON;d++){ const C=calDay(d), now=d+1===today, gone=d+1<today, ink=now?'#6a3a08':gone?'rgba(206,214,245,.75)':'#2a3466';
-    const W=(t,x,y,l,al,bold,w)=>{ let q=l; while(q>l*0.6&&TW(t,wpx(q),bold)>w) q-=0.5; T(t,x,y,wpx(q),ink,al,bold); };
+    const W=(t,x,y,l,al,bold,w)=>{ let q=l; while(q>l*0.6&&TW(t,big(q),bold)>w) q-=0.5; T(t,x,y,big(q),ink,al,bold); };
     const num=String(d+1), strong=now||!!festOf(first+d);
-    T(num,C.x+C.w-9,C.y+40,wpx(28),ink,'right',true); W(WEEKDAYS[d%WEEKDAYS.length],C.x+9,C.y+29,14.5,'left',true,C.w-24-TW(num,wpx(28),true));
-    calNotes(first+d).forEach((t,i)=>W(t,C.x+C.w/2,C.y+113+i*17,13,'center',strong,C.w-10)); }
-  const L=calComing(), y0=P.y+CALW.low;
-  WS("Coming up",P.x+26,y0+20,15,'#ffe08a','left',true);
-  WS(HT("tap to close",""),P.x+P.w-26,y0+20,12,'#9aa6d8','right');
-  if(!L.length) WS("Nothing planned. A quiet stretch in the garden.",P.x+26,y0+42,14,'#c8d4ff');
-  L.slice(0,3).forEach(([t,col],i)=>WSfit(t,P.x+26,y0+41+i*19.5,P.w-52,14,col,'left'));
+    if(WIDE){ T(num,C.x+C.w-9,C.y+38,wpx(27),ink,'right',true); W(WEEKDAYS[d%WEEKDAYS.length],C.x+9,C.y+28,14.5,'left',true,C.w-24-TW(num,wpx(27),true)); }
+    else { T(num,C.x+6,C.y+C0.cy+7,20,ink,'left',true); W(WEEKDAYS[d%WEEKDAYS.length],C.x+C.w/2,C.y+20,13,'center',true,C.w-8); }
+    calNotes(first+d).slice(0,WIDE?2:1).forEach((t,i)=>W(t,C.x+C.w/2,C.y+C0.note+i*17,WIDE?13:12.5,'center',strong,C.w-(WIDE?10:6))); }
+  /* the day picked, and what's coming */
+  const list=(Q,id,L,fs,lh)=>{ const w=Q.w-(WIDE?24:18), R=L.flatMap(([t,col])=>wrapLines(t,fs,w).map((ln,i)=>[ln,col,i])), vis=Math.floor((Q.h-(WIDE?34:29))/lh); calRoll(id,R,vis,Q.x+(WIDE?12:9),Q.y+(WIDE?46:41),w,lh,(q,y)=>T(q[0],Q.x+(WIDE?12:9)+(q[2]?8:0),y,fs,q[1],'left')); };
+  const fs=big(WIDE?14:16.5), lh=WIDE?19.5:20, name=WEEKDAYS[(calPick-1)%WEEKDAYS.length]+", "+SEASON_NAME[s]+" "+calPick, n=pick-G.day;
+  TSfit(name+(n===0?"  (today)":n===1?"  (tomorrow)":n===-1?"  (yesterday)":""),dayB.x+(WIDE?12:9),dayB.y+(WIDE?23:21),dayB.w-20,big(WIDE?16:19),'#ffe08a','left',true);
+  list(dayB,'day'+pick,n<0?calGone(pick):calLines(pick),fs,lh);
+  TS("Coming up",nextB.x+(WIDE?12:9),nextB.y+(WIDE?23:21),big(WIDE?16:19),'#ffe08a','left',true);
+  const L=calComing(); list(nextB,'next',L.length?L:[["Nothing planned. A quiet stretch in the garden.",'#c8d4ff']],fs,lh);
 }
+/* a day gone by: just what it was */
+function calGone(day){ const F=festOf(day); return (F?[[(F.xmas?"":"The ")+F.name+".",'#ffe08a']]:[]).concat([[WX_KINDS[wxOf(day)].name+". That day's gone by.",'#9aa6d8']]); }
+/* Panama's little picture on a day he'll be in the village (79-panama.js) */
+const calMark=day=>day>=G.day&&typeof panDay==='function'&&panDay(day).includes('town');
+/* lines that don't fit roll up, each list with a clock of its own (as treeRoll, 44-trees.js) */
+const CROLL={};
+function calRoll(id,lines,vis,x,y,w,lh,draw){ if(lines.length<=vis){ lines.forEach((q,i)=>draw(q,y+i*lh)); return; }
+  const k=id.slice(0,4), now=performance.now(), S=CROLL[k]&&CROLL[k].id===id&&now-CROLL[k].seen<500?CROLL[k]:(CROLL[k]={id,t0:now,seen:now}), n=lines.length-vis, span=SCROLL_WAIT*2+n*SCROLL_LINE; S.seen=now;
+  const t=(now-S.t0)%span, q=clamp((t-SCROLL_WAIT)/SCROLL_LINE,0,n), i0=Math.floor(q), f=q-i0, e=i0+f*f*(3-2*f); clipTo(m,x,y-lh+3,w,lh*vis+3); m.globalAlpha=clamp(Math.min(0.15+t/250,(span-t)/250+0.15),0,1);
+  lines.forEach((ln,i)=>{ if(i>e-1&&i<e+vis) draw(ln,y+(i-e)*lh); }); m.globalAlpha=1; unclip(m); }
 
 /* ---------- a shop as a shelf of pictures ----------
    SHELF_N across, SHELF_ROWS lines in view (shop.top: the first line showing), the one picked at the right, with who

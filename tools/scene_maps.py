@@ -207,7 +207,7 @@ S['cove'] = dict(folder='cove', paint='cove_%s', seasons=('spring', 'summer', 'f
 # the story's four dungeons (Dec 24): traced by hand as the den was, a file a dungeon with a class of tables for each place
 # (dungeon_places.py's Map says what's in one); a place not traced yet isn't here
 import dungeon_places as DP, importlib
-for _m in ('well_map', 'ship_map', 'catacombs_map', 'roots_map'):
+for _m in ('well_map', 'ship_map', 'catacombs_map', 'roots_map', 'cave_map'):
     if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), _m + '.py')): continue
     for _k, _t in importlib.import_module(_m).MAPS.items():
         S[_k] = dict(folder=DP.PLACES[_k][1], paint=DP.PLACES[_k][2], seasons=None, hk=MC.SIZE[_k], margin=getattr(_t, 'MARGIN', (0.11, 0.047)), wired=_t, exits=_t.EXITS)

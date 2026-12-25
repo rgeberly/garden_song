@@ -178,5 +178,14 @@ const AMBIENCE={"v":1,"places":{
  "quarterdeck":{"music":{"spring":null,"summer":null,"fall":null,"winter":null},"mvol":1,"mnight":false,"layers":[
   {"sound":"beach_waves","vol":0.28,"pan":0,"when":"always","muffle":0.25},
   {"sound":"low_wind","vol":0.4,"pan":0,"when":"always"},
-  {"sound":"ship_timbers","vol":0.2,"pan":0,"when":"always"}]}
+  {"sound":"ship_timbers","vol":0.2,"pan":0,"when":"always"}]},
+ "seacave":{"music":{"spring":"calm","summer":"calm","fall":"calm","winter":"calm"},"mvol":0.6,"mnight":false,"layers":[
+  {"sound":"mountain_stream","vol":0.75,"pan":0,"when":"always","spot":{"pts":[[410,280],[570,280]],"near":70,"far":620,"pan":0.7}},
+  {"sound":"beach_waves","vol":0.24,"pan":0,"when":"always","spot":{"pts":[[20,366],[880,470]],"near":80,"far":520,"pan":0.6}},
+  {"sound":"cave_drips","vol":0.2,"pan":0,"when":"always"}]},
+ "grotto":{"music":{"spring":null,"summer":null,"fall":null,"winter":null},"mvol":1,"mnight":false,"layers":[
+  {"sound":"cave_drips","vol":0.42,"pan":0,"when":"always"},
+  {"sound":"beach_waves","vol":0.16,"pan":0,"when":"always","muffle":0.7},
+  {"sound":"low_wind","vol":0.26,"pan":0,"when":"always"},
+  {"sound":"mountain_stream","vol":0.34,"pan":0,"when":"always","muffle":0.55,"spot":{"pts":[[10,310]],"near":50,"far":430,"pan":0.7}}]}
 }};

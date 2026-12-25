@@ -42,6 +42,7 @@ function snowAt(x,y){ const S=season()==='winter'&&!G.indoors&&typeof SNOW!=='un
 function printGround(){
   if(G.indoors) return null; const pl=PLACES[G.area]; if(pl&&pl.room) return null;
   if(G.area==='beach'||G.area==='trail') return onPlanks(G.player.x,G.player.y+9)?null:'sand';      /* (all year: the sand, not its planks; the trail's sand ends, not its boardwalk) */
+  if(G.area==='seacave') return 'sand'; if(G.area==='grotto') return G.player.x>620?null:'sand';      /* (the sea cave: 98-sea-cave.js; not its jetty) */
   if(G.area==='cove') return onCoveGrass(G.player.x,G.player.y+9)?null:'sand';       /* (it never snows there: its grass keeps no prints) */
   return snowAt(G.player.x,G.player.y+10)?'snow':null;
 }

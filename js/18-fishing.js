@@ -492,7 +492,7 @@ const GULF_HORIZON=720;
 /* how far into the night it is (0 by day, 1 deep in it), from the hour's tint, whatever the lights' setting */
 function gulfDark(){ const h=G.clock/60; if(!(h>=sunsetHour()-0.4||h<6.6)) return 0; return clamp((tintAt(h).a-0.3)/0.4,0,1); }
 function gulfNight(){ if(typeof SCENES==='undefined'||!SCENES.includes('fishing_gulf_night')) return null;
-  const nk='gulfNight'+(fishWide()?'_wide':''); if(!FISH_IMG[nk]){ FISH_IMG[nk]=new Image(); FISH_IMG[nk].src='assets/scenes/fishing_gulf_night'+(fishWide()?'_wide':'')+'.jpg'; }
+  const nk='gulfNight'+(fishWide()?'_wide':''); if(!FISH_IMG[nk])FISH_IMG[nk]=fetchImg('assets/scenes/fishing_gulf_night'+(fishWide()?'_wide':'')+'.jpg');
   const im=FISH_IMG[nk]; return im.complete&&im.naturalWidth?im:null; }
 function fishImg(){
   const k=pondName();

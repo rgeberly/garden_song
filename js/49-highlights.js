@@ -52,6 +52,7 @@ function houseTarget(){
 function placeTarget(){
   if(nearGrave()) return shapeT('graveyard','grave');
   if(nearFlor()) return sizeT('florida',FLOR.x,FLOR.y,120,130);
+  if(nearGreg()) return gregTarget();                     /* (on "the big bridge": 92-fermata.js) */
   { const q=nearChest(); if(q) return sizeT('chest'+q.id,q.x,q.y,70,50); }      /* (53-chests.js) */
   { const g=gateTarget(); if(g) return g; }               /* (brambles over a way out: 62-gates.js) */
   if(atBeach()&&nearCabana(1.2)) return shapeT('beach','cabana',{over:true});      /* (its door, whole, over the porch's post and awning: the user, Dec 21) */

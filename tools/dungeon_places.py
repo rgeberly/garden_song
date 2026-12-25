@@ -5,7 +5,7 @@ js/89-dungeons.js: keep the two in step (its size and hers).
   key: (name, folder of maps/, its painting there, (w, h) world px, (her size at the top, at the bottom: 1 is 69 px tall), its colour in
        others' transitions pictures)
 Its walls, ways out, props and front layer are maps/<folder>/<key>_collision, _transitions, _props, _front; what's traced is <dungeon>_map.py's
-(well_map.py, ship_map.py, catacombs_map.py, roots_map.py), one class of tables a place, as den_map.py's are for Bigfoot's Den."""
+(well_map.py, ship_map.py, catacombs_map.py, roots_map.py, cave_map.py: the sea cave, the way to the ship), one class of tables a place, as den_map.py's are for Bigfoot's Den."""
 
 PLACES = {
     'wellbottom': ('Down the Well', 'well', 'bottom', (480, 480), (1.10, 1.45), (30, 60, 200)),
@@ -28,6 +28,8 @@ PLACES = {
     'handshall': ('The Hall of Hands', 'roots', 'hands', (960, 540), (1.05, 1.40), (180, 180, 0)),
     'otherside': ('The Other Side', 'roots', 'other side', (500, 500), (1.20, 1.55), (0, 180, 100)),
     'nest': ('The Nest', 'roots', 'nest', (960, 540), (1.05, 1.40), (180, 0, 180)),
+    'seacave': ('The Sea Cave', 'sea cave', 'cave', (960, 540), (0.80, 1.35), (120, 255, 120)),
+    'grotto': ('Behind the Falls', 'sea cave', 'grotto', (960, 540), (0.85, 1.35), (255, 120, 255)),
 }
 KEYS = tuple(PLACES)
 name = lambda k: PLACES[k][0]

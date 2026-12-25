@@ -94,7 +94,7 @@ const CATW={
   due:n=>"\"Payment DUE, "+n+".\"", takes:n=>"He takes "+n+"'s heart!", counts:"\"Nobody move. I'm counting.\"", counting:"The Heart Collector is counting under his breath.", kinds:["\"One...\"","\"One...TWO...\""],
   lost:"\"...Now where was I? NO!\" Every heart goes back!", lostNone:"\"...Now where was I?\" He's lost count!", balances:"\"It all adds up.\" He looks pleased. That's bad.",
   held:n=>"The Heart Collector holds "+(n===1?"a heart":n+" hearts")+".",
-  falls:[{say:'coll',text:"This isn't over. There's an APPEALS process."},'pages',{say:'coll',text:"...I'm so tired of being told I look like Death."}],
+  falls:[{say:'coll',text:"This isn't over. There's an APPEALS process."},'pages',{say:'coll',text:"...FIVE artichokes. How am I supposed to file that?"}],
   /* after */
   after:[{say:'dracula',face:'dracula-amazed',text:"All those little lights. He had so many."},{wait:700},'turn',{say:'dracula',face:'dracula-sad',text:"I owe you an apology. I am told one says it aloud."},{say:'dracula',face:'dracula-sad',text:"I am sorry. I took you for my wife, I locked you in, and I threw your snake at a door."},
     {say:'ivy',text:"(Ivy thinks about it. She'll accept, but she's going to be long about it.)",need:'ivy'},K('concerned',"Was it you? My grandma. Her light."),{say:'dracula',face:'dracula-amazed',text:"I have not been out of this room in a hundred years."},
@@ -106,8 +106,9 @@ const CATW={
   stays:[K('questioning',"So that thing got out of you, and now you're just...you?"),{say:'dracula',text:"Beat the evil out, and the person is free. I had hoped I would feel taller."},{say:'dracula',face:'dracula-sad',text:"This village. Do they still have the torches?"},K('warm-smile',"They have a bistro."),
     {say:'dracula',face:'dracula-amazed',text:"...What is a bistro?"}],
   joins:"Count Dracula, retired, joins the party!",
-  dawn:[K('amazed',"Dizzy! You waited up!"),'pet',{say:'dracula',face:'dracula-amazed',text:"What is THAT?"},K('warm-smile',"That's Dizzy."),'rise',{say:'dracula',face:'dracula-offended',text:"Not the dog. THAT."},K('questioning',"...The sun?"),{say:'dracula',face:'dracula-offended',text:"It has gotten BIGGER."},
-    K('grin',"I know somebody with a hat.")],
+  dawn:[K('amazed',"Dizzy! You waited up!"),'pet',{say:'dracula',face:'dracula-amazed',text:"What is THAT?"},K('warm-smile',"That's Dizzy."),'rise',K('concerned',"Wait. The SUN! Get back inside, or you'll-"),{say:'dracula',face:'dracula-sad',text:"...Kaitlyn. ...I've lived for over 400 years, and I've finally accepted my fate."},
+    K('crying',"...So you're just going to burst into flames? Is that what Lisa would want?"),'round',{say:'dracula',face:'dracula-offended',text:"Burst into...heavens, no! A peasants' myth."},{wait:300},{say:'dracula',face:'dracula-sad',text:"I freckle. It's...unbecoming."},K('warm-smile',"...Me too."),K('grin',"Come on. They make sunscreen that goes up to a hundred SPF now."),
+    {say:'dracula',face:'dracula-amazed',text:"A HUNDRED?"},'front',{say:'dracula',face:'dracula-grin',text:"Mwahaha! Look out, world, and tremble! The Count has been unleashed!"}],
   jar:[K('warm-smile',"(He's hung a jam jar with a candle end in it where the lantern was. It still burns violet. Habit, I guess.)")],
   goal:["Close the Heart Collector's account","Somebody's keeping a list, under the graves"],
 };
@@ -425,11 +426,11 @@ Object.assign(PESTS,{
     {name:"Slash",kind:'hit',pow:1.15,w:3,fx:'claw',atk:'attack'},
     {name:"Midnight Snack",kind:'hit',pow:0.95,w:2,fx:'bite',atk:'attack2',drain:0.6},
     {name:"Cloud of Bats",kind:'multi',pow:0.42,hits:4,w:2,fx:'caw',atk:'bats'},
-    {name:"Hellfire",kind:'multi',pow:0.55,hits:3,w:2,fx:'curse',atk:'spell'},
+    {name:"Hellfire",kind:'multi',pow:0.55,hits:3,w:2,fx:'coatfire',atk:'spell',ms:1500},
     {name:"Soul Steal",kind:'all',pow:0.5,w:1.5,fx:'curse',atk:'spell',drain:0.3},
     {name:"Dramatic Entrance",kind:'all',pow:0.2,w:1,fx:'wail',atk:'spell',st:'scared',p:0.35,once:0.99}]},
   collector:{name:"Heart Collector",hp:13400,acts:3,atk:740,slips:3,def:22,agi:21,xp:33000,coin:900,min:1,col:'#4a3f4c',lv:42,where:'banquet',boss:true,size:1.1,noChamp:true,noFlee:CATW.collNoFlee,intro:CATW.collIntro,outro:"",music:'boss',
-    about:"He isn't Death. He'd like that noted. He loses count when too much goes on at once.",skills:[
+    about:"He's never written off a debt in his life. He loses count when too much goes on at once.",skills:[
     {name:"Collection",kind:'hit',pow:0.82,w:3,fx:'bash',atk:'attack'},
     {name:"Payment Due",kind:'due',w:2.4,fx:'curse'},
     {name:"Interest",kind:'all',pow:0.46,w:2,fx:'curse',atk:'attack'},
@@ -442,22 +443,31 @@ Object.assign(GOODS,{
   veillantern:{name:"Veil Lantern",value:0,kind:'quest',pic:'veil lantern',flavor:"Old iron, and cold to hold. One flame left in it that can call somebody. Just the one."}});
 PEST_DROPS.collector=['ledgerpage','brassheart'];
 for(const [k,of] of [['midnight_snack'],['cloud_of_bats'],['hellfire'],['soul_steal'],['dramatic_entrance'],['enough','dark_inferno']]) if(FX_USE[of||k]&&!FX_USE['dracboss_'+k]) FX_USE['dracboss_'+k]=JSON.parse(JSON.stringify(FX_USE[of||k]));
+if(FX_USE.dracboss_hellfire) Object.assign(FX_USE.dracboss_hellfire,{from:20});      /* (the sheet from where the fireball bursts: its flight is drawCoatFire's) */
 SELF_KINDS.push('due','audit');
 /* ---------- how they look ----------
-   Dracula: his party frames, turned to face the party. The Collector: one picture so far (stand_collector.webp), swaying and leaning in code; once
+   Dracula: his own pictures as the boss, facing the party (tools/build_dracboss.py, js/data/dracboss.js; each trimmed frame with its place in its cell). The Collector: one picture so far (stand_collector.webp), swaying and leaning in code; once
    ENEMY_ANIM.collector has a sheet (img), that's used and none of this is. */
-const DRAC_K=2/(DRACULA_ART.hd||1), DB_FRAMES=k=>{ const f=DRACULA_ART[k].f, at=(DRACULA_ART.slash||{})[k]; return at?Array(Math.max(0,Math.round((f.length*0.52-at*f.length)/0.48))).fill(DRACULA_ART.stance.r).concat(f):f; },      /* (a slash lands as the pest's blow does, half way: he waits, coming in, before it) */
-  DB_READY=(()=>{ const f=DRACULA_ART.ready; return f.concat(f.slice(1,-1).reverse()); })();
-ENEMY_ANIM.dracboss={k:DRAC_K,stance:{ax:DRACULA_ART.ax,ay:DRACULA_ART.ay,f:DB_READY},...Object.fromEntries(['attack','attack2','spell','bats'].map(k=>[k,{ax:DRACULA_ART[k].ax,ay:DRACULA_ART[k].ay,f:DB_FRAMES(k)}]))};
-ENEMY_ART.dracboss={ax:(250-DRACULA_ART.ax)*DRAC_K,ay:DRACULA_ART.ay*DRAC_K,r:[0,0,250*DRAC_K,248*DRAC_K]};
-ENEMY_FPS_OF.dracboss={stance:9};
+{ const D=DRACBOSS_ART, [,,w,h,x,y]=D.stance.f[0]; ENEMY_ANIM.dracboss={k:D.k,img:'assets/sprites/enemy_dracboss.webp',...Object.fromEntries(['stance','attack','attack2','spell','bats'].map(k=>[k,{ax:D.ax,ay:D.ay,f:D[k].f}]))};
+  ENEMY_ART.dracboss={ax:(D.ax-x)*D.k,ay:(D.ay-y)*D.k,r:[0,0,w*D.k,h*D.k]}; }
+ENEMY_FPS_OF.dracboss={stance:12};
+/* Hellfire (the user, Dec 24): he flings his coat open and the fireballs fly out of it, one for each hit, gathering in its lining and landing as each hit does */
+const COAT_FLY=430, COAT_AT=[[0.62,0.40],[0.74,0.30],[0.58,0.55],[0.80,0.48]];
+function drawCoatFire(targets){ const A=B.anim, f=A&&A.foe; if(!f) return; const r=foeBox(f), hit=animHit(A);
+  targets.forEach((id,i)=>{ const at=hit+i*FLURRY_GAP, q=(A.t-(at-COAT_FLY))/COAT_FLY; if(q<-0.75||q>=1) return; const [u,v]=COAT_AT[i%COAT_AT.length], x0=r.x+r.w*u, y0=r.y+r.h*v, S=sheetSpot(id), g=clamp(1+q/0.75,0,1), w=0.9+0.1*Math.sin(G.t/38+i*2);
+    const spot=p=>{ const e=p*p*(0.45+0.55*p); return [x0+(S.x-x0)*e,y0+(S.y-y0)*e-Math.sin(Math.PI*p)*(16+i*9)]; };
+    if(q<=0){ const z=g*g; glowAt(x0,y0,30*z*w,'#ff5a1e',0.8*z); glowAt(x0,y0,14*z*w,'#ffc25a',z); glowAt(x0,y0,6*z,'#fff4d0',z); return; }      /* (gathering in the lining) */
+    for(let n=9;n>=1;n--){ const p=q-n*0.035; if(p<0) continue; const [x,y]=spot(p), k=1-n/10; glowAt(x+Math.sin(G.t/50+n*1.7)*2,y-n*0.7,(9+15*k)*w,n>5?'#c8300f':'#ff6a22',0.5*k+0.08); }
+    const [x,y]=spot(q); glowAt(x,y,34*w,'#ff5a1e',0.85); glowAt(x,y,17*w,'#ffb648',1); glowAt(x,y,8,'#fff6dc',1); }); }
+drawFoeFx=(was=>function(fx,k,targets){ if(fx!=='coatfire') return was(fx,k,targets); })(drawFoeFx);
+drawFoeBars=(was=>function(...a){ const A=B&&B.anim; if(A&&A.kind==='enemy'&&A.fx==='coatfire'&&A.foe&&!B.over) drawCoatFire(A.targets||[]); return was(...a); })(drawFoeBars);      /* (drawn here, over everyone: a move with a sheet has no drawn effects of its own) */
 const COLL_REAL=!!(ENEMY_ANIM.collector&&ENEMY_ANIM.collector.img), COLL_PIC={w:405,h:560,foot:0.62,k:0.98,jars:[[185,257],[205,265],[226,253],[242,280],[271,309]]};
 if(!COLL_REAL){ ENEMY_ART.collector={ax:COLL_PIC.w*COLL_PIC.foot*COLL_PIC.k,ay:(COLL_PIC.h-4)*COLL_PIC.k,r:[0,0,COLL_PIC.w*COLL_PIC.k,COLL_PIC.h*COLL_PIC.k]}; }
 const collImg=()=>{ const im=catPic('stand_collector'); return catOk(im)?im:null; };
-enemySheet=(was=>function(sp){ return sp==='dracboss'?draculaImg():sp==='collector'&&!COLL_REAL?collImg():was(sp); })(enemySheet);
+enemySheet=(was=>function(sp){ return sp==='collector'&&!COLL_REAL?collImg():was(sp); })(enemySheet);
 drawEnemyArt=(was=>function(c,sp,cx,footY,s,pose){
-  if(sp==='dracboss'){ const im=draculaImg(); if(!im) return false; const A=enemyAnim(sp,pose&&pose.kind)||ENEMY_ANIM.dracboss.stance, n=A.f.length, i=pose&&pose.f!=null?clamp(Math.floor(pose.f),0,n-1):Math.floor(((pose&&pose.t)||0)*enemyFps(sp,'stance')/1000)%n, [sx,sy,w,h,,ox=0,oy=0]=A.f[i], k=(s||1)*DRAC_K/SC;
-    c.save(); c.translate(cx,footY); c.scale(-k,k); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,-A.ax+ox,-A.ay+oy,w,h); c.restore(); return true; }
+  if(sp==='dracboss'){ const im=enemySheet(sp); if(!im) return false; const A=enemyAnim(sp,pose&&pose.kind)||ENEMY_ANIM.dracboss.stance, n=A.f.length, i=pose&&pose.f!=null?clamp(Math.floor(pose.f),0,n-1):Math.floor(((pose&&pose.t)||0)*enemyFps(sp,'stance')/1000)%n, [sx,sy,w,h,ox,oy]=A.f[i], k=(s||1)*DRACBOSS_ART.k/SC;
+    c.save(); c.translate(cx,footY); c.scale(k,k); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,ox-A.ax,oy-A.ay,w,h); c.restore(); return true; }
   if(sp==='collector'&&!COLL_REAL){ const im=collImg(); if(!im) return false; const k=(s||1)*COLL_PIC.k/SC, A=B&&B.anim&&B.anim.foe&&B.anim.foe.sp==='collector'&&!B.anim.self?B.anim:null, q=A?clamp(A.t/A.ms,0,1):0, t=pose&&pose.t!=null?pose.t:0, aud=B&&B.coll&&B.coll.audit;
     const lean=A?-0.17*Math.sin(Math.min(1,q*1.35)*Math.PI)+0.05*Math.sin(clamp(q*4,0,1)*Math.PI):Math.sin(t/1300)*0.012+(aud?0.03:0), br=1+Math.sin(t/900)*0.006;
     c.save(); c.translate(cx,footY); c.rotate(lean); c.scale(k,k*br); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,-COLL_PIC.w*COLL_PIC.foot,-(COLL_PIC.h-4)); c.restore();
@@ -536,7 +546,7 @@ const drac=o=>catPut('D',{art:'dracula',name:'Dracula',...o}), dracFace=d=>({run
 /* the party behind her: where each stands (feet) */
 const catStand=(L,o={})=>catFriends().forEach((id,i)=>{ const q=L[i%L.length]; catPut(id,{fr:id,x:q[0],y:q[1],flip:!!q[2],...(typeof o==='function'?o(id,i):o)}); });
 const HALL=[[386,368],[576,368],[344,392],[618,392],[310,360]];
-const catArt=()=>{ folkSheet('dracula'); draculaImg(); collImg(); portraitImg('the heart collector'); ['dracula','dracula-grin','dracula-amazed','dracula-sad','dracula-offended'].forEach(portraitImg); return catOk(draculaImg())&&!!folkSheet('dracula'); };
+const catArt=()=>{ folkSheet('dracula'); lisaImg(); enemySheet('dracboss'); collImg(); portraitImg('the heart collector'); ['dracula','dracula-grin','dracula-amazed','dracula-sad','dracula-offended'].forEach(portraitImg); return catOk(draculaImg())&&!!enemySheet('dracboss')&&!!lisaImg()&&!!folkSheet('dracula'); };
 const catReady=()=>{ const t0=performance.now(); return {until:()=>{ placeExtras(G.area); return catArt()&&catLoaded()||performance.now()-t0>12000; }}; };
 const catFight=(sp,lv)=>({run:()=>{ G.scene='world'; enterBattle({species:sp,lv,x:G.player.x,y:G.player.y,hp:pestStats(sp,lv).hp}); }});
 /* ---------- the first time in his hall ---------- */
@@ -549,52 +559,48 @@ function catBite(){ const S=catS(); catBegin(); catMove('banquet',470,342,2); G.
   const at={ivy:[404,366],tex:[346,378],tituba:[582,370],tiny:[630,384],dizzy:[372,398]};
   playStory([catBlack,{run:()=>{ drac({x:500,y:352,dir:6}); catFriends().forEach(id=>{ const q=at[id]||[440,430]; catPut(id,{fr:id,x:q[0],y:q[1],anim:id==='tex'?'fumble':id==='tituba'?'curl':undefined,flip:q[0]>500}); }); OP.cam={x:484,y:322,tx:484,ty:322}; OP.z=OP.zTo=catZ(1.55); OP.shock=0; }},catReady(),{wait:900},{fade:'in',ms:1600},{wait:700},
     ...catLines(CATW.bite,{hiss:[catGoes('D',[[492,351]],{sp:0.4,dir:6}),catDone('D'),{run:()=>{ sfx('ssssss',0.9); const o=CAT.A.ivy; if(o) Object.assign(o,{path:[[430,360]],sp:0.9}); }},{wait:700}],turn:[dracFace(5),{wait:300}]}),{wait:500},
-    {run:()=>{ CAT.mem={t:0,ph:0,k:0}; sfxAt('cat_memory'); }},{wait:1900},...catLines(CATW.memory,{torches:[{run:()=>{ CAT.mem.t1=G.t; sfxAt('cat_torches'); }},{wait:1500}],dark:[{run:()=>{ CAT.mem.t2=G.t; }},{wait:2000}]}),{wait:900},
+    {run:()=>{ CAT.mem={t:0,ph:0,k:0}; sfxAt('cat_memory'); }},{wait:3700},...catLines(CATW.memory,{torches:[{run:()=>{ CAT.mem.t1=G.t; sfxAt('cat_torches'); }},{wait:1500}],dark:[{run:()=>{ CAT.mem.t2=G.t; }},{wait:2000}]}),{wait:900},
     {run:()=>{ CAT.mem.out=G.t; }},{wait:1300},{run:()=>{ CAT.mem=null; }},...catLines(CATW.keep,{turn:[dracFace(5),{wait:300}]}),
     {run:()=>{ sfxAt('cat_out'); quakeMap(1500); CAT.flash=1; CAT.flashCol='#e8dcff'; OP.zTo=1.1; catFriends().forEach((id,i)=>{ const o=CAT.A[id]; Object.assign(o,{path:[[440+i*28,470+i*6],[480,545]],sp:7,fling:true,fadeTo:0,fadeMs:900,moving:true}); }); if(typeof windSound==='function') windSound(2.2); }},{wait:450},CATW.gone,{run:()=>sfxAt('cat_slam')},{fade:'out',ms:900},{wait:700},
     /* outside: the four of them, in a heap; the door says what it said */
     {run:()=>{ CAT.A={}; catMove('heartsdoor',-600,120,4); CAT.open=0; CAT.hearts=0; S.lost=G.day; S.flame=1; OP.cam={x:310,y:300,tx:310,ty:300}; OP.z=OP.zTo=catZ(1.15); const H={ivy:[286,322],tex:[318,340],tituba:[352,326],tiny:[318,316],dizzy:[250,334]}; catFriends().forEach(id=>{ const q=H[id]||[300,350]; catPut(id,{fr:id,x:q[0],y:q[1],lift:id==='tiny'?30:0,anim:id==='tex'?'fumble':id==='tituba'?'curl':undefined}); }); }},catReady(),{wait:600},{fade:'in',ms:1300},{wait:900},
     ...catWho('tiny',[CATW.heap]),{wait:500},{run:()=>{ OP.cam={x:OP.cam.x,y:OP.cam.y,tx:310,ty:220}; }},{wait:900},...CATW.carved,{wait:500},{fade:'out',ms:900},{run:()=>{ catEnd(); place(312,268,4); autoSave(); G.scene='world'; if(typeof startWithoutKaitlyn==='function') startWithoutKaitlyn(); else quicheAtTheDoor(); }}]); }
-/* his garden, all in shadows: a wall, rows of beets, her kneeling to a small snake (her shape is Kaitlyn's own, kneeling, in a long dress);
+/* his garden, all in shadows: a wall, rows of beets, her walking in and kneeling to a small snake (her shape is Kaitlyn's own, in a long dress: lisaScene);
    then who looks over the wall; then nothing but the oven */
-const LISA=[[54.2,-102.5],[50.8,-105.1],[46,-106.8],[44.8,-106.9],[36,-105.5],[31.5,-101.9],[29,-98.4],[25.6,-92.1],[23.6,-90.1],[20.5,-88.5],[16.2,-88.6],[10,-86.1],[8.6,-83],[4.2,-79.2],[2.8,-76.1],[1.6,-72],[1.1,-66.5],[0.1,-63.6],[0.9,-60.2],[-0.1,-57.8],[-4.2,-53.2],[-8.1,-47.8],[-8.8,-43],[-12.6,-30],[-16.4,-23.6],[-19.2,-19.8],[-27.9,-11.2],[-37.1,-4.5],[-38.6,-2.2],[-34.8,0.1],[-8.4,0],[25.4,0.5],[36.4,-0.5],[38.6,-3],[34.8,-16.1],[31.5,-31.6],[33.5,-36.5],[40,-37],[44.6,-31],[47.2,-26],[50.1,-23.2],[56,-22],[62.6,-22.6],[63.1,-24.6],[60.6,-27.2],[58.2,-30.6],[52.9,-34.8],[45.6,-44.8],[43.1,-49.5],[41,-52.5],[38.6,-57],[37.6,-62],[39,-66],[43,-69.4],[51,-70.6],[55,-72.4],[56.6,-75],[56,-76.8],[58.4,-78.2],[57.4,-79.4],[58.8,-80.8],[57.6,-82.4],[62.6,-83.6],[60.4,-86.2],[58.6,-88.8],[59.8,-91.6],[60,-95],[58.6,-98.4],[56.6,-100.8]];
-function lisaShape(c,x,y,k){ const L=LISA, n=L.length, at=i=>[x+L[i%n][0]*k,y+L[i%n][1]*k]; c.beginPath(); let [px,py]=at(0), [qx,qy]=at(1); c.moveTo((px+qx)/2,(py+qy)/2); for(let i=1;i<=n;i++){ const a=at(i), z=at(i+1); c.quadraticCurveTo(a[0],a[1],(a[0]+z[0])/2,(a[1]+z[1])/2); } c.closePath(); c.fill();
-  /* (her hair: long, loose down her back, and a lock of it fallen forward) */
-  const H=(a,...L)=>{ c.beginPath(); c.moveTo(x+a[0]*k,y+a[1]*k); for(const q of L) c.bezierCurveTo(...q.map((v,j)=>j%2?y+v*k:x+v*k)); c.closePath(); c.fill(); };
-  H([50,-106],[34,-114,17,-104,13,-90],[9,-77,-6,-74,-9,-62],[-11,-53,-22,-52,-23,-41],[-24,-35,-31,-34,-34,-36],[-31,-29,-23,-27,-18,-31],[-17,-27,-21,-23,-25,-23],[-15,-19,-6,-26,-4,-36],[4,-52,30,-66,44,-88]);
-  H([46,-96],[50,-84,45,-76,48,-67],[51,-59,46,-54,49,-47],[50,-44,54,-43,56,-45],[54,-39,46,-39,44,-46],[41,-54,43,-60,40,-68],[37,-78,40,-90,46,-96]); }
-/* one of those looking over: a head and shoulders, by what's on it (0 a flat cap, 1 a wide hat, 2 a hood, 3 a tall hat, 4 bare, 5 a kerchief) */
-function wallFolk(c,x,y,k,h){ c.beginPath(); c.moveTo(x-17*k,y+40*k); c.bezierCurveTo(x-18*k,y+14*k,x-13*k,y+9*k,x-5*k,y+7*k); c.lineTo(x-4*k,y); c.lineTo(x+4*k,y); c.lineTo(x+5*k,y+7*k); c.bezierCurveTo(x+13*k,y+9*k,x+18*k,y+14*k,x+17*k,y+40*k); c.closePath(); c.fill();
-  c.beginPath(); c.ellipse(x,y-6*k,7*k,8.8*k,0,0,TAU); c.fill(); c.beginPath();
-  if(h===0){ c.ellipse(x-1*k,y-12.5*k,8.6*k,4.4*k,-0.12,0,TAU); c.fill(); c.beginPath(); c.ellipse(x-8*k,y-10.6*k,5*k,1.5*k,0.1,0,TAU); }
-  else if(h===1){ c.ellipse(x,y-11*k,16*k,2.8*k,0.06,0,TAU); c.fill(); c.beginPath(); c.ellipse(x,y-15*k,7.6*k,6*k,0,0,TAU); }
-  else if(h===2){ c.moveTo(x-14*k,y+14*k); c.quadraticCurveTo(x-9*k,y-1*k,x-9*k,y-9*k); c.quadraticCurveTo(x-6*k,y-17*k,x-3*k,y-21*k); c.quadraticCurveTo(x+7*k,y-18*k,x+9*k,y-8*k); c.quadraticCurveTo(x+9*k,y,x+14*k,y+14*k); }
-  else if(h===3){ c.ellipse(x,y-11.5*k,12*k,2.2*k,0,0,TAU); c.fill(); c.beginPath(); c.moveTo(x-7*k,y-11*k); c.lineTo(x-7.6*k,y-26*k); c.lineTo(x+7.6*k,y-26*k); c.lineTo(x+7*k,y-11*k); }
-  else if(h===5){ c.ellipse(x,y-8.5*k,8.6*k,8.4*k,0,0,TAU); c.fill(); c.beginPath(); c.moveTo(x+4*k,y-4*k); c.lineTo(x+13*k,y+3*k); c.lineTo(x+5*k,y+3*k); } c.fill(); }
+const LISA_IMG={im:null}, lisaImg=()=>{ if(!LISA_IMG.im) LISA_IMG.im=fetchImg('assets/sprites/lisa.webp'); return imgOk(LISA_IMG.im)?LISA_IMG.im:null; };
+/* Lisa (tools/build_lisa.py): Kaitlyn's own shape, in a long dress, against the low sun. c: where the middle of her feet is; tall: her height standing; rim: how much sun is on her edge */
+let LISA_CV=null;      /* (one frame of her, inked over as the garden darkens, so she never stands out paler than the dark) */
+function lisaDraw(c,k,i,x,y,tall,rim,a=1){ const im=lisaImg(); if(!im||typeof LISA_ART==='undefined') return; const F=LISA_ART[k], [sx,sy,w,h,ox,oy]=F[clamp(Math.floor(i),0,F.length-1)], z=tall/LISA_ART.h, g=c.globalAlpha; c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.globalAlpha=g*a; let src=im, ux=sx, uy=sy; const dk=1-rim; if(dk>0.02){ LISA_CV=LISA_CV||document.createElement('canvas'); if(LISA_CV.width<w||LISA_CV.height<h){ LISA_CV.width=Math.max(LISA_CV.width,w); LISA_CV.height=Math.max(LISA_CV.height,h); } const q=LISA_CV.getContext('2d'); q.globalCompositeOperation='source-over'; q.globalAlpha=1; q.clearRect(0,0,LISA_CV.width,LISA_CV.height); q.drawImage(im,sx,sy,w,h,0,0,w,h); q.globalCompositeOperation='source-atop'; q.globalAlpha=0.94*dk; q.fillStyle='#0a050c'; q.fillRect(0,0,w,h); src=LISA_CV; ux=uy=0; }
+  c.drawImage(src,ux,uy,w,h,x+ox*z,y+oy*z,w*z,h*z);
+  if(rim>0){ c.globalAlpha=g*a*rim; c.drawImage(im,sx,sy+LISA_ART.rim,w,h,x+ox*z,y+oy*z,w*z,h*z); } c.globalAlpha=g; }
+/* she walks in from the left (LISA_IN: from, till, ms), stops, and goes down on one knee with a hand out (LISA_DOWN: when, how long); up again as the torches come */
+const LISA_IN=[500,3300], LISA_STRIDE=1450, LISA_DOWN=[3500,2700], LISA_UP=1500;
+function lisaScene(t1,s,cx,y,t){ const M=CAT.mem, T=M.t, x1=cx-36*s, tall=128*s, rim=1-t1, [a,z]=LISA_IN, u=clamp((T-a)/(z-a),0,1), v=105/128*tall/LISA_STRIDE, far=v*(z-a);      /* (as far as her stride carries her) */
+  const down=M.t1?1-clamp((G.t-M.t1-250)/LISA_UP,0,1):clamp((T-LISA_DOWN[0])/LISA_DOWN[1],0,1);
+  if(u<1){ const n=LISA_ART.walk.length, back=(z-T)/LISA_STRIDE; lisaDraw(b,'walk',(((8/n-back)%1+1)%1)*n,x1-far*(1-u),y,tall,rim); }      /* (she stops with her feet together) */
+  else { const q=clamp((T-z)/180,0,1), n=LISA_ART.kneel.length, br=Math.sin(t/1100)*0.0035; if(q<1) lisaDraw(b,'walk',8,x1,y,tall,rim); b.save(); b.translate(x1,y); b.scale(1,1+br); lisaDraw(b,'kneel',down*(n-1),0,0,tall,rim,q); b.restore(); }
+  return [x1+72*s,M.t1?1:clamp((T-LISA_DOWN[0]-1500)/1500,0,1)]; }
+/* one of those looking over the wall: the villagers' own shapes (LISA_ART.folk), Gerald's hat, Lil's ponytail and all; x, y: the middle of the head, its top; h: how tall, down to the chest */
+function wallFolk(c,x,y,h,i){ const im=lisaImg(); if(!im||typeof LISA_ART==='undefined') return; const [sx,sy,w,hh,ox]=LISA_ART.folk[i%LISA_ART.folk.length], z=h/hh; c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,hh,x+ox*z,y,w*z,h); }
 /* a beet: leaves up on their stalks, its shoulder out of the ground */
-function beetTop(c,x,y,k,sw){ c.lineCap='round'; for(const [a,l] of [[-0.75,15],[-0.38,21],[-0.02,24],[0.36,20],[0.72,15]]){ const q=a+sw, ux=Math.sin(q), uy=-Math.cos(q), nx=-uy, ny=ux, X=u=>x+ux*u*k, Y=u=>y+uy*u*k; c.lineWidth=1.5*k; c.beginPath(); c.moveTo(x,y); c.lineTo(X(l*0.55),Y(l*0.55)); c.stroke();
-      const e=l*0.22; c.beginPath(); c.moveTo(X(l*0.4),Y(l*0.4)); for(const [u,v] of [[0.55,1],[0.62,0.72],[0.74,1.15],[0.82,0.7],[0.93,0.62],[1.06,0]]) c.lineTo(X(l*u)+nx*e*v*k,Y(l*u)+ny*e*v*k); for(const [u,v] of [[0.93,0.62],[0.82,0.7],[0.74,1.15],[0.62,0.72],[0.55,1]]) c.lineTo(X(l*u)-nx*e*v*k,Y(l*u)-ny*e*v*k); c.closePath(); c.fill(); }
-  c.beginPath(); c.ellipse(x,y+0.5*k,4.6*k,3.6*k,0,0,TAU); c.fill(); }
-function drawCatMemory(){ const M=CAT.mem, W=SCR_W/ZV, H=VIEW_H/ZV, t=G.t, inn=clamp(M.t/1200,0,1)*(M.out?1-clamp((G.t-M.out)/1100,0,1):1), t1=M.t1?clamp((G.t-M.t1)/1400,0,1):0, dk=M.t2?clamp((G.t-M.t2)/1500,0,1):0, s=Math.min(W/250,H/330), cx=W/2, gy=H*(WIDE?0.63:0.6), top=gy-60*s, foot=gy-10*s;
+function beetTop(c,x,y,tall,sw,n,rim){ c.save(); c.translate(x,y); c.transform(1,0,-sw,1,0,0); lisaDraw(c,'beet',n&1,0,0,tall,rim); c.restore(); }
+function drawCatMemory(){ const M=CAT.mem, W=SCR_W/ZV, H=VIEW_H/ZV, t=G.t, inn=clamp(M.t/1200,0,1)*(M.out?1-clamp((G.t-M.out)/1100,0,1):1), t1=M.t1?clamp((G.t-M.t1)/1400,0,1):0, dk=M.t2?clamp((G.t-M.t2)/1500,0,1):0, s=Math.min(W/250,H/330), cx=W/2, gy=WIDE?H*0.63:Math.min(H*0.6,H-156/ZV-16*s), top=gy-60*s, foot=gy-10*s;
   b.save(); b.globalAlpha=inn; const mix=(a,z)=>a.map((v,i)=>Math.round(v+(z[i]-v)*t1)), rgb=v=>'rgb('+v+')', ink=rgb(mix([74,40,34],[10,5,9])), fill=(q,...L)=>{ L.forEach(([o,c])=>q.addColorStop(o,rgb(c))); return q; };
   b.fillStyle=fill(b.createLinearGradient(0,0,0,foot),[0,mix([204,140,96],[34,10,22])],[0.55,mix([232,176,112],[96,28,28])],[1,mix([246,208,146],[206,84,36])]); b.fillRect(-2,-2,W+4,H+4);
   { const sx=cx+34*s, sy=top-34*s, g=b.createRadialGradient(sx,sy,0,sx,sy,120*s); g.addColorStop(0,'rgba(255,246,214,'+0.95*(1-t1)+')'); g.addColorStop(0.2,'rgba(255,240,196,'+0.8*(1-t1)+')'); g.addColorStop(0.27,'rgba(255,230,170,'+0.42*(1-t1)+')'); g.addColorStop(1,'rgba(255,214,140,0)'); b.fillStyle=g; b.fillRect(-2,-2,W+4,H+4); }
   /* who's behind the wall, rising into sight, with their torches */
-  if(t1>0) [[-122,1,-1],[-88,4,1],[-56,2,0],[-27,0,0],[74,5,-1],[104,3,0],[136,2,-1]].forEach(([dx,h,torch],i)=>{ const x=cx+dx*s, up=clamp(t1*1.7-(i%3)*0.25,0,1), k=s*(1.02+(i%2)*0.12), y=top+22*s-(38+(i%3)*5)*s*up*up*(3-2*up)+Math.sin(t/480+i*1.7)*0.9*s; b.fillStyle=b.strokeStyle='#1c0810';
+  if(t1>0) [[-141,0,-1],[-103,1,1],[-79,2,0],[66,3,-1],[104,4,0],[142,5,1]].forEach(([dx,h,torch],i)=>{ const x=cx+dx*s, up=clamp(t1*1.7-(i%3)*0.25,0,1), k=s*(1.02+(i%2)*0.12), y=top+22*s-(38+(i%3)*5)*s*up*up*(3-2*up)+Math.sin(t/480+i*1.7)*0.9*s; b.fillStyle=b.strokeStyle='#1c0810';
       if(torch){ const fx=x+torch*21*k, fy=y-27*k, f=1+0.14*Math.sin(t/74+i*2)+0.08*Math.sin(t/31+i); b.lineWidth=2.8*k; b.lineCap='round'; b.beginPath(); b.moveTo(fx-torch*3*k,y+44*k); b.lineTo(fx,fy+4*k); b.stroke(); b.lineWidth=6*k; b.beginPath(); b.moveTo(fx,fy+5*k); b.lineTo(fx,fy+1*k); b.stroke();
         const fl=(w,l,c)=>{ b.fillStyle=c; b.beginPath(); b.moveTo(fx-w*k,fy); b.bezierCurveTo(fx-w*1.5*k,fy-l*0.4*k,fx-w*0.3*k,fy-l*0.6*k,fx+Math.sin(t/120+i)*2.4*k,fy-l*f*k); b.bezierCurveTo(fx+w*0.6*k,fy-l*0.6*k,fx+w*1.5*k,fy-l*0.4*k,fx+w*k,fy); b.closePath(); b.fill(); }; fl(5.4,23,'#d8501e'); fl(3.8,16,'#f39a34'); fl(2.1,9,'#ffe6a0'); glowAt(fx,fy-8*k,40*k,'#ff7a2a',0.3*up*inn); b.globalAlpha=inn; }
-      b.fillStyle='#1c0810'; wallFolk(b,x,y,k,h); });
+      wallFolk(b,x,y-33*k,74*k,h); });
   /* the wall and the ground */
-  b.fillStyle=fill(b.createLinearGradient(0,top,0,foot),[0,mix([168,104,72],[66,22,26])],[1,mix([128,74,54],[34,12,18])]); b.fillRect(-2,top,W+4,foot-top+2); b.strokeStyle=ink; b.globalAlpha=inn*0.32; b.lineWidth=1.1*s; { const rh=(foot-top)/4; for(let r=0;r<4;r++) for(let n=0,x=cx-Math.ceil(cx/(27*s))*27*s-(r%2)*13*s;x<W;x+=27*s,n++){ b.beginPath(); b.roundRect(x+0.8*s,top+r*rh+0.8*s,(26+((n*7+r*3)%3-1))*s-0.8*s,rh-1.4*s,3*s); b.stroke(); } } b.globalAlpha=inn;
-  b.fillStyle=rgb(mix([106,60,46],[44,14,20])); b.fillRect(-2,top-3*s,W+4,5*s);
+  { const im=lisaImg(); if(im) for(let j=0;j<2;j++){ const a=j?t1:1; if(a<=0) continue; const [sx,sy,w,h,,oy]=LISA_ART.wall[j], z=(foot-top+8*s)/(h-oy), y=top-3*s-oy*z, ww=w*z; b.globalAlpha=inn*a; b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; for(let x=cx-Math.ceil(cx/ww)*ww-ww*0.3;x<W;x+=ww) b.drawImage(im,sx+0.5,sy,w-1,h,x,y,ww+0.6,h*z); } b.globalAlpha=inn; }
   b.fillStyle=fill(b.createLinearGradient(0,foot,0,H),[0,mix([112,64,42],[30,10,16])],[0.5,mix([70,38,30],[14,6,10])],[1,mix([44,24,22],[8,4,7])]); b.fillRect(-2,foot,W+4,H-foot+4);
-  b.fillStyle=b.strokeStyle=rgb(mix([92,50,38],[20,8,13])); for(let x=cx%(34*s)-34*s,n=0;x<W+20*s;x+=34*s,n++) beetTop(b,x,foot+4*s,0.8*s,Math.sin(t/1300+n)*0.05);
+  for(let x=cx%(34*s)-34*s,n=0;x<W+20*s;x+=34*s,n++) beetTop(b,x,foot+4*s,74*s,Math.sin(t/1300+n)*0.05,n,1-t1);
   /* her, and the snake up on its tail, listening (gone once the torches come) */
-  b.fillStyle=b.strokeStyle=ink; { const x=cx-26*s, y=gy+8*s, k=0.98*s, br=Math.sin(t/1100)*0.006; b.save(); b.translate(x,y); b.scale(1,1+br); if(t1<1){ b.fillStyle='rgba(255,226,160,'+0.75*(1-t1)+')'; lisaShape(b,1.1*s,-0.7*s,k); b.fillStyle=ink; } lisaShape(b,0,0,k); b.restore();
-    const sk=1-clamp(t1*1.8,0,1), sx=x+88*s, sw=Math.sin(t/620)*2.2*s; if(sk>0){ b.globalAlpha=inn*sk; b.lineCap='round'; const seg=(w,f)=>{ b.lineWidth=w*s; b.beginPath(); f(); b.stroke(); };
-      seg(3,()=>{ b.moveTo(sx+34*s,y-1*s); b.quadraticCurveTo(sx+26*s,y-7*s,sx+18*s,y-2*s); }); seg(4.4,()=>{ b.moveTo(sx+18*s,y-2*s); b.quadraticCurveTo(sx+8*s,y+4*s,sx+1*s,y-3*s); b.bezierCurveTo(sx-5*s,y-10*s,sx+9*s+sw*0.4,y-18*s,sx+3*s+sw,y-28*s); b.quadraticCurveTo(sx+0.5*s+sw,y-33*s,sx-5*s+sw,y-33*s); });
-      b.beginPath(); b.ellipse(sx-7.5*s+sw,y-32.6*s,5.6*s,3.5*s,-0.1,0,TAU); b.fill(); b.globalAlpha=inn; } }
-  for(let n=0,x=cx-Math.ceil(cx/(46*s))*46*s+10*s;x<W+30*s;x+=46*s,n++){ if(Math.abs(x-cx-8*s)<62*s) continue; beetTop(b,x,gy+(15+(n%2)*5)*s,1.35*s,Math.sin(t/1200+n*2)*0.05); }
+  b.fillStyle=b.strokeStyle=ink; { const y=gy+8*s, [sx0,up]=lisaScene(t1,s,cx,y,t), e=up*up*(3-2*up); b.fillStyle=b.strokeStyle=ink;
+    const sk=1-clamp(t1*1.8,0,1), n=e<1?Math.min(6,e*7):6+Math.abs((t/190)%14-7)*0.99; if(sk>0) lisaDraw(b,'snake',n,sx0+6*s,y+1*s,122*s,1-t1,sk); }      /* (rearing up as she kneels, then swaying a little) */
+  for(let n=0,x=cx-Math.ceil(cx/(46*s))*46*s+10*s;x<W+30*s;x+=46*s,n++){ if(Math.abs(x-cx-8*s)<62*s) continue; beetTop(b,x,gy+(17+(n%2)*5)*s,122*s,Math.sin(t/1200+n*2)*0.05,n+1,1-t1); }
   /* and then dark, and a little square of light: the oven, still going */
   if(dk>0){ b.globalAlpha=inn*dk; b.fillStyle='#070308'; b.fillRect(-2,-2,W+4,H+4); const ox=cx, oy=gy-52*s, a=inn*clamp(dk*1.6-0.6,0,1); b.globalAlpha=a; b.fillStyle='#160c0c'; b.beginPath(); b.roundRect(ox-34*s,oy-26*s,68*s,56*s,5*s); b.fill(); const g=b.createRadialGradient(ox,oy+3*s,2*s,ox,oy+3*s,26*s); g.addColorStop(0,'#ffd27a'); g.addColorStop(0.6,'#e0702a'); g.addColorStop(1,'#5a1c12'); b.fillStyle=g; b.beginPath(); b.roundRect(ox-21*s,oy-12*s,42*s,28*s,3*s); b.fill();
     b.fillStyle='#2a100c'; b.beginPath(); b.ellipse(ox,oy+10*s,14*s,3.6*s,0,0,TAU); b.fill(); b.fillStyle='#120608'; for(let i=0;i<3;i++) b.fillRect(ox-21*s,oy-6*s+i*7*s,42*s,1.1*s); b.globalAlpha=1; glowAt(ox,oy+2*s,64*s*(1+0.03*Math.sin(t/300)),'#ff9a4a',0.55*a); }
@@ -629,7 +635,7 @@ function catAfter(){ const S=catS(); catBegin(); if(G.area!=='banquet') catMove(
     {run:()=>{ joinDracula(); const M=G.allies.dracula; if(M){ M.hp=M.maxhp; M.mp=memberMaxMp('dracula'); } }},{popup:CATW.joins,who:'dracula'},{fade:'out',ms:1100},
     /* the top of the stair, as it gets light */
     {run:()=>{ CAT.A={}; CAT.warm=0; S.lit=0; CAT.dawn=true; CAT.clockWas=G.clock; G.clock=5*60+20; CAT.dawnLight=0.001; if(waits) dungS('catacombs').without.wait=false; catMove('graveyard',326,436,2); drac({x:286,y:440,dir:2}); catStand([[330,470],[364,466],[396,474],[256,452]]); dizzySet({x:384,y:442,face:false,pose:'lie'}); catPut('Z',{f:(x,y,s)=>{ drawDizzy(b,DIZ,x,y,s,false); },x:384,y:442}); OP.cam={x:336,y:catY(436,24),tx:336,ty:catY(436,24)}; OP.z=OP.zTo=catZ(1.2); setMusic(null); }},catReady(),{wait:700},{fade:'in',ms:1800},{wait:600},...(waits?[]:DUP),
-    ...catLines(waits?WKW.top.slice(0,3).concat(CATW.dawn.slice(1)):CATW.dawn,{pet:[{run:()=>{ const s=dizzyPetSpot(DIZ); CAT.K={path:[[s.x,s.y]],sp:1.5,dir:2}; CAT.pet=s; }},catDone('K'),{run:()=>kaitAct('kneel',CAT.pet.flip)},{wait:1900}],rise:[{run:()=>kaitRise()},{wait:700},...(waits?DUP:[]),dracFace(1)]}),...(waits?[{run:()=>{ CAT.K=null; G.player.dir=2; }},...WKW.top.slice(3)]:[]),{fade:'out',ms:1500},{wait:400},
+    ...catLines(waits?WKW.top.slice(0,3).concat(CATW.dawn.slice(1)):CATW.dawn,{pet:[{run:()=>{ const s=dizzyPetSpot(DIZ); CAT.K={path:[[s.x,s.y]],sp:1.5,dir:2}; CAT.pet=s; }},catDone('K'),{run:()=>kaitAct('kneel',CAT.pet.flip)},{wait:1900}],rise:[{run:()=>kaitRise()},{wait:700},...(waits?DUP:[]),{run:()=>{ G.player.dir=6; if(CAT.K) CAT.K.dir=6; }},{wait:250},dracFace(1)],round:[dracFace(2),{wait:250}],front:[dracFace(4),{wait:250}]}),...(waits?[{run:()=>{ CAT.K=null; G.player.dir=2; }},...WKW.top.slice(3)]:[]),{fade:'out',ms:1500},{wait:400},
     {run:()=>{ dizzyGone(); catEnd(); CAT.dawn=false; CAT.dawnLight=0; G.scene='world'; sleep={phase:'out',t:1e6,early:false,nap:0}; G.scene='sleep'; }}]); }
 function drawCatDawn(cam){ const k=0.5+0.5*Math.sin(G.t/2600); b.save(); b.globalCompositeOperation='lighter'; const W=SCR_W/ZV, H=VIEW_H/ZV, g=b.createLinearGradient(W,0,0,H); g.addColorStop(0,'rgba(255,170,96,.34)'); g.addColorStop(0.5,'rgba(255,150,110,.14)'); g.addColorStop(1,'rgba(120,90,160,.04)'); b.globalAlpha=0.85+0.15*k; b.fillStyle=g; b.fillRect(0,0,W,H); b.restore(); }
 /* the ledger coming apart: pages, a name on each, going up and out like sparks */
@@ -715,16 +721,16 @@ wxOf=(was=>function(day){ return CAT.dawn&&day===G.day&&!WX_FORCE?'sunny':was(da
    Once the Collector's gone and he isn't out with Kaitlyn: never by day (he says why); the plaza from dusk, then the Tipsy Toad. */
 const DRACW={
   info:{role:"Count Emeritus",where:"The village, once the sun's well down; then the Tipsy Toad. Never by day",
-    about:"Count Dracula, retired. He'd dearly like to be frightening. Sweetbay has decided he's a nice old gentleman with a cape.",
-    hint:"Something hot and full of garlic, anything red in a glass, and roses.",hate:"Sunny things, and official papers."},
+    about:"Count Dracula, retired. He'd dearly like to be frightening. Sweetbay has decided he's a nice old gentleman who dresses up.",
+    hint:"Something hot and full of garlic, anything red in a glass, and roses.",hate:"Lemonade, and official papers."},
   hello:["You know me already, Kaitlyn. But one ought to do it properly.",{text:"I am Count DRACULA. ...Of the third cottage on the left.",face:'dracula-grin'}],
   lines:[
     {text:"I said \"TREMBLE, mortal!\" to my good peasant with the straw hat. He said, \"Mornin', Count.\" It was eight in the evening.",face:'dracula-offended'},
     {text:"\"Good evening, large peasant,\" I said. He has made me a sandwich. It is this LONG.",face:'dracula-amazed',if:()=>G.area==='town'},
     {t:[{text:"The peasant with the feet says there is a shark who owes money here.",face:'dracula-amazed'},{text:"In my day the sharks had castles.",face:'dracula-sad'}]},
     {t:[{text:"Garlic? A rumor. My cousin started it.",face:'dracula-offended'},K('questioning',"So you like garlic bread?"),{text:"The large peasant has put it back on the menu FOR me. I had four.",face:'dracula-grin'}]},
-    {t:[{text:"I require a hat.",face:'dracula-sad'},K('questioning',"You have a cape."),"A cape is for the evening. The hat-peasant has sold me her biggest. It has a RIBBON.",{text:"We will not speak of the ribbon.",face:'dracula-offended'}],if:()=>G.area==='town'},
-    {text:"The one with the clipboard has written to me about my cape. That is no peasant. That is an OFFICIAL.",face:'dracula-offended'},
+    {t:[{text:"I require more of the lotion.",face:'dracula-sad'},K('questioning',"You bought six bottles on Thursday."),"It was SUNNY on Thursday.",{text:"We will not speak of my ears.",face:'dracula-offended'}],if:()=>G.area==='town'},
+    {text:"The one with the clipboard has written to me about my shutters. They are \"always closed.\" That is no peasant. That is an OFFICIAL.",face:'dracula-offended'},
     {text:"The musical peasant has asked if I \"know any bangers.\" I told him I know a great many. He seemed pleased. What is a banger?",face:'dracula-amazed',if:()=>G.area==='bar'},
     {text:"I asked the bar-peasant for something red. He gave me a cherry soda. I have had three.",face:'dracula-grin',if:()=>G.area==='bar'},
     {t:["The good Sister and I say good evening. That is all we say.",{text:"It is a very THOROUGH good evening.",face:'dracula-sad'}]},
@@ -738,12 +744,13 @@ const DRACW={
     {who:['Dracula',"Cap'n"],d:'?',L:[['Dracula',"Ah. The peasant with the feet."],["Cap'n","Everybody's got feet."],['Dracula',"Not like that."]]},
     {who:['Dracula','Scooter'],d:'♪',L:[['Dracula',"Something frightening, musical peasant, if you please."],['Scooter',"I got one about taxes."],['Dracula',"...No. Too much."]]},
     {who:['Dracula','Phil'],d:'...',L:[['Dracula',"I never drink...wine."],['Phil',"That's grape juice."],['Dracula',"...Another."]],if:()=>G.area==='bar'},
-    {who:['Dracula','Lil'],d:'?',L:[['Lil',"How's the hat, Count?"],['Dracula',"It is enormous."],['Lil',"Honey, that was the small one."]]}],
+    {who:['Dracula','Lil'],d:'?',L:[['Lil',"How's the nose, Count?"],['Dracula',"It has peeled."],['Lil',"Honey, they make it in a STICK now."]]}],
 };
 const dracHere=()=>!!(G.dung&&G.dung.catacombs&&G.dung.catacombs.collector)&&!!G.allies.dracula&&!G.party.includes('dracula')&&!isHurt('dracula');
 { const life=L=>({spots:L,counter:null}), PL=[[300,470,4],[430,470,3],[330,505,2],[262,452,2],[410,512,0]], BL=[[405,370,2,{w:2}],[311,309,2],[262,276,0,{w:2}],[330,340,4],[190,330,6]];
   const F={name:"Dracula",art:'dracula',sched:[{t0:18*60+40,t1:20*60+30,place:'town',at:PL[0].slice(0,2),dir:4,reach:40,on:dracHere,life:life(PL)},{t0:20*60+30,t1:25*60,place:'bar',at:BL[0].slice(0,2),dir:2,reach:40,on:dracHere,life:life(BL)}]};
   F.obj={name:F.name,art:F.art,folk:F}; F.rt={}; FOLK_PEOPLE.push(F); FOLK_BY_NAME.Dracula=F; FOLK.push('Dracula'); FOLK_INFO.Dracula=DRACW.info; FOLK_TALK.Dracula={hello:DRACW.hello,lines:DRACW.lines.map(e=>e.text?{t:[{text:e.text,face:e.face}],if:e.if}:e)};      /* (a line of FOLK_TALK's has its words in `t`) */
  
-  LOVES.Dracula=['wine','frostrose','gumbo','feast','oldbottle'].filter(k=>GOODS[k]); DISLIKES.Dracula=['citation','lemonade','sunscreen','gavel'].filter(k=>GOODS[k]);
-  GIFT_MOOD.Dracula={love:'dracula-amazed',like:'dracula-grin',fine:'dracula-standing',hate:'dracula-offended'}; LIFEW.chats.push(...DRACW.chats); }
+  LOVES.Dracula=['sunscreen','wine','frostrose','gumbo','feast','oldbottle'].filter(k=>GOODS[k]); DISLIKES.Dracula=['citation','lemonade','gavel'].filter(k=>GOODS[k]);
+  if(typeof FOLK_FACES!=='undefined'&&FOLK_FACES.dracula) delete FOLK_FACES.dracula.standing;      /* (his everyday face is the close one at an angle, as his others are: the user, Dec 24) */
+  GIFT_MOOD.Dracula={love:'dracula-amazed',like:'dracula-grin',fine:'dracula',hate:'dracula-offended'}; LIFEW.chats.push(...DRACW.chats); }

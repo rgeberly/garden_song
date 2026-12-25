@@ -589,7 +589,7 @@ const MOVES=[
 const PEP_MAX=100;
 const PEP_SONGS=[
   {id:'rally', name:"Rally Cry",      song:'Rally Cry', pow:1.6, learn:()=>true,
-   desc:"Everyone cheers, and the pests feel it. A hit on every foe."},
+   desc:"Everyone joins in, and the pests feel it. A hit on every foe: the stronger the whole party, the harder."},
   {id:'tangle',name:"Tangleroot Reel",song:'Tangleroot Reel', pow:0.8, bindAll:true, learn:()=>!!G.allies.ivy,
    desc:"A twisty jig that whips roots around the pests. A hit on every foe, and each may be Bound for a turn."},
   {id:'clean', name:"Clean Slate",    song:'Clean Slate', cureAll:true, heal:0.25, learn:()=>!!G.allies.tiny,

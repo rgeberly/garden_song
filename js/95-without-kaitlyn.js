@@ -177,6 +177,10 @@ const wkDirOf=a=>(a.dir??(a.face?2:6))&7;
 function wkTituba(c,a,x,y){
   const im=tituMapImg(); if(!imgOk(im)) return; const dir=wkDirOf(a), k=(a.moving?'walk_':'idle_')+DIZ_DIRS[dir], row=TITUBA_MAP.rows[k], st=TW_STRIDE[a.run?'run':'walk'], i=a.moving?Math.floor(((a.d||0)/st%1+1)%1*row.length):folkIdleAt(row.length,2057);
   c.save(); c.translate(x,y); c.scale(TW_K,TW_K); c.imageSmoothingEnabled=true; wkCarrying(c,im,row[i],MOUTHS.tituba[k][i],dir,a,24,wkSwing(a,st)); c.restore(); }
+/* (and before she's joined, coming down the alley to the Tipsy Toad and waiting there: the same sheet, in place of her battle stance hopping along) */
+friendPlaceEnts=(was=>function(cam){ const E=was(cam), fr=G.area==='town'&&tituStage()!=='joined'&&friendHere('tituba'); if(!fr||fr.where!=='town'||!imgOk(tituMapImg())) return E;
+  const r=TITU_ALLEY, d=routeLen(r)*clamp((G.clock-TOWN_HOURS.close)/TITU_WALK_MIN,0,1), w=fr.anim==='walk', n=w&&routeAt(r,d+2), a={dir:n?((Math.round(Math.atan2(n.x-fr.x,fr.y-n.y)/(Math.PI/4))+8)%8):5,moving:w,d}, K=placeKait(fr.y)/WORLD_ZOOM, at=(c,f)=>{ c.save(); c.translate(fr.x-cam.x,fr.y-cam.y); c.scale(K,K); f(); c.restore(); };
+  return E.filter(e=>e.o!=='fr:tituba').concat({y:fr.y,o:'fr:tituba',sh:c=>at(c,()=>wkShade(c,'tituba',a,0,0,false)),f:()=>at(b,()=>{ if(!hlDrawing) wkShade(b,'tituba',a,0,0,false); wkTituba(b,a,0,0); if(fr.mood&&!hlDrawing) drawMood(b,0,-34,fr.mood); })}); })(friendPlaceEnts);
 function wkDizzy(c,a,x,y){
   const im=dizzyMapImg(); if(!im) return; const lying=a.pose==='lie'||a.pose==='up', d={pose:a.pose||(a.moving?'walk':'stand'),dir:lying?undefined:a.dir,face:a.face,sp:a.run?1:0,d:a.d||0,t:a.t||0,try:a.try}, F=dizzyFrame(d), kind=d.pose==='walk'?(a.run?'run':'walk'):'idle', dir=wkDirOf(a);
   c.save(); c.translate(x,y); c.scale(1/SC,1/SC); c.imageSmoothingEnabled=true;
@@ -188,7 +192,7 @@ drawKaitlyn=(was=>function(c,cx,footY,dir,frameT,swim,moving){ if(!withoutKait()
 function wkShade(c,id,a,x,y,indoors){ if(id==='dizzy'){ if(dizzyMapImg()) dizzyShade(c,{pose:a.pose||'stand',dir:a.dir??(a.face?2:6)},x,y,1/SC,indoors,(a.pose==='lie'||a.pose==='up')&&!a.face); } else dizzyShade(c,{pose:'stand',dir:wkDirOf(a)},x,y,TW_K*0.95,indoors,false); }
 drawKaitlynShadow=(was=>function(c,x,y,dir,frameT,moving,indoors,alpha){ if(!withoutKait()) return was.apply(this,arguments); if(!WK.hide) wkShade(c,wkLead(),wkLeadA(dir,moving),x,y,indoors); })(drawKaitlynShadow);
 /* the others, in a scene (WK.A: x, y their feet in the place's px), and whoever has a "!" over them */
-const WK_TOP={tituba:27,dizzy:26,ivy:16,tiny:17,tex:22};
+const WK_TOP={tituba:27,dizzy:26,ivy:16,tiny:12,tex:22};
 function wkFriendEnts(cam){
   if(!withoutKait()&&!wkWaits()) return []; const L=[], hop=id=>{ const t=G.t-(WK.hop||-1e9); return id==='dizzy'||id==='tituba'||t>190?0:Math.sin(t/190*Math.PI)*4; };
   for(const id in WK.A){ const a=WK.A[id]; if(a.a<=0) continue; const X=()=>a.x-cam.x, Y=()=>a.y-cam.y-hop(id), K=placeKait(a.y)/WORLD_ZOOM, four=id==='dizzy'||id==='tituba', in_=(c,f)=>{ c.save(); c.globalAlpha*=a.a??1; c.translate(X(),Y()); c.scale(K,K); f(); c.restore(); };

@@ -35,7 +35,7 @@ const DRESSW={
     [0.6,["They liked it. One of them smiled at me by mistake."]],[0,["It was brave. ...The bats have left. They'll be back."]]],
   gentleman:"\"Marry a Gentleman.\" Good advice. ...I've buried several.",
   pay:n=>"There were "+n+" coins in the box. ...I counted twice.",
-  coming:d=>"Sister Colette needs music at the church "+d+"."
+  coming:d=>"Sister Colette needs music at the church "+d+".", sunday:"Sister Colette needs music at the church."
 };
 /* ---------- the two outfits ---------- */
 const DC=['sunday','coat'];
@@ -135,6 +135,7 @@ FOLK_TALK[CHURCH].lines.push(
 calComing=(was=>function(){ const L=was(); if(!(G.story.met&&G.story.met[CHURCH])||openingOn()) return L;
   let d=G.day; while(!churchSunday(d)||d===G.day&&(G.story.church===seasonN()||G.clock>=19*60)) d++;
   if(d-G.day<=3) L.unshift([DRESSW.coming(d===G.day?"today":inDays(d-G.day)),'#f4f6ff']); return L; })(calComing);
+CAL_DAY.push(day=>churchSunday(day)&&knownFolk(CHURCH)&&!(day===G.day&&!churchDay())?[[DRESSW.sunday,'#f4f6ff']]:[]);
 /* once a frame out on the maps and at home */
 let dcT=0;
 updateWorld=(was=>function(dt){ was(dt); coldTick(dt); if((dcT+=dt)>4000){ dcT=0; dcRelease(); } })(updateWorld);

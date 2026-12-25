@@ -134,7 +134,7 @@ function handIn(r){
 /* ---------- the board itself: two posts, a little roof, and the notes pinned to it ---------- */
 const NOTE_COLS=['#fff6d8','#e8f4ff','#ffe8ee'];
 function drawBoard(c,x,y,t){
-  const s=placeKait(BOARD.y);
+  const s=placeKait(BOARD.y); boardImg();          /* (its frame, ready for when she reads it) */
   /* its picture (shop items/Notice Board), when there is one; drawn in code till then */
   if(typeof SHOP_ART!=='undefined'&&SHOP_ART['notice board']){
     if(!hlDrawing){ c.fillStyle='rgba(20,14,6,.3)'; c.beginPath(); c.ellipse(x,y+1,22*s,5*s,0,0,TAU); c.fill(); }
@@ -171,13 +171,23 @@ function newsMark(c,x,y,s,a=1){
 
 /* ---------- reading it ----------
    The board itself fills the screen (drawAsk and askTouch hand over to these): a wooden frame round cork, a note pinned up for
-   each request, side by side on a wide screen, one under another on a tall one, and a little sign to leave by. Drawn in code
-   until there's a painted one (tools/perchance-prompts.md). */
-let CORK=null;
-function corkPic(){ if(CORK) return CORK; const c=document.createElement('canvas'); c.width=480; c.height=320; const x=c.getContext('2d'); x.fillStyle='#b98a56'; x.fillRect(0,0,480,320);
-  let s=7; const r=()=>(s=(s*16807)%2147483647)/2147483647;                  /* (the same speckles every time) */
-  for(let i=0;i<5200;i++){ x.globalAlpha=0.1+r()*0.25; x.fillStyle=['#8a5f34','#d9ae78','#6f4a26','#e6c492'][Math.floor(r()*4)]; const z=0.8+r()*2.6; x.beginPath(); x.ellipse(r()*480,r()*320,z,z*(0.4+r()*0.6),r()*3,0,TAU); x.fill(); }
-  return CORK=c; }
+   each request, side by side on a wide screen, one under another on a tall one, and a little sign to leave by. */
+/* its frame and cork are a picture (assets/sprites/board_frame.webp, from the user's pick: tools/build_dog_bed.py), cut up and laid out for the size it's
+   wanted at, once a size: its corners and name plate keep their shape, its rails and cork go on, mirrored, as far as they must. FR: its parts, px of it */
+let IMG_BOARD=null, BOARD_CV=null; const boardImg=()=>IMG_BOARD||(IMG_BOARD=fetchImg('assets/sprites/board_frame.webp'));
+const FR={k:0.25,cork:[120,180,850,850],plate:[289,0,682,139],rail:[126,40,288,110],foot:[128,892,842,972],side:[6,160,78,840],far:[892,160,965,840],corner:[[0,34,128,160],[842,34,970,160],[0,840,128,978],[842,840,970,978]]};
+function boardFrame(B){ const im=boardImg(); if(!imgOk(im)) return null; const W=B.W+8, H=B.H+4, id=[W,H,SC].join(); if(BOARD_CV&&BOARD_CV.id===id) return BOARD_CV;
+  const c=document.createElement('canvas'), x=c.getContext('2d'), k=FR.k; c.width=Math.round(W*SC); c.height=Math.round(H*SC); x.scale(SC,SC); x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high';
+  const put=([x0,y0,x1,y1],X,Y,w,h)=>x.drawImage(im,x0,y0,x1-x0,y1-y0,X,Y,w,h);
+  /* a part repeated across a stretch, every other one mirrored so the joins meet */
+  const tile=(R,X,Y,w,h,z)=>{ const tw=(R[2]-R[0])*z, th=(R[3]-R[1])*z; x.save(); x.beginPath(); x.rect(X,Y,w,h); x.clip(); for(let j=0;j*th<h-0.01;j++) for(let i=0;i*tw<w-0.01;i++){ x.save(); x.translate(X+(i+(i&1))*tw,Y+(j+(j&1))*th); x.scale(i&1?-1:1,j&1?-1:1); put(R,0,0,tw+(i&1?0:0.3),th+0.3); x.restore(); } x.restore(); };
+  const railT=40*k, inL=74*k, inT=railT+66*k, inB=H-84*k; tile(FR.cork,inL,inT,W-inL*2,inB-inT,k*1.15);
+  const sh=x.createLinearGradient(0,inT,0,inT+16); sh.addColorStop(0,'rgba(50,24,6,.5)'); sh.addColorStop(1,'rgba(50,24,6,0)'); x.fillStyle=sh; x.fillRect(inL,inT,W-inL*2,16);
+  tile(FR.rail,100*k,railT,W-200*k,70*k,k); tile(FR.foot,100*k,H-86*k,W-200*k,80*k,k); tile(FR.side,6*k,150*k,72*k,H-270*k,k); tile(FR.far,W-78*k,150*k,73*k,H-270*k,k);
+  [[0,34*k],[W-128*k,34*k],[0,H-138*k],[W-128*k,H-138*k]].forEach(([X,Y],i)=>{ const R=FR.corner[i]; put(R,X,Y,(R[2]-R[0])*k,(R[3]-R[1])*k); });
+  /* the name plate: its two ends as they are, its middle drawn out */
+  const plate=(cx,Y,w,z)=>{ const [a,t,d,u]=FR.plate, e=92, h=(u-t)*z, X=cx-w/2; put([a+e,t,d-e,u],X+e*z-0.2,Y,w-2*e*z+0.4,h); put([a,t,a+e,u],X,Y,e*z,h); put([d-e,t,d,u],X+w-e*z,Y,e*z,h); };
+  plate(W/2,1,210,k*1.12); plate(W/2,B.leave.y-B.Y,B.leave.w+6,k*0.94); c.id=id; return BOARD_CV=c; }
 const NOTE_TILT=[-0.014,0.011,-0.008], NOTE_PIN=['#d8403a','#3a78c8','#4a9a4a'];
 function boardLay(){
   const W=WIDE?Math.min(SCR_W-28,760):344, H=WIDE?384:Math.min(466,VIEW_H-8), X=LW/2-W/2, Y=Math.max(4,(VIEW_H-H)/2), L=reqState().list, n=Math.max(1,L.length), top=Y+54, bot=Y+H-58;
@@ -187,13 +197,10 @@ function boardTouch(x,y){ const B=boardLay(), i=B.notes.findIndex(q=>inRect(q,x,
   if(inRect(B.leave,x,y)){ askAnswer(null); return; } if(i<0) return; if(ask.idx===i) askAnswer(askChoices()[i]); else { ask.idx=i; ask.msg=null; } }
 function drawBoardScreen(){
   const B=boardLay(), INK='#3a2614', DIM='#7a5c3a';
-  const plank=(x,y,w,h,v)=>{ const g=v?b.createLinearGradient(x,0,x+w,0):b.createLinearGradient(0,y,0,y+h); g.addColorStop(0,'#8a5a30'); g.addColorStop(0.45,'#a8743e'); g.addColorStop(1,'#5f3c1e'); b.fillStyle=g; b.beginPath(); b.roundRect(x,y,w,h,4); b.fill(); b.strokeStyle='#3a2210'; b.lineWidth=1.6; b.stroke(); };
-  b.fillStyle='rgba(0,0,0,.35)'; b.beginPath(); b.roundRect(B.X+4,B.Y+6,B.W,B.H,8); b.fill();
-  b.save(); b.beginPath(); b.rect(B.X+6,B.Y+6,B.W-12,B.H-12); b.clip(); b.imageSmoothingEnabled=true; const ck=Math.max(B.W/480,B.H/320); b.drawImage(corkPic(),B.X,B.Y,480*ck,320*ck);
-  const sh=b.createLinearGradient(0,B.Y,0,B.Y+40); sh.addColorStop(0,'rgba(40,20,5,.45)'); sh.addColorStop(1,'rgba(40,20,5,0)'); b.fillStyle=sh; b.fillRect(B.X,B.Y,B.W,40); b.restore();
-  plank(B.X,B.Y+4,13,B.H-8,true); plank(B.X+B.W-13,B.Y+4,13,B.H-8,true); plank(B.X-4,B.Y,B.W+8,14); plank(B.X-4,B.Y+B.H-14,B.W+8,14);
-  plank(LW/2-96,B.Y+7,192,34);                                     /* the name board */
-  const on=B.notes.length===ask.idx; plank(B.leave.x,B.leave.y,B.leave.w,B.leave.h); if(on){ b.strokeStyle='#ffe08a'; b.lineWidth=2; b.beginPath(); b.roundRect(B.leave.x,B.leave.y,B.leave.w,B.leave.h,4); b.stroke(); }
+  const on=B.notes.length===ask.idx, frame=boardFrame(B); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high';
+  if(frame){ b.save(); b.shadowColor='rgba(0,0,0,.5)'; b.shadowBlur=10*SC; b.shadowOffsetY=5*SC; b.drawImage(frame,B.X-4,B.Y-2,B.W+8,B.H+4); b.restore();
+    if(on){ b.strokeStyle='#ffe08a'; b.lineWidth=2.4; b.beginPath(); b.roundRect(B.leave.x-1,B.leave.y+1,B.leave.w+2,B.leave.h-1,8); b.stroke(); } }
+  else { b.fillStyle='#8a5a30'; b.beginPath(); b.roundRect(B.X,B.Y,B.W,B.H,8); b.fill(); b.fillStyle='#b98a56'; b.fillRect(B.X+14,B.Y+14,B.W-28,B.H-28); }          /* (till it's loaded) */
   const each=(q,i,c,s,f)=>{ c.save(); const cx=(q.x+q.w/2)*s, cy=(q.y+8)*s; c.translate(cx,cy+(ask.idx===i?-2*s:0)); c.rotate(NOTE_TILT[i%3]*(WIDE?1:0.5)); c.translate(-cx,-cy); f(); c.restore(); };
   B.notes.forEach((q,i)=>each(q,i,b,1,()=>{ const sel=ask.idx===i, r=q.r;
     b.fillStyle=sel?'rgba(30,14,2,.5)':'rgba(30,14,2,.32)'; b.beginPath(); b.roundRect(q.x+(sel?5:3),q.y+(sel?7:4),q.w,q.h,2); b.fill();
@@ -208,7 +215,7 @@ function drawBoardScreen(){
     const cx=q.x+q.w/2; b.fillStyle='rgba(30,14,2,.35)'; b.beginPath(); b.arc(cx+1.5,q.y+9,5,0,TAU); b.fill();          /* its pin */
     b.fillStyle=NOTE_PIN[i%3]; b.beginPath(); b.arc(cx,q.y+6,5,0,TAU); b.fill(); b.fillStyle='rgba(255,255,255,.6)'; b.beginPath(); b.arc(cx-1.6,q.y+4.4,1.6,0,TAU); b.fill(); }));
   blit(); bigOn();          /* (a wide screen: its words bigger, 10-menu-pause.js; drawAsk turns it off) */
-  TS("Notice Board",LW/2,B.Y+31,22,'#ffedc4','center',true); TS("Leave",LW/2,B.leave.y+21,18,on?'#ffe08a':'#ffedc4','center',true);
+  TS("Notice Board",LW/2,B.Y+27,22,'#ffedc4','center',true); TS("Leave",LW/2,B.leave.y+21,18,on?'#ffe08a':'#ffedc4','center',true);
   if(!B.notes.length){ T("Nothing pinned up just now.",LW/2,B.Y+B.H/2-8,20,INK,'center',true); T(Object.keys(REQUESTERS).some(knownFolk)?"Check back tomorrow!":"Say hello to a few people in town first.",LW/2,B.Y+B.H/2+18,18,INK,'center'); }
   const fit=(t,x,y,w,size,col,al,bd)=>{ const [u,s]=fitText(t,w,size,bd); T(u,x,y,s,col,al,bd); };
   B.notes.forEach((q,i)=>each(q,i,m,SC,()=>{ const r=q.r, have=reqHave(r), ok=have>=r.n, left=r.until-G.day, days=left<=1?"Last day":left+" days left";

@@ -470,7 +470,7 @@ function placeSolid(x,y,alone){                        /* (alone: the walls, wit
   const C=placeCol(G.area);
   if(C){ const cx=Math.floor(x/PLACE_GRID), cy=Math.floor(y/PLACE_GRID);
     if(cx<0||cy<0||cx>=C.w||cy>=C.h||C.M[cy*C.w+cx]===1) return true;
-    return typeof chestSolid==='function'&&chestSolid(x,y)||typeof florSolid==='function'&&florSolid(x,y)||typeof gateSolid==='function'&&gateSolid(x,y)||shopStandSolid(x,y)||boardSolid(x,y)||boothSolid(x,y)||!alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
+    return typeof chestSolid==='function'&&chestSolid(x,y)||typeof florSolid==='function'&&florSolid(x,y)||typeof gregSolid==='function'&&gregSolid(x,y)||typeof gateSolid==='function'&&gateSolid(x,y)||shopStandSolid(x,y)||boardSolid(x,y)||boothSolid(x,y)||!alone&&placePeople(P).some(p=>Math.hypot(x-p.x,y-p.y)<10); }      /* and the townsfolk, and the board */
   if(P.cliffs&&y<150) return true;
   if(P.room&&(y<P.wall+14||(P.furn||[]).some(([fx,fy,fw,fh])=>x>fx-8&&x<fx+fw+8&&y>fy-2&&y<fy+fh+8))) return true;
   if(P.fountain&&Math.hypot(x-P.fountain.x,y-P.fountain.y)<P.fountain.r+6) return true;
@@ -537,6 +537,7 @@ function updateMountainPests(dt){
   if(G.area==='forest'&&placeCol('forest')&&(!G.daily.fspots||G.daily.fday!==G.day)) forestGatherToday();
   G.mtnT=(G.mtnT===undefined?3000:G.mtnT)-dt;
   if(G.mtnT<=0){ G.mtnT=rnd(9000,15000)/(diff().spawn*wxSpawn()); if(roamList().filter(p=>!p.sea).length<ROAM_MAX[G.area]) spawnMtnPest(); }
+  if(G.area==='swamp') gregTick();
   if(G.area==='trail'&&kathTick(dt)||G.area==='swamp'&&florTick(dt)) return true;          /* (Kathmandu and Florida Man: 65-wild-bosses.js) */
   if(G.area==='beach'&&seaPestTick(dt)) return true;        /* (the jellyfish in the sea, what's under the dock, and Summer 4's fin: 39-sea-pests.js) */
   for(const p of roamList()){ if(p.sea) continue;
@@ -657,7 +658,7 @@ const nearDress=(f=1)=>{ const d=curPlace().dress; return !!d&&Math.hypot(G.play
 function placeInteract(){
   if(G.changing) return;
   if(graveInteract()) return;                        /* (Sunshine's grave: 48-opening.js) */
-  if(florInteract()||chestInteract()||gateInteract()) return;                        /* (65-wild-bosses.js, 53-chests.js, 62-gates.js; in placeTarget's order: Florida Man before his padlocked chest) */
+  if(florInteract()||gregInteract()||chestInteract()||gateInteract()) return;                        /* (65-wild-bosses.js, 53-chests.js, 62-gates.js; in placeTarget's order: Florida Man before his padlocked chest) */
   if(beachInteract()) return;                        /* (the cabana; nowhere to go in her bikini: 37-beach.js) */
   const ex=nearPlaceExit(); if(ex){ goTo(ex.to); return; }
   const who=nearPerson();
@@ -824,7 +825,7 @@ function drawPlace(){
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y},!P.room); b.restore(); }}));
   ents.push(...friendPlaceEnts(cam),...chestEnts(cam),...gateEnts(cam),...shopStandEnts(cam),...cartEnts(cam),...tourEnts(cam),...dungEnts(cam));          /* Tituba by the Tipsy Toad; chests (53-chests.js) */
   if(G.area==='town') ents.push({y:BOARD.y,o:'board',f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
-  if(festHere()) ents.push({y:FEST_BOOTH.y,o:'booth',f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */
+  if(festHere()) ents.push({y:boothY(),o:'booth',f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */
   if(nearTinyEgg(9)) ents.push({y:TINY_EGG.y,o:'egg',f:()=>drawTinyEgg(b,TINY_EGG.x-cam.x,TINY_EGG.y-cam.y)});   /* Tiny One's egg, under the pine */
   if(gatherSpots()) gatherSpots().forEach(([x,y],i)=>{ const k=gatherAt(i); if(k) ents.push({y,o:'g'+i,f:()=>drawGatherSpot(b,x-cam.x,y-cam.y,k)}); });
   const sb=summitBloom();          /* the summit's rare flower, sparkling */

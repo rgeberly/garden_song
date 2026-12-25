@@ -15,7 +15,7 @@ const STYLE_ONLY={bikini:SUIT_PARTS, bikiniswim:SUIT_PARTS, bikinirun:SUIT_PARTS
 /* her battle sheet in her bikini (tools/build_battle_bikini.py): loaded when first wanted (00-core.js batlRow) */
 const IMG_BATL_BIKINI=new Image();
 /* her portrait in her bikini (tools/build_doll.py, from the lime bikini reference), for the menu while she wears it (portraitImg) */
-const IMG_PT_BIKINI=new Image(); IMG_PT_BIKINI.src='assets/sprites/portrait_bikini.png';
+const IMG_PT_BIKINI=fetchImg('assets/sprites/portrait_bikini.png');
 const IMG_PT_BIKINI_BATTLE=new Image();      /* (and her battle face in it, for her cut-ins: loaded when first wanted) */
 const styleOn=()=>{ if(!G.style) return false; const W=styleWear(); return STYLE_ROWS.some(r=>!r.free&&styleVal(r.k,W)!==null); };   /* (a Length alone, bare-legged, is nothing) */   /* (anything but her own look) */
 /* a set with her lime bikini in it (STYLE_LIME: her height there) is always made, as the lime's never shown */
@@ -96,8 +96,8 @@ function styleNext(){
     styleBuild(j.k,j.base,P,JSON.parse(j.sig)[0]||{},j.sig).then(cv=>{
       if(cv&&styleSig(j.k)===j.sig){ S.cv=cv; S.sig=j.sig; S.base=j.base; S.failed=null; }
       S.busy=null; styleNext(); }).catch(fail); };
-  if(!stylePartsImg[j.k]){ const im=new Image(); im.onerror=()=>{ im.failed=true; }; im.src='assets/sprites/'+STYLE_SETS[j.k]; stylePartsImg[j.k]=im;
-    const mx=typeof NB_MIX!=='undefined'&&NB_MIX[j.k]; if(mx){ const m=im.mix=new Image(); m.onerror=()=>{ im.failed=true; }; m.src='assets/sprites/'+mx; } }
+  if(!stylePartsImg[j.k]){ const im=new Image(); im._gone=()=>{ im.failed=true; }; fetchImg('assets/sprites/'+STYLE_SETS[j.k],im); stylePartsImg[j.k]=im;
+    const mx=typeof NB_MIX!=='undefined'&&NB_MIX[j.k]; if(mx){ const m=im.mix=new Image(); m._gone=()=>{ im.failed=true; }; fetchImg('assets/sprites/'+mx,m); } }
   go();
 }
 const styleYield=()=>new Promise(r=>setTimeout(r,0));

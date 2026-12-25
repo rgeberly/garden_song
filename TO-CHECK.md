@@ -18,9 +18,32 @@ Test switches are in `EDITOR-TOOLS.md`. Most of these are quickest in `?alltest`
 - [ ] **Eight small things on your own maps**: yours to do in the prop editor when you like (each circled in `overnight/maps-check/the 8 map items.png`)
 - [ ] **Source art worth redoing** (`tools/perchance-prompts.md`, "Cut-out check (Dec 21-22)")
 - [ ] **Panama and the Onighee's art**: keep them, or start over?
-- [ ] **Dizzy's bed**: a stand-in I drew in code (Dec 24). Keep it, or have it painted? (prompt in `tools/perchance-prompts.md`)
 
-## Your list from the catacombs (Dec 24, not pushed yet)
+## Christmas Eve night (Dec 24, not pushed yet)
+
+- [ ] **Tex on the last day of winter** (`?partytest`, then `texTest('last')` in the console): if nobody's helped him by then, Kaitlyn goes over herself.
+- [ ] **The boarded-up house in the Back Lane**: press A at its door, three times over. The words are mine: `notches` near the top of `js/91-well.js`.
+- [ ] **6 PM at the Tipsy Toad**: everybody goes in as they get there, not five at a time on the step; stray Tituba really walks out of her alley.
+
+- [ ] **The painted stalls** (`?alltest&fest=fall`, `spring`, `summer`): walk round one; you can stand behind it, beside it and at the counter anywhere along the slant.
+- [ ] **A song** (`?alltest&songtest`, or any crop): the flowering posts, and no circles on the flute. Is it still clear when to hit?
+- [ ] **Greg's two attacks**, **the round tree** and **Dizzy's chin on her bed**: pictures are on the Good or bad page.
+
+- [ ] **The sea cave** (`?alltest&cave`; `&cave=behind`, `&cave=boat`): in at Bottlenose Cove's cave, behind the falls, to Panama's boat. The two paintings
+      are stand-ins I drew; Gemini paints the real ones after its limit resets. Bingbong or Jr. Jr. is about one pest in six there
+- [ ] **Pep Rallies**: flourishes now hit for extra ("Bonus hit"), and the big hit at the end grows with every friend's Strength or Intelligence
+- [ ] **Lisa's memory** (`?alltest&catacombs=bite`), the villagers at the wall, and Dracula's morning (`=after`), with no hat and no cape anywhere
+- [ ] **Christmas morning** (`?alltest&xmas=day`): Tiny One wren-sized (here and on every map), Dracula without the cut-off arm
+- [ ] **Greg on "the big bridge"** (`?alltest&ship=greg`): on the boardwalk by Florida Man's, who bets on you; at the end of the fight, the **Excalipaw**
+      (`shipTest('gregfight')` in the console goes straight to the duel). Is +33 Strength, +6 Luck, +8% critical hits right for Tituba's best weapon?
+- [ ] **Greg's locker** (`?alltest&ship=locker`): the notes are on a real staff now, and a hint sheet is pinned up in the hold. Fair now?
+- [ ] **Dracula as the boss** (`?alltest&catacombs=dracula`): his new sweeping slash, and Hellfire out of his open coat
+- [ ] The dawn after the Heart Collector, in your words (`?alltest&catacombs=after`); the memory's real garden, wall and snake (`=bite`)
+- [ ] The Fermata's three different deckhands; the Heart Collector without his glasses; the Doll's X-shaped eye; the calendar's picked day
+- [ ] Two new trees for the house, a painted festival stall, a painted notice board and flowering posts for the rhythm game: on the Good or bad page
+- [ ] Pick of the Patch has a painted bed (`?alltest&fest=fall&what=patch`), and on a phone the scoreboard no longer hides their heads
+
+## Your list from the catacombs (Dec 24, in v240)
 
 - [ ] The graveyard once she lights the lantern (`?alltest&catacombs`): five fights with the counter, then the pumpkin, then the stairs come up
 - [ ] Without Kaitlyn, the new order (`?alltest&without`): Dizzy on the porch steps, Tex's count, the big stairs and Dizzy's nerve, Sister Colette, back for the basket
@@ -63,6 +86,8 @@ It can't tell you how the fights feel or how anything sounds.
 
 ## The opening and first day, from your list (Dec 24)
 
+- [ ] The opening's night (`?opening=walk`): by the wall in the wind, then she walks home by herself, past the grave
+- [ ] Your graveyard edits in the other seasons and the spooky version (the front bush, wall tops, willow)
 - [ ] Play the opening again: Dizzy stays sprawled, nobody bobs at the funeral, the controller picture before the lesson
 - [ ] Dizzy in a fight: her new size, and Meditate as a nap
 - [ ] Her shadow as she walks (`?alltest&tour`), and Scooter and Gerald walking off after they've talked

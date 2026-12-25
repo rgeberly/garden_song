@@ -2099,6 +2099,11 @@ function drawUltBand(){
   m.font='bold 12px '+FONT; m.lineWidth=3; m.strokeText("★ PEP RALLY ★",nx-4,-size*0.78+6); m.fillStyle='#ffd24a'; m.fillText("★ PEP RALLY ★",nx-4,-size*0.78+6);
   m.globalAlpha=1; m.restore();
 }
+/* A rally is the whole party's (the user, Dec 24): Kaitlyn's INT as for any song, and RALLY_SHARE of the better of STR and INT of each friend
+   still standing, so it keeps up as they grow: about a round and a half to two rounds of everybody's own moves, played well, at any level
+   (it was hers alone, and by Lv.30 less than one round: overnight/rallysim.js) */
+const RALLY_SHARE=0.3;
+const rallyPower=()=>{ const I=statOf('kaitlyn','int'); return songPower()*(1+RALLY_SHARE*(B?B.party:G.party).filter(id=>id!=='kaitlyn'&&member(id).hp>0).reduce((a,id)=>a+Math.max(statOf(id,'str'),statOf(id,'int')),0)/Math.max(1,I)); };
 function rallyLands(s,acc){
   const pc="  ("+Math.round(acc*100)+"%)", up=B.party.filter(standing);
   const sparkle=m=>{ const p=slotOf(m); burst(p.x,headOf(m)+14*p.s,'#fff6c8',8,0.08); };
@@ -2106,12 +2111,12 @@ function rallyLands(s,acc){
      cures and heals) */
   const said=[];
   playMoveSheet(sheetFor(s.name),s.pow||s.bindAll?liveFoes():up,'kaitlyn');
-  if(s.pow){ const T=liveFoes(), sp=spreadMul(T.length); let all=0; T.forEach(t=>{ const r=t.rallied||0; t.rallied=0; all+=r+hitFoe(t,Math.max(1,soften(songPower()*s.pow*sp*(0.35+acc*1.1)*songWeak(t)*(B.rallyK||1),foeDef(t),true)-r),""); });      /* (less what her flourishes did as she played: 96-rhythm-extras.js) */
-    if(T.length>1) said.push(all+" damage in all!"); }
+  if(s.pow){ const T=liveFoes(), sp=spreadMul(T.length); let all=0, early=0; T.forEach(t=>{ early+=t.rallied||0; t.rallied=0; all+=hitFoe(t,Math.max(1,soften(rallyPower()*s.pow*sp*(0.35+acc*1.1)*songWeak(t)*(B.rallyK||1),foeDef(t),true)),""); });      /* (her flourishes' hits as she played were on top of this: 96-rhythm-extras.js) */
+    if(T.length>1||early) said.push((all+early).toLocaleString()+" damage in all!"+(early?"  "+early.toLocaleString()+" of it from flourishes!":"")); }
   if(s.bindAll){ const got=liveFoes().filter(t=>Math.random()<0.4+0.6*acc); got.forEach(t=>{ foeStatus(t,'bound'); focus(t); burst(EX,EY+10,'#8a6a3a',10,0.1); });
     if(!got.length) said.push("The pests wriggle free."); }
   if(s.cureAll){ up.forEach(m=>{ Object.keys(STATUS).forEach(k=>B.st[m][k]=0); sparkle(m); }); said.push("Troubles shaken off!"); }
-  if(s.heal) up.forEach(m=>mendMember(m,member(m).maxhp*s.heal*songMul()*(B.rallyK||1)*(1-(B.rallyHealed||0))));
+  if(s.heal) up.forEach(m=>mendMember(m,member(m).maxhp*s.heal*songMul()*(B.rallyK||1)));
   if(s.chargeAll){ up.forEach(m=>{ B.charged[m]=true; sparkle(m); }); said.push("Everyone's fired up!"); }
   if(s.shieldAll){ B.shieldAll=true; up.forEach(sparkle); said.push("Everyone's safe this turn!"); }
   B.log=said.join("  ");
@@ -3115,7 +3120,7 @@ function prebakeBattle(){
   if(!PREFETCHED.size) usedSheets().forEach(k=>{ PREFETCHED.add(k); fetch(EFFECTS[k].file).catch(()=>{}); });
   if(typeof PARTY_PORTRAITS!=='undefined') PARTY_PORTRAITS.forEach(portraitImg);        /* (every portrait, expressions too, for talk) */
   if(typeof PARTY_SLEEPING!=='undefined') PARTY_SLEEPING.forEach(sleepingImg);        /* (friends curled up asleep at home: 20-friends.js) */
-  fishArtReady(); fishImg(); rhythmArt(); rhythmPic('vine'); rhythmPic('flute'); rhythmPic('rail'); rhythmPic('stamp');   /* (fishing's and the rhythm game's pictures, loading early too) */
+  fishArtReady(); fishImg(); rhythmArt(); rhythmPic('vine'); rhythmPic('flute'); postImg(); rhythmPic('stamp');   /* (fishing's and the rhythm game's pictures, loading early too) */
   const sheets=[IMG_PARTY,typeof kaitPartyImg==='function'?kaitPartyImg():null,koSheet(),koKait(),IMG_EN,IMG_BATL,IMG_POSE,IMG_PT].concat(kaitRed()?[RED_IMG.party,RED_IMG.batl,RED_IMG.pose,RED_IMG.pt]:[]).filter(Boolean);   /* (her Red Flannel's, while she wears it) */
   Promise.all(sheets.map(im=>im.decode?im.decode().catch(()=>{}):null)).then(()=>{
     /* (drawn once, tiny, into the canvases a battle draws them into, so they're uploaded

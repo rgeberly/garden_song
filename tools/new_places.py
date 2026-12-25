@@ -112,6 +112,7 @@ PATCH = {'square': ('square', [('graveyard', [(296, 0), (392, 0), (392, 56), (29
          'deepwoods ways': ('deepwoods', [('den', [(585, 248), (640, 248), (640, 292), (585, 292)])]),
          'trail ways': ('trail', [('swamp', [(788, 338), (864, 338), (864, 444), (788, 444)])]),
          # (Dec 18: the beach's two ways to Bottlenose Cove, the sand above its dune pond and the sand below it; already in beach_transitions)
+         'cove': ('cove', [('seacave', [(3300, 745), (3625, 745), (3625, 835), (3300, 835)])]),          # (Dec 24: the sea cave, at the back of its mouth)
          'beach': ('beach', [('cove', [(1292, 97), (1344, 97), (1344, 134), (1292, 134)]), ('cove', [(1310, 199), (1344, 199), (1344, 253), (1310, 253)]), ('trail', 'garden'), ('boutique', [(536, 268), (559, 282), (559, 297), (536, 284)])])}
 
 

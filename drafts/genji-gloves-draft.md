@@ -1,6 +1,6 @@
 # The Genji Gloves: a riddle, then a hard fight (ideas, Dec 24, 2026)
 
-> **Nothing here is in the game yet**, except that the gloves are no longer sold and each of their two hits does 80%.
+> **It's in the game now** (Dec 24): the locker, then Greg, on the boardwalk by Florida Man's.
 > **Settled, Dec 24: the locker, then Greg.** It's in the ship's plan now (`dungeons-draft.md`, "Greg's locker"); the rest is kept here as it was.
 
 **Already decided (you):** they're found on the Fermata, they're hard to get, and a riddle opens the way to a hard fight.

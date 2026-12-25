@@ -158,7 +158,7 @@ const dollInNb=()=>!!boutique&&!!DOLL.nb&&nbHas()&&(boutique.mode==='makeover'?n
 function nbDollPt(sel){
   const key=JSON.stringify(sel); if(DOLL.nbKey===key) return; DOLL.nbKey=key;
   if(!nbSet('ptnb')) return; const base=nbBase('ptnb');
-  if(!DOLL.nbParts2){ DOLL.nbParts2=new Image(); DOLL.nbParts2.src='assets/sprites/'+NB_SETS.ptnb; }
+  if(!DOLL.nbParts2)DOLL.nbParts2=fetchImg('assets/sprites/'+NB_SETS.ptnb);
   const go=()=>{ if(DOLL.nbKey!==key) return; const P=DOLL.nbParts2;
     if(!(base.complete&&base.naturalWidth&&P.complete&&P.naturalWidth)){ setTimeout(go,80); return; }
     styleBuild('ptnb',base,P,sel,null,true).then(cv=>{ if(DOLL.nbKey===key) DOLL.nbPt=cv; }).catch(()=>{}); };

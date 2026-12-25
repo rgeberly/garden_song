@@ -16,7 +16,7 @@
      grave    alone, the rain stopped, fog: the rest of the letter, then Sunshine's Song (the rhythm game; it can't be
               failed, and an A or better finds her necklace: songWon)
      after    the sunbeam, and the Heartwood's seed; the humming starts
-     walk     night: she walks home by herself, slowly, through the dark village
+     walk     night: she's looking out over the hills in the wind; then she walks home by herself, slowly, through the dark village
      home     Dizzy, still waiting, wet through; the rug, the back of the letter, the seed planted, and bed as the song ends
      morning  Spring 2: the garden has healed, and Dizzy's on her feet
    (Dec 19: the rain later, Dizzy, the night and the morning: drafts/story-bible.md, section 5.)
@@ -390,7 +390,7 @@ function blurredFace(im){ const k=im.src||im.width+'x'+im.height; if(FACE_BLUR[k
 /* she shakes for a second where she stands (drawPlace: kaitShake) */
 const SHAKE_MS=1100, opTremble=[{run:()=>{ OP.shake=SHAKE_MS; }},{wait:SHAKE_MS+150}], kaitShake=()=>OP.shake>0?Math.sin(G.t/13)*1.7*Math.min(1,OP.shake/250,(SHAKE_MS-OP.shake)/200+0.25):0;
 /* the wind gets up and dies down again (the fog goes faster with it: gustK, 22-weather.js). Her hair blowing in it is still to be drawn */
-const GUST_MS=3000, opGust={run:()=>{ OP.gust=GUST_MS; kaitAct('wind',false,GUST_MS); windSound(GUST_MS/1000+0.8); }}, gustK=()=>OP.gust>0?Math.sin(Math.PI*OP.gust/GUST_MS):0;
+const GUST_MS=3000, opGustTo=flip=>({run:()=>{ OP.gust=GUST_MS; kaitAct('wind',flip,GUST_MS); windSound(GUST_MS/1000+0.8); }}), opGust=opGustTo(false), gustK=()=>OP.gust>0?Math.sin(Math.PI*OP.gust/GUST_MS):0;
 function windSound(L){ if(!AC) return; const t=AC.currentTime, n=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain(), hp=AC.createBiquadFilter(); n.buffer=wxNoise(); n.loop=true;
   f.type='bandpass'; f.Q.value=0.9; f.frequency.setValueAtTime(260,t); f.frequency.linearRampToValueAtTime(620,t+L*0.4); f.frequency.linearRampToValueAtTime(430,t+L*0.55); f.frequency.linearRampToValueAtTime(700,t+L*0.68); f.frequency.linearRampToValueAtTime(240,t+L);
   hp.type='highpass'; hp.frequency.value=160; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.75,t+L*0.35); g.gain.linearRampToValueAtTime(0.45,t+L*0.55); g.gain.linearRampToValueAtTime(0.8,t+L*0.68); g.gain.linearRampToValueAtTime(0.0001,t+L);
@@ -487,9 +487,13 @@ function opAfter(acc){
 /* the walk home, by herself, at an old slow pace through the dark: the graveyard, the church square, the village, each fading into the next */
 const OP_STROLL=0.6, opStroll=(area,from,path,more)=>[{run:()=>{ OP.mv=[]; opAt(area,from); if(path[0]) place(path[0][0],path[0][1],G.player.dir); exitArmed=false; }},opReady].concat(more||[],
   [opGo('K',path.slice(1),{sp:OP_STROLL}),{fade:'in',ms:1500},opNear('K',95),{fade:'out',ms:1500}]);
+/* (the user, Dec 25) it's night, and she's by the wall at the back of the graveyard, looking out over the hills, the view close and the wind in her hair; then it
+   eases back out and she sets off, past the grave and down the path. OP_VIEW: where she stands, the user's own spot, and how much closer the view is */
+const OP_VIEW=[583,295,1.9];
 function opWalk(){
-  const out=opStroll('graveyard','square',[[446,428],[510,546],[510,618],[468,660]]);
-  playStory([{fade:'out',ms:1},{run:()=>{ opClear(); OP.hum=true; OP.beamTo=OP.beam=0; }}].concat(out.slice(0,2),[{run:()=>{ G.player.dir=7; }},{fade:'in',ms:3000},{wait:2600}],out.slice(2),
+  playStory([{fade:'out',ms:1},{run:()=>{ opClear(); OP.hum=true; OP.beamTo=OP.beam=0; opAt('graveyard','square'); place(OP_VIEW[0],OP_VIEW[1],1); exitArmed=false; G.msgT=0; const x=OP_VIEW[0]+16, y=OP_VIEW[1]-40; OP.cam={x,y,tx:x,ty:y}; }},opClose(OP_VIEW[2],true),opReady,{wait:500},
+    opGustTo(true),{fade:'in',ms:1900},{wait:GUST_MS-1900+900},opGustTo(true),{wait:GUST_MS+700},opLookBack,opClose(1),{wait:900},
+    opGo('K',[[588,304],[586,312],[579,322],[568,337],[546,345],[522,359],[496,392],[467,418],[455,444],[463,480],[506,520],[510,546],[510,618],[468,660]],{sp:OP_STROLL}),opNear('K',95),{fade:'out',ms:1500}].concat(
     opStroll('square','graveyard',[[335,175],[359,199],[387,225],[401,253],[396,281],[375,316],[368,352],[366,445],[492,527],[572,609],[645,674]]),
     opStroll('town','square',[[62,337],[320,478],[576,618],[630,668]]),
     [{run:()=>{ opStage('home'); opHome(); }}]));

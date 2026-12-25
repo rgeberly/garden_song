@@ -410,7 +410,8 @@ He goes over the films every nightmare, dictating the same report, and the font 
 1. After Sunshine's Song the sunbeam comes slowly and plainly, with a dramatic sound (the Heartwood's, perhaps).
 2. She finds the seed. The humming starts.
 3. She stays a while longer. It fades out, and back in. It's night.
-4. She walks home by herself, slowly, through the dark town, lit by its windows.
+4. (Dec 25) She's by the graveyard's back wall, looking out over the hills with the wind in her hair. Then she walks home by herself,
+   slowly, through the dark town, lit by its windows.
 5. **Dizzy is still where she left her**, soaked through.
    > **Kaitlyn:** Oh no... Dizzy. You're soaking wet. I... I guess I told you to wait there for me to bring Grandma back, didn't I?
    > *(She kneels, and pets her again.)*

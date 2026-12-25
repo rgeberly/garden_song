@@ -8,7 +8,7 @@
    ================================================================ */
 const DIZ={on:false,x:0,y:0,face:false,pose:'stand',wet:false,t:0,path:null,sp:0.04};
 const DIZ_STEPS={door:[636,262],top:[627,275],foot:[598,328]};      /* garden px: the porch, the top of its steps and the foot */
-const DIZ_RUG={x:286,y:296};                     /* house px: her end of the rug (the other's Ivy's), in her bed there */
+const DIZ_RUG={x:283,y:296};                     /* house px: her end of the rug (the other's Ivy's), in her bed there */
 const DIZ_FALL=1250, DIZ_UP=1100;                /* ms */
 const dizzySet=o=>Object.assign(DIZ,{on:true,in:!!G.indoors,path:null,t:0,dir:undefined,sprawl:false,shutT:0},o);
 const dizzyTo=(x,y)=>{ DIZ.face=x>DIZ.x; DIZ.dir=dirFromVec(x-DIZ.x,y-DIZ.y); };        /* (turned to look at x,y) */
@@ -190,11 +190,11 @@ function drawDizzy(c,d,x,y,s,indoors){
 function dizzyGardenEnts(cam){ const S=NIGHT1.shade, L=S&&!G.indoors?[{y:S.y,f:()=>drawShade(b,S,S.x-cam.x,S.y-cam.y,placeKait(S.y)/WORLD_ZOOM*1.15)}]:[], d=!G.indoors&&dizzyHere(); if(KACT&&KACT.bag&&!G.indoors) L.push(bagEnt(cam)); return d?L.concat([dizzyEnt(d,d.x-cam.x,d.y-cam.y,placeKait(d.y))]):L; }
 const dizzyEnt=(d,x,y,s)=>({y:dizzySortY(d,G.player.y+9),o:'dizzy',sh:c=>drawDizzyShadow(c,d,x,y,s),f:()=>drawDizzy(b,d,x,y,s)});
 function drawDizzyShadow(c,d,x,y,s){ if(!dizzyMapImg(d.wet)||d.pose==='fall') return; dizzyShade(c,d,x,y,s/WORLD_ZOOM/SC,G.indoors,dizzyFrame(d)[6]); }
-/* her bed, by the fire (the user, Dec 24; a stand-in till it's painted: tools/build_dog_bed.py, P 6 px a house px, 72 x 48 of them, its middle at 36,28): all of
-   it behind her, and the front of its bolster over her. It's always there, whoever's in it; only its foot is solid (houseSolid, 15-house.js) */
+/* her bed, by the fire (the user, Dec 24; the user's pick: tools/build_dog_bed.py, P 6 px a house px, 72 x 48 of them, its cushion's middle at 36,25): all of
+   it behind her, and its front wall over her. It's always there, whoever's in it; only its foot is solid (houseSolid, 15-house.js) */
 const DIZ_BED={x:287,y:290,rx:29,ry:9.5}; let IMG_DOG_BED=null; const dogBedImg=()=>IMG_DOG_BED||(IMG_DOG_BED=fetchImg('assets/sprites/dog_bed.webp'));
 const inDogBed=(x,y)=>((x-DIZ_BED.x)/DIZ_BED.rx)**2+((y-DIZ_BED.y)/DIZ_BED.ry)**2<1, dogBedSolid=(x,y)=>inDogBed(x,y)&&!inDogBed(G.player.x,G.player.y);      /* (never keeping her in) */
 function dogBedEnts(at){ const im=dogBedImg(); if(!imgOk(im)) return []; const [x,y]=at(DIZ_BED.x,DIZ_BED.y), k=houseK(), w=im.naturalWidth/2, h=im.naturalHeight;
-  const lay=i=>{ b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(im,i*w,0,w,h,x-36*k,y-28*k,72*k,48*k); };
-  return [{y:DIZ_BED.y-DIZ_BED.ry,f:()=>{ b.save(); b.globalAlpha=0.3; b.fillStyle='#24160c'; b.beginPath(); b.ellipse(x+1.5*k,y+3.5*k,33*k,14*k,0,0,TAU); b.fill(); b.restore(); lay(0); }},{y:DIZ_RUG.y+0.5,f:()=>lay(1)}]; }
+  const lay=i=>{ b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(im,i*w,0,w,h,x-36*k,y-25*k,72*k,48*k); };
+  return [{y:DIZ_BED.y-DIZ_BED.ry,f:()=>{ b.save(); b.globalAlpha=0.3; b.fillStyle='#24160c'; b.beginPath(); b.ellipse(x+1.5*k,y+3.5*k,33*k,14*k,0,0,TAU); b.fill(); b.restore(); lay(0); }},{y:DIZ_RUG.y+0.5,f:()=>{ const d=dizzyHere(); if(!(d&&d.pose==='lie'&&Math.hypot(d.x-DIZ_RUG.x,d.y-DIZ_RUG.y)<6)) return lay(1); b.save(); b.beginPath(); b.rect(x-14*k,y-40*k,60*k,80*k); b.clip(); lay(1); b.restore(); }}]; }      /* (asleep in it, her chin lies on top of its side, at the left: the user, Dec 24) */
 function dizzyHouseEnts(at){ const d=dizzyHere(), bed=dogBedEnts(at); if(!d) return bed; const [x,y]=at(d.x,d.y); return [...bed,{y:dizzySortY(d,G.player.y),o:'dizzy',f:()=>drawDizzy(b,d,x,y,houseKait(d.y)*WORLD_ZOOM,true)}]; }

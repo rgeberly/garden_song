@@ -159,7 +159,7 @@ function oniVoice(name){ const S=sfxFor(name,'onighee'); if(S&&S.list) S.list.fo
 /* the cavern, as a backdrop (the ending's painting: scenes wide/heartwood cavern) */
 if(typeof BACKDROPS!=='undefined'){ BACKDROPS.push('roots'); BACK_HORIZON.roots=0.63; WIDE_BACK.roots={f:0.66};
   if(typeof WIDE_PICS!=='undefined') WIDE_PICS.push('backdrop_roots');
-  const im=f=>{ const i=new Image(); i.src='assets/scenes/'+f+'.jpg'; return i; };
+  const im=f=>fetchImg('assets/scenes/'+f+'.jpg');
   Object.defineProperty(BACK_IMG,'backdrop_roots',{configurable:true,get(){ return this._r||(this._r=im('heartwood_cavern')); },set(){}});
   Object.defineProperty(BACK_IMG,'backdrop_roots_wide',{configurable:true,get(){ return this._rw||(this._rw=im('heartwood_cavern_wide')); },set(){}}); }
 

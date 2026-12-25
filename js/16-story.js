@@ -76,7 +76,7 @@ function storyTap(){
 /* pictures for story scenes load on first use */
 const SCENE_IMG={};
 function sceneImg(name){
-  if(!SCENE_IMG[name]){ SCENE_IMG[name]=new Image(); SCENE_IMG[name].src=ASSET_SCENES[name]||'assets/scenes/'+name+'.jpg'; }
+  if(!SCENE_IMG[name])SCENE_IMG[name]=fetchImg(ASSET_SCENES[name]||'assets/scenes/'+name+'.jpg');
   const im=SCENE_IMG[name]; return im.complete&&im.naturalWidth?im:null;
 }
 const SCENE_WHOLE=['meet_tituba','meet_tex']; let TALK_ROOM=128;     /* TALK_ROOM: the talk box and its margin (a wide screen's is taller: placeMenus) */

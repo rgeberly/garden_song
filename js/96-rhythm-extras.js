@@ -3,8 +3,8 @@
    Everything here hangs on R_.rx, made as a song starts (rxStart) and gone with it; js/11-rhythm.js calls in at a few places.
    - Golden phrases (goldPhrases): 2 to 4 natural runs of notes in a song, always the same ones, edged in gold. Every note of one hit,
      she plays a flourish (flourish): a push-in, light, the music opening up, and for FLOURISH.beats beats notes count double (a perfect
-     as two, a good as a perfect, so it never lowers a score). In a Pep Rally each one lands some of the rally's hit on the pests there
-     and then (RALLY_EARLY of it: rxStrike), taken off what's left to land at the end (rallyLands).
+     as two, a good as a perfect, so it never lowers a score). In a Pep Rally each one lands a hit on the pests there
+     and then (RALLY_EARLY of the rally's own: rxStrike), on top of the whole one as the song ends (rallyLands).
    - What's behind the song: flowers opening on the beat (rxFlowers; `python tools/build_rhythm_bits.py`), the friends dancing, hopping
      and wincing (rxFriends), and over a place's own painting (the grave, the church) the mist thinning as she plays well (rxFog).
    - Three arrangements of every song (CHARTS, `kgs-chart`; Settings and the music stand): Normal is the song's own notes, untouched;
@@ -100,7 +100,7 @@ function rxChart(chart,D,bc,key){
   chart.notes=kind==='gentle'?gentleNotes(chart,B):virtuosoNotes(chart,B,key); return chart; }
 
 /* ---------- a song starts, and how each note went ---------- */
-const FLOURISH={beats:6, push:0.032, ms:620}, RALLY_EARLY=0.16;
+const FLOURISH={beats:6, push:0.032, ms:620}, RALLY_EARLY=0.12;
 function rxStart(key){
   const bc=R_.battle, c=R_.chart, lesson=!!(bc&&bc.lesson), grave=!!(bc&&bc.bg&&bc.bg()===placeImg('graveyard'));
   RX_LAST=c.kind||'normal';
@@ -155,14 +155,16 @@ function rxHush(){ const X=R_&&R_.rx; if(!X||!AC) return; if(X.echo){ try{ X.ech
 stopStemPlayback=(was=>function(){ rxHush(); was(); })(stopStemPlayback);
 
 /* ---------- a Pep Rally's flourishes, on the pests there and then ---------- */
-const rallyHit=(s,f,acc,n)=>soften(songPower()*s.pow*spreadMul(n)*(0.35+acc*1.1)*songWeak(f)*rxMul(),foeDef(f),true);
+const rallyHit=(s,f,acc,n)=>soften(rallyPower()*s.pow*spreadMul(n)*(0.35+acc*1.1)*songWeak(f)*rxMul(),foeDef(f),true);
 function rxStrike(){
+  const X0=R_.rx.struck||0; rxStrikes(); R_.rx.hitNow=(R_.rx.struck||0)-X0; }
+function rxStrikes(){
   const X=R_.rx, s=R_.battle.pep, n=X.foes.length; if(s.pow) X.foes.forEach((q,i)=>{ const f=q.f; let d=Math.round(rallyHit(s,f,rhythmAcc(),n)*RALLY_EARLY); if(PESTS[f.sp].tiny) d=0; if(f.st.guard) d=Math.round(d/2);
-    d=Math.min(d,f.hp-1-q.took); if(d>0) q.took+=d; for(let j=0;j<3;j++) X.shots.push({q,i,d:j===2?Math.max(0,d):null,t:-i*70-j*80,life:430,x0:laneCx((i+j)%LANES)}); });
+    d=Math.min(d,f.hp-1-q.took); if(d>0){ q.took+=d; X.struck=(X.struck||0)+d; } for(let j=0;j<3;j++) X.shots.push({q,i,d:j===2?Math.max(0,d):null,t:-i*70-j*80,life:430,x0:laneCx((i+j)%LANES)}); });
   else { X.early++; if(s.heal) X.friends.forEach(q=>{ if(q.x!=null) for(let j=0;j<7;j++) glow({x:q.x+rnd(-16,16),y:q.y-rnd(0,40)*q.z,vy:-rnd(0.03,0.08),size:rnd(2.4,4),life:rnd(600,1000),col:'#8affb0'}); }); } }
 /* what they've taken really comes off as the song ends (a rally stopped partway costs them nothing, and her nothing) */
-function rxCommit(X){ if(!B) return; B.rallyK=rxMul(X.kind); B.rallyHealed=0; const s=X.pep;               /* (R_ is gone by now) */
-  if(s.heal&&X.early){ B.rallyHealed=X.early*RALLY_EARLY; B.party.forEach(id=>{ const M=member(id); if(standing(id)) M.hp=Math.min(M.maxhp,M.hp+Math.round(M.maxhp*s.heal*songMul()*B.rallyK*B.rallyHealed)); }); }
+function rxCommit(X){ if(!B) return; B.rallyK=rxMul(X.kind); const s=X.pep;               /* (R_ is gone by now) */
+  if(s.heal&&X.early){ const h=X.early*RALLY_EARLY; B.party.forEach(id=>{ const M=member(id); if(standing(id)) M.hp=Math.min(M.maxhp,M.hp+Math.round(M.maxhp*s.heal*songMul()*B.rallyK*h)); }); }
   X.foes.forEach(q=>{ q.f.rallied=Math.min(q.took,q.f.hp-1); q.f.hp-=q.f.rallied; }); }
 
 /* ---------- the friends play along ---------- */
@@ -326,15 +328,15 @@ function rxOver(T0,ahead){
   X.shots.forEach(p=>{ if(p.t<0||!p.q.at) return; const k=p.t/p.life, e=k*k, x=p.x0+(p.q.at[0]-p.x0)*e, y=HITLINE+(p.q.at[1]-p.q.at[2]*0.5-HITLINE)*k-Math.sin(k*Math.PI)*(WIDE?70:26); glowAt(x,y,16,'#ffd860',0.9); ultNote(b,x,y+5,15,'#fff3c0',k*2,false); }); }
 /* the header: a star for each golden phrase, and how long the double notes last */
 function rxHeader(T0){
-  const X=R_.rx; if(!X||!X.gold.length||R_.done) return; const n=X.gold.length, cx=(98+CANCEL.x)/2, y=CANCEL.y+T0+13, w=21;
+  const X=R_.rx; if(!X||!X.gold.length||R_.done) return; const n=X.gold.length, cx=(122+CANCEL.x)/2, y=CANCEL.y+T0+13, w=21;
   X.gold.forEach((g,i)=>blitPic(starPic(g.done?1:g.lost?2:0),cx+(i-(n-1)/2)*w,y-(R_.time<X.dbl?3:0),1+(g.done&&X.burst>0&&i===X.gold.filter(q=>q.done).length-1?X.burst/700*0.7:0)));
   if(R_.time<X.dbl&&!(R_.battle&&R_.battle.noScore)){ const k=(X.dbl-R_.time)/X.dblLen; b.fillStyle='rgba(8,12,34,.75)'; b.beginPath(); b.roundRect(cx-41,y+9,82,6,3); b.fill(); b.fillStyle='#ffd84a'; b.beginPath(); b.roundRect(cx-40,y+10,Math.max(3,80*k),4,2); b.fill(); } }
 /* the words, after the blit */
 function rxText(T0){
   const X=R_.rx; if(!X||R_.done) return;
   if(X.kind!=='normal'&&!X.lesson){ const nm=R_.battle?R_.battle.name:"Growing "+SPECIES[R_.plot.sp].name, w=TW(nm,26); if(w<205) T(CHARTS[X.kind].name,15+w,T0+18,17,X.kind==='gentle'?'#b8f0a0':'#ffb0d8'); }
-  if(R_.time<X.dbl&&!(R_.battle&&R_.battle.noScore)) TO("x2",(98+CANCEL.x)/2+58,CANCEL.y+T0+20,20,'#ffe08a','center',true,2);
-  if(X.word>0){ const t=1300-X.word, a=Math.min(1,t/90,X.word/350), z=t<160?1.5-0.5*t/160:1; m.globalAlpha=a; TO("Flourish!",LW/2,HITLINE+84-t/60,Math.round(54*z),'#ffe89a','center',true,3); m.globalAlpha=1; }
+  if(R_.time<X.dbl&&!(R_.battle&&R_.battle.noScore)) TO("x2",(122+CANCEL.x)/2+58,CANCEL.y+T0+20,20,'#ffe08a','center',true,2);
+  if(X.word>0){ const t=1300-X.word, a=Math.min(1,t/90,X.word/350), z=t<160?1.5-0.5*t/160:1; m.globalAlpha=a; TO("Flourish!",LW/2,HITLINE+(X.hitNow?74:84)-t/60,Math.round(54*z),'#ffe89a','center',true,3); if(X.hitNow) TO("Bonus hit: "+X.hitNow.toLocaleString(),LW/2,HITLINE+97-t/60,30,'#ffd24a','center',true,2); m.globalAlpha=1; }
   X.say.forEach(s=>{ if(s.f.x==null) return; const a=Math.min(1,s.t/150,(1500-s.t)/300); m.globalAlpha=a; const F=WIDE?30:25, w=TW(s.txt,F,true)/2, x=WIDE?clamp(X.foes?-sideX()/2:LW+sideX()/2,FX0()+w+4,FX1()-w-4):clamp(s.f.x,w+6,LW-w-6); TO(s.txt,x,(WIDE?HITLINE-(X.foes?118:74):s.f.y-86*s.f.z)-s.t/90,F,'#fff0b8','center',true,2); m.globalAlpha=1; });
   X.nums.forEach(p=>{ if(!p.q.at) return; m.globalAlpha=Math.min(1,(1000-p.t)/300); TO(p.txt,p.q.at[0],Math.max(T0+114,p.q.at[1]-p.q.at[2]-6-p.t/40+(WIDE?0:14)),WIDE?28:27,'#ffd24a','center',true,2); m.globalAlpha=1; });
   if(X.kind==='virtuoso') for(const n of R_.chart.notes){ if(n.t-R_.time>900) break; if(n.done) continue;

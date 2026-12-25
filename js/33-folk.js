@@ -189,6 +189,13 @@ function folkRouteD(s,L){
   const ms=Math.max(0,G.clock-s.t0)*MS_PER_MINUTE, dur=(s.t1-s.t0)*MS_PER_MINUTE;
   return Math.min(L,ms*(s.run?L/dur:Math.max(FOLK_WALK,L/dur)));
 }
+/* A walk that ends at a door (or the way out of a place), with the next part of their day somewhere else: they go in as they get there, fading, rather than stand on the step
+   till the time's up (Dec 25: at ten past six there were five of them on the Tipsy Toad's), and fade in where they come out of one. How much of them shows, 0 gone. */
+const DOOR_FADE=350;
+const segBeside=(F,s,k)=>{ const n=F.sched.find(q=>(k>0?Math.abs(q.t0-s.t1):Math.abs(q.t1-s.t0))<0.01&&(!q.on||q.on())); return !n||n.place!==s.place; };
+function doorFade(F,s,L){
+  if(!s.route||s.run) return 1; const ms=Math.max(0,G.clock-s.t0)*MS_PER_MINUTE, dur=(s.t1-s.t0)*MS_PER_MINUTE, left=ms-L/Math.max(FOLK_WALK,L/dur);
+  return Math.min(left>0&&segBeside(F,s,1)?clamp(1-left/DOOR_FADE,0,1):1,ms<DOOR_FADE&&segBeside(F,s,-1)?clamp(ms/DOOR_FADE,0.02,1):1); }
 /* ---- counters (the user, Dec 21: Ruby walked through hers at 6 PM) ----
    A shopkeeper never walks through a counter: where a walk goes from behind one (box, room px) to the room, they fade out there and
    fade in again just beside it (out), quickly, then walk on; coming to work, the other way round. Each such stretch of a route is
@@ -235,7 +242,7 @@ function folkHere(key){
     const o=F.obj, rt=F.rt;
     o.shop=s.shop; o.reach=s.reach; o.seg=s; o.run=!!s.run; o.sleepy=!!s.sleepy; o.busk=!!s.busk;
     o.fade=1; o.act=null; o.seated=false; o.umbrella=o.name==='Sister Colette'&&!PLACES[key].room;      /* (hers goes everywhere out of doors with her, rain or shine; everyone's from the funeral stayed in their hands: the user, Dec 24) */
-    if(s.route){ const R=s.route, L=routeLen(R), d=folkRouteD(s,L), p=routeAt(R,d);
+    if(s.route){ const R=s.route, L=routeLen(R), d=folkRouteD(s,L), p=routeAt(R,d); o.fade=doorFade(F,s,L); if(!o.fade) continue;
       o.x=p.x; o.y=p.y; o.dir=p.dir; o.moving=d<L; o.walkD=d;
       const h=R.hop&&hopAt(R,d); if(h){ o.x=h.x; o.y=h.y; o.dir=h.dir; o.moving=false; o.fade=h.a; } }                    /* (walkD: how far they've come, for their steps: drawFolk) */
     else { if(rt.seg!==s&&s.life&&G.area===key&&LIFE.area===key&&rt.seg&&!rt.seg.route&&rt.seg.life&&rt.seg.place===key&&G.clock-s.t0<3){ rt.seg=s; rt.come=true; }      /* (on to the next part of their day in the same place, before her eyes) */
@@ -276,7 +283,7 @@ const tituThere=()=>{ const t=tituStage(); return (t==='stray'||t==='aloof')&&!!
 /* away from Lil in town: 'hide' (from Tituba) or 'door' (waiting for Lil), else null */
 function bellaOut(){
   const s=folkSeg(FOLK_BY_NAME.Lil); if(!s) return null;
-  const inBar=s.place==='bar'&&!bellaInBar(), titu=tituThere();
+  const F=FOLK_BY_NAME.Lil, inBar=(s.place==='bar'||s.place==='town'&&s.route&&!doorFade(F,s,routeLen(s.route))&&!!F.sched.find(q=>Math.abs(q.t0-s.t1)<0.01&&q.place==='bar'))&&!bellaInBar(), titu=tituThere();      /* (gone in at its door already) */
   if(titu&&(inBar||BELLA_RT.fled===G.day)) return 'hide';
   return inBar?'door':null;
 }
@@ -761,7 +768,7 @@ const FOLK_TALK={
    A line for a heart (hearts) says so on each of its steps, and the talk box shows it (drawTalk, 16-story.js).
    More lines, and the hearts': 38-folk-lines.js */
 /* who somebody's thinking of shows on their face: a line of theirs that names them (one with a face of its own keeps it) */
-const FOLK_MOOD={Lil:[[/\bPhil\b/,'lil-batting-eyelashes']],Ruby:[[/\bScooter\b/,'ruby-blush']],Gerald:[[/\bGinger\b/,'gerald-blush']],Ginger:[[/\bGerald\b/,'ginger-blush']],Chason:[[/you got this|let's go|one more|do it/i,'chason-just-do-it']],
+const FOLK_MOOD={Lil:[[/\bPhil\b/,'lil-batting-eyelashes']],Ruby:[[/\bScooter\b/,'ruby-blush']],Gerald:[[/\bGinger\b/,'gerald-blush']],Ginger:[[/\bGerald\b/,'ginger-blush']],Chason:[[/you got this|let's go|one more|do it/i,'chason-just-do-it'],[/protein|trust me|listen|gotta|secret|rule|always|never|first/i,'chason-talking']],
   Scooter:[[/\bRuby\b|one good shirt|spill half|ain't much of a rumor|lunch, though/,'scooter-sheepish'],[/Kiddin'|novel|framed the ticket|wrote it down|forty times|on two\.|hubcap/,'scooter-laughing'],
     [/Tips welcome|Third stone|distract the HOA|in my jar|ribbit|waitin'|ten pounds/,'scooter-wink'],[/duet|wrote a song|put your name in a song|rhymes with|E-flat|walkin' tempo|sing better full/,'scooter-singing']],
   Bella:[[/pleased with herself|very best bone|on your behalf|barks once|half a stick|carries a single leaf/,'bella-proud'],[/growl|smells the cat|suspiciously/,'bella-jealous'],[/whine|pockets|sad eyes/,'bella-puppy-eyes'],

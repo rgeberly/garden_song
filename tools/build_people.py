@@ -270,7 +270,7 @@ def portrait_cut(a):
 
 
 # white showing through a gap in someone's other faces (by an arm, her neck, between locks of hair), as points: shares of the picture
-MOOD_GAPS = {'lil-flustered': [(.357, .633), (.916, .542), (.911, .6), (.892, .741), (.892, .446), (.245, .505), (.242, .422), (.816, .281), (.847, .345)],
+MOOD_GAPS = {'chason-talking': [(.2, .985), (.79, .985), (.17, .99)], 'lil-flustered': [(.357, .633), (.916, .542), (.911, .6), (.892, .741), (.892, .446), (.245, .505), (.242, .422), (.816, .281), (.847, .345)],
     'lil-friendly': [(.356, .617), (.866, .345), (.93, .561), (.333, .67), (.394, .636)],
     'lil-furious': [(.338, .688), (.231, .437), (.385, .674), (.295, .636)], 'lil-sad': [(.29, .692), (.33, .612)],
     'chason-pumped': [(0, .999), (.824, .999)], 'phil-shaking-drink': [(.44, .486), (.244, .585), (.228, .999)],

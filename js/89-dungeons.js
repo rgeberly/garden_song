@@ -1,6 +1,6 @@
 /* ================================================================
    THE STORY'S FOUR DUNGEONS: WHAT THEY SHARE (Dec 24, 2026; the plan: drafts/dungeons-draft.md, the story: drafts/story-bible.md)
-   Down the well (91-well.js), the Fermata (92-fermata.js), the catacombs (93-catacombs.js), under the Heartwood (94-roots.js); their pests
+   Down the well (91-well.js), the Fermata (92-fermata.js), the catacombs (93-catacombs.js), under the Heartwood (94-roots.js); and the sea cave, the way to the ship (98-sea-cave.js); their pests
    (90-dungeon-pests.js). Each place is a line in DUNGEON_PLACES here and in tools/dungeon_places.py (its size and hers: keep them in step).
    A dungeon hangs what happens in its places on DUNG[<place>], any of:
      dark    {rgb,a,r}: how dark it is there, whatever the hour (a colour and how strong), and how far her own light reaches (world px; 0: none)
@@ -44,6 +44,8 @@ const DUNGEON_PLACES={
   handshall:["The Hall of Hands",960,540,1.05,1.40,'roots','roots_spring','gravel_step',{knots:[60,291,2,1],otherside:[900,298,6,1]}],
   otherside:["The Other Side",500,500,1.20,1.55,'roots','roots_spring','gravel_step',{handshall:[46,373,2,1],nest:[402,219,5,1]}],
   nest:["The Nest",960,540,1.05,1.40,'roots','nest_spring','gravel_step',{otherside:[55,324,2,1]}],
+  seacave:["The Sea Cave",960,540,0.80,1.35,'cave','den_spring','sand_step',{cove:[68,372,2,1],grotto:[536,238,4,1]}],
+  grotto:["Behind the Falls",960,540,0.85,1.35,'cave','den_spring','sand_step',{seacave:[62,310,2,1]}],
 };
 const DUNG={}, DUNG_KEYS=Object.keys(DUNGEON_PLACES), dungOf=a=>DUNGEON_PLACES[a]&&DUNGEON_PLACES[a][5];
 const inDungeon=()=>!G.indoors&&!!DUNGEON_PLACES[G.area];

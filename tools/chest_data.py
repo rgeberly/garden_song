@@ -3,7 +3,7 @@
 as the prop editor's Chests layer reads and saves it (tools/prop-editor.html, through serve.py's /api/chests-save).
 load(): the list. save(new, was): checks it and writes it; `was` is the list the editor started from, so a change
 made elsewhere meanwhile is never overwritten. The old file goes to the art folder's backup/ each time."""
-import os, sys, re, json, time, shutil
+import os, sys, re, json, time, shutil, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -57,6 +57,16 @@ def clean(q, sizes):
     return out
 
 
+def places():
+    """every place's size, asked of a fresh Python each time: serve.py may have been running since before a place was
+    made, and then refused the whole list over a chest standing there (the user, Dec 25)"""
+    code = ("import sys, json; sys.path.insert(0, 'tools'); import map_edit as ME; "
+            "print('@@' + json.dumps({k: [A['game']['w'], A['game']['h']] for k, A in ME.AREAS.items() if k != 'house'}))")
+    r = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, cwd=ROOT)
+    if r.returncode or '@@' not in r.stdout: raise ValueError('the list of places could not be read: ' + ((r.stderr.strip().splitlines() or ['no answer'])[-1]))
+    return json.loads(r.stdout.split('@@', 1)[1])
+
+
 def write(L):
     t = HEAD + 'const CHESTS=[\n' + ',\n'.join(json.dumps(q, ensure_ascii=False, separators=(',', ':')) for q in L) + '\n];\n'
     with open(FILE + '.new', 'w', encoding='utf-8', newline='\n') as f: f.write(t)
@@ -64,11 +74,11 @@ def write(L):
 
 
 def save(new, was):
-    import map_edit as ME, trace_places as TP
+    import trace_places as TP
     old = load()
     if was != old: raise ValueError('the chests were changed somewhere else since this page opened. Reload the page first')
     if not isinstance(new, list) or not new or len(new) > 500: raise ValueError('that is not a list of chests')
-    sizes = {k: (A['game']['w'], A['game']['h']) for k, A in ME.AREAS.items() if k != 'house'}
+    sizes = places()
     L = [clean(q, sizes) for q in new]; ids = [q['id'] for q in L]
     if len(set(ids)) != len(ids): raise ValueError('two chests have the same id')
     if L != old:

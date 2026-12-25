@@ -2,14 +2,14 @@
    KAITLYN'S STORY MOVES (Dec 21, 2026; tools/build_moves.py: KAIT_MOVES, from party/Kaitlyn/opening/)
    kneel   down on one knee beside someone small, stroking them (facing right, or turned round), till kaitRise()
    plant   down on both knees with her back to us, patting the ground, till kaitRise()
-   wind    a gust in her hair and shirt, facing up and to the left, once
+   wind    a gust in her hair and shirt, facing up and to the left (flip: to the right), once
    kaitAct(k, flip) starts one where she stands (she's to face KAIT_DIR[k] first); kaitlynFrame (00-core.js) draws it in place of her standing picture, in
    whatever she's wearing (36-style.js's set 'moves'). Walking off ends it. Not in her bikini. With her duffel bag in hand she sets it down by her (bagEnt).
    ================================================================ */
 const IMG_MOVES=new Image(), KACT_ROW={}, KACT_MS=62, KACT_PAT=95, KACT_HOLD=[8,16]; let KACT=null;
 KAIT_MOVES.rows.forEach((r,i)=>{ KACT_ROW[r.k]=i; });
 const kaitMovesImg=()=>IMG_MOVES.src?IMG_MOVES:fetchImg(KAIT_MOVES.img,IMG_MOVES);
-function kaitAct(k,flip,ms){ if(typeof suited==='function'&&suited()||typeof nbOn==='function'&&nbOn()) return; const P=G.player; kaitMovesImg(); if(typeof styleReady==='function') styleReady(['moves']); P.moving=false; P.dir=k==='kneel'&&flip?6:KAIT_MOVES.rows[KACT_ROW[k]].dir;
+function kaitAct(k,flip,ms){ if(typeof suited==='function'&&suited()||typeof nbOn==='function'&&nbOn()) return; const P=G.player; kaitMovesImg(); if(typeof styleReady==='function') styleReady(['moves']); P.moving=false; P.dir=flip&&k==='kneel'?6:flip&&k==='wind'?1:KAIT_MOVES.rows[KACT_ROW[k]].dir;
   KACT={k,flip:!!flip,t0:G.t,up:0,ms:ms||0,x:P.x,y:P.y,bag:duffelOn()}; }
 function kaitRise(){ if(KACT&&KACT.k!=='wind'&&!KACT.up) KACT.up=G.t; }
 const KACT_UP=(25-KACT_HOLD[1])*KACT_MS;                /* (how long she takes getting up) */

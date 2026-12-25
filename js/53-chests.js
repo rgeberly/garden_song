@@ -134,7 +134,7 @@ const FILM_PICS={};
 /* someone's picture as an X-ray: their outline a pale glow, what's light in it bone */
 function filmPic(p){
   if(FILM_PICS[p]) return FILM_PICS[p]; const [k,id]=p.split(':');
-  if(!id&&k!=='none'){ const im=FILM_PICS['@'+p]||(FILM_PICS['@'+p]=Object.assign(new Image(),{src:'assets/sprites/xray_'+p+'.webp'})); return imgOk(im)?im:null; }
+  if(!id&&k!=='none'){ const im=FILM_PICS['@'+p]||(FILM_PICS['@'+p]=fetchImg('assets/sprites/xray_'+p+'.webp')); return imgOk(im)?im:null; }
   if(k==='scan'||k==='stack'){ const base=filmPic('sunshine'); return base?FILM_PICS[p]=scanPic(k==='stack'?9:+id,base):null; }
   const cv=document.createElement('canvas'); cv.width=300; cv.height=400; const c=cv.getContext('2d'); c.fillStyle='#05080f'; c.fillRect(0,0,300,400);
   if(k==='none'){ const g=c.createRadialGradient(150,200,10,150,200,220); g.addColorStop(0,'#101a28'); g.addColorStop(1,'#04060c'); c.fillStyle=g; c.fillRect(0,0,300,400); return FILM_PICS[p]=cv; }

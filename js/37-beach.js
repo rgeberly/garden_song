@@ -22,7 +22,7 @@ function seaMap(){
     const D=g.getImageData(0,0,im.width,im.height).data, a=new Uint8Array(im.width*im.height);
     for(let i=0;i<a.length;i++) a[i]=D[i*4];
     SEA_MAP.w=im.width; SEA_MAP.h=im.height; SEA_MAP.d=a; };
-  im.src='assets/sprites/beach_water.png';
+  fetchImg('assets/sprites/beach_water.png',im);
   return null;
 }
 function seaVal(x,y){

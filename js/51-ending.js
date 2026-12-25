@@ -74,7 +74,7 @@ function endNotes(n,x,y,s){ const k=END.humA[n]||0; if(k<0.02) return; const col
    panes: build_gates.py's alone()), dark, or lit violet: the lit one laid over it, its light wavering a little, a glow at its flame (LAMP_FLAME: where, as shares
    of the picture, as the build prints) and a pool of violet on the floor. LAMP_H: how tall it's drawn (she's about 79) */
 const LAMP_H=27, LAMP_FLAME=[0.518,0.645], LAMP_DARK='rgba(10,22,34,.5)'; let END_LAMP=null;
-function endLampImg(){ if(!END_LAMP){ END_LAMP=[new Image(),new Image()]; END_LAMP[0].src='assets/sprites/veil_lantern_alone.webp'; END_LAMP[1].src='assets/sprites/veil_lantern_alone_lit.webp'; } const ok=imgOk(END_LAMP[0])&&imgOk(END_LAMP[1]);
+function endLampImg(){ if(!END_LAMP)END_LAMP=['','_lit'].map(k=>fetchImg('assets/sprites/veil_lantern_alone'+k+'.webp')); const ok=imgOk(END_LAMP[0])&&imgOk(END_LAMP[1]);
   if(ok&&!END_LAMP[2]){ const u=END_LAMP[0], c=END_LAMP[2]=document.createElement('canvas'), q=c.getContext('2d'); c.width=u.naturalWidth; c.height=u.naturalHeight; q.drawImage(u,0,0); q.globalCompositeOperation='source-atop'; q.fillStyle=LAMP_DARK; q.fillRect(0,0,c.width,c.height); }      /* (unlit, in the cavern's dark: its pale glass was the brightest thing down there) */
   return ok; }
 function endLamp(x,y){ if(!END.lamp||!endLampImg()) return;
@@ -155,7 +155,7 @@ function endBack(){
   for(let i=0;i<70;i++){ const x=rn()*W, y=f+rn()*120-22; c.fillStyle='rgba(120,220,180,'+(0.08+rn()*0.2).toFixed(2)+')'; c.beginPath(); c.ellipse(x,y,2+rn()*7,1+rn()*2,0,0,TAU); c.fill(); }
   END_BACK={w:W,h:H,cv}; return cv; }
 const CAVE_F=0.72; let END_CAVE=null;
-function endCave(){ if(!END_CAVE){ END_CAVE=new Image(); END_CAVE.src='assets/scenes/heartwood_cavern_wide.jpg'; } return END_CAVE.complete&&END_CAVE.naturalWidth?END_CAVE:null; }
+function endCave(){ if(!END_CAVE)END_CAVE=fetchImg('assets/scenes/heartwood_cavern_wide.jpg'); return END_CAVE.complete&&END_CAVE.naturalWidth?END_CAVE:null; }
 function drawEndRoots(){
   /* its painting (Dec 21: scenes wide/heartwood cavern, the whole square: CAVE_F is how far down it they stand), the view lifting toward the
      light as they go up to it (END.look); the drawn cavern is only till it has loaded */

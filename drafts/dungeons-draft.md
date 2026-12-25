@@ -83,16 +83,19 @@ notes spell his name and the rest is the R. Three hints, for whoever wants them:
 - the shanty book in the galley marks every rest with a big R
 - Ginger, asked back home: "A rest is a note too, you know. It only holds still."
 
-A wrong name gets one knock from inside. The right one opens it, and it's empty but for a note: *"Nice try. Quarterdeck. Midnight. Bring friends. - G."*
+A wrong name gets one knock from inside. The right one opens it, and it's empty but for a note: *"Nice try. The big bridge. Midnight. Bring friends. - G."*
 
-**Greg (about Lv.48)** is on the quarterdeck from then on, once the Captain's been relieved. Very large, very cheerful, not dead: he never asked anyone where the
+**Greg (about Lv.48)** is "on the big bridge" from then on (your idea, Dec 24): Sweetbay hasn't got one, so he's on the boardwalk in Cypress Slough, by Florida Man's
+fish camp, and the two of them don't agree what it's called. Florida Man puts five bucks on the little one. Greg is very large, very cheerful, not dead: he never asked anyone where the
 ship was going. He'll wait as long as she likes, so the locker can be opened at the ship's own level and the fight kept for much later.
 - He wears the gloves, so everything he does lands twice.
 - Every other turn he draws another famous sword from his back and announces it. One is a fake that always does 1, and he never notices.
 - At half HP: "Now I'm using BOTH hands!", and two swords at once.
-- Beaten, he laughs, takes the gloves off and writes her name under his. Lost, nothing's lost: he'd love to go again.
+- Beaten, he calls time out: there's one he's never drawn, the most legendary blade of them all, saved for a truly worthy opponent. It's the **Excalipaw** (yours, Dec 24),
+  Tituba's best weapon (+33 Strength, +6 Luck, +8% critical hits). "This is for a CAT!"
+- Then he laughs, takes the gloves off and writes her name under his. Lost, nothing's lost: he'd love to go again.
 
-**Still to make:** his design (one picture first, for your OK), then standing, walking, two attacks and a portrait; the locker's screen; his words.
+**All of it's in the game** (`?alltest&ship=greg`, `shipTest('gregfight')`).
 
 ## 3. The catacombs (6 screens)
 

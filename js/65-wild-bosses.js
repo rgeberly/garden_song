@@ -109,7 +109,7 @@ const FLORW={
   beaten:[FM("GOOD fight! GREAT fight! Same time tomorrow? No! I got court."),K('grin',"Good luck!"),FM("I'm on the JURY!")],
   capn:["You met him, didn't you? Shorts? Lawn chair?","That man owes me a boat."], chason:["You met my guy from the slough! Legend.","We don't talk about the mower, sis."] };
 const florBeaten=()=>beatN('florida')>(G.story.florBeat||0);
-const florHere=()=>G.area==='swamp'&&!openingOn()&&(FLOR.off||!(G.story.flor&&G.day-G.story.flor<FLOR_AWAY)&&(/[?&]florida\b/.test(WILD_Q)||FLOR.test||dayRoll(2)<1/FLOR_DAYS)&&G.clock>=9*60&&G.clock<20*60&&!wx().storm&&wxOf(G.day)!=='storm'&&season()!=='winter');
+const florHere=()=>G.area==='swamp'&&!openingOn()&&(FLOR.off||!(G.story.flor&&G.day-G.story.flor<FLOR_AWAY)&&(/[?&]florida\b/.test(WILD_Q)||FLOR.test||gregWaits()||dayRoll(2)<1/FLOR_DAYS)&&G.clock>=9*60&&G.clock<20*60&&!wx().storm&&wxOf(G.day)!=='storm'&&season()!=='winter');
 const florSolid=(x,y)=>florHere()&&!FLOR.off&&Math.hypot(x-FLOR.x,y-FLOR.y)<18;     /* (he stands on the only steps up to his porch and its chest) */
 const nearFlor=(f=1)=>florHere()&&!FLOR.off&&Math.hypot(G.player.x-FLOR.x,G.player.y+9-FLOR.y)<44*f;
 /* each frame in the slough (updateMountainPests) */
@@ -120,7 +120,7 @@ function florTick(dt){
   if(FLOR.day!==G.day&&Math.hypot(FLOR.x-G.player.x,FLOR.y-G.player.y)<300){ FLOR.day=G.day; if(!G.story.florMet) say(FLORW.saw); }
   return false; }
 function florInteract(){ if(!nearFlor()) return false; const S=G.story, first=!S.florMet; S.florMet=S.florMet||G.day; FLOR.face=G.player.x>FLOR.x;
-  playStory([{run:()=>{ G.player.dir=dirFromVec(FLOR.x-G.player.x,FLOR.y-G.player.y-9); G.player.moving=false; }}].concat(first?FLORW.first:[FM(FLORW.hello[(G.day+FLOR.n++)%FLORW.hello.length])],partyLevel()<FLOR_READY?[FLORW.early]:[],
+  playStory([{run:()=>{ G.player.dir=dirFromVec(FLOR.x-G.player.x,FLOR.y-G.player.y-9); G.player.moving=false; }}].concat(first?FLORW.first:[FM(florGregSays()||FLORW.hello[(G.day+FLOR.n++)%FLORW.hello.length])],partyLevel()<FLOR_READY?[FLORW.early]:[],
     [{run:()=>askFolk(FLOR_WHO,{title:FLORW.title,sub:FLORW.subs[(G.day+FLOR.n)%FLORW.subs.length],answers:[{name:FLORW.fight,say:FLORW.start.concat([{run:()=>{ G.scene='world'; enterBattle({species:'florida',lv:FLOR_LV,x:FLOR.x,y:FLOR.y,hp:pestStats('florida',FLOR_LV).hp}); }}])},{name:FLORW.leave,say:{run:()=>{}}}],none:{run:()=>{}}})}])); return true; }
 function florEnts(cam){ if(!florHere()) return []; const at=()=>[FLOR.x-cam.x,FLOR.y-cam.y,placeKait(FLOR.y)];
   return [{y:FLOR.y,o:'florida',sh:c=>{ const [x,y,s]=at(); c.translate(x,y); c.scale(s,s); c.translate(-x,-y); pestShadow(c,'florida',x,y,G.t,FLOR.face,0,false); },

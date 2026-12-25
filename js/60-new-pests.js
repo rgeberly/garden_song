@@ -138,7 +138,7 @@ Object.assign(ROAM_MAX,{cove:5,swamp:5,backlane:4,den:4}); Object.assign(ROAM_KE
 const BINGBONG_P={cove:0.1,swamp:1/60,den:1/60,deepwoods:1/60};
 { const pool=areaPool; areaPool=y=>{ const L=pool(y); return G.area==='cove'?L.concat(COVE_ALSO):G.area==='backlane'?L.concat(LANE_ALSO.filter(k=>outNow(PESTS[k]))):L; };
   const roll=rollChamp; rollChamp=sp=>!PESTS[sp].noChamp&&roll(sp); }
-const bingbongKind=()=>PESTS.panjrjr&&jrOut()&&Math.random()<JRJR_P?'panjrjr':'bingbong', JRJR_P=1/8;          /* (one in eight is Panama Jr. Jr. instead, once she's met his father: 88-panama-jr.js) */
+const bingbongKind=()=>PESTS.panjrjr&&jrOut()&&Math.random()<(JRJR_AT[G.area]||JRJR_P)?'panjrjr':'bingbong', JRJR_P=1/8, JRJR_AT={};          /* (one in eight is Panama Jr. Jr. instead, once she's met his father: 88-panama-jr.js) */
 const bingbongDue=()=>!!BINGBONG_P[G.area]&&!roamList().some(p=>PESTS[p.species].tiny)&&Math.random()<BINGBONG_P[G.area];
 /* ---------- a shy one on the map: it runs from her, and gives out ----------
    It hops off once she's within SHY_SEES of it, a little quicker than she walks and well under her run (SHY_PACE of her walk, on average); after SHY_PUFF ms of

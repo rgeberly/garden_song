@@ -69,7 +69,7 @@ function nearTinyNest(f=1){
   return Math.hypot(G.player.x-TINY_NEST.x,G.player.y-(TINY_NEST.y+16))<40*f;
 }
 /* the nest is in the way once it's built */
-const tinyNestSolid=(x,y)=>{ const st=tinyStage(); return !!st&&st!=='lost'&&st!=='egg'&&Math.hypot(x-TINY_NEST.x,(y-TINY_NEST.y)*1.4)<16; };
+const tinyNestSolid=(x,y)=>{ const st=tinyStage(); return !!st&&st!=='lost'&&st!=='egg'&&Math.hypot(x-TINY_NEST.x,(y-TINY_NEST.y)*1.4)<11; };
 /* he's at home in the nest (when joined: left at home, or hurt) */
 const tinyHome=()=>!G.party.includes('tiny')||isHurt('tiny')||xmDay();      /* (and at Christmas, whoever's in her party: 86-christmas.js) */
 function tinyInteract(){
@@ -160,15 +160,17 @@ function drawTinyBird(c,x,y,h,baby,how){
 }
 const TINY_DOZE_MS=70;                        /* per frame of his falling asleep */
 const BABY_SHEET_H=90, TINY_SHEET_H=66;      /* their heights in party.webp (BABY_H and PARTY_FIT in build_art.py) */
+const TINY_K=0.54;                            /* he (and his egg) at home, a good deal smaller than Tituba (the user, Dec 24); his nest is as big as it always was */
 /* the nest (once built) and whoever is in it, for drawHouse: k logical px per painting px */
 function tinyHouseEnt(k,cam){
   const st=tinyStage();
   if(!st||st==='lost'||st==='egg') return null;
   return {y:TINY_NEST.y,o:'nest',f:()=>{
-    const x=TINY_NEST.x*k, y=cam.top+(TINY_NEST.y-cam.y)*k, P=G.player;
+    const X=TINY_NEST.x*k, Y=cam.top+(TINY_NEST.y-cam.y)*k, P=G.player, x=0, y=0;
+    b.save(); b.translate(X,Y); try{
     b.fillStyle='rgba(30,14,4,.32)'; b.beginPath(); b.ellipse(x,y+1,16,4,0,0,7); b.fill();
     const back=()=>drawShopPic('tiny nest',x,y-6,34,22);
-    back();
+    back(); b.translate(0,-3); b.scale(TINY_K,TINY_K);
     if(st==='nest'||st==='hatching'){
       const H=PARTY_ART.tiny&&PARTY_ART.tiny.hatch;
       if(TINY_ANIM.hatch&&H){ tinyFrame(b,onceFrame(H,TINY_ANIM.hatch,TINY_HATCH_MS),H.ax,H.ay,x,y-5,TINY_EGG_H/H.eh); return; }
@@ -180,6 +182,7 @@ function tinyHouseEnt(k,cam){
     else drawTinyBird(b,x,y-6-hop,22,false,st==='grown'&&near?'tweet':null);
     /* asleep in the nest at night, like Ivy at the foot of the bed */
     if(st==='joined'&&G.clock>=IVY_SLEEPS) drawMood(b,x+8,y-34,'sleep');
+    } finally{ b.restore(); }
   }};
 }
 function updateTiny(dt){ if(TINY_GULP.t>0) TINY_GULP.t-=dt; }

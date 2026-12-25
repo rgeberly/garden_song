@@ -30,6 +30,7 @@ const XMASW={
   eveAgain:[['k',"It's Christmas Eve! Hats, everyone.",'kaitlyn-big-smile']],
   eveNote:"Everyone will be at the church tonight, after six.",
   day:[['k',"Merry Christmas!",'kaitlyn-big-smile'],['k',"There are presents under the tree. Somebody's been up all night. I think it was everybody.",'kaitlyn-amazed']],
+  onDay:{week:"One ornament a day on the tree.",eve:"Christmas Eve at the church, from 6 PM.",day:"Christmas Day. No pests, and presents under the tree."},
   coming:{eve:d=>"Christmas Eve at the church is "+d+", from 6 PM.",day:d=>"Christmas Day is "+d+"."},
   /* each friend's present: the first year's, then every year after */
   gifts:{
@@ -152,9 +153,9 @@ houseInteract=(was=>function(){ if(xmHouseA()) return; was(); })(houseInteract);
 houseTarget=(was=>function(){ xmNest(); return xmTreeUse()?sizeT(xmLeft().length?'xmgifts':'xmtree',XM_TREE.x,XM_TREE.y,170,210):was(); })(houseTarget);
 houseSolid=(was=>function(x,y){ xmNest(); return xmasUp()&&Math.hypot(x-XM_TREE.x,(y-XM_TREE.y+4)*1.5)<21||xmLeft().length>0&&Math.hypot(x-342,(y-268)*1.3)<15||was(x,y); })(houseSolid);
 /* the stockings over the fire, one for everyone who's joined; Tex's is on the floor, where he can reach it */
-const XM_SOCKS=[['kaitlyn','s0',283,0],['ivy','s1',300,-0.05],['tituba','s2',334,0.05],['dracula','s4',317,0.02],['dizzy','s5',351,-0.04]], SOCK_Y=146, SOCK_H=25;
+const XM_SOCKS=[['kaitlyn','s0',281,0],['ivy','s1',296,-0.05],['tituba','s2',326,0.05],['dracula','s4',311,0.02],['dizzy','s5',341,-0.04]], SOCK_Y=146, SOCK_H=25;
 function drawSocks(at,k){ const F=xmFriends(); for(const [id,s,x,r] of XM_SOCKS){ if(id!=='kaitlyn'&&!F.includes(id)) continue; const [sx,sy]=at(x,SOCK_Y); b.save(); b.translate(sx,sy); b.rotate(r+Math.sin(G.t/1900+x)*0.012); xmPic(b,s,0,SOCK_H*k,SOCK_H*k); b.restore(); }
-  if(F.includes('tiny')){ const [sx,sy]=at(364,SOCK_Y); xmPic(b,'s3',sx,sy+13*k,13*k); } }
+  if(F.includes('tiny')){ const [sx,sy]=at(354,SOCK_Y); xmPic(b,'s3',sx,sy+13*k,13*k); } }
 friendHouseEnts=(was=>function(k,cam){ xmNest(); const E=was(k,cam); if(!xmasUp()||!xmImg()) return E; const at=(x,y)=>[x*k,cam.top+(y-cam.y)*k], X=xmas(), [tx,ty]=at(XM_TREE.x,XM_TREE.y);
   E.push({y:150,f:()=>drawSocks(at,k)});
   if(xmFriends().includes('tex')){ const [sx,sy]=at(306,263); E.push({y:263,f:()=>{ if(!hlDrawing){ b.save(); b.translate(sx,sy); b.rotate(1.45); xmPic(b,'s1',0,0,20*k); b.restore(); } }}); }
@@ -174,18 +175,17 @@ talkFriend=(was=>function(fr){ const t=xmDay()&&!isHurt(fr.id)&&XMASW.home[fr.id
 tinyInteract=(was=>function(){ if(xmDay()&&tinyStage()==='joined'&&!isHurt('tiny')) playStory([{say:'tiny',text:XMASW.home.tiny}]); else was(); })(tinyInteract);
 ivyHere=(was=>function(){ return was()||(xmDay()&&ivyStage()==='joined'?{...IVY_XMAS,inside:true,mood:'happy'}:null); })(ivyHere);
 ivyHere=(was=>function(){ const v=was(); return v&&v.inside&&xmDay()&&ivyStage()==='joined'?Object.assign(v,IVY_XMAS):v; })(ivyHere);
-/* Dracula's glass: his sip from a fight (dracula_poses.webp, 85-battle-poses.js) with his sword left out: SIP_CUT, where its hilt leaves
-   his glove in each frame and which way it points (python overnight/sipcut.py measures them again if his poses are rebuilt). He holds the
-   glass, and drinks from it every SIP_MS */
-const SIP_CUT=[[138.1,104.3,-0.317],[138.7,106.1,-0.153],[139.1,107,0.014],[139.6,108,0.176],[143.2,110.4,0.315],[141.6,111,0.474],[142,111.8,0.535],[141.4,112.4,0.562],[141.8,113.9,0.559],[140,113.6,0.561],[140.1,113.4,0.563],[140.1,113.4,0.564],[139.7,112.4,0.561],[142,111.6,0.511],[139.5,108.6,0.247],[139.1,107,0.014],[138.7,106.1,-0.153]];
+/* Dracula with a glass: his sip from a fight, without his sword or the arm that held it (tools/build_glass.py, GLASS_ART). He stands with
+   the glass, and drinks from it every SIP_MS */
+let GLASS_IMG=null; const glassImg=()=>{ if(!GLASS_IMG) GLASS_IMG=fetchImg('assets/sprites/dracula_glass.webp'); return imgOk(GLASS_IMG)?GLASS_IMG:null; };
 const SIP_MS=9000, SIP_F=[[4,0],[5,170],[6,170],[7,190],[8,190],[9,240],[10,420],[11,420],[12,260],[13,220],[14,240]], SIP_LEN=SIP_F.reduce((a,q)=>a+q[1],0);      /* ([frame, ms]) */
 function sipFrame(){ let t=G.t%SIP_MS-(SIP_MS-SIP_LEN); if(t<0) return 4; for(const [f,ms] of SIP_F){ if(t<ms) return f; t-=ms; } return 4; }
-drawFriendMap=(was=>function(c,id,x,y,s,anim,mood,flip){ const im=id==='dracula'&&anim==='glass'&&draculaPoses(), P=im&&DRACULA_ART.focus; if(!P||!P.f[4]) return was.apply(this,arguments);
-  const i=sipFrame(), r=P.f[i], [gx,gy,a]=SIP_CUT[i], K=s/FRIEND_MAP, k=K/SC*0.755, ca=Math.cos(a), sa=Math.sin(a), Q=(u0,u1,w)=>[[u0,-w],[u1,-w],[u1,w],[u0,w]].map(([u,v])=>[gx+u*ca-v*sa,gy+u*sa+v*ca]);
+/* (his Santa hat there: as it sits in the fight's own frames, which these are cut from) */
+if(typeof HATS!=='undefined'&&HATS.sets.dposes){ const H=HATS.sets.dposes, L=[]; for(const i in GLASS_ART){ const q=DRACULA_ART.focus.f[i]; for(let j=0;j<H.f.length;j+=5) if(H.f[j]===q[0]&&H.f[j+1]===q[1]){ L.push(GLASS_ART[i][0],GLASS_ART[i][1],...H.f.slice(j+2,j+5)); break; } } HATS.sets.dglass={...H,img:'dracula_glass.webp',f:L}; }
+drawFriendMap=(was=>function(c,id,x,y,s,anim,mood,flip){ const im=id==='dracula'&&anim==='glass'&&glassImg(); if(!im) return was.apply(this,arguments);
+  const [rx,ry,rw,rh,ax,ay]=GLASS_ART[sipFrame()], K=s/FRIEND_MAP, k=K/SC*0.755;
   if(!hlDrawing){ c.save(); c.globalAlpha=.28; c.fillStyle='#1a2810'; c.beginPath(); c.ellipse(x+1*K,y-1*K,24*K,4.5*K,0,0,7); c.fill(); c.restore(); }
-  c.save(); c.translate(x,y); c.scale(k,k); c.translate(-P.ax+(r[5]||0),-P.ay+(r[6]||0)); c.imageSmoothingEnabled=true;
-  for(const L of [Q(0,17,16),Q(8,175,8)]){ c.beginPath(); c.rect(-20,-60,r[2]+40,r[3]+80); L.forEach((p,j)=>j?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); c.clip('evenodd'); }
-  c.drawImage(im,r[0],r[1],r[2],r[3],0,0,r[2],r[3]); c.restore(); if(mood) drawMood(c,x,y-r[3]*k-6,mood); })(drawFriendMap);
+  c.save(); c.translate(x,y); c.scale(k,k); c.imageSmoothingEnabled=true; c.drawImage(im,rx,ry,rw,rh,-ax,-ay,rw,rh); c.restore(); if(mood) drawMood(c,x,y-rh*k-6,mood); })(drawFriendMap);
 /* with everyone about the room, A is for whoever's nearest, not the first on the list, and never in the way of the stove, the armoire or the music stand */
 function xmNearest(){ if(!xmDay()||!G.indoors||G.area!=='garden') return null; const P=G.player, L=friendsHere('house').map(f=>['fr',f.x,f.y,f]), v=ivyHere(), d=dizzyHere(); if(v&&v.inside) L.push(['ivy',v.x,v.y]); if(tinyStage()==='joined') L.push(['nest',TINY_NEST.x,TINY_NEST.y]); if(d) L.push(['dizzy',d.x,d.y]);
   if(nearKitchen()) L.push(['stove',KITCHEN.x,KITCHEN.y]); if(nearWardrobe()) L.push(['armoire',WARDROBE.x,WARDROBE.y]); if(nearStand()) L.push(['stand',HOUSE_STAND.x,HOUSE_STAND.y]);
@@ -310,6 +310,7 @@ MAIL_CHECKS.push(()=>{ if(xmasUp()&&knownFolk('Gerald')) mailSend('xmtree'); });
 areaMusic=(was=>function(){ if(xmasUp()&&!NIGHT1.on&&(G.area==='garden'&&G.indoors||(xmEve()||xmDay())&&['town','square','church'].includes(G.area))) return 'christmas'; return was(); })(areaMusic);
 if(!ASSET_MUS.christmas) ASSET_MUS.christmas='assets/audio/music_christmas.m4a';
 calComing=(was=>function(){ const L=was(); if(season()!=='winter'||openingOn()||endingOn()) return L; const e=EVE_DAY-dayOfSeason(), d=DAYS_PER_SEASON-dayOfSeason(); if(d>0) L.unshift([XMASW.coming.day(d===0?"today":inDays(d)),'#f4f6ff']); if(e>=0) L.unshift([XMASW.coming.eve(e===0?"tonight":inDays(e)),'#f4f6ff']); return L; })(calComing);
+CAL_DAY.unshift(day=>{ if(seasonOf(day)!=='winter') return []; const n=(day-1)%DAYS_PER_SEASON+1, W=XMASW.onDay; return n===DAYS_PER_SEASON?[[W.day,'#ffe08a']]:n===EVE_DAY?[[W.eve,'#ffe08a']]:n>=XM_FROM?[[W.week,'#f4f6ff']]:[]; });
 { const s=saveObj; saveObj=function(){ const o=s(); if(G.xmas) o.xm=G.xmas; return o; }; }
 { const a=applySave; applySave=function(o){ const r=a.apply(this,arguments); G.xmas=o&&o.xm||{}; return r; }; }
 [SM('xmas_hang',"Garden","An ornament hung","Hanging an ornament on the tree at home.",[['get_key_item',0.45]]),

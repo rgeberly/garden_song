@@ -327,7 +327,7 @@ const along=(L,u)=>{ const f=u*(L.length-1), i=Math.min(L.length-2,Math.floor(f)
 /* fetched at start-up, so a page never opens without its painting (a, the painting; s, a tiny copy that fills round it;
    f, the painting with its sides faded, made the first time the page is wider than it) */
 const ART_IMG={};
-function artImg(key){ if(!ART_IMG[key]){ const a=new Image(), s=new Image(); a.src='assets/menus/'+key+'.webp'; s.src='assets/menus/'+key+'_blur.webp'; ART_IMG[key]={a,s,f:null}; } return ART_IMG[key]; }
+function artImg(key){ if(!ART_IMG[key]){ const a=fetchImg('assets/menus/'+key+'.webp'), s=fetchImg('assets/menus/'+key+'_blur.webp'); ART_IMG[key]={a,s,f:null}; } return ART_IMG[key]; }
 Object.values(TREE_ART).forEach(S=>artImg(S.key));
 const artOk=im=>im&&im.complete&&im.naturalWidth>0;
 /* where a painting goes in an area: as big as lets its box show whole, the box in the middle, kept covering the area

@@ -224,6 +224,15 @@ const texMeets=()=>[
   {run:()=>{ G.story.tex='joined'; joinParty('tex'); }},
   {popup:"Tex the old tortoise joins the party!",who:'tex'},
 ];
+/* The last day of winter, and he's still on the ice (the user's: he can't be missed, as the door in the catacombs needs him; drafts/story-bible.md, section 4):
+   she sees him as she steps out into the garden, and goes over by herself. If she never went out that day, she hears him as she goes to bed. */
+const TEX_LAST={see:"...What's that, out on the pool?", close:"Something's on its back out there. It's waving its feet!", hear:"...What was that? It sounded like somebody sighing. Outside."};
+const texLastDay=()=>!G.story.tex&&season()==='winter'&&dayOfSeason()===DAYS_PER_SEASON&&texStage()==='stuck'&&!openingOn()&&!endingOn()&&!(typeof withoutKait==='function'&&withoutKait());
+function texLast(bed){ const p=texIce(), over={run:()=>{ G.area='garden'; G.indoors=false; placeImg('garden'); place(p.x-34,p.y-4,2); }}, say=(text,face)=>({say:'kaitlyn',face:'kaitlyn-'+face,text});
+  playStory([...(bed?[{fade:'out',ms:1},say(TEX_LAST.hear,'questioning'),over,{until:()=>areaReady()}]:[say(TEX_LAST.see,'questioning'),say(TEX_LAST.close,'amazed'),{fade:'out',ms:500},over]),{fade:'in',ms:700},...texMeets()]); }
+let texLastT=0;
+updateWorld=(was=>function(dt){ const r=was(dt); if(G.scene==='world'&&G.area==='garden'&&!G.indoors&&!story&&!ask&&!sleep&&!G.poolSeq&&!G.cast&&texLastDay()){ texLastT+=dt; if(texLastT>900){ texLastT=0; texLast(); } } else texLastT=0; return r; })(updateWorld);
+sleepNext=(was=>function(){ if(sleep&&sleep.phase==='out'&&!sleep.nap&&!sleep.ko&&texLastDay()){ sleep=null; texLast(true); return; } return was(); })(sleepNext);
 
 /* ---------- drawing them ----------
    A friend's battle art, small: s is their size as a share of their battle size, around
@@ -234,10 +243,12 @@ const texMeets=()=>[
 const SLEEP_SIZE=0.62, SLEEP_IMG={};
 function sleepingImg(id){
   if(typeof PARTY_SLEEPING==='undefined'||!PARTY_SLEEPING.includes(id)) return null;
-  const im=SLEEP_IMG[id]||(SLEEP_IMG[id]=Object.assign(new Image(),{src:'assets/sprites/'+id+'_sleeping.png'}));
+  const im=SLEEP_IMG[id]||(SLEEP_IMG[id]=fetchImg('assets/sprites/'+id+'_sleeping.png'));
   return im.complete&&im.naturalWidth?im:null;
 }
+const TINY_MAP=0.65;                          /* Tiny One on a map: a wren, well short of Tituba (the user, Dec 24) */
 function drawFriendMap(c,id,x,y,s,anim,mood,flip){
+  if(id==='tiny') s*=TINY_MAP;
   if(id==='dracula'&&drawDraculaMap(c,x,y,s,mood,flip)) return;        /* (standing about in his own art: 52-dracula.js) */
   const A=PARTY_ART[id], img=id==='dracula'?draculaImg():partyImg(), curl=anim==='curl'&&sleepingImg(id);
   if(curl&&A&&A.stance){ const k=2/SC*s/(A.hd||1), w=(A.stance.bw||A.stance.r[2])*k*SLEEP_SIZE, h=w*curl.naturalHeight/curl.naturalWidth;
@@ -310,10 +321,11 @@ function texTest(step,lv){
   if(!friendTestStart()) return "Open the game with ?partytest first.";
   const S=G.story; delete S.tex; G.party=G.party.filter(id=>id!=='tex');
   G.day=Math.max(G.day,TEX_DAY); G.clock=10*60;
+  if(step==='last'){ G.day=Math.max(G.day,TEX_DAY); while(season()!=='winter'||dayOfSeason()!==DAYS_PER_SEASON) G.day++; G.area='garden'; G.indoors=false; placeImg('garden'); place(HOUSE_DOOR.x,HOUSE_DOOR.y+26,0); return "Tex: the last day of winter"; }
   if(step==='stuck'){ G.area='garden'; G.indoors=false; placeImg('garden'); const p=texIce(); place(p.x-34,p.y-4,2); }
   else if(step==='home'){ S.tex='joined'; joinParty('tex'); G.party=G.party.filter(id=>id!=='tex');
     G.area='garden'; G.indoors=true; houseImg(); place(TEX_HEARTH.x,TEX_HEARTH.y+52,0); }
   else if(step==='fight'){ S.tex='joined'; return friendFight('tex',lv); }
-  else return "Steps: stuck, home, fight";
+  else return "Steps: stuck, last, home, fight";
   return "Tex: "+step+" (day "+G.day+", "+season()+")";
 }

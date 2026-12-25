@@ -136,38 +136,42 @@ function cupPic(){ if(FZ_PIC.cup) return FZ_PIC.cup; const own=shopCut('festival
 const drawPic=(c,im,cx,cy,h)=>{ if(!im) return; const w=h*im.width/im.height; c.save(); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,cx-w/2,cy-h/2,w,h); c.restore(); };
 
 /* ---------- the booth and the stall ----------
-   a little market stall drawn once, as the paintings' things are (planks, a striped cloth awning with a scalloped edge, dark
-   outlines), its back posts behind whoever keeps it and its counter and awning in front. px at size 1, its feet at 0,0 */
-const STALL_W=92, STALL_H=132;
-function stallPic(kind,part){ const key='s'+kind+part+season(); if(FZ_PIC[key]) return FZ_PIC[key]; const K=5, c=document.createElement('canvas'); c.width=(STALL_W+20)*K; c.height=(STALL_H+14)*K; const g=c.getContext('2d'); g.scale(K,K); g.translate((STALL_W+20)/2,STALL_H+6); g.lineJoin=g.lineCap='round'; const ink='#2e1d12', W=STALL_W/2;
-  const wood=(x,y,w,h,col,vert)=>{ g.beginPath(); g.rect(x,y,w,h); g.fillStyle=col; g.fill(); g.save(); g.clip(); const q=vert?g.createLinearGradient(x,0,x+w,0):g.createLinearGradient(0,y,0,y+h); q.addColorStop(0,'rgba(255,228,180,.35)'); q.addColorStop(0.35,'rgba(255,228,180,0)'); q.addColorStop(1,'rgba(40,20,20,.32)'); g.fillStyle=q; g.fillRect(x,y,w,h);
-      g.strokeStyle='rgba(60,34,18,.35)'; g.lineWidth=0.5; for(let i=1;i<4;i++){ g.beginPath(); if(vert){ g.moveTo(x+w*i/4,y); g.lineTo(x+w*i/4+0.4,y+h); } else { const yy=y+h*i/4+Math.sin(x+i)*0.5; g.moveTo(x,yy); g.quadraticCurveTo(x+w/2,yy+0.9,x+w,yy-0.4); } g.stroke(); } g.restore(); g.lineWidth=1.3; g.strokeStyle=ink; g.strokeRect(x,y,w,h); };
-  if(part==='back'){ wood(-W+7,-112,3.4,106,'#7a5230',true); wood(W-10.4,-112,3.4,106,'#7a5230',true); }
-  else { const P={spring:['#f3efe2','#e59ab0','#9cc08a'],summer:['#f3efe2','#5f9fc4','#e8b45a'],fall:['#f3e9d2','#c8622f','#d9a441']}[season()]||['#f3efe2','#c8622f','#d9a441'], cols=kind==='booth'?[P[0],P[1]]:[P[0],P[2]];
-    wood(-W+2,-116,4,116,'#8a5c34',true); wood(W-6,-116,4,116,'#8a5c34',true);
-    /* its counter: boards standing up under a thick top */
-    for(let i=0;i<8;i++) wood(-W+6+i*(STALL_W-12)/8,-22,(STALL_W-12)/8,20.5,['#a8743e','#9c6a38','#b07c46'][i%3],true);
-    wood(-W-1,-27,STALL_W+2,5.4,'#bd8a50');
-    /* the awning: stripes sloping down to a scalloped edge */
-    const n=9, top=-131, mid=-112, at=(t,y)=>{ const k=(y-top)/(mid-top); return (-1+2*t)*(W-7+13*k); };
-    for(let i=0;i<n;i++){ const a=i/n, z=(i+1)/n; g.beginPath(); g.moveTo(at(a,top),top); g.lineTo(at(z,top),top); g.lineTo(at(z,mid),mid); g.quadraticCurveTo((at(a,mid)+at(z,mid))/2,mid+13,at(a,mid),mid); g.closePath(); g.fillStyle=cols[i%2]; g.fill(); g.lineWidth=0.8; g.strokeStyle='rgba(46,29,18,.6)'; g.stroke(); }
-    { const q=g.createLinearGradient(0,top,0,mid+8); q.addColorStop(0,'rgba(255,250,225,.4)'); q.addColorStop(0.55,'rgba(255,250,225,0)'); q.addColorStop(0.72,'rgba(50,28,40,.05)'); q.addColorStop(1,'rgba(50,28,40,.34)'); g.fillStyle=q; g.globalCompositeOperation='source-atop'; g.fillRect(-W-8,top,STALL_W+16,29); g.globalCompositeOperation='source-over'; }
-    g.beginPath(); g.moveTo(at(0,top),top); g.lineTo(at(1,top),top); g.lineTo(at(1,mid),mid); for(let i=n-1;i>=0;i--) g.quadraticCurveTo((at(i/n,mid)+at((i+1)/n,mid))/2,mid+13,at(i/n,mid),mid); g.closePath(); g.lineWidth=1.5; g.strokeStyle=ink; g.stroke(); g.beginPath(); g.moveTo(at(0,mid),mid); g.quadraticCurveTo(0,mid+1.4,at(1,mid),mid); g.lineWidth=0.7; g.strokeStyle='rgba(46,29,18,.45)'; g.stroke();
-    /* what's on it */
-    const pic=(k,x,h)=>{ const im=shopCut(k); if(!im) return false; const w=h*im.width/im.height; g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(im,x-w/2,-26.4-h,w,h); return true; };
-    if(kind==='booth'){ for(let p=1;p<=3;p++){ const R=ribbonPic(p); if(!R) return null; const h=13, w=h*R.width/R.height; g.drawImage(R,-24+(p-1)*11-w/2,-19,w,h); } const u=cupPic(); g.drawImage(u,19,-46,17,20); }
-    else { const L={spring:['sun hat','alpine lily','honeycomb'],summer:['conch shell','sea glass','message in a bottle'],fall:['rare can','sunset gentian','harvest basket']}[season()]; if(!L.every((k,i)=>pic(k,-24+i*24,13))) return null; } }
+   a painted market stall seen from its corner (the user's pick, Dec 24; tools/build_stall.py: festival_stall.webp, what's behind whoever keeps
+   it and all the rest side by side), its pinks turned to each season's colours, the booth's and the stall's. Places in it are px of
+   the whole picture, 952 x 984 (SK of them to a sheet px); ST_MID, where its keeper stands (8 px above FEST_AT's spot), ST_K world px a picture
+   px at Kaitlyn's full size. Its foot is on a slant, so where it's sorted against Kaitlyn goes by how far along it she is (stallFront, stallBack) */
+const ST_K=0.145, SK=0.68, ST_MID=[474,815], ST_FOOT={lb:[45,812],fl:[212,978],fr:[868,814],br:[701,648]};
+let IMG_STALL=null; const stallSheet=()=>{ if(!IMG_STALL) IMG_STALL=fetchImg('assets/sprites/festival_stall.webp'); return imgOk(IMG_STALL)?IMG_STALL:null; };
+const ST_DYE={spring:[null,[104,0.62,0.9]],summer:[[206,0.92,0.92],[41,1.25,1]],fall:[[17,1.75,0.95],[41,1.25,0.98]]};          /* (its hue, and how much more colour and light: the booth's, the stall's; spring's booth is pink as painted) */
+/* a picture of one part, in this season's colours, with what's set out on it: made once */
+function stallPic(kind,part){ const key='s'+kind+part+season(); if(FZ_PIC[key]) return FZ_PIC[key]; const im=stallSheet(); if(!im) return null; const w=im.naturalWidth/2, h=im.naturalHeight, c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d',{willReadFrequently:true});
+  const put=[]; if(part==='front'){ const U=kind==='booth'?[ribbonPic(1),ribbonPic(2),ribbonPic(3),cupPic()]:({spring:['sun hat','alpine lily','honeycomb'],summer:['conch shell','sea glass','message in a bottle'],fall:['rare can','sunset gentian','harvest basket']}[season()]||[]).map(k=>shopCut(k)); if(U.some(q=>!q)) return null;
+    U.forEach((q,i)=>{ const n=U.length, t=(i+0.75)/(n+0.45), H=kind==='booth'?(i===3?158:104):112; put.push([q,272+t*560,(652-t*112)+(i%2?-6:8),H]); }); }
+  g.drawImage(im,part==='front'?w:0,0,w,h,0,0,w,h); const dye=(ST_DYE[season()]||ST_DYE.fall)[kind==='booth'?0:1];
+  if(dye){ const D=g.getImageData(0,0,w,h), d=D.data, [H,sk,lk]=dye, q=H/60, qi=Math.floor(q), f=q-qi; for(let i=0;i<d.length;i+=4){ const r=d[i], e=d[i+1], l=d[i+2]; if(!d[i+3]||r<e+10||l<e-16) continue;                 /* (its pinks: the wood is far less blue than green) */
+      const mx=r/255, mn=Math.min(e,l)/255, S=Math.min(1,(mx-mn)/mx*sk), V=Math.min(1,mx*lk), a=V*(1-S), z=V*(1-S*f), u=V*(1-S*(1-f)), T=[[V,u,a],[z,V,a],[a,V,u],[a,z,V],[u,a,V],[V,a,z]][qi%6]; d[i]=T[0]*255; d[i+1]=T[1]*255; d[i+2]=T[2]*255; } g.putImageData(D,0,0); }
+  g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; for(const [q,x,y,H] of put){ const W=H*q.width/q.height; g.fillStyle='rgba(50,26,12,.32)'; g.beginPath(); g.ellipse((x+5)*SK,(y-2)*SK,W*0.46*SK,9*SK,0,0,TAU); g.fill(); g.drawImage(q,(x-W/2)*SK,(y-H)*SK,W*SK,H*SK); }
   return FZ_PIC[key]=c; }
-function drawStallPart(c,x,y,kind,part){ const im=stallPic(kind,part); if(!im) return; const s=placeKait(y), w=(STALL_W+20)*s, h=(STALL_H+14)*s; c.save(); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,x-w/2,y-(STALL_H+6)*s,w,h); c.restore(); }
-drawBooth=function(c,x,y,t){ drawStallPart(c,x,y,'booth','front'); if(!hlDrawing&&festOpen()&&!fzAll()) newsMark(c,x,y-141*placeKait(FEST_BOOTH.y),placeKait(FEST_BOOTH.y),nearK(FEST_BOOTH.x,FEST_BOOTH.y)); };
-friendPlaceEnts=(was=>function(cam){ const E=was(cam); if(!festHere()) return E; const A=FEST_AT[G.area], [bx,by]=A.booth, [sx,sy]=A.stall;
-  const shade=(x,y)=>c=>{ const s=placeKait(y); c.fillStyle='#000'; c.globalAlpha*=0.8; c.beginPath(); c.ellipse(x-cam.x+9*s,y-cam.y-1,54*s,9*s,0,0,TAU); c.fill(); };
-  E.push({y:by-14,sh:shade(bx,by),f:()=>drawStallPart(b,bx-cam.x,by-cam.y,'booth','back')},{y:sy-14,sh:shade(sx,sy),f:()=>drawStallPart(b,sx-cam.x,sy-cam.y,'stall','back')},{y:sy,o:'fairstall',f:()=>drawStallPart(b,sx-cam.x,sy-cam.y,'stall','front')});
+const stallAt=(X,Y,[px,py])=>{ const s=placeKait(Y)*ST_K; return [X+(px-ST_MID[0])*s,Y-8+(py-ST_MID[1])*s]; };
+const stallLine=(X,Y,L,x)=>{ const P=L.map(q=>stallAt(X,Y,ST_FOOT[q])).sort((a,z)=>a[0]-z[0]); x=clamp(x,P[0][0],P[P.length-1][0]); for(let i=1;i<P.length;i++) if(x<=P[i][0]){ const [a,z]=[P[i-1],P[i]]; return a[1]+(z[1]-a[1])*(x-a[0])/Math.max(0.01,z[0]-a[0]); } return P[P.length-1][1]; };
+const stallFront=(X,Y,x)=>stallLine(X,Y,['lb','fl','fr'],x), stallBack=(X,Y,x)=>stallLine(X,Y,['lb','br','fr'],x);
+function drawStallPart(c,x,y,kind,part){ const im=stallPic(kind,part); if(!im) return; const s=placeKait(drawStallPart.y||y)*ST_K, w=952*s, h=984*s; c.save(); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,x-ST_MID[0]*s,y-8-ST_MID[1]*s,w,h); c.restore(); }
+drawBooth=function(c,x,y,t){ const Y=FEST_BOOTH.y, s=placeKait(Y); drawStallPart.y=Y; drawStallPart(c,x,y,'booth','front'); drawStallPart.y=0; if(!hlDrawing&&festOpen()&&!fzAll()) newsMark(c,x+8*s,y-130*s,s,nearK(FEST_BOOTH.x,Y)); };
+/* their shade on the ground: all of the foot's shape, and a longer one falling to the right as the village's do (the user, Dec 24: like the other things there) */
+function stallShade(c,X,Y,ox,oy){ const F=['lb','fl','fr','br'].map(k=>stallAt(X,Y,ST_FOOT[k])), s=placeKait(Y), [dx,dy]=[30*s,9*s], out=F.map(([x,y])=>[x-ox,y-oy]), far=out.map(([x,y])=>[x+dx,y+dy]), poly=P=>{ c.beginPath(); P.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q)); c.closePath(); c.fill(); };
+  c.fillStyle='#000'; c.globalAlpha*=0.9; poly([out[0],out[1],far[1],far[2],far[3],out[3]]); }
+const stallY=(X,Y)=>Math.max(Y-7.5,stallFront(X,Y,G.player.x)-3), boothY=()=>stallY(FEST_BOOTH.x,FEST_BOOTH.y);          /* (17-places.js draws the booth's front there) */
+friendPlaceEnts=(was=>function(cam){ const E=was(cam); if(!festHere()) return E; const A=FEST_AT[G.area], [bx,by]=A.booth, [sx,sy]=A.stall, x=G.player.x, part=(X,Y,k,p)=>()=>{ drawStallPart.y=Y; drawStallPart(b,X-cam.x,Y-cam.y,k,p); drawStallPart.y=0; };
+  const f=stallY, k=(X,Y)=>Math.min(Y-8.5,stallBack(X,Y,x)-3);
+  E.push({y:k(bx,by),sh:c=>stallShade(c,bx,by,cam.x,cam.y),f:part(bx,by,'booth','back')},{y:k(sx,sy),sh:c=>stallShade(c,sx,sy,cam.x,cam.y),f:part(sx,sy,'stall','back')},{y:f(sx,sy),o:'fairstall',f:part(sx,sy,'stall','front')});
   E.push(...fzThings(cam)); return E; })(friendPlaceEnts);
-/* solid: their counters, and a step behind them */
-const stallSolid=(x,y)=>{ if(!festHere()) return false; const A=FEST_AT[G.area]; return [A.booth,A.stall].some(([X,Y])=>{ const s=placeKait(Y); return Math.abs(x-X)<(STALL_W/2+3)*s&&y>Y-18*s&&y<Y+3; })||fzThingSolid(x,y); };
+/* solid: the ground they stand on, with room for her feet round it */
+const inStall=(X,Y,x,y)=>{ const L=stallAt(X,Y,ST_FOOT.lb)[0]-5, R=stallAt(X,Y,ST_FOOT.fr)[0]+5; return x>L&&x<R&&y>stallBack(X,Y,x)-4&&y<stallFront(X,Y,x)+4; };
+const stallSolid=(x,y)=>{ if(!festHere()) return false; const A=FEST_AT[G.area]; return [A.booth,A.stall].some(([X,Y])=>inStall(X,Y,x,y))||fzThingSolid(x,y); };
 placeSolid=(was=>function(x,y,alone){ return stallSolid(x,y)||was(x,y,alone); })(placeSolid);
-const nearStallF=(f=1)=>{ if(!festHere()) return false; const [X,Y]=FEST_AT[G.area].stall; return Math.abs(G.player.x-X)<36*f&&G.player.y+9>Y-2&&G.player.y+9<Y+42*f; };
+/* at its counter: before its long side, wherever along the slant */
+const byStall=(X,Y,f=1)=>{ const P=G.player, x=P.x-X, d=P.y+9-stallFront(X,Y,P.x); return x>-46*f&&x<56*f&&d>-2&&d<36*f; };
+const nearStallF=(f=1)=>festHere()&&byStall(...FEST_AT[G.area].stall,f);
 /* (chatting with, or giving something to, whoever keeps it) */
 const fzChat=n=>{ const p=FOLK_BY_NAME[n]&&FOLK_BY_NAME[n].obj; return p?folkOptions(p).filter(o=>o.id==='chat'||o.id==='gift'):[]; };
 /* what's set out by whoever runs a contest: a heap of pumpkins, a stack of boards ([pictures of], x, y) */
@@ -335,10 +339,12 @@ function drawFest(dt){ const Z=FZ; if(!Z){ G.scene='world'; return; } Z.dt=dt; Z
    up and it's a tug of war with Gerald, who picks his own side all the while, slowly, and never makes a mistake.
    ================================================================ */
 const PATCH_LEN=45000, PATCH_K=['carrot','radish','beet','squash','tomato','strawberry'], PATCH_RUN=[8,20], PATCH_HIS=[1750,1150], PATCH_ROW=()=>fzL().T0+(WIDE?96:172);
-function patchAt(i){ const L=fzL(), a=i%3-1, q=Math.floor(i/3)-1; if(WIDE) return {x:L.cx+a*(112+q*14),y:L.T1-176+q*72,k:0.92*(1+q*0.13)}; const m=L.T0+Math.max(300,L.H*0.62), gap=Math.min(94,L.H*0.125); return {x:L.cx+a*(108+q*6),y:m+q*gap,k:0.86*(1+q*0.1)}; }
+function patchAt(i){ const L=fzL(), a=i%3-1, q=Math.floor(i/3)-1; if(WIDE) return {x:L.cx+a*(112+q*14),y:L.T1-176+q*72,k:0.92*(1+q*0.13)}; const gap=Math.min(94,L.H*0.125), m=L.T0+L.H-gap-72-Math.max(0,L.H-480)*0.35;      /* (low enough that the scoreboard leaves their heads clear) */ return {x:L.cx+a*(108+q*6),y:m+q*gap,k:0.86*(1+q*0.1)}; }
 const patchFolk=()=>{ const L=fzL(), t=patchAt(1); return WIDE?{me:[L.cx-292,L.T1-52,1],him:[L.cx+292,L.T1-52,1]}:{me:[48,t.y-34,0.72],him:[LW-48,t.y-34,0.72]}; };
 const patchStage=m=>m.t<m.grow?'green':m.t<m.grow+m.ripe?'ripe':'over';
-let PATCH_CLOD=null;
+/* its bed and soil: the garden's own, painted (tools/build_patch_bed.py) */
+let PATCH_IMG=null, PATCH_SOIL=null; const patchImg=()=>{ if(!PATCH_IMG) PATCH_IMG=fetchImg('assets/sprites/patch_bed.webp'); return imgOk(PATCH_IMG)?PATCH_IMG:null; };
+function patchSoil(){ const im=patchImg(); if(!im) return '#7d5230'; if(!PATCH_SOIL){ const r=PATCH_BED.soil, c=document.createElement('canvas'); c.width=c.height=64; c.getContext('2d').drawImage(im,...r,0,0,64,64); PATCH_SOIL=b.createPattern(c,'repeat'); } return PATCH_SOIL; }
 FZG.patch={name:"Pick of the Patch",host:'Gerald',hostArt:'gerald',back:'backdrop_fall',music:'battle',unit:v=>String(Math.round(v)),ms:4600,
   intro:["Fair's fair. Ripe ones only, Miss Kaitlyn. They'll shine when they're ready.","Green ones hardly count. And if it's got a tail, that's not a carrot. Leave it be."],turn:"Your turn, Miss Kaitlyn. I'll be right beside you. Pay me no mind.",
   rivals:[{who:'Scooter',art:'scooter',base:90,spread:8,curve:'falls',say:"Watch this, darlin'. I got hands like lightnin'.",done:"...Lightnin' don't strike twice, turns out.",face:'scooter-wink',doneFace:'scooter-sheepish'},
@@ -346,6 +352,7 @@ FZG.patch={name:"Pick of the Patch",host:'Gerald',hostArt:'gerald',back:'backdro
     {who:'Gerald',art:'gerald',base:150,spread:0,live:true}],
   colette:{base:0,spread:0,say:"May I?",done:"They come up when I ask."},
   win:"Well, now. I'd shake your hand, but look at it.",lose:"No hurry, Miss Kaitlyn. That's the whole trick.",
+  ready:()=>!!patchImg(),
   start(Z){ Z.S={M:Array(9).fill(null),run:0,best:0,next:500,his:900,fly:[],dirt:[],shy:0,big:null,bigDone:false,aim:4,lit:0}; const g=fzRow('Gerald'); g.show=g.sc=0; },
   go(Z){ this.start(Z); fzRow('Kaitlyn').show=0; },
   status:Z=>Z.st==='go'?Math.max(0,Math.ceil((PATCH_LEN-Z.t)/1000))+" s":"45 s",
@@ -368,13 +375,13 @@ FZG.patch={name:"Pick of the Patch",host:'Gerald',hostArt:'gerald',back:'backdro
     if(Z.t>S.next){ const F=S.M.map((m,i)=>m?-1:i).filter(i=>i>=0); if(F.length>3){ const r=Math.random()<0.13+q*0.07; S.M[pick1(F)]={k:r?'rat':pick1(PATCH_K),t:0,grow:r?300:lerp(620,380,q),ripe:r?900:lerp(1200,740,q),over:r?200:lerp(600,400,q)}; } S.next=Z.t+lerp(780,430,q)*(0.75+Math.random()*0.5); }
     if(Z.t>S.his){ g.show+=8; S.his=Z.t+lerp(PATCH_HIS[0],PATCH_HIS[1],q)/him; const P=patchFolk().him; S.fly.push({k:pick1(PATCH_K),x:P[0]-30*P[2],y:P[1]-20,t:0,s:34,him:true}); } },
   mound(Z,i,front){ const S=Z.S, {x,y,k}=patchAt(i), m=S.M[i]; b.save(); b.translate(x,y); b.scale(k,k);
-    if(!front){ b.fillStyle='rgba(24,14,8,.4)'; b.beginPath(); b.ellipse(0,14,52,13,0,0,TAU); b.fill(); patchHeap(true); b.fillStyle='#7d5230'; b.fill(); b.strokeStyle='#2e1b0f'; b.lineWidth=2; b.stroke(); b.fillStyle='#2b190e'; b.beginPath(); b.ellipse(0,-1.6,27,8.4,0,0,TAU); b.fill(); }
-    else { patchHeap(false); const g=b.createLinearGradient(0,-6,0,28); g.addColorStop(0,'#a06f43'); g.addColorStop(1,'#7a4e2c'); b.fillStyle=g; b.fill(); b.strokeStyle='#2e1b0f'; b.lineWidth=2; b.beginPath(); b.moveTo(-46,12); b.quadraticCurveTo(-40,-9,-26,-2.4); b.quadraticCurveTo(0,10,26,-2.4); b.quadraticCurveTo(40,-9,46,12); b.stroke(); b.fillStyle='rgba(255,214,150,.3)'; for(const [a,q,r] of [[-29,5,5],[-17,11,6],[3,13,8],[21,10,5],[34,6,3]]){ b.beginPath(); b.ellipse(a,q,r,2,0,0,TAU); b.fill(); } }
+    if(!front){ b.fillStyle='rgba(24,14,8,.4)'; b.beginPath(); b.ellipse(0,14,52,13,0,0,TAU); b.fill(); patchHeap(true); b.fillStyle=patchSoil(); b.fill(); b.strokeStyle='#2e1b0f'; b.lineWidth=2; b.stroke(); b.fillStyle='#2b190e'; b.beginPath(); b.ellipse(0,-1.6,27,8.4,0,0,TAU); b.fill(); }
+    else { patchHeap(false); const g=b.createLinearGradient(0,-6,0,28); g.addColorStop(0,'rgba(226,170,112,.55)'); g.addColorStop(0.45,'rgba(190,130,80,.28)'); g.addColorStop(1,'rgba(40,22,10,.42)'); b.fillStyle=patchSoil(); b.fill(); b.fillStyle=g; b.fill(); b.strokeStyle='#2e1b0f'; b.lineWidth=2; b.beginPath(); b.moveTo(-46,12); b.quadraticCurveTo(-40,-9,-26,-2.4); b.quadraticCurveTo(0,10,26,-2.4); b.quadraticCurveTo(40,-9,46,12); b.stroke(); b.fillStyle='rgba(255,214,150,.16)'; for(const [a,q,r] of [[-29,5,5],[-17,11,6],[3,13,8],[21,10,5],[34,6,3]]){ b.beginPath(); b.ellipse(a,q,r,2,0,0,TAU); b.fill(); } }
     b.restore(); },
   draw(Z,dt,L){ const S=Z.S, top=patchAt(1), bot=patchAt(7), gy=top.y-72*top.k; fzBg(fzBackOf(this),gy-14,WIDE?0.62:0.6);
     /* the tilled bed */
-    const wT=(WIDE?1:0.98)*(patchAt(2).x-L.cx+62*top.k), wB=patchAt(8).x-L.cx+70*bot.k, yT=top.y-44*top.k, yB=bot.y+44*bot.k, cx=L.cx; b.fillStyle='#5e3d24'; b.strokeStyle='#2e1b0f'; b.lineWidth=2.6; b.beginPath(); b.moveTo(cx-wT,yT); b.quadraticCurveTo(cx,yT-7,cx+wT,yT); b.lineTo(cx+wB,yB); b.quadraticCurveTo(cx,yB+9,cx-wB,yB); b.closePath(); b.fill(); b.stroke();
-    for(let i=0;i<8;i++){ const u=(i+0.6)/8, y=yT+(yB-yT)*Math.pow(u,1.15), h=lerp(wT,wB,u)-9; b.strokeStyle='rgba(30,17,9,.35)'; b.lineWidth=3.6; b.beginPath(); b.moveTo(cx-h,y); b.quadraticCurveTo(cx,y+5,cx+h,y); b.stroke(); b.strokeStyle='rgba(208,158,106,.17)'; b.lineWidth=2.2; b.beginPath(); b.moveTo(cx-h,y+4.4); b.quadraticCurveTo(cx,y+9.4,cx+h,y+4.4); b.stroke(); }
+    const wT=(WIDE?1:0.98)*(patchAt(2).x-L.cx+62*top.k), wB=patchAt(8).x-L.cx+70*bot.k, yT=top.y-44*top.k, yB=bot.y+44*bot.k, cx=L.cx; const bed=patchImg(), r=PATCH_BED[WIDE?'wide':'tall'];
+    if(bed){ b.fillStyle='rgba(30,26,8,.22)'; b.beginPath(); b.ellipse(cx,yB-3,wB+10,13,0,0,TAU); b.fill(); b.drawImage(bed,r[0],r[1],r[2],r[3],cx-wB,yT-9,wB*2,yB-yT+17); }
     const F=patchFolk(), rv=Z.st==='rival'?Z.riv:null;
     if(S.big){ const g=S.big, C=patchAt(4), u=clamp(g.t/420,0,1), e=u*u*(3-2*u), k=clamp((g.me-g.him)/7,-1,1), J=g.jig>0?g.jig/120:0, z=WIDE?1:0.8, dx=WIDE?168:112, put=(P,s,f)=>{ const x=lerp(P[0],C.x-k*30+s*dx,e), y=lerp(P[1],C.y+46,e), zz=lerp(P[2],z,e); b.save(); b.translate(x,y); b.rotate(e*(s*0.1+s*(s<0?J*0.07:0.05*Math.max(0,Math.sin(G.t/160))))); b.translate(-x,-y); f(x,y,zz); b.restore(); return [x-s*9*zz,y-62*zz,e]; };
       const A=put(F.me,-1,(x,y,q)=>fzKait(x,y,q,3,false)), D=put(F.him,1,(x,y,q)=>fzFolk('gerald',x,y,q,'idle_southwest')); S.pull=[A,D]; }
@@ -382,7 +389,7 @@ FZG.patch={name:"Pick of the Patch",host:'Gerald',hostArt:'gerald',back:'backdro
     if(!S.big) fzFolk('gerald',F.him[0],F.him[1],F.him[2],Math.floor(G.t/1600)%2?'idle_southwest':'idle_down',{sq:-(Z.st==='go'&&S.his-Z.t<160?0.04:0)});
     if(S.big){ const g=S.big, C=patchAt(4), k=clamp((g.me-g.him)/7,-1,1), u=clamp(g.t/350,0,1), z=150*(WIDE?1:0.95)*(1-Math.pow(1-u,3)), J=g.jig>0?Math.sin(g.jig/9)*4:0; b.fillStyle='rgba(20,12,6,.45)'; b.beginPath(); b.ellipse(C.x,C.y+18,96,22,0,0,TAU); b.fill(); b.save(); b.translate(C.x-k*36+J,C.y+14); b.rotate(-k*0.16); drawCropIcon(b,'pumpkin',0,-z*0.42,z); b.restore();
       /* (a vine each to haul on) */ if(S.pull&&u>=1) S.pull.forEach(([x,y,e],i)=>{ const s=i?1:-1, x0=C.x-k*36+J+s*10, y0=C.y-z*0.84; for(const [w,c] of [[5,'#22301a'],[2.8,'#6f8f3c']]){ b.strokeStyle=c; b.lineWidth=w; b.lineCap='round'; b.beginPath(); b.moveTo(x0,y0); b.quadraticCurveTo((x0+x)/2,Math.max(y0,y)+4,lerp(x0,x,e),lerp(y0,y,e)); b.stroke(); } });
-      const w=Math.min(300,LW-50), y=C.y-(WIDE?118:128); rpgWin({x:LW/2-w/2-8,y:y-12,w:w+16,h:28}); b.fillStyle='#10163c'; b.fillRect(LW/2-w/2,y-3,w,10); b.fillStyle=k>0?'#ffd24a':'#8ab4ff'; b.fillRect(LW/2,y-4,-k*w/2,12); b.fillStyle='#fff'; b.fillRect(LW/2-1.5,y-7,3,18); const im1=portraitImg('kaitlyn'); if(Z.st==='go') say_(()=>TO(HT("Pull! Tap, tap, tap!",keyWords("Pull! Pull! Pull!")),LW/2,y-22,24,'#ffe08a','center',true)); }
+      const w=Math.min(300,LW-50,WIDE?2*(fzBoardBox().x-20-LW/2):999), y=C.y-(WIDE?118:128); rpgWin({x:LW/2-w/2-8,y:y-12,w:w+16,h:28}); b.fillStyle='#10163c'; b.fillRect(LW/2-w/2,y-3,w,10); b.fillStyle=k>0?'#ffd24a':'#8ab4ff'; b.fillRect(LW/2,y-4,-k*w/2,12); b.fillStyle='#fff'; b.fillRect(LW/2-1.5,y-7,3,18); const im1=portraitImg('kaitlyn'); if(Z.st==='go') say_(()=>TO(HT("Pull! Tap, tap, tap!",keyWords("Pull! Pull! Pull!")),LW/2,y-22,24,'#ffe08a','center',true)); }
     else { const [ax,ay]=Z.st==='go'?fzAim():[0,0], aim=padOn()||!IS_TOUCH?(ay+1)*3+ax+1:-1;
       for(let i=0;i<9;i++){ const P=patchAt(i), m=S.M[i]; this.mound(Z,i,false);
         if(m){ const st=m.k==='rat'?'rat':patchStage(m), up=m.gone?1-m.g/260:clamp(m.t/170,0,1)*clamp((m.grow+m.ripe+m.over-m.t)/160,0,1), e=1-Math.pow(1-clamp(up,0,1),3), wob=st==='ripe'?Math.sin(m.t/70)*0.05:0;

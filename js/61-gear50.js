@@ -51,6 +51,7 @@ const G50=(name,slot,who,desc,stats,perks,cost)=>({name,slot,...(who?{who:[].con
   /* Tituba */
   morayclaws:     G50("Moray Tooth Claws",'weapon','tituba',"Forty needles, five to a toe. +16 Strength.",{str:16}),
   thornclaws:     G50("Thornclaws",'weapon','tituba',"She scratched one good chair with them, to be sure. +28 Strength, and her plain hits may Poison.",{str:28},{poison:0.25}),
+  excalipaw:      G50("Excalipaw",'weapon','tituba',"The most legendary blade of them all. It fits exactly one person, and she isn't surprised. +33 Strength, +6 Luck, +8% critical hit chance.",{str:33,luk:6},{crit:0.08}),      /* (Greg's: 92-fermata.js) */
   tricorn:        G50("Captain's Tricorn",'clothes','tituba',"It was the Captain's. It fits her better, and she's told everyone. +16 Defense, +6 Luck.",{def:16,luk:6}),
   velvetcape:     G50("Little Velvet Cape",'clothes','tituba',"A cat. In a cape. +22 Defense, +6 Agility.",{def:22,agi:6}),
   silentcollar:   G50("Silent Collar",'acc','tituba',"No bell. At last. +10 Agility, and pests go for her a good deal less.",{agi:10},{quiet:0.5}),

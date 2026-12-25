@@ -146,9 +146,13 @@ const PAN_AWAY=3, PAN_NIGHTS=3;      /* (how likely it's nowhere, beside the pla
 /* ---------- where he is ---------- */
 const PAN={at:null,area:undefined,test:null,photoT:0,img:null};
 const panHash=n=>{ let h=(wxSeed()^Math.imul(n+77,2654435761))>>>0; h^=h>>>15; h=Math.imul(h,2246822519)>>>0; h^=h>>>13; return (h>>>0)/4294967296; };
-function panPick(part){
+function panPick(part,day=G.day){
   const met=knownFolk('Panama'), L=PAN_PLACES.filter(p=>p.w&&(!p.met||met)&&placeOpen(p.id)), n=L.reduce((a,p)=>a+p.w,PAN_AWAY);
-  let q=panHash(G.day*3+part)*n; for(const p of L) if((q-=p.w)<0) return p.id; return null; }
+  let q=panHash(day*3+part)*n; for(const p of L) if((q-=p.w)<0) return p.id; return null; }
+/* where he'll be on a day, morning and afternoon (null: nowhere), for the calendar (42-wide-menus.js), once she's met him */
+const panDay=day=>knownFolk('Panama')&&!PAN_PLACES.some(p=>p.when&&p.when())?[panPick(0,day),panPick(1,day)]:[];
+CAL_DAY.push(day=>{ if(festOf(day)&&festOf(day).xmas) return []; const [a,c]=panDay(day), nm=k=>k==='town'?"in town":k==='mountain'?"up on Mount Smoky":k==='beach'?"at the beach":k==='trail'?"on the dune trail":"at "+PLACES[k].name; if(!a&&!c) return [];
+  return [[a===c?"Panama will be "+nm(a)+".":a&&c?"Panama will be "+nm(a)+" in the morning, then "+nm(c)+".":"Panama will be "+nm(a||c)+(a?" in the morning.":" in the afternoon."),'#ffd8a0']]; });
 /* where he'd be by the day and the hour */
 function panWant(){
   if(PAN.test) return PAN.test; if(openingOn()||endingOn()) return null;

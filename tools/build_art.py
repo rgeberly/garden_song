@@ -1390,6 +1390,46 @@ def then(*fs):
         return fr
     return go
 ENEMY_ANIM_FROM = {('cicada', 'winged'): 'stance'}      # (a kind made from another kind's sheet: the cicada's stance opens its wings at once, so that's kept for once it's shed)
+# (Dec 24, the user: one half of the torn doll dripped water and stood in puddles)
+def doll_dry(f, fluff=False):
+    """the water AutoSprite had her drip (drops, puddles, runs down from her hem and hands) and loose scraps taken out; in an attack the balls of stuffing she throws stay"""
+    out=f.copy(); hsv=cv2.cvtColor(f[...,:3],cv2.COLOR_BGR2HSV); H,S,V=[hsv[...,i].astype(int) for i in range(3)]; a=f[...,3]>20
+    ys=np.nonzero(a.any(1))[0]
+    if not len(ys): return f
+    wet=a&(((H>92)&(H<116)&(V>178)&(S>60))|((f[...,:3].min(2)>238)&(S<14))); wet=(cv2.dilate(wet.astype(np.uint8),np.ones((3,3)))>0)&a&((V>150)|(S<40))&~((H<35)&(S>25)); a2=(a&~wet).astype(np.uint8)
+    n,lab,st,_=cv2.connectedComponentsWithStats(a2,connectivity=8); big=1+int(np.argmax(st[1:,4])); body=lab==big; keep=body.copy()
+    y0,y1=np.nonzero(body.any(1))[0][[0,-1]]; h=y1-y0+1
+    o=cv2.morphologyEx(body.astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(4,4)))>0; o=cv2.dilate(o.astype(np.uint8),np.ones((3,3)))>0
+    low=np.arange(f.shape[0])[:,None]>y0+0.40*h; keep&=o|~low
+    n2,l2,s2,_=cv2.connectedComponentsWithStats(keep.astype(np.uint8),connectivity=8); keep=l2==1+int(np.argmax(s2[1:,4]))
+    if fluff:
+        for i in range(1,n):
+            if i==big or st[i,4]<40: continue
+            m=lab==i; r=st[i,2]/max(1,st[i,3])
+            if 0.55<r<1.8 and V[m].mean()>150 and S[m].mean()<70: keep|=m
+    out[~keep,3]=0; return out
+# (Dec 24, the user: her right half's eye is an X of thread, as on the little doll she's sewn up into; AutoSprite made it a hole)
+def x_eye(f, r=7.5):
+    """the hole of an eye and the streaks under it sewn over with an X: the darkest round patch in the face, its cloth filled in from round it"""
+    hsv = cv2.cvtColor(f[..., :3], cv2.COLOR_BGR2HSV); on = f[..., 3] > 20; V = hsv[..., 2].astype(int); H, S = hsv[..., 0].astype(int), hsv[..., 1].astype(int)
+    tan = (on & (H > 10) & (H < 24) & (S > 60) & (S < 170) & (V > 120)).astype(np.float32); near = cv2.blur(tan, (31, 31))
+    d = cv2.morphologyEx((on & (V < 48)).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+    n, lab, st, c = cv2.connectedComponentsWithStats(d, connectivity=8); best = None
+    for i in range(1, n):
+        x, y, w, h, a = st[i]
+        if 45 <= a <= 260 and w <= 20 and h <= 24 and near[int(c[i][1]), int(c[i][0])] > 0.34 and (best is None or a > st[best, 4]): best = i
+    if best is None: return f
+    x, y, w, h, _ = st[best]; cx, cy = x + w / 2, y + min(h, w + 2) / 2
+    box = np.zeros(on.shape, np.uint8); box[max(0, y - 3):y + h + 13, max(0, x - 3):x + w + 3] = 1
+    hole = cv2.dilate(((V < 100) & (box > 0) & on).astype(np.uint8), np.ones((3, 3), np.uint8)) & box & on.astype(np.uint8)
+    hair = (S > 150) & (H < 12) & (V > 60); hole[hair] = 0
+    out = f.copy(); q = cv2.inpaint(f[..., :3].copy(), hole, 5, cv2.INPAINT_TELEA); rng = np.random.RandomState(7).randint(-9, 10, on.shape)
+    q = np.clip(q.astype(int) + rng[..., None], 0, 255); out[hole > 0, :3] = q[hole > 0]
+    K = 4; big = np.zeros((on.shape[0] * K, on.shape[1] * K), np.uint8); P = lambda px, py: (int((px) * K), int((py) * K))
+    for a, b in (((-r, -r * .86), (r, r * .9)), ((r * .92, -r), (-r * .9, r * .86))): cv2.line(big, P(cx + a[0], cy + a[1]), P(cx + b[0], cy + b[1]), 255, int(2.9 * K), cv2.LINE_AA)
+    m = cv2.resize(big, on.shape[::-1], interpolation=cv2.INTER_AREA) > 120; out[m & on, :3] = (22, 30, 48)
+    lit = np.roll(m, 1, 0) & ~m & on; out[lit, :3] = (out[lit, :3] * 0.72).astype(np.uint8)          # (a little shade under the thread)
+    return out
 ENEMY_ANIM_MEND.update({
     ('gnome', 'attack'): then(lambda fr: fr[:12] + fr[13:], each(lambda f: clear_white(drop_loose(f, 0.03), 3, 215, 40, 0.42))),
     ('mole', 'stance'): then(pick(*range(14), *range(17, 25)), each(lambda f: clear_white(f, 20))), ('mole', 'walk'): each(lambda f: clear_white(f, 20)), ('mole', 'attack'): each(lambda f: clear_white(f, 20)),
@@ -1415,9 +1455,9 @@ ENEMY_ANIM_MEND.update({
     ('cicada', 'stance'): lambda fr: breathe(fr[0]), ('cicada', 'winged'): lambda fr: fr[1:24], ('cicada', 'attack'): each(lambda f: round_cut(f, 'T', 12)),
     # (the Doll, her drips and threads as they were came and went from frame to frame; her halves' heads were cut off flat where they hop)
     ('doll', 'stance'): lambda fr: sway(scraps(no_drips(fr[17]))), ('doll', 'attack'): each(scraps), ('doll', 'attack2'): each(scraps),
-    ('dollleft', 'stance'): each(scraps), ('dollleft', 'attack'): each(lambda f: round_cut(scraps(drop_cut(gap(f))), 'T', 5, 12)),
-    ('dollright', 'stance'): each(lambda f: scraps(no_threads(gap(f)))),
-    ('dollright', 'attack'): then(lambda fr: fr[:19] + fr[20:], each(lambda f: drop_cut(gap(f))), lambda fr: [scraps(f if 9 <= i <= 11 else no_threads(f)) for i, f in enumerate(fr)], some((6, 7, 8, 11), lambda f: round_cut(f, 'T', 12, 12))),
+    ('dollleft', 'stance'): each(lambda f: scraps(doll_dry(f))), ('dollleft', 'attack'): each(lambda f: round_cut(scraps(drop_cut(gap(f))), 'T', 5, 12)),
+    ('dollright', 'stance'): each(lambda f: x_eye(scraps(no_threads(gap(f))))),
+    ('dollright', 'attack'): then(lambda fr: fr[:19] + fr[20:], each(lambda f: drop_cut(gap(f))), lambda fr: [scraps(f if 9 <= i <= 11 else no_threads(f)) for i, f in enumerate(fr)], some((6, 7, 8, 11), lambda f: round_cut(f, 'T', 12, 12)), lambda fr: [f if i in (9, 10) else x_eye(f) for i, f in enumerate(fr)]),
 })
 
 

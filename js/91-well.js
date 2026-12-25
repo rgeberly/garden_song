@@ -55,6 +55,10 @@ const WELLW={
   beds:[[K('questioning',"(Little beds. Handkerchiefs, and dish towels, and... that's MY dish towel.)")],[K('questioning',"(They're made. Somebody gets up, and makes the beds.)")]],
   string:[[K('questioning',"(A jump rope. It's been mended, and mended, and mended.)")]],
   shiny:[[K('questioning',"(Bottle caps and marbles, all pressed in by hand.)"),K('warm-smile',"(It's sort of lovely, actually.)")]],
+  /* ---------- the old boarded-up house in the lane: a doorframe with two children's heights on it ---------- */
+  notches:[[K('questioning',"(Boarded up. Nobody's lived here in a long, long time.)"),K('questioning',"(There are lines scratched in the stone by the door. Two rows of them, going up.)"),K('warm-smile',"(Oh! It's how tall they were. One for every birthday.)")],
+    [K('questioning',"(One row goes up to seven. The other one stops at five.)"),K('concerned',"(And then they just...stop.)")],[K('questioning',"(There's a letter over each row. A D, and a C.)")]],
+  notches2:[[K('questioning',"(There's a letter over each row. A D, and a C.)"),K('concerned',"(...Like on the doll.)")],[K('sad',"(Seven, and five.)")]],
   hole:[[K('questioning',"(There's air coming through. Cold air.)"),K('concerned',"(I'd have to be about six.)")],[K('concerned',"(The brambles won't budge. I've still got a thorn from the last time.)")]],
   chair:[[K('sad',"(It's quiet, without her.)")]],
   /* ---------- the Doll ---------- */
@@ -63,7 +67,7 @@ const WELLW={
   again:[K('questioning',"(She's kept my place.)")],
   small:[K('amazed',"(She's... little.)")],
   torn:[K('sad',"(Torn right down the middle.)"),K('determined',"Hold still, you. I've got a needle in here somewhere.")],
-  hem:[K('warm-smile',"There. That's better, isn't it?"),K('questioning',"(There's something on the hem. A D, and a C.)"),K('warm-smile',"(Such tiny stitches. Somebody took their time.)")],
+  hem:[K('warm-smile',"There. That's better, isn't it?"),K('questioning',"(There are two letters sewn on the hem. D and C.)"),K('warm-smile',"(Such tiny stitches. Somebody took their time.)")],
   home:[K('warm-smile',"You're coming home with me. It's a very nice shelf.")],
   gotDoll:"The doll's coming home with you.",
   /* ---------- the fight ---------- */
@@ -180,7 +184,7 @@ function wellAct(){ if(!nearWell()||NIGHT1.on) return false; G.player.dir=dirFro
   if(wellOpen()){ if(!wellS().open) wellS().open=G.day; askWell(false); return true; }
   const n=WELL.looks.before=(WELL.looks.before||0)+1, L=WELLW.before[Math.min(n,WELLW.before.length)-1];
   playStory(L.concat([{wait:900},{run:()=>sfxAt('well_giggle',0.12)},{wait:1500}])); return true; }
-{ const h=DUNG.backlane||(DUNG.backlane={}), t=h.target, a=h.act, e=h.ents; h.target=()=>wellTarget()||(t?t():null); h.act=()=>wellAct()||(a?a():false); h.ents=cam=>(e?e(cam)||[]:[]).concat(shadeEnts(cam)); }
+{ const h=DUNG.backlane||(DUNG.backlane={}), t=h.target, a=h.act, e=h.ents; h.target=()=>wellTarget()||lookTarget()||(t?t():null); h.act=()=>wellAct()||lookAct()||(a?a():false); h.ents=cam=>(e?e(cam)||[]:[]).concat(shadeEnts(cam)); }
 { const h=DUNG.town||(DUNG.town={}), e=h.ents; h.ents=cam=>(e?e(cam)||[]:[]).concat(shadeEnts(cam)); }
 PLACES.backlane.arrive.wellbottom={x:640,y:481,dir:4,fixed:true};
 
@@ -204,6 +208,7 @@ function drawDust(cam){ if(!WELL.dust.length) return; b.fillStyle='#8a6a48'; WEL
 /* ================= what's down there =================
    LOOKS: [name (of its outline, js/data/highlights.js, else the oval here), its lines in WELLW, where she stands (feet: x, y, how far each way), the oval round it] */
 const LOOKS={
+  backlane:[['house','notches',[448,289,30,20],[440,222,30,60]]],
   wellbottom:[['backlane','',[250,282,36,22],[240,214,13,58]],['lid','lid2',[178,318,40,18],[140,232,30,34]],['bucket','bucket',[88,320,40,20],[100,262,20,26]],['handprints','handprints',[214,264,20,20],[211,172,20,20]],['bone','bone',[292,272,20,16],[288,247,14,11]],['prints2','handprints',[330,286,36,18],[306,178,24,34]]],
   crawl:[['tomatoes','tomatoes',[212,362,36,22],[262,220,46,86]],['chewed','chewed',[256,364,26,24],[266,333,50,18]],['floor','floor',[450,358,58,32],[450,82,82,42]],['handprints','prints',[392,352,22,20],[396,192,26,26]],['prints2','prints',[552,372,38,22],[570,214,30,46]],['backwall','wall',[650,392,54,26],[667,142,60,56]]],
   playroom:[['string','string',[234,314,32,20],[250,306,34,16]],['shiny','shiny',[128,326,56,30],[150,110,44,60]],['teaset','teaset',[300,320,36,24],[326,222,70,30]],['jar','jar',[352,312,24,26],[366,176,28,40]],['beds','beds',[522,284,54,26],[524,206,68,46]],['beds2','beds',[668,316,46,30],[660,244,64,40]],['hole','hole',[786,346,48,28],[818,166,50,62]],['bed3','beds',[686,372,40,32],[768,398,86,50]]],
@@ -217,7 +222,7 @@ function lookTarget(){ const q=lookNear(); if(!q) return null; const H=typeof HL
 function lookAct(){ const q=lookNear(), S=wellS(), P=G.player; if(!q) return false; P.dir=dirFromVec(q.o[0]-P.x,q.o[1]-P.y-9); P.moving=false; WELL.gig=Math.max(WELL.gig,2600);
   if(q.n==='buttons'){ playStory(WELLW.buttons.concat([{run:()=>{ S.btn=G.day; G.goods.button=(G.goods.button||0)+2; (G.lore.found||(G.lore.found={})).button=1; }},{popup:WELLW.gotButtons,item:{good:'button'}}])); return true; }
   if(q.n==='backlane'){ if(wellS().night) wellRopeUp(); else { ropeCreak(4); goTo('backlane'); } return true; }
-  const w=q.n==='teaset'&&wellBeaten()?'chair':q.w, k=G.area+w, n=WELL.looks[k]||0, L=WELLW[w][n%WELLW[w].length]; WELL.looks[k]=n+1;
+  const w=q.n==='teaset'&&wellBeaten()?'chair':q.n==='house'&&wellBeaten()?'notches2':q.w, k=G.area+w, n=WELL.looks[k]||0, L=WELLW[w][n%WELLW[w].length]; WELL.looks[k]=n+1;
   /* (what's up high, out of the view on a wide screen: she looks up at it) */
   const up=LOOK_UP[q.n]; if(up){ const f=L, B=[{run:()=>{ WELL.pan=true; opLook(q.o[0]*0.55+P.x*0.45,up).run(); }},{wait:900}], E=[opLookBack,{until:()=>!OP.cam},{run:()=>{ WELL.pan=false; }}];
     if(q.n!=='floor'){ playStory(B.concat(f,E)); return true; }

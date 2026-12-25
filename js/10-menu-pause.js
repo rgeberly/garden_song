@@ -1467,6 +1467,7 @@ function sysTouch(x,y){
     if(singAll(sys.sing.skill)||i===sys.sing.idx) singNow(); else sys.sing.idx=i;
     return; }
   if(onHome()){ const j=homeRowAt(P,y,x); if(WIDE&&inRect(homeStrip(),x,y)){ openCalendar(); return; }
+    if(!WIDE) for(let d=0;d<DAYS_PER_SEASON;d++) if(inRect({...calCell(P,d),h:CAL.h+CAL.gap},x,y)){ openCalendar(d+1); return; }          /* (a day of the calendar: what's on it, 42-wide-menus.js) */
     if(j>=0&&pagesWho()) sysOpenWho(memberOrder().indexOf(partySlots()[j]));
     return; }
   /* Party: a tap picks someone (or a spot), the next tap where it goes */

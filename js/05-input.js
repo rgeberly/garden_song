@@ -120,7 +120,7 @@ function touchAt(x,y,id,hy){
   if(G.scene==='menu'){ menuTouch(x,y,id); return; }
   if(G.scene==='shop'){ shopTouch(x,y); return; }
   if(G.scene==='sys'){ sysTouch(x,y); return; }
-  if(G.scene==='calendar'){ calendarClose(); return; }
+  if(G.scene==='calendar'){ calendarTouch(x,y); return; }
   if(G.scene==='calib'){ calibTouch(x,y); return; }
   if(G.scene==='cooking'){ ckTouch(x,y); return; }          /* (54-cooking.js) */
   if(G.scene==='yard'){ yardTouch(x,y); return; }

@@ -147,10 +147,10 @@ function dollLoad(){
   DC.forEach(o=>{ if(dcHas(o)){ want[o]='doll_'+o; want[o+'Parts']='doll_'+o+'_parts'; } });                 /* (her Sunday dress and winter coat: 77-sunday-dress.js) */
   let n=-1; const keys=Object.keys(want);
   printsLoad().then(()=>{ if(++n===keys.length){ DOLL.ready=true; DOLL.dirty=true; } });     /* (the prints too) */
-  keys.forEach(k=>{ const im=new Image(); im.onerror=()=>{ if(++n===keys.length){ DOLL.ready=true; DOLL.dirty=true; } }; im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height;
+  keys.forEach(k=>{ const im=new Image(); im._gone=()=>{ if(++n===keys.length){ DOLL.ready=true; DOLL.dirty=true; } }; im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height;
       const g=c.getContext('2d'); g.drawImage(im,0,0); DOLL[k]=g.getImageData(0,0,im.width,im.height);
       if(++n===keys.length){ DOLL.ready=true; DOLL.dirty=true; } };
-    im.src='assets/sprites/'+want[k]+'.png'; });
+    fetchImg('assets/sprites/'+want[k]+'.png',im); });
   return false;
 }
 /* sRGB <-> Lab (D65), Lab's a and b in the same units as OpenCV's 8-bit ones */
@@ -279,7 +279,7 @@ function dollRedraw(){
 function dollPtBikini(sel){
   const key=JSON.stringify(sel); if(DOLL.ptKey===key) return; DOLL.ptKey=key;
   if(typeof styleBuild!=='function'||typeof STYLE_SETS==='undefined'||!STYLE_SETS.ptbikini) return;
-  if(!DOLL.ptParts){ DOLL.ptParts=new Image(); DOLL.ptParts.src='assets/sprites/'+STYLE_SETS.ptbikini; }
+  if(!DOLL.ptParts)DOLL.ptParts=fetchImg('assets/sprites/'+STYLE_SETS.ptbikini);
   const go=()=>{ if(DOLL.ptKey!==key) return; const P=DOLL.ptParts;
     if(!(IMG_PT_BIKINI.complete&&IMG_PT_BIKINI.naturalWidth&&P.complete&&P.naturalWidth)){ setTimeout(go,80); return; }
     styleBuild('ptbikini',IMG_PT_BIKINI,P,sel,null,true).then(cv=>{ if(DOLL.ptKey===key) DOLL.pt=cv; }).catch(()=>{}); };

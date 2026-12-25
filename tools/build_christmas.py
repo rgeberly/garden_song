@@ -40,7 +40,10 @@ def warmer(p):                                    # (the second tree, Dec 24: a 
     f = p[..., :3].astype(np.float32); g = (f[..., 1] >= f[..., 2] - 4)[..., None]; return np.dstack([np.clip(np.where(g, f * np.array([0.88, 1.0, 1.01], np.float32), f), 0, 255).astype('u1'), p[..., 3]])
 rd = lambda n: cv2.imread(os.path.join(ART, n + '.png'))
 P = {}
-P['tree'] = small(warmer(soften(max(pieces(cut(rd("tree"), 20)), key=lambda p: p.size), 0.95)), TREE_H)
+def toned(p, k=1.12, sat=0.84):                    # (the third tree, the user's pick, Dec 24: "designs Dec 24/tree C round.png", its lit tips brought down toward the paintings' greens)
+    h = cv2.cvtColor(p[..., :3], cv2.COLOR_BGR2HSV).astype(np.float32); g = (h[..., 0] > 26) & (h[..., 0] < 90); h[..., 1] = np.where(g, h[..., 1] * sat, h[..., 1] * .9); h[..., 2] = np.where(g, 255 * (h[..., 2] / 255) ** k, h[..., 2])
+    return np.dstack([cv2.cvtColor(np.clip(h, 0, 255).astype('u1'), cv2.COLOR_HSV2BGR), p[..., 3]])
+P['tree'] = small(toned(soften(max(pieces(cut(rd('designs Dec 24/tree C round'), 20)), key=lambda p: p.size), 0.9)), TREE_H)
 orn = pieces(cut(rd('ornaments'), 90)); NAMES = ['bird', 'star', 'ball', 'cone', 'shell', 'bell', 'felt', 'straw', 'heart', 'ginger', 'horse', 'wreath']; assert len(orn) == 12, len(orn)
 for n, p in zip(NAMES, orn): P['o_' + n] = small(soften(p), ORN_H)
 def deer(im):                                     # (the gingerbread one is a deer, a picture of its own (Dec 24, the user's); its icing is as white as the paper, so only its loop's gaps are cleared, from points)

@@ -27,7 +27,7 @@ fishing across a wide screen.
       `js/62-gates.js`), the new pests and their finds (`js/60-new-pests.js`), the new gear and what Ginger says with her feather (`js/61-gear50.js`)
 - [x] (you) Read Fable's notes on the dialogue (`drafts/dialogue-notes-fable.md`) and say which to do (Dec 21: in the game)
 - [x] Battle backgrounds for Cypress Slough, Bigfoot's Den, the Back Lane, Bottlenose Cove, the spooky graveyard and the sea (Dec 21)
-- [ ] (me) The spooky graveyard's four, the doll and the captain are drawn and animated (the art folder's `enemies/`), waiting for their places;
+- [x] (Dec 24) The spooky graveyard's four, the doll and the captain are drawn and animated (the art folder's `enemies/`), waiting for their places;
       the doll's halves could do with a second try, as their attacks run off the picture
 
 **Done Dec 21, while you were at work** (not pushed yet)
@@ -52,9 +52,9 @@ fishing across a wide screen.
 - [ ] (you) Read Cap'n's Record Wall: the board of notes by the lures in the Chumgrinder. Beat his mark for a fish and he pins yours up and
       pays a bounty, once a kind. His words are `CAPW` at the top of `js/70-fish-wall.js`
 - [ ] (you) Big Bro's Backyard on a controller: triangle, circle and cross kick high, body and low, as well as the d-pad
-- [ ] (me) The Onighee as a fight you can try (`drafts/dungeons-draft.md` has it worked out: three parts, then Hum or fight on). Only the ending
+- [x] (Dec 22) The Onighee as a fight you can try (`drafts/dungeons-draft.md` has it worked out: three parts, then Hum or fight on). Only the ending
       uses its art so far
-- [ ] (me) The new frog sheets (`creatures/new frog/`): hopping, sitting and a happy bounce, for every frog in the garden
+- [x] (Dec 22) The new frog sheets (`creatures/new frog/`): hopping, sitting and a happy bounce, for every frog in the garden
 
 **Done Dec 21, late** (not pushed yet)
 - [ ] (you) Try this evening's fixes: the garden decorations' shadows; the alligator's nose (it flashes, and a grumpy one's red edge goes round it);
@@ -64,9 +64,9 @@ fishing across a wide screen.
       the villagers and Dizzy standing still between their idles, and Dracula's cape blowing, his sword up only now and then
 - [ ] (you) Listen to Bingbong ("I am Bingbong" as a fight with him starts, "bingbong" on his moves, his last words) and the faint
       "ghee ghee ghee" as the shadow scurries off on the first night. All are in the sound effects editor or the effect tester to change
-- [ ] (me) The chase down the well (the second night, not built yet): "ghee ghee ghee" as it scurries through the village, then "play with me"
+- [x] (Dec 24) The chase down the well (the second night, not built yet): "ghee ghee ghee" as it scurries through the village, then "play with me"
       as it goes down the well (your plan, Dec 21)
-- [ ] (me) The Onighee's other recorded voices (one head, both heads, angry, calm and defeated) in its fight and the ending
+- [x] (Dec 22) The Onighee's other recorded voices (one head, both heads, angry, calm and defeated) in its fight and the ending
 
 **Done Dec 21, night** (not pushed yet)
 - [x] The armoire at home: she changes behind the hutch, its double doors open and shut, and its outline is yours
@@ -84,7 +84,7 @@ fishing across a wide screen.
 - [ ] (you) Try Sister Colette's new craft screen, the kitchen's clock, the mailbox by the gate (`mailTest('yard0')` in the console puts
       Chason's first letter in it), and the Backyard's tiers opening in order
 - [ ] (you) Walk about in a printed bikini (the jaguar, the hibiscus) in every direction: the print should now stay on the fabric
-- [ ] (you) Pick from the Nightbloom drafts D to I (`party/Kaitlyn/outfits/nightbloom/drafts/all drafts.png`)
+- [x] (Dec 22) Pick from the Nightbloom drafts D to I (`party/Kaitlyn/outfits/nightbloom/drafts/all drafts.png`)
 - [ ] (you) Look at her changing back by the pool: the tossed towel now stays a white towel until she's dressed (in the art it turned into
       her skirt's blue heap); say if you'd rather have it another way
 
@@ -100,20 +100,20 @@ fishing across a wide screen.
       first guesses
 - [ ] (you) The items list: F or square marks a favourite (or tap the item's picture); L2/R2 page. On the TV, the pages without the
       cards now have bigger words: look at Items, Lore, Party, Settings, the notice board, the kitchen
-- [ ] (you) Pick a Dracula: four drafts in `party/Dracula/redesign drafts/all drafts.png` (B or D suggested)
+- [x] (Dec 22) Pick a Dracula: four drafts in `party/Dracula/redesign drafts/all drafts.png` (B or D suggested)
 - [ ] (you) The frogs (three recoloured: say if you'd rather all four look the same), Mount Smoky's fishing falls, the bikini prints running
 - [ ] (you) Maps: eight small things on your own maps to decide (`overnight/plan-dec22.md`, the maps line; pictures in `overnight/maps-check/`)
 - [ ] (you) Redo some source art the cut-out check found (`tools/perchance-prompts.md`, "Cut-out check (Dec 21-22)")
 - [ ] (you) The wide screen's talk box, gift card and Wardrobe still have phone-sized words; bigger talk-box words would re-page every line:
       say if you want it. Some menus still name buttons (the shop's footer strip, level-up, Lore/Items footers): say if they should go
-- [ ] (me) Bug hunt leftovers: no gold outline at the brambles; Doc's films handed in several at once play every line; the Record Wall's
+- [x] (Dec 25) Bug hunt leftovers: no gold outline at the brambles; Doc's films handed in several at once play every line; the Record Wall's
       words if Cap'n's away; other pictures that load without a retry (crops, creatures, effects...)
 - [x] The new frog sheets; the falls in the fishing pictures; the Onighee as a fight you can try
 
 **Done Dec 22, the afternoon** (agents; not pushed): what to try is in `TO-CHECK.md`
 - [x] Chests hidden behind things; the Veil Lantern's own art in the ending (and its item picture); the ending's loose ends; Nightbloom on
       pale dyes; a bug hunt (three fixes) and a second one; places let go of their pictures when she leaves
-- [ ] (me) Later: `shop_items.webp` (2048 x 8679) and `party.webp` (1024 x 10832) are taller than some phones' 8192 px picture limit:
+- [x] (Dec 24: sheets are cut into small pieces as they load) Later: `shop_items.webp` (2048 x 8679) and `party.webp` (1024 x 10832) are taller than some phones' 8192 px picture limit:
       split them in the build if any phone shows them blank or slow
 - [ ] (me) Townsfolk sheets (13-19 MB each unpacked) are never let go: fine for now, a fixed amount
 - [x] Your calls (Dec 22): the Onighee's five levels stay; Sunscreen heals and braces one friend; Nightbloom's map sheets lossless
@@ -138,7 +138,7 @@ fishing across a wide screen.
 - [x] The village, Mount Smoky, the Back Lane, Cypress Slough, Bigfoot's Den
 - [x] Bottlenose Cove: painted, tinted for each season, its walls, props, ways and moving water
 - [x] The beach's right edge: two ways in to the cove, above and below the dune pond
-- [ ] What's in the cove's sea cave: she can walk into its mouth, but it leads nowhere yet
+- [x] The cove's sea cave leads to Panama's boat (Dec 24); its two paintings are still to come from Gemini
 
 **Ambience**
 - [x] (me) The new recordings are placed: waves, gulls, the stream, the fountain, the swamp, cave drips, the fires, and a hum at
@@ -187,48 +187,48 @@ fishing across a wide screen.
 - [x] (you) Sad faces for all ten of them (`tools/perchance-prompts.md`, "The opening's funeral": the first thing to make) (Dec 20, overnight: in)
 - [x] (you) Everyone holding a black umbrella, in darker clothes (27 sheets, listed there) (Dec 20, overnight: all ten, eight directions each; five are used. Cap'n has his flip-flops)
 - [x] The coffin (Dec 21)
-- [ ] The frog's hop, idle and happy dance: (you) made (Dec 21, `creatures/new frog/`); (me) put them in for every frog in the garden
+- [x] The frog's hop, idle and happy dance: (you) made (Dec 21, `creatures/new frog/`); (me) put them in for every frog in the garden
 - [x] Grandma's real name is Sunshine (decided Dec 19)
-- [ ] (you) Sunshine's pictures, old and at six ("The ending's people" in the art list; the Sunshine Necklace's picture is in)
+- [x] (Dec 24: made and approved; nothing uses them yet) Sunshine's pictures, old and at six ("The ending's people" in the art list; the Sunshine Necklace's picture is in)
 - [x] Ginger runs the music shop in Rosa's place; Ruby and Gerald (Old Pete's name now) have their new art too
 - [x] "Marry a Gentleman" is built (192 notes) and sold by Ginger for 400c
 
 **The valley opening up** (`drafts/world-expansion-draft.md`, section 7 is what you decided)
 - [x] (me) The brambles that block the paths until the Heartwood grows (their art is done), and a check that Starloam can be
       earned early enough for each stage (Dec 20: `js/62-gates.js`. A game from before keeps the paths it had)
-- [ ] Brambles in the well and under the Heartwood too, some to clear on the way to the Onighee (decided Dec 20; how it works is in
+- [x] (Dec 24) Brambles in the well and under the Heartwood too, some to clear on the way to the Onighee (decided Dec 20; how it works is in
       `drafts/dungeons-draft.md`, part 4)
 - [x] The Muramatsu's new stats (+25 STR and INT; Ginger sells it from the Heartwood's Great, until the Fermata is built)
 - [x] The Muramatsu as a legendary find, not for sale: aboard the Fermata, a hundred years late for the music shop. Ginger mends it, and writes
       when it's ready, once the Heartwood's Ancient (Dec 24)
 - [x] The Heartwood's stages: each also needs the Branch of the Legend filled out far enough (decided: the table in `drafts/story-bible.md`,
       section 4) (built as far as Young: 10 kinds of pest for Sapling, Cancer and the HOA President for Young)
-- [ ] Four or five more Starloam, no more: from the three new Legend bosses and Doc's lost films (62 with the films in, and the roots take 56; the bosses bring it to 65)
+- [x] (Dec 24) Four or five more Starloam, no more: from the three new Legend bosses and Doc's lost films (62 with the films in, and the roots take 56; the bosses bring it to 65)
 - [x] No friends to find until after the first night, Ivy the first a day or two later (she and Dizzy share the rug)
-- [ ] Tex: if he's still on the ice on the last day of winter, Kaitlyn goes and helps him by herself (the five-hearts door needs him)
+- [x] (Dec 25: `texTest('last')`) Tex: if he's still on the ice on the last day of winter, Kaitlyn goes and helps him by herself (the five-hearts door needs him)
 - [x] Sapling: Cancer first, then the HOA President's summons on the porch, the talk at his door, and the inspection (he stops turning up by
       luck). Everyone in town denying they voted for him (Dec 20: `js/63-sapling.js`)
-- [ ] Panama and his boat: the swamp, the photo of Bigfoot, then out to the Fermata from the end of the cove's sea cave
+- [x] Panama and his boat: out to the Fermata from the end of the cove's sea cave (Dec 24)
 - [x] Ginger points out that Sister Colette's crows are ravens, and nobody voted for the HOA President (Dec 20)
 - [ ] (you, optional) A raven's croak in `sfx/crows.mp3`'s place
-- [ ] (me) The Veil Lantern that turns the graveyard spooky (both its pictures, dark and lit, are made)
-- [ ] The catacombs under the spooky graveyard: maps, pests, a boss, and a wall that breaks to show a pot roast (its picture is made)
-- [ ] The two nights: the first is built (Dec 20: `firstNight`, `js/50-dizzy.js`, a draft); the second is the chase (at Young) to the Back Lane and the dungeon down the well
-- [ ] The ghost ship in the cove's sea cave: maps, crew, a boss
+- [x] (Dec 24) The Veil Lantern that turns the graveyard spooky (both its pictures, dark and lit, are made)
+- [x] (Dec 24) The catacombs under the spooky graveyard: maps, pests, a boss, and a wall that breaks to show a pot roast (its picture is made)
+- [x] (Dec 24) The two nights: the first is built (Dec 20: `firstNight`, `js/50-dizzy.js`, a draft); the second is the chase (at Young) to the Back Lane and the dungeon down the well
+- [x] The ghost ship: maps, crew, a boss (Dec 24)
 - [x] Dizzy, Sunshine's old dog: falling on the porch steps in the opening, the letter's line about her, the first to join, then the rug
-- [ ] (you) Tituba walking about the map: she leads the party for a while (Dizzy's art is in)
-- [ ] Without Kaitlyn: Tituba leads, then Dizzy (`drafts/story-bible.md`, section 3). The biggest piece of building in the story
-- [ ] Dracula as a party member, with the Nyltiak sword: (me) he's playable, with pictures of his own (`?alltest&dracula`, Dec 21); (you) his
+- [x] (Dec 24) Tituba walking about the map: she leads the party for a while (Dizzy's art is in)
+- [x] (Dec 24) Without Kaitlyn: Tituba leads, then Dizzy (`drafts/story-bible.md`, section 3). The biggest piece of building in the story
+- [x] (Dec 24) Dracula as a party member, with the Nyltiak sword: (me) he's playable, with pictures of his own (`?alltest&dracula`, Dec 21); (you) his
       looks as the boss; (me) the story that brings him in
 - [x] (you) The four dungeons' plan (`drafts/dungeons-draft.md`): its three questions answered (Dec 20). The well has a third screen, the crawl
-- [ ] (me) The Onighee's fight both ways: humming, or fighting on against a much stronger one (very difficult, but doable)
+- [x] (Dec 22) The Onighee's fight both ways: humming, or fighting on against a much stronger one (very difficult, but doable)
 - [ ] (both) Six screens each for the catacombs and the roots: see how they play, then decide
-- [ ] (you) Their 20 maps and battle backgrounds, the doll's split, the captain's faces, the deckhand and the cook (`tools/perchance-prompts.md`);
+- [x] (Dec 24, from Gemini) Their 20 maps and battle backgrounds, the doll's split, the captain's faces, the deckhand and the cook (`tools/perchance-prompts.md`);
       the well's three maps first. Their pests, the doll and the captain are made
 - [ ] The ending: (me) a first draft is in (`?ending`, Dec 20); (you) its people (the Onighee and the tree's last stage are made); the creature's own hum, one
       voice and then two (a stand-in is made from the duet)
-- [ ] Under the Heartwood: the caverns and the final boss (the Onighee)
-- [ ] The well's lore in the Back Lane, which sets him up
+- [x] (Dec 24) Under the Heartwood: the caverns and the final boss (the Onighee)
+- [x] (Dec 25: the heights by the old house's door) The well's lore in the Back Lane, which sets him up
 
 **Still to settle** (3 in the order above; what's decided is kept in `drafts/story-bible.md`)
 - [x] Grandma's real name is Sunshine
@@ -355,7 +355,7 @@ Tune them in the effect tester: http://localhost:8000/?fxtest. More sheets go in
 - [x] The Bestiary's painted scarecrow (Dec 21)
 - [x] The villagers' other faces (Dec 21)
 - [x] The propranolol bottle
-- [ ] (you) A painted notice board (optional: the one in the game is drawn in code)
+- [x] A painted notice board (Dec 24)
 - [ ] Optional: the Deep Forest in summer, fall and winter (the map, and its battle backgrounds)
 
 ## Your idea notes
@@ -416,7 +416,8 @@ decided: `drafts/new-features-draft.md`. To try four of them: http://localhost:8
 - [x] Christmas (Dec 23: `js/86-christmas.js`)
 - [x] Panama Jr.'s sparring matches and Panama Jr. Jr. (`js/88-panama-jr.js`)
 - [ ] (me) Panama Jr.'s own animations in AutoSprite (about 20 credits), once you've said his look is right
-- [ ] (me) With the Fermata: Greg's locker and Greg himself, for the Genji Gloves (`drafts/dungeons-draft.md`; his design first, for your OK). With the ruined house: the Empty Mirror's chest
+- [x] Greg's locker and Greg himself, for the Genji Gloves, and the Excalipaw (Dec 24)
+- [ ] (me) With the ruined house: the Empty Mirror's chest
 - [ ] (me) The other festivals' contests, then the rhythm game's ideas (`drafts/festivals-christmas-rhythm-draft.md`)
 - [ ] (you) Record Silent Night and Deck the Halls (flute and backing) and some Christmas music, or say the stand-ins will do
 - [x] (you) Pick what to build first from `drafts/festivals-christmas-rhythm-draft.md`: Christmas, the festivals' contests, or the rhythm game

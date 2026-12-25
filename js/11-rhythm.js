@@ -241,7 +241,7 @@ function laneDown(lane){
   } else if(bd>400&&countBeat()>=COUNT_BEATS) blip(150,0.05,0.1);   /* free practice during the count-in */
 }
 function laneUp(l){ if(R_) R_.press[l]=0; }
-const CANCEL={x:LW-64,y:52,w:58,h:26};
+const CANCEL={x:LW-88,y:52,w:58,h:26};
 function cancelRhythm(){
   if(!R_) return;
   stopStemPlayback();
@@ -497,11 +497,13 @@ function drawHold(n,art,T0){
   b.arc(x,HITLINE,23,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(n.score/n.dur,0,1)+.001); b.stroke();
   b.restore();
 }
-/* the carved wooden rail down a margin, x to x+RAIL_W: the painted pillar (rhythm/rail),
-   whole pillars stacked end to end from the bottom, with a soft shadow over the lanes */
+/* what stands down a margin, x to x+RAIL_W: a post with roses and morning glories climbing it (the user's pick, Dec 24: tools/build_stall.py), POST_W
+   across its leaves, whole posts stacked end to end from the bottom, with a soft shadow over the lanes; the old carved rail (rhythm/rail) till it's loaded */
+let POST_IMG=null; const POST_W=33, postImg=()=>{ if(!POST_IMG) POST_IMG=fetchImg('assets/sprites/rhythm_post.webp'); return imgOk(POST_IMG)?POST_IMG:null; };
 const RAIL_W=21;
 function drawWoodRail(x,T0,T1,right){
-  const im=rhythmPic('rail');
+  const po=postImg(); if(po){ const h=POST_W*po.naturalHeight/po.naturalWidth, X=x+(RAIL_W-POST_W)/2; b.save(); b.beginPath(); b.rect(X,T0,POST_W,T1-T0); b.clip(); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; for(let y=T1;y>T0;y-=h*0.985) b.drawImage(po,X,y-h,POST_W,h); b.restore(); }
+  const im=!po&&rhythmPic('rail');
   if(im){ const h=RAIL_W*im.naturalHeight/im.naturalWidth;
     b.save(); b.beginPath(); b.rect(x,T0,RAIL_W,T1-T0); b.clip(); b.imageSmoothingEnabled=true;
     for(let y=T1;y>T0;y-=h) b.drawImage(im,x,y-h,RAIL_W,h);
@@ -538,7 +540,7 @@ let RHY_BACK=null, RHY_BACK_K='', VINE_CV=null, RHY_WIDE=null;
 /* (the meadow seen from further back, for a wide screen: the art folder's rhythm/background wide) */
 function rhythmWideBg(){ if(!WIDE) return null; if(!RHY_WIDE) RHY_WIDE=fetchImg('assets/scenes/rhythm_bg_wide.jpg'); return imgOk(RHY_WIDE)?RHY_WIDE:null; }
 function rhythmBack(ownBg,art,T0,T1){
-  const fog=ownBg?FOG_THIN:0, im=ownBg||rhythmWideBg()||art.bg, rail=rhythmPic('rail'), key=[cv.width,cv.height,T0,T1,WIDE,im?im.src||im.width:'-',!!rail,fog].join('|'), TH=T1-T0, X0=FX0();
+  const fog=ownBg?FOG_THIN:0, im=ownBg||rhythmWideBg()||art.bg, rail=postImg()||rhythmPic('rail'), key=[cv.width,cv.height,T0,T1,WIDE,im?im.src||im.width:'-',rail?rail.src:'',fog].join('|'), TH=T1-T0, X0=FX0();
   if(!RHY_BACK||RHY_BACK_K!==key){ RHY_BACK_K=key; RHY_BACK=RHY_BACK||document.createElement('canvas'); RHY_BACK.width=Math.round(SCR_W*SC); RHY_BACK.height=Math.round(TH*SC);
     const keep=b; b=RHY_BACK.getContext('2d',{alpha:false}); b.setTransform(SC,0,0,SC,-X0*SC,-T0*SC);
     try{
@@ -584,7 +586,7 @@ function drawRhythm(){
   for(let i=0;i<LANES;i++) if(R_.flash[i]>0){ b.globalAlpha=R_.flash[i]/500; px(b,LANE_X0+i*LANE_W,T0,LANE_W-3,TH,'#5ea8d8'); b.globalAlpha=1; }
   /* vine + leaves climbing the frame, growing with the combo: the painted vine (rhythm/vine),
      copies stacked up each side, uncovered from the bottom */
-  const vine=rhythmPic('vine');
+  const vine=!postImg()&&rhythmPic('vine');          /* (the flowering posts have their own) */
   if(vine){ const h=LH*(0.25+grow*0.75), vh=RVINE_H, vw=vh*vine.naturalWidth/vine.naturalHeight;
     /* (the whole climb made once, at the screen's own size, and uncovered from the bottom) */
     const cw=Math.ceil(vw*SC), ch=Math.ceil((LH+vh)*SC);
@@ -600,9 +602,7 @@ function drawRhythm(){
     b.globalAlpha=.35; px(b,8,HITLINE+h/2-2,LW-16,6,'#101820'); b.globalAlpha=1;
     b.save(); b.imageSmoothingEnabled=true; b.drawImage(fl,6,HITLINE-h/2,w,h); b.restore();
     for(let i=0;i<LANES;i++){ const x=LANE_X0+i*LANE_W+LANE_W/2-1.5, on=R_.press[i];
-      b.fillStyle='rgba(40,22,8,.9)'; b.beginPath(); b.arc(x,HITLINE,7.5,0,7); b.fill();
-      b.strokeStyle=on?'#ffe08a':'rgba(214,176,96,.9)'; b.lineWidth=on?2.4:1.6; b.beginPath(); b.arc(x,HITLINE,7.5,0,7); b.stroke();
-      if(on){ b.fillStyle='#fff3b0'; b.beginPath(); b.arc(x,HITLINE,4.5,0,7); b.fill();
+      if(on){ glowAt(x,HITLINE,15,'#ffe89a',0.95);          /* (no rings drawn on the flute: the user, Dec 24, to see how it plays without) */
         b.globalAlpha=.5; px(b,LANE_X0+i*LANE_W,T0,LANE_W-3,TH,'#ffe08a'); b.globalAlpha=1; } }
   }
   for(let i=0;i<LANES;i++) rhythmPlant(b,LANE_X0+i*LANE_W+LANE_W/2,LH-26,grow,R_.flash[i]>60);
@@ -629,7 +629,7 @@ function drawRhythm(){
     b.fillStyle='#05080c'; b.beginPath(); b.roundRect(x-1,y-1,w+2,7,3.5); b.fill(); b.fillStyle='#2c3c4c'; b.beginPath(); b.roundRect(x,y,w,5,2.5); b.fill();
     if(f>0){ b.fillStyle=g; b.beginPath(); b.roundRect(x,y,Math.max(5,w*f),5,2.5); b.fill(); } b.fillStyle='#fff8dc'; b.beginPath(); b.arc(x+Math.max(2.5,w*f),y+2.5,4,0,TAU); b.fill(); }
   const sc=R_.done||R_.battle&&(R_.battle.lesson||R_.battle.noScore)?null:R_.perfect+R_.good+R_.miss?rhythmAcc():-1;      /* (her score so far: as the Lore keeps them) */
-  if(sc!==null) rpgWin({x:6,y:CANCEL.y+T0,w:88,h:CANCEL.h});
+  if(sc!==null) rpgWin({x:30,y:CANCEL.y+T0,w:88,h:CANCEL.h});
   drawFluteIcon(b,LW-52,T0+22,1.3);
   if(!R_.done) rpgWin({x:CANCEL.x,y:CANCEL.y+T0,w:CANCEL.w,h:CANCEL.h});
   rxHeader(T0);
@@ -657,7 +657,7 @@ function drawRhythm(){
   T("Combo "+R_.combo+"    Max "+R_.maxcombo+"    P"+R_.perfect+" G"+R_.good+" M"+R_.miss,
     9,T0+36,19,'#e8c34a');
   T(FLUTE_INFO[G.flute||'recorder'].name,LW-52,T0+39,14,'#9fb2c6','center');
-  if(sc!==null){ const y=CANCEL.y+T0+18, r=sc<0?'':accRank(sc); TS(sc<0?"0%":Math.round(sc*100)+"%",r?56:50,y,19,WIN_TXT.title,r?'right':'center',true); if(r) TS(r,74,y,20,r==='S'?'#ffe08a':r==='A'?'#ffb0a0':r==='B'?'#a8d0ff':'#c0c8d8','center',true); }
+  if(sc!==null){ const y=CANCEL.y+T0+18, r=sc<0?'':accRank(sc); TS(sc<0?"0%":Math.round(sc*100)+"%",r?80:74,y,19,WIN_TXT.title,r?'right':'center',true); if(r) TS(r,98,y,20,r==='S'?'#ffe08a':r==='A'?'#ffb0a0':r==='B'?'#a8d0ff':'#c0c8d8','center',true); }
   if(R_.battle&&R_.battle.lesson){ const q=LESSON.filter(l=>R_.time>=l[0]).pop(), L=wrapLines(IS_TOUCH&&!padOn()?q[1]:q[2],20,LW-70); L.forEach((ln,i)=>TO(ln,LW/2,T0+112+i*24,20,'#fff6d8','center',true,2)); }
   rxText(T0);
   if(!R_.done&&padOn()) GP_LANE_SYM.forEach((n,i)=>padSym(m,n,(LANE_X0+i*LANE_W+LANE_W/2)*SC,(HITLINE+30)*SC,24*SC/3*1.6));      /* (which button plays which lane) */

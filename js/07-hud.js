@@ -182,6 +182,7 @@ const PORTRAIT_IMG={};
    have one: ?faces=portrait) */
 const FOLK_FACE=/[?&]faces=portrait/.test(location.search)?'portrait':'standing';
 function portraitImg(id){
+  if(id==='phil'&&G&&G.area!=='bar') id='phil-no-drink';          /* (only behind his bar has he a drink in his hand: the user's yes, Dec 24) */
   if(typeof nbFaceFor==='function'){ const f=nbFaceFor(id); if(f) return f; }       /* (in her Nightbloom outfit: its portrait, for every face of hers: 73-nightbloom.js) */
   if(id==='kaitlyn-bikini-battle'){ const base=styleBase('ptbikinibattle'), B=styledImg('ptbikinibattle',base); return B!==base&&B.naturalWidth?B:portraitImg('kaitlyn'); }   /* (her battle face in her bikini, for her cut-ins; her calm one till it's made) */
   if(id==='kaitlyn'&&typeof suited==='function'&&suited()&&typeof styledImg==='function'){   /* in her bikini: her portrait in it (portrait_bikini, painted in her bikini's colour: 36-style.js) */
