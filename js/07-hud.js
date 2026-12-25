@@ -32,6 +32,7 @@ function drawHUD(){
 }
 /* the TV's (no strip: wideStrip): a message, while there's one, in a box floating at the foot of the map, in the middle, fading as it goes */
 function drawMsgFloat(){
+  if(G.scene==='story') return;      /* (under the talk box, whose glass it showed through; it's up again after) */
   const ma=G.msgT>0?Math.min(1,G.msgT/400):0; if(ma<=0||!G.msg) return;
   wipeBuf(); const s=wpx(13.5), W=clamp(TW(G.msg,s)+44,220,Math.min(660,SCR_W-300)), L=wrapLines(G.msg,s,W-28).slice(0,2), h=L.length>1?54:34;
   const M={x:Math.round((SCR_W-W)/2),y:VIEW_H-h-10,w:W,h};

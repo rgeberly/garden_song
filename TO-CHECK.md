@@ -20,7 +20,39 @@ Test switches are in `EDITOR-TOOLS.md`. Most of these are quickest in `?alltest`
 - [ ] **Panama and the Onighee's art**: keep them, or start over?
 - [ ] **Dizzy's bed**: a stand-in I drew in code (Dec 24). Keep it, or have it painted? (prompt in `tools/perchance-prompts.md`)
 
-## The opening and first day, from your list (Dec 24, not pushed yet)
+## Built Dec 24 (not pushed yet)
+
+The four dungeons and the ending were played through in order in the real game by an automatic player (Dec 24): the second night, the well, the ship,
+the catacombs, Without Kaitlyn, the Heart Collector, under the Heartwood, the Onighee and the ending, then 28 ordinary days. No errors.
+It can't tell you how the fights feel or how anything sounds.
+
+- [ ] **The Good or bad page**: 21 pictures of the dungeons' people and things, and 6 of the rhythm game. Nothing of the new people's is
+      animated until you've said yes (Sunshine at six's red hair and green eyes are my guess)
+- [ ] **The rhythm game**: golden phrases, flowers and friends that react, trills, breaths and doubles, Gentle / Normal / Virtuoso
+      (Settings > Song arrangement, or at the music stand). Normal has the same notes as before. Listen to the friends' band
+- [ ] **Without Kaitlyn** (`?alltest&without`): her friends get her back, with Dizzy and her basket. All its words are in `WKW`,
+      `js/95-without-kaitlyn.js`
+- [ ] **The catacombs' six rooms** (`?alltest`, then `dungTest('gallery')` in the console; also `catstair`, `chapel`, `library`, `heartsdoor`, `banquet`):
+      how dark they are, and having no music down there, only wind and drips
+- [ ] **The Fermata** (`?alltest&ship`; `&ship=captain`, `&ship=locker`, `&ship=greg`): Panama's boat, the four bells, the Captain, Ginger's order book,
+      Greg's locker and Greg. Its words are in `SHIPW`, `js/92-fermata.js`. The Captain: about 3 in 5 won by a careless automatic player with some
+      healing items; Greg about 3 in 4. The Spyglass: +12% critical hits and can't be Blinded: all right?
+- [ ] Down the well (`?alltest&well`): the second night, the dark, the Doll (about 11 to 13 rounds), her music box's wrong notes, the giggle
+- [ ] The dungeons' 26 pests and their finds; five friends together win most of those fights in 2 or 3 rounds: too easy?
+- [ ] The catacombs (`?alltest&catacombs`): the candle that burns down, Dracula (he can't be beaten), his memory, the Heart Collector (a test player with five friends won 7 of 8: harder?), Dracula about the village at night
+- [ ] The festivals' new pictures: ribbons, cup, lanterns on the fountain, the vase, the watermelon; a Caramel Apple at the fall stall (90c)
+- [ ] The Fermata has no music, only sea, wind and creaking timbers, so the bells can be heard: all right? Nobody has listened to the timbers yet
+- [ ] The Heartwood needs the Doll and the Captain beaten to be Great, and the Heart Collector to be Ancient: all right?
+- [ ] **The festivals** (`?alltest&fest=spring`, `summer` or `fall`; add `&what=evening` for the evening): three contests each, ribbons, a cup and a
+      shelf at home. Are the contests fun, and the right difficulty? Fall: Pick of the Patch, Pumpkin Punt, Best in Show, Raisin Hell. Spring: Flower Show,
+      Picnic Cook-Off, Board Breaking, lanterns. Summer: the Derby, Crab Boil Cook-Off, Seed Spitting, fireworks. Their words are in `js/97-festivals.js`
+- [ ] On an iPhone, the village with several people about should run more smoothly than before
+- [ ] **Under the Heartwood** (`?alltest&roots`, or `&roots=nest` and so on): the hole and Gerald's ladder, following the hum, playing the
+      brambles their notes, the hall of hands, the nest and the first meeting. **Best with headphones: nobody has heard it yet.**
+      Its words are in `ROOTW`, `js/94-roots.js`
+- [ ] The Ancient Heartwood in the garden: no faint boxy line beside its trunk any more, and snow that fades up it in winter
+
+## The opening and first day, from your list (Dec 24)
 
 - [ ] Play the opening again: Dizzy stays sprawled, nobody bobs at the funeral, the controller picture before the lesson
 - [ ] Dizzy in a fight: her new size, and Meditate as a nap
@@ -289,3 +321,11 @@ Test switches are in `EDITOR-TOOLS.md`. Most of these are quickest in `?alltest`
 - [ ] Fights and fishing on the TV: sizes, spacing, windows
 - [ ] The ambience as you walk about (the ambience editor to change it); music loops that need fixing (`tools/loop-test.html`)
 - [ ] Sunshine's song notes in the song editor (`sunshine`)
+
+**Dec 24, evening (from your last answers on the Good or bad page)**
+
+- [ ] Christmas morning, everyone spread out, Dracula with his glass, the tree behind the stovepipe: `?alltest&xmas=day`
+- [ ] Lil's Santa hat without her cap: `?alltest&xmas=eve` or `carols`
+- [ ] Panama Jr. beckoning: `jrTest(1)`
+- [ ] No fireflies on winter nights any more
+- [ ] Still to decide: redoing the winter coat's walking and running (you found some diagonal directions look the same as the straight ones). It costs AutoSprite credits, so it waits for your yes; the hat on the coat waits for it

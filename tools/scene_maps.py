@@ -204,6 +204,15 @@ import cove_map as COVE
 S['cove'] = dict(folder='cove', paint='cove_%s', seasons=('spring', 'summer', 'fall', 'winter'), hk=MC.SIZE['cove'], margin=(0.11, 0.047), wired=COVE, exits=COVE.EXITS, one_wall=True)
 
 
+# the story's four dungeons (Dec 24): traced by hand as the den was, a file a dungeon with a class of tables for each place
+# (dungeon_places.py's Map says what's in one); a place not traced yet isn't here
+import dungeon_places as DP, importlib
+for _m in ('well_map', 'ship_map', 'catacombs_map', 'roots_map'):
+    if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), _m + '.py')): continue
+    for _k, _t in importlib.import_module(_m).MAPS.items():
+        S[_k] = dict(folder=DP.PLACES[_k][1], paint=DP.PLACES[_k][2], seasons=None, hk=MC.SIZE[_k], margin=getattr(_t, 'MARGIN', (0.11, 0.047)), wired=_t, exits=_t.EXITS)
+
+
 # ---------- the rooms: their walls and near wall are room_maps.py's; only the furniture is cut here, each piece its own ----------
 # (sides: where the west and east walls meet the floor, as x at each y, and how far in from there she keeps: the
 #  user's own distance, measured in their boutique's southeast corner (Dec 16); she could walk a little up them;
@@ -478,6 +487,9 @@ def wired_props(D, pic, season):
     for n, (f, pg, least) in getattr(W, 'INK', {}).items(): L[n] = (f, inked(a, pg, least))
     for n, (f, reach, sure, least) in getattr(W, 'PLANTS', {}).items():
         if n not in done: a0 = pic((D['seasons'] or (None,))[0]) if a0 is None else a0; done[n] = planted(a0, reach, sure, least)
+        L[n] = (f, done[n])
+    for n, (f, cut_) in getattr(W, 'CUTS', {}).items():          # (cut by a function of its own: name: (foot, the painting -> its Cut))
+        if n not in done: done[n] = cut_(a)
         L[n] = (f, done[n])
     if season == 'winter':
         for n in W.BARE:         # (BARE_CUT: what's seen between its twigs that isn't it; TRUNK: surely it)

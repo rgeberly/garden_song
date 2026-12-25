@@ -242,7 +242,7 @@ WK,UP=2.2,0.3               # the brim's width and how high it sits over the hea
 FOLK={"cap'n":(12.5,1),'chason':(13,1),'doc':(15,0),'dracula':(15,0),'ginger':(15,0),'lil':(13.5,1),'phil':(12.5,0),'ruby':(14,0),'scooter':(14,0)}    # (their head's radius, a cap to take off)
 # what's cut away above the brim's line as they're drawn (a hat or a bun of their own): [behind, before], in brim widths
 CUT={'coat':(0.8,1.2,0.12,0.07),'coatrun':(0.8,1.2,0.12,0.03),'coatflute':(0.8,1.2,0.12),'nb':(0.8,0.8),'nbrun':(0.8,0.8),'batlnb':(0.8,0.4)}
-CAP_CUT=(0.55,1.1); LIL_CUT=(0.55,0.5)          # (Lil's cap stays on, under it: its bill shows)
+CAP_CUT=(0.55,1.1)          # (Lil's comes off whole: capless)
 # how much further down hers comes (px), over the cap to just above her eyes, by row; the middle's the rest's
 CAP_DOWN={'idle_down':2.2,'act_crouch_down':2.2,'act_pet_down':3.5,'act_sort_down':4,'walk_down':7.5,'walk_east':6.5,'walk_west':6,'walk_southeast':7.5,'walk_southwest':7.5,'walk_northeast':7,'walk_northwest':7,'idle_east':4.5,'idle_west':4.5,'idle_northeast':7,'idle_northwest':7}
 SIDE={1:1,2:1,3:1,5:-1,6:-1,7:-1}
@@ -342,8 +342,8 @@ def place(name,C):
             else: i+=1
         S=[s and s[:4] for s in S]
     elif who.startswith('folk_'):
-        r,cap=FOLK[who[5:]]; w=WK*r; F=fit(c,r,'line',8); cut=(LIL_CUT if who=='folk_lil' else CAP_CUT) if cap else None
-        S=[f and (f[0]+side*(0 if cap else 1),f[1]-(0.1 if cap else 0.32)*r+(CAP_DOWN.get(name.split('/')[1],5.5) if who=='folk_lil' else 0),-7*side if side else -4 if c['dir']==4 else 4,side>0 or c['dir']==4) for f in F]; low=[i for i,f in enumerate(F) if not f or f[2]<1.0]
+        r,cap=FOLK[who[5:]]; w=WK*r; F=fit(c,r,'line',8); cut=CAP_CUT if cap else None
+        S=[f and (f[0]+side*(0 if cap else 1),f[1]-(0.1 if cap else 0.32)*r+(CAP_DOWN.get(name.split('/')[1],5.5)+LIL_DN.get(name.split('/')[1],0) if who=='folk_lil' else 0),-7*side if side else -4 if c['dir']==4 else 4,side>0 or c['dir']==4) for f in F]; low=[i for i,f in enumerate(F) if not f or f[2]<1.0]
     elif who.startswith('coat'):
         w=WK*R_[who]; F=capfit(c); fx,dy=(0,1) if who=='coatrun' and sl==2 else COAT[sl]; ang=np.median([f[2] for f in F if f])*(0.85 if who=='coatflute' else 0.62) if side else 4
         S=[f and (f[0]+side*fx,f[1]+dy,ang+((f[2]*0.62-ang)*0.5 if side and who!='coatflute' else 0),side>0) for f in F]; low=[i for i,f in enumerate(F) if not f]
@@ -373,6 +373,47 @@ def cutpoly(x,y,a,fl,w,cut):
     """what's taken off: a box over the brim's line, leaning with the hat; `before` is the way the face is, and there, past the brim's end, it comes down lower (cut's third, in brims: a lock of hair, a cap's edge); behind, past the brim's end, only what's well above it; the fourth: how far down under both the brim's ends when she faces us (her knit hat's corners)"""
     b,f=cut[:2]; lv=abs(a)<6; lo=(cut[2] if len(cut)>2 and not lv else 0)*w-1; e=cut[3]*w if len(cut)>3 and lv and fl else -1; s=1 if fl else -1; t=np.radians(a)
     return np.array([(x+u*np.cos(t)-v*np.sin(t),y+u*np.sin(t)+v*np.cos(t)) for u,v in [(-s*0.5*w,-1),(-s*0.5*w,e),(-s*0.38*w,e),(-s*0.38*w,-1),(s*0.38*w,-1),(s*0.38*w,e),(s*0.5*w,e),(s*0.5*w,-1),(s*min(0.58,f)*w,-1),(s*min(0.58,f)*w,lo),(s*f*w,lo),(s*f*w,-1.35*w),(-s*b*w,-1.35*w),(-s*b*w,-0.3*w),(-s*0.5*w,-0.3*w)]])
+# Lil's cap comes off under it (the user, Dec 24: with its bill showing it looked off): how much further down the hat comes then (px), by row
+LIL_DN={'walk_southeast':3.5,'walk_southwest':4,'walk_northeast':1.5,'walk_northwest':1.5,'walk_down':1,'walk_east':1,'walk_west':1.5,'idle_northeast':1,'idle_northwest':1,'act_sort_down':1.5}
+def capless(im,cx,cy,face):
+    """Lil's frame without her cap: where it was over her head, her hair carried up; its bill past her brow gone. cx,cy: about her head's middle; face: -1 left, 1 right, 0 toward or away"""
+    H,S,V=hsv(im); A=im[...,3]>90; h,w=A.shape; e=np.ones((3,3),'u1'); yy,xx=np.mgrid[:h,:w]; box=(abs(xx-cx)<30)&(yy>cy-26)&(yy<cy+15)
+    hair=A&(((H<=14)|(H>=175))&(S>125)&(V>70)); skin=A&(H>=4)&(H<=17)&(S>45)&(S<=140)&(V>165)&~((S<75)&(V<215))
+    c=(A&box&~hair&~skin&(S<125)).astype('u1'); core=cv2.morphologyEx(c,cv2.MORPH_OPEN,e); n,l,st,ce=cv2.connectedComponentsWithStats(core,connectivity=4)
+    if n<2: return im
+    keep=np.isin(l,[i for i in range(1,n) if st[i,4]>=12 and st[i,1]<cy+3 and ce[i][1]<cy+5])
+    m=keep.astype('u1')
+    for _ in range(2): m=cv2.dilate(m,e)&c
+    m=(m>0)|((cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((5,5),'u1'))>0)&A&~hair)      # (its palest bits, taken for skin)
+    if not m.any(): return im
+    out=im.copy(); bot=np.array([np.where(m[:,x])[0].max() if m[:,x].any() else -1 for x in range(w)])
+    # her brow: how far forward her face (or, from behind, her hair) comes just under the cap
+    lim=None
+    if face:
+        near=abs(xx-cx)<17; T=(skin|hair)&~m&near; X=[]
+        for y in range(cy,cy+14):
+            r=np.where(T[y])[0]
+            if len(r): X.append(r.max() if face>0 else r.min())
+        if X: X=sorted(X,reverse=face<0); lim=X[int(len(X)*0.8)]+face
+    line=A&(V<95)&~hair&~skin          # (the painted dark line round things)
+    for x in range(max(0,cx-26),min(w,cx+27)):
+        if lim is not None and (x-lim)*face>0:              # (the bill and its line, out past her brow)
+            col=np.where((m[:,x]|((im[:,x,3]>0)&(yy[:,x]<=(bot[x]+1 if bot[x]>=0 else cy-4))))&(yy[:,x]>cy-27))[0]; out[col,x]=0; continue
+        if bot[x]<0: continue
+        y1=bot[x]
+        while y1+1<h and y1<bot[x]+3 and line[y1+1,x]: y1+=1          # (the cap's own lower line)
+        q=None
+        for d in range(0,9):
+            g=[(y2,x2) for x2 in ((x,) if d==0 else (x-d,x+d)) if 0<=x2<w for y2 in range(y1+1,min(h,y1+7)) if hair[y2,x2] and not m[y2,x2]]
+            if g: q=im[g[0][0],g[0][1],:3].astype(float); break
+        if q is None: continue
+        for y in range(max(0,cy-26),y1+1):
+            if A[y,x] and (m[y,x] or y>bot[x]-3): out[y,x,:3]=np.clip(q*(0.88 if y>y1-4 else 0.72),0,255); out[y,x,3]=im[y,x,3]
+    if lim is not None:
+        for y in range(cy-26,int(bot.max())+3):              # (a dark line down her brow again)
+            if 0<=y<h and out[y,lim,3]>90: out[y,lim,:3]=(22,22,30)
+    a=(out[...,3]>40).astype('u1'); n,l,st,_=cv2.connectedComponentsWithStats(a,connectivity=8); out[np.isin(l,[i for i in range(1,n) if st[i,4]<14])]=0
+    return out
 _S={}
 LINE={'dcombo':1,'dcombo2':1,'dracula':1,'dposes':1,'party':1,'special':1,'curl':1}      # the outline's width, 1.25 for the rest
 def spr1(w,a,fl,t):
@@ -421,6 +462,16 @@ if __name__=='__main__':
         c=C[name]; S,w,cut,low=place(name,C); t=LINE.get(c['set'],1.25); who=name.split('/')[0]; own={'ko':name.split('/')[1],'folk_dracula':'dracula'}.get(who) or (who if who in FRIEND or who in('dizzy','bella') else FOLK_NAME[who[5:]] if who.startswith('folk_') else 'kaitlyn'); own='kaitlyn' if own=='nb' else own
         Q=SETS.setdefault(c['set']+('' if c['set'] not in('party','special','ko') else ':'+own),{'img':c['img'].split('/')[-1],'who':own,'w':round(w,1),'f':{}})
         if cut: Q['cut']=[round(v*w,1) for v in (*cut[:2],0.58)]+[round((cut[2] if len(cut)>2 else 0)*w-1,1)]+[round(v*w,1) for v in cut[3:]]
+        if who=='folk_lil':              # (each frame a patch of its own: her head without her cap, the hat on it: 87-hats.js draws it in place of what's there)
+            Q.pop('cut',None); fr,(ox,oy)=canvas(c,60)
+            for r,s,im in zip(c['f'],S,fr):
+                if not s or (r[0],r[1]) in Q['f']: continue
+                X,Y=int(s[0]+ox),int(s[1]+oy); o=capless(im,X,Y+4,SIDE.get(c['dir'],0)); chg=(o!=im).any(2); cv2.fillPoly(o,[np.round(cutpoly(s[0]+ox,s[1]+oy,s[2],s[3],w,cut)).astype(int)],(0,0,0,0)); chg|=(o!=im).any(2)
+                p,(ax,ay)=spr1(w,s[2],s[3],t); hx,hy=int(round(s[0]+ox-ax)),int(round(s[1]+oy-ay)); ph,pw=p.shape[:2]; z=o[hy:hy+ph,hx:hx+pw].astype('float32'); a=p[...,3:]/255.; b=z[...,3:]/255.; al=a+b*(1-a)
+                o[hy:hy+ph,hx:hx+pw]=np.dstack([(p[...,:3]*a+z[...,:3]*b*(1-a))/np.maximum(al,1e-4),al*255]).round().clip(0,255).astype('uint8')
+                ys,xs=np.where(chg); hs=np.where(p[...,3]>0); x0,x1,y0,y1=min(xs.min(),hx+hs[1].min())-2,max(xs.max(),hx+hs[1].max())+3,min(ys.min(),hy+hs[0].min())-2,max(ys.max(),hy+hs[0].max())+3
+                Q['f'][r[0],r[1]]=(len(SP),int(x0-ox-r[4]),int(y0-oy-r[5])); SP.append((o[y0:y1,x0:x1].copy(),0,0,0,0,1))
+            print(name,len(c['f']),'patched',flush=True); continue
         for r,s in zip(c['f'],S):
             if not s: continue
             k=(round(w,1),t,s[2],s[3])
@@ -435,9 +486,9 @@ if __name__=='__main__':
         if x+a.shape[1]+1>W: x=0; y+=h+1; h=0
         R.append((i,x,y)); x+=a.shape[1]+1; h=max(h,a.shape[0])
     A=np.zeros((y+h,W,4),'uint8'); T=[None]*len(SP)
-    for i,x,y in R: a,ax,ay,q,fl=SP[i]; A[y:y+a.shape[0],x:x+a.shape[1]]=a; T[i]=[x,y,a.shape[1],a.shape[0],ax,ay,q,fl]
+    for i,x,y in R: a,ax,ay,q,fl,*pt=SP[i]; A[y:y+a.shape[0],x:x+a.shape[1]]=a; T[i]=[x,y,a.shape[1],a.shape[0],ax,ay,q,fl]+pt
     print(len(SP),A.shape); cv2.imwrite(G+'assets/sprites/hats.webp',A,[cv2.IMWRITE_WEBP_QUALITY,101])
     big,(bx,by)=spr(360,0,False,0); near=bobble_in(big); bh=len(big); cv2.imwrite(G+'assets/sprites/hats_big.webp',np.vstack([big,near]),[cv2.IMWRITE_WEBP_QUALITY,94])
     out={'img':'assets/sprites/hats.webp','big':['assets/sprites/hats_big.webp',360,bx,by,big.shape[1],bh,len(near)],'spr':T,'sets':{k:dict([(a,b) for a,b in v.items() if a!='f']+[('f',[z for (sx,sy),q in v['f'].items() for z in (sx,sy)+q])]) for k,v in SETS.items()},'port':PORT}
-    open(G+'js/data/hats.js','w',encoding='utf8',newline='\n').write('/* made by tools/build_hats.py: the Santa hats (87-hats.js). spr: [x,y,w,h, the brim\'s middle in it, turn, flipped]; sets: by sheet, f: a frame\'s x,y in its sheet, which hat, where from the frame\'s top left; port: the portraits */\nconst HATS='+json.dumps(out,separators=(',',':'),ensure_ascii=False,default=lambda v:v.item())+';\n')
+    open(G+'js/data/hats.js','w',encoding='utf8',newline='\n').write('/* made by tools/build_hats.py: the Santa hats (87-hats.js). spr: [x,y,w,h, the brim\'s middle in it, turn, flipped(, 1: a patch, drawn in place of what\'s there)]; sets: by sheet, f: a frame\'s x,y in its sheet, which hat, where from the frame\'s top left; port: the portraits */\nconst HATS='+json.dumps(out,separators=(',',':'),ensure_ascii=False,default=lambda v:v.item())+';\n')
     print(len(SP),'hats',A.shape,sum(len(v['f']) for v in SETS.values()),'frames; shared frames that differ:',bad)

@@ -231,6 +231,25 @@ function walkAmong(dt,speed,L,walls){
   const held=thru.hit&&P.moving&&Math.hypot(P.x-x0,P.y-y0)<speed*dt*0.3;
   if(!thru.on){ thru.t=held?thru.t+dt:Math.max(0,thru.t-dt*2); if(thru.t>=THRU_WAIT) thru.on=true; }
 }
+/* Left standing inside a wall (a scene set her down on one: the user, Dec 24, Dizzy on the bed's rail after the artichokes): pushing any way
+   for STUCK_MS without moving, she steps out to the nearest open ground that leads somewhere (STUCK_ROOM cells of STUCK_GRID px), and
+   it's hers to walk from there. Not in the pool or the sea, and never when a wall merely stops her: only if she's in it. */
+const STUCK_MS=200, STUCK_GRID=5, STUCK_ROOM=90, STUCK_FAR=16;
+const stuck={t:0,to:null};
+function wayOut(P,blocked){
+  const g=STUCK_GRID, N=STUCK_FAR, open=(i,j)=>!blocked(P.x+i*g,P.y+j*g), L=[];
+  for(let i=-N;i<=N;i++) for(let j=-N;j<=N;j++) if(i||j) L.push([i,j,Math.hypot(i,j)]);
+  L.sort((a,b)=>a[2]-b[2]); const nook=new Set();
+  for(const [i,j] of L){ if(nook.has(i+','+j)||!open(i,j)) continue;
+    const seen=new Set([i+','+j]), Q=[[i,j]];
+    while(Q.length&&seen.size<STUCK_ROOM){ const [a,c]=Q.pop(); for(const [p,q] of [[1,0],[-1,0],[0,1],[0,-1]]){ const k=(a+p)+','+(c+q); if(!seen.has(k)&&open(a+p,c+q)){ seen.add(k); Q.push([a+p,c+q]); } } }
+    if(seen.size>=STUCK_ROOM) return {x:P.x+i*g,y:P.y+j*g}; seen.forEach(k=>nook.add(k)); }
+  return null; }
+function stepOut(P,sp,dt,blocked,moved){
+  if(stuck.to){ const T=stuck.to, d=Math.hypot(T.x-P.x,T.y-P.y); if(d>STUCK_GRID*STUCK_FAR*1.5){ stuck.to=null; return; }      /* (she's been put somewhere else meanwhile) */
+    if(d<=sp){ P.x=T.x; P.y=T.y; stuck.to=null; } else { P.x+=(T.x-P.x)/d*sp; P.y+=(T.y-P.y)/d*sp; } return; }
+  if(moved||G.swim||G.suit||!blocked(P.x,P.y)){ stuck.t=0; return; }
+  stuck.t+=dt; if(stuck.t<STUCK_MS) return; stuck.t=0; stuck.to=wayOut(P,blocked); }
 function walk(dt,speed,blocked){
   const P=G.player;
   let dx=0,dy=0;
@@ -250,11 +269,13 @@ function walk(dt,speed,blocked){
     const mul=(onPad?1+(boost-1)*padAmp:boost)*(G.swim?0.62:1);
     const sp=speed*mul*dt;
     const nx=P.x+dx*sp, ny=P.y+dy*sp, ox=P.x, oy=P.y;
+    if(!stuck.to){
     if(!blocked(nx,P.y)) P.x=nx;
     if(!blocked(P.x,ny)) P.y=ny;
     if(Math.hypot(P.x-ox,P.y-oy)<sp*0.5){ const mx=P.x, my=P.y; P.x=ox; P.y=oy;     /* (stopped by a wall, or nearly: along it, if it's not far off her way) */
       if(!wallSlide(P,dx,dy,sp,blocked)){ P.x=mx; P.y=my; } }
-    else P.slide=null;
+    else P.slide=null; }
+    stepOut(P,sp,dt,blocked,P.x!==ox||P.y!==oy);
     P.dir=dirFromVec(dx,dy);
     // steps quicken with boots/coffee (and slow in water) so her feet don't slide
     const was=P.walkT; P.walkT+=dt*mul; P.moving=true; P.animT=P.walkT;

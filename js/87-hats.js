@@ -47,7 +47,8 @@ function hatDraw(im,sx,sy,sw,sh,dx,dy,dw,dh){ 'use strict';              /* (str
   if(dh===undefined){ dx=sx; dy=sy; dw=sw; dh=sh; sx=sy=0; sw=im.naturalWidth; sh=im.naturalHeight; }              /* (a whole picture) */
   const M=n&&hatFile(n), h=M&&M.get(sx*8192+sy); if(!h||!hatWorn(h[0])) return DRAW_IMG.apply(this,arguments);
   const [,S,x,y,cut]=h, fx=dw/sw, fy=dh/sh;
-  if(cut){ const [bk,ft,hw,lo,le]=cut, s=S[7]?1:-1, a=S[6]*Math.PI/180, X=x+S[4], Y=y+S[5], up=-2.4*hw, lv=Math.abs(S[6])<6, e=le&&lv&&S[7]?le:-1, l=lv?-1:lo, w=hw/.58, P=[[-s*.5*w,-1],[-s*.5*w,e],[-s*.38*w,e],[-s*.38*w,-1],[s*.38*w,-1],[s*.38*w,e],[s*.5*w,e],[s*.5*w,-1],[s*hw,-1],[s*hw,l],[s*ft,l],[s*ft,up],[-s*bk,up],[-s*bk,-.3*w],[-s*.5*w,-.3*w]].map(([u,v])=>[dx+(X+u*Math.cos(a)-v*Math.sin(a))*fx,dy+(Y+u*Math.sin(a)+v*Math.cos(a))*fy]);
+  if(S[8]){ this.save(); this.beginPath(); this.rect(dx-2*fx,dy-2*fy,dw+4*fx,dh+4*fy); this.rect(dx+(x+1)*fx,dy+(y+1)*fy,(S[2]-2)*fx,(S[3]-2)*fy); this.clip('evenodd'); DRAW_IMG.apply(this,arguments); this.restore(); }              /* (Lil: a patch of her with her cap off and the hat on, in place of what's there) */
+  else   if(cut){ const [bk,ft,hw,lo,le]=cut, s=S[7]?1:-1, a=S[6]*Math.PI/180, X=x+S[4], Y=y+S[5], up=-2.4*hw, lv=Math.abs(S[6])<6, e=le&&lv&&S[7]?le:-1, l=lv?-1:lo, w=hw/.58, P=[[-s*.5*w,-1],[-s*.5*w,e],[-s*.38*w,e],[-s*.38*w,-1],[s*.38*w,-1],[s*.38*w,e],[s*.5*w,e],[s*.5*w,-1],[s*hw,-1],[s*hw,l],[s*ft,l],[s*ft,up],[-s*bk,up],[-s*bk,-.3*w],[-s*.5*w,-.3*w]].map(([u,v])=>[dx+(X+u*Math.cos(a)-v*Math.sin(a))*fx,dy+(Y+u*Math.sin(a)+v*Math.cos(a))*fy]);
     this.save(); this.beginPath(); this.rect(dx,dy,dw,dh); P.forEach((p,i)=>i?this.lineTo(p[0],p[1]):this.moveTo(p[0],p[1])); this.closePath(); this.clip('evenodd'); DRAW_IMG.apply(this,arguments); this.restore(); }
   else DRAW_IMG.apply(this,arguments);
   DRAW_IMG.call(this,IMG_HATS,S[0],S[1],S[2],S[3],dx+x*fx,dy+y*fy,S[2]*fx,S[3]*fy);

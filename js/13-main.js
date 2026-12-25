@@ -385,6 +385,7 @@ function frame(now){
   else if(G.scene==='calib'){ updateCalib(dt); drawCalib(); }
   else if(G.scene==='cooking') drawCooking(dt);              /* (54-cooking.js) */
   else if(G.scene==='yard') drawYard(dt);
+  else if(G.scene==='fest') drawFest(dt);                     /* (a festival's contest: 97-festivals.js) */
   else if(G.scene==='fishwall') drawFishWall(dt);              /* (Cap'n's Record Wall: 70-fish-wall.js) */              /* (Big Bro's Backyard: 67-backyard.js) */
   else if(G.scene==='boutique') drawBoutique(dt);              /* (the beach boutique's dress-up doll: 35-boutique.js) */
   else if(G.scene==='rhythm') drawRhythm();

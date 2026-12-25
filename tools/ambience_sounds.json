@@ -63,5 +63,29 @@
   "loop": 60.0,
   "dur": 60.0,
   "v": 1797719828
+ },
+ "tree_heart": {
+  "name": "tree heart",
+  "kind": "loop",
+  "src": "sfx/ambience/tree heart.wav",
+  "loop": 46.5,
+  "dur": 46.5,
+  "v": 1798112719
+ },
+ "low_wind": {
+  "name": "low wind",
+  "kind": "loop",
+  "src": "sfx/ambience/low wind.wav",
+  "loop": 46.5,
+  "dur": 46.5,
+  "v": 1798113132
+ },
+ "ship_timbers": {
+  "name": "ship timbers",
+  "kind": "loop",
+  "src": "sfx/ambience/ship timbers.wav",
+  "loop": 45.39779,
+  "dur": 45.4,
+  "v": 1798113517
  }
 }

@@ -161,12 +161,12 @@ const sumOf=o=>Object.values(o||{}).reduce((a,v)=>a+(typeof v==='number'?v:v&&v.
 const heartsAtLeast=h=>Object.keys(G.hearts||{}).filter(nm=>heartsOf(nm)>=h).length;
 const fishCaught=()=>sumOf(G.lore&&G.lore.fish), fishKinds=()=>Object.keys((G.lore&&G.lore.fish)||{}).length;
 const beatN=k=>(G.lore&&G.lore.beat&&G.lore.beat[k])||0, beastKinds=()=>Object.keys((G.lore&&G.lore.beat)||{}).filter(k=>beatN(k)>0).length;
-const songsAt=p=>Object.values((G.lore&&G.lore.songs)||{}).filter(s=>(s.best||s.acc||0)>=p).length;
+const songsAt=p=>songsOver(p);          /* (96-rhythm-extras.js) */
 const treesGrown=()=>Object.keys(G.tree||{}).reduce((a,id)=>a+Object.keys(G.tree[id]).length,0);
 const hg=(id,name,need,have,loam,hint,known)=>({id,name,need,have,loam:loam||1,hint,known});
 /* (a goal that would give a story away is only hinted at till it's reached, or she's met who it's about: hint, known. Dec 19) */
 const goalName=x=>x.hint&&!goalDone(x)&&!(x.known&&x.known())?x.hint:x.name;
-const cropKinds=()=>Object.keys(SPECIES).length, fishAll=()=>Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish').length;
+const cropKinds=()=>Object.keys(SPECIES).filter(k=>k!=='artichoke'||G.unlocked.includes(k)).length, fishAll=()=>Object.keys(GOODS).filter(k=>GOODS[k].kind==='fish').length;
 const craftKinds=()=>Object.keys((G.hw&&G.hw.n)||{}).filter(k=>/^craft_/.test(k)).length;
 const HW_BRANCHES=[
   {k:'garden',name:"Growth",col:'#9af07a',glyph:'leaf',goals:[
@@ -183,7 +183,7 @@ const HW_BRANCHES=[
     hg('kinds16',"Catch 16 kinds of fish",16,fishKinds),hg('fish150',"Catch 150 fish",150,fishCaught,2),hg('fishall',"Catch every kind of fish",fishAll,fishKinds,2)]},
   {k:'legend',name:"the Legend",col:'#ffb070',glyph:'star',goals:[
     hg('beasts10',"Defeat 10 kinds of pest",10,beastKinds),hg('hoa',"Overrule the HOA President",1,()=>beatN('hoa'),2,"Someone has rules about gardens",()=>knowBeast('hoa')),hg('cancer',"Beat Cancer",1,()=>beatN('cancer'),2,"Something big lives under the dock",()=>knowBeast('cancer')),
-    hg('bigfoot',"Find Bigfoot",1,()=>beatN('bigfoot'),2,"Very large footprints, deep in the woods",()=>knowBeast('bigfoot')),hg('beasts25',"Defeat 25 kinds of pest",25,beastKinds),hg('champ10',"Beat 10 grumpy pests",10,()=>sumOf(G.lore&&G.lore.champ),3)]},
+    hg('bigfoot',"Find Bigfoot",1,()=>beatN('bigfoot'),2,"Very large footprints, deep in the woods",()=>knowBeast('bigfoot')),hg('doll',"Mend the Doll",1,()=>beatN('doll'),1,"Somebody's laid the table for three",()=>knowBeast('doll')),hg('captain',"Relieve the Captain",1,()=>beatN('captain'),1,"A ship that's been nearly here for a hundred years",()=>knowBeast('captain')),hg('beasts25',"Defeat 25 kinds of pest",25,beastKinds),hg('champ10',"Beat 10 grumpy pests",10,()=>sumOf(G.lore&&G.lore.champ),3)]},
   {k:'song',name:"Melodies",col:'#e0b0ff',glyph:'note',goals:[
     hg('m200',"Flute Mastery 200",200,()=>fluteMastery()),hg('s90',"Score 90% on 3 songs",3,()=>songsAt(0.9)),hg('m1000',"Flute Mastery 1,000",1000,()=>fluteMastery()),
     hg('s95',"Score 95% on 8 songs",8,()=>songsAt(0.95),2),hg('m3000',"Flute Mastery 3,000",3000,()=>fluteMastery(),2)]},
@@ -375,7 +375,7 @@ function drawTreePage(){
   const LS=treeLeaves(id,Fa,A), leafy=LS&&LS.full||0;
   S.r.forEach((L,li)=>{ const k=treeNodes(id).filter(x=>x.line==='r'&&x.li===li&&tree[x.id]).length; if(k){ vein(C(L),'#ffd8a0',LS&&LS.r[li].k?0.42:0.3+0.1*k); pulses(C(L),'#ffd8a0',2,0.22,true,0.6); } });
   const trunk=C(S.trunk); vein(trunk,s.b.slice(0,7),0.3+0.2*leafy,2.2+0.8*leafy); if(leafy) for(let i=0;i<5;i++) lite(...cubicAt(trunk,0.1+i*0.2),Fa.w*0.035,'#fff2c0',0.34*leafy*(0.75+0.25*Math.sin(performance.now()/700-i*1.3))); pulses(trunk,s.b.slice(0,7),3+Math.round(3*leafy),0.18,false,0.8);
-  S.b.forEach((L,li)=>{ const k=treeNodes(id).filter(x=>x.line==='b'&&x.li===li&&tree[x.id]).length, col=TREES[id].branches[li].col; if(k){ vein(C(L),col,(0.25+0.15*k)*(LS?0.5:1),LS?1.6:2.2); pulses(C(L),col,2,0.25,false,LS?0.45:0.7); } });
+  S.b.forEach((L,li)=>{ const k=treeNodes(id).filter(x=>x.line==='b'&&x.li===li&&tree[x.id]).length, col=k&&TREES[id].branches[li].col; if(k){ vein(C(L),col,(0.25+0.15*k)*(LS?0.5:1),LS?1.6:2.2); pulses(C(L),col,2,0.25,false,LS?0.45:0.7); } });
   treeLeafFall(id,Fa,LS);
   motes(A,22,s.a.slice(0,7));
   const pr=pruning();
@@ -394,7 +394,7 @@ function drawTreePage(){
   else { WS(PARTY_INFO[id].name,P.x+86,P.y+30,20*k,'#f4f6ff','left',true); WS("Skill Tree"+(many?"   ◀ ▶":""),P.x+86,P.y+52,13*k,'#ffe08a'); }
   WS("🌱 "+sp+" Sprout"+(sp===1?"":"s"),P.x+P.w-16,P.y+(card?58:74),14*k,'#b8f0a0','right',true);
   lay.forEach(({x,px,py})=>inRect(A,px,py)&&T_(GLYPH[x.kind]||"",px,py+4*k,10*k,tree[x.id]?'rgba(42,26,48,.7)':'rgba(200,210,255,.4)'));
-  if(!sel) WS("Nothing left to grow. "+PARTY_INFO[id].name+"'s as good as she gets.",F.x+F.w/2,F.y+42,15*k,'#f4f6ff','center',true);
+  if(!sel) WSfit("Nothing left to grow. "+PARTY_INFO[id].name+"'s as good as she gets.",F.x+F.w/2,F.y+42,F.w-20,15*k,'#f4f6ff','center',true);
   if(sel){ const tw=TW(sel.branch,wpx(14.5*k),true); WSfit(sel.name,F.x+12,F.y+22,F.w-36-tw,15*k,'#f4f6ff','left',true); WS(sel.branch,F.x+F.w-12,F.y+22,14.5*k,sel.col,'right',true);
     const DL=wideLines((sel.say?sel.say+"  ":"")+fxWords(sel.fx),12.5*k,F.w-130), first=sel.say?wideLines(sel.say,12.5*k,F.w-130).length:0;
     treeRoll('t:'+id+':'+sel.id,DL,2,F.x+12,F.y+42,F.w-130,16,(ln,y)=>WS(ln,F.x+12,y,12.5*k,'#c8d4ff'));
@@ -672,10 +672,15 @@ const hwPool=i=>{ const A=HEARTWOOD_ART[i], F=HW_FOOT[i]||HW_FOOT[0]; if(i<2) re
    facing) each pixel is (HW_SNOW: least and most), its dark lines and the roots' shaded sides left as they are, with a
    cool blue in the shade like the garden's snow */
 const HW_SNOW=[0.3,0.95], SNOW_RGB=[238,243,250], SNOW_SHADE=[196,208,228];
-function hwSnow(c){ const g=c.getContext('2d'), d=g.getImageData(0,0,c.width,c.height), D=d.data;
-  for(let p=0;p<D.length;p+=4){ if(!D[p+3]) continue; const r=D[p],gg=D[p+1],b=D[p+2], l=(r*0.3+gg*0.59+b*0.11)/255;
+/* (how much of it lies on each pixel, 0 to 1: all on the roots and ground, thinning up the trunk's foot. The parts meet there in hard corners, which showed as squares: Dec 24) */
+function hwSnowAt(pd,w,h){ const A=new Float32Array(w*h), B=new Float32Array(w*h), R=Math.round(w/26); for(let p=0;p<w*h;p++){ const j=Math.round(pd[p*4]/80); if(j){ A[p]=j===1?1:0; B[p]=1; } }
+  const box=F=>{ const T=new Float32Array(w*h); for(let y=0;y<h;y++){ let s=0; for(let x=-R;x<w;x++){ if(x+R<w) s+=F[y*w+x+R]; if(x-R-1>=0) s-=F[y*w+x-R-1]; if(x>=0) T[y*w+x]=s; } }
+    for(let x=0;x<w;x++){ let s=0; for(let y=-R;y<h;y++){ if(y+R<h) s+=T[(y+R)*w+x]; if(y-R-1>=0) s-=T[(y-R-1)*w+x]; if(y>=0) F[y*w+x]=s; } } };
+  box(A); box(B); box(A); box(B); for(let p=0;p<w*h;p++){ const q=B[p]>0?clamp((A[p]/B[p]-0.12)/0.72,0,1):0; A[p]=q*q*(3-2*q); } return A; }
+function hwSnow(c,W){ const g=c.getContext('2d'), d=g.getImageData(0,0,c.width,c.height), D=d.data;
+  for(let p=0;p<D.length;p+=4){ if(!D[p+3]||!W[p>>2]) continue; const r=D[p],gg=D[p+1],b=D[p+2], l=(r*0.3+gg*0.59+b*0.11)/255;
     if(l<0.16) continue;                                                  /* (its outline and deepest shade) */
-    const k=HW_SNOW[0]+(HW_SNOW[1]-HW_SNOW[0])*clamp((l-0.16)/0.5,0,1), sh=clamp((0.55-l)/0.4,0,1);
+    const k=W[p>>2]*(HW_SNOW[0]+(HW_SNOW[1]-HW_SNOW[0])*clamp((l-0.16)/0.5,0,1)), sh=clamp((0.55-l)/0.4,0,1);
     const tr=SNOW_RGB[0]+(SNOW_SHADE[0]-SNOW_RGB[0])*sh, tg=SNOW_RGB[1]+(SNOW_SHADE[1]-SNOW_RGB[1])*sh, tb=SNOW_RGB[2]+(SNOW_SHADE[2]-SNOW_RGB[2])*sh;
     D[p]=r+(tr-r)*k; D[p+1]=gg+(tg-gg)*k; D[p+2]=b+(tb-b)*k; }
   g.putImageData(d,0,0); }
@@ -688,7 +693,7 @@ function hwLayers(i){ const C=HWL[i]; if(C&&C.src===IMG_HEARTWOOD.src&&C.season=
   ['base','trunk','canopy'].forEach((nm,j)=>{ const m=mk(), g=m.getContext('2d'), id=g.createImageData(w,h);
     for(let p=0;p<w*h;p++) if(Math.round(pd[p*4]/80)===j+1) id.data[p*4+3]=255;
     g.putImageData(id,0,0); g.globalCompositeOperation='source-in'; g.drawImage(IMG_HEARTWOOD,sx,sy,w,h,0,0,w,h); L[nm]=m; });
-  if(season()==='winter') hwSnow(L.base);                 /* (its ground and roots under snow, like the garden's: the user, Dec 18) */
+  if(season()==='winter'){ const W=hwSnowAt(pd,w,h); hwSnow(L.base,W); hwSnow(L.trunk,W); hwSnow(L.canopy,W); }                 /* (its ground and roots under snow, like the garden's: the user, Dec 18) */
   const [r,g2,bl]=SHADOW_RGB[season()];
   const soft=names=>{ const tc=mk(), tg=tc.getContext('2d'); names.forEach(nm=>tg.drawImage(L[nm],0,0));
     tg.globalCompositeOperation='source-in'; tg.fillStyle='rgb('+r+','+g2+','+bl+')'; tg.fillRect(0,0,w,h);

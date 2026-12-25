@@ -124,6 +124,7 @@ function touchAt(x,y,id,hy){
   if(G.scene==='calib'){ calibTouch(x,y); return; }
   if(G.scene==='cooking'){ ckTouch(x,y); return; }          /* (54-cooking.js) */
   if(G.scene==='yard'){ yardTouch(x,y); return; }
+  if(G.scene==='fest'){ fzTouch(x,y); return; }                 /* (a festival's contest: 97-festivals.js) */
   if(G.scene==='fishwall'){ fishWallTouch(x,y); return; }      /* (Cap'n's Record Wall: 70-fish-wall.js) */          /* (Big Bro's Backyard: 67-backyard.js) */
   if(G.scene==='boutique'){ boutiqueTouch(x,y); return; }
   if(G.scene==='sleep'){ sleepTap(); return; }
@@ -157,7 +158,7 @@ function onTouchEnd(id){
   if(G.scene==='menu') menuUp(id);
   if(G.scene==='rhythm') rhythmRelease(id);
   if(G.scene==='cooking') ckRelease();
-  if(G.scene==='yard') yardRelease();
+  if(G.scene==='yard') yardRelease(); if(G.scene==='fest') fzRelease();
 }
 /* the pad's direction, and how far it's pushed (padAmp, 0 just past the dead zone to 1
    near the rim): boots and coffee only kick in as it's pushed further */
@@ -184,6 +185,7 @@ function pressKey(k){
   else if(G.scene==='calib') calibKey(k);
   else if(G.scene==='cooking') ckKey(k);
   else if(G.scene==='yard') yardKey(k);
+  else if(G.scene==='fest') fzKey(k);
   else if(G.scene==='fishwall') fishWallKey(k);
   else if(G.scene==='boutique') boutiqueKey(k);
   else if(G.scene==='battle') battleKey(k);

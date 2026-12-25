@@ -52,7 +52,7 @@ const shopTab=()=>shop.town?TOWN_SHOPS[shop.town].tabs[shop.tab]:null;
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function shopItems(){
   if(shop.town) return shopTab().items().map(it=>({...it,type:'town'}));
-  if(shop.tab===0) return bySeason(UNLOCK_ORDER.filter(s=>G.unlocked.includes(s))).map(s=>{ const S=SPECIES[s];
+  if(shop.tab===0) return bySeason(UNLOCK_ORDER.concat('artichoke').filter(s=>G.unlocked.includes(s))).map(s=>{ const S=SPECIES[s];
     return {type:'seed',id:s,name:seedName(s),cost:S.cost,
       desc:S.flavor+" "+(S.kind==='raised'?"Raised beds only. ":S.kind==='ground'?"Ground plots only. ":S.kind==='tree'?"Grows in a stone ring. ":"")+
         "Needs "+S.grow+" growth (about "+Math.ceil(S.grow/SONG_GROWTH)+" songs), "+growNeed(s,S.best)+

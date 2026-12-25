@@ -120,7 +120,7 @@ function startStemPlayback(chart,leadMs){
   fs.connect(fg); fg.connect(songGain);
   bs.playbackRate.value=fs.playbackRate.value=rate;
   bs.start(t0,chart.offset); fs.start(t0,chart.offset);
-  return {t0,bs,fs,fg,rate};
+  return {t0,bs,fs,fg,bg,rate};
 }
 function stopStemPlayback(){
   if(!R_||!R_.play) return;
@@ -166,7 +166,7 @@ function startRhythm(plot,bc,waited){
   const count=bc?bc.notes:SPECIES[plot.sp].notes;
   const bpm=bc?112:96+G.gardenLv*2;
   const seed=(plot?plot.x*7+plot.y*13:917)+count*31;
-  const chart=bc&&bc.chart?bc.chart():D?songChart(D):makeChart(bc&&bc.practice?64:count,seed,bc&&bc.practice?100:bpm);
+  const chart=rxChart(bc&&bc.chart?bc.chart():D?songChart(D):makeChart(bc&&bc.practice?64:count,seed,bc&&bc.practice?100:bpm),D,bc,songKey(plot,bc));      /* (Gentle, Normal or Virtuoso: 96-rhythm-extras.js) */
   if(D){ if(SB&&SB.ready) chart.bufs=SB; else chart.stem=false; }    /* hits play a drawn flute instead */
   /* Count-in: "3, 2, 1, Go!" one beat each, ending just before the first note
      starts to fall, so there is time to get your fingers on H J K L. */
@@ -179,6 +179,7 @@ function startRhythm(plot,bc,waited){
     time:-lead,count:{start:countStart,beat,last:-1},
     perfect:0,good:0,miss:0,combo:0,maxcombo:0,
     press:[0,0,0,0],flash:[0,0,0,0],pop:[],fx:[],done:false,shine:0,frogT:0};
+  rxStart(songKey(plot,bc));                /* (golden phrases, the friends, the flowers: 96-rhythm-extras.js) */
   G.scene='rhythm'; initAudio();
   setMusic(null);
   if(chart.stem&&AC) R_.play=startStemPlayback(chart,lead);
@@ -223,18 +224,19 @@ function laneDown(lane){
   R_.press[lane]=1; R_.flash[lane]=200;
   /* (the moment of the press itself, not the last frame's nor when the game got to it: a busy phone hands a touch over late) */
   const ev=window.event, late=ev&&ev.isTrusted&&ev.timeStamp>0?clamp(performance.now()-ev.timeStamp,0,80):0;
-  let best=null,bd=1e9; const now=(R_.play&&AC?songNow():R_.time)-late*songRate();
-  for(const n of R_.chart.notes){ if(n.t-now>1000) break; if(n.done||n.lane!==lane)continue;
+  let best=null,bd=1e9; const now=(R_.play&&AC?songNow():R_.time)-late*songRate(), WN=R_.rx.win; if(rxPress(lane,now)) return;
+  for(const n of R_.chart.notes){ if(n.t-now>1000) break; if(n.done||n.lane!==lane||n.type==='trill')continue;
     const d=Math.abs(n.t-now); if(d<bd){bd=d;best=n;} }
-  if(best&&bd<170){
+  if(best&&bd<WN.good){
     if(best.type==='tap'){
-      best.done=true; const perfect=bd<60;
+      best.done=true; const perfect=bd<WN.perfect;
       if(perfect){ R_.perfect++; R_.shine=180; spawnFx(lane,'note'); spawnFx(lane,'note'); }
       else R_.good++;
       R_.combo++; R_.maxcombo=Math.max(R_.maxcombo,R_.combo); hitBurst(lane,perfect);
       R_.pop.push({t:650,txt:perfect?'PERFECT':'GOOD',x:LANE_X0+lane*LANE_W+LANE_W/2,
         c:perfect?'#ffe08a':'#a8e0ff'});
       if(!R_.chart.stem&&AC) flute(best.semi,AC.currentTime,.5,.85);   /* (the recorded flute is already playing) */
+      rxJudged(best,perfect?2:1);
     } else if(!R_.chart.stem&&AC) flute(best.semi,AC.currentTime,Math.min(2.4,best.dur/1000),.7);
   } else if(bd>400&&countBeat()>=COUNT_BEATS) blip(150,0.05,0.1);   /* free practice during the count-in */
 }
@@ -302,9 +304,10 @@ function updateRhythm(dt){
   for(const n of R_.chart.notes){
     if(n.t-R_.time>FALL) break; if(n.done)continue;
     if(n.type==='tap'){
-      if(R_.time-n.t>170){ n.done=true; if(forgive(LANE_X0+n.lane*LANE_W+LANE_W/2)) continue; R_.miss++; R_.combo=0; if(R_.chart.stem) fluteMute(n);
+      if(R_.time-n.t>R_.rx.win.good){ n.done=true; if(forgive(LANE_X0+n.lane*LANE_W+LANE_W/2)){ rxJudged(n,-1); continue; } rxJudged(n,0); R_.miss++; R_.combo=0; if(R_.chart.stem) fluteMute(n);
         R_.pop.push({t:520,txt:'MISS',x:LANE_X0+n.lane*LANE_W+LANE_W/2,c:'#ff8a8a'}); }
-    } else {
+    } else if(n.type==='trill') rxTrill(n);
+    else {
       if(R_.time>=n.t&&R_.time<=n.t+n.dur){
         const ms=R_.time-n.t, pos=slideAt(n,ms);
         n.reqLane=clamp(Math.round(pos),0,LANES-1);
@@ -327,18 +330,19 @@ function updateRhythm(dt){
           if(!ok&&ms>170&&!n.muted){ n.muted=true; fluteMute(n); }
           else if(ok&&n.muted){ n.muted=false; fluteOn(); } }
       }
-      if(R_.time>n.t+n.dur){
+      if(R_.time>n.t+n.dur&&!rxWait(n)){                       /* (a breath: a moment to let go in) */
         n.done=true; if(n.autoL!=null){ R_.press[n.autoL]=0; n.autoL=null; }
         const ratio=n.score/n.dur, lx=LANE_X0+n.endLane*LANE_W+LANE_W/2;
-        const bends=holdPath(n).length-2, missedBend=Object.keys(n.bent||{}).length<bends;
-        if(ratio>0.55&&!missedBend){ R_.perfect++; R_.combo++; R_.maxcombo=Math.max(R_.maxcombo,R_.combo);
-          R_.pop.push({t:700,txt:'LEGATO!',x:lx,c:'#c8ffb0'});
+        const bends=holdPath(n).length-2, missedBend=Object.keys(n.bent||{}).length<bends, br=breathOf(n);
+        if(ratio>0.55&&!missedBend&&br){ rxJudged(n,2); R_.perfect++; R_.combo++; R_.maxcombo=Math.max(R_.maxcombo,R_.combo);
+          R_.pop.push({t:700,txt:br>0?'BREATH!':'LEGATO!',x:lx,c:'#c8ffb0'});
           spawnFx(n.endLane,'note'); spawnFx(n.endLane,'note'); spawnFx(n.endLane,'note'); }
-        else if(ratio>0.22){ R_.good++; R_.combo++; R_.pop.push({t:520,txt:'GOOD',x:lx,c:'#a8e0ff'}); }
-        else if(!forgive(lx)){ R_.miss++; R_.combo=0; R_.pop.push({t:520,txt:'MISS',x:lx,c:'#ff8a8a'}); }
+        else if(ratio>0.22){ rxJudged(n,1); R_.good++; R_.combo++; R_.pop.push({t:520,txt:'GOOD',x:lx,c:'#a8e0ff'}); }
+        else if(forgive(lx)) rxJudged(n,-1); else { rxJudged(n,0); R_.miss++; R_.combo=0; R_.pop.push({t:520,txt:'MISS',x:lx,c:'#ff8a8a'}); }
       }
     }
   }
+  rxTick(dt);
   if(R_.done&&!R_.stamped&&R_.time-R_.doneAt>=STAMP_MS){ R_.stamped=true; stampThump(); if(accRank(rhythmAcc())==='S'&&!(R_.battle&&R_.battle.ginger)) sfxAt('frogs_approve'); }
   if(!R_.done&&R_.time>R_.chart.end&&R_.battle&&(R_.battle.lesson||R_.battle.noScore)){ finishRhythm(); return; }      /* (a lesson isn't scored, nor the Christmas carols: 86-christmas.js) */
   if(!R_.done&&R_.time>R_.chart.end){ R_.done=true; R_.doneAt=R_.time;
@@ -358,8 +362,8 @@ const accRank=acc=>acc>0.93?'S':acc>0.8?'A':acc>0.62?'B':acc>0.4?'C':'D';
 /* the Muramatsu lets one wrong note a song go: it counts neither way, and the run goes on */
 function forgive(x){ if(R_.forgiven||!wears('kaitlyn','muramatsu')||R_.battle&&R_.battle.lesson) return false;
   R_.forgiven=true; R_.pop.push({t:900,txt:'FORGIVEN',x,c:'#ffe08a'}); return true; }
-const rhythmAcc=()=>{ const tot=R_.perfect+R_.good+R_.miss||1;
-  return (R_.perfect+R_.good*0.55)/tot; };
+const rhythmAcc=()=>{ const tot=R_.perfect+R_.good+R_.miss+rxBonT()||1;      /* (after a flourish notes count double: 96-rhythm-extras.js) */
+  return (R_.perfect+R_.good*0.55+rxBon())/tot; };
 function finishRhythm(){
   stopStemPlayback();
   const acc=rhythmAcc();
@@ -368,7 +372,7 @@ function finishRhythm(){
   const plot=R_.plot,S=SPECIES[plot.sp];
   plot.sungDay=G.day;
   const h=harmony(), mul=(gearOn('can')?1.25:1)*(yardOn('bath')?1.1:1)*(plot.raised?1.3:1)*wxGrowMul()*(1+hwPerk('grow'));   /* (Songday, sun) */
-  const gain=Math.round((38+acc*72+R_.maxcombo*1.6)*h*mul);
+  const gain=Math.round((38+acc*72+R_.maxcombo*1.6)*h*mul*rxMul());
   const before=plot.stage;
   setGrowth(plot,plot.growth+gain);
   plot.health=Math.min(100,plot.health+Math.round(acc*15));
@@ -463,6 +467,7 @@ function drawHold(n,art,T0){
     b.globalCompositeOperation='lighter';
     stroke(act&&n.holding?36+pulse*3:28,ramp(0),act&&n.holding?.34:bright?.2:.08);
     b.globalCompositeOperation='source-over';
+    if(n.gold&&n.gold.fade>0) stroke(26,'#ffd84a',.85*n.gold.fade);          /* (a golden phrase's) */
     stroke(21,ramp(1),bright?.85:.45);
     stroke(16,ramp(0),bright?.96:.4);
     stroke(6,'#ffffff',act&&n.holding?.85:bright?.5:.16);
@@ -533,12 +538,12 @@ let RHY_BACK=null, RHY_BACK_K='', VINE_CV=null, RHY_WIDE=null;
 /* (the meadow seen from further back, for a wide screen: the art folder's rhythm/background wide) */
 function rhythmWideBg(){ if(!WIDE) return null; if(!RHY_WIDE) RHY_WIDE=fetchImg('assets/scenes/rhythm_bg_wide.jpg'); return imgOk(RHY_WIDE)?RHY_WIDE:null; }
 function rhythmBack(ownBg,art,T0,T1){
-  const im=ownBg||rhythmWideBg()||art.bg, rail=rhythmPic('rail'), key=[cv.width,cv.height,T0,T1,WIDE,im?im.src||im.width:'-',!!rail].join('|'), TH=T1-T0, X0=FX0();
+  const fog=ownBg?FOG_THIN:0, im=ownBg||rhythmWideBg()||art.bg, rail=rhythmPic('rail'), key=[cv.width,cv.height,T0,T1,WIDE,im?im.src||im.width:'-',!!rail,fog].join('|'), TH=T1-T0, X0=FX0();
   if(!RHY_BACK||RHY_BACK_K!==key){ RHY_BACK_K=key; RHY_BACK=RHY_BACK||document.createElement('canvas'); RHY_BACK.width=Math.round(SCR_W*SC); RHY_BACK.height=Math.round(TH*SC);
     const keep=b; b=RHY_BACK.getContext('2d',{alpha:false}); b.setTransform(SC,0,0,SC,-X0*SC,-T0*SC);
     try{
       if(im){ const r=im.naturalWidth/im.naturalHeight, h=Math.max(TH,SCR_W/r), w=h*r; b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(im,LW/2-w/2,T0+(TH-h)*(WIDE&&!ownBg?0.72:0.5),w,h);
-        if(ownBg){ b.globalAlpha=.3; px(b,X0,T0,SCR_W,TH,'#dfe6ee'); } b.globalAlpha=ownBg?.34:.18; px(b,X0,T0,SCR_W,TH,'#0a1020'); b.globalAlpha=1; }
+        if(ownBg){ b.globalAlpha=fog; px(b,X0,T0,SCR_W,TH,'#dfe6ee'); } b.globalAlpha=ownBg?.34:.18; px(b,X0,T0,SCR_W,TH,'#0a1020'); b.globalAlpha=1; }
       else px(b,X0,T0,SCR_W,TH,'#000');                              /* (still loading) */
       if(WIDE){ b.globalAlpha=.3; px(b,0,T0,LW,TH,'#0a1020'); b.globalAlpha=1;       /* (the column a little darker than the meadow round it, with a soft shadow out from it) */
         for(const r of [false,true]){ const x=r?LW:0, g=b.createLinearGradient(x,0,x+(r?18:-18),0); g.addColorStop(0,'rgba(4,6,14,.55)'); g.addColorStop(1,'rgba(4,6,14,0)'); b.fillStyle=g; b.fillRect(r?x:x-18,T0,18,TH); } }
@@ -548,7 +553,8 @@ function rhythmBack(ownBg,art,T0,T1){
       /* carved wooden frame down both margins */
       for(const fx of [0,LW-21]) drawWoodRail(fx,T0,T1,fx>0);
     } finally{ b=keep; } }
-  b.save(); b.imageSmoothingEnabled=false; b.drawImage(RHY_BACK,0,0,RHY_BACK.width,RHY_BACK.height,X0,T0,RHY_BACK.width/SC,RHY_BACK.height/SC); b.restore();
+  b.save(); b.imageSmoothingEnabled=!!(R_.rx&&R_.rx.in); b.drawImage(RHY_BACK,0,0,RHY_BACK.width,RHY_BACK.height,X0,T0,RHY_BACK.width/SC,RHY_BACK.height/SC); b.restore();
+  if(ownBg) rxMist(T0,TH);
 }
 /* On a wide screen she stands in the meadow at the left, playing, and the friends who are with her listen at the right, swaying
    to the beat (a frog when she's on her own); at Sunshine's grave she plays alone. */
@@ -560,7 +566,7 @@ function rhythmSides(alone){
   shade(lx,gy+2,50*k); b.save(); b.translate(lx,gy); b.scale(k*RHY_KAIT,k*RHY_KAIT); b.imageSmoothingEnabled=true;
   drawBattleRow(b,'flute',R_.done?0:fluteFrame(Math.max(0,R_.time+900),90),0,0,1/(BATL_META.grow||1)); b.restore();
   if(!R_.done&&R_.time>0&&R_.combo>0&&Math.random()<0.02) glow({x:lx+rnd(20,50)*k,y:gy-rnd(90,130)*k,vx:rnd(0.004,0.02),vy:-rnd(0.02,0.04),size:rnd(2.5,4),life:1400,col:'#ffe08a',fin:true});
-  if(alone) return;
+  if(alone||rxSides(lx,rx,gy,k)) return;
   const L=(G.party||[]).filter(id=>id!=='kaitlyn'&&member(id)&&member(id).hp>0).slice(0,4);
   if(!L.length){ shade(rx,gy+2,22*k); b.save(); b.translate(rx,gy-Math.abs(Math.sin(q*Math.PI))*5); b.scale(k*2,k*2); drawFrog(b,0,0,G.t,2); b.restore(); return; }
   L.map((id,i)=>[id,rx+RHY_LISTEN[i][0]*k,gy+RHY_LISTEN[i][1]*k]).sort((a,z)=>a[2]-z[2]).forEach(([id,x,y],i)=>{ const z=k*0.86*(MEMBER_SIZE[id]||1)*(0.9+0.1*(y-gy+60)/60);
@@ -571,8 +577,10 @@ function drawRhythm(){
   const T0=BAND_TOP(), T1=BAND_BOT(), TH=T1-T0;     /* the full screen, on tall phones too */
   const ownBg=R_.battle&&R_.battle.bg&&R_.battle.bg();       /* (over a place's painting, in a little fog: Sunshine's Song, 48-opening.js) */
   viewOn();                                         /* (straight onto the screen: 00-core.js) */
+  rxIn();                                           /* (a flourish's push-in, till rxOut) */
   rhythmBack(ownBg,art,T0,T1);
   if(WIDE) rhythmSides(ownBg);
+  rxBack(T0,T1);
   for(let i=0;i<LANES;i++) if(R_.flash[i]>0){ b.globalAlpha=R_.flash[i]/500; px(b,LANE_X0+i*LANE_W,T0,LANE_W-3,TH,'#5ea8d8'); b.globalAlpha=1; }
   /* vine + leaves climbing the frame, growing with the combo: the painted vine (rhythm/vine),
      copies stacked up each side, uncovered from the bottom */
@@ -584,7 +592,7 @@ function drawRhythm(){
       for(let i=0,y=LH+vh;y>-vh;i++,y-=vh*0.92){ c.save(); c.translate(vw/2,y); if(i%2) c.scale(-1,1); c.drawImage(vine,-vw/2,-vh,vw,vh); c.restore(); } }      /* (a little overlap, every other one mirrored) */
     b.save(); for(const [cx,flip] of [[10,1],[LW-10,-1]]){ b.save(); b.translate(cx,0); b.scale(flip,1); b.drawImage(VINE_CV,0,ch-h*SC,cw,h*SC,-vw/2,LH-h,vw,h); b.restore(); }
     b.restore(); }
-  if(R_.shine>0){ b.globalAlpha=R_.shine/900; px(b,0,0,LW,LH,'#ffe08a'); b.globalAlpha=1; }
+  if(R_.shine>0){ b.globalAlpha=R_.shine/900; px(b,0,T0,LW,T1-T0,'#ffe08a'); b.globalAlpha=1; }
   /* the hit line is a flute: the painted one (rhythm/flute) with a finger hole over each lane
      that lights up as it's played */
   const fl=rhythmPic('flute');
@@ -598,7 +606,7 @@ function drawRhythm(){
         b.globalAlpha=.5; px(b,LANE_X0+i*LANE_W,T0,LANE_W-3,TH,'#ffe08a'); b.globalAlpha=1; } }
   }
   for(let i=0;i<LANES;i++) rhythmPlant(b,LANE_X0+i*LANE_W+LANE_W/2,LH-26,grow,R_.flash[i]>60);
-  const ahead=(HITLINE-T0+60)/HITLINE*FALL;
+  const ahead=(HITLINE-T0+60)/HITLINE*FALL; rxUnder(T0,ahead);
   for(const n of R_.chart.notes){
     if(n.t-R_.time>ahead) break; if(n.done) continue;
     if(n.type==='tap'){
@@ -606,12 +614,15 @@ function drawRhythm(){
       if(y<T0-20||y>T1)continue;
       const x=LANE_X0+n.lane*LANE_W;
       if(art.gems) drawGem(art.gems,n.lane,x+LANE_W/2-1.5,y,30);
-    } else if(HITLINE-((n.t-R_.time)/FALL)*HITLINE>T0-40) drawHold(n,art,T0);
+    } else if(n.type==='trill') drawTrill(n,art,T0);
+    else if(HITLINE-((n.t-R_.time)/FALL)*HITLINE>T0-40) drawHold(n,art,T0);
   }
+  rxOver(T0,ahead);
   R_.fx.forEach(f=>{ const a=Math.min(1,f.t/400);
     if(f.kind==='note'){ glowAt(f.x,f.y-2,9,'#ffd860',a*0.6); noteGlyph(b,Math.round(f.x),Math.round(f.y),'#ffe08a',a); }
     else glowAt(f.x,f.y,4,'#c8ffb0',a); });
   if(!R_.done) drawSceneGlow(16);          /* (once the song's over, over the rating panel instead) */
+  rxOut();
   px(b,0,T0,LW,46,'#101820'); px(b,0,T0+46,LW,2,'#2a3a48');   /* header pinned to the top edge */
   /* how far along the song is, along the header's foot (the user, Dec 20) */
   { const x=6, w=LW-12, y=T0+44.5, f=clamp(R_.time/(R_.chart.end-400),0,1), g=b.createLinearGradient(x,0,x+w,0); g.addColorStop(0,'#c98a2a'); g.addColorStop(1,'#ffe08a');
@@ -621,6 +632,7 @@ function drawRhythm(){
   if(sc!==null) rpgWin({x:6,y:CANCEL.y+T0,w:88,h:CANCEL.h});
   drawFluteIcon(b,LW-52,T0+22,1.3);
   if(!R_.done) rpgWin({x:CANCEL.x,y:CANCEL.y+T0,w:CANCEL.w,h:CANCEL.h});
+  rxHeader(T0);
   let liveHold=null;
   for(const n of R_.chart.notes) if(n.type==='hold'&&R_.time>=n.t&&R_.time<=n.t+n.dur) liveHold=n;
   if(R_.done){
@@ -647,6 +659,7 @@ function drawRhythm(){
   T(FLUTE_INFO[G.flute||'recorder'].name,LW-52,T0+39,14,'#9fb2c6','center');
   if(sc!==null){ const y=CANCEL.y+T0+18, r=sc<0?'':accRank(sc); TS(sc<0?"0%":Math.round(sc*100)+"%",r?56:50,y,19,WIN_TXT.title,r?'right':'center',true); if(r) TS(r,74,y,20,r==='S'?'#ffe08a':r==='A'?'#ffb0a0':r==='B'?'#a8d0ff':'#c0c8d8','center',true); }
   if(R_.battle&&R_.battle.lesson){ const q=LESSON.filter(l=>R_.time>=l[0]).pop(), L=wrapLines(IS_TOUCH&&!padOn()?q[1]:q[2],20,LW-70); L.forEach((ln,i)=>TO(ln,LW/2,T0+112+i*24,20,'#fff6d8','center',true,2)); }
+  rxText(T0);
   if(!R_.done&&padOn()) GP_LANE_SYM.forEach((n,i)=>padSym(m,n,(LANE_X0+i*LANE_W+LANE_W/2)*SC,(HITLINE+30)*SC,24*SC/3*1.6));      /* (which button plays which lane) */
   if(!R_.done) TS("✕  Stop",CANCEL.x+CANCEL.w/2,CANCEL.y+T0+18,18,WIN_TXT.title,'center',true);
   /* the count-in, and which key plays which lane until the first note arrives */

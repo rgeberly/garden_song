@@ -44,8 +44,22 @@ def place(key):
     print(key, 'built')
 
 
+def alone():
+    """one at a time: two at once lost each other's lines of art.js and props.js (Dec 24)"""
+    import time, atexit, tempfile
+    f = os.path.join(tempfile.gettempdir(), 'kgs_build_place.lock'); t = time.time()
+    while True:
+        try:
+            if os.path.exists(f) and time.time() - os.path.getmtime(f) > 600: os.remove(f)
+            os.close(os.open(f, os.O_CREAT | os.O_EXCL)); atexit.register(lambda: os.path.exists(f) and os.remove(f)); return
+        except (FileExistsError, PermissionError, FileNotFoundError):
+            if time.time() - t > 900: sys.exit('build_place.py is busy: ' + f)
+            time.sleep(1)
+
+
 if __name__ == '__main__':
-    L = [a for a in sys.argv[1:] if a in ME.AREAS]
+    alone(); L = [a for a in sys.argv[1:] if a in ME.AREAS]
     for a in L: place(a)
     if L: props(L)
-    import season_tint; season_tint.refresh([a for a in L if a in season_tint.SIZE])
+    import season_tint; T = [a for a in L if a in season_tint.SIZE]
+    if T: season_tint.refresh(T)

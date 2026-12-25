@@ -1,4 +1,4 @@
-const CACHE='kgs-v238';
+const CACHE='kgs-v239';
 const FILES=[
  "./",
  "assets/audio/music_battle.m4a",
@@ -133,7 +133,7 @@ const FILES=[
  "js/73-nightbloom.js",
  "js/74-controls.js",
  "js/75-folk-page.js","js/76-pest-paths.js","js/77-sunday-dress.js","js/78-winter-coat.js","js/81-impact.js","js/82-tituba-chest.js","js/83-studies.js","js/84-feel.js","js/85-battle-poses.js","js/86-tree-leaves.js",
- "js/79-panama.js","js/80-village-life.js","js/86-christmas.js","js/87-hats.js","js/88-panama-jr.js",
+ "js/79-panama.js","js/80-village-life.js","js/86-christmas.js","js/87-hats.js","js/88-panama-jr.js","js/89-dungeons.js","js/90-dungeon-pests.js","js/91-well.js","js/92-fermata.js","js/93-catacombs.js","js/94-roots.js","js/95-without-kaitlyn.js","js/96-rhythm-extras.js","js/97-festivals.js",
  "js/assets.js",
  "js/data/phrases.js",
  "js/data/art.js",
@@ -144,7 +144,7 @@ const FILES=[
  "js/data/moves.js",
  "js/data/backyard.js",
  "js/data/specials.js",
- "js/data/ringstones.js", "js/data/treeleaves.js",
+ "js/data/ringstones.js", "js/data/shade.js", "js/data/treeleaves.js",
  "js/data/mailbox.js",
  "js/data/ko.js",
  "js/data/brambles.js",
@@ -155,6 +155,8 @@ const FILES=[
  "js/data/red.js",
  "js/data/outfits.js",
  "js/data/songs.js",
+ "js/data/rootnotes.js",
+ "js/data/band.js",
  "js/data/sounds.js",
  "js/data/ambience.js",
  "js/data/ambience_sounds.js",

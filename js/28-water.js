@@ -84,20 +84,37 @@ const CALM={wave:[1.3,0.8], haze:[4.2,1.9], up:1.5,       /* (how far it bends s
    pour, bubbles: the Chumgrinder's tanks */
 const CALM_STYLE={
   deepwoods_spring:{refl:{drop:6, tint:'#27505a', a:0.78}, wave:[1.7,0.9], v:15, light:1},
-  den:{refl:{drop:10, tint:'#2c4c58', a:0.74}, haze:[2.2,1.1], up:0.9, slow:0.6, pond:2.5, light:0.35, asp:0.36, drip:[{x:318,y0:1543,x1:322,y1:1728,every:3.4,at:0,r:210},{x:235,y0:1616,x1:238,y1:1718,every:5.3,at:2.1,r:120}]},
-  swamp:{refl:{drop:46, tint:'#3a5a58', a:0.78}, haze:[2.4,1.2], up:1, slow:0.5, pond:3, light:0.45, touch:2.6, ring:80, thick:0.018},
-  trail:{refl:{drop:42, tint:'#5f8494', a:0.82}, haze:[1.3,0.7], up:0.6, slow:0.5, pond:2, light:0.5, touch:3.4, ring:40, thick:0.022},
+  den:{every:64, refl:{drop:10, tint:'#2c4c58', a:0.74}, haze:[2.2,1.1], up:0.9, slow:0.6, pond:2.5, light:0.35, asp:0.36, drip:[{x:318,y0:1543,x1:322,y1:1728,every:3.4,at:0,r:210},{x:235,y0:1616,x1:238,y1:1718,every:5.3,at:2.1,r:120}]},
+  swamp:{every:64, refl:{drop:46, tint:'#3a5a58', a:0.78}, haze:[2.4,1.2], up:1, slow:0.5, pond:3, light:0.45, touch:2.6, ring:80, thick:0.018},
+  trail:{every:64, refl:{drop:42, tint:'#5f8494', a:0.82}, haze:[1.3,0.7], up:0.6, slow:0.5, pond:2, light:0.5, touch:3.4, ring:40, thick:0.022},
   fishshop:{k:3, thick:0.028, fr:0.5, haze:[2.6,1.6], up:1.5, slow:0.9, pond:2, light:0.25, asp:0.5, glint:0.35,
     refl:null, /* (no reflection of her: the tanks stand higher than she does: the user, Dec 24) */
     pour:[[[284,541],[288,546],[292,554],[294,561]]], lands:[[294,562,26],[308,530,20]], bubbles:[[[287,648],[289,606]],[[331,640],[328,606]],[[402,534],[405,490]],[[430,532],[428,490]],[[424,588],[426,555]]]},
   church:{refl:{drop:-97, tint:'#7d939c', a:0.6}, k:3, thick:0.035, fr:0.6, haze:[1.4,0.9], up:0.7, slow:0.5, light:0, glint:0.25, asp:0.5, touch:6.5, at:[350.5,745,19]}};      /* (the holy water: a ring now and then) */
+/* (the well's puddles, Dec 24: hardly stirring, and a drop falling from far up into each now and then: only the last of its fall shows, over the water; wade: shallow, walked through, a ring that many px wide at each step) */
+Object.assign(CALM_STYLE,{
+  wellbottom:{wade:58, refl:{drop:5, tint:'#3d5a62', a:0.72}, haze:[3,1.5], up:1.3, fr:0.55, slow:0.5, pond:2, light:0.3, asp:0.36, thick:0.035, drip:[{x:813,y0:760,x1:813,y1:1258,every:4.6,at:0,r:58},{x:780,y0:1200,x1:780,y1:1728,every:6.1,at:2.2,r:104},{x:1434,y0:1100,x1:1434,y1:1611,every:7.3,at:4.4,r:64}]},
+  crawl:{wade:36, refl:{drop:5, tint:'#4a666c', a:0.7}, haze:[1.7,0.9], up:0.8, slow:0.5, pond:2, light:0.35, asp:0.3, thick:0.03, drip:[{x:836,y0:500,x1:836,y1:930,every:5.7,at:1,r:56},{x:1500,y0:600,x1:1500,y1:1068,every:8.3,at:4,r:60}]},
+  playroom:{wade:36, refl:{drop:5, tint:'#5a6c6c', a:0.68}, haze:[1.5,0.8], up:0.7, slow:0.45, pond:2, light:0.3, asp:0.32, thick:0.03, touch:5.5, ring:34}});
+/* (under the Heartwood, Dec 24: the moss garden's pond, clear and nearly still) */
+CALM_STYLE.mossgarden={every:64, refl:{drop:7, tint:'#5a9490', a:0.74}, haze:[2,1], up:0.9, slow:0.45, pond:2, light:0.4, asp:0.42, thick:0.022, touch:4.2, ring:46};
+/* (the sea round the Fermata, Dec 24: dark and slow, seen past her rails; and what of it has come into her hold, over the sunk boards) */
+for(const k of ['shipdeck','gundeck','quarterdeck']) CALM_STYLE[k]={refl:null, haze:[2.7,1.5], up:1.1, slow:0.5, pond:3, light:0.4, asp:0.3, glint:0.35, every:64};
+CALM_STYLE.shipdeck.boxes=[[400,0,2095,420],[0,780,820,1215]]; CALM_STYLE.gundeck.boxes=[[680,0,2160,220],[0,690,840,1215]];
+CALM_STYLE.hold={boxes:[[680,0,2160,220],[0,690,840,1215]], every:64, refl:{drop:7, tint:'#33565c', a:0.62}, haze:[2.2,1.2], up:0.9, slow:0.45, pond:2, light:0.35, asp:0.4, glint:0.3, thick:0.022, touch:5.2, ring:44};
 for(const s of ['spring','summer','fall','winter']) CALM_STYLE['cove_'+s]={refl:{drop:8, tint:'#3f7f88', a:0.76}, wave:[1.5,0.9], haze:[1.6,0.9], up:0.7, v:24, pond:3, light:0.9};      /* (Bottlenose Cove: its stream runs; its tide pools hardly stir) */
+/* (only where their water is, Dec 24: from the masks; a repainted water needs its own again) */
+for(const s of ['spring','summer','fall','winter']){ CALM_STYLE['cove_'+s].boxes=[[882,0,1075,120],[566,344,914,504],[900,630,1056,706],[0,944,160,1034]];
+  CALM_STYLE['mountain_'+s]={boxes:[[414,0,518,140],[314,182,476,262],[302,264,482,378],[354,394,570,542],[290,556,570,718],[166,762,462,962],[0,1042,682,1572]]}; }
+CALM_STYLE.wellbottom.boxes=[[155,0,658,180],[788,284,1324,488],[0,386,555,652]]; CALM_STYLE.crawl.boxes=[[802,0,1112,105],[0,33,370,150],[612,177,1050,325]]; CALM_STYLE.playroom.boxes=[[768,0,1036,115],[793,238,1074,354],[0,254,358,406]];
 const calmOf=key=>(typeof FALLS!=='undefined'&&FALLS[key]&&FALLS[key].calm)||(typeof STILLS!=='undefined'&&STILLS[key]&&STILLS[key].calm)||null;
 /* (in a room the water stands on something she can be behind: drawn just after it, its foot in the room's px) */
 const STILL_ENT={fishshop:664*600/1024+0.01, church:818*600/1024+0.01};
 const stillEnts=cam=>STILL_ENT[G.area]?[{y:STILL_ENT[G.area],f:()=>drawCalm(cam,G.area)}]:[];
 const CALM_IMG={};
 function calmImgs(key){ const n=tintOf(key); return CALM_IMG[n]||(CALM_IMG[n]=[n,key+'_mask','light'].map(s=>fetchImg('assets/sprites/calm_'+s+'.webp'))); }
+/* (boxes in CALM_STYLE: where a place's water is, [x0,y0,x1,y1] in its picture's px, apart from each other: only those are stirred) */
+const boxIn=(q,V)=>{ const r=[Math.max(q[0],V[0]),Math.max(q[1],V[1]),Math.min(q[2],V[2]),Math.min(q[3],V[3])]; return r[2]>r[0]&&r[3]>r[1]?r:null; };
 function drawCalm(cam,area){
   const key=placeMapKey(area), k=waterK(), D=calmOf(key); if(!D||k<=0) return;
   const F=FALLS[key]||STILLS[key], S=CALM_STYLE[key]?Object.assign({},CALM,CALM_STYLE[key]):CALM;
@@ -106,11 +123,12 @@ function drawCalm(cam,area){
   const f=placeW(PLACES[area])/F.w, K=Math.min(1,k), x0=Math.max(0,Math.floor(cam.x/f-D.x)), y0=Math.max(0,Math.floor(cam.y/f-D.y)),
     x1=Math.min(D.w,Math.ceil((cam.x+SCR_W/ZV)/f-D.x)), y1=Math.min(D.h,Math.ceil((cam.y+VIEW_H/ZV)/f-D.y));
   if(x1<=x0||y1<=y0) return;
-  const g=CALM.got, now=G.t; if(!g||g.key!==key||g.im!==imgs[0]||g.K!==K||now<g.t||now-g.t>=CALM.every||x0<g.x0||y0<g.y0||x1>g.x1||y1>g.y1)
-    calmMake(key,D,S,imgs,K,Math.max(0,x0-40),Math.max(0,y0-40),Math.min(D.w,x1+40),Math.min(D.h,y1+40));      /* (a little round it, as she walks) */
+  const g=CALM.got, now=G.t; if(!g||g.key!==key||g.im!==imgs[0]||g.K!==K||now<g.t||now-g.t>=S.every||x0<g.x0||y0<g.y0||x1>g.x1||y1>g.y1){
+    const V=[Math.max(0,x0-40),Math.max(0,y0-40),Math.min(D.w,x1+40),Math.min(D.h,y1+40)];      /* (a little round it, as she walks) */
+    if(!S.boxes) calmMake(key,D,S,imgs,K,...V); else { S.boxes.forEach(q=>{ const q4=boxIn(q,V); if(q4) calmMake(key,D,S,imgs,K,...q4); }); CALM.got={key,im:imgs[0],K,t:G.t,x0:V[0],y0:V[1],x1:V[2],y1:V[3]}; } }
   b.save(); b.translate(-cam.x,-cam.y); b.imageSmoothingEnabled=true;
-  b.drawImage(CALM.a,x0,y0,x1-x0,y1-y0,(D.x+x0)*f,(D.y+y0)*f,(x1-x0)*f,(y1-y0)*f);
-  const R=S.refl; if(R) calmReflect(cam,R.drop,R.tint,R.a*Math.min(1,0.4+0.6*k),mask,D.refl?2*D.h:0,D.w,D.h,D.x*f,D.y*f,D.w*f,D.h*f);
+  (S.boxes?S.boxes.map(q=>boxIn(q,[x0,y0,x1,y1])):[[x0,y0,x1,y1]]).forEach(q=>{ if(q) b.drawImage(CALM.a,q[0],q[1],q[2]-q[0],q[3]-q[1],(D.x+q[0])*f,(D.y+q[1])*f,(q[2]-q[0])*f,(q[3]-q[1])*f); });
+  const R=S.refl; if(R) calmReflect(cam,S.wade?R.drop+(1-R.drop)*wadeK():R.drop,R.tint,R.a*Math.min(1,0.4+0.6*k),mask,D.refl?2*D.h:0,D.w,D.h,D.x*f,D.y*f,D.w*f,D.h*f);
   /* a few glints, twinkling */
   const t=G.t/1000, night=typeof nightK==='function'&&nightK(tintAt(G.clock/60))>0.2; b.globalCompositeOperation='lighter';
   D.glints.forEach(([x,y],i)=>{ const tw=Math.sin(t*(0.9+(i%7)*0.17)+i*2.4); if(tw<0.86) return; glowAt(x*f,y*f,1.2+(i%3)*0.4,'#eefaff',(tw-0.86)*7*S.glint*K*(night?0.5:1)); });
@@ -144,10 +162,31 @@ function calmMake(key,D,S,[im,mask,light],K,x0,y0,x1,y1){
     const f0=D.pond+60-D.y, gr=gc.createLinearGradient(0,f0,0,f0+190); gr.addColorStop(0,'#000'); gr.addColorStop(1,'rgba(0,0,0,0.12)');      /* (dying away across the pond) */
     gc.save(); gc.globalCompositeOperation='destination-in'; gc.beginPath(); gc.rect(x0,y0,w,h); gc.clip(); if(FALLS[key]&&FALLS[key].calm){ gc.fillStyle=gr; gc.fillRect(x0,y0,w,h); } if(middle) gc.drawImage(mask,0,D.h,D.w,D.h,0,0,D.w,D.h); gc.restore();
     ga.globalAlpha=bright*S.light*K; ga.drawImage(C,x0,y0,w,h,x0,y0,w,h); ga.globalAlpha=1; });
-  ga.save(); ga.translate(-D.x,-D.y); ga.scale(S.k,S.k); calmExtras(ga,D,S,real); ga.restore();
+  CALM.now=key; ga.save(); if(S.boxes){ ga.beginPath(); ga.rect(x0,y0,w,h); ga.clip(); } ga.translate(-D.x,-D.y); ga.scale(S.k,S.k); calmExtras(ga,D,S,real); ga.restore();
   ga.globalCompositeOperation='destination-in'; ga.save(); ga.beginPath(); ga.rect(x0,y0,w,h); ga.clip(); ga.drawImage(mask,0,0,D.w,D.h,0,0,D.w,D.h); ga.restore();
   CALM.got={key,im,K,t:G.t,x0,y0,x1,y1};
 }
+/* Shallow water she and the pests walk through (Dec 24: the well's puddles; `wade` in CALM_STYLE): a ring where each foot lands, a small
+   splash for a step's sound and no print (footstep, footPrint wrapped), her reflection from her very boots. Where the water is comes
+   from its mask, kept small (a quarter) */
+const WADE={map:{},rings:[],key:'',k:0,t:0,side:0};
+function wadeAt(area,x,y){
+  if(G.indoors) return null; const key=placeMapKey(area), S=CALM_STYLE[key], F=STILLS[key]; if(!S||!S.wade||!F) return null;
+  let M=WADE.map[key]; const D=F.calm;
+  if(!M){ const im=calmImgs(key)[1]; if(!im.complete||!im.naturalWidth) return null;
+    const c=document.createElement('canvas'), w=c.width=Math.ceil(D.w/4), h=c.height=Math.ceil(D.h/4), g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(im,0,0,D.w,D.h,0,0,w,h);
+    const d=g.getImageData(0,0,w,h).data; M=WADE.map[key]={w,h,a:Uint8Array.from({length:w*h},(_,i)=>d[i*4+3]>110?1:0)}; }
+  const f=F.w/placeW(PLACES[area]), X=x*f, Y=y*f, i=Math.floor((X-D.x)/4), j=Math.floor((Y-D.y)/4);
+  return i>=0&&j>=0&&i<M.w&&j<M.h&&M.a[j*M.w+i]?{key,x:X,y:Y}:null; }
+function wadeRing(q,r){ if(WADE.key!==q.key){ WADE.key=q.key; WADE.rings=[]; } const t=G.t/1000; WADE.rings=WADE.rings.filter(o=>t-o.t<1.7&&t>=o.t); if(WADE.rings.length<24) WADE.rings.push({x:q.x,y:q.y,t,r}); }
+/* (0 on the ground, 1 in the water, eased as she steps in; the pests' steps are looked at here too, as the water's drawn) */
+function wadeK(){ const P=G.player, dt=clamp(G.t-WADE.t,0,100); WADE.t=G.t; const want=wadeAt(G.area,P.x,P.y+12)?1:0; WADE.k+=(want-WADE.k)*Math.min(1,dt/130); if(Math.abs(want-WADE.k)<0.01) WADE.k=want;
+  for(const p of roamList()){ if(p.wx===undefined){ p.wx=p.x; p.wy=p.y; continue; } if(Math.hypot(p.x-p.wx,p.y-p.wy)<13) continue; p.wx=p.x; p.wy=p.y; const q=!(PESTS[p.species]&&PESTS[p.species].fly&&!MAP_WALKERS.includes(p.species))&&wadeAt(G.area,p.x,p.y+2); if(q) wadeRing(q,0.62); }
+  return WADE.k; }
+/* (the foot that's landing is ahead of her: WADE_STEP times her size there, by the way she goes) */
+const WADE_STEP=[7,3];
+footstep=(was=>function(vol=1){ const P=G.player, ax=P.aimX||0, ay=P.aimY||0, n=Math.hypot(ax,ay)||1, z=placeKait(), q=!G.swim&&!G.indoors&&CALM_STYLE[G.area]&&CALM_STYLE[G.area].wade?wadeAt(G.area,P.x+ax/n*WADE_STEP[0]*z,P.y+12+ay/n*WADE_STEP[1]*z):null; if(!q) return was(vol);
+  const f=STILLS[q.key].w/placeW(PLACES[G.area]), s=(WADE.side^=1)?1:-1, v=(P.dir===2||P.dir===6)?[0,s*1.6]:[s*4.5,0]; q.x+=v[0]*f; q.y+=v[1]*f; wadeRing(q,P.running?1.25:1); sfxAt('step_puddle',vol*STEP_VOL,'steps'); })(footstep);
 /* her reflection in all these waters (Dec 18; the user: as in her swimming pool): whatever she shows, flipped below her feet
    (drop further down: a boardwalk stands above its water; before a tank or a bowl, whose water is up at its rim, it's drawn up
    to show her head and shoulders leaning over it), tinted, rippling, cut to where the water shows (the mask's part from sy) and
@@ -185,6 +224,7 @@ function ringAt(g,S,x,y,age,life,r,a){ if(age<0||age>life) return; const u=age/l
     for(const [a0,len,w] of RING_STROKES){ g.lineWidth=lw*w; g.beginPath(); g.ellipse(x,y,R*(1+0.02*Math.sin(a0*5+i)),R*S.asp,0,turn+a0,turn+a0+len); g.stroke(); } } }
 const RING_STROKES=[[0,0.9,1.5],[1.15,0.35,1],[1.75,1.25,1.8],[3.2,0.5,1.1],[3.95,0.95,1.6],[5.15,0.7,1.2]];      /* (from, how far round, how thick) */
 function calmExtras(g,D,S,t){
+  if(S.wade&&WADE.key===CALM.now) for(const r of WADE.rings) ringAt(g,S,r.x,r.y,t-r.t,1.7,S.wade*r.r,0.85);
   /* a touch now and then: an insect, a fish's lip, a falling leaf */
   if(S.at) for(let i=Math.floor(t/S.touch)-1;i<=Math.floor(t/S.touch);i++) ringAt(g,S,S.at[0],S.at[1],t-i*S.touch,3.4,S.at[2],1);
   else if(S.touch) for(let i=Math.floor(t/S.touch)-2;i<=Math.floor(t/S.touch);i++){ const h=Math.abs(Math.sin(i*127.1+3.3)*43758.5)%1, p=D.glints[Math.floor(h*D.glints.length)], late=((h*97)%1)*S.touch*0.6;

@@ -42,7 +42,7 @@ AREAS = {
                        front=lambda s: 'deepwoods_spring_front', props=lambda s: 'deepwoods_spring_props', game=dict(w=640, h=640, grid=4, foot=-3), kait=0.75, pace=1),
     'trail': _area(name='Dune trail', seasons=None, paint=lambda s: 'dune trail', walls=lambda s: 'trail_collision',
                    front=lambda s: 'trail_front', props=lambda s: 'trail_props', game=dict(w=540, h=720, grid=4, foot=-3), kait=0.8, pace=1),
-    'graveyard': _area(name='Graveyard', seasons=SEASONS, paint=lambda s: 'graveyard_' + s, walls=lambda s: 'graveyard_collision',
+    'graveyard': _area(name='Graveyard', seasons=SEASONS + ('spooky',), paint=lambda s: 'graveyard_' + s, walls=lambda s: 'graveyard_collision',
                        front=lambda s: 'graveyard_%s_front' % s, props=lambda s: 'graveyard_%s_props' % s, game=dict(w=720, h=720, grid=4, foot=-3), kait=0.8, pace=1),
     'beach': _area(name='Beach', seasons=None, paint=lambda s: 'beach', walls=lambda s: 'beach_collision2',
                    front=lambda s: 'beach_front', props=lambda s: 'beach_props', game=dict(w=1244, h=700, grid=4, foot=-3), kait=0.7, pace=1),
@@ -65,8 +65,13 @@ for _r, _n in zip(ROOMS, ("Big Bro's Bistro", "Rosa's music shop", 'The Chumgrin
     AREAS[_r] = _area(name=_n, seasons=None, paint=(lambda r: lambda s: r)(_r), walls=(lambda r: lambda s: r + '_collision')(_r),
                       front=(lambda r: lambda s: r + '_front')(_r), props=(lambda r: lambda s: r + '_props')(_r), game=dict(w=600, h=600, grid=4, foot=-3),
                       kait=1 if _r == 'church' else 1.15, pace=1 if _r == 'church' else 1.15)
+# (the story's four dungeons, Dec 24: one painting each, a line each in dungeon_places.py)
+import dungeon_places as DP
+for _k, (_n, _f, _p, (_w, _h), _z, _c) in DP.PLACES.items():
+    AREAS[_k] = _area(name=_n, seasons=None, paint=(lambda p: lambda s: p)(_p), walls=(lambda k: lambda s: k + '_collision')(_k), front=(lambda k: lambda s: k + '_front')(_k),
+                      props=(lambda k: lambda s: k + '_props')(_k), game=dict(w=_w, h=_h, grid=4, foot=-3), kait=sum(_z) / 2, pace=1)
 ORDER = ['garden', 'house', 'town', 'cafe', 'music', 'fishshop', 'bar', 'square', 'church', 'clinic', 'graveyard', 'mountain', 'forest',
-         'deepwoods', 'trail', 'beach', 'boutique', 'backlane', 'den', 'swamp', 'cove']
+         'deepwoods', 'trail', 'beach', 'boutique', 'backlane', 'den', 'swamp', 'cove'] + list(DP.KEYS)
 
 
 def files(key, season):
@@ -123,7 +128,7 @@ def ways_dests(key):
     import build_art as BA
     names = dict(garden='Garden', town='Town', mountain='Mount Smoky', house='House', cafe="Big Bro's Bistro", music="Rosa's music shop",
                  fishshop='The Chumgrinder', bar='Tipsy Toad', forest='Deep Forest', beach='Beach', square='Church square', church='Church',
-                 clinic='Sunshine Radiology', trail='Dune trail', deepwoods='Deeper Woods', graveyard='Graveyard', boutique="Miss Ruby's boutique", backlane='The Back Lane', den="Bigfoot's Den", swamp='Cypress Slough', cove='Bottlenose Cove')
+                 clinic='Sunshine Radiology', trail='Dune trail', deepwoods='Deeper Woods', graveyard='Graveyard', boutique="Miss Ruby's boutique", backlane='The Back Lane', den="Bigfoot's Den", swamp='Cypress Slough', cove='Bottlenose Cove', **{k: DP.name(k) for k in DP.KEYS})
     ds = [d for d in BA.ZONE_DESTS if d != key]
     return [[BA.ZONE_DESTS.index(d) + 1, names[d], list(BA.ZONE_COLS[d])] for d in ds]
 
@@ -139,17 +144,17 @@ def ways_index(key, season, size_=None):
     from the painting), at the file's size or size_ (w, h)"""
     import build_art as BA
     F = files(key, season)
-    t = cv2.imread(F['ways'])[..., ::-1].astype(int); h, w = t.shape[:2]
+    t = cv2.imread(F['ways'])[..., ::-1]; h, w = t.shape[:2]; off = lambda c: cv2.absdiff(t, c).astype(np.uint16).sum(2, dtype=np.uint16)         # (small numbers: a painting's 9 million px as int64 wouldn't fit beside the others' work, Dec 24)
     idx = np.zeros((h, w), np.uint8)
     if True:
         changed = np.ones((h, w), bool)
         o = cv2.imread(ways_paint(key, season))
         if o is not None:
             o = cv2.resize(o, (w, h), interpolation=cv2.INTER_AREA) if o.shape[:2] != (h, w) else o
-            d = np.abs(t - o[..., ::-1].astype(int)).sum(2) > 60
+            d = off(o[..., ::-1].copy()) > 60
             if d.mean() < 0.5: changed = d
         for i, dest in enumerate(BA.ZONE_DESTS):
-            idx[(np.abs(t - np.array(BA.ZONE_COLS[dest])).sum(2) < BA.ZONE_TOL.get(dest, 90)) & changed] = i + 1
+            idx[(off(np.full_like(t, BA.ZONE_COLS[dest])) < BA.ZONE_TOL.get(dest, 90)) & changed] = i + 1
     if size_ and (w, h) != tuple(size_): idx = cv2.resize(idx, tuple(size_), interpolation=cv2.INTER_NEAREST)
     return idx
 

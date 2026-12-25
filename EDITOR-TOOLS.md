@@ -144,4 +144,12 @@ The full details of every tool are in `CLAUDE.md`. Perchance prompts are in `too
 ## Overnight Dec 21-22: test switches
 - `?alltest&onighee` (`&onighee=1..6`): the Onighee's final fight; `onigheeTest(part, level, ending)` in the console.
 - `nbTest()` / `nbTest(false)` in a test mode's console: put the Nightbloom outfit on (with the gear) or take it off.
+- `rhythmTest('Home Sweet Home',{chart:'virtuoso',auto:'good',from:20000})`: a song from any point, played by you or by itself (`auto`: perfect, good, sloppy).
+- `?alltest&fest=spring|summer|fall` (and `&what=patch|punt|show|flowers|cook|boards|derby|boil|spit|evening|shelf|cup`): the festivals;
+  `festTest('fall','patch')` in the console.
+- `?alltest&well`: the second night, and down the well; `wellTest('night'|'bottom'|'crawl'|'playroom'|'doll'|'after'|'home')` in the console jumps to a step.
+- `?alltest&ship` (`&ship=boat|bells|captain|ginger|locker|greg` and so on): the Fermata; `shipTest('greg')` in the console.
+- `?alltest&catacombs` (`&catacombs=door` and so on): the Veil Lantern and the catacombs; `catTest('lantern'|'stair'|'gallery'|'chapel'|'library'|'door'|'dracula'|'bite'|'quiche'|'collector'|'after')` in the console.
+- `?alltest&roots` (`&roots=hole|fall|moss|knots|hands|other|nest|onighee|after`): under the Heartwood; `rootTest('nest')` in the console.
+- `?alltest&without`: the chapter without Kaitlyn; `withoutTest('garden')` and so on in the console.
 - `mailTest('yard0')`..`mailTest('yard4')`: one of Chason's letters into the mailbox.

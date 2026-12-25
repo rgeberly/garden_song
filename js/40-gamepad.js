@@ -124,7 +124,7 @@ function gpDown(i){
   else if(i>=4&&i<=7){ if(S==='world'){ if(i===5&&G.runMode==='toggle') onPress('escape'); } else gpShoulder(i%2?1:-1,i>=6); }
 }
 function gpUp(i){
-  if(i===0&&G.scene==='cooking') ckRelease(); if(G.scene==='yard') yardRelease(); if(i===0) btnHeld=false; if(i===1) btnBHeld=false; if(i===6&&R_) R_.thumb=false;
+  if(i===0&&G.scene==='cooking') ckRelease(); if(G.scene==='yard') yardRelease(); if(G.scene==='fest'&&i===0) fzRelease(); if(i===0) btnHeld=false; if(i===1) btnBHeld=false; if(i===6&&R_) R_.thumb=false;
   if(i in GP.lanes){ const l=GP.lanes[i]; delete GP.lanes[i]; if(!Object.values(GP.lanes).includes(l)) laneUp(l); }
 }
 /* L1 / R1 (tabs) and L2 / R2 (big: pages); d: -1 back, 1 on */

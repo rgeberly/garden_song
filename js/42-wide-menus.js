@@ -114,7 +114,7 @@ const inDays=n=>n===1?"tomorrow":"in "+n+" days";
 function calComing(){
   const L=[]; let f=0;
   for(let d=G.day;d<=G.day+DAYS_PER_SEASON&&!f;d++) if(festOf(d)&&(d>G.day||G.clock<FEST_CLOSE)) f=d;
-  if(f&&!festOf(f).xmas){ const F=festOf(f); L.push(["The "+F.name+" is "+(f===G.day?"today":inDays(f-G.day))+", on the town plaza from 9 AM to 6 PM.",'#f4f6ff']); }
+  if(f&&!festOf(f).xmas){ const F=festOf(f); L.push(["The "+F.name+" is "+(f===G.day?"today":inDays(f-G.day))+", "+(F.id==='derby'?"at the beach":"on the town plaza")+" from 9 AM.",'#f4f6ff']); }
   reqState().list.filter(r=>r.until>G.day).forEach(r=>{ const n=r.until-G.day, got=reqHave(r)>=r.n;
     L.push(["On the board: "+r.who+" wants "+howMany(r)+(n===1?" (last day)":" ("+n+" days left)")+(got?". You have enough!":"."),got?'#b8f0a0':'#c8d4ff']); });
   Object.keys(G.allies).filter(isHurt).forEach(id=>L.push([PARTY_INFO[id].name+" is resting at home, back "+inDays(G.allies[id].hurtUntil-G.day)+".",'#ffb0a8']));

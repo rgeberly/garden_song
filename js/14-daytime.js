@@ -44,7 +44,7 @@ function clockText(){
    times its first size */
 const CK=1.5, CLOCK={w:84*CK,h:27*CK,get x(){ return SCR_W-84*CK-5; }}, CLOCK_GLASS=0.7;
 const clockY=()=>WIDE&&IS_TOUCH&&!deckGone()?5:VIEW_H-CLOCK.h-5;       /* (up top on a wide touch screen: the buttons are at the bottom) */           /* bottom-right corner of the garden view */
-const clockHidden=()=>openingOn()||endingOn()||G.scene==='cooking'||G.scene==='fishwall';   /* (not under a screen that covers the map: the kitchen's showed through, Dec 21) */
+const clockHidden=()=>(!WIDE&&G.scene==='story')||openingOn()||endingOn()||G.scene==='cooking'||G.scene==='fishwall'||typeof CAT!=='undefined'&&!!(CAT.mem||CAT.dawn);   /* (not under a screen that covers the map: the kitchen's showed through, Dec 21) */
 function drawClockBack(){ if(clockHidden()) return;
   const {x,w,h}=CLOCK, y=clockY();
   rpgWin({x,y,w,h},CLOCK_GLASS);
@@ -107,9 +107,13 @@ const SHADOW_RGB={spring:[16,32,12],summer:[16,32,12],fall:[34,24,10],winter:[28
 const SHADOW_DIR=115*Math.PI/180, SHADOW_SWING=14*Math.PI/180, SHADOW_NOON=0.2, SHADOW_LOW=0.5, SHADOW_A=0.4;
 /* each place's own light, read from its painting (HD-2D games light each place their own way): where its painted shade
    falls, degrees from straight right, going round downward (90: straight down at the viewer); the rest SHADOW_DIR */
-const PLACE_SHADE={town:55,beach:50,garden:18,cove:50};      /* (the garden: to the right and a little down, the user, Dec 17) */
+const PLACE_SHADE={town:55,beach:50,garden:18,cove:50,wellbottom:90,crawl:90,playroom:90,rootfall:90,mossgarden:90,knots:90,handshall:90,otherside:90,nest:90,catstair:90,gallery:90,chapel:90,library:90,heartsdoor:90,banquet:90,shipdeck:68,gundeck:68,galley:90,hold:68,quarterdeck:112};      /* (the garden: to the right and a little down, the user, Dec 17) */
 const shadeDir=()=>(PLACE_SHADE[G.area]!==undefined&&!G.indoors?PLACE_SHADE[G.area]*Math.PI/180:SHADOW_DIR);
-function shadeSun(){ const s=sunAt(G.clock/60), p=clamp((G.clock/60-SUNRISE)/(sunsetHour()-SUNRISE),0,1), a=shadeDir()+SHADOW_SWING*(1-2*p);
+/* in the dungeons (89-dungeons.js) there's no sun: the same short, steady shadow at any hour, in no colour of the season's */
+const underGround=()=>!G.indoors&&!!(PLACES[G.area]&&PLACES[G.area].dungeon);
+const shadeRGB=()=>underGround()?[20,18,30]:SHADOW_RGB[season()];
+function shadeSun(){ if(underGround()){ const a=shadeDir(); return {gx:Math.cos(a),gy:Math.sin(a),len:0.24,strength:0}; }      /* (only the soft pool under everyone: a cast one lay below her, apart, and she seemed to float) */
+  const s=sunAt(G.clock/60), p=clamp((G.clock/60-SUNRISE)/(sunsetHour()-SUNRISE),0,1), a=shadeDir()+SHADOW_SWING*(1-2*p);
   return {gx:Math.cos(a),gy:Math.sin(a),len:SHADOW_NOON+(SHADOW_LOW-SHADOW_NOON)*Math.pow(Math.abs(p-0.5)*2,2),strength:s.strength}; }
 let SH_DEFER=false;
 const SHL=document.createElement('canvas'), SHLG=SHL.getContext('2d');
@@ -165,14 +169,14 @@ const SOFT=document.createElement('canvas'); SOFT.width=Math.ceil(SIL_W/3); SOFT
 const SOFTG=SOFT.getContext('2d');
 function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors,alpha){
   if(!animReady||shSkip(c)) return;
-  const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, A=alpha===undefined?1:alpha, L=shK(c);
+  const [r,g,bl]=shadeRGB(), rgb=r+','+g+','+bl, A=alpha===undefined?1:alpha, L=shK(c);
   const fx=cxL*SC, fy=footL*SC, s=shadeSun();
   c.save(); c.scale(1/SC,1/SC); c.globalAlpha=A;
   /* a soft pool under her boots, always (the paintings' things all sit in one) */
-  { const side=(dir===2||dir===6)?1.25:(dir%2?1.12:1), rx=22*side, ry=8;
+  { const side=(dir===2||dir===6)?1.25:(dir%2?1.12:1), rx=22*side, ry=8, q=underGround()?2:1;      /* (firmer in a dungeon: with its short steady shadow starting below her, she looked to float) */
     c.save(); c.globalAlpha=Math.min(1,A*L); c.translate(fx,fy); c.scale(1,ry/rx);
     const grad=c.createRadialGradient(0,0,0,0,0,rx);
-    grad.addColorStop(0,'rgba('+rgb+',.42)'); grad.addColorStop(.6,'rgba('+rgb+',.25)');
+    grad.addColorStop(0,'rgba('+rgb+','+0.42*q+')'); grad.addColorStop(.6,'rgba('+rgb+','+0.25*q+')');
     grad.addColorStop(1,'rgba('+rgb+',0)');
     c.fillStyle=grad; c.beginPath(); c.arc(0,0,rx,0,7); c.fill(); c.restore(); }
   /* cast shadow: height runs along the shadow direction (ground y squashed for the
@@ -209,7 +213,7 @@ function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors,alpha){
 const FSIL=document.createElement('canvas'), FSILG=FSIL.getContext('2d'), FSOFT=document.createElement('canvas'), FSOFTG=FSOFT.getContext('2d');
 function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors,dark,feet){          /* (dark: how much darker than hers) */
   if(shSkip(c)) return;
-  const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, s=shadeSun(), L=shK(c);
+  const [r,g,bl]=shadeRGB(), rgb=r+','+g+','+bl, s=shadeSun(), L=shK(c);
   c.save(); c.translate(x,y); c.scale(k,k);
   { const rx=22, ry=8;                     /* (the soft pool under them, always) */
     c.save(); c.globalAlpha=Math.min(1,L); if(feet) c.transform(1,feet[0],0,1,0,feet[1]); c.scale(1,ry/rx);
@@ -254,7 +258,7 @@ function shadowSil(cv,g,draw,rgb){
   g.fillStyle='rgb('+rgb+')'; g.fillRect(0,0,GSH_W,GSH_H); g.globalCompositeOperation='source-over'; return cv; }
 function groundShadow(c,draw,x,y,w,lift,key,o){
   if(shSkip(c)) return;
-  const [r,g,bl]=SHADOW_RGB[season()], rgb=r+','+g+','+bl, s=shadeSun(), L=shK(c);
+  const [r,g,bl]=shadeRGB(), rgb=r+','+g+','+bl, s=shadeSun(), L=shK(c);
   (Array.isArray(w)?w:[[0,w]]).forEach(([dx,r])=>{
     c.save(); c.globalAlpha*=Math.min(1,(o&&o.pool||(lift?0.2:0.36))*L); c.imageSmoothingEnabled=true; c.drawImage(poolPic(rgb),x+dx-r,y-r*0.36,r*2,r*0.72); c.restore(); });
   if(lift||!draw||s.strength<=0) return;
@@ -355,16 +359,17 @@ const onClock=(x,y)=>x>CLOCK.x&&x<CLOCK.x+CLOCK.w&&y>clockY()&&y<clockY()+CLOCK.
 /* the same window at the music stand: the songs she knows, and what each is worth */
 /* (where: 'home', the house's, for practice only; 'ginger', the one in her shop, also for EXP: the user, Dec 20) */
 function askStand(where){
-  ask={idx:0,top:0,kind:'stand',where:where||'home',mode:SONG_TEST?'test':where==='ginger'?null:'free'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask';
+  ask={idx:where==='ginger'||SONG_TEST?0:1,top:0,kind:'stand',where:where||'home',mode:SONG_TEST?'test':where==='ginger'?null:'free'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask';
 }
 function standChoices(){
   if(SONG_TEST) return [{id:'auto',name:"Autoplay: "+(songAuto?"ON":"off")}]
     .concat(Object.keys(SONG_DATA).map(k=>({id:'test',name:songTitle(k),key:k}))).concat([{id:'no',name:"Not now"}]);
   if(!ask.mode) return [{id:'mode',mode:'exp',name:"Play for EXP"},{id:'mode',mode:'free',name:"Play for Practice"},{id:'no',name:"Not now"}];
-  if(ask.mode==='free') return practiceSongs().map(s=>({id:'free',name:s.name,s})).concat([{id:'back',name:"Back"}]);
-  return knownSongs().map(s=>({id:'song',name:s.name,song:s})).concat([{id:'back',name:"Back"}]);
+  const how=[{id:'chart',name:"Arrangement: "+CHARTS[CHART].name}];      /* (Gentle, Normal or Virtuoso: 96-rhythm-extras.js; the first song starts picked) */
+  if(ask.mode==='free') return how.concat(practiceSongs().map(s=>({id:'free',name:s.name,s})),[{id:'back',name:"Back"}]);
+  return how.concat(knownSongs().map(s=>({id:'song',name:s.name,song:s})),[{id:'back',name:"Back"}]);
 }
-const askChoices=()=>ask&&ask.kind==='stand'?standChoices():ask&&ask.kind==='board'?boardChoices():ask&&ask.kind==='fest'?festChoices()
+const askChoices=()=>ask&&ask.kind==='stand'?standChoices():ask&&ask.kind==='board'?boardChoices()
   :ask&&ask.kind==='cook'?cookChoices():ask&&ask.kind==='wardrobe'?wardrobeChoices():ask&&ask.kind==='talk'?ask.L:ask&&ask.kind==='tituFish'?tituFishChoices():ask&&ask.kind==='wait'?waitChoices():ask&&ask.kind==='folk'?folkAskChoices():ask&&ask.kind==='dock'?dockChoices():sleepChoices();   /* (the kitchen and wardrobe: 30-home.js) */
 function sleepChoices(){
   const L=[{id:'night',name:"Sleep till morning"}];
@@ -382,7 +387,8 @@ const askH=()=>ASK.top+askVis()*askRow()+10;
 let ASKF=0;
 function askEach(V,fn){ clipTo(m,ASK.x,ASK.y+ASK.top-3,ASK.w,askVis()*askRow()+1); V.forEach(fn); unclip(m); }
 function askKey(k){
-  const n=askChoices().length;
+  const n=askChoices().length, on=askChoices()[ask.idx];
+  if(on&&on.id==='chart'&&(isLeft(k)||isRight(k))){ nextChart(isLeft(k)?-1:1); sfxAt('menu_toggle'); return; }
   if(isUp(k)||isLeft(k)) ask.idx=(ask.idx+n-1)%n;
   else if(isDown(k)||isRight(k)) ask.idx=(ask.idx+1)%n;
   else if(isOk(k)||k==='e') askAnswer(askChoices()[ask.idx]);
@@ -408,8 +414,8 @@ function askTouch(x,y){
 }
 function askAnswer(c){
   if(c&&c.id==='auto'){ songAuto=!songAuto; return; }       /* song test: stays open */
+  if(c&&c.id==='chart'){ nextChart(1); sfxAt('menu_toggle'); return; }
   if(ask&&ask.kind==='board'&&c&&c.id==='req'){ if(handIn(c.r)) ask=null; else ask.msg=G.msg; return; }   /* (not enough yet: it stays open) */
-  if(ask&&ask.kind==='fest'&&c&&c.id==='enter'){ ask=null; G.scene='world'; festEnter(c.e); return; }
   if(ask&&ask.kind==='cook'&&c&&c.id==='cook'){ askHow(c.R); return; }                  /* (by hand, or as it was: 54-cooking.js) */
   if(ask&&ask.kind==='wardrobe'&&c&&c.id==='look'){ pickLook(c.look); return; }
   if(ask&&ask.kind==='talk'){ ask=null; G.scene='world'; if(c&&c.run) c.run(); return; }        /* (chat, gift, shop...: folkOptions, 17-places.js) */
@@ -419,7 +425,7 @@ function askAnswer(c){
   /* the music stand: how she'll play, then which song; B or Back from the songs goes back */
   if(ask&&ask.kind==='stand'&&c&&c.id==='mode'){
     if(c.mode==='exp'&&G.daily.practice===G.day){ sfxAt('cant_do_that'); return; }
-    ask.mode=c.mode; ask.idx=0; ask.top=0; return; }
+    ask.mode=c.mode; ask.idx=1; ask.top=0; return; }
   if(ask&&ask.kind==='stand'&&ask.mode&&ask.mode!=='test'&&ask.where==='ginger'&&(!c||c.id==='back')){
     ask.idx=ask.mode==='exp'?0:1; ask.mode=null; ask.top=0; return; }
   ask=null; G.scene='world';
@@ -446,7 +452,6 @@ function drawAskIn(){
     if(ask.kind==='tituFish'&&c.k) drawGoodIcon(b,c.k,x+20,y+h/2,h-6); });      /* (each fish's picture, as in Items) */
   unclip(b);
   blit(); bigOn();
-  if(ask.kind==='fest'){ drawFestAsk(V); b.restore(); m.restore(); return; }
   if(ask.kind==='cook'||ask.kind==='wardrobe'){ drawHomeAsk(V,top); b.restore(); m.restore(); return; }
   if(ask.kind==='talk'){ const n=ask.who.name, H=hasHearts(n);
     TSfit(n,LW/2,ASK.y+(H?38:50),ASK.w-30,30,WIN_TXT.title,'center',true);
@@ -486,12 +491,13 @@ function drawAskIn(){
     TS(free?"Any song you know. No time passes, no rewards.":"Once a day: the better you play, the more EXP.",LW/2,ASK.y+54,17,WIN_TXT.body,'center');
     TS(free?(ask.where==='home'?"To play for EXP, visit Ginger's music shop.":"Crops' songs, Pep Rallies and sheet music."):PRACTICE_SONGS.some(s=>!songKnown(s))?"Ginger sells more sheet music.":"More songs to come as sheet music.",LW/2,ASK.y+73,16,WIN_TXT.note,'center');
     askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+20;
+      if(c.id==='chart'){ TS(c.name,ASK.x+50,y,21,WIN_TXT.gold,'left',true); TSfit({gentle:"Fewer notes, more time",normal:"As it's written",virtuoso:"More notes: trills, breaths, doubles"}[CHART],ASK.x+50,y+18,ASK.w-84,16,WIN_TXT.mp); return; }
       if(c.id==='free'){ const B=songBest(c.s.key);
         TS(c.name,ASK.x+50,y,21,WIN_TXT.title,'left',true);
-        TS(c.s.kind+" · "+(B?"best "+Math.round(B.acc*100)+"% ("+accRank(B.acc)+")":"no score yet"),ASK.x+50,y+18,16,B?WIN_TXT.mp:WIN_TXT.off,'left'); return; }
+        TS(c.s.kind+" · "+(B?"best "+Math.round(B.acc*100)+"% ("+accRank(B.acc)+")"+(B.chart?" "+chartWord(B):""):"no score yet"),ASK.x+50,y+18,16,B?WIN_TXT.mp:WIN_TXT.off,'left'); return; }
       if(c.id!=='song'){ TS(c.name,LW/2+12,y+9,22,WIN_TXT.title,'center',true); return; }
       TS(c.name,ASK.x+50,y,21,WIN_TXT.title,'left',true);
-      TS("up to "+practiceXp(1,c.song)+" EXP · "+(c.song.min||60)+" min",ASK.x+50,y+18,17,WIN_TXT.mp,'left'); });
+      TS("up to "+Math.round(practiceXp(1,c.song)*rxMul(CHART))+" EXP · "+(c.song.min||60)+" min",ASK.x+50,y+18,17,WIN_TXT.mp,'left'); });
     b.restore(); m.restore(); return;
   }
   if(ask.kind==='wait'){ const t=clockText();
@@ -577,7 +583,7 @@ const MORNING={
     snow:["It snowed! Everything's so quiet and sparkly. The pests are staying in where it's warm.","A snow day! Bundle up... at least the pests are hiding from the cold."],
     fog:["It's so foggy out. Pests could be hiding anywhere, so I'll keep my eyes open.","Ooh, a misty morning. Kind of magical! I'll watch out for sneaky pests, though."]},
   festToday:["It's the {name} in town today! I can't wait!","Today's the {name}! I should head into town for the {contest}.",
-    "The {name} is today! Town's going to be so lively. Let's go show them what I've got!"],
+    "The {name} is today! Town's going to be so lively. Let's go show them what I've got!","It's the {name} today! Everybody's down at the beach!"],
   festSoon:["The {name} is tomorrow! I'd better get ready for the {contest}.","Ooh, tomorrow's the {name}. Time to prepare!",
     "Just one more day till the {name}! I'm so excited."],
   songday:["And it's Songday! My songs are {pct}% stronger today.","It's Songday! My flute's feeling extra powerful today. Let's make some music!"],
@@ -593,7 +599,7 @@ function morningTalk(o){
   add((o.season?MORNING.season[o.season]:oneOf(MORNING.hello))+" "+oneOf(MORNING.wx[k]||MORNING.wx.sunny),
     o.season?'kaitlyn-amazed':storm?'kaitlyn-determined':oneOf(['kaitlyn-warm-smile','kaitlyn-big-smile']));
   const ft=festOf(G.day), fs=!ft&&festOf(G.day+1);
-  if(ft||fs) add(fill(oneOf((ft?MORNING.festToday:MORNING.festSoon).filter(t=>(ft||fs).contest!==(ft||fs).name||!t.includes('{contest}'))),ft||fs),      /* (not "the Harvest Fair! ...for the Harvest Fair.") */
+  if(ft||fs) add(fill(oneOf((ft?MORNING.festToday:MORNING.festSoon).filter(t=>((ft||fs).contest!==(ft||fs).name||!t.includes('{contest}'))&&(!ft||!/town|beach/i.test(t)||(ft.id==='derby')===t.includes('beach')))),ft||fs),      /* (not "the Harvest Fair! ...for the Harvest Fair.") */
     ft?'kaitlyn-amazed':'kaitlyn-big-smile');
   if(wd==='Songday') add(fill(oneOf(MORNING.songday),{pct:Math.round((SONGDAY_MUL-1)*100)}),'kaitlyn-grin');
   else if(wd==='Holiday'&&!ft) add(oneOf(MORNING.holiday),'kaitlyn-grin');

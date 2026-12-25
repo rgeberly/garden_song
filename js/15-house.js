@@ -141,7 +141,7 @@ function startPractice(song,ginger){
   const min=song.min||60, key='practice_'+song.file; if(ginger) portraitImg('ginger');        /* (her face for the score, ready) */
   startRhythm(null,{practice:true,notes:0,name:song.name,mp:0,song:key,ginger:!!ginger,cb:(acc,combo)=>{
     G.daily.practice=G.day; G.scene='world';
-    const best=recordSong(key,acc,combo), xp=practiceXp(acc,song); addXp(xp); passTime(min);
+    const best=recordSong(key,acc,combo), xp=Math.round(practiceXp(acc,song)*rxMul()); addXp(xp); passTime(min);
     say(song.name+" ("+Math.round(acc*100)+"%): "+xpEach(xp)+"!"+(best?" A new best!":"")+titleNews()); autoSave(); }});
 }
 /* Every song with a recording, in the order Lore lists them: the full songs (sheet music),
@@ -164,13 +164,13 @@ function playForPractice(s){
     const best=recordSong(s.key,acc,combo);
     say(s.name+" ("+Math.round(acc*100)+"%)"+(best?": a new best!":". Best: "+Math.round(songBest(s.key).acc*100)+"%")+titleNews()); autoSave(); }});
 }
-const songBest=key=>(G.lore.songs||{})[key];
+const songBest=key=>songTop(key);          /* (by what it's worth, Gentle's and Virtuoso's too: 96-rhythm-extras.js) */
 /* Flute Mastery, to compare with friends: each song's best is worth up to its kind's
    points (the longer the song, the more), all added up */
 const MASTERY_PTS={Song:500,'Pep Rally':200,Crop:100};
-const songMastery=s=>{ const B=songBest(s.key); return B?Math.round(B.acc*s.pts):0; };
+const songMastery=s=>{ const B=songBest(s.key); return B?Math.round(B.acc*s.pts*rxMul(B.chart||'normal')):0; };
 const fluteMastery=()=>allSongs().reduce((a,s)=>a+songMastery(s),0);
-const masteryMax=()=>allSongs().reduce((a,s)=>a+s.pts,0);
+const songWorth=s=>Math.round(s.pts*rxMul('virtuoso')), masteryMax=()=>allSongs().reduce((a,s)=>a+songWorth(s),0);      /* (the most a song can be worth: Virtuoso, perfectly) */
 /* titles along the way, by Flute Mastery (shown in Lore and on the share card) */
 const MASTERY_TITLES=[[0,"Humble Hummer"],[150,"Backyard Busker"],[400,"Porch Piper"],[800,"Garden Troubadour"],
   [1300,"Meadow Minstrel"],[1900,"Garden Virtuoso"],[2600,"Harvest Maestro"],[3400,"Legend of the Grove"],
@@ -183,7 +183,7 @@ function masteryTitle(m){
 /* note a song's score; true when it's her best yet */
 function recordSong(id,acc,combo){
   const was=masteryTitle().i;
-  const L=G.lore.songs||(G.lore.songs={}), o=L[id]||(L[id]={acc:0,combo:0,n:0}), best=acc>o.acc;
+  const L=chartStore(), o=L[id]||(L[id]={acc:0,combo:0,n:0}), best=acc>o.acc;
   o.n++; o.acc=Math.max(o.acc,acc); o.combo=Math.max(o.combo,combo||0);
   const T=masteryTitle(); if(T.i>was) G.titleUp=T.name;
   return best;

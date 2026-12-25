@@ -367,8 +367,8 @@ const EQUIP={
   recorder:{name:"Wooden Recorder",slot:'weapon',who:['kaitlyn'],desc:"Her trusty first flute. No bonus.",own:()=>true,stats:{}},
   silver:  {name:"Silver Flute",   slot:'weapon',who:['kaitlyn'],cost:800, desc:"+3 Intelligence, +4 max MP.",own:()=>!!G.gear.silver,stats:FLUTE_INFO.silver.stats},
   dizi:    {name:"Mystic Dizi",    slot:'weapon',who:['kaitlyn'],cost:1800,desc:"+7 Intelligence, +10 max MP.",own:()=>!!G.gear.dizi,stats:FLUTE_INFO.dizi.stats},
-  /* the finest flute there is, and the only one that lends her kicks its strength (Dec 23: its Lv.50 numbers). It's to come off the Fermata; till
-     that's built Ginger has it, once the Heartwood's Great (MURA_STAGE). In her hands a song forgives one wrong note (forgive, 11-rhythm.js) */
+  /* the finest flute there is, and the only one that lends her kicks its strength (Dec 23: its Lv.50 numbers). It comes off the Fermata, a
+     hundred years late (92-fermata.js); the cost is what a save that bought it before gets back. In her hands a song forgives one wrong note (forgive, 11-rhythm.js) */
   muramatsu:{name:"Muramatsu",     slot:'weapon',who:['kaitlyn'],cost:40000,desc:"A master's handmade gold flute, weighted like a good kick. +25 Intelligence, +25 Strength, +25 max MP, +6 Luck, and it forgives one wrong note a song.",own:()=>!!G.gear.muramatsu,stats:FLUTE_INFO.muramatsu.stats},
   fife:    {name:"Bamboo Fife",    slot:'weapon',who:['kaitlyn'],cost:450, desc:"A light little fife. +2 Intelligence, +2 Agility.",own:()=>!!G.gear.fife,stats:FLUTE_INFO.fife.stats},
   /* the others' weapons */
@@ -601,7 +601,7 @@ const PEP_SONGS=[
   {id:'finale',name:"Grand Finale",   song:'Grand Finale', pow:3.2, learn:()=>!!G.gear.muramatsu,
    desc:"Everything she's got, on the finest flute there is. A huge hit on every foe."},
 ];
-const pepKnown=()=>Object.keys(G.allies).length>0;
+const pepKnown=()=>Object.keys(G.allies).length>0&&!withoutKait();
 const pepSongs=()=>PEP_SONGS.filter(s=>s.learn());
 /* a move or skill in words: its flavor, then what it does (MP is shown beside it).
    Songs: heal is a share of everyone's max HP; hits: that many hits at random foes;
@@ -801,7 +801,7 @@ function drawPestWorld(c,sp,x,y,t,flip,ph,moving,champ){
   pestShadow(c,sp,x,y,t,flip,ph,moving);
   if(champ&&c===b){ champAura(c,x,y-bob-lift-8,14,t);          /* a grumpy one glows, edged in red */
     champOutline(cc=>{ if(flip) cc.scale(-1,1); drawEnemyArt(cc,sp,0,0,s,pose); },x,y-bob-lift,0.65+0.25*Math.sin(t/260)); }
-  const a0=c.globalAlpha; c.globalAlpha=a0*(P.night?.85:1);
+  const a0=c.globalAlpha; c.globalAlpha=a0*(P.night?.85:1)*(P.sheer||1);
   c.save(); if(flip){ c.translate(x,0); c.scale(-1,1); c.translate(-x,0); }
   drawEnemyArt(c,sp,x,y-bob-lift,s,pose);
   c.restore(); c.globalAlpha=a0;

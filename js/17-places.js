@@ -271,7 +271,7 @@ const PLACES={
    A person's at: 'shop' (while the shops are open), 'day' (until 6 PM), 'kid' (until 8 PM),
    'night' (from 6 PM); no at: always there. */
 const TOWN_HOURS={open:8*60,close:18*60,kidHome:20*60};
-const shopsOpen=()=>G.clock>=TOWN_HOURS.open&&G.clock<TOWN_HOURS.close;
+const shopsOpen=()=>G.clock>=TOWN_HOURS.open&&G.clock<TOWN_HOURS.close&&!(typeof festAway==='function'&&festAway());      /* (shut while everyone's at a festival: 97-festivals.js) */
 const barOpen=()=>G.clock>=TOWN_HOURS.close;
 const atNow=at=>!at||(at==='shop'?shopsOpen():at==='day'?G.clock<TOWN_HOURS.close:at==='kid'?G.clock<TOWN_HOURS.kidHome:at==='night'?barOpen():true);
 /* who is in a place right now (and the townsfolk who come and go: folkHere, 33-folk.js) */
@@ -521,8 +521,8 @@ function mtnPool(){
 }
 function spawnMtnPest(){
   const P=G.player, pool=crabNight()?['cancer']:typeof bingbongDue==='function'&&bingbongDue()?[bingbongKind()]:G.area==='forest'?forestPool():G.area==='mountain'?mtnPool():areaPool(), M=curPlace(); if(!pool.length) return;
-  for(let i=0;i<30;i++){ const x=rnd(40,placeW(M)-40), y=rnd(160,placeH(M)-60);
-    if(placeSolid(x,y+9)||inSea(x,y+9)||onBoardwalk(x,y)||Math.hypot(x-P.x,y-P.y)<180) continue;
+  for(let i=0;i<30;i++){ const x=rnd(40,placeW(M)-40), y=rnd(M.dungeon?60:160,placeH(M)-(M.dungeon?40:60));
+    if(placeSolid(x,y+9)||inSea(x,y+9)||onBoardwalk(x,y)||Math.hypot(x-P.x,y-P.y)<(M.dungeon?130:180)) continue;
     const here=G.area==='trail'?areaPool(y):pool, sp=here[ri(0,here.length-1)], lv=pestLevel(PESTS[sp].tiny?areaPool()[0]:sp);          /* (Bingbong's always at the place's own level) */
     roamList().push({species:sp,lv,x,y,hp:pestStats(sp,lv).hp,roam:null,champ:rollChamp(sp),born:G.t}); return; }
 }
@@ -644,7 +644,7 @@ function askTalk(who){ if(typeof talkingWith!=='undefined') talkingWith=who.name
 function talkPerson(who,chat){
   const met=!!(G.story.met&&G.story.met[who.name]), more=!chat&&folkOptions(who).length>1;
   if(more&&met){ sfxAt('menu_confirm'); askTalk(who); return; }
-  const lines=personLines(who).map(t=>typeof t==='string'?{say:'npc',who,text:t}:t.say||t.run?t:{say:'npc',who,...t});   /* (a line can be {text,face}, anyone's: {say:'kaitlyn',...}, or a step: {run}) */
+  const lines=personLines(who).map(t=>typeof t==='string'?{say:'npc',who,text:t}:t.say||t.run||t.text===undefined?t:{say:'npc',who,...t});   /* (a line can be {text,face}, anyone's: {say:'kaitlyn',...}, or a step: {run}) */
   if(who.name===PRUNER&&hwPlanted()&&!G.story.peteHw){ G.story.peteHw=true; const old=PETE_HW.map(text=>({say:'npc',who,text})); if(met) lines.unshift(...old); else lines.push(...old); }   /* (the old Heartwood: 44-trees.js) */
   metFolk(who.name);                                         /* (the Lore lists only those she's met) */
   if(typeof talkingWith!=='undefined') talkingWith=who.name;   /* (they stop and face her while she talks to them: 33-folk.js) */
@@ -665,7 +665,7 @@ function placeInteract(){
   if(who&&who.waiting) return talkPerson(who);                 /* (Bella waiting by its door: before the door too) */
   const dr=nearTownDoor();
   if(dr){ if(doorOpen(dr)){ goTo(dr.to); return; }
-    say(dr.to==='bar'?PLACES.bar.name+" opens at 6 PM.":PLACES[dr.to].name+" is closed. Open 8 AM to 6 PM."); sfxAt('door_knock'); return; }
+    say(festAway()?FESTW.shut.replace('{fest}',festNow().name+" "+FESTW.shutAt[festArea()]):dr.to==='bar'?PLACES.bar.name+" opens at 6 PM.":PLACES[dr.to].name+" is closed. Open 8 AM to 6 PM."); sfxAt('door_knock'); return; }
   if(nearTinyEgg()){ playStory(tinyEggFound()); return; }
   if(nearDress()){ openBoutique('wardrobe','boutique'); return; }
   if(typeof nearVanity==='function'&&nearVanity()){ openBoutique('makeover','boutique'); return; }
@@ -822,9 +822,9 @@ function drawPlace(){
     if(p.pet){ drawBella(b,p,x,y,placeKait(p.y)); return; }                  /* Lil's dog */
     const ps=psOf(p); if(!P.room) groundShadow(b,g=>{ g.scale(ps,ps); drawPerson(g,{...p,x:0,y:0},true); },x,y,8*ps);     /* (out of doors: cast by the sun) */
     b.save(); b.translate(x,y); b.scale(ps,ps); b.translate(-x,-y); drawPerson(b,{...p,x,y},!P.room); b.restore(); }}));
-  ents.push(...friendPlaceEnts(cam),...chestEnts(cam),...gateEnts(cam),...shopStandEnts(cam),...cartEnts(cam),...tourEnts(cam));          /* Tituba by the Tipsy Toad; chests (53-chests.js) */
+  ents.push(...friendPlaceEnts(cam),...chestEnts(cam),...gateEnts(cam),...shopStandEnts(cam),...cartEnts(cam),...tourEnts(cam),...dungEnts(cam));          /* Tituba by the Tipsy Toad; chests (53-chests.js) */
   if(G.area==='town') ents.push({y:BOARD.y,o:'board',f:()=>drawBoard(b,BOARD.x-cam.x,BOARD.y-cam.y,G.t)});   /* the request board */
-  if(G.area==='town'&&festBooth()) ents.push({y:FEST_BOOTH.y,o:'booth',f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */
+  if(festHere()) ents.push({y:FEST_BOOTH.y,o:'booth',f:()=>drawBooth(b,FEST_BOOTH.x-cam.x,FEST_BOOTH.y-cam.y,G.t)});   /* a festival's booth */
   if(nearTinyEgg(9)) ents.push({y:TINY_EGG.y,o:'egg',f:()=>drawTinyEgg(b,TINY_EGG.x-cam.x,TINY_EGG.y-cam.y)});   /* Tiny One's egg, under the pine */
   if(gatherSpots()) gatherSpots().forEach(([x,y],i)=>{ const k=gatherAt(i); if(k) ents.push({y,o:'g'+i,f:()=>drawGatherSpot(b,x-cam.x,y-cam.y,k)}); });
   const sb=summitBloom();          /* the summit's rare flower, sparkling */
@@ -861,6 +861,7 @@ function drawPlace(){
   ents.push(...bandEnts(cam)); ents.push(...fallsEnts(cam),...stillEnts(cam));                 /* (the fountain's moving water, the Chumgrinder's tanks: 28-water.js) */
   const fire=roomFire(G.area), ff=fire&&placeW(P)/fire.w, fireAt=fire&&[G.area,(x,y)=>[x*ff-cam.x,y*ff-cam.y],ff]; if(fire) drawRoomFire(...fireAt);      /* (the Bistro's oven, the Tipsy Toad's hearth: 34-hearth.js) */
   if(!P.room){ drawWaterFx(cam,G.area,placeKait()/WORLD_ZOOM); drawPrints(cam); }     /* (the pond's reflections and light: 28-water.js; footprints: 31-world.js) */
+  dungUnder(cam);                                  /* (a dungeon's own things on its floor: 89-dungeons.js) */
   const now=performance.now(), gdt=Math.min(50,now-(drawPlace.last||now)); drawPlace.last=now;
   if(atBeach()){ b.save(); b.translate(-cam.x,-cam.y); drawSceneGlowUnder(gdt); b.restore(); }   /* (her rings in the sea, under her: 37-beach.js) */
   ents.push(...hlSet((x,y)=>[x-cam.x,y-cam.y],1,G.player.y+9));      /* (what A does here: 49-highlights.js) */
@@ -868,7 +869,7 @@ function drawPlace(){
   if(atBeach()){ b.save(); b.translate(-cam.x,-cam.y); drawSceneGlow(gdt); drawDrips(gdt); b.restore(); }   /* (splashes and drips) */
   /* what she walks behind (maps/<place>_<season>_front: tree tops and the like) goes over everyone */
   const fr=frontImg(placeMapKey(G.area)||G.area+'_'+season());       /* (the painting's own: it may be another season's) */ if(fr){ b.imageSmoothingEnabled=true; b.drawImage(fr,-cam.x,-cam.y,placeW(P),placeH(P)); }
-  hlOver(); drawDarts(b,cam);                              /* (Scooter's darts: 80-village-life.js) */
+  dungOver(cam); hlOver(); drawDarts(b,cam);                              /* (Scooter's darts: 80-village-life.js) */
   if(fire) drawRoomGlow(...fireAt);
   drawPopOuts(cam); if(G.cast) drawCastFx(cam);                    /* (a field song's effect: 10-menu-pause.js) */
   drawFestDecor(cam);                            /* a festival's bunting over the plaza */
@@ -877,7 +878,7 @@ function drawPlace(){
   placePeople(P).forEach(p=>{ const ny=p.y-cam.y-(p.art?folkTall(p)*placeKait(p.y)/WORLD_ZOOM+4:p.pet?18*placeKait(p.y):36*psOf(p))-4;
     if(bubbleOver(p)) drawTalkBubble(b,p,p.x-cam.x,ny+1,Math.max(0.6,placeKait(p.y)/WORLD_ZOOM*1.15)); else if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();
-  if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); kathGlow(cam); if(!P.cave) drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); }   /* lamps are lit indoors */
+  if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); kathGlow(cam); b.save(); b.scale(ZV,ZV); dungTop(cam); b.restore(); if(!P.cave) drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); }   /* lamps are lit indoors */
   hdField(!!P.room,cam.x*ZV,cam.y*ZV);   /* the HD look (Settings > Special Effects) */
   if(openingOn()) opLight(cam);            /* (the sunbeams on the grave) */
   b.restore();
@@ -898,7 +899,6 @@ function drawPlace(){
    bought at once (up to that many), have is how many she already has, art picks its
    picture (see drawShopArt). startTab: which tab it opens on. */
 /* (food, drink and supplies are sold by goodRow: 26-items.js) */
-const MURA_STAGE=4;                              /* how big the Heartwood is before Ginger has the Muramatsu in (till the Fermata's built) */
 const TOWN_SHOPS={
   cafe:{title:"Big Bro's Bistro", act:"Order", tabs:[{name:"Menu", items:()=>goodRows(CAFE_MENU)}]},      /* (26-items.js) */
   /* Gerald's stand on the village green: seeds, yard upgrades, and what she's grown (its tabs are openShop's: 09-menu-shop.js) */
@@ -908,7 +908,7 @@ const TOWN_SHOPS={
   /* Ginger's music shop: flutes and things for them, and sheet music for new songs to
      practice at the music stand */
   music:{title:"Ginger's Music Shop", tabs:[
-    {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi',...(heartwoodStage()>=3?['rosewood']:[]),...(heartwoodStage()>=MURA_STAGE?['muramatsu']:[]),'reedwhistle','brasswhistle','tinwhistle','polish','cloth','metronome','cardigan']).concat(goodRows(MUSIC_SUPPLIES))},
+    {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi',...(heartwoodStage()>=3?['rosewood']:[]),'reedwhistle','brasswhistle','tinwhistle','polish','cloth','metronome','cardigan']).concat(goodRows(MUSIC_SUPPLIES))},
     {name:"Sheet music", empty:"Nothing new in yet. Check back soon!", items:()=>
       PRACTICE_SONGS.filter(s=>!songKnown(s)).map(s=>({name:s.name,cost:s.cost,art:{shop:'sheet music'},
         desc:"A new song to practice at home: up to "+practiceXp(1,s)+" EXP a day.",buy:()=>{ G.sheets.push(s.id); }}))}]},

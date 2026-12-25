@@ -170,6 +170,21 @@ def line_of(a, lab, outer=False):
     return out, lab
 
 
+# Faint green lines the painting's glow left standing beside the Ancient tree's trunk, a boxy ghost of it (Dec 24): inside these (a stage's own px, as
+# packed), whatever pale is joined to the open air goes, up to the trunk's dark outline.
+GHOST = {5: [[(272, 592), (300, 592), (300, 545), (330, 545), (330, 690), (272, 690)], [(478, 548), (471, 553), (463, 563), (459, 574), (452, 583), (452, 598), (454, 611), (453, 628), (456, 635), (461, 646), (462, 662), (460, 671), (461, 690), (489, 690), (489, 570), (478, 570)]]}
+
+
+def no_ghosts(a, i):
+    if i not in GHOST: return a
+    m = np.zeros(a.shape[:2], np.uint8)
+    for q in GHOST[i]: cv2.fillPoly(m, [np.array(q, np.int32)], 1)
+    lum = a[..., :3].astype(np.float32) @ np.array([0.11, 0.59, 0.3], np.float32)
+    free = ((a[..., 3] < 12) | ((lum > 120) | (a[..., 3] < 110)) & (m > 0)).astype(np.uint8)
+    n, cc = cv2.connectedComponents(free, connectivity=4); air = np.isin(cc, np.unique(cc[(a[..., 3] < 12) & (free > 0)]))
+    a = a.copy(); a[air & (m > 0)] = 0; return a
+
+
 DENSITY = 3.2           # (sheet px a garden px: as sharp as the garden's painting, 3.56)
 
 
@@ -186,7 +201,7 @@ def main():
         a = BA.trim(a)
         h, w = a.shape[:2]; k = size / (w if by == 'w' else h)       # (garden px a picture px)
         s = min(1.0, k * DENSITY); a = BA.shrink(a, s) if s < 1 else a
-        h0 = a.shape[0]; a = cv2.copyMakeBorder(a, PAD, PAD, PAD, PAD, cv2.BORDER_CONSTANT)
+        h0 = a.shape[0]; a = no_ghosts(cv2.copyMakeBorder(a, PAD, PAD, PAD, PAD, cv2.BORDER_CONSTANT), i)
         items.append((str(i), a)); meta[i] = (k / s, PAD + h0 * (1 - foot))
         print('heartwood', i + 1, name, a.shape[1], 'x', a.shape[0])
     sheet, pos = BA.pack(items, 2048)

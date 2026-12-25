@@ -203,7 +203,7 @@ const topDown=L=>L.slice().sort((a,z)=>shownY(a)-shownY(z));
 /* point EX,EY (where hits and effects land) at a foe */
 function focus(f){ if(!f) return; const p=foeSpot(f); EX=p.x; EY=p.y-p.lift-52*p.s; }
 /* a foe's picture, as a box (taps, tags and the target pointer) */
-function foeBox(f){ const p=foeSpot(f), a=typeof ENEMY_ART!=='undefined'&&ENEMY_ART[f.sp], k=p.s/SC;
+function foeBox(f){ const p=foeSpot(f), a=typeof ENEMY_ART!=='undefined'&&ENEMY_ART[f.sp], k=p.s/SC*(a&&a.q||1);
   const w=a?a.r[2]*k:60*p.s, h=a?a.r[3]*k:60*p.s;
   return {x:p.x-(a?a.ax*k:w/2),y:p.y-p.lift-(a?a.ay*k:h),w,h}; }
 function pop(txt,x,y,col,size){ B.pops.push({txt,x,y,t:1100,col,size,fx2:FX2}); }
@@ -1283,7 +1283,7 @@ function runPlan(id){
   let f=P.f; if(f&&f.hp<=0||typeof f==='string'&&!standing(f)) f=L[ri(0,L.length-1)];
   if(f&&typeof f!=='string'&&f.st.away){ const O=L.filter(t=>!t.st.away); if(O.length) f=O[ri(0,O.length-1)]; }      /* (out of reach just now: another) */
   if(P.to&&!standing(P.to)&&!(x&&(x.revive||(itemEff(x)||{}).revive))) return fizzle(nm+" turns to help "+PARTY_INFO[P.to].name+", but they're down.");
-  if(P.kind==='item'&&!(itemCount(x)>0)) return fizzle("There's no "+itemName(x)+" left!");
+  if(P.kind==='item'&&!(itemCount(x)>0)) return fizzle("No "+itemName(x)+" left!");
   if(x&&P.kind!=='item'&&!canPay(x,id)) return fizzle(nm+" is too worn out for "+x.name+".");
   /* a skill, song or item shows its name for a moment first (NAME_MS); a plain attack
      (or Meditate, Focus, Tiny One's Tweet) just goes, with the text box clear */
@@ -1621,7 +1621,7 @@ function tryFlee(){
   B.plan={}; B.skipParty=true; startActions(); B.log="Couldn't get away!";
 }
 /* one that gets back up the first time it falls (PESTS' again: the Palmetto Bug, Kathmandu) */
-function getsUp(f){ const P=PESTS[f.sp]; if(f.hp>0||!P.again||f.again) return false; f.again=true; f.hp=Math.max(1,Math.round(f.maxhp*P.again)); pop("Still alive!",EX,EY-46,'#ffe08a',22); B.log=big(P.againSay||"It's STILL alive!"); return true; }
+function getsUp(f){ const P=PESTS[f.sp]; if(f.hp>0||!P.again||f.again) return false; f.again=true; f.hp=Math.max(1,Math.round(f.maxhp*P.again)); pop(P.againPop||"Still alive!",EX,EY-46,'#ffe08a',22); B.log=big(P.againSay||"It's STILL alive!"); return true; }
 function hitFoe(f,dmg,label){
   if(f.st.away){ focus(f); pop("out of reach",EX,EY-10,'#e8eef8',18); B.log="It's out of reach!"; return 0; }          /* (the moray, back in its hole till its next turn) */
   const sure=B.turn!=='enemy'&&!!(B.sure&&B.sure[actor()]); if(sure) B.sure[actor()]=2;      /* (Midnight Prowl: used up when the move's over, afterAction) */
@@ -2091,12 +2091,12 @@ function rallyLands(s,acc){
      cures and heals) */
   const said=[];
   playMoveSheet(sheetFor(s.name),s.pow||s.bindAll?liveFoes():up,'kaitlyn');
-  if(s.pow){ const T=liveFoes(), sp=spreadMul(T.length); let all=0; T.forEach(t=>all+=hitFoe(t,soften(songPower()*s.pow*sp*(0.35+acc*1.1)*songWeak(t),foeDef(t),true),""));
+  if(s.pow){ const T=liveFoes(), sp=spreadMul(T.length); let all=0; T.forEach(t=>{ const r=t.rallied||0; t.rallied=0; all+=r+hitFoe(t,Math.max(1,soften(songPower()*s.pow*sp*(0.35+acc*1.1)*songWeak(t)*(B.rallyK||1),foeDef(t),true)-r),""); });      /* (less what her flourishes did as she played: 96-rhythm-extras.js) */
     if(T.length>1) said.push(all+" damage in all!"); }
   if(s.bindAll){ const got=liveFoes().filter(t=>Math.random()<0.4+0.6*acc); got.forEach(t=>{ foeStatus(t,'bound'); focus(t); burst(EX,EY+10,'#8a6a3a',10,0.1); });
     if(!got.length) said.push("The pests wriggle free."); }
   if(s.cureAll){ up.forEach(m=>{ Object.keys(STATUS).forEach(k=>B.st[m][k]=0); sparkle(m); }); said.push("Troubles shaken off!"); }
-  if(s.heal) up.forEach(m=>mendMember(m,member(m).maxhp*s.heal*songMul()));
+  if(s.heal) up.forEach(m=>mendMember(m,member(m).maxhp*s.heal*songMul()*(B.rallyK||1)*(1-(B.rallyHealed||0))));
   if(s.chargeAll){ up.forEach(m=>{ B.charged[m]=true; sparkle(m); }); said.push("Everyone's fired up!"); }
   if(s.shieldAll){ B.shieldAll=true; up.forEach(sparkle); said.push("Everyone's safe this turn!"); }
   B.log=said.join("  ");
@@ -2288,6 +2288,7 @@ function useSkill(sk,f,to){
       const h=Math.round(M.maxhp*sk.heal*inspireMul()), s=slotOf(id);
       M.hp=Math.min(M.maxhp,M.hp+h); pop("+"+h,s.x,headOf(id),'#8fe07a');
       if(sk.cure) ['poison','blind','weak'].forEach(k=>B.st[id][k]=0);
+      if(sk.restAll) B.party.filter(m=>m!==id&&standing(m)).forEach(m=>mendMember(m,member(m).maxhp*sk.restAll));      /* (Dizzy's Rest, without Kaitlyn: 95-without-kaitlyn.js) */
       B.log="";
       return;
     }
@@ -2407,7 +2408,7 @@ function foeTurn(f,force){
   F.rising=rises&&P.surface?1:0;               /* (still just the fin till it breaks the water) */
   let sk=force||rises&&P.surface||(charged?P.skills.filter(s=>s.kind==='hit').sort((a,z)=>z.pow-a.pow)[0]:pickFoeSkill(f));
   f.turns=(f.turns||0)+1; f.lastSk=sk.kind; (f.did||(f.did={}))[sk.name]=1; f.atkNow=sk.atk||null;            /* (atk: which of its attacks it plays) */
-  const out=B.party.filter(id=>standing(id)&&!has(id,'gulped')&&!(B.prowl&&B.prowl[id])), live=out.length?out:B.party.filter(standing);      /* (not whoever's in a pelican's pouch) */
+  const out=B.party.filter(id=>standing(id)&&!has(id,'gulped')&&!(B.prowl&&B.prowl[id])&&!(id==='dizzy'&&withoutKait())), live=out.length?out:B.party.filter(standing);      /* (not whoever's in a pelican's pouch; and without Kaitlyn the others keep old Dizzy behind them) */
   let targets=sk.kind==='all'?live:sk.kind==='multi'?Array.from({length:sk.hits},()=>live[ri(0,live.length-1)])
                :sk.kind==='express'?[live[ri(0,live.length-1)]]:sk.kind==='hit'||sk.kind==='steal'?[pickFoeTarget(live)]
                :sk.kind==='doom'?[live.filter(id=>id!=='kaitlyn')].map(L=>L[ri(0,L.length-1)]).filter(Boolean):[];
@@ -3082,7 +3083,7 @@ function drawBackPic(c,im,x,y,w,h,bot){
 /* (a place's own for the season, else its own spring's, else any of its own: the beach's, the
    trail's, the forests'; the Deep Forest and Deeper Woods else the mountain's; else the garden's) */
 const backdropKey=()=>{ if(B&&B.back) return B.back;      /* (a fight with a backdrop of its own: the Onighee's cavern, 72-onighee.js) */
-  const s=season(), has=k=>typeof BACKDROPS!=='undefined'&&BACKDROPS.includes(k), a=G.area; if(seaFight()&&has('sea_summer')) return 'sea_summer';      /* (the party on the dock's end, the pests in the water) */
+  const s=season(), has=k=>typeof BACKDROPS!=='undefined'&&BACKDROPS.includes(k), a=G.area; if(typeof dungBack==='function'&&dungBack()&&has(dungBack())) return dungBack(); if(seaFight()&&has('sea_summer')) return 'sea_summer';      /* (the party on the dock's end, the pests in the water) */
   if(a&&a!=='garden'){ if(has(a+'_'+s)) return a+'_'+s; if(has(a+'_spring')) return a+'_spring';
     const any=typeof BACKDROPS!=='undefined'&&BACKDROPS.find(k=>k.startsWith(a+'_')); if(any) return any; }
   if(a==='deepwoods'&&has('forest_spring')) return 'forest_spring';
@@ -3146,8 +3147,8 @@ function drawBattleBackdrop(dt,part){
 }
 /* over the backdrop: drifting petals/leaves/snow, the hour */
 function backdropLife(P,T0,T1,dt){
-  /* petals, leaves or snow drifting across */
-  if(P.drift){
+  /* petals, leaves or snow drifting across (not underground) */
+  if(P.drift&&!(PLACES[G.area]&&PLACES[G.area].cave)&&placeMapKey(G.area)!=='graveyard_spooky'){
     if(!B.amb) B.amb=[];
     if(B.amb.length<18*SCR_W/LW&&Math.random()<dt/260*SCR_W/LW) B.amb.push({x:rnd(FX0()-20,FX1()),y:T0-6,vx:rnd(0.004,0.02),vy:rnd(0.012,0.03),
       a:rnd(0,6.3),t:0});
@@ -3384,6 +3385,7 @@ function drawBattleScene(dt){
       if(!f.fade&&!f.goneFx&&f.hp<=0){ f.goneFx=true; if(!f.fled) defeatFx(f); }
       f.fade=Math.min(1,f.fade+dt/450); }
     if(f.fade>=1) return;
+    if(f.st.under&&PESTS[f.sp].dirt){ dirtMound(f); return; }          /* (gone down into the ground: 90-dungeon-pests.js) */
     if(f.hitT!=null) f.hitT+=dt;
     const rc=FX2&&f.hitT!=null&&f.hitT<300?1-f.hitT/300:0;                /* FX2 recoil, 1 -> 0 */
     const p=foeSpot(f), me=A&&A.foe===f, sh=FX2?Math.round(rc*rc*(f.hitBig?12:8)*(f.knock||1)):f.shake>0?Math.round(Math.sin(G.t/25)*3):0;
@@ -3391,7 +3393,7 @@ function drawBattleScene(dt){
        the attack moves it forward too) */
     /* (one with two attacks plays either, picked as it starts) */
     if(me&&!A.atkKind) A.atkKind=f.atkNow||(enemyAnim(f.sp,'attack2')&&Math.random()<0.5?'attack2':'attack');
-    const atk=me&&(!A.self||f.atkNow)&&enemyAnim(f.sp,A.atkKind), pose=atk?{kind:A.atkKind,f:(A.multi||!FX2||!(A.hitK>0)||k>=A.hitK?k:A.hitK*Math.pow(k/A.hitK,1.3))*atk.f.length}:f.st.dead&&enemyAnim(f.sp,'dead')?{kind:'dead',f:Math.min(24,(G.t-f.st.dead)/45)}:(f.st.under||f.st.rising)&&enemyAnim(f.sp,'fin')?{kind:'fin',t:G.t}:{kind:'stance',t:G.t+f.slot*700};      /* (dead: the possum, playing it) */
+    const atk=me&&(!A.self||f.atkNow)&&enemyAnim(f.sp,A.atkKind), pose=atk?{kind:A.atkKind,f:(A.multi||!FX2||!(A.hitK>0)||k>=A.hitK?k:A.hitK*Math.pow(k/A.hitK,1.3))*atk.f.length}:f.st.dead&&enemyAnim(f.sp,'dead')?{kind:'dead',f:Math.min(24,(G.t-f.st.dead)/45)}:(f.st.under||f.st.rising)&&enemyAnim(f.sp,'fin')?{kind:'fin',t:G.t}:f.look?f.look(f):{kind:'stance',t:G.t+f.slot*700};      /* (dead: the possum, playing it; look: another way it stands for now, 90-dungeon-pests.js) */
     const eL=me&&!A.self?Math.round(A.fx==='dive'||A.fx==='zoom'?Math.sin(k*Math.PI)*(A.fx==='dive'?(WIDE?-200:-110):WIDE?-300:-150):foeLunge(A,k,atk?-30:-46)):0;      /* (foeLunge: 81-impact.js) */
     const eY=me&&A.fx==='dive'?Math.round(Math.sin(k*Math.PI)*(40+p.lift)):0;
     /* ground pests stand still on their shadows; flyers hover and bob */
@@ -3400,7 +3402,7 @@ function drawBattleScene(dt){
     if(seaFight()) seaRipple(x,p.y,p.s,f); else if(!PESTS[f.sp].noShadow) castShadow(art,x,p.y,p.lift-eY,0.36*(1-f.fade),foeLine(f.sp,p.s));      /* (the sand fleas: too small to cast one) */
     if(f.champ&&f.fade<1){ const r=foeBox(f); b.globalAlpha=1-f.fade; champAura(b,x,y-r.h*0.45,r.h*0.5,G.t+f.slot*400);   /* a grumpy one glows, */
       champOutline(art,x,y,(1-f.fade)*(0.65+0.25*Math.sin((G.t+f.slot*400)/260))); }                                       /* edged in red */
-    b.globalAlpha=(1-f.fade)*(f.st.away&&!f.st.under?0.3:1)*(night?.88:1)*(me&&A.fx==='fade'?1-Math.sin(k*Math.PI)*0.7:1);
+    b.globalAlpha=(1-f.fade)*(f.st.away&&!f.st.under||f.st.thin?0.3:1)*(PESTS[f.sp].sheer||1)*(night?.88:1)*(me&&A.fx==='fade'?1-Math.sin(k*Math.PI)*0.7:1);
     const sq=rc*rc*(f.hitBig?0.18:0.12)*Math.cos((1-rc)*9);                /* a squash that springs back */
     if(sq){ b.save(); b.translate(x,y); b.scale(1+sq,1-sq); b.translate(-x,-y); }
     drawEnemyArt(b,f.sp,x,y,p.s,pose);
@@ -3436,7 +3438,7 @@ function drawBattleScene(dt){
     const r=mrc(p.id); if(r>0.3) flashOver(c=>drawMember(c,p.id,0,0,k),p.x,p.y,(r-0.3)/0.7);
   });
   across(()=>tintBand(b,BAND_TOP(),BAND_BOT()));       /* the hour's light over the field and everyone on it (the effects shine on top) */
-  across(()=>{ drawWeather(b,BAND_TOP(),BAND_BOT()); if(HD()) hdLight(dt,1-ultA); });
+  across(()=>{ if(!(PLACES[G.area]&&PLACES[G.area].cave)) drawWeather(b,BAND_TOP(),BAND_BOT()); if(HD()) hdLight(dt,1-ultA); });
   if(B.ult&&ultA>0) drawUltFront(dt,ultA);
   drawDark();                                    /* (darkness first: the field dark, the effects shining over it) */
   if(A){ focus(A.foe); if(!A.noFx) drawnFx(A,k,kk=>drawFoeFx(A.fx,kk,A.targets)); }
@@ -3590,7 +3592,7 @@ function drawBattleScene(dt){
       const [t1,t2]=picking&&B.tgt.all?[allOf(B.tgt.list),"Press again to go"]
         :picking&&B.tgt.kind==='look'?["Look at whom?",HT("Tap someone","")]
         :picking?(typeof tg==='object'?[tg.name,"HP "+tg.hp+"/"+tg.maxhp+" · Lv."+tg.lv]:[PARTY_INFO[tg].name,"HP "+member(tg).hp+"/"+member(tg).maxhp])
-        :pick?cmdInfo(CMDS[B.idx],id):[B.turn==='enemy'&&ac?"The "+ac.name+"'s turn":"…",""];
+        :pick?cmdInfo(CMDS[B.idx],id):[B.turn==='enemy'&&ac?theFoe(ac)+"'s turn":"…",""];
       TS(t1,W.info.x+10,W.info.y+(WIDE?21:14),WIDE?24:21,'#f4f6ff',null,true);
       rollLines('cmd',id+':'+t1+(picking?'':':'+t2),wrapLines(t2,WIDE?20:18,W.info.w-16-(WIDE?6:PACE_W)),WIDE?3:1,W.info.x+4,W.info.y+(WIDE?41:28),W.info.w-8-(WIDE?0:PACE_W),WIDE?18:14,(ln,y)=>TS(ln,W.info.x+10,y,WIDE?20:18,'#c8d4ff'),dt);
     }

@@ -114,6 +114,7 @@ function wayMake(A){
   W.far=Y.far||0; const hitOf=i=>{ const w=S?WAYS[id][S[i].k]||Y:Y; return w.own?[S?S[i].k:name,Math.round(chainLand(id,S?S[i].k:name)*chainN(id,S?S[i].k:name))]:w.hit; };
   const spotOf=i=>{ const q=hitOf(i); W.reach=Y.own?72:reachOf(id,q[0],q[1])*(q[0]==='spell'&&id==='dracula'?0.35:q[0]==='bats'?0.3:q[0]==='whirl'?0.5:1); return waySpot(W,S&&i?A.next&&A.next[i]||f:mode); };
   W.spots=[spotOf(0)]; W.spotOf=spotOf; W.jab=Y.jab&&n>1?{at:h,till:last,by:Y.jab}:null;
+  if(Y.own&&!S) return;                                                    /* (his chain's sheets not in yet: struck from where he stands) */
   if(Y.own){ const M=(ms,w0,w1,i)=>add([[null,null,1,w0,w1]],ms,-1,i); M(Math.max(1,h-Y.rush),0,0,0); M(h-t,0,1,0);
     for(let i=1;i<S.length;i++){ const q=S[i].hit; M(Math.max(1,q-t-130),1,1,i-1); add([[null,null,1,0,1]],q-t,i-1,i); }
     const e=last+(S[S.length-1].h?Math.max(Y.stay,A.dur-last-Y.outMs-320):Y.stay); M(e-t,1,1,S.length-1); M(Math.min(Y.outMs,Math.max(160,A.dur-e)),1,0,S.length-1); A.dur=Math.max(A.dur,t); if(S) A.hitK=S[0].hit/A.dur; A.way=W; return; }

@@ -36,6 +36,10 @@ def cut_white(a, tol=24, pockets=False):
 for name, (f, longest, pockets) in PICS.items():
     a = cv2.imread(ART + f, cv2.IMREAD_UNCHANGED)
     o = cut_white(a, pockets=pockets)
+    # (Dec 24: the white left between the post and its ivy, and in the scroll: any but the lamp's own panes)
+    w = ((255 - a[..., :3].astype(int)).max(2) < 34) & (o[..., 3] > 0); H, W = w.shape; w[int(H * 0.19):int(H * 0.41), int(W * 0.55):] = False
+    n, lab, st, _ = cv2.connectedComponentsWithStats(w.astype(np.uint8), connectivity=4); w = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 30])
+    o[..., 3][cv2.dilate(w.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0] = 0
     ys, xs = np.nonzero(o[..., 3] > 8); o = o[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     s = longest / max(o.shape[:2]); o = cv2.resize(o, (round(o.shape[1] * s), round(o.shape[0] * s)), interpolation=cv2.INTER_AREA)
     cv2.imwrite(os.path.join(OUT, name + '.webp'), o, [cv2.IMWRITE_WEBP_QUALITY, 92]); print(name, o.shape[1], 'x', o.shape[0])

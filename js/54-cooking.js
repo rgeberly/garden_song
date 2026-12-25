@@ -125,7 +125,7 @@ RECIPES.forEach(R=>{ const g=GOODS[R.id]; [2,3].forEach(n=>{ const use={}; for(c
 
 /* ================= the kitchen's menu ================= */
 let KIT=null, KIT_AT=0;                           /* {idx (a dish, or RECIPES.length: Done), dish (the card's), focus:'grid'|'how', how:0|1, msg} */
-askCook=function(){ const n=RECIPES.length, i=clamp(KIT_AT,0,n-1); KIT={idx:i,dish:i,top:0,focus:'grid',how:0,msg:null,rk:null,rt:0}; kitSee(); CKG=null; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='cooking'; };
+askCook=function(){ cookImg(); const n=RECIPES.length, i=clamp(KIT_AT,0,n-1); KIT={idx:i,dish:i,top:0,focus:'grid',how:0,msg:null,rk:null,rt:0}; kitSee(); CKG=null; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='cooking'; };
 function askHow(R){ askCook(); KIT.idx=KIT.dish=Math.max(0,RECIPES.indexOf(R)); kitPick(); }
 function kitLeave(){ if(KIT) KIT_AT=KIT.dish; KIT=null; G.scene='world'; sfxAt('menu_cancel'); }
 const kitSay=(text,col)=>{ KIT.msg={text,col,t:G.t}; };

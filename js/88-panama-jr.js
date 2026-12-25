@@ -50,6 +50,10 @@ Object.assign(EQUIP,{
   leafcrown:    {name:"Little Leaf Crown",slot:'acc',desc:"Six little leaves, still green. A 20% chance to dodge.",own:()=>!!G.gear.leafcrown,perks:{dodge:0.2}},
 });
 Object.assign(ENEMY_FPS_OF,{panjr:{walk:26},panjrjr:{walk:32}});          /* (his walk is two hops, 22 frames) */
+/* how he stands ready: on guard, swaying; then his palm turns up and his fingers curl in, twice, and he's on guard again (the user, Dec 24:
+   the sheet's own order didn't read as beckoning). Frames of the built sheet: look at them again if it's rebuilt */
+const JR_BECKON=[0,0,1,2,2,1,0,0,22,21,21,22,0,0,12,13,14,15,16,17,7,7,17,16,15,16,17,7,7,17,16,15,14,13,12,11];
+{ const S=ENEMY_ANIM.panjr.stance; if(S.f.length===23) S.f=JR_BECKON.map(i=>S.f[i]); }
 ENEMY_ANIM.panjrjr=ENEMY_ANIM.panjr; ENEMY_ART.panjrjr=ENEMY_ART.panjr;
 
 /* ---------- the matches ---------- */

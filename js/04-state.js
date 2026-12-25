@@ -195,7 +195,7 @@ function addXpTo(id,n){
   }
 }
 /* EXP from anything goes to Kaitlyn and every friend, at home or out with her, so nobody's left behind (the user, Dec 24) */
-const everyone=()=>['kaitlyn'].concat(Object.keys(G.allies));
+const everyone=()=>(withoutKait()?[]:['kaitlyn']).concat(Object.keys(G.allies));
 const addXp=n=>everyone().forEach(id=>addXpTo(id,n));
 const xpEach=n=>"+"+n+" EXP"+(everyone().length>1?" each":"");
 function addGardenXp(n){

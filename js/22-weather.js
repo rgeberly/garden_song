@@ -43,7 +43,7 @@ const songMul=()=>songday()?SONGDAY_MUL:1;                 /* songs in battle an
 const wxSpawn=()=>wx().spawn||1, wxBite=()=>wx().bite||1;
 /* how much sun reaches the ground (indoors there's none to speak of anyway) */
 const wxSun=()=>wx().sun;
-const wxShade=()=>G.indoors?1:0.3+0.7*wxSun();
+const wxShade=()=>G.indoors||underGround()?1:0.3+0.7*wxSun();
 /* growth from a song in the garden: Songday's bonus, and a little more in the sun */
 const wxGrowMul=()=>songMul()*(wxKey()==='sunny'?SUNNY_SONG:1);
 

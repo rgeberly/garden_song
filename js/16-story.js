@@ -13,9 +13,12 @@ let story=null;
 function playStory(steps){
   const s0=steps[0], dark=s0&&s0.fade==='out'&&s0.ms===1?1:story&&G.scene==='story'?story.fade:0;          /* (a scene started from another's step, in the dark, starts in the dark; or one that begins black: {fade:'out',ms:1}) */
   story={steps:talkPages(steps),i:-1,t:0,fade:dark,from:0,to:0,pic:null,wide:WIDE};
+  storyFaces(steps);
   padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='story';
   nextStep();
 }
+/* everyone's face who speaks in it, asked for as it starts, so none is still blank when their line comes */
+function storyFaces(S){ for(const s of S) if(s&&s.say) for(const id of [s.who&&s.who.name&&s.who.name.toLowerCase(),s.face,s.face2,s.who?null:s.say]) if(typeof id==='string') portraitImg(id); }
 function nextStep(){
   story.i++; story.t=0;
   const s=story.steps[story.i];
@@ -182,6 +185,7 @@ function drawPopup(text,who,pic){
   if(who==='dizzy') drawDizzy(b,{pose:'stand',face:true},LW/2,y+74,1.7,true);
   if(who==='tiny') drawTinyBird(b,LW/2,y+70,52,false);
   if(who==='tituba'||who==='tex') drawFriendMap(b,who,LW/2,y+76,who==='tex'?0.5:0.75);
+  if(who==='dracula') drawFriendMap(b,who,LW/2,y+(tv?84:80),FRIEND_MAP*1.02);
   blit();
   const fs=tv?wpx(15.5):24; wrapLines(text,fs,w-28,tv).forEach((ln,i)=>TS(ln,LW/2,ty+i*(tv?25:18),fs,WIN_TXT.title,'center',true));
   if(story.t>450&&Math.floor(G.t/500)%2===0) TS(HT("tap",""),LW/2,y+h-(tv?8:6),tv?wpx(11):16,WIN_TXT.dim,'center');

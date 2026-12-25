@@ -7,15 +7,15 @@ Checked against the art folder on Dec 21, 2026 (evening): everything below is st
 Panama, Dracula, the Onighee, the ending's cavern, the garden decorations, the dungeon pests, the doll, her halves and the captain.
 
 **Still wanted**, most needed first (each has its prompts below):
-1. **The ending's people**: Sunshine (old, and at six), Din and Crystal. Nothing of theirs exists yet; the ending uses shapes of light.
-2. **The story's dungeons**: all 20 maps and their six battle backgrounds (the well's three first). None made yet.
-3. **The dungeons' people**: the doll's `split`, the captain's two faces, the deckhand and the ship's cook.
-4. **Dracula as the boss**, and **the Heart Collector**.
+1. **The ending's people**: Sunshine (old, and at six), Din and Crystal: one picture of each is made (Dec 24) and waits on the Good or bad page; then their faces and walks.
+2. The story's dungeons' maps and battle backgrounds: **done** (Dec 24).
+3. **The dungeons' people**: the doll's `split`, the captain's two faces, the deckhand, the ship's cook and Greg: a picture of each waits on the Good or bad page.
+4. **Dracula as the boss**, and **the Heart Collector**: a picture of each waits on the Good or bad page.
 5. **Dizzy** soaked (`Dizzy-wet`) and getting up (`Dizzy-get up`).
 6. **Animations**: Tituba walking about the map, Scooter playing his dobro, Tiny One singing (no prompts written yet: see "Animations" below).
-7. **Small things**: Panama's calendar icon. Optional: the painted notice board, Phil with empty hands, Chason mid-sentence, the "eureka" faces,
+7. **Small things** (made, waiting on the Good or bad page: Panama's calendar icon, the painted notice board, Phil with empty hands, Chason mid-sentence, Dizzy's bed). Optional: the "eureka" faces,
    another go at the Onighee's slam and the doll's halves' attacks (they run off the picture).
-8. **Optional**: the Deep Forest's other seasons (map and fight backgrounds), Gerald's cabin inside, more garden wildlife.
+8. The Deep Forest's map in summer, fall and winter (its fight backgrounds for them are made: `new paintings/backdrops wide/`). **Optional**: Gerald's cabin inside, more garden wildlife.
 
 **Where to save:** a painting that replaces one already in the game goes in a folder called `new paintings` in the art
 folder, under the name shown. Nothing in the game reads that folder, so the old art stays safe until I make the switch
@@ -52,49 +52,14 @@ What the game needs in all of them:
 - Open floor down the middle. Tall things against the walls or standing alone, so she can walk behind them.
 - "no people, no animals, no text" at the end of every prompt.
 
-**Down the well** (`maps/well/`)
+All twenty maps and the six battle backgrounds are made (Gemini, Dec 24; `maps/well`, `ship`, `catacombs`, `roots`, `backdrops wide/`): their prompts and ways are in
+`tools/art-done.md`.
 
-| Save as | Shape | Ways | Description |
-|---|---|---|---|
-| `bottom.png` | Square | a rope at the top middle (0.50, 0.12); a low tunnel at the right edge (1, 0.60) | painted anime style video game map, top-down three-quarter view of the bottom of an old dry well widened into a small round cave, curved mossy stone rising to a pale disc of night sky at the top middle with a rope hanging down, broken planks of an old well lid, a rusted bucket, shallow puddles, wet clay walls with many small handprints at two heights, a low round tunnel dug in the right side, black thorny brambles with a faint violet glow growing in from its edges, cold blue moonlight from above and deep shadow, no people, no animals, no text |
-| `crawl.png` | Landscape | the left edge (0, 0.60); the right edge (1, 0.55) | painted anime style video game map, top-down three-quarter view of one long low tunnel clawed by hand through wet clay under a village, running all the way from the left edge to the right edge, its floor wide enough to walk and gently winding, round small holes in the back wall and roof much too small for a grown person, through the first hole thick roots and the pulled-down stalk of a tomato plant, through the second thin stripes of warm yellow light between wooden floorboards above, through the third cold moonlight and a few old bricks, claw marks and small handprints at two heights along the walls, black thorny brambles with a faint violet glow curling out of the holes, scattered tomato seeds, deep shadow between the lights, cramped and eerie, no people, no animals, no text |
-| `playroom.png` | Landscape | the left edge (0, 0.55); a hole too small to use at the far right (0.95, 0.40) | painted anime style video game map, top-down three-quarter view of a round clay den dug by hand under the ground and decorated by a child, walls studded with bottle caps, marbles and bits of colored glass, a flat stone for a table with half a broken tea set laid for three, a jar holding a dried tomato stalk, little nests of rags, a low tunnel at the left edge, a small dark hole high on the right tangled over with black thorny brambles with a faint violet glow, dim warm light from glowing fungus, eerie and sad and tidy, no people, no animals, no text |
+**How to make a map in Gemini (Nano Banana), Dec 24** (the user prefers it for maps; characters and items stay in AutoSprite): Google's AI Mode in the Browser pane, + > Create images, + > Add images with one of our own paintings (made about 1600 px wide) for its style, then the prompt as one paragraph. Say that the attached picture is for its style only (watercolor, ink outlines, camera angle, how big planks and doors are) and not its place; the shape ("wide 16:9 landscape", "SQUARE 1:1"); "Layout, which matters most:" with each way in and out by where it is in the picture; what stands alone with room to walk all the way round it; what's along the back wall; the near side low and open; how tall a person would be; and the edges: "Paint right up to all four edges: full bleed, no white edge, no border, no frame, no vignette, no fading at the edges". For a room: "seen from high above with its roof and near wall cut away, like a dollhouse". Make the next ones in the same thread, starting "Next map of the SAME ship", so they match. Pictures are 1344 x 756 or 1024 square JPGs; `python tools/upscale.py <jpg> [--trim 22]` makes the PNG (`--trim` only if the edges fade to white).
 
-**The Fermata** (`maps/ship/`)
+**In Chrome** (Dec 24; the user allowed it just for this: only AI Mode at google.com/search?udm=50, nothing else): the pictures can be saved without the user: open each picture, press Download; they land in Downloads as `image_<letters>.jpg`. There's a limit a day (about 25 to 50 pictures; it said when it would reset): three pictures an answer, and don't waste any.
 
-| Save as | Shape | Ways | Description |
-|---|---|---|---|
-| `deck.png` | Landscape | a gangplank at the lower left (0, 0.85); a hatch in the middle (0.50, 0.55); steps up at the right (0.95, 0.45) | painted anime style video game map, top-down three-quarter view of the main deck of an old three-masted ghost ship at night in thick fog, worn silver-grey planks, torn pale sails and hanging ropes, coiled lines, barrels, a brass ship's bell on a post, an open hatch with a ladder in the middle, steps up to a raised deck at the right closed off with a rope, lanterns burning pale green, a gangplank at the lower left, still black water and fog all round, no people, no animals, no text |
-| `gun deck.png` | Landscape | a ladder at the top middle (0.50, 0.15); a ladder down at the right (0.88, 0.60); a door at the left (0, 0.55) | painted anime style video game map, top-down three-quarter view of the low gun deck below an old ghost ship, heavy curved beams, two rows of old cannons at closed ports, rows of hammocks, a table with a card game left in the middle of a hand, a brass bell on a beam, swinging lanterns with pale green light, a ladder at the top middle, a hatch down at the right, a door at the left, no people, no animals, no text |
-| `galley.png` | Square | a door at the right edge (1, 0.60) | painted anime style video game map, top-down three-quarter view of a cramped old ship's galley, a black iron stove with a huge empty pot, hanging pans and ladles, strings of dried herbs, sacks and barrels, a chopping block, one small handwritten card pinned up by the stove, a supper bell, warm lantern light with a green edge, a door at the right, no people, no animals, no text |
-| `hold.png` | Landscape | a ladder at the top right (0.88, 0.15) | painted anime style video game map, top-down three-quarter view of the dark cargo hold of an old ghost ship, ribs of the hull curving up both sides, long wooden boxes of earth, some split and spilling, in the middle one long black coffin standing empty with its lid broken outward and scratches on the inside, crates and nets, ankle-deep water at one side, a cracked bell on its side, a ladder at the top right, one green lantern, no people, no animals, no text |
-| `quarterdeck.png` | Landscape | steps at the left edge (0, 0.60) | painted anime style video game map, top-down three-quarter view of the raised quarterdeck of an old ghost ship at night, a great ship's wheel, a carved rail along the back, a table with an open log book and a candle, the mizzen mast, two tall stern lanterns burning pale green, wide open planks in the middle, steps at the left, fog and a faint far-off line of shore beyond the rail, no people, no animals, no text |
-
-**The catacombs** (`maps/catacombs/`)
-
-| Save as | Shape | Ways | Description |
-|---|---|---|---|
-| `stair.png` | Portrait | the top edge in the middle (0.50, 0); an arch at the bottom middle (0.50, 1) | painted anime style video game map, top-down three-quarter view of a long wide stone stair going down into ancient catacombs, worn steps with a landing half way, violet moonlight falling from an open grave at the top, names carved all over the walls, candles in niches dripping wax, an arch at the bottom, purple and candle-gold light, gothic, no people, no animals, no text |
-| `gallery.png` | Landscape | the left edge (0, 0.60); an arch at the right edge (1, 0.50); an arch at the bottom middle (0.50, 1) | painted anime style video game map, top-down three-quarter view of a long vaulted stone gallery in old catacombs, walls of niches stacked with neat rows of skulls and bones, ribbed arches, a row of stone tombs down the middle with room to walk round them, iron candle stands, along the back wall one plain stretch of slightly paler stone blocks, cracked floor, candlelight and violet shadow, gothic, no people, no animals, no text |
-| `chapel.png` | Square | a door at the left edge (0, 0.65); a low door at the upper right (0.88, 0.22) | painted anime style video game map, top-down three-quarter view of a small ruined underground chapel, broken wooden pews, a plain stone altar, behind it a tall stained glass window lit by moonlight showing a woman in a garden with a small snake at her feet, five tall iron candlesticks, fallen stones, cobwebs, violet and gold light, gothic, no people, no animals, no text |
-| `library.png` | Landscape | an arch at the top middle (0.50, 0.12); the right edge (1, 0.60) | painted anime style video game map, top-down three-quarter view of a sunken old library in the catacombs, bookshelves to the ceiling with rolling ladders, heaps of fallen books, a long reading table with candles and one huge open book with pages cut out, a globe, a moth-eaten armchair, a spotless kitchen book alone on a shelf, warm candlelight and violet shadow, gothic, no people, no animals, no text |
-| `hearts door.png` | Square | the left edge (0, 0.55); a stair up at the lower right (0.90, 0.85); the bottom middle (0.50, 1); the great door at the top middle (0.50, 0.20) | painted anime style video game map, top-down three-quarter view of a round stone hall where passages meet in old catacombs, at the top middle a huge closed black iron double door with five carved stone hearts set in a ring on it, two braziers with violet flame either side, a worn star pattern in the floor, a narrow stair going up at the lower right behind an iron gate, pillars with room to walk behind them, gothic, no people, no animals, no text |
-| `banquet.png` | Landscape | the great door at the bottom middle (0.50, 1) | painted anime style video game map, top-down three-quarter view of a vast vampire's banquet hall deep under the ground, a very long table covered in cobwebs and dust but for two places laid clean at its near end, high-backed chairs, candelabra, tall red curtains, a cold fireplace, a large portrait turned to face the wall, a cracked mirror, a wide open marble floor before the table, red and candle-gold light, sad and grand, gothic, no people, no animals, no text |
-
-**Under the Heartwood** (`maps/roots/`)
-
-| Save as | Shape | Ways | Description |
-|---|---|---|---|
-| `fall.png` | Portrait | a rope ladder at the top middle (0.50, 0); the bottom edge in the middle (0.50, 1) | painted anime style video game map, top-down three-quarter view of a deep shaft of earth winding down between the roots of a giant magical tree, roots as thick as houses with faint green-gold veins, black thorny brambles pushing through them, ledges and earth paths zigzagging down between, a shaft of daylight and a rope ladder at the top, darkness below, drifting motes, no people, no animals, no text |
-| `moss garden.png` | Square | the top middle (0.50, 0); the left edge (0, 0.60); the right edge (1, 0.60) | painted anime style video game map, top-down three-quarter view of a quiet cave under giant tree roots carpeted in deep soft glowing moss, a still clear pool with small white water flowers, hanging roots like curtains, pale mushrooms, one small tomato plant tied to a stick in a ring of pebbles, soft green-gold light, peaceful, no people, no animals, no text |
-| `knots.png` | Landscape | the middle of all four edges | painted anime style video game map, top-down three-quarter view of an underground crossroads among enormous knotted tree roots, four earth paths meeting in the middle and leaving at the middle of every edge, each side looking almost the same, looping roots forming arches, black brambles, faint green-gold light, a little dizzying, no people, no animals, no text |
-| `hands.png` | Landscape | the left edge (0, 0.55); the right edge (1, 0.55) | painted anime style video game map, top-down three-quarter view of a long low earth cavern where hundreds of pale thin roots hang from the ceiling and reach up out of the floor, shaped a little like hands, a bare winding path between them from the left edge to the right edge, dim violet-green light, eerie, no people, no animals, no text |
-| `other side.png` | Square | the left edge (0, 0.60); an opening at the top right (0.85, 0.15) | painted anime style video game map, top-down three-quarter view of a small dug-out clay chamber underground, its walls scratched all over with tally marks in fives at two heights, two small round tunnel mouths too small for a grown person, one blocked by a boulder from the other side, a heap of old blankets, a row of tiny shoes' footprints in dried mud, cold blue light, sad, no people, no animals, no text |
-| `nest.png` | Landscape | the left edge (0, 0.60) | painted anime style video game map, top-down three-quarter view of a wide cavern at the very heart of a giant tree's roots, the great taproot glowing green-gold at the back, in front of it a small careful garden, rows of tomato plants grown in the dark, tied to sticks, red fruit shining, a child's watering can, a faded yellow scarf on a root, half a tea set on a flat stone, a wide open earth floor before it, soft gold light, tender and strange, no people, no animals, no text |
-
-**Battle backgrounds** for them (Shape **Landscape**, wide like the others: "painted anime style game battle background, ... seen at eye level, a flat open floor
-filling the lower half"): `backdrops/well_spring.png` (the clay tunnels), `ship_spring.png` (the deck in fog), `catacombs_spring.png` (the bone gallery),
-`banquet_spring.png` (Dracula's hall), `roots_spring.png` (roots and moss), `nest_spring.png` (the tomato rows and the glowing taproot).
+**A whole area in one prompt** (tried Dec 24 with the six root maps; it works, and is the way to do it): "Create SIX separate pictures, one for each numbered map below. Do not combine them into one picture, a grid or a collage.", then the rules they share once (style, light, floor, edges, scale), then MAP 1, its name, its shape, its layout, and so on. All six came in one answer, each in its own shape and all looking like one place, better matched than one at a time. Three missed a way in or out, so check each against its Ways; then one more prompt in the same thread naming the good ones to leave alone, and for each other "keep the picture as it is, but ..." with just what's wrong (or "paint this one again from the start"). Say what must NOT be there too ("no path at the bottom edge", "no opening in the back wall"): it likes to add a path toward the viewer and a tunnel in the middle.
 
 ## The story's other bosses and people: AutoSprite
 
@@ -233,3 +198,16 @@ style. Pixel art with an outline may stand out there, so they're left as they ar
 ## Dizzy's bed (Dec 24; the game has a stand-in: tools/build_dog_bed.py)
 
 A big old dog's bed on a plain grey background, seen from above at about 45 degrees, straight on: a wide oval bolster of faded blue-green cloth, dipped a little at the front, round a flattened cream cushion with a worn hollow in it, mended by hand with three squares of patchwork quilt (red, mustard, green) and visible stitches. Cosy storybook watercolour with a dark brown ink outline, warm light from the upper left. Empty, no dog, no shadow on the ground, no text.
+
+## The festivals (Dec 24)
+
+The cup, ribbons, lantern, vase, hat, boards, watermelon and caramel apple are made. Still wanted, in AutoSprite:
+- **Market booth**: a small wooden market booth with a striped awning, seen from above at an angle, as the village's stalls are.
+
+Poses, on the villagers' own characters: pulling up a vegetable, spitting a seed, raising a mug.
+
+## The Fermata, seen from the water (Dec 24; drawn in code now, and flat by daylight)
+
+In Gemini, one large prompt for both, 16:9, the same view: an old three-masted sailing ship at anchor far out on a flat calm sea, seen from low on the
+water, her bow to the left, sails hanging still, small pale green lanterns along her rail, her reflection under her, the lower third of the picture
+empty calm water. 1: at night in thick fog, only her outline and lanterns showing. 2: a clear summer morning, every plank showing.

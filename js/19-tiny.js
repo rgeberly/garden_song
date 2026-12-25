@@ -224,7 +224,7 @@ function personLines(who){
   return typeof who.lines==='function'?who.lines():who.lines;    /* (Ruby's: 35-boutique.js) */
 }
 /* a "!" over someone with something new to say */
-const personMarked=who=>who.name==="Gerald"&&tinyHungry()&&!G.story.peteHint
+const personMarked=who=>wkMarked(who)||who.name==="Gerald"&&tinyHungry()&&!G.story.peteHint
                         ||!!tituTalkFor(who.name);
 function drawMarker(c,x,y){
   y+=Math.sin(G.t/260)*1.6;

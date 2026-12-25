@@ -343,7 +343,7 @@ const BEAST_TEXT_DOWN=52, BEAST_LOW_UP=3;
 const beastFight=sp=>(PESTS[sp].size||1)*depthScale(foeForm(1)[0][1]);
 function beastRawH(sp,s){ const A=enemyAnim(sp,'stance');
   if(A) return A.ay*ENEMY_ANIM[sp].k/SC*s;
-  const a=typeof ENEMY_ART!=='undefined'&&ENEMY_ART[sp]; return a?a.ay/SC*s:60; }
+  const a=typeof ENEMY_ART!=='undefined'&&ENEMY_ART[sp]; return a?a.ay*(a.q||1)/SC*s:60; }
 /* what it covers standing (its stance's first frame) at size 1, from where it stands:
    {l, r, top} in page px, measured by drawing it once its frames are in (BEAST_EXT); until
    then a guess from its still picture's shape */
@@ -378,7 +378,7 @@ function beastLayout(P,fs){
   const sp=sys.loreSel.k, Pe=PESTS[sp], x0=P.x+18, ops=[], hits=[], Bx=lorePicBox(), w=Bx.x-28;
   let lh=fs+3;
   const put=(t,x,yy,col,bold,align,size)=>ops.push({t,x,y:yy,col,bold,align,size});
-  const tags=[Pe.boss&&"Boss",Pe.acts>1&&"acts "+(Pe.acts===2?"twice":Pe.acts+" times")+" a round"+(Pe.furyActs?" ("+Pe.furyActs+" when furious)":""),
+  const tags=[Pe.boss&&"Boss",Pe.acts>1&&"acts "+(Pe.acts===2?"twice":Pe.acts+" times")+" a round"+(Pe.furyActs&&Pe.furyActs!==Pe.acts?" ("+Pe.furyActs+" when furious)":""),
     Pe.night&&"comes out at night",Pe.fly&&"flies"].filter(Boolean);
   /* the words, the moves and the level each start in the same place on every page: the
      words and the moves get as many lines as the longest any pest has (beastRoom) */
@@ -395,7 +395,7 @@ function beastLayout(P,fs){
     hits.push({i,x:x-4,y:y-fs-1,w:TW(sk.name,fs,true)+8,h:lh+2,u:sys.loreMove===i});
     x+=tw+TW(" ",fs); });
   y=y2;
-  para((Pe.trophy?"Level "+Pe.lv:"Level "+Pe.lv+"-"+(Pe.lv+PEST_LV_REACH)),       /* (Chumgrinder is always Lv.30) */
+  para((Pe.trophy?"Level "+Pe.lv:Pe.lvs?"Level "+Pe.lvs[0]+"-"+Pe.lvs[1]:"Level "+Pe.lv+"-"+(Pe.lv+PEST_LV_REACH)),       /* (Chumgrinder is always Lv.30) */
    '#ffe08a',true);
   if(tags.length) para(tags.join("  ·  "),'#ffe08a');
   /* under the picture (or the words, if they run longer) */
@@ -414,19 +414,20 @@ function beastLayout(P,fs){
   let ry=y0;
   drops.forEach(([l,k])=>{ putL(l+":",rx,ry,'#ffd0a0'); ry+=lh; putL(found(k)?GOODS[k].name:"????",rx+10,ry,'#f4f6ff',true); ry+=lh; });
   ry+=6;
-  beat.forEach(([l,v])=>{ putL(l+":",rx,ry,'#aab6e8'); putL(String(v),rw,ry,'#f4f6ff',true,'right'); ry+=lh; });
+  beat.forEach(([l,v])=>{ const e=rw+(WIDE?8:0); let ls=fl; if(WIDE) l=l.replace('# ',''); while(ls>9&&rx+TW(l+":",ls)+6+TW(String(v),fl,true)>e) ls--;      /* (its words small enough to keep off the number) */
+    put(l+":",rx,ry,'#aab6e8',false,undefined,ls); putL(String(v),e,ry,'#f4f6ff',true,'right'); ry+=lh; });
   y=Math.max(y,ry);
   return {ops,hits,fs,bottom:y-lh+4};
 }
 /* how many lines the longest words and the longest list of moves take, of any pest's (with a
-   spare line after each: BEAST_SPARE) */
+   spare line after each on a tall screen: BEAST_SPARE) */
 const BEAST_SPARE=1, BEAST_ROOM={};
 const moveLines=(Pe,fs,w)=>{ let n=1, x=8; loreSkills(Pe).forEach((sk,i,L)=>{ const tw=TW(sk.name+(i<L.length-1?",":""),fs,true);
   if(x+tw>w&&x>8){ x=8; n++; } x+=tw+TW(" ",fs); }); return n; };
 function beastRoom(fs,w){ const key=fs+'|'+w;
-  if(!BEAST_ROOM[key]){ const L=Object.values(PESTS).filter(Pe=>!Pe.noLore);
-    BEAST_ROOM[key]={about:Math.max(...L.map(Pe=>wrapLines(Pe.about,fs,w).length))+BEAST_SPARE,
-      moves:Math.max(...L.map(Pe=>moveLines(Pe,fs,w)))+BEAST_SPARE}; }
+  if(!BEAST_ROOM[key]){ const sp=WIDE?0:BEAST_SPARE, L=Object.values(PESTS).filter(Pe=>!Pe.noLore);
+    BEAST_ROOM[key]={about:Math.max(...L.map(Pe=>wrapLines(Pe.about,fs,w).length))+sp,
+      moves:Math.max(...L.map(Pe=>moveLines(Pe,fs,w)))+sp}; }
   return BEAST_ROOM[key]; }
 /* (the biggest letters every pest's page fits in, so the words are in the same place on them all; found once for a page's size) */
 const BEAST_FS={};
@@ -572,7 +573,7 @@ function loreDetailText(P){
 }
 function loreRowPic(r,P,y,h){
   if(r.beast&&knowBeast(r.beast)){ const a=typeof ENEMY_ART!=='undefined'&&ENEMY_ART[r.beast];
-    if(a) drawEnemyArt(b,r.beast,P.x+46,y+h-6,Math.min(28*SC/a.r[3],34*SC/a.r[2])); }
+    if(a) drawEnemyArt(b,r.beast,P.x+46,y+h-6,Math.min(28*SC/a.r[3],34*SC/a.r[2])/(a.q||1)); }
   if(r.fish&&knowFish(r.fish)) drawGoodIcon(b,r.fish,P.x+46,y+h/2-1,24);
 }
 function loreRowText(r,P,y,h,sel){
@@ -605,8 +606,8 @@ function loreFoot(R){
     return ["Share card","A picture of your Flute Mastery, title and best songs, to send to friends. "+(T.next?"Next title: "+T.next[1]+" at "+T.next[0].toLocaleString()+".":"You have the highest title!")]; }
   if(R.song){ const s=R.song, B=songBest(s.key);
     if(!s.known&&!B) return ["???",s.how];
-    return [s.name+"  ("+s.kind+")",B?"Best "+Math.round(B.acc*100)+"% (rank "+accRank(B.acc)+")  ·  best combo "+B.combo+"  ·  played "+B.n+" time"+(B.n===1?"":"s")+".  Flute Mastery "+songMastery(s)+" of "+s.pts+"."
-                    :"Not played yet. Play it at the music stand at home. Worth up to "+s.pts+" Flute Mastery."]; }
+    return [s.name+"  ("+s.kind+")",B?"Best "+Math.round(B.acc*100)+"% (rank "+accRank(B.acc)+")  ·  best combo "+B.combo+(B.chart?"  ·  "+chartWord(B):"")+"  ·  played "+B.n+" time"+(B.n===1?"":"s")+".  Flute Mastery "+songMastery(s)+" of "+songWorth(s)+"."
+                    :"Not played yet. Play it at the music stand at home. Worth up to "+songWorth(s)+" Flute Mastery."]; }
   if(R.folk&&!hasHearts(R.folk)) return [R.folk,FOLK_INFO[R.folk].about];
   if(R.folk){ const F=(G.lovesFound&&G.lovesFound[R.folk])||[];
     return [R.folk+"  "+heartText(R.folk),"Talk once a day, help with their requests and bring gifts. "+(F.length?"Loves: "+F.map(thingName).join(", ")+".":"Find out what they love by giving gifts.")]; }

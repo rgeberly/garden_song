@@ -119,13 +119,13 @@ function drawTree(c,x,y,h,orn,old){ xmPic(c,'tree',x,y,h); if(hlDrawing) return;
   for(const n of orn){ const q=ORNAMENTS[n]; if(!q) continue; const [ox,oy]=treeAt(x,y,h,q), sw=Math.sin(G.t/1400+q[0]*20)*0.035; const r=XMAS_ART['o_'+n]; const k=n==='horse'||n==='wreath'?1.12:1; c.save(); c.translate(ox,oy); c.rotate(sw); xmPic(c,'o_'+n,0,oh*k,oh*k); c.restore(); }
   if(old){ const [ox,oy]=treeAt(x,y,h,OLD_AT); c.save(); c.translate(ox,oy); c.rotate(Math.sin(G.t/1700)*0.03); xmPic(c,'o_old',0,oh*1.12,oh*1.12); c.restore(); } }
 /* its little lights, each winking in its own time (over everything, so the evening's dark doesn't dull them) */
-function treeLights(x,y,h,a){ for(let i=0;i<XM_LIGHTS.length;i++){ const [lx,ly]=treeAt(x,y,h,XM_LIGHTS[i]), w=0.55+0.45*Math.sin(G.t/(620+i*37)+i*2.1), r=h*0.034; glowAt(lx,ly,r*(1+0.25*w),XM_COLS[i%5],a*(0.35+0.5*w)); glowAt(lx,ly,r*0.34,'#fffbe8',a*(0.5+0.4*w)); }
+function treeLights(x,y,h,a,hid){ for(let i=0;i<XM_LIGHTS.length;i++){ const [lx,ly]=treeAt(x,y,h,XM_LIGHTS[i]); if(hid&&hid(lx,ly)) continue; const w=0.55+0.45*Math.sin(G.t/(620+i*37)+i*2.1), r=h*0.034; glowAt(lx,ly,r*(1+0.25*w),XM_COLS[i%5],a*(0.35+0.5*w)); glowAt(lx,ly,r*0.34,'#fffbe8',a*(0.5+0.4*w)); }
   glowAt(x,y-h*0.5,h*0.62,'#ffd890',a*0.16); }
 
 /* ---------- at home ---------- */
 /* (the tree stands in front of the wood pile, well off the wall, its bucket behind the stove's corner; Tiny One's nest, which was under it,
-   is in front of the fire while it's up: the user, Dec 24) */
-const XM_TREE={x:372,y:257,h:116}, XM_BY={x:334,y:276}, XM_PILE=[[336,262,17],[350,262,19],[342,268,15],[331,271,14],[352,272,16],[341,277,14]], NEST_OWN={...TINY_NEST}, NEST_XMAS={x:321,y:243};
+   is on the fire's left while it's up, so he doesn't cook and the fire shows; its leaves go behind the stovepipe, a prop: the user, Dec 24) */
+const XM_TREE={x:372,y:257,h:116}, XM_BY={x:334,y:276}, XM_PILE=[[336,262,17],[350,262,19],[342,268,15],[331,271,14],[352,272,16],[341,277,14]], NEST_OWN={...TINY_NEST}, NEST_XMAS={x:277,y:252};
 const xmNest=()=>Object.assign(TINY_NEST,xmasUp()?NEST_XMAS:NEST_OWN);
 const xmFriends=()=>['ivy','tiny','tituba','tex','dracula','dizzy'].filter(id=>id==='dizzy'?!!(G.allies.dizzy||G.story.dizzy&&G.story.ended):id==='ivy'?ivyStage()==='joined':id==='tiny'?tinyStage()==='joined':id==='tituba'?tituStage()==='joined':id==='tex'?texStage()==='joined':!!G.allies.dracula);
 const xmOpened=()=>{ const X=xmas(), O=X.open||(X.open={}); return O[xmYear()]||(O[xmYear()]=[]); };
@@ -161,19 +161,34 @@ friendHouseEnts=(was=>function(k,cam){ xmNest(); const E=was(k,cam); if(!xmasUp(
   E.push({y:XM_TREE.y,o:'xmtree',f:()=>{ if(!hlDrawing){ b.fillStyle='rgba(30,14,4,.34)'; b.beginPath(); b.ellipse(tx,ty-1,24*k,6*k,0,0,TAU); b.fill(); } drawTree(b,tx,ty,XM_TREE.h*k,X.orn||[],X.old); }});
   xmLeft().forEach((id,i)=>{ const [gx,gy,h]=XM_PILE[i%6], [px_,py]=at(gx,gy); E.push({y:gy,o:'xmgifts',f:()=>{ if(!hlDrawing){ b.fillStyle='rgba(30,14,4,.3)'; b.beginPath(); b.ellipse(px_,py-1,h*0.55*k,h*0.17*k,0,0,TAU); b.fill(); } xmPic(b,XMASW.gifts[id].pic,px_,py,h*k); }}); });
   return E; })(friendHouseEnts);
-drawFiresOver=(was=>function(at,k,pk,top,h){ was(at,k,pk,top,h); if(!xmasUp()||!xmImg()) return; const [x,y]=at(XM_TREE.x,XM_TREE.y); b.save(); treeLights(x,y,XM_TREE.h*k,0.5+0.45*(1-daylight())); b.restore(); })(drawFiresOver);
+drawFiresOver=(was=>function(at,k,pk,top,h){ was(at,k,pk,top,h); if(!xmasUp()||!xmImg()) return; const [x,y]=at(XM_TREE.x,XM_TREE.y); b.save(); treeLights(x,y,XM_TREE.h*k,0.5+0.45*(1-daylight()),(lx,ly)=>{ const hx=XM_TREE.x+(lx-x)/k, hy=XM_TREE.y+(ly-y)/k; return hx>395&&hx<415&&hy>196; });      /* (not the ones behind the stovepipe) */ b.restore(); })(drawFiresOver);
 /* Christmas Day: everyone's home, whoever's in her party too */
-const DRAC_XMAS={x:234,y:258}, TEX_XMAS={x:275,y:258};            /* (Dracula, if he's with them by then: standing between the bed and the fire) */
+/* (spread about the room, the user, Dec 24: Dracula by the hutch and the potted plants with a glass of his own, Tex by the kitchen, Ivy on the rug's edge at the foot of the bed) */
+const DRAC_XMAS={x:172,y:472}, TEX_XMAS={x:309,y:342}, IVY_XMAS={x:205,y:312};
 FRIENDS.push('dracula');
-friendHere=(was=>function(id){ const h=was(id); if(h||!xmDay()||!G.indoors||G.area!=='garden') return h; if(id==='dracula') return G.allies&&G.allies.dracula?{id,...DRAC_XMAS,where:'house',mood:'happy'}:null; const s=id==='tituba'?tituStage():texStage(); if(s!=='joined') return h;
+friendHere=(was=>function(id){ const h=was(id); if(h||!xmDay()||!G.indoors||G.area!=='garden') return h; if(id==='dracula') return G.allies&&G.allies.dracula?{id,...DRAC_XMAS,where:'house',anim:'glass'}:null; const s=id==='tituba'?tituStage():texStage(); if(s!=='joined') return h;
   return id==='tituba'?{id,...TITU_BED,where:'house',mood:'sleep',anim:'curl'}:{id,...TEX_HEARTH,where:'house',mood:'happy'}; })(friendHere);
-friendHere=(was=>function(id){ const h=was(id); return h&&id==='tex'&&xmDay()&&h.where==='house'?Object.assign(h,TEX_XMAS):h; })(friendHere);      /* (a step to the left, so Tiny One shows in his nest) */
+friendHere=(was=>function(id){ const h=was(id); return h&&id==='tex'&&xmDay()&&h.where==='house'?Object.assign(h,TEX_XMAS):h; })(friendHere);
 /* what they do when she comes over, whoever's in her party today too (usually it says to add them) */
 talkFriend=(was=>function(fr){ const t=xmDay()&&!isHurt(fr.id)&&XMASW.home[fr.id]; if(t) playStory([{say:fr.id,text:t}]); else was(fr); })(talkFriend);
 tinyInteract=(was=>function(){ if(xmDay()&&tinyStage()==='joined'&&!isHurt('tiny')) playStory([{say:'tiny',text:XMASW.home.tiny}]); else was(); })(tinyInteract);
-ivyHere=(was=>function(){ return was()||(xmDay()&&ivyStage()==='joined'?{x:IVY_RUG.x,y:IVY_RUG.y,inside:true,mood:'happy'}:null); })(ivyHere);
-/* with everyone round the fire, A is for whoever's nearest, not the first on the list */
+ivyHere=(was=>function(){ return was()||(xmDay()&&ivyStage()==='joined'?{...IVY_XMAS,inside:true,mood:'happy'}:null); })(ivyHere);
+ivyHere=(was=>function(){ const v=was(); return v&&v.inside&&xmDay()&&ivyStage()==='joined'?Object.assign(v,IVY_XMAS):v; })(ivyHere);
+/* Dracula's glass: his sip from a fight (dracula_poses.webp, 85-battle-poses.js) with his sword left out: SIP_CUT, where its hilt leaves
+   his glove in each frame and which way it points (python overnight/sipcut.py measures them again if his poses are rebuilt). He holds the
+   glass, and drinks from it every SIP_MS */
+const SIP_CUT=[[138.1,104.3,-0.317],[138.7,106.1,-0.153],[139.1,107,0.014],[139.6,108,0.176],[143.2,110.4,0.315],[141.6,111,0.474],[142,111.8,0.535],[141.4,112.4,0.562],[141.8,113.9,0.559],[140,113.6,0.561],[140.1,113.4,0.563],[140.1,113.4,0.564],[139.7,112.4,0.561],[142,111.6,0.511],[139.5,108.6,0.247],[139.1,107,0.014],[138.7,106.1,-0.153]];
+const SIP_MS=9000, SIP_F=[[4,0],[5,170],[6,170],[7,190],[8,190],[9,240],[10,420],[11,420],[12,260],[13,220],[14,240]], SIP_LEN=SIP_F.reduce((a,q)=>a+q[1],0);      /* ([frame, ms]) */
+function sipFrame(){ let t=G.t%SIP_MS-(SIP_MS-SIP_LEN); if(t<0) return 4; for(const [f,ms] of SIP_F){ if(t<ms) return f; t-=ms; } return 4; }
+drawFriendMap=(was=>function(c,id,x,y,s,anim,mood,flip){ const im=id==='dracula'&&anim==='glass'&&draculaPoses(), P=im&&DRACULA_ART.focus; if(!P||!P.f[4]) return was.apply(this,arguments);
+  const i=sipFrame(), r=P.f[i], [gx,gy,a]=SIP_CUT[i], K=s/FRIEND_MAP, k=K/SC*0.755, ca=Math.cos(a), sa=Math.sin(a), Q=(u0,u1,w)=>[[u0,-w],[u1,-w],[u1,w],[u0,w]].map(([u,v])=>[gx+u*ca-v*sa,gy+u*sa+v*ca]);
+  if(!hlDrawing){ c.save(); c.globalAlpha=.28; c.fillStyle='#1a2810'; c.beginPath(); c.ellipse(x+1*K,y-1*K,24*K,4.5*K,0,0,7); c.fill(); c.restore(); }
+  c.save(); c.translate(x,y); c.scale(k,k); c.translate(-P.ax+(r[5]||0),-P.ay+(r[6]||0)); c.imageSmoothingEnabled=true;
+  for(const L of [Q(0,17,16),Q(8,175,8)]){ c.beginPath(); c.rect(-20,-60,r[2]+40,r[3]+80); L.forEach((p,j)=>j?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); c.clip('evenodd'); }
+  c.drawImage(im,r[0],r[1],r[2],r[3],0,0,r[2],r[3]); c.restore(); if(mood) drawMood(c,x,y-r[3]*k-6,mood); })(drawFriendMap);
+/* with everyone about the room, A is for whoever's nearest, not the first on the list, and never in the way of the stove, the armoire or the music stand */
 function xmNearest(){ if(!xmDay()||!G.indoors||G.area!=='garden') return null; const P=G.player, L=friendsHere('house').map(f=>['fr',f.x,f.y,f]), v=ivyHere(), d=dizzyHere(); if(v&&v.inside) L.push(['ivy',v.x,v.y]); if(tinyStage()==='joined') L.push(['nest',TINY_NEST.x,TINY_NEST.y]); if(d) L.push(['dizzy',d.x,d.y]);
+  if(nearKitchen()) L.push(['stove',KITCHEN.x,KITCHEN.y]); if(nearWardrobe()) L.push(['armoire',WARDROBE.x,WARDROBE.y]); if(nearStand()) L.push(['stand',HOUSE_STAND.x,HOUSE_STAND.y]);
   return L.reduce((m,q)=>{ const e=Math.hypot(P.x-q[1],(P.y-q[2]-6)*1.2); return !m||e<m[4]?[q[0],q[1],q[2],q[3],e]:m; },null); }
 nearIvy=(was=>function(f){ const n=xmNearest(); return was(f)&&(!n||n[0]==='ivy'); })(nearIvy);
 nearTinyNest=(was=>function(f){ const n=xmNearest(); return was(f)&&(!n||n[0]==='nest'); })(nearTinyNest);
@@ -303,7 +318,7 @@ calComing=(was=>function(){ const L=was(); if(season()!=='winter'||openingOn()||
 /* to try it: xmasTest('week'|'eve'|'church'|'day'|'carols') */
 function xmasTest(step='week'){ if(!(PARTY_TEST||ALL_TEST)) return "Open the game with ?alltest first."; const d={week:3,eve:9,church:9,day:10,carols:10}[step]||3, y=30+d; G.day=y; G.xmas=G.xmas||{}; G.story.santahat=1; delete G.goods.texleaf; story=null; ask=null; G.scene='world'; G.pests=[]; G.party=G.party||['kaitlyn'];
   G.clock={church:18*60+20,carols:18*60+20,eve:9*60,day:8*60}[step]||8*60; if(d>=9) G.xmas.orn=G.xmas.orn&&G.xmas.orn.length?G.xmas.orn:['bird','star','ball','shell','heart','ginger']; G.daily={}; boardMorning();
-  if(step==='church'){ G.indoors=false; G.area='church'; placeImg('church'); place(300,440,0); } else if(step==='carols'){ G.indoors=false; G.area='town'; placeImg('town'); place(350,530,0); } else { G.area='garden'; G.indoors=true; houseImg(); place(300,290,1); }
+  if(step==='church'){ G.indoors=false; G.area='church'; placeImg('church'); place(300,440,0); } else if(step==='carols'){ G.indoors=false; G.area='town'; placeImg('town'); place(350,530,0); } else { G.area='garden'; G.indoors=true; houseImg(); place(HOUSE.wake.x,HOUSE.wake.y,1); }
   setMusic(areaMusic()); return SEASON_NAME[season()]+" "+dayOfSeason(); }
 /* ?alltest&xmas=eve (or week, church, day, carols): any game started goes there; works on a phone */
 const XMAS_URL=(/[?&]xmas(?:=(\w+))?/.exec(location.search)||[]), XMAS_STEP=XMAS_URL.length?XMAS_URL[1]||'week':'';

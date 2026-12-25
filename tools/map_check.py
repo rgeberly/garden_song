@@ -19,6 +19,11 @@ SIZE = {'town': lambda y: 294 * (0.63 + 0.34 * y / 3072),
         'cove': lambda y: 224 * (0.8 + 0.3 * y / 2268),
         'den': lambda y: 331 * (0.85 + 0.35 * y / 4608)}
 FEET = {'town': 13, 'square': 13, 'mountain': 10, 'backlane': 10, 'swamp': 10, 'den': 14, 'cove': 10}
+# (the dungeons': their paintings are 4032, 3072 or 2592 px wide)
+import dungeon_places as DP
+for _k, (_n, _f, _p, (_w, _h), (_a, _b), _c) in DP.PLACES.items():
+    _pw = 4032 if _w > _h else 3072 if _w == _h else 2592; _ph = _pw * _h / _w
+    SIZE[_k] = (lambda s, a, b, H: lambda y: s * (a + (b - a) * min(1, max(0, y / H))))(69 * _pw / _w, _a, _b, _ph); FEET[_k] = round(3 * _pw / _w)
 STEP = 4        # (spots this far apart are tried)
 FOLK = 1.12     # (the tallest of the townsfolk against her)
 

@@ -28,7 +28,7 @@ const RODS=[null,
 /* the green zone's half-height for fish k on the rod: smaller for a stronger fish, much
    smaller for one too strong for the rod */
 const zoneHalf=k=>{ const g=GOODS[k], R=rodNow(); return clamp(R.zone*clamp(1.3-0.24*g.power,0.5,1.15)*(g.power>R.max?0.55:1),0.05,0.26); };
-const rodNow=()=>RODS[G.rod||1];
+let rodNow=()=>RODS[G.rod||1];
 /* How long each fish is, in inches: [smallest usual, biggest usual, near-record], from
    typical sizes of the real species (a crab by its shell's width, an octopus arms and all,
    the dolphin a bottlenose). Most catches fall in the usual range, more often near its
@@ -127,16 +127,19 @@ function pickFish(){
 }
 function startFishing(){
   passTime(fishMinutes()); if(G.scene!=='world') return;          /* it might have got late */
-  FS={phase:'ready',t:0,wait:rnd(1800,5200)/wxBite()/(1+hwPerk('bite'))/(G.potentMin>0?3:G.chumMin>0?2:1),fish:null,dist:1,tension:0.15,pull:0,burst:0,charge:0,sw:null,lunker:false,inT:0,
-     snapT:0,slackT:0,reel:0,ang:0,reelId:null,lastA:null,spin:0,size:0,splash:[],
-     lift:0,liftWant:0,rodId:null,rodY0:0,
-     side:rnd(-0.3,0.3),sideTo:0,drops:[],rings:[],leap:null};
+  fishNew(rnd(1800,5200)/wxBite()/(1+hwPerk('bite'))/(G.potentMin>0?3:G.chumMin>0?2:1));
   padVec={x:0,y:0}; padId=null;
   sfxAt('fish_start'); placeFishing();                   /* (the reel and the meter, tall or wide: 58-wide-fields.js) */
   /* through black, until the pond, the rod and the reel have loaded (so their pictures
      are there from the first frame) */
   fadeThrough(()=>{ G.scene='fishing'; },()=>fishArtReady()&&imgReady(fishImg()===null?FISH_IMG[pondName()]:fishImg())&&fishFallsReady());
 }
+/* a line ready to cast, its bite so many ms after it lands (the derby has one after another: 97-festivals.js) */
+function fishNew(wait){
+  FS={phase:'ready',t:0,wait,fish:null,dist:1,tension:0.15,pull:0,burst:0,charge:0,sw:null,lunker:false,inT:0,
+     snapT:0,slackT:0,reel:0,ang:0,reelId:null,lastA:null,spin:0,size:0,splash:[],
+     lift:0,liftWant:0,rodId:null,rodY0:0,
+     side:rnd(-0.3,0.3),sideTo:0,drops:[],rings:[],leap:null}; }
 function endFishing(msg){ reelSound(true); FS=null; G.scene='world'; if(msg) say(msg); autoSave(); }
 /* the reel's clicking while she winds it: louder and a little faster the harder she reels,
    and gone when she stops or the fish is landed or lost (off: stop it now) */
@@ -641,7 +644,7 @@ function drawFishing(dt){
     if(FS.over) say2(HT("Too tight — lower the rod!","Too tight — ease off! (S / ↓)"),T0+104,20,'#ff8a7a');
     else if(FS.under) say2(HT("Too slack — raise the rod!","Too slack — raise the rod! (W / ↑)"),T0+104,20,'#ffe08a'); }
   else if(FS.phase==='caught'){ const g=GOODS[FS.fish];
-    say2("You caught "+aOrAn(g.name)+"!",190,24,'#ffe08a'); say2(inchText(FS.size,FS.fish)+" · sells for "+goodsPrice(FS.fish)+"c",222,18,'#c8d4ff');
+    say2("You caught "+aOrAn(g.name)+"!",190,24,'#ffe08a'); say2(inchText(FS.size,FS.fish)+(typeof derbyOn==='function'&&derbyOn()?" · back he goes!":" · sells for "+goodsPrice(FS.fish)+"c"),222,18,'#c8d4ff');
     if(FS.wallNew) say2("Big enough for Cap'n's wall!",246,20,'#ffb04a'); else if(FS.lunker) say2("That's a \"REEL\" lunker!",246,20,'#ffb04a'); else if(FS.record) say2("Your biggest one yet!",246,18,'#b8f0a0');
     if(FS.t>500) say2(HT("tap to continue",""),268,16,'#8a94c4'); }
   else if(FS.phase==='lost'){ say2(FS.msg,190,20); if(FS.t>500) say2(HT("tap to continue",""),222,16,'#8a94c4'); }

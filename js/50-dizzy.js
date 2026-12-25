@@ -115,7 +115,19 @@ function firstNight(){
   story.fade=1; }
 /* the thing by the tree: low, long-limbed, a little like a child on its hands and knees, and never clear */
 function shadeTick(dt){ const s=NIGHT1.shade; if(!s||!s.path) return; let st=s.sp*dt; while(s.path.length&&st>0){ const [tx,ty]=s.path[0], dx=tx-s.x, dy=ty-s.y, d=Math.hypot(dx,dy); s.left=dx<0; if(d<=st){ s.x=tx; s.y=ty; st-=d; s.path.shift(); } else { s.x+=dx/d*st; s.y+=dy/d*st; st=0; } } if(!s.path.length) s.path=null; }
+let IMG_SHADE=null;
+const shadePic=()=>{ if(!IMG_SHADE&&typeof SHADE_ART!=='undefined') IMG_SHADE=fetchImg('assets/sprites/shade.webp'); return IMG_SHADE&&imgOk(IMG_SHADE)?IMG_SHADE:null; };
+startGame=(was=>function(){ const r=was.apply(this,arguments); setTimeout(shadePic,5000); return r; })(startGame);      /* (fetched soon after a game opens, so it's there when it's wanted) */
+/* its picture: the Onighee's own crawl, small and all but black (python tools/build_shade.py); hurrying off it scuttles, digging it paws at the ground, else it only breathes */
+const SHADE_TALL=30, SHADE_STRIDE=62;
 function drawShade(c,s,x,y,k){
+  const im=shadePic(); if(im){ const t=G.t, run=!!s.path, W=SHADE_ART.walk, L=run||s.dig?W:SHADE_ART.still, n=L.length, pp=(v,a,z)=>{ const m=z-a, q=Math.floor(v)%(2*m); return a+(q>m?2*m-q:q); };
+      if(run){ const d=s.px===undefined?0:Math.hypot(s.x-s.px,s.y-s.py); s.gone=(s.gone||0)+d; } s.px=s.x; s.py=s.y;
+      const i=run?Math.floor((s.gone||0)/SHADE_STRIDE*n)%n:s.dig?pp(t/52,1,4):pp(t/210,0,n-1), f=L[i], z=SHADE_TALL*k/SHADE_ART.tall, dir=s.left===false?-1:1; c.save(); c.translate(x,y);
+      const g=c.createRadialGradient(0,0,1,0,0,24*k); g.addColorStop(0,'rgba(6,4,12,.55)'); g.addColorStop(1,'rgba(6,4,12,0)'); c.save(); c.scale(1,0.34); c.fillStyle=g; c.beginPath(); c.arc(0,0,24*k,0,TAU); c.fill(); c.restore();
+      c.scale(z*dir,z); c.imageSmoothingEnabled=true; c.globalAlpha*=0.94; c.drawImage(im,f[0],f[1],f[2],f[3],-f[4],-f[5],f[2],f[3]);
+      if(s.look||run){ const blink=!run&&(t%3700)<130; if(!blink){ c.fillStyle='#d8f0ff'; f[6].forEach(([ex,ey])=>{ c.save(); c.globalAlpha*=0.3; c.beginPath(); c.arc(ex-f[4],ey-f[5],4.6,0,TAU); c.fill(); c.restore(); c.beginPath(); c.arc(ex-f[4],ey-f[5],2,0,TAU); c.fill(); }); } }
+      c.restore(); return; }
   const t=G.t, run=!!s.path, q=run?Math.sin(t/38):s.dig?Math.sin(t/70):0, dir=s.left===false?1:-1; c.save(); c.translate(x,y); c.scale(k*dir,k); c.globalAlpha=0.9;
   const g=c.createRadialGradient(0,-11,2,0,-11,26); g.addColorStop(0,'rgba(8,6,16,.75)'); g.addColorStop(1,'rgba(8,6,16,0)'); c.fillStyle=g; c.beginPath(); c.ellipse(0,-9,26,17,0,0,TAU); c.fill();
   c.strokeStyle='#07060d'; c.lineCap='round'; c.lineJoin='round'; c.lineWidth=2.6;                                       /* (its limbs, too many joints in them) */
@@ -158,7 +170,7 @@ function dizzyFrame(d){ const R=DIZZY_MAP.rows, at=(row,i,flip)=>[...row[Math.ma
 const DIZ_FEET={up:[-6,17,13,0,60],northeast:[-13,34,10,-0.55,62],east:[-6,45,10,0,58],southeast:[-13,34,10,0.55,62],down:[-6,17,13,0,60],southwest:[-13,34,10,-0.55,62],west:[-6,45,10,0,58],northwest:[-13,34,10,0.55,62],lie:[-7,48,11,0,34],sprawl:[-15,50,11,-0.3,26]};
 function dizzyShade(c,d,x,y,k,indoors,flip){
   if(shSkip(c)) return; const lying=d.pose==='lie'||d.pose==='up', [cy,rx,ry,m0,tall]=DIZ_FEET[lying?(d.sprawl||d.pose==='up'?'sprawl':'lie'):DIZ_DIRS[dizDir(d)&7]], m1=flip?-m0:m0;
-  const rgb=SHADOW_RGB[season()].join(','), s=shadeSun(), L=shK(c); c.save(); c.translate(x,y); c.scale(k,k);
+  const rgb=shadeRGB().join(','), s=shadeSun(), L=shK(c); c.save(); c.translate(x,y); c.scale(k,k);
   if(s.strength>0&&!indoors){ const X=tall*s.len*s.gx, Y=tall*s.len*s.gy*GROUND_TILT, n=10; c.save(); c.globalAlpha=Math.min(1,0.34*s.strength*wxShade()*L); c.fillStyle='rgb('+rgb+')'; c.transform(1,m1,0,1,0,cy); c.beginPath();
     for(let i=0;i<=n;i++){ const u=i/n, z=0.84-0.12*u, ex=X*u, ey=(Y-m1*X)*u; c.moveTo(ex+rx*z,ey); c.ellipse(ex,ey,rx*z,ry*z,0,0,TAU); } c.fill(); c.restore(); }
   c.save(); c.globalAlpha=Math.min(1,L); c.transform(1,m1,0,1,0,cy); c.scale(rx/22,ry/22); const g=c.createRadialGradient(0,0,0,0,0,22); g.addColorStop(0,'rgba('+rgb+',.46)'); g.addColorStop(.6,'rgba('+rgb+',.28)'); g.addColorStop(1,'rgba('+rgb+',0)');

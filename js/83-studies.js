@@ -53,6 +53,6 @@ ENDW.tired.push(...STUDYW.cornered);          /* (the cavern: 51-ending.js) */
 /* what she remembers of a pest she's just beaten */
 { const e0=endBattle; endBattle=function(){
   const won=B&&B.over==='win'&&standing('kaitlyn'), L=B?[...new Set(B.foes.map(f=>f.sp))]:[], r=e0.apply(this,arguments);
-  if(won&&G.scene==='world'&&!story&&!openingOn()&&!endingOn()&&!tourOn()){ const S=G.story.study||(G.story.study={}); if(S.day!==G.day){ const k=L.find(k=>STUDYW.pests[k]&&!S[k]);
+  if(won&&G.scene==='world'&&!story&&!openingOn()&&!endingOn()&&!tourOn()&&!withoutKait()){ const S=G.story.study||(G.story.study={}); if(S.day!==G.day){ const k=L.find(k=>STUDYW.pests[k]&&!S[k]);
     if(k) setTimeout(()=>{ if(G.scene!=='world'||story||B||S[k]) return; S[k]=G.day; S.day=G.day; playStory([{say:'kaitlyn',face:'kaitlyn-grin',text:STUDYW.pests[k]}]); },700); } }
   return r; }; }

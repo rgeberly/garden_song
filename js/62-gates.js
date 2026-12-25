@@ -11,7 +11,7 @@ const GATEW=[["(Black brambles, all the way across the path. These weren't here 
   ["(They're thick as my arm. I'm not getting through that.)","(The ones nearest the garden look thinner, though. Like they don't want to be any closer to the tree.)"],
   ["(Still shut. ...The Heartwood's doing something to them. It just needs to be bigger.)"]];
 /* what each stage asks for besides roots: [who's counted, how many, the words for it] */
-const STAGE_NEEDS={2:[{have:()=>beastKinds(),need:10,t:"kinds of pest beaten"}],3:[{have:()=>beatN('cancer')>0?1:0,need:1,goal:'cancer'},{have:()=>beatN('hoa')>0?1:0,need:1,goal:'hoa'}]};
+const STAGE_NEEDS={2:[{have:()=>beastKinds(),need:10,t:"kinds of pest beaten"}],3:[{have:()=>beatN('cancer')>0?1:0,need:1,goal:'cancer'},{have:()=>beatN('hoa')>0?1:0,need:1,goal:'hoa'}],4:[{have:()=>beatN('doll')>0?1:0,need:1,goal:'doll'},{have:()=>beatN('captain')>0?1:0,need:1,goal:'captain'}]};
 const GATES_OFF=(ALL_TEST||PARTY_TEST||END_TEST)&&!/[?&]gates\b/.test(location.search);
 const stageNeeds=s=>(STAGE_NEEDS[s]||[]).filter(n=>n.have()<n.need);
 const gateShut=to=>!GATES_OFF&&!!GATES[to]&&!openingOn()&&!endingOn()&&gateStage()<GATES[to];
@@ -76,5 +76,5 @@ function gateTarget(){ const g=nearGate(), T=g&&gateMap(); if(!g||!g.pieces||!br
   g.pieces.forEach(q=>{ const R=BRAMBLES[q.n]; if(!R) return; const w=R[2]*q.h/R[3]*0.6+q.h*0.1; x0=Math.min(x0,q.x-w); x1=Math.max(x1,q.x+w); y0=Math.min(y0,q.y-q.h-4); y1=Math.max(y1,q.y+8); });
   return x1>x0?{o:'gate'+T.list.indexOf(g),box:[x0,y0,x1,y1]}:null; }
 function drawBrambles(c,q,x,y,a){ const im=bramblesImg(), R=BRAMBLES[q.n]; if(!im||!R) return; const s=q.h/R[3], w=R[2]*s, sway=Math.sin(G.t/1500+q.ph)*q.s; c.save(); c.globalAlpha=a===undefined?1:a;
-  if(!hlDrawing){ c.save(); c.globalAlpha*=q.h>40?0.26:0.16; c.fillStyle='#120e1c'; c.beginPath(); c.ellipse(x,y-1,w*0.42,Math.min(q.h*0.11,w*0.14),0,0,TAU); c.fill(); c.restore(); }
+  if(!hlDrawing&&!q.flat){ c.save(); c.globalAlpha*=q.h>40?0.26:0.16; c.fillStyle='#120e1c'; c.beginPath(); c.ellipse(x,y-1,w*0.42,Math.min(q.h*0.11,w*0.14),0,0,TAU); c.fill(); c.restore(); }
   c.translate(x,y); c.transform(q.flip?-1:1,0,sway,1,0,0); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,R[0],R[1],R[2],R[3],-w/2,-R[4]*s,w,q.h); c.restore(); }

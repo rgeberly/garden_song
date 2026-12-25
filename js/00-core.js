@@ -73,7 +73,7 @@ const px=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
 const clamp=(v,a,z)=>v<a?a:v>z?z:v;
 fit();
 /* (ctrlOn: the touch pad and buttons are out, in the deck or, wide, at the sides over everything) */
-const ctrlOn=()=>IS_TOUCH&&!deckGone()&&G.scene!=='rhythm'&&G.scene!=='fishing'&&G.scene!=='yard'&&!(WIDE&&TAP_SCENES.includes(G.scene));
+const ctrlOn=()=>IS_TOUCH&&!deckGone()&&G.scene!=='rhythm'&&G.scene!=='fishing'&&G.scene!=='yard'&&G.scene!=='fest'&&!(WIDE&&TAP_SCENES.includes(G.scene));
 const TAP_SCENES=['sys','shop','calendar','battle'];             /* (wide, these fill the screen and all of them can be tapped: the buttons would be in the way) */
 const deckShown=()=>!WIDE&&ctrlOn();
 /* the garden scenes use the whole screen (their HUD holds the deck) */
@@ -509,7 +509,7 @@ function drawEnemyArt(c,species,cx,footY,s,pose){
   /* its still picture (also while its animations load) */
   if(!IMG_EN.complete||!IMG_EN.naturalWidth) return false;
   const a=typeof ENEMY_ART!=='undefined'&&ENEMY_ART[species]; if(!a) return false;
-  const [sx,sy,w,h]=a.r, k=(s||1)/SC;
+  const [sx,sy,w,h]=a.r, k=(s||1)/SC*(a.q||1);      /* (q: a still kept smaller in the sheet: build_art.py's ENEMY_SMALL) */
   c.save(); c.translate(cx,footY); c.scale(k,k); c.imageSmoothingEnabled=true;
   c.drawImage(IMG_EN,sx,sy,w,h,-a.ax,-a.ay,w,h); c.restore();
   return true;

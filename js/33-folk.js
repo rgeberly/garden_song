@@ -271,7 +271,7 @@ const BELLA_HIDE={x:666,y:252};                 /* town px: behind Raisin Brands
 const BELLA_SPOOK=64, BELLA_FLEE_SP=0.14, BELLA_BACK_SP=0.028;          /* px; world px per ms */
 /* the way round the buildings between the Toad's door and her hiding place */
 const BELLA_PATH=[[TITU_TOWN.x,TITU_TOWN.y],[440,190],[470,240],[590,282],[606,262],[640,248],[BELLA_HIDE.x,BELLA_HIDE.y]];
-const bellaInBar=()=>false;                     /* (the Raisin Hell party will let her in) */
+const bellaInBar=()=>typeof raisinHell==='function'&&raisinHell();      /* (Lil's Raisin Hell party, the Harvest Fair's night, lets her in: 97-festivals.js) */
 const tituThere=()=>{ const t=tituStage(); return (t==='stray'||t==='aloof')&&!!friendHere('tituba'); };
 /* away from Lil in town: 'hide' (from Tituba) or 'door' (waiting for Lil), else null */
 function bellaOut(){
@@ -438,7 +438,7 @@ const FOLK_KEEP=60000;
 placeRelease=(was=>function(){ was.apply(this,arguments); for(const id in FOLK_SHEET){ const S=FOLK_SHEET[id]; if(S.ready&&performance.now()-S.used>FOLK_KEEP){ if(S.im.getContext) S.im.width=S.im.height=0; delete FOLK_SHEET[id]; } } })(placeRelease);
 /* the sheets of whoever's in a place now (asked for as she sets off for it: goTo, 17-places.js); nobody's drawn as a plain
    figure while theirs is still coming */
-const folkReady=key=>FOLK_PEOPLE.map(F=>{ const s=folkSeg(F); if(!s||s.place!==key) return true; portraitImg(F.name.toLowerCase()); if(typeof folkActs==='function') folkActs(F.art); return !!folkSheet(F.art); }).every(Boolean);
+let folkReady=key=>FOLK_PEOPLE.map(F=>{ const s=folkSeg(F); if(!s||s.place!==key) return true; portraitImg(F.name.toLowerCase()); if(typeof folkActs==='function') folkActs(F.art); return !!folkSheet(F.art); }).every(Boolean);
 const FOLK_DIRS=['up','northeast','east','southeast','down','southwest','west','northwest'];
 /* how tall one is drawn, in the place's px before K (for their name tag) */
 const folkTall=p=>FOLK_ART[p.art]?FOLK_ART[p.art].h/SC:36;
