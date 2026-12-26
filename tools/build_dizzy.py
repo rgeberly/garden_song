@@ -3,7 +3,7 @@
    python tools/build_dizzy.py [--check DIR]
 On the map: standing (iso_idle_<dir>), walking (her limp: iso_custom_limp_<dir>) and running (iso_custom_sad_run_<dir>), the eight ways,
 each row a whole loop (STRIDES in it); falling down the steps (iso_custom_tumble_down_x_right, turned round to face
-left) and asleep (iso_custom_dog_sleep_right): assets/sprites/dizzy_map.webp and js/data/dizzy.js's DIZZY_MAP, laid out as the townsfolk's
+left), asleep (iso_custom_dog_sleep_right), getting up from that (get up) and soaked and shivering (soaked shiver), both Dec 25: assets/sprites/dizzy_map.webp and js/data/dizzy.js's DIZZY_MAP, laid out as the townsfolk's
 are ([x,y,w,h, its top left from her feet]). In a fight: her stance and her bite (assets/sprites/dizzy.webp, DIZZY_ART, laid out as
 PARTY_ART's members, each frame with a fifth number, 2: it's in a sheet of her own, OWN_SHEET in js/12-battle.js). Her portrait is her
 head and shoulders from her front view (Dizzy front.png), to match how she looks about the place.
@@ -22,7 +22,8 @@ STRIDES = {'walk': 3, 'run': 6}      # (how many strides a row holds: her poses 
 
 
 def cells(name):
-    a = cv2.imread(SRC + 'Dizzy-' + name + '.png', cv2.IMREAD_UNCHANGED); j = json.load(open(SRC + 'atlas/Dizzy-' + name + '.json', encoding='utf8')); n = len(j['frames']); c = a.shape[1] // CELL
+    a = cv2.imread(SRC + 'Dizzy-' + name + '.png', cv2.IMREAD_UNCHANGED); at = SRC + 'atlas/Dizzy-' + name + '.json'; c = a.shape[1] // CELL
+    n = len(json.load(open(at, encoding='utf8'))['frames']) if os.path.exists(at) else c * (a.shape[0] // CELL)
     return [a[i // c * CELL:i // c * CELL + CELL, i % c * CELL:i % c * CELL + CELL] for i in range(n)]
 
 
@@ -57,6 +58,8 @@ def main():
     flip = lambda L: [cv2.flip(f, 1) for f in L]
     T = flip(cells('iso_custom_tumble_down_x_right')); M = BP.measure(T[:1]); row('tumble', T, M['mid'], M['bot'])
     Z = flip(cells('iso_custom_dog_sleep_right')); M = BP.measure(Z); row('sleep', Z, M['mid'], M['bot'])
+    U = flip(cells('get up')); M = BP.measure(U[-1:]); row('up', U, M['mid'], M['bot'])          # getting up from asleep, slowly (Dec 25)
+    W = flip(cells('soaked shiver')); M = BP.measure(W[:1]); row('wet', W, M['mid'], M['bot'])     # soaked through, shivering, water dripping off her
     sheet, at = pack(F, 1024); cv2.imwrite(os.path.join(SPR, 'dizzy_map.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, 84])
     MAP = {'img': 'assets/sprites/dizzy_map.webp', 'h': MAP_H, 'strides': STRIDES, 'rows': {q: [[*at[j], F[j].shape[1], F[j].shape[0], ox, oy] for j, ox, oy in L] for q, L in rows.items()}}
     # as a puppy

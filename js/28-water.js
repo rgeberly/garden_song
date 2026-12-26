@@ -83,7 +83,6 @@ const CALM={wave:[1.3,0.8], haze:[4.2,1.9], up:1.5,       /* (how far it bends s
    between them); drip: the den's stalactites (the tip, the water under it, seconds between drops, the first one's);
    pour, bubbles: the Chumgrinder's tanks */
 const CALM_STYLE={
-  deepwoods_spring:{refl:{drop:6, tint:'#27505a', a:0.78}, wave:[1.7,0.9], v:15, light:1},
   den:{every:64, refl:{drop:10, tint:'#2c4c58', a:0.74}, haze:[2.2,1.1], up:0.9, slow:0.6, pond:2.5, light:0.35, asp:0.36, drip:[{x:318,y0:1543,x1:322,y1:1728,every:3.4,at:0,r:210},{x:235,y0:1616,x1:238,y1:1718,every:5.3,at:2.1,r:120}]},
   swamp:{every:64, refl:{drop:46, tint:'#3a5a58', a:0.78}, haze:[2.4,1.2], up:1, slow:0.5, pond:3, light:0.45, touch:2.6, ring:80, thick:0.018},
   trail:{every:64, refl:{drop:42, tint:'#5f8494', a:0.82}, haze:[1.3,0.7], up:0.6, slow:0.5, pond:2, light:0.5, touch:3.4, ring:40, thick:0.022},
@@ -103,22 +102,34 @@ for(const k of ['shipdeck','gundeck','quarterdeck']) CALM_STYLE[k]={refl:null, h
 CALM_STYLE.shipdeck.boxes=[[400,0,2095,420],[0,780,820,1215]]; CALM_STYLE.gundeck.boxes=[[680,0,2160,220],[0,690,840,1215]];
 CALM_STYLE.hold={boxes:[[680,0,2160,220],[0,690,840,1215]], every:64, refl:{drop:7, tint:'#33565c', a:0.62}, haze:[2.2,1.2], up:0.9, slow:0.45, pond:2, light:0.35, asp:0.4, glint:0.3, thick:0.022, touch:5.2, ring:44};
 for(const s of ['spring','summer','fall','winter']) CALM_STYLE['cove_'+s]={refl:{drop:8, tint:'#3f7f88', a:0.76}, wave:[1.5,0.9], haze:[1.6,0.9], up:0.7, v:24, pond:3, light:0.9};      /* (Bottlenose Cove: its stream runs; its tide pools hardly stir) */
+/* (the sea cave, Dec 25: its pool stirred by the falls, its tide pools and the edge of the sea; and the black water behind) */
+/* (refl's not: where she has none, up on the ledge the falls stir the pool under; at: how far down it starts, from the jetty or the sand) */
+CALM_STYLE.seacave={every:64, refl:{drop:8, tint:'#3f8e98', a:0.7, not:P=>P.x>250&&P.x<640&&P.y<276}, haze:[2.4,1.3], up:1, slow:0.7, pond:2.5, light:0.55, asp:0.4, thick:0.022};
+CALM_STYLE.grotto={every:64, refl:{drop:10, tint:'#1c3644', a:0.6, at:P=>P.x>628&&P.y<350?30:10}, haze:[2.6,1.4], up:1, slow:0.45, pond:3, light:0.3, asp:0.36, glint:0.3, thick:0.02, touch:5.5, ring:50};
 /* (only where their water is, Dec 24: from the masks; a repainted water needs its own again) */
 for(const s of ['spring','summer','fall','winter']){ CALM_STYLE['cove_'+s].boxes=[[882,0,1075,120],[566,344,914,504],[900,630,1056,706],[0,944,160,1034]];
   CALM_STYLE['mountain_'+s]={boxes:[[414,0,518,140],[314,182,476,262],[302,264,482,378],[354,394,570,542],[290,556,570,718],[166,762,462,962],[0,1042,682,1572]]}; }
+CALM_STYLE.seacave.boxes=[[204,6,1166,241],[1166,6,1360,200],[1200,213,1733,241],[766,241,1733,627],[9,327,346,459]];
 CALM_STYLE.wellbottom.boxes=[[155,0,658,180],[788,284,1324,488],[0,386,555,652]]; CALM_STYLE.crawl.boxes=[[802,0,1112,105],[0,33,370,150],[612,177,1050,325]]; CALM_STYLE.playroom.boxes=[[768,0,1036,115],[793,238,1074,354],[0,254,358,406]];
+for(const s of ['spring','summer','fall','winter']) CALM_STYLE['deepwoods_'+s]={refl:{drop:6, tint:'#27505a', a:0.78}, wave:[3.4,1.8], v:32, fr:0.5, light:s==='winter'?0.7:1, every:48};      /* (a season each since Dec 25, its painting twice the size) */
 const calmOf=key=>(typeof FALLS!=='undefined'&&FALLS[key]&&FALLS[key].calm)||(typeof STILLS!=='undefined'&&STILLS[key]&&STILLS[key].calm)||null;
 /* (in a room the water stands on something she can be behind: drawn just after it, its foot in the room's px) */
 const STILL_ENT={fishshop:664*600/1024+0.01, church:818*600/1024+0.01};
 const stillEnts=cam=>STILL_ENT[G.area]?[{y:STILL_ENT[G.area],f:()=>drawCalm(cam,G.area)}]:[];
 const CALM_IMG={};
 function calmImgs(key){ const n=tintOf(key); return CALM_IMG[n]||(CALM_IMG[n]=[n,key+'_mask','light'].map(s=>fetchImg('assets/sprites/calm_'+s+'.webp'))); }
+/* A mask is three pictures in one, one under the other (where the water shows, how near the middle of the stream, where she's mirrored): the
+   big ones are cut into those (cutSheet: each made as it's first drawn), and the middle one, a soft slope, kept a quarter the size (_mid).
+   Whole, the ship's was 31 MB on a phone's graphics chip, for the sake of 10 (Dec 25) */
+function maskParts(mask,D){ if(mask._mid) return; const n=Math.round(mask.naturalHeight/D.h), c=mask._mid=document.createElement('canvas'); c.width=Math.ceil(D.w/4); c.height=Math.ceil(D.h/4);
+  const g=c.getContext('2d'); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(mask,0,D.h,D.w,D.h,0,0,c.width,c.height);
+  if(mask.naturalWidth*mask.naturalHeight*4>8e6) cutSheet(mask,Array.from({length:n},(_,i)=>[[0,i*D.h,D.w,D.h]]),true); }
 /* (boxes in CALM_STYLE: where a place's water is, [x0,y0,x1,y1] in its picture's px, apart from each other: only those are stirred) */
 const boxIn=(q,V)=>{ const r=[Math.max(q[0],V[0]),Math.max(q[1],V[1]),Math.min(q[2],V[2]),Math.min(q[3],V[3])]; return r[2]>r[0]&&r[3]>r[1]?r:null; };
 function drawCalm(cam,area){
   const key=placeMapKey(area), k=waterK(), D=calmOf(key); if(!D||k<=0) return;
   const F=FALLS[key]||STILLS[key], S=CALM_STYLE[key]?Object.assign({},CALM,CALM_STYLE[key]):CALM;
-  const imgs=calmImgs(key), mask=imgs[1]; if(!imgs.every(i=>i.complete&&i.naturalWidth)) return;
+  const imgs=calmImgs(key), mask=imgs[1]; if(!imgs.every(i=>i.complete&&i.naturalWidth)) return; maskParts(mask,D);
   /* the part of it in view, px of its own picture */
   const f=placeW(PLACES[area])/F.w, K=Math.min(1,k), x0=Math.max(0,Math.floor(cam.x/f-D.x)), y0=Math.max(0,Math.floor(cam.y/f-D.y)),
     x1=Math.min(D.w,Math.ceil((cam.x+SCR_W/ZV)/f-D.x)), y1=Math.min(D.h,Math.ceil((cam.y+VIEW_H/ZV)/f-D.y));
@@ -128,7 +139,7 @@ function drawCalm(cam,area){
     if(!S.boxes) calmMake(key,D,S,imgs,K,...V); else { S.boxes.forEach(q=>{ const q4=boxIn(q,V); if(q4) calmMake(key,D,S,imgs,K,...q4); }); CALM.got={key,im:imgs[0],K,t:G.t,x0:V[0],y0:V[1],x1:V[2],y1:V[3]}; } }
   b.save(); b.translate(-cam.x,-cam.y); b.imageSmoothingEnabled=true;
   (S.boxes?S.boxes.map(q=>boxIn(q,[x0,y0,x1,y1])):[[x0,y0,x1,y1]]).forEach(q=>{ if(q) b.drawImage(CALM.a,q[0],q[1],q[2]-q[0],q[3]-q[1],(D.x+q[0])*f,(D.y+q[1])*f,(q[2]-q[0])*f,(q[3]-q[1])*f); });
-  const R=S.refl; if(R) calmReflect(cam,S.wade?R.drop+(1-R.drop)*wadeK():R.drop,R.tint,R.a*Math.min(1,0.4+0.6*k),mask,D.refl?2*D.h:0,D.w,D.h,D.x*f,D.y*f,D.w*f,D.h*f);
+  const R=S.refl; if(R&&!(R.not&&R.not(G.player))) calmReflect(cam,R.at?R.at(G.player):S.wade?R.drop+(1-R.drop)*wadeK():R.drop,R.tint,R.a*Math.min(1,0.4+0.6*k),mask,D.refl?2*D.h:0,D.w,D.h,D.x*f,D.y*f,D.w*f,D.h*f);
   /* a few glints, twinkling */
   const t=G.t/1000, night=typeof nightK==='function'&&nightK(tintAt(G.clock/60))>0.2; b.globalCompositeOperation='lighter';
   D.glints.forEach(([x,y],i)=>{ const tw=Math.sin(t*(0.9+(i%7)*0.17)+i*2.4); if(tw<0.86) return; glowAt(x*f,y*f,1.2+(i%3)*0.4,'#eefaff',(tw-0.86)*7*S.glint*K*(night?0.5:1)); });
@@ -160,7 +171,7 @@ function calmMake(key,D,S,[im,mask,light],K,x0,y0,x1,y1){
         gc.setTransform(1,0,0,1,ox,oy); gc.fillStyle=p; gc.fillRect(x0-ox,a-oy,w,z-a); });
       gc.restore(); });
     const f0=D.pond+60-D.y, gr=gc.createLinearGradient(0,f0,0,f0+190); gr.addColorStop(0,'#000'); gr.addColorStop(1,'rgba(0,0,0,0.12)');      /* (dying away across the pond) */
-    gc.save(); gc.globalCompositeOperation='destination-in'; gc.beginPath(); gc.rect(x0,y0,w,h); gc.clip(); if(FALLS[key]&&FALLS[key].calm){ gc.fillStyle=gr; gc.fillRect(x0,y0,w,h); } if(middle) gc.drawImage(mask,0,D.h,D.w,D.h,0,0,D.w,D.h); gc.restore();
+    gc.save(); gc.globalCompositeOperation='destination-in'; gc.beginPath(); gc.rect(x0,y0,w,h); gc.clip(); if(FALLS[key]&&FALLS[key].calm){ gc.fillStyle=gr; gc.fillRect(x0,y0,w,h); } if(middle) gc.drawImage(mask._mid,0,0,D.w,D.h); gc.restore();
     ga.globalAlpha=bright*S.light*K; ga.drawImage(C,x0,y0,w,h,x0,y0,w,h); ga.globalAlpha=1; });
   CALM.now=key; ga.save(); if(S.boxes){ ga.beginPath(); ga.rect(x0,y0,w,h); ga.clip(); } ga.translate(-D.x,-D.y); ga.scale(S.k,S.k); calmExtras(ga,D,S,real); ga.restore();
   ga.globalCompositeOperation='destination-in'; ga.save(); ga.beginPath(); ga.rect(x0,y0,w,h); ga.clip(); ga.drawImage(mask,0,0,D.w,D.h,0,0,D.w,D.h); ga.restore();

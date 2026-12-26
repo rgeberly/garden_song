@@ -27,7 +27,7 @@ def props(areas):
     try:
         ME.ORDER = [k for k in order if k in areas]; ME.assets(); new = get(open(p, encoding='utf-8').read())
         mine = {ME.pkey(a, s) for a in areas for s in ME.AREAS[a]['seasons'] or [None]}; old = {k: v for k, v in old.items() if k not in mine or k in new}; old.update(new)
-        rank = [ME.pkey(a, s) for a in order for s in ME.AREAS[a]['seasons'] or [None]]; old = dict(sorted(old.items(), key=lambda kv: rank.index(kv[0])))
+        rank = [ME.pkey(a, s) for a in order for s in ME.AREAS[a]['seasons'] or [None]]; old = {k: v for k, v in old.items() if k in rank}; old = dict(sorted(old.items(), key=lambda kv: rank.index(kv[0])))
         txt = was[:i] + json.dumps(old, separators=(',', ':')) + ';\n'
     finally: ME.ORDER = order; open(p, 'w', encoding='utf-8', newline='').write(txt)
 
@@ -40,7 +40,7 @@ def place(key):
     cv2.imwrite(os.path.join(ME.SPRITES, key + '_zones.png'), cv2.resize(ME.ways_index(key, ss[0]), (W // 4, H // 4), interpolation=cv2.INTER_NEAREST))
     byrank = lambda D, table: dict(sorted(D.items(), key=lambda kv: list(table).index(kv[0])))
     lines({'ZONE_DESTS': lambda v: list(BA.ZONE_DESTS), 'PLACE_COLS': lambda v: sorted(set(v) | {key}, key=list(BA.PLACE_SIZE).index),
-           'AREA_ZONES': lambda v: byrank({**v, key: [W // 4, H // 4]}, BA.AREA_ZONE_SIZE), 'PLACE_MAPS': lambda v: {**v, key: v.get(key) or (sorted(A['seasons']) if A['seasons'] else ['all'])}})
+           'AREA_ZONES': lambda v: byrank({**v, key: [W // 4, H // 4]}, BA.AREA_ZONE_SIZE), 'PLACE_MAPS': lambda v: {**v, key: v.get(key) if key == 'garden' and v.get(key) else sorted(A['seasons']) if A['seasons'] else ['all']}})
     print(key, 'built')
 
 

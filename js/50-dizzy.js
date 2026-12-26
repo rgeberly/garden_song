@@ -9,7 +9,7 @@
 const DIZ={on:false,x:0,y:0,face:false,pose:'stand',wet:false,t:0,path:null,sp:0.04};
 const DIZ_STEPS={door:[636,262],top:[627,275],foot:[598,328]};      /* garden px: the porch, the top of its steps and the foot */
 const DIZ_RUG={x:283,y:296};                     /* house px: her end of the rug (the other's Ivy's), in her bed there */
-const DIZ_FALL=1250, DIZ_UP=1100;                /* ms */
+const DIZ_FALL=1250, DIZ_UP=2500, DIZ_TRY=1900;                /* ms */
 const dizzySet=o=>Object.assign(DIZ,{on:true,in:!!G.indoors,path:null,t:0,dir:undefined,sprawl:false,shutT:0},o);
 const dizzyTo=(x,y)=>{ DIZ.face=x>DIZ.x; DIZ.dir=dirFromVec(x-DIZ.x,y-DIZ.y); };        /* (turned to look at x,y) */
 const dizzyGone=()=>{ DIZ.on=false; DIZ.path=null; };
@@ -111,7 +111,7 @@ function firstNight(){
     [{wait:400},{run:()=>{ sfxAt('door_open'); dizzySet({x:DIZ_STEPS.door[0],y:DIZ_STEPS.door[1],face:false,pose:'stand',wet:false}); }},opFace(2),{wait:500},opWoof(),{wait:500},{run:()=>dizzyGo([DIZ_STEPS.top],0.016)}],DIZW.no,
     [opFallCam,opClose(1.9),{until:()=>!DIZ.path},{run:dizzyFall},{wait:900},opLookBack,{until:()=>DIZ.pose!=='fall'},opToDizzy([[520,340]]),opClose(1.6),opDone('K'),opKneel,opWoof('whine'),{wait:1700}],DIZW.fell,[opWoof('whine'),{wait:900},{fade:'out',ms:2400},opClose(1,true),{wait:900},
       {run:()=>{ sleep={phase:'night',t:0,early:false,nap:0}; G.clock=NIGHT1.was; wakeUp(); sleep=null; dizzyLeaves(); dizzySet({...rug,pose:'lie'}); }},{wait:900},{fade:'in',ms:1600},{wait:500},opFace(2),{wait:500}],DIZW.morning,
-    [{wait:700},opGo('K',[[256,318]],{dir:2}),opDone('K'),{run:()=>{ DIZ.pose='up'; DIZ.t=0; DIZ.try=true; }},{wait:700},{run:()=>{ DIZ.try=false; DIZ.pose='lie'; }},opWoof('whine'),{wait:800}],DIZW.cant,[{popup:DIZW.leaves},{run:()=>{ NIGHT1.on=false; NIGHT1.shade=null; dizzyGone(); }},{wait:1}]));
+    [{wait:700},opGo('K',[[256,318]],{dir:2}),opDone('K'),{run:()=>{ DIZ.pose='up'; DIZ.t=0; DIZ.try=true; }},{wait:DIZ_TRY},{run:()=>{ DIZ.try=false; DIZ.pose='lie'; }},opWoof('whine'),{wait:800}],DIZW.cant,[{popup:DIZW.leaves},{run:()=>{ NIGHT1.on=false; NIGHT1.shade=null; dizzyGone(); }},{wait:1}]));
   story.fade=1; }
 /* the thing by the tree: low, long-limbed, a little like a child on its hands and knees, and never clear */
 function shadeTick(dt){ const s=NIGHT1.shade; if(!s||!s.path) return; let st=s.sp*dt; while(s.path.length&&st>0){ const [tx,ty]=s.path[0], dx=tx-s.x, dy=ty-s.y, d=Math.hypot(dx,dy); s.left=dx<0; if(d<=st){ s.x=tx; s.y=ty; st-=d; s.path.shift(); } else { s.x+=dx/d*st; s.y+=dy/d*st; st=0; } } if(!s.path.length) s.path=null; }
@@ -146,22 +146,25 @@ function dizzyTest(step){ if(!ALL_TEST&&!PARTY_TEST) return "Open the game with 
    down the steps, and asleep. She limps, or runs when she's going at DIZ_RUN px a ms or more, her steps paced by how far she's come (DIZ.d). */
 const DIZ_RUN=0.062, DIZ_STRIDE={walk:27,run:30};      /* (px a stride, where Kaitlyn's full size) */
 const DIZ_IMG={}, DIZ_DIRS=['up','northeast','east','southeast','down','southwest','west','northwest'];
-function dizzyMapImg(wet){ const k=wet?'wet':'dry'; if(!DIZ_IMG.dry) DIZ_IMG.dry=fetchImg(DIZZY_MAP.img); if(!imgOk(DIZ_IMG.dry)) return null; if(DIZ_IMG[k]) return DIZ_IMG[k];
-  const im=DIZ_IMG.dry, cv=document.createElement('canvas'); cv.width=im.naturalWidth; cv.height=im.naturalHeight; const c=cv.getContext('2d'); c.drawImage(im,0,0);        /* (soaked: her coat darker and cooler, made once) */
-  c.globalCompositeOperation='multiply'; c.fillStyle='#8f8a98'; c.fillRect(0,0,cv.width,cv.height); c.globalCompositeOperation='destination-in'; c.drawImage(im,0,0); return DIZ_IMG[k]=cv; }
+function dizzyMapImg(wet){ const k=wet===2?'soaked':wet?'wet':'dry'; if(!DIZ_IMG.dry) DIZ_IMG.dry=fetchImg(DIZZY_MAP.img); if(!imgOk(DIZ_IMG.dry)) return null; if(DIZ_IMG[k]) return DIZ_IMG[k];
+  const im=DIZ_IMG.dry, cv=document.createElement('canvas'); cv.width=im.naturalWidth; cv.height=im.naturalHeight; const c=cv.getContext('2d'); c.drawImage(im,0,0);        /* (soaked: her coat darker and cooler, made once; her own soaked drawing, wet 2, is part of the way there already, so both come out alike) */
+  c.globalCompositeOperation='multiply'; c.fillStyle=wet===2?'#d4d2dc':'#bcb9c4'; c.fillRect(0,0,cv.width,cv.height); c.globalCompositeOperation='destination-in'; c.drawImage(im,0,0); return DIZ_IMG[k]=cv; }
 /* as a puppy, in the ending: standing, or running flat out */
 let DIZ_PUP=null; const pupImg=()=>DIZ_PUP||(DIZ_PUP=fetchImg(DIZZY_PUP.img));
 function drawPuppy(c,d,x,y,s){ const im=pupImg(); if(!imgOk(im)) return; const R=DIZZY_PUP.rows, k=s/WORLD_ZOOM/SC, run=d.pose==='walk', row=run?R['run_'+DIZ_DIRS[dizDir(d)&7]]:R[d.face?'idle_east':'idle_west'],
     [sx,sy,w,h,ox,oy]=row[run?Math.floor((d.d||0)/DIZ_PUP_STRIDE/DIZZY_PUP.strides.run%1*row.length):0];
   c.save(); c.translate(x,y+(run?0:-Math.abs(Math.sin(G.t/150))*2.2*s)); c.scale(k,k); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,ox,oy,w,h); c.restore(); }          /* (standing she can't keep still) */
 const DIZ_PUP_STRIDE=26;
+/* standing soaked through, side on: she's drawn so (R.wet), shivering, not just darkened */
+const dizSoaked=d=>!!d.wet&&d.pose!=='walk'&&d.pose!=='lie'&&d.pose!=='fall'&&d.pose!=='up'&&dizDir(d)%4===2;
 const dizDir=d=>d.dir!==undefined?d.dir:d.face?2:6;
 /* the frame she's in: [x,y,w,h, its top left from her feet, turned round or not] */
 function dizzyFrame(d){ const R=DIZZY_MAP.rows, at=(row,i,flip)=>{ i=Math.max(0,Math.min(row.length-1,i)); return [...row[i],!!flip,i]; }, T=R.tumble, n=T.length;
   if(d.pose==='fall') return at(T,Math.floor(clamp(d.t/DIZ_FALL,0,0.999)*n),false);
   if(d.pose==='lie') return d.sprawl?at(T,n-1,d.face):at(R.sleep,Math.floor(G.t/170)%R.sleep.length,d.face);
-  if(d.pose==='up'){ const q=clamp(d.t/DIZ_UP,0,1); if(d.try) return at(T,n-1-Math.round(Math.sin(q*Math.PI)*2),d.face);                     /* (try: she can't, quite) */
-    return q<0.2?(d.sprawl?at(T,n-1,d.face):at(R.sleep,0,d.face)):q<0.75?at(T,n-1-Math.floor((q-0.2)/0.55*4),d.face):at(R['idle_'+DIZ_DIRS[d.face?2:6]],0); }
+  if(d.pose==='up'){ const q=clamp(d.t/DIZ_UP,0,1); if(d.try) return at(R.up,3+Math.round(Math.sin(clamp(d.t/DIZ_TRY,0,1)*Math.PI)*9),d.face);                     /* (try: she can't, quite) */
+    if(d.sprawl) return q<0.12?at(T,n-1,d.face):at(R.up,8+Math.floor((q-0.12)/0.88*(R.up.length-8)),d.face); return at(R.up,Math.floor(q*R.up.length),d.face); }      /* (her own getting up, Dec 25: her head, her front legs, then her back ones) */
+  if(dizSoaked(d)) return at(R.wet,Math.floor(G.t/75)%R.wet.length,d.face);
   const dir=DIZ_DIRS[dizDir(d)&7], kind=d.pose==='walk'?(d.sp>=DIZ_RUN?'run':'walk'):'idle', row=R[kind+'_'+dir];
   return at(row,kind==='idle'?folkIdleAt(row.length,4111):Math.floor(((d.d||0)/DIZ_STRIDE[kind]/DIZZY_MAP.strides[kind]%1)*row.length)); }
 /* her shadow (the user, Dec 24: walking, it lay away from her paws, as it was laid like a person's, from two feet close together): the body's own soft
@@ -177,9 +180,9 @@ function dizzyShade(c,d,x,y,k,indoors,flip){
   c.fillStyle=g; c.beginPath(); c.arc(0,0,22,0,TAU); c.fill(); c.restore(); c.restore(); }
 /* x, y: her feet; s: the size of things there */
 function drawDizzy(c,d,x,y,s,indoors){
-  const im=dizzyMapImg(d.wet); if(!im) return; const F=dizzyFrame(d), [sx,sy,w,h,ox,oy,flip]=F, k=s/WORLD_ZOOM/SC;
+  const im=dizzyMapImg(dizSoaked(d)?2:d.wet); if(!im) return; const F=dizzyFrame(d), [sx,sy,w,h,ox,oy,flip]=F, k=s/WORLD_ZOOM/SC;
   if(d.pose==='fall'){ const q=clamp(d.t/DIZ_FALL,0,1), [x0,y0]=DIZ_STEPS.top, [x1,y1]=DIZ_STEPS.foot, e=q*q*(3-2*q); x+=x0+(x1-x0)*e-d.x; y+=y0+(y1-y0)*e-d.y-Math.abs(Math.sin(q*Math.PI*3))*5*s*(1-q); }
-  if(d.wet) x+=Math.sin(G.t/26)*0.3*s;                                                    /* (shivering) */
+  if(d.wet&&!dizSoaked(d)) x+=Math.sin(G.t/26)*0.3*s;                                                    /* (shivering) */
   if(!hlDrawing){ if(d.pose==='fall') spriteShadow(c,im,sx,sy,w,h,ox,oy,x,y,k,true); else dizzyShade(c,d,x,y,k,indoors,flip); }
   c.save(); c.translate(x,y); if(flip) c.scale(-1,1); c.scale(k,k); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,ox,oy,w,h);
   /* her eye closing, as she lies where she fell (the ending): a lid of her own grey coming down over it, then its dark line (her eye is x 20-24, y 37-39 of that picture) */

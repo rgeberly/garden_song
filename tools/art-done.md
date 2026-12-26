@@ -1790,3 +1790,166 @@ filling the lower half"): `backdrops/well_spring.png` (the clay tunnels), `ship_
 - The festivals: Festival Cup, First Prize, Ribbon 2nd, Ribbon 3rd, Paper Lantern, Flower Vase, Straw Hat, Pine Boards, Watermelon Wedge, Caramel Apple.
 - Glass: ask for coloured glass (sea-blue, amber, dark teal); clear glass cuts out white.
 
+# Moved here Dec 25, 2026 (made since, or settled)
+
+The eureka faces (AutoSprite, Dec 25: `people/eureka/`), Tituba's and Bella's eight-way walks, the painted market stall.
+
+## The story's other bosses and people: AutoSprite
+
+**Made overnight, Dec 20-21:** the doll (`stance`, `attack`, `attack2`), both her halves (their attacks run off the picture: worth another try from a
+smaller pose), the captain (`stance`, `attack`, `attack2`, `kneel`), and every dungeon pest (their prompts are in `tools/art-done.md`). Still to make: the doll's `split`, the captain's
+two portraits, the deckhand and the ship's cook.
+
+| Folder | Description | Moves |
+|---|---|---|
+| `enemies/doll/` | a soaked old-fashioned rag doll as tall as a room, yarn hair hanging, one button eye, a torn blue dress, stuffing at the seams, a long row of clumsy stitches down her middle, holding out her skirt | `stance`, `attack` (a curtsey that comes down hard), `attack2` (dances), `split` (tears in two down the stitches) |
+| `enemies/doll left/`, `enemies/doll right/` | the two halves, each with one arm, one leg and half a face, hopping, stuffing trailing | `stance`, `attack` |
+| `enemies/captain/` | a ghostly sea captain, upright and worn out, faded blue coat with tarnished buttons, grey beard, a brass spyglass, see-through at the edges | `stance`, `attack` (a cutlass), `attack2` (points, and the guns answer), `kneel` |
+| `people/Captain/` | the same man to talk to | `portrait.png`, `portrait relieved.png` |
+| `people/Deckhand/`, `people/Ship's Cook/` | two ghostly sailors, kind faces, see-through at the edges | `iso_idle_down`, `iso_walk_<dir>` |
+
+## Dracula: AutoSprite
+
+His everyday art is look B (Dec 22: long wavy black hair, deep red coat, left-handed; `party/Dracula/`, `people/Dracula/`), made in AutoSprite from
+the character "Dracula" (on guard, for fights) and "Dracula (about town)" (standing, sword sheathed at his right hip). His prompts are in
+`tools/art-done.md`. His first look is in the art folder's `backup/Dracula first look (before Dec 22)/`.
+
+**As the boss** (`enemies/dracula/`, facing left, 512 px cells): start from the AutoSprite character "Dracula" so it's the same man, and pad him
+smaller in his frame first, as his sword and coat reach wide.
+
+> The same vampire count, facing toward the left side of the screen, full body: tall, slim and handsome, pale skin, burning red eyes, small fangs
+> bared, very long wavy black hair blowing loose and wild, his long deep red coat with grey trim and black cuffs torn and ragged at the hem, black
+> waistcoat, ruffled white cravat with a red jewel, black gloves, tall black boots, thinner and more gaunt than usual, a dark red glow behind him.
+> He is left-handed: he holds his long straight silver sword, a red stone in its guard, in his LEFT hand, pointed at the left side of the screen.
+> Menacing, not comical. Clean cel shading, thin dark outline, plain empty background, no shadow
+
+`stance` (on guard, coat and hair stirring; its first frame pinned as the first and last frame of the rest), `attack` (one fast, straight slash
+with the sword in his LEFT hand, a left-handed swing, blue flame trailing off the blade), `attack2` (hellfire from under the coat, swept open
+with his free right arm, the sword kept low in his left hand), `bite` (looms, mouth open, then stops).
+
+**The Heart Collector** (`enemies/collector/`, facing left, 512 px cells):
+
+> A tall, thin, hooded figure in a long dusty black robe like a bailiff's, no face to be seen in the hood but two small reading glasses catching the light, long
+> grey fingers, a huge iron-bound ledger under one arm and a set of brass scales in the other hand with a small glowing red heart in one pan and an
+> artichoke in the other, a belt hung with little glass jars each holding a faint red light, high quality pixel art, thin black outline, plain
+> empty background, no shadow
+
+`stance`, `attack` (reaches out and plucks), `attack2` (slams the ledger shut), `audit` (counts on his fingers, peering at the scales).
+
+## The notice board: "painted anime style", Shape **Landscape**
+
+`menus/notice board.png` (the one in the game now is drawn in code):
+
+> An empty cork notice board filling the whole picture, seen straight on, a thick frame of warm, weathered wooden planks with iron
+> corner brackets, a small carved wooden sign hanging at the top middle with nothing written on it, soft light from the upper
+> left, a few old pin holes and one brass tack in the corners, hand-painted anime background style, clean ink outlines, no
+> papers, no words, no people
+
+## The Deep Forest's battle backdrops: "Painted Anime", Shape **Landscape**
+
+Like the garden's and the mountain's: the flat ground the fight stands on fills the lower half, the
+scenery behind it the upper half. Save as `backdrops/forest_<season>`. Spring's is done (`backdrops/forest_spring.png`):
+these three are left, and until they exist forest fights in those seasons use it.
+
+| Save as | Description |
+|---|---|
+| `backdrops/forest_summer.png` | the same forest clearing in summer, lush green moss and grass on the lower half, dense ferns, thick trunks and a deep green canopy with dappled light, no people, no animals, no text |
+| `backdrops/forest_fall.png` | the same forest clearing in autumn, fallen orange and gold leaves over the ground on the lower half, orange, red and gold oaks among dark pines, red-capped mushrooms by the roots, no people, no animals, no text |
+| `backdrops/forest_winter.png` | the same forest clearing in winter, smooth deep snow on the lower half, snow-laden pines and bare oaks, a pale cold light with a little falling snow, no people, no animals, no text |
+
+Start these from the widened spring one (above), so all four seasons line up.
+
+## Cut-out check (Dec 21-22): settled
+
+The clover is redrawn, the rat, cricket walk and beetle mended in the build; the user looked at the clipped lunges and the cave
+cricket's attack and is happy with them (Dec 22). Left: the Onighee's spider, its legs to be counted right with the user watching.
+
+## Your call: things drawn on the painted maps
+
+These are pictures too, but they stand on the painted garden and in the house, where "painted" is the
+style. Pixel art with an outline may stand out there, so they're left as they are until you decide:
+- The music stand in the house: `shop items/music stand.jpeg`.
+- The plants growing in the beds: `crops/Sprout`, `Baby <crop>`, `Mature <crop>` and `Damaged plant`
+  (31 pictures).
+
+## Dizzy: AutoSprite
+
+Her other sheets are in the game. Two are still wanted, side on and facing left, 256 px cells, on grey, in `party/Dizzy/`, started from
+`Dizzy front.png` so she matches:
+
+| Save as | The move |
+|---|---|
+| `Dizzy-get up.png` | from lying on her side, gets up front legs first, wobbles, stands (once) |
+| `Dizzy-wet.png` | standing soaked, fur plastered flat and dripping, shivering, looking up (loop) |
+
+
+(Both made Dec 25. Scooter playing his dobro and Tiny One singing were made before.)
+
+# Dec 25, 2026: the sea cave, three places in every season, and the Fermata (Gemini)
+
+All in the game. The Deeper Woods and the Back Lane were done with the Deep Forest's prompt below, each from its own spring map; every place's
+battle backgrounds from its spring one.
+
+## The sea cave: Gemini (Dec 24, the user's idea; in the game on stand-in paintings, `maps/sea cave/cave.png` and `grotto.png`, whose layout these must keep)
+
+Attach the cove's painting made about 1600 px wide (`maps/cove/cove.png`: style only) and the two stand-ins (layout only). One prompt:
+
+> Create TWO separate pictures, one for each numbered map below. Do not combine them into one picture, a grid or a collage. They are maps for a storybook farming game, and both are inside the same sea cave. The FIRST attached picture is for STYLE only: hand-painted watercolor with clean dark ink outlines, the same soft paper grain, the same camera looking down at an angle from high in front, and the same size of rocks, sand ripples and shells; do not copy its place. The SECOND and THIRD attached pictures are rough blockings of map 1 and map 2: keep their LAYOUT exactly (where the sand, the pools, the waterfall, the ledge, the boulders, the jetty and the openings are) but paint everything beautifully, as real rock, sand and water. A person would stand about one seventh of the picture's height. The walkable sand is clean and open, with only small shells, pebbles and driftwood twigs. Wide 16:9 landscape. Paint right up to all four edges: full bleed, no white edge, no border, no frame, no vignette, no fading at the edges. No people, no animals, no text.
+>
+> MAP 1, THE SEA CAVE. Breathtaking, and just slightly unsettling. A huge cavern of layered blue-gray rock. In the middle of the back wall a great waterfall pours down from a round hole in the roof with a shaft of pale daylight falling through its mist, into a wide turquoise pool. Layout, which matters most: the only way in is at the LEFT edge, from halfway down to four fifths of the way down, a wide opening with warm golden daylight spilling across pale sand. The sand sweeps from there along the front and middle of the picture, below the big pool, to a dead end at the right behind a boulder. A flat ledge of bare rock, as wide as two people, runs straight along the back wall BEHIND the falling water, from the sand at the pool's left side (beside a big rounded boulder that half hides where it starts) to just past the waterfall's right side. In the wall behind the water, a little right of the waterfall's middle, is a dark arched doorway at the back of the ledge, only dimly seen through the water. Three small glowing tide pools with starfish lie in the sand: one front left, one front right, one back right. Seawater laps in at the bottom right corner. Fluted rock curtains, long old scratches high on the walls and one or two holes too dark to see into. No other openings, and no path at the bottom edge.
+>
+> MAP 2, BEHIND THE FALLS. Dark, cold and a little eerie, an old pirates' hiding place. Low blue-gray rock walls, dark damp sand, and the only light from three brass lanterns on posts and a faint blue glow at the left edge. Layout, which matters most: the only way in is at the LEFT edge, about halfway down, a low arch with dim blue light. Dark sand widens from there into a rounded chamber filling the left half and the middle. An old open wooden treasure chest, full of nothing but sand, stands against the back wall a little left of the picture's middle, a few gold coins scattered in front of it. A single human skull lies on the sand at about one third across and two thirds down, on its own with room to walk all the way round, one small white flower beside it. The ribs of a rotted rowing boat lie half buried at the front, just right of the middle. A short straight wooden jetty runs out to the RIGHT from the sand at about two thirds across, level, at a little over halfway down, over still black water that fills the whole right side and goes back into darkness under a low roof. EMPTY water below the jetty: no boat there. One lantern stands by the back wall at the left, one where the jetty begins, one at the jetty's end. Tattered rope and a torn dark flag on the wall. No other openings, and no path at the bottom edge.
+
+**Its battle background** (`backdrops wide/seacave_spring`, 16:9): the same cave seen level from the sand, blue-gray walls, a tide pool at one side, the waterfall far off at the back in its shaft of light, the lower half open flat sand.
+
+## Optional: the Deep Forest in other seasons
+
+**In Gemini** (Dec 25: attach the spring map about 1600 px wide, `maps/forest/forest_spring.png`), one prompt for all three:
+
+> Create THREE separate pictures, one for each season below. Do not combine them into one picture, a grid or a collage. The attached picture is a map from a storybook farming game: a forest in spring. Each new picture is THE SAME PLACE in another season, seen from exactly the same camera. Keep everything exactly where it is, at the same size and shape: every tree trunk, root, rock, log, both trails and all their edges. Only the season changes: the leaves, the plants, the ground cover, the light. Same hand-painted watercolor with clean dark ink outlines and soft paper grain, same square shape. The trails stay clear, open and easy to see. Paint right up to all four edges: full bleed, no white edge, no border, no vignette. No people, no animals, no text.
+>
+> SUMMER: lush dark green leaves, dense ferns and moss, dappled sunlight on the trails.
+>
+> FALL: the leafy trees turned orange, red and gold among the dark evergreens, fallen leaves scattered on the ground and thinly on the trails, a few red-capped mushrooms.
+>
+> WINTER: deep clean snow on the ground, the rocks and the branches, leafy trees bare, the trails trodden down through the snow, pale cold light.
+
+The spring painting (`maps/forest/forest_spring.png`) is used all year until these exist. Each one needs its
+own walls and front layer too (I can trace them like spring's).
+
+| Save as | Description |
+|---|---|
+| `maps/forest/forest_summer.png` | the same forest clearing as the spring map, in summer, lush dark green canopy, dense ferns and moss, dappled sunlight on the trails |
+| `maps/forest/forest_fall.png` | the same forest clearing in autumn, the oaks turned orange, red and gold among the dark pines, fallen leaves on the trails, red-capped mushrooms |
+| `maps/forest/forest_winter.png` | the same forest clearing in winter, deep snow on the ground and branches, the trails trodden through the snow, a pale cold light |
+
+## The Fermata, seen from the water (Dec 24; drawn in code now, and flat by daylight)
+
+In Gemini, one large prompt for both, 16:9, the same view: an old three-masted sailing ship at anchor far out on a flat calm sea, seen from low on the
+water, her bow to the left, sails hanging still, small pale green lanterns along her rail, her reflection under her, the lower third of the picture
+empty calm water. 1: at night in thick fog, only her outline and lanterns showing. 2: a clear summer morning, every plank showing.
+
+## Battle backgrounds of the cave and Behind the Falls (`backdrops wide/seacave_spring`, `grotto_spring`; attached: the den's battle background, the two maps)
+
+> Create TWO separate pictures, one for each number below. Do not combine them into one picture, a grid or a collage. They are backgrounds for the battle scenes of a storybook farming game. The FIRST attached picture is an example of such a background: copy its CAMERA and layout (standing on the ground looking level across an open floor, the far wall above, and the lower half of the picture open flat ground with nothing tall on it, because the game draws its characters there) and its style, but not its place. The SECOND attached picture is a map of the place for picture 1, and the THIRD is a map of the place for picture 2: show those same places, with the same rocks, sand, water and colors, from down on the ground. Hand-painted watercolor with clean dark ink outlines and soft paper grain. Wide 16:9 landscape. Paint right up to all four edges: full bleed, no white edge, no border, no frame, no vignette, no fading at the edges. No people, no animals, no creatures, no text, no writing. PICTURE 1, THE SEA CAVE: pale open sand across the whole lower half, blue-gray angular rock walls with moss at both sides, and far off in the middle of the back a tall white waterfall in a shaft of pale daylight, falling into a turquoise pool. One small tide pool with a starfish at the far left edge of the sand, a little driftwood at the far right edge. Beautiful, and just slightly unsettling. PICTURE 2, BEHIND THE FALLS: the same kind of rock but dark and cold, damp dark sand across the whole lower half, an old brass lantern glowing on a post at the left and another at the right near the wall, the open empty wooden treasure chest full of sand small at the back left, the ribs of the rotted rowing boat at the far right, and still black water going back into darkness in the middle of the back. Eerie, but every rock still easy to see.
+
+## Battle backgrounds of the Back Lane by season (attached: its spring one)
+
+> Create THREE separate pictures, one for each season below. Do not combine them into one picture, a grid or a collage. The attached picture is a battle background from a storybook farming game, in spring. Each new picture is THE SAME PLACE as the attached picture in another season, from exactly the same camera. Keep everything exactly where it is, at the same size and shape: every tree, root, rock, building, wall, path and log. Only the season changes: the leaves, the plants, the ground cover and the light. The lower half stays open and clear. Hand-painted watercolor with clean dark ink outlines and soft paper grain. Wide 16:9 landscape. Paint right up to all four edges: full bleed, no white edge, no border, no frame, no vignette, no fading at the edges. No people, no animals, no creatures, no text, no writing. SUMMER: greener, fuller plants, a few small wildflowers, bright warm sun. FALL: leaves turned orange, red and gold, dry golden grass, a few fallen leaves on the ground, soft golden light. WINTER: snow on the roofs, the ledges and the grass, a few icicles, bare branches, the paving and paths mostly swept clear with snow at their edges, pale cold light.
+
+## Of the Deeper Woods by season
+
+> Create THREE separate pictures, one for each season below. Do not combine them into one picture, a grid or a collage. The attached picture is a battle background from a storybook farming game, in spring. Each new picture is THE SAME PLACE as the attached picture in another season, from exactly the same camera. Keep everything exactly where it is, at the same size and shape: every tree, root, rock, building, wall, path and log. Only the season changes: the leaves, the plants, the ground cover and the light. The lower half stays open and clear. Hand-painted watercolor with clean dark ink outlines and soft paper grain. Wide 16:9 landscape. Paint right up to all four edges: full bleed, no white edge, no border, no frame, no vignette, no fading at the edges. No people, no animals, no creatures, no text, no writing. SUMMER: lush dark green leaves, dense ferns and thick moss, dappled sunlight. FALL: leaves turned orange, red and gold, golden moss, fallen leaves scattered on the ground, a few small mushrooms, misty amber light. WINTER: clean snow on the ground, the rocks, the roots and the logs, bare branches, a few icicles, pale cold blue light and mist.
+
+## The Fermata from the side (`maps/ship/extras/fermata from the side.jpg`; attached: the deck's map, for style)
+
+> Create ONE picture. The attached picture is the deck of an old three-masted sailing ship from a storybook game: use it for STYLE only (hand-painted watercolor, clean dark ink outlines, the same weathered brown wood, ropes, rails and pale tattered sails). Paint the WHOLE SHIP from outside, seen exactly from the side from low on the water a long way off, her bow pointing to the LEFT: a graceful old wooden frigate with three masts, her sails hanging loose and still, some of them torn, rigging, a row of closed gun ports, a raised stern with small windows, a carved figurehead, and small brass lanterns along her rail glowing a faint pale green. The whole ship must be inside the picture with empty space all round her: nothing cut off. The background is one plain flat light gray, completely empty: no sea, no sky, no fog, no shadow, no reflection. The hull ends in a straight level line at the bottom, where the water would be. Hand-painted watercolor with clean dark ink outlines and soft paper grain. Wide 16:9 landscape. No people, no animals, no text, no writing, no name on the hull, no flag.
+
+## The empty house in the Back Lane, inside: Gemini (Dec 25; the design was a yes; `maps/empty house/house.png`)
+
+Attach `maps/cafe/cafe.png` (its angle, shape and cut-away wall) and `maps/back lane/backlane.png` (the house with the slate roof, its chained door).
+
+> Paint ONE picture, SQUARE 1:1: a map for a storybook farming game, the inside of an old empty house. The FIRST attached picture is for the CAMERA and the style only: a room seen from high above with its roof and near wall cut away, like a dollhouse, on a plain near-black background, hand-painted watercolor with clean dark ink outlines; keep the same room shape, the same angle, the same low near wall with its door in the middle of the bottom, and the same size of doors and furniture. The SECOND picture shows this house from outside: the one with the broken slate roof and the boarded window. Inside, nobody has lived here for a very long time. Cracked cream plaster with bare laths showing, dark old beams, a wide plank floor gray with dust and two missing boards, thin blue daylight falling in stripes through the boarded windows and one beam through a hole in the roof at the back right. Layout, which matters most: the middle of the floor is open and empty, with a clear path from the door at the bottom middle to the back wall. A cold stone fireplace stands in the middle of the back wall. At the back left, two small iron beds side by side, neatly made, gray with dust. On the left wall by them, a tall door frame leading only to a closed cupboard. At the back right, under the hole in the roof, a drift of leaves with a few small white flowers growing in it. On the right, a table with three chairs, one of them tipped over. A tall standing mirror in a tarnished silver frame stands alone against the back wall between the fireplace and the leaves, its glass dark and showing nothing. Quiet and sad rather than frightening. No people, no animals, no text, no chest.
+
+Also Dec 25, evening: the sea cave painted again, darker (`maps/sea cave/cave.png`), Panama's boat (`maps/ship/extras/panamas boat.png`), him poling
+(`people/Panama/acts/pole_left.png`), and Ivy's stills with her gold ring (`cutscenes/meeting ivy/shot 2 to 5 (gold ring).png`).

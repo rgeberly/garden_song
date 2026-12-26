@@ -22,7 +22,7 @@ Object.assign(PESTS,{
     {name:"Steals a Golf Cart",kind:'all',pow:0.75,w:2,fx:'ball',atk:'attack2'},
     {name:"Refuses to Leave the Drive-Thru",kind:'hide',heal:0.12,w:1,fx:'snack',atk:'attack2',say:"He's ordering for everybody. It's going to be a while."},
     {name:"Drinks Something Blue",kind:'charge',w:1.2,fx:'fade',atk:'attack2',say:"The can says \"NOT FOR PEOPLE.\" He's powering up!"}]},
-  kathmandu:{name:"Kathmandu",proper:true, hp:3500,acts:2,furyActs:3,atk:232,def:21,agi:26, xp:32400,coin:620,min:1,col:'#e8b83a',lv:38,where:'trail',boss:true,night:true,size:1.05,again:0.5,canFlee:0.4,sees:170,chase:1.9,trophy:true,
+  kathmandu:{name:"Kathmandu",proper:true, hp:7000,acts:2,furyActs:3,atk:300,def:21,agi:26, xp:32400,coin:620,min:1,col:'#e8b83a',lv:38,where:'trail',boss:true,night:true,size:1.05,again:0.5,canFlee:0.4,sees:170,chase:1.9,trophy:true,
           intro:"\"Mmm. A midnight snack.\" Kathmandu steps out of the dark!",noFlee:"",outro:"Kathmandu bows, very low, and is gone. ",againSay:"\"That's ONE.\" Kathmandu gets up again!",
           about:"Walks on two legs because he thinks four looks desperate. Not in a hurry. Never has been.",skills:[
     {name:"Pounce",kind:'hit',pow:1.35,w:3,fx:'claw',atk:'attack'},

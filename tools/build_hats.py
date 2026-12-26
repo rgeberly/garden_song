@@ -116,6 +116,8 @@ def clips():
         for k,v in A['rows'].items(): C['folk_%s/act_%s'%(id,k)]=dict(set='acts_'+id,img=A['img'],loop=False,dir=DIRS.index(k.split('_')[1]),f=[tuple(r[:6]) for r in v])
     for k,v in js('art','ENEMY_ANIM')['woo'].items():
         if isinstance(v,dict) and 'f' in v: C['bella/'+k]=dict(set='woo',img=SP+'enemy_woo.webp',loop=k!='attack',dir=6,f=[(r[0],r[1],r[2],r[3],-v['ax'],-v['ay']) for r in v['f']])
+    D=js('bella','BELLA_MAP')          # (Bella on the map, eight ways: build_bella_walk.py)
+    for k,v in D['rows'].items(): C['bella/map_'+k]=dict(set='bellamap',img=D['img'],loop=True,dir=DIRS.index(k.split('_')[1]),f=[tuple(r[:6]) for r in v])
     return C
 def canvas(C,pad=30):
     """every frame of a clip on one common canvas: [BGRA], and where the pose's 0,0 is in it"""
@@ -317,12 +319,13 @@ def place(name,C):
                 s0,o=canvas(C[who+'/stance']); tk=Track(s0[0],[box[0]+o[0],box[1]+o[1],box[2]+o[0],box[3]+o[1]],far); fr,o2=canvas(c); start=(tk.c[0]-o[0]+o2[0],tk.c[1]-o[1]+o2[1],0)
                 F=follow(tk,fr,start,not c['loop']); S=[(x,y,a,fl,sc) for x,y,a,sc in carried(F,start[:2],(at[0]+o2[0],at[1]+o2[1],at[2]),o2)]
         elif who=='dizzy': w=DIZZY_W; fl=side>=0
+        elif 'bella/map_' in name: w=BELLA_MAP_W; fl=side>=0
         elif who=='bella': w=BELLA_W; fl=False
         else: w=KO_W[name.split('/')[1]]; fl=True
         if name=='tituba/curl': w=CURL_W
         sd=SEED.get(name,[])
-        if who=='dizzy' and name[6:] in DIZ:
-            d=DIZ[name[6:]]; fr,o=canvas(c); y=d[2] if len(d)>2 else int(np.where(fr[0][:,d[0]+o[0],3]>120)[0].min())-o[1]+5; sd=[(0,(d[0],y,d[1]),0,n-1)]
+        if who=='dizzy' and name[6:] in DIZ or 'bella/map_' in name:
+            d=DIZ[name[6:]] if who=='dizzy' else BEL[name[10:]]; fr,o=canvas(c); y=d[2] if len(d)>2 else int(np.where(fr[0][:,d[0]+o[0],3]>120)[0].min())-o[1]+5; sd=[(0,(d[0],y,d[1]),0,n-1)]
         if sd:
             fr,o=canvas(c)
             for i,at,a,b in sd:

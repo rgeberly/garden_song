@@ -44,8 +44,9 @@ const DUNGEON_PLACES={
   handshall:["The Hall of Hands",960,540,1.05,1.40,'roots','roots_spring','gravel_step',{knots:[60,291,2,1],otherside:[900,298,6,1]}],
   otherside:["The Other Side",500,500,1.20,1.55,'roots','roots_spring','gravel_step',{handshall:[46,373,2,1],nest:[402,219,5,1]}],
   nest:["The Nest",960,540,1.05,1.40,'roots','nest_spring','gravel_step',{otherside:[55,324,2,1]}],
-  seacave:["The Sea Cave",960,540,0.80,1.35,'cave','den_spring','sand_step',{cove:[68,372,2,1],grotto:[536,238,4,1]}],
-  grotto:["Behind the Falls",960,540,0.85,1.35,'cave','den_spring','sand_step',{seacave:[62,310,2,1]}],
+  seacave:["The Sea Cave",960,540,0.80,1.35,'cave','seacave_spring','sand_step',{cove:[80,344,2,1],grotto:[534,235,4,1]}],
+  grotto:["Behind the Falls",960,540,0.85,1.35,'cave','grotto_spring','sand_step',{seacave:[90,290,2,1]}],
+  emptyhouse:["The Empty House",600,600,0.90,1.62,'house','backlane_spring','hardwood_step',{backlane:[300,455,0,1]}],      /* (in the Back Lane: 105-empty-house.js; no pests) */
 };
 const DUNG={}, DUNG_KEYS=Object.keys(DUNGEON_PLACES), dungOf=a=>DUNGEON_PLACES[a]&&DUNGEON_PLACES[a][5];
 const inDungeon=()=>!G.indoors&&!!DUNGEON_PLACES[G.area];

@@ -75,7 +75,8 @@ const CATW={
   bite:[{say:'dracula',face:'dracula-grin',text:"Hold still, my love. This is the romantic part."},K('concerned',"(...I can't move. I can't-)"),'hiss',{say:'ivy',text:"Hssssssssss!"},{say:'dracula',face:'dracula-amazed',text:"...What was that?"},
     K('concerned',"That's Ivy. She's telling you to let go of me."),'turn',{say:'dracula',face:'dracula-amazed',text:"A garden snake."},{say:'dracula',face:'dracula-sad',text:"...Who talks to you."}],
   memory:[{say:'dracula',face:'dracula-sad',text:"There was one in our garden. Every morning she asked it how the beets were."},{say:'dracula',face:'dracula-sad',text:"She said it was shy, and that one had to be patient."},'torches',
-    {say:'dracula',face:'dracula-sad',text:"Somebody looked over the wall. That is all it takes. A wall, and a somebody."},'dark',{say:'dracula',face:'dracula-sad',text:"There was a quiche in the oven."}],
+    {say:'dracula',face:'dracula-sad',text:"Somebody looked over the wall. That is all it takes. A wall, and a somebody."},
+    {say:'dracula',face:'dracula-sad',text:"They saw her speak to the snake, and...they burned her for being a witch."},{say:'dracula',face:'dracula-sad',text:"And admittedly, she WAS a witch. Who else could speak to a snake?"},{say:'dracula',face:'dracula-sad',text:"But still. She was a good witch. She was MY witch."},'dark',{say:'dracula',face:'dracula-sad',text:"There was a quiche in the oven."}],
   keep:[{say:'dracula',face:'dracula-sad',text:"No."},{say:'dracula',face:'dracula-offended',text:"Not twice. They will not have you TWICE."},{say:'dracula',face:'dracula-sad',text:"You will stay here with me, Lisa. Where it is safe. Where there are no gardens."},K('concerned',"I'm not-"),
     'turn',{say:'dracula',face:'dracula-offended',text:"And YOU. The snake, the shell, the bird and the bad-tempered one."},{say:'dracula',face:'dracula-offended',text:"OUT!"}],
   gone:K('amazed',"IVY! Tituba! EVERYBODY!"),
@@ -162,11 +163,13 @@ const catHeld=()=>catLit()&&(catBelow()||catYard());
 tickClock=(was=>function(dt){ if(catHeld()) return; return was(dt); })(tickClock);
 drawWeather=(was=>function(...a){ if(G.area==='graveyard'&&catLit()&&G.scene!=='rhythm'&&!G.indoors) return; return was(...a); })(drawWeather);
 tintBand=(was=>function(...a){ if(G.area==='graveyard'&&catLit()) return; return was(...a); })(tintBand);
-/* how it sounds: night, a wind, something whispering now and then; no music */
+/* how it sounds: night, a wind, something whispering now and then, and its own music (the user, Dec 12: the graveyard's tracks are for when it's dangerous; in Dec 25), with
+   the graveyard's own for the fights there and in the catacombs under it (catGrim: 12-battle.js) */
+const catGrim=()=>catYard()&&catLit()||catBelow();
 const CAT_AMB={music:{spring:null,summer:null,fall:null,winter:null},mvol:1,mnight:false,layers:[{sound:'background_night',vol:0.2,pan:0,when:'always',muffle:0.3},{sound:'crows',vol:0.3,pan:0,when:'always',every:[16,38],wander:0.8},{sound:'ghost_sound_whisper',vol:0.22,pan:0,when:'always',every:[14,34],wander:0.9}]};
 { const own=()=>catYard()&&catLit(), at=()=>AMBIENCE.places, w=updateAmbience, mu=ambMusic;
   updateAmbience=function(){ if(!own()) return w(); const P=at(), o=P.graveyard; P.graveyard=CAT_AMB; try{ return w(); } finally{ P.graveyard=o; } };
-  ambMusic=function(){ return own()?null:mu(); }; }
+  ambMusic=function(){ return own()?'graveyard':mu(); }; }
 
 /* ================= the flame ================= */
 /* lit candles she can light hers from: [x,y] her feet near it, its flames for the ring round it (x,y,rx,ry), the stick (the chapel's three to light first) */
@@ -583,15 +586,18 @@ function lisaScene(t1,s,cx,y,t){ const M=CAT.mem, T=M.t, x1=cx-36*s, tall=128*s,
 /* one of those looking over the wall: the villagers' own shapes (LISA_ART.folk), Gerald's hat, Lil's ponytail and all; x, y: the middle of the head, its top; h: how tall, down to the chest */
 function wallFolk(c,x,y,h,i){ const im=lisaImg(); if(!im||typeof LISA_ART==='undefined') return; const [sx,sy,w,hh,ox]=LISA_ART.folk[i%LISA_ART.folk.length], z=h/hh; c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,hh,x+ox*z,y,w*z,h); }
 /* a beet: leaves up on their stalks, its shoulder out of the ground */
+/* a pitchfork held up among them: the middle of its top, its holder's size, its lean (LISA_ART.fork; the wall hides the end of its shaft) */
+function wallFork(c,x,y,k,lean){ const im=lisaImg(); if(!im||typeof LISA_ART==='undefined'||!LISA_ART.fork) return; const [sx,sy,w,h,ox]=LISA_ART.fork[0], z=0.46*k; c.save(); c.translate(x,y); c.rotate(lean); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,sx,sy,w,h,ox*z,0,w*z,h*z); c.restore(); }
 function beetTop(c,x,y,tall,sw,n,rim){ c.save(); c.translate(x,y); c.transform(1,0,-sw,1,0,0); lisaDraw(c,'beet',n&1,0,0,tall,rim); c.restore(); }
 function drawCatMemory(){ const M=CAT.mem, W=SCR_W/ZV, H=VIEW_H/ZV, t=G.t, inn=clamp(M.t/1200,0,1)*(M.out?1-clamp((G.t-M.out)/1100,0,1):1), t1=M.t1?clamp((G.t-M.t1)/1400,0,1):0, dk=M.t2?clamp((G.t-M.t2)/1500,0,1):0, s=Math.min(W/250,H/330), cx=W/2, gy=WIDE?H*0.63:Math.min(H*0.6,H-156/ZV-16*s), top=gy-60*s, foot=gy-10*s;
   b.save(); b.globalAlpha=inn; const mix=(a,z)=>a.map((v,i)=>Math.round(v+(z[i]-v)*t1)), rgb=v=>'rgb('+v+')', ink=rgb(mix([74,40,34],[10,5,9])), fill=(q,...L)=>{ L.forEach(([o,c])=>q.addColorStop(o,rgb(c))); return q; };
   b.fillStyle=fill(b.createLinearGradient(0,0,0,foot),[0,mix([204,140,96],[34,10,22])],[0.55,mix([232,176,112],[96,28,28])],[1,mix([246,208,146],[206,84,36])]); b.fillRect(-2,-2,W+4,H+4);
   { const sx=cx+34*s, sy=top-34*s, g=b.createRadialGradient(sx,sy,0,sx,sy,120*s); g.addColorStop(0,'rgba(255,246,214,'+0.95*(1-t1)+')'); g.addColorStop(0.2,'rgba(255,240,196,'+0.8*(1-t1)+')'); g.addColorStop(0.27,'rgba(255,230,170,'+0.42*(1-t1)+')'); g.addColorStop(1,'rgba(255,214,140,0)'); b.fillStyle=g; b.fillRect(-2,-2,W+4,H+4); }
   /* who's behind the wall, rising into sight, with their torches */
-  if(t1>0) [[-141,0,-1],[-103,1,1],[-79,2,0],[66,3,-1],[104,4,0],[142,5,1]].forEach(([dx,h,torch],i)=>{ const x=cx+dx*s, up=clamp(t1*1.7-(i%3)*0.25,0,1), k=s*(1.02+(i%2)*0.12), y=top+22*s-(38+(i%3)*5)*s*up*up*(3-2*up)+Math.sin(t/480+i*1.7)*0.9*s; b.fillStyle=b.strokeStyle='#1c0810';
+  if(t1>0) [[-147,0,-1],[-118,1,1],[-80,2,0,1],[48,3,-1],[88,4,0,-1],[122,5,1]].forEach(([dx,h,torch,fork],i)=>{ const x=cx+dx*s, up=clamp(t1*1.7-(i%3)*0.25,0,1), k=s*(0.64+(i%2)*0.07), y=top+20*s-(33+(i%3)*4)*s*up*up*(3-2*up)+Math.sin(t/480+i*1.7)*0.9*s; b.fillStyle=b.strokeStyle='#1c0810';
       if(torch){ const fx=x+torch*21*k, fy=y-27*k, f=1+0.14*Math.sin(t/74+i*2)+0.08*Math.sin(t/31+i); b.lineWidth=2.8*k; b.lineCap='round'; b.beginPath(); b.moveTo(fx-torch*3*k,y+44*k); b.lineTo(fx,fy+4*k); b.stroke(); b.lineWidth=6*k; b.beginPath(); b.moveTo(fx,fy+5*k); b.lineTo(fx,fy+1*k); b.stroke();
         const fl=(w,l,c)=>{ b.fillStyle=c; b.beginPath(); b.moveTo(fx-w*k,fy); b.bezierCurveTo(fx-w*1.5*k,fy-l*0.4*k,fx-w*0.3*k,fy-l*0.6*k,fx+Math.sin(t/120+i)*2.4*k,fy-l*f*k); b.bezierCurveTo(fx+w*0.6*k,fy-l*0.6*k,fx+w*1.5*k,fy-l*0.4*k,fx+w*k,fy); b.closePath(); b.fill(); }; fl(5.4,23,'#d8501e'); fl(3.8,16,'#f39a34'); fl(2.1,9,'#ffe6a0'); glowAt(fx,fy-8*k,40*k,'#ff7a2a',0.3*up*inn); b.globalAlpha=inn; }
+      if(fork) wallFork(b,x+fork*15*k,y-84*k,k,fork*0.1+Math.sin(t/900+i)*0.02);
       wallFolk(b,x,y-33*k,74*k,h); });
   /* the wall and the ground */
   { const im=lisaImg(); if(im) for(let j=0;j<2;j++){ const a=j?t1:1; if(a<=0) continue; const [sx,sy,w,h,,oy]=LISA_ART.wall[j], z=(foot-top+8*s)/(h-oy), y=top-3*s-oy*z, ww=w*z; b.globalAlpha=inn*a; b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; for(let x=cx-Math.ceil(cx/ww)*ww-ww*0.3;x<W;x+=ww) b.drawImage(im,sx+0.5,sy,w-1,h,x,y,ww+0.6,h*z); } b.globalAlpha=inn; }

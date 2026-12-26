@@ -173,29 +173,16 @@ function ghostPic(id,seat){ const T=SHIP.tint||(SHIP.tint={}), key=id+(seat?'-':
 function drawCrewStand(c,id,x,y,k,flip,a,seat,lean){ const D=STAND[id], im=id==='greg'||hlDrawing&&!seat?standIm(id):ghostPic(id,seat); if(!im) return; const w=im.width||im.naturalWidth, h=im.height||im.naturalHeight, s=D.H*k/h; c.save(); c.globalAlpha*=a; c.translate(x,y); if(lean) c.rotate(lean); if(flip) c.scale(-1,1); c.imageSmoothingEnabled=true; c.drawImage(im,-w*D.mid*s,-h*s,w*s,h*s); c.restore(); }
 if(typeof PEOPLE_PORTRAITS!=='undefined') Object.assign(PEOPLE_PORTRAITS,{'the captain':'assets/sprites/portrait_captain.webp','captain-relieved':'assets/sprites/portrait_captain-relieved.webp',deckhand:'assets/sprites/portrait_crewman.webp','the cook':'assets/sprites/portrait_shipcook.webp',greg:'assets/sprites/portrait_greg.webp'});
 
-/* Panama's boat, from the side, its bow to the left; two parts, what's behind whoever's in it and what's before. Made once, 4 px to a px */
-const SKIFF={w:148,h:74,pic:{}};
-function skiffPic(part){ if(SKIFF.pic[part]) return SKIFF.pic[part]; const z=4, cv=document.createElement('canvas'); cv.width=SKIFF.w*z; cv.height=SKIFF.h*z; const c=cv.getContext('2d'); c.scale(z,z); c.translate(74,64); c.lineJoin=c.lineCap='round';
-  const INK='#20140c', far=()=>{ c.beginPath(); c.moveTo(-68,-25); c.quadraticCurveTo(-20,-15.5,18,-17); c.quadraticCurveTo(46,-18,62,-22); }, near=()=>{ c.beginPath(); c.moveTo(-68,-25); c.quadraticCurveTo(-30,-8,14,-8.5); c.quadraticCurveTo(44,-9.5,62,-22); };
-  if(part==='back'){ /* the inside, and the far side's rail */
-    near(); c.quadraticCurveTo(46,-18,18,-17); c.quadraticCurveTo(-20,-15.5,-68,-25); c.closePath(); const g=c.createLinearGradient(0,-24,0,-6); g.addColorStop(0,'#5c3a22'); g.addColorStop(1,'#2c1a10'); c.fillStyle=g; c.fill();
-    c.strokeStyle='rgba(20,12,6,.55)'; c.lineWidth=0.8; for(const y of [-15,-12.5]){ c.beginPath(); c.moveTo(-46,y-2); c.quadraticCurveTo(0,y+2.5,50,y-1.5); c.stroke(); }
-    c.fillStyle='#7d5432'; c.strokeStyle=INK; c.lineWidth=1; for(const x of [-34,22]){ c.beginPath(); c.moveTo(x-5,-15.8); c.lineTo(x+6,-16.2); c.lineTo(x+9,-9.6); c.lineTo(x-7,-9.6); c.closePath(); c.fill(); c.stroke(); }
-    far(); c.strokeStyle=INK; c.lineWidth=3.4; c.stroke(); far(); c.strokeStyle='#9a6b3e'; c.lineWidth=1.8; c.stroke();
-    /* the post for the lamp, at the bow */
-    c.strokeStyle=INK; c.lineWidth=3; c.beginPath(); c.moveTo(-58,-22); c.quadraticCurveTo(-60,-44,-55,-53); c.quadraticCurveTo(-51,-57,-47,-53); c.stroke(); c.strokeStyle='#6e4a2a'; c.lineWidth=1.5; c.stroke();
-    c.fillStyle='#2a2320'; c.beginPath(); c.roundRect(-50.4,-52,7,2.4,1); c.fill(); c.beginPath(); c.roundRect(-50.4,-41.6,7,2.4,1); c.fill(); c.fillStyle='#ffdf90'; c.beginPath(); c.roundRect(-49.6,-49.8,5.4,8.4,1.6); c.fill(); c.strokeStyle='#2a2320'; c.lineWidth=0.9; c.stroke(); c.fillStyle='#fffbe2'; c.beginPath(); c.ellipse(-46.9,-45,1.3,2.6,0,0,TAU); c.fill(); }
-  else { near(); c.quadraticCurveTo(58,-2,46,4); c.quadraticCurveTo(-4,9,-44,3); c.quadraticCurveTo(-60,-6,-68,-25); c.closePath(); const g=c.createLinearGradient(0,-20,0,8); g.addColorStop(0,'#a87848'); g.addColorStop(0.45,'#85582f'); g.addColorStop(1,'#46291a'); c.fillStyle=g; c.fill(); c.strokeStyle=INK; c.lineWidth=1.6; c.stroke();
-    c.save(); c.clip(); c.strokeStyle='rgba(36,20,10,.55)'; c.lineWidth=0.9; for(const d of [5,10.4]){ c.beginPath(); c.moveTo(-70,-22+d*0.4); c.quadraticCurveTo(-30,-8+d,14,-8.5+d); c.quadraticCurveTo(46,-9.5+d,64,-20+d*0.7); c.stroke(); }
-    c.strokeStyle='rgba(255,226,170,.22)'; c.lineWidth=0.8; for(const d of [1.9,6.4]){ c.beginPath(); c.moveTo(-66,-22+d*0.4); c.quadraticCurveTo(-30,-8+d,14,-8.5+d); c.quadraticCurveTo(46,-9.5+d,64,-20+d*0.7); c.stroke(); } c.restore();
-    near(); c.strokeStyle=INK; c.lineWidth=4; c.stroke(); near(); c.strokeStyle='#c4935a'; c.lineWidth=2.1; c.stroke();
-    /* a coil of rope over the side, a small pineapple painted on the bow */
-    for(let i=0;i<4;i++) for(const [w,col] of [[2.4,'#3a2614'],[1.3,'#d8bd84']]){ c.strokeStyle=col; c.lineWidth=w; c.beginPath(); c.ellipse(43,-6.5+i*0.4,2.6+i*0.9,4.2+i*1.5,0.12,Math.PI*0.02,Math.PI*0.98+0.1); c.stroke(); }
-    c.save(); c.translate(-47,-7.6); c.rotate(0.3); c.fillStyle='#f0b830'; c.strokeStyle='#6a4210'; c.lineWidth=0.6; c.beginPath(); c.ellipse(0,0.6,2.5,3.4,0,0,TAU); c.fill(); c.stroke(); c.strokeStyle='#4c8a34'; c.lineWidth=1; for(const q of [-1.8,0,1.8]){ c.beginPath(); c.moveTo(0,-2.6); c.lineTo(q,-6.2); c.stroke(); } c.restore(); }
-  return SKIFF.pic[part]=cv; }
-/* at x,y (its waterline's middle), k view px a px of it, flip: its bow to the right */
-function drawSkiff(c,part,x,y,k,flip,bob){ c.save(); c.translate(x,y+(bob||0)); if(flip) c.scale(-1,1); c.rotate(Math.sin(G.t/1500)*0.012); c.scale(k,k); c.imageSmoothingEnabled=true; c.drawImage(skiffPic(part),-74,-64,SKIFF.w,SKIFF.h); c.restore(); }
-const skiffLamp=(x,y,k,flip)=>[x+(flip?47:-47)*k,y-45*k];
+/* Panama's boat, from the side, its bow to the left; two parts, what's behind whoever's in it and what's before: painted (Dec 25; PANBOAT, tools/build_boat.py) */
+const boatPic=()=>PANBOAT.im||(PANBOAT.im=fetchImg('assets/sprites/panboat.webp')), boatPicIn=()=>{ const im=boatPic(); return im.complete&&im.naturalWidth>0||im._n>=8; };
+/* at x,y (its waterline's middle), k view px a unit (she's 69 of them tall), flip: its bow to the right */
+/* (out on the water: as dark as the hour, but toward its lamp. D: how light it is; made once for each) */
+function boatPicAt(D){ const S=PANBOAT, im=boatPic(), key=Math.round(D*10); if(!im.complete||!im.naturalWidth||key>=10) return im; if(S.dk===key) return S.dkCv; const cv=S.dkCv||(S.dkCv=document.createElement('canvas')); cv.width=im.naturalWidth; cv.height=S.back[3]+4; const c=cv.getContext('2d'); c.drawImage(im,0,0);
+  c.globalCompositeOperation='source-atop'; for(const p of [S.back,S.front]){ const g=c.createLinearGradient(p[0]+p[2]*0.06,0,p[0]+p[2],0), q=a=>'rgba(10,28,36,'+(a*(1-key/10)).toFixed(3)+')'; g.addColorStop(0,q(0.12)); g.addColorStop(0.3,q(0.42)); g.addColorStop(0.7,q(0.66)); g.addColorStop(1,q(0.74)); c.fillStyle=g; c.fillRect(p[0],p[1],p[2],p[3]); }
+  S.dk=key; return cv; }
+function drawSkiff(c,part,x,y,k,flip,bob,D=1){ const im=boatPicAt(D), S=PANBOAT, [sx,sy,w,h]=S[part]; if(!(im.naturalWidth||im.width)) return; c.save(); c.translate(x,y+(bob||0)); if(flip) c.scale(-1,1); c.rotate(Math.sin(G.t/1500)*0.012); c.scale(k*S.k,k*S.k); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,sx,sy,w,h,-S.mid,-S.water,w,h); c.restore(); }
+const SKIFF_LAMP=[(PANBOAT.lamp[0]-PANBOAT.mid)*PANBOAT.k,(PANBOAT.lamp[1]-PANBOAT.water)*PANBOAT.k];
+const skiffLamp=(x,y,k,flip)=>[x+SKIFF_LAMP[0]*(flip?-1:1)*k,y+SKIFF_LAMP[1]*k];
 
 /* Greg in a fight: his own sheet once it's made (enemies/greg, then ENEMY_ANIM.greg is in js/data/art.js); till then one picture of him on guard, breathing, leaning into what he does */
 const GREG_PIC={w:512,h:560,k:0.88};
@@ -208,7 +195,7 @@ if(typeof ENEMY_ANIM!=='undefined'&&!ENEMY_ANIM.greg){ const f=[[0,0,GREG_PIC.w,
 
 /* ================= the boat over ================= */
 /* where it lies: behind the sea cave's falls, by the jetty (Dec 24; it was at the cave's mouth); by the ship, at the foot of the gangplank (world px, the middle of its waterline) */
-const BOAT_AT={grotto:{x:790,y:388,stand:[762,341],r:46,flip:false},shipdeck:{x:74,y:470,stand:[157,464],r:36,flip:false,behind:[[180,376],[64,508],[-80,508],[-80,300],[180,300]]}};      /* (behind: only what's left of the gangplank's edge shows; it lies alongside, under it) */
+const BOAT_AT={grotto:{x:790,y:388,stand:[762,336],r:46,flip:false},shipdeck:{x:74,y:470,stand:[157,464],r:36,flip:false,behind:[[180,376],[64,508],[-80,508],[-80,300],[180,300]]}};      /* (behind: only what's left of the gangplank's edge shows; it lies alongside, under it) */
 const SHIP_UP=[288,322];          /* (where she's set down: up on the deck, by him) */
 const boatMay=()=>!!G.story.panPhoto||NO_SAVE&&!openingOn(), boatHere=()=>!G.indoors&&BOAT_AT[G.area]&&(G.area==='shipdeck'||boatMay())?BOAT_AT[G.area]:null;
 const nearFeet=(x,y,r)=>Math.hypot(G.player.x-x,(G.player.y+9-y)*1.25)<r;
@@ -220,7 +207,7 @@ const BOAT_MS=11500, BOAT_BACK=6500;
 function shipBoat(back){ const S=shipS(), ms=back?BOAT_BACK:S.trips?BOAT_MS*0.72:BOAT_MS, to=back?'grotto':'shipdeck'; S.trips=(S.trips||0)+(back?0:1);
   folkSheet('panama'); placeImg(to); placeExtras(to); if(!back) CREW_IS.forEach(standIm);
   const first=!back&&!S.aboard;
-  playStory([{fade:'out',ms:700},{run:()=>{ SHIP.boat={t0:G.t,ms,back,pole:0}; setMusic(null); }},{fade:'in',ms:1100},{until:()=>!SHIP.boat||G.t-SHIP.boat.t0>=ms||SHIP.boat.skip},{fade:'out',ms:900},
+  farShip(); boatPic(); playStory([{fade:'out',ms:700},{until:()=>farShipIn()&&boatPicIn()},{run:()=>{ SHIP.boat={t0:G.t,ms,back,pole:0}; setMusic(null); }},{fade:'in',ms:1100},{until:()=>!SHIP.boat||G.t-SHIP.boat.t0>=ms||SHIP.boat.skip},{fade:'out',ms:900},
     {run:()=>{ dungCall('leave',to); SHIP.boat=null; const from=G.area; G.area=to; placeRelease(from); placeRelease(to); const q=back?BOAT_AT.grotto.stand:SHIP_UP; const P=G.player; P.x=q[0]; P.y=q[1]-9; P.dir=back?6:1; P.moving=false; exitArmed=false; dungWas=null; panamaPlace(); }},
     {until:()=>areaReady()&&placeExtrasIn(to)},{run:()=>{ setMusic(areaMusic()); if(!back&&SHIP.crewAt!==G.area) crewSet(); }},{fade:'in',ms:900},{wait:500}].concat(back?[]:SHIPW.jajaja,first?SHIPW.jaja2.concat([{wait:500}],SHIPW.first,G.story.mura&&G.story.mura.page?[SHIPW.firstBook]:[]):[],[{run:()=>{ if(!back&&!S.aboard) S.aboard=G.day; }}])); }
 { const tap=storyTap; storyTap=function(){ if(SHIP.boat&&G.t-SHIP.boat.t0>1800){ SHIP.boat.skip=true; return; } if(SHIP.book){ bookTap(); return; } tap(); };
@@ -234,23 +221,37 @@ function fogBand(c,W,y,h,speed,a,z){ const im=boatFogPic(), w=Math.round(512*z),
 function shipDay(){ const h=G.clock/60; return clamp(h-5.5,0,1)*clamp(sunsetHour()+0.8-h,0,1); }
 const BOAT_CV=document.createElement('canvas');
 /* the two of them, dark against the fog but for the lamp's side: K across, y their feet */
-function boatFolk(c,x,y,k,D){ const Z=3, cv=BOAT_CV, W=150*Z, H=130*Z; if(cv.width!==W){ cv.width=W; cv.height=H; } const q=cv.getContext('2d'), sway=Math.sin(G.t/1500)*0.02, push=Math.sin(G.t/1900*Math.PI); q.setTransform(1,0,0,1,0,0); q.globalCompositeOperation='source-over'; q.clearRect(0,0,W,H); q.scale(Z,Z); q.translate(75,112);
-  const F=folkFrameOf('panama',6,0); if(F){ const [im,sx,sy,w,h,ox,oy]=F, s=1/SC; q.save(); q.translate(34,0); q.rotate(push*0.045); q.imageSmoothingEnabled=true; q.scale(s,s); q.drawImage(im,sx,sy,w,h,ox,oy,w,h); q.restore(); }
-  /* his pole, over the stern */
-  q.save(); q.translate(43,-38); q.rotate(0.36+push*0.13); q.strokeStyle='#1c130c'; q.lineWidth=2.6; q.lineCap='round'; q.beginPath(); q.moveTo(0,-52); q.lineTo(0,60); q.stroke(); q.strokeStyle='#8a6238'; q.lineWidth=1.2; q.stroke(); q.restore();
+const BOAT_PUSH=4400, BOAT_HIM=[36,-1], boatPush=()=>Math.floor(G.t/BOAT_PUSH*PANBOAT.f.length)%PANBOAT.f.length;
+/* his pole, from his hand over the side and down into the water at y (units; the folk's own place, boatFolk's), with the ring it makes there */
+function boatPole(c,x,y,k,D){ const im=boatPic(), S=PANBOAT, [lx,ly,m]=S.line[boatPush()], [sx,sy,w,h]=S.pole, hx=BOAT_HIM[0]+lx*S.pk, hy=BOAT_HIM[1]+ly*S.pk, wy=16.5, L=(wy-hy)*Math.hypot(1,m), an=-Math.atan(m), ww=w*S.pk*1.06; if(!im.complete||!im.naturalWidth) return;
+  const tx=hx+m*(wy-hy); c.save(); c.translate(x,y); c.rotate(Math.sin(G.t/1500)*0.02); c.scale(k,k);
+  c.save(); c.translate(hx,hy); c.rotate(an); c.imageSmoothingEnabled=true; c.drawImage(im,sx,sy,w,h,-ww/2,0,ww,L); c.fillStyle='rgba(16,32,38,'+(0.5*(1-0.88*(D||0))).toFixed(3)+')'; c.fillRect(-ww/2,0,ww,L); c.restore();
+  /* (a bit of it seen on down through the water) */
+  c.save(); c.globalAlpha*=0.22; c.translate(tx,wy); c.rotate(an); c.drawImage(im,sx,sy,w,40,-ww/2,0,ww,9); c.restore();
+  c.lineWidth=0.7; for(let i=0;i<2;i++){ const p=(G.t/1700+i*0.5)%1; c.strokeStyle='rgba(214,238,236,'+(0.5*(1-p)).toFixed(3)+')'; c.beginPath(); c.ellipse(tx,wy,1.6+p*7,0.6+p*2,0,0,TAU); c.stroke(); } c.restore(); }
+function boatFolk(c,x,y,k,D){ const Z=3, cv=BOAT_CV, W=150*Z, H=130*Z; if(cv.width!==W){ cv.width=W; cv.height=H; } const q=cv.getContext('2d'), sway=Math.sin(G.t/1500)*0.02; q.setTransform(1,0,0,1,0,0); q.globalCompositeOperation='source-over'; q.clearRect(0,0,W,H); q.scale(Z,Z); q.translate(75,112);
+  /* him, poling (one push every BOAT_PUSH ms); the pole from his lower hand down is drawn over the boat's side: boatPole */
+  { const im=boatPic(), S=PANBOAT, [sx,sy,w,h,ox,oy]=S.f[boatPush()]; if(im.complete&&im.naturalWidth){ q.save(); q.translate(BOAT_HIM[0],BOAT_HIM[1]); q.scale(S.pk,S.pk); q.imageSmoothingEnabled=true; q.imageSmoothingQuality='high'; q.drawImage(im,sx,sy,w,h,ox,oy,w,h); q.restore(); } }
   q.save(); q.translate(-22,1); q.imageSmoothingEnabled=true; drawKaitlyn(q,0,0,6,0,false,false); q.restore();
   q.setTransform(1,0,0,1,0,0); q.globalCompositeOperation='source-atop'; const g=q.createLinearGradient(20*Z,0,140*Z,0); const dk=v=>(v*(1-0.88*(D||0))).toFixed(3); g.addColorStop(0,'rgba(34,40,42,'+dk(0.30)+')'); g.addColorStop(0.5,'rgba(18,34,40,'+dk(0.62)+')'); g.addColorStop(1,'rgba(14,30,38,'+dk(0.80)+')'); q.fillStyle=g; q.fillRect(0,0,W,H);
   c.save(); c.translate(x,y); c.rotate(sway); c.scale(k,k); c.imageSmoothingEnabled=true; c.drawImage(cv,-75,-112,150,130); c.restore(); }
 function folkFrameOf(id,dir,i){ const A=typeof FOLK_ART!=='undefined'&&FOLK_ART[id], im=A&&folkSheet(id); if(!im) return null; const R=A.rows['idle_'+FOLK_DIRS[dir&7]]||A.rows.idle_down; return [im,...R[i%R.length]]; }
-/* the ship, as it comes up out of the fog: a dark hull, bare masts, green lanterns */
-function drawShipFar(c,x,y,k,a,col='#17303a',lit=1){ c.save(); c.globalAlpha*=a; c.translate(x,y); c.scale(k,k); c.fillStyle=col; c.strokeStyle=col; c.lineCap='round'; c.lineJoin='round';
-  c.beginPath(); c.moveTo(-104,-30); c.lineTo(-88,-2); c.quadraticCurveTo(0,7,84,-1); c.quadraticCurveTo(99,-22,101,-49); c.lineTo(60,-47); c.lineTo(58,-31); c.quadraticCurveTo(-10,-23,-62,-29); c.lineTo(-66,-34); c.closePath(); c.fill();
-  c.lineWidth=2.4; c.beginPath(); c.moveTo(-102,-31); c.lineTo(-138,-46); c.stroke();
-  [[-46,-118,34],[6,-134,40],[56,-108,28]].forEach(([mx,my,hw],i)=>{ c.lineWidth=3; c.beginPath(); c.moveTo(mx,-28); c.lineTo(mx,my); c.stroke(); c.lineWidth=1.7; for(const f of [0.78,0.52]){ const yy=-28+(my+28)*f, w=hw*(1.25-f*0.5); c.beginPath(); c.moveTo(mx-w,yy+2); c.lineTo(mx+w,yy-1); c.stroke(); }
-    /* what's left of the sails */
-    c.globalAlpha=a*0.5; c.beginPath(); const yy=-28+(my+28)*0.52, w=hw*0.9; c.moveTo(mx-w,yy+2); c.quadraticCurveTo(mx-w*0.4,yy+20+i*3,mx-w*0.8,yy+34); c.lineTo(mx-w*0.2,yy+26); c.lineTo(mx+w*0.3,yy+36); c.quadraticCurveTo(mx+w*0.8,yy+18,mx+w,yy-1); c.closePath(); c.fill(); c.globalAlpha=a; });
-  c.lineWidth=0.7; c.beginPath(); for(const [x0,y0,x1,y1] of [[-136,-46,-46,-118],[-46,-118,6,-134],[6,-134,56,-108],[56,-108,99,-48],[-46,-118,-80,-32],[6,-134,-24,-30],[6,-134,38,-30]]){ c.moveTo(x0,y0); c.lineTo(x1,y1); } c.stroke(); c.restore();
-  for(const [lx,ly,r] of [[-96,-38,17],[-20,-34,12],[34,-36,12],[96,-58,20]]){ const f=0.86+0.14*Math.sin(G.t/170+lx); glowAt(x+lx*k,y+ly*k,r*k*f,'#6affc0',0.62*a*lit); glowAt(x+lx*k,y+ly*k,3.4*k,'#eafff4',0.95*a*(0.4+0.6*lit)); } }
+/* the ship, as it comes up out of the fog: the painted one (fermata_far.webp, from tools/build_far_ship.py, whose numbers these are: its
+   middle, its waterline, the lanterns and stern windows, px), dark at night and in the fog, its lanterns green. x,y: the middle of its
+   hull, at the water; k: 1 is about 250 px long. D: how light it is. Kept ready in three sizes, or its ropes would sparkle far off */
+const FAR_SHIP={w:1073,h:632,mid:608,u:0.235,lamps:[[431,533,14],[482,510,13],[751,506,14],[774,524,13],[1043,417,19],[1062,435,16]],panes:[[975,550],[1002,547],[1027,541]]}, FAR_IM={};
+const farShip=()=>FAR_IM.im||(FAR_IM.im=fetchImg('assets/sprites/fermata_far.webp'));
+const farShipIn=()=>{ const im=farShip(); return im.complete&&im.naturalWidth>0||im._n>=8; };
+function farShipMade(D){ const key=Math.round(D*12); if(FAR_IM.key===key) return FAR_IM.cv; const im=farShip(); if(!im.complete||!im.naturalWidth) return null; const mx=(a,z)=>'rgb('+a.map((v,i)=>Math.round(v+(z[i]-v)*D)).join()+')', S=FAR_SHIP, L=[];
+  for(let n=0,w=S.w,h=S.h;n<3;n++,w=Math.round(w/2),h=Math.round(h/2)){ const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const c=cv.getContext('2d'); c.imageSmoothingQuality='high'; if(n){ c.drawImage(L[n-1],0,0,w,h); L.push(cv); continue; }
+    c.drawImage(im,0,0); c.globalCompositeOperation='multiply'; c.fillStyle=mx([92,122,140],[246,248,250]); c.fillRect(0,0,w,h); c.globalCompositeOperation='source-over'; c.globalAlpha=0.42-0.2*D; c.fillStyle=mx([23,48,58],[150,176,184]); c.fillRect(0,0,w,h);
+    c.globalAlpha=1; c.globalCompositeOperation='destination-in'; c.drawImage(im,0,0); L.push(cv); }
+  FAR_IM.key=key; return FAR_IM.cv=L; }
+function drawShipFar(c,x,y,k,a,D,lit=1){ const L=farShipMade(D); if(!L) return; const S=FAR_SHIP, q=k*S.u, need=q*Math.abs(c.getTransform().a), im=L[need>0.5?0:need>0.25?1:2];
+  c.save(); c.globalAlpha*=a; c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,x-S.mid*q,y-S.h*q,S.w*q,S.h*q); c.restore();
+  const at=(px,py)=>[x+(px-S.mid)*q,y+(py-S.h)*q];
+  for(const [px,py,r] of S.lamps){ const [X,Y]=at(px,py), f=0.86+0.14*Math.sin(G.t/170+px); glowAt(X,Y,r*k*f,'#6affc0',0.62*a*lit); glowAt(X,Y,2.6*k,'#eafff4',0.95*a*(0.25+0.75*lit)); }
+  for(const [px,py] of S.panes){ const [X,Y]=at(px,py); glowAt(X,Y,7*k,'#c8f0a0',0.3*a*lit); } }
 function drawBoatScene(){ const Q=SHIP.boat, W=SCR_W, H=VIEW_H, t=G.t-Q.t0, p=clamp(t/Q.ms,0,1), q=Q.back?1-p:p, hz=H*0.44, k=(WIDE?H/330:1.32), T=G.t/1000;
   if(typeof colOff==='function') colOff();
   /* (the watch over, the fog's thin and it's whatever hour it is: D, how light) */
@@ -259,7 +260,7 @@ function drawBoatScene(){ const Q=SHIP.boat, W=SCR_W, H=VIEW_H, t=G.t-Q.t0, p=cl
   const w=b.createLinearGradient(0,hz,0,H); w.addColorStop(0,mx([47,84,88],[150,196,200])); w.addColorStop(0.35,mx([23,54,64],[74,136,150])); w.addColorStop(1,mx([8,23,32],[28,78,98])); b.fillStyle=w; b.fillRect(0,hz,W,H-hz);
   if(night&&D<0.9){ b.save(); for(let i=0;i<70;i++){ const X=(i*0.7548%1)*W, Y=Math.pow(i*0.5698%1,1.3)*hz*0.86; b.globalAlpha=(1-D)*(0.25+0.5*(i*0.317%1))*(0.75+0.25*Math.sin(T*1.3+i)); b.fillStyle='#e8f2ff'; const R=0.5+0.7*(i*0.413%1); b.beginPath(); b.arc(X,Y,R,0,TAU); b.fill(); } b.restore(); }
   /* the ship ahead, larger and plainer the nearer they get */
-  const e=q*q*(3-2*q), sk=k*(0.24+0.62*e), sx=W*(0.30-0.05*e), sy=hz+3+8*e, sa=free?clamp(0.55+q,0,1):clamp((q-0.14)/0.5,0,1), sc=mx([23,48,58],[70,84,86]); if(sa>0){ drawShipFar(b,sx,sy,sk,0.94*sa,sc,1-0.8*D); b.save(); b.beginPath(); b.rect(0,sy,W,H-sy); b.clip(); b.globalAlpha=0.22*sa; b.translate(0,2*sy); b.scale(1,-1); drawShipFar(b,sx,sy,sk,0.5,sc,1-0.9*D); b.restore(); }
+  const e=q*q*(3-2*q), sk=k*(0.24+0.62*e), sx=W*(0.30-0.05*e), sy=hz+3+8*e, sa=free?clamp(0.55+q,0,1):clamp((q-0.14)/0.5,0,1); if(sa>0){ drawShipFar(b,sx,sy,sk,0.94*sa,D,1-0.8*D); b.save(); b.beginPath(); b.rect(0,sy,W,H-sy); b.clip(); b.globalAlpha=0.22*sa; b.translate(0,2*sy); b.scale(1,-1); drawShipFar(b,sx,sy,sk,0.5,D,1-0.9*D); b.restore(); }
   fogBand(b,W,hz-46*k,96*k,-9,0.95*fg,1.5*k);
   /* the water: long low lines, sliding by */
   b.save(); for(let i=0;i<46;i++){ const d=((i*0.618)%1), y=hz+6+Math.pow(d,1.7)*(H-hz), z=0.3+d*1.5, sp=(10+38*d)*(Q.back?-1:1), L=(26+(i*37%60))*z, x=(((i*197.3+T*sp)%(W+240))+W+240)%(W+240)-120, al=(0.05+0.15*d)*(0.6+0.4*Math.sin(T*1.1+i*1.7)); b.fillStyle='rgba(170,214,210,'+al.toFixed(3)+')'; b.beginPath(); b.ellipse(x,y,L,0.55*z+0.25,0,0,TAU); b.fill(); } b.restore();
@@ -269,10 +270,10 @@ function drawBoatScene(){ const Q=SHIP.boat, W=SCR_W, H=VIEW_H, t=G.t-Q.t0, p=cl
   { const R=120*bk*f, g=b.createRadialGradient(lx,ly,0,lx,ly,R), a=0.30*(1-0.8*D); [[0,1],[0.12,0.80],[0.3,0.46],[0.55,0.18],[0.8,0.045],[1,0]].forEach(([p0,v])=>g.addColorStop(p0,'rgba(255,184,96,'+(a*v).toFixed(4)+')')); b.save(); b.globalCompositeOperation='lighter'; b.fillStyle=g; b.fillRect(lx-R,ly-R,R*2,R*2); b.restore(); }
   b.save(); b.globalAlpha=0.5; b.fillStyle='#06131a'; b.beginPath(); b.ellipse(bx,by+5*bk,72*bk,6.5*bk,0,0,TAU); b.fill(); b.restore();
   for(let i=0;i<9;i++){ const yy=by+(8+i*7)*bk, ww=(13-i)*(0.7+0.3*Math.sin(T*2.3+i*1.3))*bk; b.fillStyle='rgba(255,190,104,'+(0.34*(1-i/9)*(1-0.8*D)).toFixed(3)+')'; b.beginPath(); b.ellipse(lx+Math.sin(T*1.7+i)*3*bk,yy,Math.max(1,ww),1.3*bk,0,0,TAU); b.fill(); }
-  drawSkiff(b,'back',bx,by,bk,flip,bob);
+  drawSkiff(b,'back',bx,by,bk,flip,bob,D);
   b.save(); if(flip){ b.translate(2*bx,0); b.scale(-1,1); } boatFolk(b,bx,by+bob-11*bk,bk,D); b.restore();
-  drawSkiff(b,'front',bx,by,bk,flip,bob); glowAt(lx,ly,16*bk*f,'#ffd890',0.9*(1-0.75*D)); glowAt(lx,ly,5*bk,'#ffffff',0.8*(1-0.6*D));
-  if(T-(Q.poleT||-9)>3.8/1&&Math.sin(G.t/1900*Math.PI)>0.9){ Q.poleT=T; poleSound(); }
+  drawSkiff(b,'front',bx,by,bk,flip,bob,D); b.save(); if(flip){ b.translate(2*bx,0); b.scale(-1,1); } boatPole(b,bx,by+bob-11*bk,bk,D); b.restore(); glowAt(lx,ly,16*bk*f,'#ffd890',0.9*(1-0.75*D)); glowAt(lx,ly,5*bk,'#ffffff',0.8*(1-0.6*D));
+  if(T-(Q.poleT||-9)>2&&boatPush()>18&&boatPush()<24){ Q.poleT=T; poleSound(); }
   b.save(); b.globalAlpha=0.8*fg*fg; fogBand(b,W,by-44*k,84*k,16*(flip?-1:1),0.62,1.9*k); fogBand(b,W,H-70*k,104*k,30*(flip?-1:1),0.75,2.4*k); b.restore();
   const v=b.createRadialGradient(W/2,H*0.58,H*0.25,W/2,H*0.55,Math.max(W,H)*0.72); v.addColorStop(0,'rgba(4,12,18,0)'); v.addColorStop(1,'rgba(4,12,18,'+(0.72*(1-0.75*D)).toFixed(3)+')'); b.fillStyle=v; b.fillRect(0,0,W,H);
   blit(); }

@@ -207,10 +207,19 @@ function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors,alpha){
 /* Her kind of shadow for anyone else drawn from a sheet of frames (the townsfolk: drawFolk):
    the frame (img's sx,sy,w,h, its top left at ox,oy from the feet, in sheet px) drawn at k
    canvas px per sheet px around their feet x,y, softened the same way, with the same patch
-   under them where there's no sun. FSIL/FSOFT: scratch canvases of their own, grown to fit.
+   under them where there's no sun. FSOFT: a scratch canvas of their own, grown to fit.
    feet: [m,b], the line y=m*x+b through where their two feet touch the ground (FOLK_FEET), for someone standing still: the
    shadow's laid from that line, so it starts at each foot however they're turned (the user, Dec 23) */
-const FSIL=document.createElement('canvas'), FSILG=FSIL.getContext('2d'), FSOFT=document.createElement('canvas'), FSOFTG=FSOFT.getContext('2d');
+const FSOFT=document.createElement('canvas'), FSOFTG=FSOFT.getContext('2d');
+/* Silhouettes kept on one sheet as they're made (SHKEEP, 5 MB; cleared and begun again when it's full), so ten people standing about cost ten
+   copies from one picture, not ten pictures made afresh every frame. Only for pictures that never change (a loaded sheet, or a row cut from
+   one: 97-festivals.js), not a scratch canvas. */
+const SHKEEP=document.createElement('canvas'), SHKG=SHKEEP.getContext('2d'), SHK_W=1280, SHK_H=1024, SHK_AT={m:new Map(),x:0,y:0,h:0,rgb:'',id:new WeakMap(),n:0};
+function silKept(img,sx,sy,w,h,rgb){ if(!(img instanceof HTMLImageElement||img.at)||w>200||h>200) return null; const S=SHK_AT; let id=S.id.get(img); if(!id) S.id.set(img,id=++S.n);
+  if(S.rgb!==rgb){ S.rgb=rgb; S.m.clear(); S.x=S.y=S.h=0; if(SHKEEP.width!==SHK_W){ SHKEEP.width=SHK_W; SHKEEP.height=SHK_H; } SHKG.clearRect(0,0,SHK_W,SHK_H); }
+  const k=id+','+sx+','+sy+','+w+','+h; let q=S.m.get(k); if(q) return q;
+  if(S.x+w+2>SHK_W){ S.x=0; S.y+=S.h+2; S.h=0; } if(S.y+h>SHK_H){ S.m.clear(); S.x=S.y=S.h=0; SHKG.clearRect(0,0,SHK_W,SHK_H); }
+  q={x:S.x,y:S.y,fresh:true}; S.x+=w+2; S.h=Math.max(S.h,h); S.m.set(k,q); return q; }
 function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors,dark,feet){          /* (dark: how much darker than hers) */
   if(shSkip(c)) return;
   const [r,g,bl]=shadeRGB(), rgb=r+','+g+','+bl, s=shadeSun(), L=shK(c);
@@ -221,20 +230,17 @@ function spriteShadow(c,img,sx,sy,w,h,ox,oy,x,y,k,indoors,dark,feet){          /
     grad.addColorStop(0,'rgba('+rgb+',.42)'); grad.addColorStop(.6,'rgba('+rgb+',.25)'); grad.addColorStop(1,'rgba('+rgb+',0)');
     c.fillStyle=grad; c.beginPath(); c.arc(0,0,rx,0,7); c.fill(); c.restore(); }
   if(s.strength>0&&!indoors){
-    if(FSIL.width<w||FSIL.height<h){ FSIL.width=Math.max(FSIL.width,w); FSIL.height=Math.max(FSIL.height,h);
-      FSOFT.width=Math.ceil(FSIL.width/3); FSOFT.height=Math.ceil(FSIL.height/3); }
-    FSILG.setTransform(1,0,0,1,0,0); FSILG.globalCompositeOperation='source-over'; FSILG.clearRect(0,0,FSIL.width,FSIL.height);
-    FSILG.drawImage(img,sx,sy,w,h,0,0,w,h);
-    FSILG.globalCompositeOperation='source-in'; FSILG.fillStyle='rgb('+rgb+')'; FSILG.fillRect(0,0,w,h);
-    const sw=Math.ceil(w/3), sh=Math.ceil(h/3);
-    FSOFTG.clearRect(0,0,FSOFT.width,FSOFT.height); FSOFTG.imageSmoothingEnabled=true; FSOFTG.drawImage(FSIL,0,0,w,h,0,0,sw,sh);
+    /* (its silhouette, straight at a third the size, which is what makes it soft: until Dec 25 it was made at full size first, 4 ms a frame at a fair) */
+    const sw=Math.ceil(w/3), sh=Math.ceil(h/3), kept=silKept(img,sx,sy,sw,sh,rgb); if(kept&&!kept.fresh){ /* (made already) */ } else { if(FSOFT.width<sw||FSOFT.height<sh){ FSOFT.width=Math.max(FSOFT.width,sw); FSOFT.height=Math.max(FSOFT.height,sh); }
+    FSOFTG.setTransform(1,0,0,1,0,0); FSOFTG.globalCompositeOperation='copy'; FSOFTG.imageSmoothingEnabled=true; FSOFTG.drawImage(img,sx,sy,w,h,0,0,sw,sh);
+    FSOFTG.globalCompositeOperation='source-in'; FSOFTG.fillStyle='rgb('+rgb+')'; FSOFTG.fillRect(0,0,sw,sh); if(kept){ kept.fresh=false; SHKG.drawImage(FSOFT,0,0,sw,sh,kept.x,kept.y,sw,sh); } }
     const {gx,gy,len}=s;
     c.globalAlpha=Math.min(1,0.36*(dark||1)*s.strength*wxShade()*L); c.imageSmoothingEnabled=true;
     if(feet){ const r0=feet[1], X=len*gx, Y=len*gy*GROUND_TILT, t=Y/(X||1e-6); let q=Math.max(-.5,Math.min(.5,feet[0]));
       if(t>0?q>t-.45:q<t+.45) q=t>0?Math.max(0,t-.45):Math.min(0,t+.45);      /* (feet in a line the way the shadow falls: kept wide enough to have a body, not a streak) */
       c.transform(1+X*q,q+Y*q,-X,-Y,X*r0,r0+Y*r0); }
     else c.transform(gy,-gx*GROUND_TILT,-len*gx,-len*gy*GROUND_TILT,0,0);
-    c.drawImage(FSOFT,0,0,sw,sh,ox,oy,w,h); }
+    if(kept) c.drawImage(SHKEEP,kept.x,kept.y,sw,sh,ox,oy,w,h); else c.drawImage(FSOFT,0,0,sw,sh,ox,oy,w,h); }
   c.restore();
 }
 /* The same kind of shadow for everything else in the garden (plants, yard decorations,

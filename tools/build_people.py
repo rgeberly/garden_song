@@ -270,7 +270,8 @@ def portrait_cut(a):
 
 
 # white showing through a gap in someone's other faces (by an arm, her neck, between locks of hair), as points: shares of the picture
-MOOD_GAPS = {'chason-talking': [(.2, .985), (.79, .985), (.17, .99)], 'lil-flustered': [(.357, .633), (.916, .542), (.911, .6), (.892, .741), (.892, .446), (.245, .505), (.242, .422), (.816, .281), (.847, .345)],
+MOOD_GAPS = {'dracula-eureka': [(0.3004, 0.1266), (0.7056, 0.1728), (0.7459, 0.2759), (0.2079, 0.2931), (0.7571, 0.3255), (0.1629, 0.3863), (0.7512, 0.4247), (0.7631, 0.4577), (0.1167, 0.4934), (0.0592, 0.5059), (0.7816, 0.5238), (0.8331, 0.5304), (0.9019, 0.613), (0.884, 0.6481), (0.9151, 0.7201)], 'lil-eureka': [(0.6977, 0.1476), (0.7687, 0.2133), (0.7787, 0.2545), (0.8179, 0.3089), (0.855, 0.3719), (0.2439, 0.3752), (0.8318, 0.3726), (0.8417, 0.4131), (0.2386, 0.4356), (0.849, 0.4257), (0.8835, 0.4482), (0.2425, 0.4735), (0.8616, 0.4874), (0.8723, 0.496), (0.2551, 0.4954), (0.9035, 0.5133), (0.2498, 0.5226), (0.3328, 0.5246), (0.36, 0.5843), (0.3368, 0.5703), (0.2565, 0.6679), (0.9061, 0.6095), (0.3859, 0.6228), (0.8915, 0.6287), (0.3354, 0.638), (0.3918, 0.6646), (0.2744, 0.6566), (0.8683, 0.6692), (0.2837, 0.6752), (0.3235, 0.6798), (0.8889, 0.6845), (0.9041, 0.7024), (0.8796, 0.79)], 'bella-eureka': [(0.2396, 0.6522)],      # (the eureka faces, Dec 25)
+    'chason-talking': [(.2, .985), (.79, .985), (.17, .99)], 'lil-flustered': [(.357, .633), (.916, .542), (.911, .6), (.892, .741), (.892, .446), (.245, .505), (.242, .422), (.816, .281), (.847, .345)],
     'lil-friendly': [(.356, .617), (.866, .345), (.93, .561), (.333, .67), (.394, .636)],
     'lil-furious': [(.338, .688), (.231, .437), (.385, .674), (.295, .636)], 'lil-sad': [(.29, .692), (.33, .612)],
     'chason-pumped': [(0, .999), (.824, .999)], 'phil-shaking-drink': [(.44, .486), (.244, .585), (.228, .999)],
@@ -588,9 +589,9 @@ PET_FACES = {'bella': (os.path.join(SRC, 'Bella', 'bella portrait.png'), 0, 0, 1
 
 
 def pet_face(pid, path, fx, fy, side):
-    a = gold_tooth(cv2.imread(path, cv2.IMREAD_UNCHANGED), fn[9:-4], os.path.dirname(path))
+    a = cv2.imread(path, cv2.IMREAD_UNCHANGED)
     if a.shape[2] == 3: a = cv2.cvtColor(a, cv2.COLOR_BGR2BGRA)
-    a = bust_cut(a) if side == 1 else B.remove_white(a, 0, pixel=True)
+    a = bust_cut(a, gaps=MOOD_GAPS.get(pid, ())) if side == 1 else B.remove_white(a, 0, pixel=True)
     if side == 1: a = trim(a); a = cv2.copyMakeBorder(a, max(0, a.shape[1] - a.shape[0]), 0, 0, 0, cv2.BORDER_CONSTANT)      # (a picture all her own: its body runs off the right and the foot)
     H, W = a.shape[:2]; x0, y0, n = int(fx * W), int(fy * H), int(side * min(W, H))
     sq = cv2.resize(a[y0:y0 + n, x0:x0 + n], (PORTRAIT_H, PORTRAIT_H), interpolation=cv2.INTER_AREA)

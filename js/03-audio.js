@@ -20,7 +20,7 @@ let songGain=null;                         /* the rhythm game's recordings (musi
 const CAT_GAIN={};                         /* each kind of sound effect's own level, into sfxGain */
 /* in a fight (its music and sounds are the battle ones) */
 const inFight=()=>{ try{ return !!B; }catch(e){ return false; } };    /* (B: js/12-battle.js) */
-const musicCat=k=>['battle','boss','boss2','graveyard_boss','victory'].includes(k)?'bmusic':'fmusic';
+const musicCat=k=>['battle','boss','boss2','graveyard_battle','graveyard_boss','victory'].includes(k)?'bmusic':'fmusic';
 /* what kind of sound a key is */
 function sndCat(key){
   key=key||'';
@@ -251,19 +251,20 @@ function thud(){ sndN++; if(!AC)return;
 const THEME={prog:[[2,6,9],[-5,-1,2],[-1,2,6],[-3,1,4]]};
 /* recorded themes, cross-faded */
 const TRACKS={}; let curTrack=null, musicOn=false;
-const TRACK_VOL={title:0.55,calm:0.42,battle:0.5,boss:0.55,graveyard_boss:0.55,home:0.55};
+const TRACK_VOL={title:0.55,calm:0.42,battle:0.5,boss:0.55,graveyard_battle:0.5,graveyard_boss:0.55,home:0.55};
 /* Late at night the field music fades away outdoors (MUSIC_NIGHT: over 9 PM to 10 PM, by the
    clock), leaving the background sounds and footsteps; in the house and the town's rooms it
    plays on. updateNightMusic keeps the playing track's level with the clock. */
 const MUSIC_NIGHT=[21,22];
 function nightMusicK(k){
   if(typeof G==='undefined'||!G||G.scene==='title'||typeof PLACES==='undefined'||k!==areaMusic()) return 1;
+  if(typeof catGrim==='function'&&catGrim()) return 1;          /* (the lit graveyard's own music, whatever the hour: 93-catacombs.js) */
   if(typeof ambHere==='function'&&ambHere()?!ambMusicNight():G.indoors||(PLACES[G.area]&&PLACES[G.area].room)) return 1;      /* (where it fades is the ambience editor's to say) */
   return clamp((MUSIC_NIGHT[1]-G.clock/60)/(MUSIC_NIGHT[1]-MUSIC_NIGHT[0]),0,1);
 }
 /* (a place's own level for its music: the ambience editor's) */
 const placeMusicK=k=>typeof ambMusicVol==='function'&&typeof G!=='undefined'&&G&&G.scene!=='title'&&typeof PLACES!=='undefined'&&k===areaMusic()?ambMusicVol():1;
-const trackVol=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k))*nightMusicK(k)*placeMusicK(k)*(typeof scooterK==='function'?scooterK():1)*(typeof opMusicK==='function'?opMusicK():1);
+const trackVol=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k))*nightMusicK(k)*placeMusicK(k)*(typeof scooterK==='function'?scooterK():1)*(typeof opMusicK==='function'?opMusicK():1)*(typeof hushK==='function'?hushK():1);
 function updateNightMusic(){
   const a=TRACKS[curTrack]; if(!a||a._f||performance.now()<duckUntil) return;   /* (not mid-fade or turned down for a song) */
   const to=Math.min(1,trackVol(curTrack)), v=(a._v||0)+clamp(to-(a._v||0),-0.02,0.02);        /* (eased: the same tune may be softer in the next place) */

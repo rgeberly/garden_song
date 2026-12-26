@@ -122,6 +122,12 @@ const AMBIENCE={"v":1,"places":{
   {"sound":"background_night","vol":0.13,"pan":0,"when":"night","seasons":["spring","summer","fall"],"weather":{"rain":0.4,"storm":0,"snow":0},"muffle":0.35,"spot":{"pts":[[660,330]],"near":50,"far":230,"pan":0.8}}]},
  "playroom":{"music":{"spring":null,"summer":null,"fall":null,"winter":null},"mvol":1,"mnight":false,"layers":[
   {"sound":"cave_drips","vol":0.24,"pan":0,"when":"always"}]},
+ "emptyhouse":{"music":{"spring":null,"summer":null,"fall":null,"winter":null},"mvol":1,"mnight":false,"layers":[
+  {"sound":"low_wind","vol":0.1,"pan":0,"when":"always"},
+  {"sound":"background_birds_chirping","vol":0.1,"pan":0,"when":"day","seasons":["spring","summer","fall"],"weather":{"cloudy":0.6,"rain":0,"storm":0,"snow":0,"fog":0.6},"muffle":0.5,"spot":{"pts":[[438,90]],"near":70,"far":380,"pan":0.6}},
+  {"sound":"background_night","vol":0.12,"pan":0,"when":"night","seasons":["spring","summer","fall"],"weather":{"cloudy":0.6,"rain":0.6,"storm":0.6,"snow":0,"fog":0.6},"muffle":0.5,"spot":{"pts":[[438,90]],"near":70,"far":380,"pan":0.6}},
+  {"sound":"rain","vol":0.26,"pan":0,"when":"always","weather":{"sunny":0,"cloudy":0,"storm":1.7,"snow":0,"fog":0},"muffle":0.3},
+  {"sound":"thunder","vol":0.54,"pan":0,"when":"always","weather":{"sunny":0,"cloudy":0,"rain":0,"snow":0,"fog":0}}]},
  "rootfall":{"music":{"spring":null,"summer":null,"fall":null,"winter":null},"mvol":1,"mnight":false,"layers":[
   {"sound":"tree_heart","vol":0.22,"pan":0,"when":"always"},
   {"sound":"cave_drips","vol":0.22,"pan":0,"when":"always"},

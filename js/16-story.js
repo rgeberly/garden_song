@@ -70,7 +70,7 @@ function storyTap(){
   const s=story&&story.steps[story.i]; if(!s) return;
   if(s.say){ if(typed(s)<s.text.length) story.t=1e9; else { sfxAt('talk_advance'); nextStep(); } }
   else if(s.popup&&story.t>450) nextStep();
-  else if(s.film!==undefined&&story.t>500){ const n=s.film==='stack'?0:(FILMS[s.film].rep.length+2)*22; if(story.t<n) story.t=n; else { sfxAt('talk_advance'); nextStep(); } }      /* (one of Doc's films: 53-chests.js) */
+  else if(s.film!==undefined&&story.t>500){ const n=s.film==='stack'?0:((typeof s.film==='object'?s.film:FILMS[s.film]).rep.length+2)*22; if(story.t<n) story.t=n; else { sfxAt('talk_advance'); nextStep(); } }      /* (one of Doc's films: 53-chests.js) */
   else if(s.letter&&story.t>400){ if(story.t<s.letter.end) story.t=s.letter.end+LETTER_PACE.fade; else { const n=story.steps[story.i+1]; if(n&&n.letter) paperSound(); else if(!s.letter.auto) sfxAt('talk_advance'); nextStep(); } }      /* (the rest of the page first: 48-opening.js) */
 }
 /* pictures for story scenes load on first use */

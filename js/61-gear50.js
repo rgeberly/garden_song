@@ -123,7 +123,7 @@ CRAFTS.push(...CRAFTS_NEW); { const at=new Map(CRAFTS.map((C,i)=>[C,i])); CRAFTS
 { const all=everythingTest; everythingTest=function(){ const r=all.apply(this,arguments); CRAFT_GEAR.forEach(([k])=>{ delete G.gear[k]; delete G.goods[k]; for(const id in G.equip) for(const s in G.equip[id]) if(G.equip[id][s]===k) delete G.equip[id][s]; }); return r; }; }
 /* where the rest will come from, once those places are made */
 const LATER={well:{mourner:'mourningveil'},catacombs:{candle:'(common: violetwax)',bookworm:'oldspectacles',chests:['boneflute','ouroborosring','velvetcape','smokingjacket']},
-  roots:{bramblehound:'blackthornfang',glowmoth:'mothcloak',brambleknot:'thornclaws',roothand:'ironwoodknot',chests:['barksleeve','dawnwhistle','muramasa','twilightcloak']},backlane:{house:'emptymirror (in a chest only Dracula can open, and nothing said of him there before he has joined: the user, Dec 24)'}};
+  roots:{bramblehound:'blackthornfang',glowmoth:'mothcloak',brambleknot:'thornclaws',roothand:'ironwoodknot',chests:['barksleeve','dawnwhistle','muramasa','twilightcloak']},backlane:{house:'emptymirror (in: 105-empty-house.js)'}};
 /* Ginger's present, at four hearts */
 FOLK_TALK.Ginger.lines.push({t:["I found this on the windowsill of the shop. I think it was left for me. I don't know who by.","A hummingbird dropped it. They beat their wings fifty times a second, you know. Tiny One should have it.",{run:()=>{ G.gear.hummingbirdfeather=1; autoSave(); }},{popup:"Got the Hummingbird Feather!",item:{gear:'hummingbirdfeather'}}],hearts:4,now:true,once:'hummingbird',if:()=>!!G.allies.tiny,w:4});
 /* what each is worth to Optimize beyond its numbers (01-content.js), and the words for the new perks (44-trees.js) */

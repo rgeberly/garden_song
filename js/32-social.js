@@ -20,7 +20,7 @@ const HEART_MAX=5, HEART_STEP=[10,20,30,40,50], HEART_AT=HEART_STEP.reduce((a,n)
 const TALK_PTS=1, REQ_PTS=4;
 /* who has hearts and takes gifts: the townsfolk, and Lil's dog Bella (PETS: no requests or festivals) */
 const PETS=['Bella'], hasHearts=n=>FOLK.includes(n)||PETS.includes(n);
-const LOVES={Chason:['flounder','salmon','squash','avocado','satsuma'],Phil:['truffle','porcini','chanterelle','morel','risotto','wine','mead'],
+const LOVES={Chason:['flounder','salmon','squash','avocado','satsuma'],Phil:['mango','truffle','porcini','chanterelle','morel','risotto','wine','mead'],
   Ginger:['violet','mtnlily','gentian','frostrose','edelweiss','snowdrop','heronplume','sorbet'],"Cap'n":['toenail','dolphin','tarpon','stolenfry','catfish'],   /* (the Captain's Toenail: it's his, he loves getting them back: the user, Dec 12) */
  
   Lil:['coffee','cider','toddy','mead','wine','collar','chewball','muscadine'],Gerald:['chanterelle','porcini','morel','pumpkinsoup','risotto','greensstew'],

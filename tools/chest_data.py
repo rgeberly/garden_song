@@ -11,7 +11,7 @@ FILE = os.path.join(ROOT, 'js', 'data', 'chests.js')
 HEAD = ("/* the treasure chests: where they stand and what's in them (js/53-chests.js says what each field means).\n"
         "   Made by the prop editor's Chests layer (tools/prop-editor.html); it can be edited by hand too, kept as JSON. */\n")
 SOON = ('well', 'ship', 'catacombs', 'roots', 'later')       # (places not made yet; 'later': no place picked)
-NEED = ('tituba', 'ivy', 'tiny', 'tex', 'song')
+NEED = ('tituba', 'ivy', 'tiny', 'tex', 'song', 'dracula')
 KEY = re.compile(r'^[A-Za-z0-9_]{1,40}$')
 
 

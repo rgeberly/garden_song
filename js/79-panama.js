@@ -121,6 +121,7 @@ Object.assign(GOODS,{
   lastpineapple:{name:"Last Pineapple",      value:0, kind:'food', col:'#e8a830', use:{hp:40,mp:10}, flavor:"His last one. There were eleven behind it."},
   chococigar:   {name:"Chocolate Cigar",     value:0, kind:'food', col:'#5a3420', use:{mp:40}, flavor:"The finest Cuban, he says. The finest Cuban chocolate, he says, a while later."},
   colada:       {name:"Piña Colada",         value:0, kind:'food', drink:true, pic:'pina colada', col:'#f4ecc8', use:{hpAll:30,mpAll:30}, flavor:"One glass, five straws. He won't make it without the umbrella."},
+  mango:        {name:"Mango",               value:0, kind:'food', col:'#f0902a', use:{hp:25,mp:25}, flavor:"So ripe you can smell it from the path. Eat it over a sink, he says. Or an ocean."},
   maraca:       {name:"Single Maraca",       value:8, kind:'drop', full:true, col:'#d83a2a', flavor:"There used to be two. He doesn't want to talk about it."},
   bigfoothair:  {name:"Certified Bigfoot Hair",value:6, kind:'drop', full:true, pic:'bigfoot hair', col:'#7a5638', flavor:"The certificate is in his handwriting. Smells like goat."},
 });
@@ -128,13 +129,13 @@ const PAN_CRATE=60, PAN_CRATES=['rottenegg','maraca','lastpineapple','mirror','b
 /* (his spots are all to one side of the cart, far enough off that none of him, stick and poncho and all, ever covers it: the user, Dec 23) */
 const PAN_PLACES=[
   {id:'beach',w:5,at:[278,446],dir:3,cart:[334,440],spots:[[278,446,3],[268,456,4],[272,440,2]],
-    stock:[['lastpineapple',55],['colada',300],['chococigar',45],['sunscreen',60],['umbrella',190],['bait',550],['maraca',35]]},
+    stock:[['lastpineapple',55],['mango',50],['colada',300],['chococigar',45],['sunscreen',60],['umbrella',190],['bait',550],['maraca',35]]},
   {id:'cove',w:4,at:[440,446],dir:3,cart:[516,438],spots:[[440,446,3],[428,456,4],[432,440,2]],
-    stock:[['lastpineapple',55],['chococigar',45],['bait',550],['chum',230],['net',80],['lozenge',40],['antidote',30]]},
+    stock:[['lastpineapple',55],['mango',50],['chococigar',45],['bait',550],['chum',230],['net',80],['lozenge',40],['antidote',30]]},
   {id:'trail',w:4,at:[318,656],dir:3,cart:[386,650],spots:[[318,656,3],[310,660,4],[314,648,2]],
-    stock:[['lastpineapple',55],['chococigar',45],['sunscreen',60],['antidote',30],['eyedrops',30],['cheese',70],['bigfoothair',30]]},
+    stock:[['lastpineapple',55],['mango',50],['chococigar',45],['sunscreen',60],['antidote',30],['eyedrops',30],['cheese',70],['bigfoothair',30]]},
   {id:'swamp',w:5,at:[994,640],dir:3,cart:[1076,606],spots:[[994,640,3],[984,646,4],[992,650,2]],
-    stock:[['lastpineapple',55],['chococigar',45],['antidote',30],['tonic',140],['potentchum',450],['net',80],['bigfoothair',30]]},
+    stock:[['lastpineapple',55],['mango',50],['chococigar',45],['antidote',30],['tonic',140],['potentchum',450],['net',80],['bigfoothair',30]]},
   {id:'town',w:2,met:true,at:[252,446],dir:4,cart:[184,436],spots:[[252,446,4],[262,452,4],[256,440,5]],
     stock:[['lastpineapple',55],['colada',300],['chococigar',45],['mirror',100],['powder',95],['maraca',35],['bigfoothair',30]]},
   {id:'mountain',w:1,met:true,at:[563,288],dir:4,cart:[596,284],spots:[[563,288,4],[553,292,4],[560,284,1]],

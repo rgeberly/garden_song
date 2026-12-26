@@ -241,7 +241,7 @@ const carolSpots=[['Doc',272,414,2],["Cap'n",280,436,1],['Gerald',298,452,1],['G
 const xmSpots=key=>key==='church'&&xmChurch()?eveSpots:key==='town'&&xmCarols()?carolSpots:null;
 folkHere=(was=>function(key){ const S=xmSpots(key); if(!S&&!(xmChurch()||xmCarols())) return was(key); const names=new Set((xmChurch()?eveSpots:carolSpots).map(q=>q[0]));
   if(!S) return was(key).filter(o=>!names.has(o.name));
-  return was(key).filter(o=>!names.has(o.name)).concat(S.map(([n,x,y,dir])=>{ const o=n==='Bella'?BELLA:FOLK_BY_NAME[n]&&FOLK_BY_NAME[n].obj; if(!o) return null; if(n==='Bella') return Object.assign(o,{x,y,moving:false,waiting:null,pose:null});
+  return was(key).filter(o=>!names.has(o.name)).concat(S.map(([n,x,y,dir])=>{ const o=n==='Bella'?BELLA:FOLK_BY_NAME[n]&&FOLK_BY_NAME[n].obj; if(!o) return null; if(n==='Bella') return Object.assign(o,{x,y,dir,moving:false,waiting:null,pose:null});
     Object.assign(o,{x,y,dir,moving:false,shop:undefined,reach:undefined,run:false,busk:false,sleepy:n==='Doc'&&key==='church',fade:1,act:null,seated:false,seg:null,umbrella:false}); if(talkingTo(n)) o.dir=dirFromVec(G.player.x-x,G.player.y+9-y); return o; }).filter(Boolean)); })(folkHere);
 lifeTick=(was=>function(dt){ if(xmSpots(G.area)) return; was(dt); })(lifeTick);
 const EVE_FLAMES=[[244,146],[270,150],[330,150],[356,146],[247,104],[353,104],[180,148],[190,146],[200,148],[407,148],[418,146],[428,148]];

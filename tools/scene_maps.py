@@ -186,7 +186,7 @@ S['mountain'] = dict(folder='mountain', paint='mountain_%s', seasons=('spring', 
 # the Back Lane (Dec 18, traced by hand along every outline: its data in backlane_map.py, as the village's; one painting all
 # year): behind the village's houses, round the old well; the graveyard at the left edge, the village's street at the right
 import backlane_map as BACKLANE
-S['backlane'] = dict(folder='back lane', paint='back lane', seasons=None, hk=MC.SIZE['backlane'], margin=(0.11, 0.047), wired=BACKLANE, exits=BACKLANE.EXITS)
+S['backlane'] = dict(folder='back lane', paint='backlane_%s', seasons=('spring', 'summer', 'fall', 'winter'), one_wall=True, hk=MC.SIZE['backlane'], margin=(0.11, 0.047), wired=BACKLANE, exits=BACKLANE.EXITS)
 
 # Bigfoot's Den (Dec 18, traced by hand: its data in den_map.py, as the swamp's): the cave floor up to his nest, a little way behind
 # the raised ledges and down behind the near wall, and out under its arch to the Deeper Woods
@@ -207,7 +207,7 @@ S['cove'] = dict(folder='cove', paint='cove_%s', seasons=('spring', 'summer', 'f
 # the story's four dungeons (Dec 24): traced by hand as the den was, a file a dungeon with a class of tables for each place
 # (dungeon_places.py's Map says what's in one); a place not traced yet isn't here
 import dungeon_places as DP, importlib
-for _m in ('well_map', 'ship_map', 'catacombs_map', 'roots_map', 'cave_map'):
+for _m in ('well_map', 'ship_map', 'catacombs_map', 'roots_map', 'cave_map', 'empty_house_map'):
     if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), _m + '.py')): continue
     for _k, _t in importlib.import_module(_m).MAPS.items():
         S[_k] = dict(folder=DP.PLACES[_k][1], paint=DP.PLACES[_k][2], seasons=None, hk=MC.SIZE[_k], margin=getattr(_t, 'MARGIN', (0.11, 0.047)), wired=_t, exits=_t.EXITS)
@@ -432,7 +432,7 @@ def room(key, D, a, d):
 #   BASE         what each thing stands on, its whole footprint as it'd be seen through it: all that's blocked (BASE_SEASON)
 #   OPEN, EXITS  the ground, hidden or not, and the ways out
 #   BACK         (for map_check.py) what's behind everything and never drawn over her: (its foot, its outline)
-def bare(a, c, hide, least=0):
+def bare(a, c, hide, least=0, dark=0):
     """a bare tree's branches and trunk inside where its leaves were: darker than the snow round them, or bark (no blue in it);
     all in one piece, or with every bit in there of so many px (least)"""
     H, W = a.shape[:2]; x0, y0, x1, y1 = max(0, c.x - 40), max(0, c.y - 40), min(W, c.x + c.m.shape[1] + 40), min(H, c.y + c.m.shape[0] + 40); s = (slice(y0, y1), slice(x0, x1))
@@ -441,6 +441,7 @@ def bare(a, c, hide, least=0):
     V = LW.grey(a); bg = LW.grey(cv2.GaussianBlur(cv2.medianBlur(a, 5), (0, 0), 14)); r = cv2.dilate(m.astype(np.uint8), np.ones((61, 61), np.uint8)) > 0
     for h in hide: r &= ~h.full((H, W))[s]
     b, rd = a[..., 0].astype(int), a[..., 2].astype(int); bark = (rd > b + 2) & (V < 150)
+    bark[:max(0, dark - y0)] = False             # (above here there's rock and dirt behind it as brown as it is: only what's darker than they are)
     d = ((V < bg - 34) & (V < 120) | (V < 75) | bark) & r
     d = cv2.morphologyEx(cv2.morphologyEx(d.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(d, connectivity=8)
@@ -493,7 +494,7 @@ def wired_props(D, pic, season):
         L[n] = (f, done[n])
     if season == 'winter':
         for n in W.BARE:         # (BARE_CUT: what's seen between its twigs that isn't it; TRUNK: surely it)
-            c = bare(a, L[n][1], [L[k][1] for k in W.BARE_OFF.get(n, ())], getattr(W, 'BARE_LEAST', {}).get(n, 0)); no, yes = getattr(W, 'BARE_CUT', {}).get(n), getattr(W, 'TRUNK', {}).get(n)
+            c = bare(a, L[n][1], [L[k][1] for k in W.BARE_OFF.get(n, ())], getattr(W, 'BARE_LEAST', {}).get(n, 0), getattr(W, 'BARE_DARK', {}).get(n, 0)); no, yes = getattr(W, 'BARE_CUT', {}).get(n), getattr(W, 'TRUNK', {}).get(n)
             if no or yes: c = LW.Cut(c.full(a.shape[:2]) & ~poly(a, no or []) | poly(a, yes or []))
             L[n] = (L[n][0], c)
     out = []
@@ -570,6 +571,7 @@ def wired(key, D, ss, pic, d):
 
 def build(key):
     import new_places as NP, map_edit as ME
+    if key in ('forest', 'deepwoods'): return print(key, 'is made by carry_seasons.py now (Dec 25): its painting is three times the size it was traced at')
     D = S[key]; ss = D['seasons'] or (None,)
     if '--season' in sys.argv: ss = tuple(sys.argv[sys.argv.index('--season') + 1].split(','))          # (just one season's props, for a check)
     pic = lambda s: cv2.imread(TP.find_map(D['paint'] % s if s else D['paint']))

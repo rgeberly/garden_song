@@ -20,6 +20,8 @@ const NEEDS={
   ivy:{no:"It's shut tight, and the latch is on the inside. There's a gap about as wide as a garden hose.",yes:"(Ivy pours herself through the gap. A click. She comes out looking very pleased.)"},
   tiny:{no:"The key's right there. On a branch. Forty feet up.",yes:"(Tiny One comes back with the key. And a worm. The worm's for him.)"},
   tex:{no:"There's a boulder leaning on the lid. It isn't in a hurry.",yes:"(Tex leans on the boulder. Nothing happens for a good long while. Then the boulder gives up.)"},
+  /* (nothing's said of him before he's with her: the user, Dec 24) */
+  dracula:{no:"It's locked, and the keyhole's about as wide as a pin.",yes:"(Dracula turns to mist, and goes in at the keyhole. A click. He comes out with cobwebs on his collar.)"},
   song:{no:"It's asleep.",yes:"(It's a chest, and it's asleep. She plays it something gentle. The lid comes up with a yawn.)"}};
 /* a chest that's someone's, shut till she's beaten them (the user, Dec 21: Florida Man's on the fish camp's porch could be had on a day he
    wasn't there, or by walking past him; he stands on the only steps up now: florSolid, 65-wild-bosses.js) */
@@ -163,7 +165,7 @@ function scanPic(n,base){
 const FILM_BOX={w:212,h:283};
 const filmRows=(F,tw)=>F.rep?wrapLines('"'+F.rep+'"',WIDE?wpx(13.2):19,tw-28):[];          /* (wide: a TV's sizes, wpx) */
 function drawFilm(n){
-  const t=story.t, k=clamp(t/700,0,1), on=k<1?(Math.sin(k*40)>0?1:0.35)*k:0.97+0.03*Math.sin(performance.now()/90), F=n==='stack'?{who:"CHEST. SUNSHINE. ALL FIVE",rep:"",pic:'stack:1'}:FILMS[n];
+  const t=story.t, k=clamp(t/700,0,1), on=k<1?(Math.sin(k*40)>0?1:0.35)*k:0.97+0.03*Math.sin(performance.now()/90), F=n==='stack'?{who:"CHEST. SUNSHINE. ALL FIVE",rep:"",pic:'stack:1'}:typeof n==='object'?n:FILMS[n];
   const im=filmPic(F.pic), W=FILM_BOX.w, H=FILM_BOX.h, x=WIDE?LW/2-W-22:(LW-W)/2, y=WIDE?Math.max(14,(VIEW_H-H)/2):26;
   wipeBuf(); scrim(0.62); colOn();
   b.save(); b.fillStyle='#2a3040'; b.strokeStyle='#0a0e1c'; b.lineWidth=3; b.beginPath(); b.roundRect(x-9,y-9,W+18,H+18,7); b.fill(); b.stroke(); b.fillStyle='rgb('+[214,232,250].map(v=>Math.round(v*on*(n==='stack'?0.5:1))).join()+')'; b.fillRect(x,y,W,H);

@@ -71,7 +71,7 @@ function enterBattle(pest,kinds){
       vr:rnd(-0.006,0.006),delay:(d/Math.hypot(ox,oy))*120+rnd(0,40)}); }
   BI={t:0,pest,kinds,snap,shards,ox,oy,set:false};
   enemySheet(pest.species); pestPool().forEach(enemySheet);      /* (any pest that might join, loading while the screen shatters) */
-  G.scene='battleIn'; sfx('battle_start'); if(PESTS[pest.species].boss) sfx('cinematic_impact'); setMusic(PESTS[pest.species].music||(PESTS[pest.species].boss?'boss':'battle'));
+  G.scene='battleIn'; sfx('battle_start'); if(PESTS[pest.species].boss) sfx('cinematic_impact'); setMusic(PESTS[pest.species].music||(PESTS[pest.species].boss?'boss':typeof catGrim==='function'&&catGrim()?'graveyard_battle':'battle'));
 }
 /* drawn over the whole screen, after everything else */
 function drawBattleIn(dt){
@@ -125,9 +125,9 @@ function startBattle(pest,kinds,quiet){
   const enc=!kinds&&pest.enc&&pest.enc[0]&&pest.enc[0].sp===pest.species?pest.enc:null;
   if(enc) kinds=enc.map(e=>e.sp);
   if(!kinds){ kinds=[pest.species];
-    const pk=PESTS[pest.species].pack; if(pk) for(let i=ri(pk[0],pk[1]);i>0;i--) kinds.push(pest.species);   /* (a pack comes together) */
+    const pk=PESTS[pest.species].pack, two=party.length<3; if(pk) for(let i=ri(pk[0],two?pk[0]:pk[1]);i>0;i--) kinds.push(pest.species);   /* (a pack comes together; the least of it, and nobody else with it, for one or two of the party: three Ghost Crabs could wear a Lv.6 pair down, Dec 25) */
     if(PESTS[pest.species].friends&&Math.random()<PESTS[pest.species].friends) for(let i=ri(1,2);i>0;i--) kinds.push(pest.species);          /* (Bingbong, now and then) */
-    const more=boss?0:party.length===5?pickWeighted(FULL_PARTY_FOES).n-1
+    const more=boss||two&&kinds.length>1?0:party.length===5?pickWeighted(FULL_PARTY_FOES).n-1
       :Array.from({length:party.length-1}).filter(()=>Math.random()<EXTRA_FOE).length;
     for(let i=0;i<more&&kinds.length<(pest.sea?3:5);i++){ const pool=(pest.sea?['jelly']:G.area==='trail'?areaPool(pest.y):pestPool()).filter(k=>!(PESTS[k].one&&kinds.includes(k)));   /* (only one moose) */
       if(pool.length) kinds.push(pool[ri(0,pool.length-1)]); } }
@@ -166,7 +166,7 @@ function startBattle(pest,kinds,quiet){
      wane:null,                      /* the troubles to count down when the next one acts (see wane) */
      over:null,pops:[],fx:[],anim:null,shout:null};
   B.party.forEach(id=>B.st[id]={});
-  G.scene='battle'; fightTrack(PESTS[pest.species].music||(boss?'boss':'battle')); if(!quiet){ sfx('battle_start'); if(boss) sfx('cinematic_impact'); } partyImg(); backdropImg();
+  G.scene='battle'; fightTrack(PESTS[pest.species].music||(boss?'boss':typeof catGrim==='function'&&catGrim()?'graveyard_battle':'battle')); if(!quiet){ sfx('battle_start'); if(boss) sfx('cinematic_impact'); } partyImg(); backdropImg();
   const hello=foes.find(f=>PESTS[f.sp].hello); if(hello) bLater(()=>sfxAt(PESTS[hello.sp].hello),650);          /* (Panama Jr.: a knock of wood) */
   if(foes.some(f=>f.sp==='bingbong')) bLater(()=>sfxAt('bingbong_hello'),650);          /* ("I am Bingbong": the user, Dec 21) */
   if(suited()){ portraitImg('kaitlyn'); portraitImg('kaitlyn-bikini-battle'); }              /* (her portrait in her bikini, made before a cut-in wants it) */
@@ -2530,6 +2530,7 @@ function foeHits(f,sk,targets,charged,cover,sheet){
       const polish=cover&&cover.by===id?1-Math.min(0.8,perkOf(id,'guard')):1;      /* (Tex's Shell Polish, while covering) */
       const raw=f.atk*sk.pow*rnd(0.8,1.2)*(F.weak>0?0.6:1)*(charged?2:1)*pack*polish*(sk.pierce?1:B.shell[id]?0.25:braced?0.5:1);   /* (pierce: the heron's Spear goes through) */
       let dmg=soften(raw,statOf(id,'def'));
+      if(perkOf(id,'firstHalf')>0&&!(B.half||(B.half={}))[id]){ B.half[id]=1; dmg=Math.max(1,Math.round(dmg/2)); }      /* (Tituba always lands on her feet: Doc's check-up, 102-checkups.js) */
       /* Old Soul: half of it, and Tex quietly takes a fifth of what was meant for someone else */
       if(B.soul&&standing(B.soul.by)){ const by=B.soul.by, share=by!==id?Math.max(1,Math.round(dmg*0.2)):0; dmg=Math.max(1,Math.round(dmg/2));
         if(share){ const T=member(by), ts=slotOf(by); T.hp=Math.max(0,T.hp-share); pop("-"+share,ts.x,headOf(by),'#e0c080'); if(!standing(by)&&!reborn(by)){ lines.push(PARTY_INFO[by].name+" is down!"); B.fell=true; } } }
@@ -3080,16 +3081,16 @@ function TO(t,x,y,size,col,align,bold,w){ const o=w||1.2;
    it loads; it's made ready ahead, see prebakeBattle). */
 const BACK_HORIZON={spring:0.60,summer:0.60,fall:0.60,winter:0.60,
   mountain_spring:0.60,mountain_summer:0.60,mountain_fall:0.60,mountain_winter:0.60,
-  forest_spring:0.55, deepwoods_spring:0.60, beach_spring:0.56, beach_winter:0.56,
+  forest_spring:0.55, forest_summer:0.56, forest_fall:0.56, forest_winter:0.56, deepwoods_spring:0.60, deepwoods_summer:0.60, deepwoods_fall:0.60, deepwoods_winter:0.60, beach_spring:0.56, beach_winter:0.56,
   trail_spring:0.58, trail_summer:0.58, trail_fall:0.58, trail_winter:0.58,
-  sea_summer:0.47, swamp_spring:0.47, cove_spring:0.61, backlane_spring:0.47, den_spring:0.54, graveyard_spooky:0.50}, BACK_IMG={};      /* (Dec 21: the new places' own) */
-/* The garden's and mountain's (Dec 20: pieces of the wide paintings) and every one on a wide screen stop that many scene px
+  sea_summer:0.47, swamp_spring:0.47, cove_spring:0.61, backlane_spring:0.47, backlane_summer:0.53, backlane_fall:0.53, backlane_winter:0.53, seacave_spring:0.66, grotto_spring:0.58, den_spring:0.54, graveyard_spooky:0.50}, BACK_IMG={};      /* (Dec 21: the new places' own) */
+/* The garden's, mountain's and (Dec 25) the woods', lane's and sea cave's (all pieces of the wide paintings) and every one on a wide screen stop that many scene px
    short of the band's bottom, behind the command windows, so more of the painting shows; a mirrored copy of its last stretch
    fills the rest (drawBackPic). WIDE_BACK: a wide painting's own horizon (f), how much closer than it must be (z), and where
    it's cut when it's wider than the screen (x: 0 keeps its left edge, 1 its right): the beach's sand, not its sea. */
-const BACK_TAIL=s=>WIDE?88:/^(mountain_)?(spring|summer|fall|winter)$/.test(s)?118:0;
+const BACK_TAIL=s=>WIDE?88:/^((mountain_)?(spring|summer|fall|winter)|(forest|deepwoods|backlane)_(summer|fall|winter)|seacave_spring|grotto_spring)$/.test(s)?118:0;
 const WIDE_BACK={beach_spring:{f:0.6,z:1.2,x:0}, trail_spring:{f:0.62}, trail_summer:{f:0.62}, trail_fall:{f:0.62}, trail_winter:{f:0.62},
-  sea_summer:{f:0.66,x:0,z:1.06}, swamp_spring:{f:0.58}, cove_spring:{f:0.67}, backlane_spring:{f:0.52}, den_spring:{f:0.58}, graveyard_spooky:{f:0.58}, beach_winter:{f:0.58}, forest_spring:{f:0.56}, deepwoods_spring:{f:0.58}};
+  sea_summer:{f:0.66,x:0,z:1.06}, swamp_spring:{f:0.58}, cove_spring:{f:0.67}, backlane_spring:{f:0.52}, den_spring:{f:0.58}, graveyard_spooky:{f:0.58}, beach_winter:{f:0.58}, forest_spring:{f:0.56}, forest_summer:{f:0.56}, forest_fall:{f:0.56}, forest_winter:{f:0.56}, deepwoods_spring:{f:0.58}, deepwoods_summer:{f:0.58}, deepwoods_fall:{f:0.58}, deepwoods_winter:{f:0.58}, backlane_summer:{f:0.53}, backlane_fall:{f:0.53}, backlane_winter:{f:0.53}, seacave_spring:{f:0.67}, grotto_spring:{f:0.6}};
 function drawBackPic(c,im,x,y,w,h,bot){
   c.drawImage(im,x,y,w,h);
   const gap=bot-(y+h); if(gap<=0) return;
@@ -3104,7 +3105,7 @@ function drawBackPic(c,im,x,y,w,h,bot){
    trail's, the forests'; the Deep Forest and Deeper Woods else the mountain's; else the garden's) */
 const backdropKey=()=>{ if(B&&B.back) return B.back;      /* (a fight with a backdrop of its own: the Onighee's cavern, 72-onighee.js) */
   const s=season(), has=k=>typeof BACKDROPS!=='undefined'&&BACKDROPS.includes(k), a=G.area; if(typeof dungBack==='function'&&dungBack()&&has(dungBack())) return dungBack(); if(seaFight()&&has('sea_summer')) return 'sea_summer';      /* (the party on the dock's end, the pests in the water) */
-  if(a&&a!=='garden'){ if(has(a+'_'+s)) return a+'_'+s; if(has(a+'_spring')) return a+'_spring';
+  if(a&&a!=='garden'){ if(has(a+'_'+s)) return a+'_'+s; if(a==='deepwoods'&&has('forest_'+s)) return 'forest_'+s; if(has(a+'_spring')) return a+'_spring';
     const any=typeof BACKDROPS!=='undefined'&&BACKDROPS.find(k=>k.startsWith(a+'_')); if(any) return any; }
   if(a==='deepwoods'&&has('forest_spring')) return 'forest_spring';
   return (a==='mountain'||a==='forest'||a==='deepwoods')&&has('mountain_'+s)?'mountain_'+s:s; };

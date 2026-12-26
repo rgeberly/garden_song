@@ -3,7 +3,9 @@
 # HAND[clip]=[{frame: (x,y,turn[,'l'|'r']) or None, ...}]: in even steps from each to the next; None till the next.
 DIZ={'idle_up':(0,0),'walk_up':(0,0),'run_up':(0,0),'idle_northeast':(27,-6),'walk_northeast':(26,-6),'run_northeast':(34,-6),'idle_east':(40,4),'walk_east':(40,4),'run_east':(34,6),'idle_southeast':(28,4),'walk_southeast':(28,4),'run_southeast':(33,6),'idle_down':(0,4),'walk_down':(0,4,-51),'run_down':(0,4,-53),'idle_southwest':(-30,-4),'walk_southwest':(-28,-4),'run_southwest':(-31,-6),'idle_west':(-38,-4),'walk_west':(-39,-4),'run_west':(-37,-6),'idle_northwest':(-25,6),'walk_northwest':(-24,6),'run_northwest':(-32,6),'sleep':(-34,-10)}    # Dizzy's first frames: how far along, the turn (and the height; else 5 px into the top of her there)
 SEED_ONLY={'tiny/beg','tiny/fallasleep','tiny/asleep','tituba/curl','tex/fumble'}
-DIZZY_W,BELLA_W=20,38
+DIZZY_W,BELLA_W,BELLA_MAP_W=20,38,19
+# Bella's first frames on the map, the same way
+BEL={'idle_up':(0,0),'walk_up':(0,0),'idle_northeast':(12,-6),'walk_northeast':(12,-6),'idle_east':(20,4),'walk_east':(20,4),'idle_southeast':(12,4),'walk_southeast':(12,4),'idle_down':(0,4),'walk_down':(0,4,-60),'idle_southwest':(-12,-4),'walk_southwest':(-12,-4),'idle_west':(-20,-4),'walk_west':(-20,-4),'idle_northwest':(-12,6),'walk_northwest':(-12,6)}
 KO_W={'kaitlyn':42,'ivy':14,'tiny':20,'tituba':19,'tex':24,'dracula':38,'dizzy':24,'nb':48}
 CURL_W=62
 HAND.update({

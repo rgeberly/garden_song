@@ -110,7 +110,7 @@ function updateAmbience(){
     AMB_PLAY=ambPlayer(AC,catOut('weather'),key=>{ if(typeof AMB_SOUNDS!=='undefined'&&AMB_SOUNDS[key]) return AMB_LOAD.get(key);
       const S=typeof SOUNDS!=='undefined'&&SOUNDS[key], f=S&&S.files[Math.floor(Math.random()*S.files.length)], b=f&&SND_BUF[f]; return b?{buf:b.buf,at:b.off,loop:S.loop||null}:null; }); }
   const list=G.area==null||G.scene==='title'?[]:ambMix(ambHere(),ambCtx()).filter(a=>a.L.sound!=='thunder'&&(!opQuiet()||a.L.sound==='rain'));
-  list.forEach(a=>{ a.vol*=ambScene(a.L)*(a.L.sound==='rain'&&opWxNow()?OP.wet:1); }); AMB_PLAY.set(list); AMB_LOAD.tidy();
+  list.forEach(a=>{ a.vol*=ambScene(a.L)*(typeof hushK==='function'?hushK():1)*(a.L.sound==='rain'&&opWxNow()?OP.wet:1); }); AMB_PLAY.set(list); AMB_LOAD.tidy();
 }
 /* thunder comes with the lightning (22-weather.js), as loud as the place's own layer says: {vol, pan}, or null for none */
 function ambThunder(){ const a=ambHere()&&ambMix(ambHere(),ambCtx()).find(a=>a.L.sound==='thunder'); if(!a||!(a.vol>0)) return null;

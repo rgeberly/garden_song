@@ -217,7 +217,7 @@ ROOM_SIZE = (600, 600)
 # outdoor places painted once for all year, in a folder of their own (maps/<folder>/): the church
 # square off the town's west edge, and the beach southeast of the garden (painted 1344 x 756,
 # made 700 world px tall so it fills the tallest view)
-PLACE_FOLDERS = {'beach': 'beach', 'trail': 'dune trail', 'backlane': 'back lane', 'den': 'bigfoot den', 'swamp': 'swamp'}   # (the dune trail between the garden and the beach, Dec 14)
+PLACE_FOLDERS = {'beach': 'beach', 'trail': 'dune trail', 'den': 'bigfoot den', 'swamp': 'swamp'}   # (the dune trail between the garden and the beach, Dec 14)
 # Kaitlyn's house: maps/house interior (painted 864 x 1152 since Dec 13), in the game 512 wide;
 # maps/house interior (fires) is the same room with its fires and candles lit (FIRE_LAYER)
 HOUSE_SIZE = (512, 683)

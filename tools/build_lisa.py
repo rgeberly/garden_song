@@ -42,6 +42,17 @@ def garden():
         for flip in (0, 1):
             q = shrunk(np.dstack([im, a]), 0.3); q = q[:, ::-1] if flip else q; ys, xs = np.where(q[:, :, 3] > 60); y1 = ys.max(); foot = xs[ys > y1 - 5]; q = q[:y1 + 1]; p, r = inked(q, dark=np.array([20, 17, 34], float), keep=0.3); L.append((p, r, int(-(foot.min() + foot.max()) / 2), -y1))
     rows.append(('beet', L)); rows.append(('wall', wall())); return rows
+def pitchfork():
+    """a hay fork, all in shadow (the user, Dec 25): three long tines bowed out of an iron shoulder, on a shaft a hand has whittled. Its middle across, its top down"""
+    Z = 4; W, H = 74, 330; a = np.zeros((H * Z, W * Z), np.uint8)
+    def line(P, w0, w1):                                                    # (a smooth stroke through P, w0 to w1 thick)
+        P = np.float32(P); t = np.linspace(0, len(P) - 1, 400); k = np.arange(len(P)); C = np.polynomial.polynomial.polyfit(k, P, min(3, len(P) - 1)); Q = np.polynomial.polynomial.polyval(t, C).T
+        for (x, y), w in zip(Q, np.linspace(w0, w1, 400)): cv2.circle(a, (int(x * Z), int(y * Z)), max(1, int(w * Z / 2)), 255, -1, cv2.LINE_AA)
+    line([(37, 96), (36, 170), (38.5, 250), (37, 328)], 6.6, 8.2)            # the shaft
+    line([(37, 84), (37, 108)], 7.6, 10.4)                                  # the socket it sits in
+    line([(37, 92), (37, 62), (36.6, 34), (37.4, 5)], 5.4, 2.2)              # the middle tine
+    for s in (-1, 1): line([(37, 88), (37 + s * 15, 79), (37 + s * 25, 62), (37 + s * 27, 46)], 6.2, 5); line([(37 + s * 27, 48), (37 + s * 27.4, 32), (37 + s * 26, 18), (37 + s * 24, 7)], 5, 2.2)
+    a = cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32); return (np.dstack([np.full(a.shape, v) for v in (16., 8., 28.)] + [a]), np.dstack([a * 0] * 4), -37, 0)
 def wall():
     im = cv2.imread(ART + 'maps/church square/square_fall.png'); H, B = 160, 56
     S = cv2.warpAffine(im, np.float32([[1, 0, 0], [-0.378, 1, 2320]]), (735, 236), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP)
@@ -98,7 +109,7 @@ def main():
         a = cv2.imread('assets/sprites/portrait_%s-standing.png' % n if n != 'phil' else 'assets/sprites/portrait_phil-no-drink.png', -1)[:, :, 3].astype(np.float32) / 255; ys, xs = np.where(a > .5); a = a[ys.min():, xs.min():xs.max() + 1]; z = 190 / a.shape[0]; a = cv2.resize(a, None, fx=z, fy=z, interpolation=cv2.INTER_AREA); a = cv2.copyMakeBorder(a, 3, 0, 3, 3, cv2.BORDER_CONSTANT)
         q = (a[:128] > .3).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(q, connectivity=8); a[:128][(lab != 1 + st[1:, 4].argmax()) & (lab > 0)] = 0      # (nothing held up apart from them: Phil's glass)
         top = a[:90]; hx = np.where(top > .5)[1].mean(); L.append((np.dstack([np.full(a.shape, v) for v in (16., 8., 28.)] + [a * 255]), np.dstack([a * 0] * 4), int(-hx), 0))
-    rows.append(('folk', L))
+    rows.append(('folk', L)); rows.append(('fork', [pitchfork()]))
     rows += garden()
     X = 2048; at = {}; x = y = h = 0
     for name, L in rows:

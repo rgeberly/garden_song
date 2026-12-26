@@ -302,7 +302,7 @@ opTick=(was=>function(dt){ was(dt); const C=OP.cam; if(C&&WELL.pan&&!NIGHT1.on){
 const DOLL_HALF=0.36, DOLL_SEW=0.2, DOLL_ALONE=['','','look','','needle','sew'],          /* (what each of her turns alone is: '' an ordinary one) */
   WR=(o)=>({fx:'bash',w:0,...o});
 Object.assign(PESTS,{
-  doll:{name:"Doll",hp:3500,acts:2,atk:215,def:12,agi:11,xp:7900,coin:150,min:1,col:'#6a88b0',lv:DOLL_LV,where:'playroom',boss:true,few:true,noChamp:true,size:1,
+  doll:{name:"Doll",hp:2900,acts:2,atk:185,def:12,agi:11,xp:7900,coin:150,min:1,col:'#6a88b0',lv:DOLL_LV,where:'playroom',boss:true,few:true,noChamp:true,size:1,
     intro:"The Doll gets up from the table.",noFlee:"She has hold of your sleeve.",outro:"",about:"She only wanted company for tea.",
     skills:[{name:"Rag Arm",kind:'hit',pow:0.62,w:3,fx:'bash',atk:'attack2'},{name:"Merry-Go-Round",kind:'all',pow:0.36,w:2,fx:'zoom',atk:'attack2',ms:1500},{name:"Music Box",kind:'all',pow:0,w:0,st:'sleep',p:0.36,fx:'wail',ms:3300,box:true},
       {name:"Curtsey",kind:'all',pow:0.8,w:0,fx:'bash',atk:'attack',ms:1700,bow:true},{name:"Picks Up Her Skirt",kind:'doll',do:'lift',pow:0,w:0,fx:'gloom',hid:true}]},

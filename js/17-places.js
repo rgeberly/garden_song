@@ -416,7 +416,7 @@ function pestsLevel(){
   const L=pool.map(sp=>{ const b=PESTS[sp].lv; return Math.max(b+grow,Math.min(pl,b+PEST_LV_REACH)); });
   return Math.round(L.reduce((a,v)=>a+v,0)/L.length);
 }
-function drawAreaTag(){
+function drawAreaTag(){ if(typeof SHIP!=='undefined'&&SHIP.boat) return;       /* (out in Panama's boat) */
   const here=G.area==='garden'&&G.indoors?'home':G.area;
   if(openingOn()||endingOn()){ areaTagWas=here; areaTag=null; return; }
   if(areaTagWas!==here){ const was=areaTagWas; areaTagWas=here; areaTag=null;
@@ -485,9 +485,8 @@ function placeSolid(x,y,alone){                        /* (alone: the walls, wit
    The mountain's own (goat, boar, bear: once she's near their level) and a few garden
    ones roam the open ground and come at her when she's close. Never the HOA President. */
 const MTN_MAX=4, MTN_ALSO=['crow','raccoon','seagull','wasp','rat'];
-/* The Deep Forest has its own (where:'forest'), a few more at once, and now and then Bigfoot
-   himself (one at a time, BIGFOOT_P of new ones). Each area keeps its own list. */
-const ROAM_MAX={mountain:MTN_MAX,forest:5,deepwoods:5,beach:5,trail:4}, BIGFOOT_P=0.06, BIGFOOT_READY=28;   /* (READY: the party's level before Bigfoot, Lv.32, turns up) */
+/* The Deep Forest has its own (where:'forest'), a few more at once (Bigfoot's at home in his den: 104-bigfoot.js). Each area keeps its own list. */
+const ROAM_MAX={mountain:MTN_MAX,forest:5,deepwoods:5,beach:5,trail:4};
 /* (Dec 15: the Deeper Woods and the beach have pests of their own too, each area's list kept apart) */
 const ROAM_KEY={forest:'fstPests',deepwoods:'dwPests',beach:'bchPests',trail:'trlPests'}, BEACH_ALSO=['crab','seagull'];
 /* the dune trail's (the user, Dec 16), by the ground they like: under the pines at the garden's end, or on the
@@ -511,7 +510,6 @@ let areaPool=function(y){
 const inSea=(x,fy)=>G.area==='beach'&&typeof seaVal==='function'&&seaVal(x,fy)>=1;
 function forestPool(){
   const L=Object.keys(PESTS).filter(k=>PESTS[k].where==='forest'&&!PESTS[k].boss);
-  if(partyLevel()>=BIGFOOT_READY&&!roamList().some(p=>PESTS[p.species].boss)&&Math.random()<BIGFOOT_P) return ['bigfoot'];
   return L;
 }
 function mtnPool(){
@@ -583,13 +581,13 @@ function gatherToday(){
   G.daily.spots=L;
 }
 /* today's gathering spots where she is */
-const gatherSpots=()=>G.area==='forest'?(G.daily.fspots&&G.daily.fday===G.day?G.daily.fspots:null)
+const gatherSpots=()=>G.area==='beach'?(typeof beachSpots==='function'?beachSpots():null):G.area==='deepwoods'?(typeof deepSpots==='function'?deepSpots():null):G.area==='forest'?(G.daily.fspots&&G.daily.fday===G.day?G.daily.fspots:null)
   :G.area==='mountain'&&G.daily.spots&&G.daily.gatherDay===G.day?G.daily.spots:(curPlace().gather||null);
 /* what's been picked today where she is (the forest keeps its own list) */
-const gatherPicked=()=>G.area==='forest'?(G.daily.fpicked||(G.daily.fpicked=[])):(G.daily.picked||(G.daily.picked=[]));
+const gatherPicked=()=>G.area==='beach'?beachPicked():G.area==='deepwoods'?deepPicked():G.area==='forest'?(G.daily.fpicked||(G.daily.fpicked=[])):(G.daily.picked||(G.daily.picked=[]));
 /* what grows at spot i today (the same all day), or null if it's been picked */
 function gatherAt(i){
-  if(gatherPicked().includes(i)) return null;
+  if(gatherPicked().includes(i)) return null; if(G.area==='beach') return beachAt(i); if(G.area==='deepwoods') return deepAt(i);          /* (what the tide left, and what grows by the stream: 103-beach-finds.js) */
   const here=G.area==='forest'?'forest':'mountain';         /* (each place has its own: GOODS' where) */
   const opts=Object.keys(GOODS).filter(k=>GOODS[k].kind==='forage'&&!GOODS[k].rare&&GOODS[k].season===season()&&(GOODS[k].where||'mountain')===here);
   let s=(G.day*7919+i*104729+(here==='forest'?31337:0))%2147483647; s=(s*16807)%2147483647;
@@ -683,7 +681,7 @@ function placeInteract(){
     const nm=GOODS[k].name; say("Found "+(/^[aeiou]/i.test(nm)?"an ":"a ")+nm+"! A rare flower from the top of the mountain."); sfxAt('summit_flower'); passTime(5); autoSave(); return; }
   const g=nearGather();
   if(g>=0){ const k=gatherAt(g), two=Math.random()<hwPerk('gather'); { const S=gatherSpots()[g]; for(let i=0;i<(two?2:1);i++) popOut((c,x,y,box)=>drawGoodIcon(c,k,x,y,box),S[0],S[1],i*2); } gatherPicked().push(g); G.goods[k]=(G.goods[k]||0)+(two?2:1);   /* (two: the Heartwood's Forager's Fortune) */
-    say((two?"Found two of "+GOODS[k].name+"!":"Found "+GOODS[k].name+"!")+tinyFoundText(k)); sfxAt('gather'); passTime(5); autoSave(); return; }
+    say((two?"Found two of "+GOODS[k].name+"!":"Found "+(GOODS[k].one?aOrAn(GOODS[k].name):GOODS[k].name)+"!")+tinyFoundText(k)); sfxAt('gather'); passTime(5); autoSave(); return; }
   if(nearPond()){ if(!G.rod) say("You'll need a rod and reel. Cap'n Dolph sells them in town."); else startFishing(); return; }
   { const t={town:"Sweetbay is bustling today.",beach:"The sea breeze is lovely.",cove:"The sea breeze is lovely.",mountain:"The mountain air is lovely."}[G.area]; if(t) say(t); }
 }
@@ -755,7 +753,7 @@ function placeRelease(area){
   const keep=new Set([...PLACE_SEEN,'garden','house']), names=Object.keys(PLACES).concat('house').sort((a,z)=>z.length-a.length);
   const of=key=>names.find(a=>key===a||key.startsWith(a+'_'));
   [PLACE_IMG, typeof FRONT_IMG!=='undefined'&&FRONT_IMG, typeof PROP_IMG!=='undefined'&&PROP_IMG, typeof FALLS_IMG!=='undefined'&&FALLS_IMG, typeof CALM_IMG!=='undefined'&&CALM_IMG]
-    .forEach(C=>{ if(C) Object.keys(C).forEach(k=>{ const a=of(k); if(a&&!keep.has(a)){ if(C[k]&&C[k]._free) C[k]._free(); delete C[k]; } }); });
+    .forEach(C=>{ if(C) Object.keys(C).forEach(k=>{ const a=of(k); if(a&&!keep.has(a)){ [].concat(C[k]).forEach(i=>{ if(i&&i._free) i._free(); }); delete C[k]; } }); });
   /* and the pests' sheets (6 to 14 MB each): only those of pests about on some map now, the bosses, Bella's and Dizzy's, and the Bestiary's page's */
   if(typeof ENEMY_SHEET!=='undefined'&&!B){ const on=new Set(['woo']); [G.pests,...roamLists().map(k=>G[k])].forEach(L=>(L||[]).forEach(p=>on.add(p.species)));
     if(typeof sys!=='undefined'&&sys&&sys.loreShown) on.add(sys.loreShown);

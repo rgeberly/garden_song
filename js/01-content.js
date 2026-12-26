@@ -250,7 +250,7 @@ const PESTS={
     {name:"Sideways Slam",kind:'all',pow:0.7,w:2,fx:'bash'},
     {name:"Hunker Down",kind:'guard',w:1,fx:'shell'}]},
   /* the shark of Summer 4, the only day it comes in (sharkTick, 39-sea-pests.js); trophy: always leaves its rare find */
-  shark  :{name:"Chumgrinder",proper:true,     hp:9300,acts:2,furyActs:3,atk:400,def:28,agi:33,xp:96000,coin:2900,min:1, col:'#4a5a70',lv:60,where:'beach',boss:true,size:1.35,trophy:true,
+  shark  :{name:"Chumgrinder",proper:true,     hp:20000,acts:2,furyActs:3,atk:640,def:28,agi:33,xp:96000,coin:2900,min:1, col:'#4a5a70',lv:60,where:'beach',boss:true,size:1.35,trophy:true,
           intro:"The water goes quiet. Then Chumgrinder comes up!",noFlee:"Chumgrinder is between you and the shore!",outro:"Chumgrinder slips away, until next summer! ",
           about:"Comes in once a year, on the busiest beach day of the summer. The mayor says the water's fine.",skills:[
     {name:"Bite",kind:'hit',pow:1,w:3,fx:'bite'},
@@ -265,32 +265,32 @@ const PESTS={
     {name:"Circle",kind:'charge',w:1,fx:'fade'}]},
   /* the Deeper Woods' own (where:'deepwoods', Dec 15): Lv.15-17. day: only out by day (night: only after
      dark); lure: harder to run from (FLEE_LURE) */
-  jaguar :{name:"Jaguar",       hp:268,atk:62,def:12.3, agi:20.5, xp:253,coin:73,min:1, col:'#d8a040',lv:24,where:'deepwoods',day:true,dodge:0.25,
+  jaguar :{name:"Jaguar",       hp:375,atk:71,def:12.3, agi:20.5, xp:253,coin:73,min:1, col:'#d8a040',lv:24,where:'deepwoods',day:true,dodge:0.25,
           about:"Gold by the creek in the daylight. The spots are there so you don't see it coming.",skills:[
     {name:"Claw",kind:'hit',pow:1.1,w:3,fx:'claw'},
     {name:"Maul",kind:'hit',pow:1.7,w:1,st:'bound',p:0.4,fx:'bite'},
     {name:"Stalk",kind:'guard',w:1,fx:'fade'}]},
-  panther:{name:"Panther",      hp:245,atk:64,def:10.8, agi:24.5, xp:253,coin:73,min:1, col:'#2a2a34',lv:24,where:'deepwoods',night:true,dodge:0.25,
+  panther:{name:"Panther",      hp:343,atk:74,def:10.8, agi:24.5, xp:253,coin:73,min:1, col:'#2a2a34',lv:24,where:'deepwoods',night:true,dodge:0.25,
           about:"The jaguar's shadow twin. At night you only see the eyes.",skills:[
     {name:"Claw",kind:'hit',pow:1.1,w:3,fx:'claw'},
     {name:"Pounce",kind:'hit',pow:1.5,w:2,fx:'dive'},
     {name:"Melt Into Shadow",kind:'guard',w:1,fx:'fade'}]},
-  copperhead:{name:"Copperhead",hp:221,atk:55,def:11.8, agi:19, xp:229,coin:68,min:1, col:'#c07040',lv:23,where:'deepwoods',
+  copperhead:{name:"Copperhead",hp:309,atk:63,def:11.8, agi:19, xp:229,coin:68,min:1, col:'#c07040',lv:23,where:'deepwoods',
           about:"Ivy's rival. Coppery, coiled and every bit as venomous as it looks.",skills:[
     {name:"Bite",kind:'hit',pow:0.9,w:3,st:'poison',p:0.5,fx:'bite'},
     {name:"Venom Strike",kind:'hit',pow:1.3,w:2,st:'poison',p:0.9,fx:'sting'},
     {name:"Coil",kind:'guard',w:1,fx:'shell'}]},
-  snapper:{name:"Snapping Turtle",hp:352,atk:59,def:23.1,agi:9.5, xp:266,coin:78,min:1, col:'#5a6a3a',lv:25,where:'deepwoods',
+  snapper:{name:"Snapping Turtle",hp:493,atk:68,def:23.1,agi:9.5, xp:266,coin:78,min:1, col:'#5a6a3a',lv:25,where:'deepwoods',
           about:"Older than the trees and grumpier than all of them. It doesn't let go.",skills:[
     {name:"Snap",kind:'hit',pow:1.1,w:3,st:'bound',p:0.3,fx:'bite'},
     {name:"Death Grip",kind:'hit',pow:1.6,w:1,st:'bound',p:0.6,fx:'bite'},
     {name:"Pull In",kind:'guard',w:2,fx:'shell'}]},
-  nightjar:{name:"Chuck-will's-widow",hp:225,atk:59,def:9.2,agi:21.5,xp:257,coin:75,min:1, col:'#7a6248',lv:25,where:'deepwoods',night:true,
+  nightjar:{name:"Chuck-will's-widow",hp:315,atk:68,def:9.2,agi:21.5,xp:257,coin:75,min:1, col:'#7a6248',lv:25,where:'deepwoods',night:true,
           about:"Sings its own name all night long. Nobody knows who Chuck was, or what he left.",skills:[
     {name:"Peck",kind:'hit',pow:1,w:3,fx:'peck'},
     {name:"Good Mourning",kind:'all',pow:0.6,w:2,st:'scared',p:0.4,fx:'caw'},
     {name:"Lullaby",kind:'all',pow:0.3,w:1,st:'sleep',p:0.25,fx:'wail'}]},
-  willo  :{name:"Will-o'-the-Wisp",hp:214,atk:61,def:7.7,agi:22.5,xp:270,coin:80,min:1, col:'#8ae8d8',lv:26,where:'deepwoods',night:true,fly:true,lure:true,
+  willo  :{name:"Will-o'-the-Wisp",hp:300,atk:70,def:7.7,agi:22.5,xp:270,coin:80,min:1, col:'#8ae8d8',lv:26,where:'deepwoods',night:true,fly:true,lure:true,
           about:"A light in the trees that wants to be followed. Don't.",skills:[
     {name:"Will-o'-Light",kind:'hit',pow:0.8,w:3,st:'confuse',p:0.5,fx:'gloom'},
     {name:"Lead Astray",kind:'all',pow:0.5,w:2,st:'confuse',p:0.25,fx:'wail'},

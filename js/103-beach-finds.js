@@ -1,0 +1,60 @@
+/* 103-beach-finds.js: things to pick up on the beach, and junk to fish up (the user's, drafts/beach-and-deep-woods-draft.md; built Dec 25, 2026).
+   - The beach: BEACH_N spots a day on the sand (BEACH_STORM more the morning after rain or a storm, when there's driftwood about), each with
+     something from BEACH_FINDS: [good, how likely, seasons (all if left out)]. At most one message in a bottle and one shark tooth a day.
+     Gathered as on the mountain (gatherSpots, gatherPicked and gatherAt in 17-places.js ask beachSpots and beachAt).
+   - Junk: now and then (JUNK_P) what's on the hook, in either water, is a can or a boot, or once in a while the Rare Can. It's no fish: no
+     record, no place on Cap'n's wall, nothing toward the fishing goals; none in the Fishing Derby. JUNK_SAYS: the line under each.
+   To see it: ?alltest, then beachTest() or junkTest('oldboot') in the console. */
+Object.assign(GOODS,{
+  seaweed:{name:"Seaweed",value:10,kind:'drop',col:'#5a8a3a',flavor:"Chason says it's full of iodine. It's also full of sand."},
+  fossiltooth:{name:"Fossil Shark Tooth",value:90,kind:'drop',col:'#6a6460',flavor:"Older than the beach it washed up on. Whoever lost it grew another one the same week."},
+  oldcan:{name:"Can",value:2,kind:'drop',power:0.3,junk:true,col:'#a89080',flavor:"Not a rare one."},
+  oldboot:{name:"Boot",value:3,kind:'drop',power:0.55,junk:true,col:'#6a5238',flavor:"The left one. The right one's still out there, living its life."}});
+Object.assign(GOODS.rarecan,{power:0.3,junk:true});
+['scallop','conch','sanddollar','fossiltooth','bottlenote'].forEach(k=>{ GOODS[k].one=true; });          /* ("Found a Conch Shell!", but "Found Driftwood!") */
+if(LOVES["Cap'n"]&&!LOVES["Cap'n"].includes('fossiltooth')) LOVES["Cap'n"].push('fossiltooth');
+
+/* ---------- the beach ---------- */
+const BEACH_N=7, BEACH_STORM=3;
+const BEACH_FINDS=[['scallop',4],['conch',3],['sanddollar',4,['spring','summer']],['driftwood',4],['seaglass',3],['amberglass',1],['seaweed',4,['spring','summer']],['beachplum',3,['summer','fall']],['fossiltooth',0.8],['bottlenote',0.35]];
+const BEACH_ONE=['fossiltooth','bottlenote','amberglass'];
+/* (hidden under something that stands in front of it: a palm's leaves, a roof) */
+function beachHid(x,y,area='beach'){ const P=typeof PROPS!=='undefined'&&PROPS[propKey(area)]; if(!P) return false; const k=P.w/placeW(PLACES[area]), X=x*k, Y=(y-8)*k; return P.list.some(l=>l[6]>y*k&&X>l[4]-6*k&&X<l[4]+l[2]+6*k&&Y>l[5]-6*k&&Y<l[5]+l[3]+4*k); }
+/* the sand she can get to, on a grid of 8 px, from where she comes in */
+function beachGround(area='beach'){ const M=PLACES[area], g=8, W=Math.ceil(placeW(M)/g), H=Math.ceil(placeH(M)/g), seen=new Uint8Array(W*H), a=Object.values(M.arrive||{}).find(p=>!placeSolidIn(area,p.x,p.y+9))||{x:200,y:200}, open=(i,j)=>i>=0&&j>=0&&i<W&&j<H&&!placeSolidIn(area,i*g,j*g);
+  const Q=[[Math.round(a.x/g),Math.round((a.y+9)/g)]]; seen[Q[0][1]*W+Q[0][0]]=1; for(let q=0;q<Q.length;q++){ const [i,j]=Q[q]; for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x=i+u, y=j+v; if(open(x,y)&&!seen[y*W+x]){ seen[y*W+x]=1; Q.push([x,y]); } } } return Q.map(([i,j])=>[i*g,j*g]); }
+function beachSpots(){
+  const D=G.daily; if(D.bday===G.day&&D.bspots) return D.bspots; if(!placeCol('beach')||(typeof PROPS!=='undefined'&&!PROPS[propKey('beach')])) return null;
+  if(D.bday!==G.day) D.bpicked=[]; D.bday=G.day;
+  let s=(G.day*52711+(G.wxSeed||0)%9973+19)%2147483647; const rr=()=>{ s=(s*16807)%2147483647; return s/2147483647; }; rr();
+  const storm=G.day>1&&['rain','storm'].includes(wxOf(G.day-1)), F=BEACH_FINDS.filter(f=>!f[2]||f[2].includes(season())), had=[], S=beachGround(), out=[], ways=Object.values(PLACES.beach.arrive||{});
+  const area=G.area; G.area='beach';                              /* (onPlanks goes by where she is) */
+  try{ for(let i=0;i<3000&&out.length<BEACH_N+(storm?BEACH_STORM:0);i++){ const [x,y]=S[Math.floor(rr()*S.length)]; if(onPlanks(x,y)||beachHid(x,y)||ways.some(w=>Math.hypot(w.x-x,w.y-y)<46)||(typeof CABANA!=='undefined'&&Math.hypot(CABANA.x-x,CABANA.y-y)<40)) continue;
+      if([[-10,0],[10,0],[0,-8]].some(([u,v])=>placeSolidIn('beach',x+u,y+v))||out.some(o=>Math.hypot(o[0]-x,o[1]-y)<85)) continue;
+      const L=F.filter(f=>!had.includes(f[0])), w=f=>f[1]*(storm&&f[0]==='driftwood'?2.5:1); let t=L.reduce((a,f)=>a+w(f),0)*rr(), k=L[0][0]; for(const f of L){ t-=w(f); if(t<=0){ k=f[0]; break; } }
+      if(BEACH_ONE.includes(k)) had.push(k); out.push([x,y,k]); } } finally{ G.area=area; }
+  return D.bspots=out; }
+const beachPicked=()=>G.daily.bpicked||(G.daily.bpicked=[]);
+const beachAt=i=>{ const S=G.daily.bspots; return S&&S[i]&&GOODS[S[i][2]]&&!beachPicked().includes(i)?S[i][2]:null; };
+function beachTest(){ G.daily.bday=0; G.daily.bspots=null; G.indoors=false; G.scene='world'; G.area='beach'; const a=Object.values(PLACES.beach.arrive)[0]; place(a.x,a.y,4); return (beachSpots()||[]).map(q=>q.join(' ')); }
+
+/* ---------- the Deeper Woods ---------- */
+/* a few finds a day where she can walk: the Deep Forest's own forage for the season, now and then an owl's feather, and rarely a truffle */
+const DEEP_N=5, DEEP_FINDS=()=>Object.keys(GOODS).filter(k=>GOODS[k].kind==='forage'&&!GOODS[k].rare&&GOODS[k].season===season()&&GOODS[k].where==='forest').map(k=>[k,4]).concat([['owlfeather',1.6],['truffle',0.7]]);
+function deepSpots(){ const D=G.daily; if(D.dwday===G.day&&D.dwspots) return D.dwspots; if(!placeCol('deepwoods')||(typeof PROPS!=='undefined'&&!PROPS[propKey('deepwoods')])) return null;
+  if(D.dwday!==G.day) D.dwpicked=[]; D.dwday=G.day; let s=(G.day*39119+(G.wxSeed||0)%7919+53)%2147483647; const rr=()=>{ s=(s*16807)%2147483647; return s/2147483647; }; rr();
+  const S=beachGround('deepwoods'), F=DEEP_FINDS(), out=[]; for(let i=0;i<3000&&out.length<DEEP_N;i++){ const [x,y]=S[Math.floor(rr()*S.length)];
+    if(y>370&&y<430||beachHid(x,y,'deepwoods')||          /* (y: not on the stream's stepping stones) */
+      [[380,196],[288,612]].some(w=>Math.hypot(w[0]-x,w[1]-y)<44)||[[-9,0],[9,0],[0,-8]].some(([u,v])=>placeSolidIn('deepwoods',x+u,y+v))||out.some(o=>Math.hypot(o[0]-x,o[1]-y)<60)||CHESTS.some(c=>c.area==='deepwoods'&&Math.hypot(c.x-x,c.y-y)<34)) continue;
+    let t=F.reduce((a,f)=>a+f[1],0)*rr(), k=F[0][0]; for(const f of F){ t-=f[1]; if(t<=0){ k=f[0]; break; } } if(k==='truffle'&&out.some(o=>o[2]===k)) k=F[0][0]; out.push([x,y,k]); }
+  return D.dwspots=out; }
+const deepPicked=()=>G.daily.dwpicked||(G.daily.dwpicked=[]);
+const deepAt=i=>{ const S=G.daily.dwspots; return S&&S[i]&&GOODS[S[i][2]]&&!deepPicked().includes(i)?S[i][2]:null; };
+
+/* ---------- junk ---------- */
+const JUNK_P=0.06, JUNK_RARE=0.12, JUNK_SAYS={oldcan:"It didn't put up much of a fight.",oldboot:"Size eleven. Somewhere there's a wet sock.",rarecan:"A limited edition. Look at it shine."};
+Object.assign(FISH_SIZE,{oldcan:[4,5,5.5],oldboot:[11,12,13],rarecan:[4,5,5.5]}); Object.assign(FISH_LEAPS,{oldcan:0,oldboot:0,rarecan:0}); FISH_FACES_OUT.push('oldcan','oldboot','rarecan');
+let junkNext=null;
+pickFish=(was=>function(){ const j=junkNext; junkNext=null; if(j) return j; if(!(typeof derbyOn==='function'&&derbyOn())&&Math.random()<JUNK_P) return Math.random()<JUNK_RARE?'rarecan':Math.random()<0.5?'oldcan':'oldboot'; return was.apply(this,arguments); })(pickFish);
+const isJunk=k=>!!(GOODS[k]&&GOODS[k].junk);
+function junkTest(k='oldboot'){ junkNext=k; return "The next bite's a "+GOODS[k].name+": go fishing."; }

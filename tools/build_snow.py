@@ -11,7 +11,8 @@ import os, sys, glob, json, base64
 import cv2, numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SIZE = {'garden': (864, 864), 'town': None, 'mountain': (1080, 1446), 'graveyard': (720, 720), 'square': (720, 720)}   # (world px: PLACES' w and h)
+SIZE = {'garden': (864, 864), 'town': None, 'mountain': (1080, 1446), 'graveyard': (720, 720), 'square': (720, 720),
+        'forest': (640, 640), 'deepwoods': (640, 640), 'backlane': (1244, 700)}   # (world px: PLACES' w and h)
 CELL = 4
 NOT = {'town': [[(150, 0), (262, 0), (285, 62), (236, 50)]]}                                      # (world px: the street at the top, its bricks painted as blue as snow)
 LEAST = 12                                                                                       # (cells: a smaller patch is a gleam on a path)

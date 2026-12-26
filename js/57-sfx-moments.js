@@ -136,6 +136,8 @@ const SFX_MOMENTS=[
   SM('dizzy_fall',"Animals and voices","Dizzy falls down the steps","Dizzy tumbling down the porch steps (the opening, and her first night).",[['dizzy_fall']],{madeup:"claws scrabbling and a bump on each step"}),
   /* Story */
   SM('op_beams',"Story","Sunbeams over the grave","The light coming down over Grandma's grave in the opening.",[['heartwood',0.9]]),
+  SM('eureka',"Story","Eureka!","Someone cracks the case: the cut-in with a finger up (after a hint about Sister Colette, and everyone's at once at Raisin Hell).",[],{madeup:"strings gasping upward and a bell"}),
+  SM('lights_out',"Story","The lights go low","Sister Colette at the bar at Raisin Hell: the lights dim, the music stops and the fire goes out.",[],{madeup:"a low hum sinking away and a hiss"}),
   SM('night_shade',"Story","The thing by the tree","A faint \"ghee ghee ghee\" as the shadow by the Heartwood scurries off, the first night.",[['gheegheeghee_(head_1)',0.16]]),
   SM('well_giggle',"Story","Down the well: a giggle","The \"ghee ghee ghee\" ahead of her, on the second night and down the well: now this one, now the next.",[['gheegheeghee_(head_1)',0.62]]),
   SM('well_giggle2',"Story","Down the well: the other giggle","As the one above.",[['gheegheeghee_(head_2)',0.62]]),

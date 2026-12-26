@@ -27,6 +27,8 @@ const ASSET_MUS={
  "battle": "assets/audio/music_battle.m4a",
  "boss": "assets/audio/music_boss.m4a",
  "boss2": "assets/audio/music_boss_2.m4a",
+ "graveyard": "assets/audio/music_graveyard.m4a",
+ "graveyard_battle": "assets/audio/music_graveyard_battle.m4a",
  "graveyard_boss": "assets/audio/music_graveyard_boss.m4a",
  "victory": "assets/audio/music_victory.m4a",
  "summer_garden": "assets/audio/music_summer_garden.m4a",

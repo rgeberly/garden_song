@@ -281,7 +281,7 @@ function updateFishing(dt){
     else if(FS.dist>=LINE_OUT){ FS.phase='lost'; FS.t=0; FS.msg="It ran off with the line and got away."; sfxAt('fish_away'); }
     else if(FS.dist<=0){ FS.phase='caught'; FS.t=0; fishSplash(1.2,'fish_jump',CATCH_SPLASH,hookedZ()); setTimeout(()=>sfxAt('fish_caught'),CATCH_SOUND_MS);
       G.goods[FS.fish]=(G.goods[FS.fish]||0)+1;
-      const L=G.lore.fish[FS.fish]||(G.lore.fish[FS.fish]={n:0,best:0}); FS.record=L.n>0&&FS.size>L.best; FS.wallNew=FS.size>capnMark(FS.fish)&&FS.size>Math.max(L.best||0,L.wall||0); L.n++; L.best=Math.max(L.best,FS.size);
+      if(GOODS[FS.fish].junk) FS.record=FS.wallNew=FS.lunker=false; else { const L=G.lore.fish[FS.fish]||(G.lore.fish[FS.fish]={n:0,best:0}); FS.record=L.n>0&&FS.size>L.best; FS.wallNew=FS.size>capnMark(FS.fish)&&FS.size>Math.max(L.best||0,L.wall||0); L.n++; L.best=Math.max(L.best,FS.size); }      /* (a boot's no fish: 103-beach-finds.js) */
     }
   }
 }
@@ -644,7 +644,7 @@ function drawFishing(dt){
     if(FS.over) say2(HT("Too tight — lower the rod!","Too tight — ease off! (S / ↓)"),T0+104,20,'#ff8a7a');
     else if(FS.under) say2(HT("Too slack — raise the rod!","Too slack — raise the rod! (W / ↑)"),T0+104,20,'#ffe08a'); }
   else if(FS.phase==='caught'){ const g=GOODS[FS.fish];
-    say2("You caught "+aOrAn(g.name)+"!",190,24,'#ffe08a'); say2(inchText(FS.size,FS.fish)+(typeof derbyOn==='function'&&derbyOn()?" · back he goes!":" · sells for "+goodsPrice(FS.fish)+"c"),222,18,'#c8d4ff');
+    say2("You caught "+aOrAn(g.name)+"!",190,24,'#ffe08a'); say2(g.junk?JUNK_SAYS[FS.fish]:inchText(FS.size,FS.fish)+(typeof derbyOn==='function'&&derbyOn()?" · back he goes!":" · sells for "+goodsPrice(FS.fish)+"c"),222,18,'#c8d4ff');
     if(FS.wallNew) say2("Big enough for Cap'n's wall!",246,20,'#ffb04a'); else if(FS.lunker) say2("That's a \"REEL\" lunker!",246,20,'#ffb04a'); else if(FS.record) say2("Your biggest one yet!",246,18,'#b8f0a0');
     if(FS.t>500) say2(HT("tap to continue",""),268,16,'#8a94c4'); }
   else if(FS.phase==='lost'){ say2(FS.msg,190,20); if(FS.t>500) say2(HT("tap to continue",""),222,16,'#8a94c4'); }

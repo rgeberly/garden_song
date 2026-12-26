@@ -265,7 +265,13 @@ function folkHere(key){
    (bellaVoice). */
 const BELLA_S=0.62, BELLA_NEAR=26;
 const BELLA={name:"Bella", pet:true, species:'woo', reach:26};
-const BELLA_RT={x:0,y:0,tx:null,wait:0,face:false,moving:false,place:null};
+/* on the map, all eight ways (Dec 25, like Tituba's: BELLA_MAP, tools/build_bella_walk.py), one stride a walking row. BELLA_H: how tall she stands, in Kaitlyn's
+   sheet px (165); BELLA_STRIDE: view px a stride where Kaitlyn's full size; dir (0 up, on round clockwise) is which way she faces, and dt how far she's come */
+const BELLA_H=46.4, BELLA_STRIDE=20, bellaPace=sp=>Math.min(1,Math.sqrt(0.06/sp));      /* (hurrying, her strides are longer, not only quicker) */
+let IMG_BELLA_MAP=null; const bellaMapImg=()=>{ if(typeof BELLA_MAP==='undefined') return null; if(!IMG_BELLA_MAP) IMG_BELLA_MAP=fetchImg(BELLA_MAP.img); return imgOk(IMG_BELLA_MAP)?IMG_BELLA_MAP:null; };
+/* she's turned the way she's going, once she's meant it for a moment (weaving at Lil's heels, she'd flicker between two ways) */
+function bellaTurn(R,dx,dy,dt){ const n=dirFromVec(dx,dy); if(R.dir===undefined||!R.moving) R.dir=n; else if(n===R.dir) R.turnT=0; else if((R.turnT=(R.turnT||0)+dt)>110){ R.dir=n; R.turnT=0; } if(Math.abs(dx)>0.3) R.face=dx>0; }
+const BELLA_RT={x:0,y:0,dir:4,walkD:0,tx:null,wait:0,face:false,moving:false,place:null};
 /* At night she isn't let into the Tipsy Toad (bellaInBar: only for Lil's Raisin Hell party,
    to come). While Lil's in there she waits outside its door, whining now and then (Tricky
    Woo's attack, 2nd frame), in the spot Tituba takes once she turns up (TITU_TOWN). While
@@ -296,7 +302,7 @@ function bellaWaiting(o){
   if(R.place!=='town'||bellaNow()-(R.seen||0)>2){ R.place='town'; R.x=P.x; R.y=P.y; R.path=null; R.apart=o; R.seen=bellaNow(); }
   if(R.apart!==o){ R.apart=o; R.path=bellaRoute(R,o); }
   const there=!R.path||!R.path.length;
-  return Object.assign(BELLA,{x:R.x,y:R.y,moving:!there,face:there?o==='door':R.face,waiting:there?o:null,pose:there?{kind:'attack',f:o==='door'?1:6}:null});
+  return Object.assign(BELLA,{x:R.x,y:R.y,dir:R.dir,walkD:R.walkD,moving:!there,face:there?o==='door':R.face,waiting:there?o:null,pose:there?{kind:'attack',f:o==='door'?1:6}:null});
 }
 /* the rest of BELLA_PATH from the point nearest her, toward 'hide' or 'door' */
 function bellaRoute(R,o){
@@ -309,7 +315,8 @@ function bellaGoes(R,dt){
   let st=sp*dt;
   while(R.path&&R.path.length&&st>0){ const [tx,ty]=R.path[0], dx=tx-R.x, dy=ty-R.y, d=Math.hypot(dx,dy);
     if(d<=st){ R.x=tx; R.y=ty; st-=d; R.path.shift(); }
-    else { R.x+=dx/d*st; R.y+=dy/d*st; if(Math.abs(dx)>0.3) R.face=dx>0; st=0; } }
+    else { R.x+=dx/d*st; R.y+=dy/d*st; bellaTurn(R,dx,dy,dt); R.moving=true; st=0; } }
+  R.walkD+=sp*dt*bellaPace(sp); if(!R.path||!R.path.length) R.moving=false;
 }
 /* her lines while she waits (personLines, 19-tiny.js); hiding, not a sound (bellaVoice hears none) */
 const BELLA_WAIT={
@@ -331,8 +338,8 @@ function bellaHere(key,lil){
   const R=BELLA_RT; BELLA.waiting=null; BELLA.pose=null; R.apart=null; R.path=null;
   /* at Lil's side when Kaitlyn's only just come (or she's somehow far off); else she runs to catch up */
   if(R.place!==key||bellaNow()-(R.seen||0)>2||Math.hypot(R.x-lil.x,R.y-lil.y)>260){ R.place=key; R.x=lil.x+14; R.y=lil.y+6; R.tx=null; R.wait=rnd(800,2500); R.moving=false; R.seen=bellaNow(); }
-  BELLA.x=R.x; BELLA.y=R.y; BELLA.moving=R.moving; BELLA.face=R.face;
-  if(G.area===key&&!lil.moving&&kaitNear(R.x,R.y)&&!lifePetSpot()){ BELLA.moving=false; BELLA.face=G.player.x>R.x; }
+  BELLA.x=R.x; BELLA.y=R.y; BELLA.moving=R.moving; BELLA.face=R.face; BELLA.dir=R.dir; BELLA.walkD=R.walkD;
+  if(G.area===key&&!lil.moving&&kaitNear(R.x,R.y)&&!lifePetSpot()){ BELLA.moving=false; BELLA.face=G.player.x>R.x; BELLA.dir=R.dir=dirFromVec(G.player.x-R.x,G.player.y+9-R.y); }
   return BELLA;
 }
 function updateBella(dt){
@@ -356,18 +363,22 @@ function updateBella(dt){
       if(R.tx==null){ R.wait=1500; return; } }
     tx=R.tx; ty=R.ty; sp=0.055; }
   const dx=tx-R.x, dy=ty-R.y, d=Math.hypot(dx,dy), st=sp*dt;
-  if(d<=Math.max(st,1.5)){ R.moving=false; if(pet) R.face=false; if(!lil.moving){ R.tx=null; R.wait=rnd(1500,6000); } return; }
-  R.x+=dx/d*st; R.y+=dy/d*st; R.moving=true; if(Math.abs(dx)>0.3) R.face=dx>0;
+  if(d<=Math.max(st,1.5)){ R.moving=false; if(pet){ R.face=false; R.dir=6; } if(!lil.moving){ R.tx=null; R.wait=rnd(1500,6000); } return; }
+  R.x+=dx/d*st; R.y+=dy/d*st; R.walkD+=st*bellaPace(sp); bellaTurn(R,dx,dy,dt); R.moving=true;
 }
 /* her shadow: a soft patch indoors, else like the pests' */
-function bellaShadow(c,p,x,y,s){ if(shSkip(c)) return; const walk=enemyAnim('woo','walk'), pose=p.pose&&enemyAnim('woo',p.pose.kind)?p.pose:walk?(p.moving?{kind:'walk',t:G.t}:{kind:'stance',t:G.t}):null, k=0.36*BELLA_S*s;
+/* the frame she's in on her own sheet, or null: waiting outside the Toad or hiding she's in the pest's attack, as before, and so she is till it's loaded */
+function bellaFrame(p){ if(p.pose||!bellaMapImg()) return null; const row=BELLA_MAP.rows[(p.moving?'walk_':'idle_')+DIZ_DIRS[(p.dir??(p.face?2:6))&7]]; return row[p.moving?Math.floor(((p.walkD||0)/(BELLA_STRIDE*placeKait(p.y))%1+1)%1*row.length):folkIdleAt(row.length,3331)]; }
+const BELLA_K=()=>BELLA_H/BELLA_MAP.h/WORLD_ZOOM/SC;
+function bellaShadow(c,p,x,y,s){ if(shSkip(c)) return; if(bellaFrame(p)){ dizzyShade(c,{pose:'stand',dir:(p.dir??(p.face?2:6))&7},x,y,BELLA_K()*s*0.92,!!curPlace().room,false); return; } const walk=enemyAnim('woo','walk'), pose=p.pose&&enemyAnim('woo',p.pose.kind)?p.pose:walk?(p.moving?{kind:'walk',t:G.t}:{kind:'stance',t:G.t}):null, k=0.36*BELLA_S*s;
   if(curPlace().room){ c.save(); c.globalAlpha=Math.min(1,0.22*shK(c)); c.fillStyle='#000'; c.beginPath(); c.ellipse(x,y,6*BELLA_S*s,2*BELLA_S*s,0,0,TAU); c.fill(); c.restore(); }
   else groundShadow(c,g=>{ if(p.face) g.scale(-1,1); drawEnemyArt(g,'woo',0,0,k,pose); },x,y,6*BELLA_S*s); }
 /* drawn like a pest on the map, smaller; s: the place's size for her */
 function drawBella(c,p,x,y,s){
   const walk=enemyAnim('woo','walk'), pose=p.pose&&enemyAnim('woo',p.pose.kind)?p.pose:walk?(p.moving?{kind:'walk',t:G.t}:{kind:'stance',t:G.t}):null, k=0.36*BELLA_S*s;
   if(p.waiting==='hide') x+=Math.sin(G.t/24)*0.45*s;                   /* (shivering) */
-  bellaShadow(c,p,x,y,s);
+  bellaShadow(c,p,x,y,s); const F=bellaFrame(p);
+  if(F){ const [sx,sy,w,h,ox,oy]=F, k=BELLA_K()*s; c.save(); c.translate(x,y); c.scale(k,k); c.imageSmoothingEnabled=true; c.drawImage(IMG_BELLA_MAP,sx,sy,w,h,ox,oy,w,h); c.restore(); return; }
   c.save(); c.translate(x,y);
   if(p.face) c.scale(-1,1);                                   /* (her art faces left) */
   drawEnemyArt(c,'woo',0,0,k,pose); c.restore();

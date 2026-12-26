@@ -257,6 +257,7 @@ function applySave(o){
   if(o.t){ [G.day,G.clock]=o.t; G.indoors=!!o.t[2]; G.area=PLACES[o.t[3]]?o.t[3]:'garden'; preloadSeasonMaps(); }
   G.goods=o.gd||{}; dropsToGear(); rottenEggFix();          /* (finds that can be worn now: 26-items.js) */
   G.lore=o.lr||{beat:{},fish:{},inch:1};
+  for(const id in G.allies) G.allies[id].maxhp=statOf(id,'hp'); P.maxhp=statOf('kaitlyn','hp');          /* (again, now that the skill trees, the Heartwood and Doc's check-ups are back: without them everyone's max was short until something refitted it; Dec 25) */
   if(typeof gatesOldSave==='function') gatesOldSave();          /* (62-gates.js) */
   if(typeof chestGearFix==='function') chestGearFix();          /* (53-chests.js) */
   /* saves from before lengths were in inches (by species): their biggest catches were in

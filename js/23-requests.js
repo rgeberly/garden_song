@@ -107,8 +107,8 @@ function boardMore(){ const S=reqState(); let n=boardPost(); if(S.list.length||S
 /* opening it: a first look, or someone new met since this morning */
 function boardFill(){ const S=reqState(); if(S.today!==G.day) boardMorning(); else { S.list=S.list.filter(r=>r.until>G.day&&knownFolk(r.who)); boardPost(); } }
 const boardNew=()=>{ const S=reqState(); return !S.seen||S.list.some(r=>r.posted>S.seen); };   /* (never read yet counts too) */
-const nearBoard=(f=1)=>G.area==='town'&&Math.hypot(G.player.x-BOARD.x,G.player.y-BOARD.y-14)<26*f;
-const boardSolid=(x,y)=>G.area==='town'&&Math.abs(x-BOARD.x)<17&&y>BOARD.y-12&&y<BOARD.y+4;   /* (back to the low wall behind it: no slipping in between) */
+const nearBoard=(f=1)=>G.area==='town'&&Math.hypot(Math.max(0,Math.abs(G.player.x-BOARD.x)-9),G.player.y-BOARD.y-14)<26*f;
+const boardSolid=(x,y)=>G.area==='town'&&Math.abs(x-BOARD.x)<29&&y>BOARD.y-12&&y<BOARD.y+4;   /* (back to the low wall behind it: no slipping in between) */
 
 /* reading it: the ask window, one row a request */
 function openBoard(){
@@ -131,14 +131,19 @@ function handIn(r){
   return true;
 }
 
-/* ---------- the board itself: two posts, a little roof, and the notes pinned to it ---------- */
+/* ---------- the board itself: two posts, a mossy roof, and the notes pinned to it ----------
+   the user's pick (Dec 25; tools/build_board.py: every paper up, the three big ones down, winter's snow): one of the big ones is up for each request.
+   px of its picture, BOARD_PX across; BOARD_W world px at Kaitlyn's full size, its feet BOARD_FOOT of the way down */
+const BOARD_PX=1024, BOARD_FOOT=0.935, BOARD_W=70, BOARD_NOTES=[[405,302,227,304],[232,268,164,210],[622,266,170,206]];
+let IMG_NBOARD=null; const nboardImg=()=>IMG_NBOARD||(IMG_NBOARD=fetchImg('assets/sprites/notice_board.webp'));
 const NOTE_COLS=['#fff6d8','#e8f4ff','#ffe8ee'];
 function drawBoard(c,x,y,t){
   const s=placeKait(BOARD.y); boardImg();          /* (its frame, ready for when she reads it) */
-  /* its picture (shop items/Notice Board), when there is one; drawn in code till then */
-  if(typeof SHOP_ART!=='undefined'&&SHOP_ART['notice board']){
-    if(!hlDrawing){ c.fillStyle='rgba(20,14,6,.3)'; c.beginPath(); c.ellipse(x,y+1,22*s,5*s,0,0,TAU); c.fill(); }
-    shopCut('notice board'); drawShopPic('notice board',x,y-30*s,50*s,62*s); boardBang(c,x,y,t,s); return; }
+  const im=nboardImg(); if(imgOk(im)){ const w=BOARD_W*s, q=im.naturalHeight, k=q/BOARD_PX, X=x-w/2, Y=y-w*BOARD_FOOT, z=w/BOARD_PX; c.save(); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high';
+    if(!hlDrawing) for(const d of [-0.325,0.325]){ c.fillStyle='rgba(20,14,6,.26)'; c.beginPath(); c.ellipse(x+d*w+3*s,y+0.5*s,8*s,2.4*s,0,0,TAU); c.fill(); }
+    c.drawImage(im,q,0,q,q,X,Y,w,w); if(!hlDrawing) reqState().list.slice(0,3).forEach((r,i)=>{ const [nx,ny,nw,nh]=BOARD_NOTES[i]; c.drawImage(im,nx*k,ny*k,nw*k,nh*k,X+nx*z,Y+ny*z,nw*z,nh*z); });
+    if(season()==='winter') c.drawImage(im,q*2,0,q,q,X,Y,w,w); c.restore(); boardBang(c,x,y,t,s); return; }
+  /* (till it's loaded) */
   c.save(); c.translate(x,y); c.scale(s,s);
   if(!hlDrawing){ c.fillStyle='rgba(20,14,6,.3)'; c.beginPath(); c.ellipse(0,1,22,5,0,0,TAU); c.fill(); }
   c.fillStyle='#5a3a1e'; c.fillRect(-18,-34,4,35); c.fillRect(14,-34,4,35);            /* posts */
@@ -154,7 +159,7 @@ function drawBoard(c,x,y,t){
 }
 /* something new on it: a little note with a ribbon, floating over it (newsMark), as she comes near; not in the opening */
 function boardBang(c,x,y,t,s){
-  if(boardNew()&&!openingOn()&&!hlDrawing) newsMark(c,x,y-70*s,s,nearK(BOARD.x,BOARD.y)); }
+  if(boardNew()&&!openingOn()&&!hlDrawing) newsMark(c,x,y-78*s,s,nearK(BOARD.x,BOARD.y)); }
 /* how near she is to a spot: 0 far off to 1 (so these marks come up softly rather than calling across the village) */
 const nearK=(x,y,far=230,near=120)=>clamp((far-Math.hypot(G.player.x-x,G.player.y-y))/(far-near),0,1);
 /* a folded cream note, sealed in red with a gold "!", turning a little as it floats over a soft light */

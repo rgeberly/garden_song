@@ -265,5 +265,7 @@ BACK = {'the ledge': (1190, [(0, 820), (430, 860), (560, 900), (640, 1040), (690
         'the shed': (900, [(590, 500), (700, 380), (1070, 500), (1160, 700), (1160, 940), (1030, 935), (930, 985), (900, 1000), (740, 918), (740, 890), (625, 850)]),
         'the red house': (640, [(2185, 0), (2185, 590), (2240, 615), (2420, 692), (2520, 700), (2520, 0)]), 'the blue house': (520, [(1830, 0), (2074, 0), (2074, 478), (1816, 580)]),
         'the house up the lane': (560, [(3530, 0), (3530, 558), (3640, 600), (3688, 606), (3760, 570), (3850, 525), (3990, 385), (4031, 360), (4031, 0)])}
-SEASON, BASE_SEASON, BARE, BARE_OFF = {}, {}, (), {}
+SEASON, BASE_SEASON, BARE, BARE_OFF = {}, {}, ('the tree',), {}          # (in winter, Dec 25: only its trunk and branches)
+BARE_DARK = {'the tree': 1560}
+TRUNK = {'the tree': [[(94, 1400), (110, 1400), (99, 1470), (84, 1490), (90, 1560), (96, 1640), (108, 1700), (134, 1735), (146, 1760), (164, 1810), (186, 1880), (192, 1910), (95, 1910), (62, 1716), (50, 1600), (58, 1480), (74, 1450)]]}
 GROW = {'washing over the alley': 1, 'washing over the lane': 1, 'the tree': 3, 'bush at the corner': 2, 'bushes by the road': 3, 'bush in the fence corner': 2, 'bushes by the way down': 2, 'bush by the west fence': 2, 'bush by the south fence': 3}

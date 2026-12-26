@@ -199,7 +199,7 @@ const opGo=(who,path,o={})=>({run:()=>{ OP.mv=OP.mv.filter(v=>v.who!==who); OP.m
 const opNear=(who,px)=>({until:()=>{ const v=OP.mv.find(v=>v.who===who); if(!v) return true; const o=who==='K'?G.player:OP.actors[who]; let x=o.x, y=o.y, d=0; v.path.forEach(([a,c])=>{ d+=Math.hypot(a-x,c-y); x=a; y=c; }); return d<px; }});
 const opDone=(...who)=>({until:()=>!OP.mv.some(v=>!who.length||who.includes(v.who))});
 /* (black till the place, everyone in it and their faces have loaded, or it's been long enough) */
-const opReady={until:()=>areaReady()&&Object.keys(OP.actors).map(n=>(n==='Bella'?!!enemySheet('woo'):!!folkSheet(FOLK_BY_NAME[n].art))&&!!portraitImg(n.toLowerCase())).concat(opIs('square','funeral')?['kaitlyn-furious','kaitlyn-crying','kaitlyn-sad','kaitlyn-amazed'].map(f=>!!portraitImg(f)):[]).every(Boolean)||story.t>12000};
+const opReady={until:()=>areaReady()&&Object.keys(OP.actors).map(n=>(n==='Bella'?!!enemySheet('woo')&&!!bellaMapImg():!!folkSheet(FOLK_BY_NAME[n].art))&&!!portraitImg(n.toLowerCase())).concat(opIs('square','funeral')?['kaitlyn-furious','kaitlyn-crying','kaitlyn-sad','kaitlyn-amazed'].map(f=>!!portraitImg(f)):[]).every(Boolean)||story.t>12000};
 const opFace=dir=>({run:()=>{ G.player.dir=dir; G.player.moving=false; }});
 const opLook=(x,y)=>({run:()=>{ const c=OP.cam||{x:G.player.x,y:G.player.y}; OP.cam={x:c.x,y:c.y,tx:x,ty:y}; }}), opLookBack={run:()=>{ if(OP.cam) OP.cam.back=true; }};
 const opClose=(z,now)=>({run:()=>{ OP.zTo=z; if(now) OP.z=z; }});      /* (the view comes this much closer, gently, or at once: 1 for the usual) */
@@ -212,7 +212,7 @@ function opTick(dt){
   if(G.scene==='world') OP.zTo=1; if(OP.z!==OP.zTo){ OP.z+=(OP.zTo-OP.z)*(1-Math.exp(-dt/900)); if(Math.abs(OP.z-OP.zTo)<0.003) OP.z=OP.zTo; }
   OP.shock+=clamp(OP.shockTo-OP.shock,-dt/900,dt/SHOCK_IN); OP.shake=Math.max(0,OP.shake-dt); OP.gust=Math.max(0,OP.gust-dt);
   if(G.scene==='story'&&typeof HOA!=='undefined'&&HOA.off) hoaTick(dt); dizzyTick(dt); endTick(dt); endPupTick(dt); opHumTick();
-  if(!openingOn()&&!endingOn()&&!NIGHT1.on&&!tourOn()&&!withoutKait()){ OP.musTo=1; OP.shock=OP.shockTo=0; return; }          /* (another game loaded partway through a fade: its music comes back up) */
+  if(!openingOn()&&!endingOn()&&!NIGHT1.on&&!tourOn()&&!withoutKait()&&!(typeof eurOn==='function'&&eurOn())){ OP.musTo=1; OP.shock=OP.shockTo=0; return; }          /* (another game loaded partway through a fade: its music comes back up) */
   if(OP.rain&&OP.wet<1) OP.wet=Math.min(1,OP.wet+dt/RAIN_IN);
   const P=G.player;
   for(const v of OP.mv.slice()){ const me=v.who==='K', o=me?P:OP.actors[v.who]; if(!o){ OP.mv.splice(OP.mv.indexOf(v),1); continue; }

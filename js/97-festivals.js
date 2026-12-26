@@ -48,8 +48,8 @@ const festAway=()=>festAbout()&&G.clock>=FEST_OPEN-20&&G.clock<18*60;
 const raisinHell=()=>season()==='fall'&&!!festBooth()&&G.clock>=18*60+20;
 /* [who, x, y, which way they look, {how}]: kept clear of the walls, all four seasons' (checked by festSpotsBad in the console) */
 const FEST_SPOTS={
-  harvest:[['Chason',437,476,4,{booth:1}],['Ruby',287,476,4,{booth:1}],['Ginger',222,452,3],["Cap'n",522,384,5],['Doc',476,408,3],['Phil',560,420,5],['Scooter',345,497,4],['Sister Colette',228,366,3,{umb:1}],['Gerald',169,653,4,{shop:1}],['Lil',633,415,5,{shop:1}],['Bella',606,424]],
-  blossom:[['Ginger',437,476,4,{booth:1}],['Ruby',287,476,4,{booth:1}],['Chason',222,452,3],["Cap'n",522,384,5],['Doc',476,408,3],['Phil',560,420,5],['Scooter',345,497,4],['Sister Colette',228,366,3,{umb:1}],['Gerald',169,653,4,{shop:1}],['Lil',633,415,5,{shop:1}],['Bella',606,424]],
+  harvest:[['Chason',437,476,4,{booth:1}],['Ruby',287,476,4,{booth:1}],['Ginger',208,452,3],["Cap'n",522,384,5],['Doc',476,408,3],['Phil',560,420,5],['Scooter',345,497,4],['Sister Colette',228,366,3,{umb:1}],['Gerald',169,653,4,{shop:1}],['Lil',633,415,5,{shop:1}],['Bella',606,424]],
+  blossom:[['Ginger',437,476,4,{booth:1}],['Ruby',287,476,4,{booth:1}],['Chason',208,452,3],["Cap'n",522,384,5],['Doc',476,408,3],['Phil',560,420,5],['Scooter',345,497,4],['Sister Colette',228,366,3,{umb:1}],['Gerald',169,653,4,{shop:1}],['Lil',633,415,5,{shop:1}],['Bella',606,424]],
   derby:[["Cap'n",330,401,4,{booth:1}],['Ruby',455,363,4,{booth:1}],['Chason',262,452,3],['Lil',560,352,5],['Bella',532,360],['Phil',590,366,6],['Doc',215,500,2],['Scooter',392,440,4],['Sister Colette',742,336,3,{umb:1}],['Gerald',640,300,4],['Ginger',668,306,5]],
   /* Raisin Hell, at the Toad (the room's 600 px) */
   toad:[['Lil',311,309,3],['Bella',338,318],['Phil',352,222,4,{shop:1}],["Cap'n",242,309,3],['Scooter',275,328,2],['Doc',381,381,1],['Ginger',398,412,4],['Gerald',432,382,6],['Chason',228,410,3],['Ruby',256,366,1],['Sister Colette',420,300,5]]
@@ -65,7 +65,7 @@ folkHere=(was=>function(key){
   if(!S) return rest;
   const edge=clamp((G.clock-(FEST_OPEN-20))/3,0,1)*(raisinHell()?1:clamp(((season()==='fall'?18*60+20:FEST_NIGHT)-G.clock)/3,0,1)*(FZ_DUSK[festNow().id]?clamp(Math.abs(G.clock-(FEST_EVE-20))/2.5,0,1):1));      /* (fading in as the fair begins and out as it ends, never popping) */
   return rest.concat(S.map(([n,x,y,dir,o])=>{ o=o||{}; const p=n==='Bella'?BELLA:FOLK_BY_NAME[n]&&FOLK_BY_NAME[n].obj; if(!p) return null;
-    if(n==='Bella') return Object.assign(p,{x,y,moving:false,waiting:null,pose:null});
+    if(n==='Bella') return Object.assign(p,{x,y,dir:dir??4,moving:false,waiting:null,pose:null});
     const kind=o.shop&&{Lil:'junk',Gerald:'market',Phil:'bar'}[n];
     Object.assign(p,{x,y,dir,moving:false,shop:kind||undefined,reach:o.booth?1:kind?44:undefined,run:false,busk:false,sleepy:n==='Doc'&&!raisinHell(),fade:edge,act:null,seated:false,seg:null,umbrella:!!o.umb&&key!=='bar'});
     if(talkingTo(n)) p.dir=dirFromVec(G.player.x-x,G.player.y+9-y); return p; }).filter(Boolean)); })(folkHere);
@@ -152,25 +152,29 @@ function stallPic(kind,part){ const key='s'+kind+part+season(); if(FZ_PIC[key]) 
       const mx=r/255, mn=Math.min(e,l)/255, S=Math.min(1,(mx-mn)/mx*sk), V=Math.min(1,mx*lk), a=V*(1-S), z=V*(1-S*f), u=V*(1-S*(1-f)), T=[[V,u,a],[z,V,a],[a,V,u],[a,z,V],[u,a,V],[V,a,z]][qi%6]; d[i]=T[0]*255; d[i+1]=T[1]*255; d[i+2]=T[2]*255; } g.putImageData(D,0,0); }
   g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; for(const [q,x,y,H] of put){ const W=H*q.width/q.height; g.fillStyle='rgba(50,26,12,.32)'; g.beginPath(); g.ellipse((x+5)*SK,(y-2)*SK,W*0.46*SK,9*SK,0,0,TAU); g.fill(); g.drawImage(q,(x-W/2)*SK,(y-H)*SK,W*SK,H*SK); }
   return FZ_PIC[key]=c; }
-const stallAt=(X,Y,[px,py])=>{ const s=placeKait(Y)*ST_K; return [X+(px-ST_MID[0])*s,Y-8+(py-ST_MID[1])*s]; };
+/* the one on the west side of the village's fountain is turned the other way round, so both face out from it (the user, Dec 25) */
+const stallFlip=X=>X===FEST_AT.town.stall[0]&&G.area==='town'?-1:1;
+const stallAt=(X,Y,[px,py])=>{ const s=placeKait(Y)*ST_K; return [X+(px-ST_MID[0])*s*stallFlip(X),Y-8+(py-ST_MID[1])*s]; };
 const stallLine=(X,Y,L,x)=>{ const P=L.map(q=>stallAt(X,Y,ST_FOOT[q])).sort((a,z)=>a[0]-z[0]); x=clamp(x,P[0][0],P[P.length-1][0]); for(let i=1;i<P.length;i++) if(x<=P[i][0]){ const [a,z]=[P[i-1],P[i]]; return a[1]+(z[1]-a[1])*(x-a[0])/Math.max(0.01,z[0]-a[0]); } return P[P.length-1][1]; };
 const stallFront=(X,Y,x)=>stallLine(X,Y,['lb','fl','fr'],x), stallBack=(X,Y,x)=>stallLine(X,Y,['lb','br','fr'],x);
 function drawStallPart(c,x,y,kind,part){ const im=stallPic(kind,part); if(!im) return; const s=placeKait(drawStallPart.y||y)*ST_K, w=952*s, h=984*s; c.save(); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,x-ST_MID[0]*s,y-8-ST_MID[1]*s,w,h); c.restore(); }
 drawBooth=function(c,x,y,t){ const Y=FEST_BOOTH.y, s=placeKait(Y); drawStallPart.y=Y; drawStallPart(c,x,y,'booth','front'); drawStallPart.y=0; if(!hlDrawing&&festOpen()&&!fzAll()) newsMark(c,x+8*s,y-130*s,s,nearK(FEST_BOOTH.x,Y)); };
 /* their shade on the ground: all of the foot's shape, and a longer one falling to the right as the village's do (the user, Dec 24: like the other things there) */
 function stallShade(c,X,Y,ox,oy){ const F=['lb','fl','fr','br'].map(k=>stallAt(X,Y,ST_FOOT[k])), s=placeKait(Y), [dx,dy]=[30*s,9*s], out=F.map(([x,y])=>[x-ox,y-oy]), far=out.map(([x,y])=>[x+dx,y+dy]), poly=P=>{ c.beginPath(); P.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q)); c.closePath(); c.fill(); };
-  c.fillStyle='#000'; c.globalAlpha*=0.9; poly([out[0],out[1],far[1],far[2],far[3],out[3]]); }
+  c.fillStyle='#000'; c.globalAlpha*=0.9; poly(hull([...out,...far])); }
+/* the outline round a handful of points */
+const hull=P=>{ P=P.slice().sort((a,z)=>a[0]-z[0]||a[1]-z[1]); const half=Q=>{ const H=[]; for(const p of Q){ while(H.length>1){ const [a,z]=H.slice(-2); if((z[0]-a[0])*(p[1]-a[1])-(z[1]-a[1])*(p[0]-a[0])<=0) H.pop(); else break; } H.push(p); } H.pop(); return H; }; return half(P).concat(half(P.slice().reverse())); };
 const stallY=(X,Y)=>Math.max(Y-7.5,stallFront(X,Y,G.player.x)-3), boothY=()=>stallY(FEST_BOOTH.x,FEST_BOOTH.y);          /* (17-places.js draws the booth's front there) */
-friendPlaceEnts=(was=>function(cam){ const E=was(cam); if(!festHere()) return E; const A=FEST_AT[G.area], [bx,by]=A.booth, [sx,sy]=A.stall, x=G.player.x, part=(X,Y,k,p)=>()=>{ drawStallPart.y=Y; drawStallPart(b,X-cam.x,Y-cam.y,k,p); drawStallPart.y=0; };
+friendPlaceEnts=(was=>function(cam){ const E=was(cam); if(!festHere()) return E; const A=FEST_AT[G.area], [bx,by]=A.booth, [sx,sy]=A.stall, x=G.player.x, part=(X,Y,k,p)=>()=>{ const x=X-cam.x, y=Y-cam.y; b.save(); if(stallFlip(X)<0){ b.translate(2*x,0); b.scale(-1,1); } drawStallPart.y=Y; drawStallPart(b,x,y,k,p); drawStallPart.y=0; b.restore(); };
   const f=stallY, k=(X,Y)=>Math.min(Y-8.5,stallBack(X,Y,x)-3);
   E.push({y:k(bx,by),sh:c=>stallShade(c,bx,by,cam.x,cam.y),f:part(bx,by,'booth','back')},{y:k(sx,sy),sh:c=>stallShade(c,sx,sy,cam.x,cam.y),f:part(sx,sy,'stall','back')},{y:f(sx,sy),o:'fairstall',f:part(sx,sy,'stall','front')});
   E.push(...fzThings(cam)); return E; })(friendPlaceEnts);
 /* solid: the ground they stand on, with room for her feet round it */
-const inStall=(X,Y,x,y)=>{ const L=stallAt(X,Y,ST_FOOT.lb)[0]-5, R=stallAt(X,Y,ST_FOOT.fr)[0]+5; return x>L&&x<R&&y>stallBack(X,Y,x)-4&&y<stallFront(X,Y,x)+4; };
+const inStall=(X,Y,x,y)=>{ const E=[stallAt(X,Y,ST_FOOT.lb)[0],stallAt(X,Y,ST_FOOT.fr)[0]], L=Math.min(...E)-5, R=Math.max(...E)+5; return x>L&&x<R&&y>stallBack(X,Y,x)-4&&y<stallFront(X,Y,x)+4; };
 const stallSolid=(x,y)=>{ if(!festHere()) return false; const A=FEST_AT[G.area]; return [A.booth,A.stall].some(([X,Y])=>inStall(X,Y,x,y))||fzThingSolid(x,y); };
 placeSolid=(was=>function(x,y,alone){ return stallSolid(x,y)||was(x,y,alone); })(placeSolid);
 /* at its counter: before its long side, wherever along the slant */
-const byStall=(X,Y,f=1)=>{ const P=G.player, x=P.x-X, d=P.y+9-stallFront(X,Y,P.x); return x>-46*f&&x<56*f&&d>-2&&d<36*f; };
+const byStall=(X,Y,f=1)=>{ const P=G.player, x=(P.x-X)*stallFlip(X), d=P.y+9-stallFront(X,Y,P.x); return x>-46*f&&x<56*f&&d>-2&&d<36*f; };
 const nearStallF=(f=1)=>festHere()&&byStall(...FEST_AT[G.area].stall,f);
 /* (chatting with, or giving something to, whoever keeps it) */
 const fzChat=n=>{ const p=FOLK_BY_NAME[n]&&FOLK_BY_NAME[n].obj; return p?folkOptions(p).filter(o=>o.id==='chat'||o.id==='gift'):[]; };

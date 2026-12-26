@@ -684,15 +684,16 @@ function hwSnow(c,W){ const g=c.getContext('2d'), d=g.getImageData(0,0,c.width,c
     const tr=SNOW_RGB[0]+(SNOW_SHADE[0]-SNOW_RGB[0])*sh, tg=SNOW_RGB[1]+(SNOW_SHADE[1]-SNOW_RGB[1])*sh, tb=SNOW_RGB[2]+(SNOW_SHADE[2]-SNOW_RGB[2])*sh;
     D[p]=r+(tr-r)*k; D[p+1]=gg+(tg-gg)*k; D[p+2]=b+(tb-b)*k; }
   g.putImageData(d,0,0); }
-function hwLayers(i){ const C=HWL[i]; if(C&&C.src===IMG_HEARTWOOD.src&&C.season===season()) return C;
+function hwLayers(i){ const C=HWL[i]; const ill=typeof treeSick==='function'&&treeSick(); if(C&&C.src===IMG_HEARTWOOD.src&&C.season===season()&&C.ill===ill) return C;
   if(!hwReady(IMG_HEARTWOOD)||!hwReady(IMG_HW_PARTS)) return null;
   Object.keys(HWL).forEach(j=>{ if(+j!==i&&!END.on&&!(hwGrowAnim&&(+j===hwGrowAnim.from||+j===hwGrowAnim.to))) delete HWL[j]; });   /* (only what's shown kept: they're big) */
   const [sx,sy,w,h,fx,fy]=HEARTWOOD_ART[i], mk=(cw,ch)=>{ const c=document.createElement('canvas'); c.width=cw||w; c.height=ch||h; return c; };
   const pc=mk(), pg=pc.getContext('2d'); pg.drawImage(IMG_HW_PARTS,sx,sy,w,h,0,0,w,h); const pd=pg.getImageData(0,0,w,h).data;
-  const L={src:IMG_HEARTWOOD.src,season:season(),key:''};
+  const L={src:IMG_HEARTWOOD.src,season:season(),ill,key:''};
   ['base','trunk','canopy'].forEach((nm,j)=>{ const m=mk(), g=m.getContext('2d'), id=g.createImageData(w,h);
     for(let p=0;p<w*h;p++) if(Math.round(pd[p*4]/80)===j+1) id.data[p*4+3]=255;
     g.putImageData(id,0,0); g.globalCompositeOperation='source-in'; g.drawImage(IMG_HEARTWOOD,sx,sy,w,h,0,0,w,h); L[nm]=m; });
+  if(ill) treePale(L);                                                       /* (off its color after the Heart Collector: 100-sick-tree.js) */
   if(season()==='winter'){ const W=hwSnowAt(pd,w,h); hwSnow(L.base,W); hwSnow(L.trunk,W); hwSnow(L.canopy,W); }                 /* (its ground and roots under snow, like the garden's: the user, Dec 18) */
   const [r,g2,bl]=SHADOW_RGB[season()];
   const soft=names=>{ const tc=mk(), tg=tc.getContext('2d'); names.forEach(nm=>tg.drawImage(L[nm],0,0));

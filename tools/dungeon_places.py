@@ -30,6 +30,7 @@ PLACES = {
     'nest': ('The Nest', 'roots', 'nest', (960, 540), (1.05, 1.40), (180, 0, 180)),
     'seacave': ('The Sea Cave', 'sea cave', 'cave', (960, 540), (0.80, 1.35), (120, 255, 120)),
     'grotto': ('Behind the Falls', 'sea cave', 'grotto', (960, 540), (0.85, 1.35), (255, 120, 255)),
+    'emptyhouse': ('The Empty House', 'empty house', 'house', (600, 600), (0.90, 1.62), (200, 110, 190)),
 }
 KEYS = tuple(PLACES)
 name = lambda k: PLACES[k][0]
