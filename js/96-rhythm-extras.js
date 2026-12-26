@@ -8,9 +8,9 @@
    - What's behind the song: flowers opening on the beat (rxFlowers; `python tools/build_rhythm_bits.py`), the friends dancing, hopping
      and wincing (rxFriends), and over a place's own painting (the grave, the church) the mist thinning as she plays well (rxFog).
    - Three arrangements of every song (CHARTS, `kgs-chart`; Settings and the music stand): Normal is the song's own notes, untouched;
-     Gentle keeps the ones on strong beats (gentleNotes), with more room to be early or late; Virtuoso (virtuosoNotes) adds the music's
-     answers and grace notes, and three kinds of its own: a trill (two lanes, back and forth), a breath (let go as the long note ends)
-     and a double (two lanes at once, one for each hand). What a score's worth goes by CHARTS' mul (rxMul): growth, EXP, a rally's
+     Gentle keeps the ones on strong beats (gentleNotes), with more room to be early or late; Virtuoso is the song's own notes too
+     (the user, Dec 25: nothing made up for her to play), judged more closely. The trills, breaths and doubles below were its first try's and
+     no song has any now. What a score's worth goes by CHARTS' mul (rxMul): growth, EXP, a rally's
      strength, Flute Mastery. Best scores for the two are kept apart (G.lore.songs2), so G.lore.songs is as it always was.
    - The friends join in (BAND_OF): a long enough run without a miss and one after another plays along, made in code from the song's own
      beats, chords and harmony (js/data/band.js, tools/build_band.py); a miss and the last to join drops out.
@@ -19,7 +19,7 @@
    ================================================================ */
 const CHARTS={gentle:{name:"Gentle",mul:0.9,perfect:90,good:220,about:"Fewer notes, on the strong beats, with more room to be early or late. Worth a little less."},
   normal:{name:"Normal",mul:1,perfect:60,good:170,about:"Every song as it's written."},
-  virtuoso:{name:"Virtuoso",mul:1.1,perfect:60,good:170,about:"More notes, with trills, breaths and doubles. Worth a little more."}}, CHART_ORDER=['gentle','normal','virtuoso'];
+  virtuoso:{name:"Virtuoso",mul:1.1,perfect:38,good:110,about:"The same notes, but each has to be right on time. Worth a little more."}}, CHART_ORDER=['gentle','normal','virtuoso'];
 let CHART='normal', RX_LAST='normal', RX_N=0;                 /* (the one picked, and the one the last song was played in: recordSong) */
 try{ const v=localStorage.getItem('kgs-chart'); if(CHARTS[v]) CHART=v; }catch(e){}
 function setChart(v){ if(!CHARTS[v]) return; CHART=v; try{ localStorage.setItem('kgs-chart',v); }catch(e){} }
@@ -66,38 +66,12 @@ function gentleNotes(chart,B){
   return keep.map((n,i)=>{ if(n.type!=='hold') return n; const nx=keep[i+1], dur=Math.min(n.dur,nx?nx.t-n.t-300:1e9);
     if(dur<360) return {t:n.t,lane:n.lane,semi:n.semi,type:'tap',done:false,aStart:n.aStart,aEnd:n.aEnd};
     return {...n,dur,endLane:n.lane,path:[[0,n.lane],[dur,n.lane]]}; }); }
-/* Virtuoso: the song's own notes, and more. room(t, d): nothing else near t to t+d */
-function virtuosoNotes(chart,B,key){
-  const N=chart.notes.map(n=>({...n,path:n.path&&n.path.map(q=>q.slice())})), W=songBand(key), off=(chart.offset||0)*1000, beat=chart.beat||600, add=[];
-  const semi=n=>n.semi!=null?n.semi:(chart.semis||{})[n.t];
-  const room=(t,a,z)=>N.concat(add).every(n=>noteEnd(n)<t-a||n.t>t+z);
-  const put=(t,lane,s,x)=>add.push({t,lane,semi:s,type:'tap',done:false,extra:true,aStart:(t+off)/1000,aEnd:(t+off)/1000,...x});
-  /* the music's own answers, where the flute rests */
-  const most=Math.ceil(N.length*0.5), X=W?W.x.filter(([ms])=>ms-off>N[0].t&&room(ms-off,250,270)):[], skip=X.length/Math.max(1,most*0.7);
-  X.forEach(([ms,s,l],i)=>{ if(skip>1&&Math.floor(i/skip)===Math.floor((i-1)/skip)&&i) return; if(room(ms-off,250,270)) put(ms-off,l,s); });
-  /* grace notes between two of hers, half way, stepping from one to the other (their sound's made in code, quietly: snd) */
-  const scale=W?(W.k<12?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10]).map(q=>(q+W.k)%12):[0,2,4,5,7,9,11], inKey=s=>scale.includes(((Math.round(s)%12)+12)%12);
-  /* (a short held note, while it lasts, gets a third above or below it instead, as she'd still be playing it) */
-  for(let i=0;i<N.length-1&&add.length<most;i++){ const a=N[i], z=N[i+1], held=a.type==='hold'&&a.dur<=640&&a.path.length<3, g=z.t-a.t, t=(a.t+z.t)/2; if(a.type!=='tap'&&!held||g<430||g>1300||held&&g>900||i%(held?2:3)===(held?1:2)) continue; if(!add.every(n=>n.t<t-200||n.t>t+200)) continue;
-    const p=semi(a), q=semi(z); if(p==null||q==null) continue; let s; if(held){ s=q>p?p+3:p-4; if(!inKey(s)) s++; if(!inKey(s)) continue; a.type='tap'; delete a.path; delete a.dur; delete a.endLane; } else { s=Math.round((p+q)/2); if(Math.abs(p-q)<3) s=Math.max(p,q)+1; while(!inKey(s)) s++; } if(Math.abs(s-p)>9) continue;
-    let l=Math.round((a.lane+z.lane)/2); if(l===a.lane) l+=z.lane>a.lane?1:z.lane<a.lane?-1:s>p?1:-1; if(l<0||l>3) l=a.lane===0?1:2; put(t,l,s,{snd:true}); }
-  /* long notes: now and then one that stays put becomes a trill; one with a rest after it ends in a breath */
-  let trills=Math.max(1,Math.round(N.length/45)), lastT=-1e9, breaths=0;
-  N.forEach((n,i)=>{ if(n.type!=='hold') return; const nx=N[i+1], rest=nx?nx.t-noteEnd(n):2000, still=n.path.every(q=>q[1]===n.lane), clear=add.every(q=>q.t<n.t-250||q.t>noteEnd(n)+300);
-    if(trills&&n.dur>=900&&n.dur<=2600&&n.path.length<3&&i>3&&n.t-lastT>9000&&rest>150&&clear&&(!N[i-1]||n.t-noteEnd(N[i-1])>180)){
-      trills--; lastT=n.t; n.type='trill'; n.lane=n.lane<2?1:2; n.lane2=3-n.lane; n.dur=Math.min(n.dur,nx?nx.t-n.t-280:n.dur); n.hits=0; n.last=-1; n.score=0; delete n.path; delete n.endLane; if(n.dur<700) n.type='tap'; return; }
-    if(n.dur>=560&&rest>=430&&clear&&breaths<Math.ceil(N.length/14)){ breaths++; n.breath=true; if(!still&&n.path.length>2) return; } });
-  /* doubles: on a bar's first beat, a note with air round it, one lane for each hand */
-  let L2=0; const all=N.concat(add).sort((a,z)=>a.t-z.t);
-  if(B) B.filter(x=>x.d===0||x.d===2&&(!W||W.n===4)).forEach(x=>{ if(L2>=Math.ceil(N.length/11)) return; const n=N.find(q=>q.type==='tap'&&Math.abs(q.t-x.t)<100); if(!n||n.pair) return;
-    if(!all.every(q=>q===n||noteEnd(q)<n.t-240||q.t>n.t+260)) return; const s=semi(n), H=W&&W.h.find(q=>Math.abs(q[0]-off-n.t)<60);
-    const o={t:n.t,lane:n.lane<2?(n.lane===0?3:2):(n.lane===3?0:1),semi:H?H[2]:s!=null?s-12:0,type:'tap',done:false,extra:true,snd:!!H,two:true,aStart:n.aStart,aEnd:n.aStart}; n.pair=o; o.pair2=n; add.push(o); L2++; });
-  return N.concat(add).sort((a,z)=>a.t-z.t||a.lane-z.lane); }
+/* (Virtuoso's are the song's own, every one as she plays it and none made up: the user, Dec 26. It's only judged more closely) */
 /* the chart for this song as it's to be played (startRhythm) */
 function rxChart(chart,D,bc,key){
-  const kind=bc&&bc.lesson?'normal':bc&&bc.chartKind||CHART; chart.kind=kind; if(kind==='normal'||!chart.notes.length) return chart;
+  const kind=bc&&bc.lesson?'normal':bc&&bc.chartKind||CHART; chart.kind=kind; if(kind!=='gentle'||!chart.notes.length) return chart;
   const B=rxBeats(chart,key); if(D){ chart.semis={}; D.n.forEach(n=>chart.semis[(n.t-(chart.offset||0))*1000]=n.s); }
-  chart.notes=kind==='gentle'?gentleNotes(chart,B):virtuosoNotes(chart,B,key); return chart; }
+  chart.notes=gentleNotes(chart,B); return chart; }
 
 /* ---------- a song starts, and how each note went ---------- */
 const FLOURISH={beats:6, push:0.032, ms:620}, RALLY_EARLY=0.12;

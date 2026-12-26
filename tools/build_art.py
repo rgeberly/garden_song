@@ -103,7 +103,7 @@ SHOP_CUTOUT = set()
 # ones (eyes and letters are under 800 px, the gaps beside them far more). Seed packets are
 # photos covered in lettering: none unless listed here (their hanging holes).
 POCKET_MIN = 30
-SHOP_POCKET_MIN = {'flute polish': 0, 'shell polish': 0, 'eye drops': 0, 'fang polish': 0, 'honey mead': 0,
+SHOP_POCKET_MIN = {'judge card': 0, 'melon crate': 0, 'flute polish': 0, 'shell polish': 0, 'eye drops': 0, 'fang polish': 0, 'honey mead': 0,
                    'white undershirt': 0,   # (it's white all over, inside its outline: the user, Dec 20)
                    'bouncy ball': 0,        # (its eyes and teeth: the user, Dec 21)
                    'exotic bait': 0,        # (the box's white lettering: Dec 21)

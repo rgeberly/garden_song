@@ -40,7 +40,7 @@ function placeBattle(){
   /* (a list where the commands and what they do were; on a narrower screen its description goes over the party) */
   const lw=Math.min(350,w), left=px0-gap-(x0+lw+gap), over=left<150;
   Object.assign(BWIN.list,{x:x0,y,w:lw,h}); Object.assign(BWIN.linfo,{x:x0+lw+gap,y,w:over?w-lw-gap:left,h}); BWIN.linfo.over=over;
-  Object.assign(BWIN.msg,{x:LW/2-230,y:8,w:460}); Object.assign(BWIN.foe,{x:LW/2-120,y:56,w:240});
+  { const x=typeof FOE_LIST!=='undefined'&&FOE_LIST?Math.max(LW/2-230,FX0()+194):LW/2-230; Object.assign(BWIN.msg,{x,y:8,w:Math.min(460,FX1()-10-x)}); } Object.assign(BWIN.foe,{x:LW/2-120,y:56,w:240});
 }
 /* the commands: one column, or on a wide screen two of three, read down (of four, closer together, with a seventh command: the Onighee's Hum
    put Flee in a third column, outside the window: Dec 22; cmdRowsW) */

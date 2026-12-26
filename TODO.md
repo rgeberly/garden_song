@@ -10,7 +10,7 @@ What's still to make, as of Dec 25, 2026. **(you)** is yours, **(me)** is mine. 
 
 ## Next
 
-- [ ] (you) Look at Ivy's four redrawn stills on the Good or bad page; if they're good, (me) animate them again and recut "Meeting Ivy"
+- [ ] (you) Ivy's last still and the top-quality test, on the Good or bad page; then (me) animate the redrawn stills and recut "Meeting Ivy"
 - [ ] (you) A playthrough from the start, on the phone or the TV: the best test there is now that the whole story is in
 
 ## The story

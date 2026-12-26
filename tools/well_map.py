@@ -160,4 +160,8 @@ class Playroom(DP.Map):
     EXITS = {'crawl': [(60, 1180), (260, 1180), (260, 1520), (100, 1520)]}
 
 
+# the crawl's back wall is painted the other way round from its ends (tools/turn_crawl.py: the hole up to the garden on the east, the brambles there too; the user, Dec 25),
+# so the wall's foot is this one's turned; everything else traced here stands at the ends and the front, as first painted
+def turned_wall(P, n, W=4032): return [(W - x, y) for x, y in P[n::-1]] + P[n + 1:]
+Crawl.OPEN = [turned_wall(Crawl.OPEN[0], Crawl.OPEN[0].index((3950, 1430)))]
 MAPS = {'wellbottom': Bottom, 'crawl': Crawl, 'playroom': Playroom}

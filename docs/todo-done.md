@@ -498,3 +498,8 @@ The moves from before, with what each has now:
 - [x] The Deep Forest, the Deeper Woods and the Back Lane in all four seasons, maps and battle backgrounds
 - [x] The Fermata seen from the water, painted
 - Dec 25, evening: the empty house in the Back Lane, the notice board painted, Panama's boat, the sea cave darker with a solid waterfall
+
+**Christmas night, Dec 25** (the user's Good or bad notes)
+- [x] Painted backgrounds for the crossing and Lisa's garden; Slash, Hellfire and Hurricane Kick; the Crawl turned round; the hole and the hand
+- [x] Lanterns, vase, scorecards, crate and flags; the shelf's keepsakes; the doll; Tituba's eyeroll; the shadows of the village and the Heartwood
+- [x] Virtuoso without made-up notes; no coins back for an old Muramatsu; the well's voice louder

@@ -40,7 +40,7 @@ Object.assign(PESTS,{
     {name:"Winds Itself Up",kind:'charge',w:2,fx:'megaphone',say:"Round and round goes the weasel...",do:'wind'},
     {name:"Boing!",kind:'hit',pow:1.15,w:1,st:'scared',p:0.3,fx:'zoom'},
     D("Pop!",{hid:true})]},
-  mourner:{name:"Mourner",hp:850,atk:58,def:12,agi:1,xp:520,coin:0,min:1,col:'#8a8680',lv:22,where:'well',haunts:{crawl:[520,372],otherside:[262,428]},atLv:{otherside:46},atK:{otherside:[2.6,1.3,1.5]},lvs:[22,54],alone:true,one:true,shy:true,noChamp:true,sheer:0.94,
+  mourner:{name:"Mourner",hp:850,atk:58,def:12,agi:1,xp:520,coin:0,min:1,col:'#8a8680',lv:22,where:'well',haunts:{crawl:[380,372],otherside:[262,428]},atLv:{otherside:46},atK:{otherside:[2.6,1.3,1.5]},lvs:[22,54],alone:true,one:true,shy:true,noChamp:true,sheer:0.94,
     about:"Stood at the bottom so long it's turned to clay. It only wants someone to hold.",gone:"(It was only sad.)",
     think(f){ const id=f.holds; if(id&&standing(id)&&!has(id,'gulped')) return "Doesn't Let Go"; f.holds=null; return null; },skills:[
     {name:"Reaches",kind:'hit',pow:1,w:2.5,fx:'claw'},

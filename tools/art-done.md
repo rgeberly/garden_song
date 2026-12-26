@@ -1953,3 +1953,8 @@ Attach `maps/cafe/cafe.png` (its angle, shape and cut-away wall) and `maps/back 
 
 Also Dec 25, evening: the sea cave painted again, darker (`maps/sea cave/cave.png`), Panama's boat (`maps/ship/extras/panamas boat.png`), him poling
 (`people/Panama/acts/pole_left.png`), and Ivy's stills with her gold ring (`cutscenes/meeting ivy/shot 2 to 5 (gold ring).png`).
+
+Dec 25, night: from Gemini, one request, all three used: the open sea by day and by night (`scenes story/crossing day.png`, `crossing night.png`) and Lisa's
+walled garden (`scenes story/lisas garden.png`). From AutoSprite: `judge card`, `contest flag`, `melon crate` (`shop items/`), the hole under the Heartwood,
+and Ivy by the fire at top quality (`cutscenes/meeting ivy/video/shot 2 (top quality) frames.png`).
+Dec 25, later: from Gemini, one picture: bare raked earth to go on below Lisa's garden (`scenes story/lisas soil.png`; joined by `tools/build_story_backs.py`).

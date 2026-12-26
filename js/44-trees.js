@@ -722,7 +722,20 @@ const HW_SHADOW_LEN=3;                 /* (its shadow this many times as long as
 /* (laid from where its trunk meets the ground, HW_PIVOT garden px above its foot (the root plate's middle, in front of
    and below it), so the shadow's sides run out from the trunk's sides at its base: the user, Dec 17) */
 const HW_PIVOT=[0,0,4,13,18,24,30];
-function hwCastOn(c,L,S,fx,fy,w,h){ const n=S.len*HW_SHADOW_LEN, pv=L.pv||0; c.translate(0,-pv); c.transform(S.gy,-S.gx*GROUND_TILT,-n*S.gx,-n*S.gy*GROUND_TILT,0,0); c.drawImage(L.cast,-fx,-(fy-pv),w,h); }
+/* (its trunk's shape laid along the ground, and its crown's as a crown's falls: round, as wide as it is, leafy at its edge, where the sun puts
+   it (the user, Dec 26: laid along like the trunk it came out thin and small). All one flat picture, made again as the sun moves, so
+   nothing in it doubles up) */
+const HW_CROWN=1.14;                   /* (how much wider than the crown itself) */
+function hwCrown(L,w,h){ if(L.crown!==undefined) return L.crown; const c=L.canSoft; let x0=1e9,x1=-1,y0=1e9,y1=-1; try{ const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data; for(let y=0;y<c.height;y++) for(let x=0;x<c.width;x++) if(d[(y*c.width+x)*4+3]>90){ if(x<x0) x0=x; if(x>x1) x1=x; if(y<y0) y0=y; if(y>y1) y1=y; } }catch(e){}
+  return L.crown=x1<=x0?null:{sx:x0,sy:y0,sw:x1-x0+1,sh:y1-y0+1,cx:(x0+x1+1)/2*w/c.width,cy:(y0+y1+1)/2*h/c.height,rx:(x1-x0+1)/2*w/c.width,ry:(y1-y0+1)/2*h/c.height}; }
+function hwCastPic(L,S,fx,fy,w,h){ const n=S.len*HW_SHADOW_LEN, pv=L.pv||0, T=GROUND_TILT, C=hwCrown(L,w,h), key=[S.gx,S.gy,n].map(v=>Math.round(v*40)).join(); if(L.castK===key) return L.castP; L.castK=key;
+  const M=(x,y)=>[S.gy*x-n*S.gx*y,-S.gx*T*x-n*S.gy*T*y], P=[M(-fx,-(fy-pv)),M(w-fx,-(fy-pv)),M(-fx,0),M(w-fx,0)], D=[];
+  if(C){ const rx=C.rx*HW_CROWN, ry=Math.max(rx,C.ry)*T*1.06, lay=Math.max(0,C.ry*0.5); for(const t of [-1,-0.5,0,0.5,1]){ const v=C.cy+t*lay-(fy-pv), x=C.cx-fx-n*S.gx*v, y=-n*S.gy*T*v; D.push([x,y,rx,ry]); P.push([x-rx,y-ry],[x+rx,y+ry]); } }
+  const X0=Math.min(...P.map(p=>p[0]))-6, X1=Math.max(...P.map(p=>p[0]))+6, Y0=Math.min(...P.map(p=>p[1]))-6, Y1=Math.max(...P.map(p=>p[1]))+6, k=1/3, c=mkCanvas(Math.ceil((X1-X0)*k),Math.ceil((Y1-Y0)*k)), g=c.getContext('2d');
+  g.imageSmoothingEnabled=true; g.scale(k,k); g.translate(-X0,-Y0); g.save(); g.transform(S.gy,-S.gx*T,-n*S.gx,-n*S.gy*T,0,0); g.drawImage(L.cast,-fx,-(fy-pv),w,h); g.restore();
+  const [r,g2,bl]=SHADOW_RGB[season()]; g.fillStyle='rgb('+r+','+g2+','+bl+')'; D.forEach(([x,y,rx,ry])=>{ g.drawImage(L.canSoft,C.sx,C.sy,C.sw,C.sh,x-rx,y-ry,rx*2,ry*2); g.beginPath(); g.ellipse(x,y,rx*0.9,ry*0.88,0,0,TAU); g.fill(); });
+  return L.castP={c,x:X0,y:Y0,w:X1-X0,h:Y1-Y0}; }
+function hwCastOn(c,L,S,fx,fy,w,h){ const P=hwCastPic(L,S,fx,fy,w,h); c.translate(0,-(L.pv||0)); c.drawImage(P.c,P.x,P.y,P.w,P.h); }
 function hwComposite(i){ const L=hwLayers(i); if(!L) return null; const S=hwSun(), q=v=>Math.round(v*40)/40;
   const key=[q(S.str),q(S.gx),q(S.gy),q(S.len),season()].join(); if(L.key===key) return L.comp; L.key=key;
   const [sx,sy,w,h,fx,fy,k]=HEARTWOOD_ART[i], c=L.comp.getContext('2d'), t=L.tmp.getContext('2d'), sun=S.str>0.01;

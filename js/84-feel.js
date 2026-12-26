@@ -33,7 +33,16 @@ function foeBarAt(){
       let bad=Math.abs(dx)*0.6+(up?14:0); box.forEach((q,j)=>{ if(j!==i) bad+=hit(a,{x:q.x+q.w*0.02,y:q.y,w:q.w*0.96,h:foeSpot(B.foes[j]).y-q.y}); }); put.forEach(q=>bad+=hit(a,q)*4);
       if(a.y+a.h>BAND_BOT()-1||a.y<BAND_TOP()+4) bad+=2000; if(a.x<FX0()+4||a.x+a.w>FX1()-4) bad+=600; T.push({bad,up,x:a.x+3,y,w,a}); }
     T.sort((a,z)=>a.bad-z.bad); const g=T[0]; put.push(g.a); at[f.slot]={up:g.up,x:g.x,y:g.y,w:g.w}; }); return at; }
-const foeBars=()=>WIDE&&FX2&&!!B&&!B.over&&!B.ult;
+const foeBars=()=>WIDE&&FX2&&!!B&&!B.over&&!B.ult&&!FOE_LIST;
+/* A draft of the user's (Dec 26), to try with ?foelist in the address: the pests in a list of their own at the top left, as the party has
+   its own at the bottom right, in place of a bar on each. The one being aimed at is lit, a beaten one goes */
+let FOE_LIST=/[?&]foelist\b/.test(location.search);
+const FLIST={row:22,w:176}, foeListOn=()=>FOE_LIST&&WIDE&&!!B&&!B.ult&&B.arrT==null;
+function foeListRows(){ const L=B.foes.filter(f=>!f.fled&&!(f.st.away&&!f.st.under)&&(f.hp>0||(f.fade||0)<1)); const n={}; B.foes.forEach(f=>n[f.name]=(n[f.name]||0)+1); const k={}; B.foes.forEach(f=>{ f.lab=n[f.name]>1?f.name+' '+'ABCDEFGH'[k[f.name]=(k[f.name]??-1)+1]:f.name; }); return L; }
+const foeListBox=n=>({x:FX0()+10,y:BAND_TOP()+8,w:FLIST.w,h:10+n*FLIST.row});
+function drawFoeListBox(){ if(!foeListOn()) return; const L=foeListRows(); if(!L.length) return; const R=foeListBox(L.length); b.save(); b.globalAlpha=0.92; rpgWin(R); b.restore();
+  L.forEach((f,j)=>{ const y=R.y+5+j*FLIST.row, i=B.foes.indexOf(f); b.save(); b.globalAlpha=1-(f.fade||0); if(B.menu==='target'&&B.tgt&&(B.tgt.all?B.tgt.list.includes(f):B.tgt.list[B.tgt.i]===f)){ b.fillStyle='rgba(255,224,138,.22)'; b.fillRect(R.x+4,y+1,R.w-8,FLIST.row-2); } gaugeEased('f'+i,R.x+9,y+FLIST.row-6.5,R.w-18,4,f.hp,f.maxhp,f.boss?'#e8a03a':'#e8604a',f.boss?'#ffe0a0':'#ffb09a'); b.restore(); }); }
+function drawFoeListWords(){ if(!foeListOn()) return; const L=foeListRows(), R=foeListBox(L.length); L.forEach((f,j)=>{ const y=R.y+5+j*FLIST.row; m.save(); m.globalAlpha*=1-(f.fade||0); TSfit(f.lab+(f.boss?" ★":""),R.x+9,y+12,R.w-58,17,f.boss?'#ffd870':'#f4f6ff',null,true); TS("Lv."+f.lv,R.x+R.w-9,y+12,14,'#aab6e8','right'); m.restore(); }); }
 const foeBarUp=f=>foeBars()&&(foeBarAt()[f.slot]||{}).up?FOE_BAR.h+FOE_BAR.gap:0;       /* (the pointer over its head goes over its bar) */
 function drawFoeBars(){
   barsTick(); if(!foeBars()||B.arrT!=null) return; const at=foeBarAt(); B.barA=Math.min(1,(B.barA||0)+0.08);

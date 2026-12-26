@@ -425,7 +425,7 @@ endFace=(was=>function(who,x,y,w,h){ const L=who.look; if(!L) return was(who,x,y
 /* ================= the two fights ================= */
 PEOPLE_PORTRAITS['the heart collector']='assets/sprites/portrait_collector.webp'; TALK_VOICE['the heart collector']=[92,'triangle'];
 Object.assign(PESTS,{
-  dracboss:{name:"Dracula",proper:true,hp:9500,acts:2,atk:360,slips:3,def:24,agi:25,xp:0,coin:0,min:1,col:'#7a1830',lv:40,where:'banquet',boss:true,size:1.08,noLore:true,noChamp:true,noFlee:CATW.noFlee,intro:CATW.intro,outro:"",music:'boss2',about:"",skills:[
+  dracboss:{name:"Dracula",proper:true,stands:['spell','bats'],hp:9500,acts:2,atk:360,slips:3,def:24,agi:25,xp:0,coin:0,min:1,col:'#7a1830',lv:40,where:'banquet',boss:true,size:1.08,noLore:true,noChamp:true,noFlee:CATW.noFlee,intro:CATW.intro,outro:"",music:'boss2',about:"",skills:[
     {name:"Slash",kind:'hit',pow:1.15,w:3,fx:'claw',atk:'attack'},
     {name:"Midnight Snack",kind:'hit',pow:0.95,w:2,fx:'bite',atk:'attack2',drain:0.6},
     {name:"Cloud of Bats",kind:'multi',pow:0.42,hits:4,w:2,fx:'caw',atk:'bats'},
@@ -549,7 +549,7 @@ const drac=o=>catPut('D',{art:'dracula',name:'Dracula',...o}), dracFace=d=>({run
 /* the party behind her: where each stands (feet) */
 const catStand=(L,o={})=>catFriends().forEach((id,i)=>{ const q=L[i%L.length]; catPut(id,{fr:id,x:q[0],y:q[1],flip:!!q[2],...(typeof o==='function'?o(id,i):o)}); });
 const HALL=[[386,368],[576,368],[344,392],[618,392],[310,360]];
-const catArt=()=>{ folkSheet('dracula'); lisaImg(); enemySheet('dracboss'); collImg(); portraitImg('the heart collector'); ['dracula','dracula-grin','dracula-amazed','dracula-sad','dracula-offended'].forEach(portraitImg); return catOk(draculaImg())&&!!enemySheet('dracboss')&&!!lisaImg()&&!!folkSheet('dracula'); };
+const catArt=()=>{ folkSheet('dracula'); lisaImg(); lisaBack(); enemySheet('dracboss'); collImg(); portraitImg('the heart collector'); ['dracula','dracula-grin','dracula-amazed','dracula-sad','dracula-offended'].forEach(portraitImg); return catOk(draculaImg())&&!!enemySheet('dracboss')&&!!lisaImg()&&!!folkSheet('dracula'); };
 const catReady=()=>{ const t0=performance.now(); return {until:()=>{ placeExtras(G.area); return catArt()&&catLoaded()||performance.now()-t0>12000; }}; };
 const catFight=(sp,lv)=>({run:()=>{ G.scene='world'; enterBattle({species:sp,lv,x:G.player.x,y:G.player.y,hp:pestStats(sp,lv).hp}); }});
 /* ---------- the first time in his hall ---------- */
@@ -562,8 +562,8 @@ function catBite(){ const S=catS(); catBegin(); catMove('banquet',470,342,2); G.
   const at={ivy:[404,366],tex:[346,378],tituba:[582,370],tiny:[630,384],dizzy:[372,398]};
   playStory([catBlack,{run:()=>{ drac({x:500,y:352,dir:6}); catFriends().forEach(id=>{ const q=at[id]||[440,430]; catPut(id,{fr:id,x:q[0],y:q[1],anim:id==='tex'?'fumble':id==='tituba'?'curl':undefined,flip:q[0]>500}); }); OP.cam={x:484,y:322,tx:484,ty:322}; OP.z=OP.zTo=catZ(1.55); OP.shock=0; }},catReady(),{wait:900},{fade:'in',ms:1600},{wait:700},
     ...catLines(CATW.bite,{hiss:[catGoes('D',[[492,351]],{sp:0.4,dir:6}),catDone('D'),{run:()=>{ sfx('ssssss',0.9); const o=CAT.A.ivy; if(o) Object.assign(o,{path:[[430,360]],sp:0.9}); }},{wait:700}],turn:[dracFace(5),{wait:300}]}),{wait:500},
-    {run:()=>{ CAT.mem={t:0,ph:0,k:0}; sfxAt('cat_memory'); }},{wait:3700},...catLines(CATW.memory,{torches:[{run:()=>{ CAT.mem.t1=G.t; sfxAt('cat_torches'); }},{wait:1500}],dark:[{run:()=>{ CAT.mem.t2=G.t; }},{wait:2000}]}),{wait:900},
-    {run:()=>{ CAT.mem.out=G.t; }},{wait:1300},{run:()=>{ CAT.mem=null; }},...catLines(CATW.keep,{turn:[dracFace(5),{wait:300}]}),
+    {until:lisaBackIn},{run:()=>{ CAT.mem={t:0,ph:0,k:0}; sfxAt('cat_memory'); }},{wait:3700},...catLines(CATW.memory,{torches:[{run:()=>{ CAT.mem.t1=G.t; sfxAt('cat_torches'); }},{wait:1500}],dark:[{run:()=>{ CAT.mem.t2=G.t; }},{wait:2000}]}),{wait:900},
+    {run:()=>{ CAT.mem.out=G.t; }},{wait:1300},{run:()=>{ CAT.mem=null; for(const k in LISA_BIM) delete LISA_BIM[k]; }},...catLines(CATW.keep,{turn:[dracFace(5),{wait:300}]}),
     {run:()=>{ sfxAt('cat_out'); quakeMap(1500); CAT.flash=1; CAT.flashCol='#e8dcff'; OP.zTo=1.1; catFriends().forEach((id,i)=>{ const o=CAT.A[id]; Object.assign(o,{path:[[440+i*28,470+i*6],[480,545]],sp:7,fling:true,fadeTo:0,fadeMs:900,moving:true}); }); if(typeof windSound==='function') windSound(2.2); }},{wait:450},CATW.gone,{run:()=>sfxAt('cat_slam')},{fade:'out',ms:900},{wait:700},
     /* outside: the four of them, in a heap; the door says what it said */
     {run:()=>{ CAT.A={}; catMove('heartsdoor',-600,120,4); CAT.open=0; CAT.hearts=0; S.lost=G.day; S.flame=1; OP.cam={x:310,y:300,tx:310,ty:300}; OP.z=OP.zTo=catZ(1.15); const H={ivy:[286,322],tex:[318,340],tituba:[352,326],tiny:[318,316],dizzy:[250,334]}; catFriends().forEach(id=>{ const q=H[id]||[300,350]; catPut(id,{fr:id,x:q[0],y:q[1],lift:id==='tiny'?30:0,anim:id==='tex'?'fumble':id==='tituba'?'curl':undefined}); }); }},catReady(),{wait:600},{fade:'in',ms:1300},{wait:900},
@@ -578,8 +578,10 @@ function lisaDraw(c,k,i,x,y,tall,rim,a=1){ const im=lisaImg(); if(!im||typeof LI
   if(rim>0){ c.globalAlpha=g*a*rim; c.drawImage(im,sx,sy+LISA_ART.rim,w,h,x+ox*z,y+oy*z,w*z,h*z); } c.globalAlpha=g; }
 /* she walks in from the left (LISA_IN: from, till, ms), stops, and goes down on one knee with a hand out (LISA_DOWN: when, how long); up again as the torches come */
 const LISA_IN=[500,3300], LISA_STRIDE=1450, LISA_DOWN=[3500,2700], LISA_UP=1500;
+const lisaPool=(x,y,w,a)=>{ if(a<=0||!lisaBack()) return; const g=b.globalAlpha; b.save(); b.translate(x,y); b.scale(1,0.16); const q=b.createRadialGradient(0,0,w*0.25,0,0,w); q.addColorStop(0,'rgba(24,10,14,'+(0.5*a).toFixed(3)+')'); q.addColorStop(1,'rgba(24,10,14,0)'); b.fillStyle=q; b.fillRect(-w,-w,w*2,w*2); b.restore(); b.globalAlpha=g; };
 function lisaScene(t1,s,cx,y,t){ const M=CAT.mem, T=M.t, x1=cx-36*s, tall=128*s, rim=1-t1, [a,z]=LISA_IN, u=clamp((T-a)/(z-a),0,1), v=105/128*tall/LISA_STRIDE, far=v*(z-a);      /* (as far as her stride carries her) */
   const down=M.t1?1-clamp((G.t-M.t1-250)/LISA_UP,0,1):clamp((T-LISA_DOWN[0])/LISA_DOWN[1],0,1);
+  lisaPool(x1-far*(1-u)+(u<1?0:down*4*s),y,(15+9*down)*s,1);
   if(u<1){ const n=LISA_ART.walk.length, back=(z-T)/LISA_STRIDE; lisaDraw(b,'walk',(((8/n-back)%1+1)%1)*n,x1-far*(1-u),y,tall,rim); }      /* (she stops with her feet together) */
   else { const q=clamp((T-z)/180,0,1), n=LISA_ART.kneel.length, br=Math.sin(t/1100)*0.0035; if(q<1) lisaDraw(b,'walk',8,x1,y,tall,rim); b.save(); b.translate(x1,y); b.scale(1,1+br); lisaDraw(b,'kneel',down*(n-1),0,0,tall,rim,q); b.restore(); }
   return [x1+72*s,M.t1?1:clamp((T-LISA_DOWN[0]-1500)/1500,0,1)]; }
@@ -589,10 +591,20 @@ function wallFolk(c,x,y,h,i){ const im=lisaImg(); if(!im||typeof LISA_ART==='und
 /* a pitchfork held up among them: the middle of its top, its holder's size, its lean (LISA_ART.fork; the wall hides the end of its shaft) */
 function wallFork(c,x,y,k,lean){ const im=lisaImg(); if(!im||typeof LISA_ART==='undefined'||!LISA_ART.fork) return; const [sx,sy,w,h,ox]=LISA_ART.fork[0], z=0.46*k; c.save(); c.translate(x,y); c.rotate(lean); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,sx,sy,w,h,ox*z,0,w*z,h*z); c.restore(); }
 function beetTop(c,x,y,tall,sw,n,rim){ c.save(); c.translate(x,y); c.transform(1,0,-sw,1,0,0); lisaDraw(c,'beet',n&1,0,0,tall,rim); c.restore(); }
-function drawCatMemory(){ const M=CAT.mem, W=SCR_W/ZV, H=VIEW_H/ZV, t=G.t, inn=clamp(M.t/1200,0,1)*(M.out?1-clamp((G.t-M.out)/1100,0,1):1), t1=M.t1?clamp((G.t-M.t1)/1400,0,1):0, dk=M.t2?clamp((G.t-M.t2)/1500,0,1):0, s=Math.min(W/250,H/330), cx=W/2, gy=WIDE?H*0.63:Math.min(H*0.6,H-156/ZV-16*s), top=gy-60*s, foot=gy-10*s;
+/* the garden and the hills behind it, painted (tools/build_story_backs.py): all of it, and again the wall and what's before it, for those who rise behind it. In shares of its height: top, the wall's top; soil, where she stands; cut, where the wall's own picture starts */
+const LISA_BACK={top:0.5044,soil:0.815,cut:565/1134}, LISA_BIM={}, lisaBack=()=>{ const L=['back','wall','soil'].map((k,i)=>LISA_BIM[k]||(LISA_BIM[k]=fetchImg('assets/scenes/lisa_'+k+(i===1?'.webp':'.jpg')))); return L.every(im=>im.complete&&im.naturalWidth>0)?L:null; }, lisaBackIn=()=>!!lisaBack()||Object.values(LISA_BIM).some(im=>im._n>=8);
+/* the evening they came: the painting made dark and red once (a multiply every frame is slow on a phone), and laid over the morning's */
+function lisaNight(i){ const K='n'+i; if(LISA_BIM[K]) return LISA_BIM[K]; const im=lisaBack()[i], w=1344, h=Math.round(im.naturalHeight*w/im.naturalWidth), cv=document.createElement('canvas'), c=cv.getContext('2d'), H=i===2?h*400:i?h/(1-LISA_BACK.cut):h, y0=h-H; cv.width=w; cv.height=h; c.imageSmoothingQuality='high'; c.drawImage(im,0,0,w,h);
+  c.globalCompositeOperation='saturation'; c.globalAlpha=0.45; c.fillStyle='#808080'; c.fillRect(0,0,w,h); c.globalAlpha=1; c.globalCompositeOperation='multiply'; const g=c.createLinearGradient(0,y0,0,h); [[0,'#1c0a1c'],[0.3,'#6a1c24'],[0.5,'#c8502a'],[0.52,'#5a2a2c'],[0.8,'#38191e'],[1,'#1c0c12']].forEach(([o,v])=>g.addColorStop(o,v)); c.fillStyle=g; c.fillRect(0,0,w,h);
+  if(i===1){ c.globalCompositeOperation='destination-in'; c.drawImage(im,0,0,w,h); } return LISA_BIM[K]=cv; }
+function drawCatMemory(){ const M=CAT.mem, W=SCR_W/ZV, H=VIEW_H/ZV, t=G.t, inn=clamp(M.t/1200,0,1)*(M.out?1-clamp((G.t-M.out)/1100,0,1):1), t1=M.t1?clamp((G.t-M.t1)/1400,0,1):0, dk=M.t2?clamp((G.t-M.t2)/1500,0,1):0, s=Math.min(W/250,H/330), cx=W/2, gy=WIDE?H*0.63:Math.min(H*0.6,H-156/ZV-16*s), pic=lisaBack(), pw=pic?pic[0].naturalWidth/pic[0].naturalHeight:1, ph=pic?Math.max((gy+8*s)/LISA_BACK.soil,W*1.1/pw):0, py=gy+8*s-LISA_BACK.soil*ph, top=pic?py+LISA_BACK.top*ph:gy-60*s, foot=gy-10*s;
+  /* (the painting, by morning and then by torchlight; i: 0 all of it, 1 the wall and what's before it; the earth goes on down from its foot as a picture of its own, 2) */
+  const back=i=>{ const x=cx-ph*pw*0.53, y=i?py+LISA_BACK.cut*ph:py, h=i?ph*(1-LISA_BACK.cut):ph, down=i&&y+h<H; b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; for(const [n,a] of [[0,t1<1?1:0],[1,t1]]){ if(a<=0) continue; b.globalAlpha=inn*a; const of=k=>n?lisaNight(k):pic[k]; if(down){ const im=of(2); b.drawImage(im,x,y+h-0.6,ph*pw,ph*pw*pic[2].naturalHeight/pic[2].naturalWidth); } b.drawImage(of(i),x,y,ph*pw,h); } b.globalAlpha=inn; };
   b.save(); b.globalAlpha=inn; const mix=(a,z)=>a.map((v,i)=>Math.round(v+(z[i]-v)*t1)), rgb=v=>'rgb('+v+')', ink=rgb(mix([74,40,34],[10,5,9])), fill=(q,...L)=>{ L.forEach(([o,c])=>q.addColorStop(o,rgb(c))); return q; };
+  if(pic) back(0); else {
   b.fillStyle=fill(b.createLinearGradient(0,0,0,foot),[0,mix([204,140,96],[34,10,22])],[0.55,mix([232,176,112],[96,28,28])],[1,mix([246,208,146],[206,84,36])]); b.fillRect(-2,-2,W+4,H+4);
   { const sx=cx+34*s, sy=top-34*s, g=b.createRadialGradient(sx,sy,0,sx,sy,120*s); g.addColorStop(0,'rgba(255,246,214,'+0.95*(1-t1)+')'); g.addColorStop(0.2,'rgba(255,240,196,'+0.8*(1-t1)+')'); g.addColorStop(0.27,'rgba(255,230,170,'+0.42*(1-t1)+')'); g.addColorStop(1,'rgba(255,214,140,0)'); b.fillStyle=g; b.fillRect(-2,-2,W+4,H+4); }
+  }
   /* who's behind the wall, rising into sight, with their torches */
   if(t1>0) [[-147,0,-1],[-118,1,1],[-80,2,0,1],[48,3,-1],[88,4,0,-1],[122,5,1]].forEach(([dx,h,torch,fork],i)=>{ const x=cx+dx*s, up=clamp(t1*1.7-(i%3)*0.25,0,1), k=s*(0.64+(i%2)*0.07), y=top+20*s-(33+(i%3)*4)*s*up*up*(3-2*up)+Math.sin(t/480+i*1.7)*0.9*s; b.fillStyle=b.strokeStyle='#1c0810';
       if(torch){ const fx=x+torch*21*k, fy=y-27*k, f=1+0.14*Math.sin(t/74+i*2)+0.08*Math.sin(t/31+i); b.lineWidth=2.8*k; b.lineCap='round'; b.beginPath(); b.moveTo(fx-torch*3*k,y+44*k); b.lineTo(fx,fy+4*k); b.stroke(); b.lineWidth=6*k; b.beginPath(); b.moveTo(fx,fy+5*k); b.lineTo(fx,fy+1*k); b.stroke();
@@ -600,13 +612,15 @@ function drawCatMemory(){ const M=CAT.mem, W=SCR_W/ZV, H=VIEW_H/ZV, t=G.t, inn=c
       if(fork) wallFork(b,x+fork*15*k,y-84*k,k,fork*0.1+Math.sin(t/900+i)*0.02);
       wallFolk(b,x,y-33*k,74*k,h); });
   /* the wall and the ground */
+  if(pic){ back(1); const g=b.createLinearGradient(0,gy+6*s,0,H); g.addColorStop(0,'rgba(20,8,10,0)'); g.addColorStop(1,'rgba(20,8,10,0.62)'); b.fillStyle=g; b.fillRect(-2,gy,W+4,H-gy+4); } else {
   { const im=lisaImg(); if(im) for(let j=0;j<2;j++){ const a=j?t1:1; if(a<=0) continue; const [sx,sy,w,h,,oy]=LISA_ART.wall[j], z=(foot-top+8*s)/(h-oy), y=top-3*s-oy*z, ww=w*z; b.globalAlpha=inn*a; b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; for(let x=cx-Math.ceil(cx/ww)*ww-ww*0.3;x<W;x+=ww) b.drawImage(im,sx+0.5,sy,w-1,h,x,y,ww+0.6,h*z); } b.globalAlpha=inn; }
   b.fillStyle=fill(b.createLinearGradient(0,foot,0,H),[0,mix([112,64,42],[30,10,16])],[0.5,mix([70,38,30],[14,6,10])],[1,mix([44,24,22],[8,4,7])]); b.fillRect(-2,foot,W+4,H-foot+4);
   for(let x=cx%(34*s)-34*s,n=0;x<W+20*s;x+=34*s,n++) beetTop(b,x,foot+4*s,74*s,Math.sin(t/1300+n)*0.05,n,1-t1);
+  }
   /* her, and the snake up on its tail, listening (gone once the torches come) */
   b.fillStyle=b.strokeStyle=ink; { const y=gy+8*s, [sx0,up]=lisaScene(t1,s,cx,y,t), e=up*up*(3-2*up); b.fillStyle=b.strokeStyle=ink;
-    const sk=1-clamp(t1*1.8,0,1), n=e<1?Math.min(6,e*7):6+Math.abs((t/190)%14-7)*0.99; if(sk>0) lisaDraw(b,'snake',n,sx0+6*s,y+1*s,122*s,1-t1,sk); }      /* (rearing up as she kneels, then swaying a little) */
-  for(let n=0,x=cx-Math.ceil(cx/(46*s))*46*s+10*s;x<W+30*s;x+=46*s,n++){ if(Math.abs(x-cx-8*s)<62*s) continue; beetTop(b,x,gy+(17+(n%2)*5)*s,122*s,Math.sin(t/1200+n*2)*0.05,n+1,1-t1); }
+    const sk=1-clamp(t1*1.8,0,1), n=e<1?Math.min(6,e*7):6+Math.abs((t/190)%14-7)*0.99; if(sk>0) lisaPool(sx0+6*s,y,17*s,sk); if(sk>0) lisaDraw(b,'snake',n,sx0+6*s,y+1*s,122*s,1-t1,sk); }      /* (rearing up as she kneels, then swaying a little) */
+  if(!pic) for(let n=0,x=cx-Math.ceil(cx/(46*s))*46*s+10*s;x<W+30*s;x+=46*s,n++){ if(Math.abs(x-cx-8*s)<62*s) continue; beetTop(b,x,gy+(17+(n%2)*5)*s,122*s,Math.sin(t/1200+n*2)*0.05,n+1,1-t1); }
   /* and then dark, and a little square of light: the oven, still going */
   if(dk>0){ b.globalAlpha=inn*dk; b.fillStyle='#070308'; b.fillRect(-2,-2,W+4,H+4); const ox=cx, oy=gy-52*s, a=inn*clamp(dk*1.6-0.6,0,1); b.globalAlpha=a; b.fillStyle='#160c0c'; b.beginPath(); b.roundRect(ox-34*s,oy-26*s,68*s,56*s,5*s); b.fill(); const g=b.createRadialGradient(ox,oy+3*s,2*s,ox,oy+3*s,26*s); g.addColorStop(0,'#ffd27a'); g.addColorStop(0.6,'#e0702a'); g.addColorStop(1,'#5a1c12'); b.fillStyle=g; b.beginPath(); b.roundRect(ox-21*s,oy-12*s,42*s,28*s,3*s); b.fill();
     b.fillStyle='#2a100c'; b.beginPath(); b.ellipse(ox,oy+10*s,14*s,3.6*s,0,0,TAU); b.fill(); b.fillStyle='#120608'; for(let i=0;i<3;i++) b.fillRect(ox-21*s,oy-6*s+i*7*s,42*s,1.1*s); b.globalAlpha=1; glowAt(ox,oy+2*s,64*s*(1+0.03*Math.sin(t/300)),'#ff9a4a',0.55*a); }

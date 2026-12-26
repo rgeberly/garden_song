@@ -107,7 +107,7 @@ const SHADOW_RGB={spring:[16,32,12],summer:[16,32,12],fall:[34,24,10],winter:[28
 const SHADOW_DIR=115*Math.PI/180, SHADOW_SWING=14*Math.PI/180, SHADOW_NOON=0.2, SHADOW_LOW=0.5, SHADOW_A=0.4;
 /* each place's own light, read from its painting (HD-2D games light each place their own way): where its painted shade
    falls, degrees from straight right, going round downward (90: straight down at the viewer); the rest SHADOW_DIR */
-const PLACE_SHADE={town:55,beach:50,garden:18,cove:50,wellbottom:90,crawl:90,playroom:90,rootfall:90,mossgarden:90,knots:90,handshall:90,otherside:90,nest:90,catstair:90,gallery:90,chapel:90,library:90,heartsdoor:90,banquet:90,shipdeck:68,gundeck:68,galley:90,hold:68,quarterdeck:112};      /* (the garden: to the right and a little down, the user, Dec 17) */
+const PLACE_SHADE={town:145,beach:50,garden:18,cove:50,wellbottom:90,crawl:90,playroom:90,rootfall:90,mossgarden:90,knots:90,handshall:90,otherside:90,nest:90,catstair:90,gallery:90,chapel:90,library:90,heartsdoor:90,banquet:90,shipdeck:68,gundeck:68,galley:90,hold:68,quarterdeck:112};      /* (the garden: to the right and a little down, the user, Dec 17) */
 const shadeDir=()=>(PLACE_SHADE[G.area]!==undefined&&!G.indoors?PLACE_SHADE[G.area]*Math.PI/180:SHADOW_DIR);
 /* in the dungeons (89-dungeons.js) there's no sun: the same short, steady shadow at any hour, in no colour of the season's */
 const underGround=()=>!G.indoors&&!!(PLACES[G.area]&&PLACES[G.area].dungeon);
@@ -497,7 +497,7 @@ function drawAskIn(){
     TS(free?"Any song you know. No time passes, no rewards.":"Once a day: the better you play, the more EXP.",LW/2,ASK.y+54,17,WIN_TXT.body,'center');
     TS(free?(ask.where==='home'?"To play for EXP, visit Ginger's music shop.":"Crops' songs, Pep Rallies and sheet music."):PRACTICE_SONGS.some(s=>!songKnown(s))?"Ginger sells more sheet music.":"More songs to come as sheet music.",LW/2,ASK.y+73,16,WIN_TXT.note,'center');
     askEach(V,(c,j)=>{ const y=ASK.y+ASK.top+(j-ASKF)*askRow()+20;
-      if(c.id==='chart'){ TS(c.name,ASK.x+50,y,21,WIN_TXT.gold,'left',true); TSfit({gentle:"Fewer notes, more time",normal:"As it's written",virtuoso:"More notes: trills, breaths, doubles"}[CHART],ASK.x+50,y+18,ASK.w-84,16,WIN_TXT.mp); return; }
+      if(c.id==='chart'){ TS(c.name,ASK.x+50,y,21,WIN_TXT.gold,'left',true); TSfit({gentle:"Fewer notes, more time",normal:"As it's written",virtuoso:"The same notes, judged more closely"}[CHART],ASK.x+50,y+18,ASK.w-84,16,WIN_TXT.mp); return; }
       if(c.id==='free'){ const B=songBest(c.s.key);
         TS(c.name,ASK.x+50,y,21,WIN_TXT.title,'left',true);
         TS(c.s.kind+" · "+(B?"best "+Math.round(B.acc*100)+"% ("+accRank(B.acc)+")"+(B.chart?" "+chartWord(B):""):"no score yet"),ASK.x+50,y+18,16,B?WIN_TXT.mp:WIN_TXT.off,'left'); return; }

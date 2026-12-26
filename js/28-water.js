@@ -93,7 +93,7 @@ const CALM_STYLE={
 /* (the well's puddles, Dec 24: hardly stirring, and a drop falling from far up into each now and then: only the last of its fall shows, over the water; wade: shallow, walked through, a ring that many px wide at each step) */
 Object.assign(CALM_STYLE,{
   wellbottom:{wade:58, refl:{drop:5, tint:'#3d5a62', a:0.72}, haze:[3,1.5], up:1.3, fr:0.55, slow:0.5, pond:2, light:0.3, asp:0.36, thick:0.035, drip:[{x:813,y0:760,x1:813,y1:1258,every:4.6,at:0,r:58},{x:780,y0:1200,x1:780,y1:1728,every:6.1,at:2.2,r:104},{x:1434,y0:1100,x1:1434,y1:1611,every:7.3,at:4.4,r:64}]},
-  crawl:{wade:36, refl:{drop:5, tint:'#4a666c', a:0.7}, haze:[1.7,0.9], up:0.8, slow:0.5, pond:2, light:0.35, asp:0.3, thick:0.03, drip:[{x:836,y0:500,x1:836,y1:930,every:5.7,at:1,r:56},{x:1500,y0:600,x1:1500,y1:1068,every:8.3,at:4,r:60}]},
+  crawl:{wade:36, refl:{drop:5, tint:'#4a666c', a:0.7}, haze:[1.7,0.9], up:0.8, slow:0.5, pond:2, light:0.35, asp:0.3, thick:0.03, drip:[{x:1324,y0:500,x1:1324,y1:930,every:5.7,at:1,r:56},{x:1500,y0:600,x1:1500,y1:1068,every:8.3,at:4,r:60}]},
   playroom:{wade:36, refl:{drop:5, tint:'#5a6c6c', a:0.68}, haze:[1.5,0.8], up:0.7, slow:0.45, pond:2, light:0.3, asp:0.32, thick:0.03, touch:5.5, ring:34}});
 /* (under the Heartwood, Dec 24: the moss garden's pond, clear and nearly still) */
 CALM_STYLE.mossgarden={every:64, refl:{drop:7, tint:'#5a9490', a:0.74}, haze:[2,1], up:0.9, slow:0.45, pond:2, light:0.4, asp:0.42, thick:0.022, touch:4.2, ring:46};
@@ -110,7 +110,7 @@ CALM_STYLE.grotto={every:64, refl:{drop:10, tint:'#1c3644', a:0.6, at:P=>P.x>628
 for(const s of ['spring','summer','fall','winter']){ CALM_STYLE['cove_'+s].boxes=[[882,0,1075,120],[566,344,914,504],[900,630,1056,706],[0,944,160,1034]];
   CALM_STYLE['mountain_'+s]={boxes:[[414,0,518,140],[314,182,476,262],[302,264,482,378],[354,394,570,542],[290,556,570,718],[166,762,462,962],[0,1042,682,1572]]}; }
 CALM_STYLE.seacave.boxes=[[204,6,1166,241],[1166,6,1360,200],[1200,213,1733,241],[766,241,1733,627],[9,327,346,459]];
-CALM_STYLE.wellbottom.boxes=[[155,0,658,180],[788,284,1324,488],[0,386,555,652]]; CALM_STYLE.crawl.boxes=[[802,0,1112,105],[0,33,370,150],[612,177,1050,325]]; CALM_STYLE.playroom.boxes=[[768,0,1036,115],[793,238,1074,354],[0,254,358,406]];
+CALM_STYLE.wellbottom.boxes=[[155,0,658,180],[788,284,1324,488],[0,386,555,652]]; CALM_STYLE.crawl.boxes=[[0,0,310,105],[742,33,1112,150],[612,177,1050,325]]; CALM_STYLE.playroom.boxes=[[768,0,1036,115],[793,238,1074,354],[0,254,358,406]];
 for(const s of ['spring','summer','fall','winter']) CALM_STYLE['deepwoods_'+s]={refl:{drop:6, tint:'#27505a', a:0.78}, wave:[3.4,1.8], v:32, fr:0.5, light:s==='winter'?0.7:1, every:48};      /* (a season each since Dec 25, its painting twice the size) */
 const calmOf=key=>(typeof FALLS!=='undefined'&&FALLS[key]&&FALLS[key].calm)||(typeof STILLS!=='undefined'&&STILLS[key]&&STILLS[key].calm)||null;
 /* (in a room the water stands on something she can be behind: drawn just after it, its foot in the room's px) */

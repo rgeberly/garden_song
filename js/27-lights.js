@@ -34,8 +34,8 @@ const LIGHTS={
   swamp:[{x:687.5,y:222.5,r:46,col:'#ffb860',a:1,fl:1,core:1.6},                                      /* the lantern on the old house's porch, and its windows (there's smoke from its stove) */
     lit([[722,209],[744,212],[744,245],[722,241]],0.8),lit([[905,209],[923,204],[923,240],[905,246]],0.8),lit([[953,186],[968,182],[968,215],[953,220]],0.8)],
   wellbottom:[{x:240,y:36,r:96,col:'#b4ccf4',a:0.85},{x:240,y:150,r:120,col:'#b4ccf4',a:0.42},{x:240,y:270,r:92,col:'#a8c0ea',a:0.26}],      /* (down the well: the moon up in its mouth, and what of it comes down) */
-  crawl:[{x:448,y:78,r:84,col:'#ffd890',a:0.85},{x:440,y:178,r:78,col:'#ffd890',a:0.5},{x:432,y:262,r:64,col:'#ffd890',a:0.26},      /* (between the floorboards overhead, and its shafts) */
-    {x:664,y:120,r:66,col:'#b4ccf4',a:0.78},{x:258,y:112,r:46,col:'#dcf0cc',a:0.72}],      /* (the moon through the lane's wall; the garden's daylight round the tomato vine) */
+  crawl:[{x:452,y:78,r:84,col:'#ffd890',a:0.85},{x:460,y:178,r:78,col:'#ffd890',a:0.5},{x:468,y:262,r:64,col:'#ffd890',a:0.26},      /* (between the floorboards overhead, and its shafts) */
+    {x:236,y:120,r:66,col:'#b4ccf4',a:0.78},{x:642,y:112,r:46,col:'#dcf0cc',a:0.72}],      /* (the moon through the lane's wall; the garden's daylight round the tomato vine) */
   playroom:[[140,444,466],[198,264,290],[427,196,216],[805,300,326]].map(([x,y,foot])=>({x,y,foot,r:56,col:'#ffd98c',a:0.82})),      /* (its glowing mushrooms) */
   /* under the Heartwood: mushrooms, the pale hands hanging in their hall, and at the other side of the well what comes through its roof, its way on and the blue moss (rootfall's: its shaft goes by the hour, 89-dungeons.js) */
   rootfall:[[493,340,362],[100,492,512],[492,658,678]].map(([x,y,foot])=>({x,y,foot,r:46,col:'#9cf0b8',a:0.55,core:0.1})),

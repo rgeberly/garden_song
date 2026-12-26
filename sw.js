@@ -1,4 +1,4 @@
-const CACHE='kgs-v242';
+const CACHE='kgs-v243';
 const FILES=[
  "./",
  "assets/audio/music_battle.m4a",
@@ -174,7 +174,7 @@ const FILES=[
  "js/data/sea.js",
  "js/data/falls.js",
  "js/data/fishfalls.js",
- "js/data/waters.js",
+ "js/data/roothole.js", "js/data/waters.js",
  "js/data/cove.js",
  "js/data/props.js",
  "js/data/style.js",

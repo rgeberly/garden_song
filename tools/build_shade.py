@@ -7,6 +7,7 @@ import json, sys
 import cv2
 import numpy as np
 TALL = 132                       # (px tall standing in its stance: about twice what it's drawn at)
+PAD, SOFT = 18, 5.2              # (blurred, with room for it: the user, Dec 26, it was too clear what it is)
 
 def main():
     t = open('js/data/art.js', encoding='utf8').read(); i = t.index('ENEMY_ANIM='); A = json.loads(t[i + 11:t.index(';', i)])['onighee']
@@ -21,8 +22,8 @@ def main():
             d = np.zeros((h, w, 4), np.float32); v = np.clip(L / 255, 0, 1)[..., None]
             d[..., :3] = np.array([16, 7, 9], np.float32) + v * np.array([34, 18, 24], np.float32); d[..., 3] = al * 255   # (a hint of its shape inside, no more)
             d[..., :3] *= al[..., None]; s = cv2.resize(d, (max(1, round(w * k)), max(1, round(h * k))), interpolation=cv2.INTER_AREA)
-            aa = s[..., 3:] / 255; s[..., :3] = np.where(aa > 0.01, s[..., :3] / np.maximum(aa, .01), 0)
-            cells.append((name, np.clip(s, 0, 255).astype(np.uint8), (S['ax'] - ox) * k, (S['ay'] - oy) * k, E))
+            s = cv2.GaussianBlur(cv2.copyMakeBorder(s, PAD, PAD, PAD, PAD, cv2.BORDER_CONSTANT), (0, 0), SOFT); aa = s[..., 3:] / 255; s[..., :3] = np.where(aa > 0.01, s[..., :3] / np.maximum(aa, .01), 0)
+            cells.append((name, np.clip(s, 0, 255).astype(np.uint8), (S['ax'] - ox) * k + PAD, (S['ay'] - oy) * k + PAD, [[a + PAD, b + PAD] for a, b in E]))
     W = 1024; x = y = rh = 0; put = []
     for c in cells:
         h, w = c[1].shape[:2]

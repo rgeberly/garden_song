@@ -158,9 +158,9 @@ function secondNight(){
     [wGo([[430,482]],{run:true}),opDone('K'),wShade(null),{wait:700},wPan(-1),opFace(6),{wait:1700},wPan(1),opFace(2),{wait:1700}],WELLW.where,
     [wGig(300,60,0.9),opFace(0),opLook(330,200),{wait:300},wShade({x:392,y:150,left:true,k:1.2}),wSlip([[330,104],[262,66],[200,20]],0.17),{run:()=>scratchSound(9)},wGone,wShade(null),opLookBack,wGo([[425,212],[258,74]],{run:true}),opNear('K',110),{fade:'out',ms:800},
       /* the lane */
-      wAt('backlane',1187,524,6),{run:()=>{ G.clock=25*60+36; OP.mv=[]; NIGHT1.shade={x:760,y:488,left:true,k:1.15}; }},opReady,opLook(960,470),{fade:'in',ms:900},wGo([[812,494]],{run:true}),{wait:300},opLook(722,452),{wait:350},wSlip([[676,474],[648,452]],0.16),wGone,
-      {run:()=>{ Object.assign(NIGHT1.shade,{over:474,look:true}); }},{wait:900},wSlip([[640,428],[634,408]],0.06),wGone,wShade(null),{run:()=>{ scratchSound(5); WELL.rope=G.t; }},opDone('K')],WELLW.gone,
-    [opLookBack,wGo([W_ROUTE.lane],{dir:0}),opDone('K'),opLook(630,410),opClose(1.25),{wait:2200},{run:()=>{ sfxAt('well_play'); setTimeout(()=>sfxAt('well_play',0.25),520); }}],WELLW.said,[{wait:900}],WELLW.lid,
+      wAt('backlane',1187,524,6),{run:()=>{ G.clock=25*60+36; OP.mv=[]; NIGHT1.shade={x:760,y:488,left:true,k:1.15}; }},opReady,opLook(960,470),{fade:'in',ms:900},wGo([[812,494]],{run:true}),{wait:300},opLook(722,452),{wait:350},wSlip([[676,474],[648,452]],0.34),wGone,
+      {run:()=>{ Object.assign(NIGHT1.shade,{over:474,look:true}); }},{wait:420},wSlip([[640,428],[634,408]],0.3),wGone,wShade(null),{run:()=>{ scratchSound(5); WELL.rope=G.t; }},opDone('K')],WELLW.gone,
+    [opLookBack,wGo([W_ROUTE.lane],{dir:0}),opDone('K'),opLook(630,410),opClose(1.25),{wait:2200},{run:()=>{ sfxAt('well_play'); setTimeout(()=>sfxAt('well_play',0.45),520); }}],WELLW.said,[{wait:900}],WELLW.lid,
     [{run:()=>askWell(true)}]));
   story.fade=1; }
 /* down the rope, or not: the second night's way on, and A at the well any time after */
@@ -210,11 +210,11 @@ function drawDust(cam){ if(!WELL.dust.length) return; b.fillStyle='#8a6a48'; WEL
 const LOOKS={
   backlane:[['house','notches',[448,289,30,20],[440,222,30,60]]],
   wellbottom:[['backlane','',[250,282,36,22],[240,214,13,58]],['lid','lid2',[178,318,40,18],[140,232,30,34]],['bucket','bucket',[88,320,40,20],[100,262,20,26]],['handprints','handprints',[214,264,20,20],[211,172,20,20]],['bone','bone',[292,272,20,16],[288,247,14,11]],['prints2','handprints',[330,286,36,18],[306,178,24,34]]],
-  crawl:[['tomatoes','tomatoes',[212,362,36,22],[262,220,46,86]],['chewed','chewed',[256,364,26,24],[266,333,50,18]],['floor','floor',[450,358,58,32],[450,82,82,42]],['handprints','prints',[392,352,22,20],[396,192,26,26]],['prints2','prints',[552,372,38,22],[570,214,30,46]],['backwall','wall',[650,392,54,26],[667,142,60,56]]],
+  crawl:[['tomatoes','tomatoes',[688,362,36,22],[638,220,46,86]],['chewed','chewed',[644,364,26,24],[634,333,50,18]],['floor','floor',[450,358,58,32],[450,82,82,42]],['handprints','prints',[508,352,22,20],[504,192,26,26]],['prints2','prints',[348,372,38,22],[330,214,30,46]],['backwall','wall',[250,392,54,26],[233,142,60,56]]],
   playroom:[['string','string',[234,314,32,20],[250,306,34,16]],['shiny','shiny',[128,326,56,30],[150,110,44,60]],['teaset','teaset',[300,320,36,24],[326,222,70,30]],['jar','jar',[352,312,24,26],[366,176,28,40]],['beds','beds',[522,284,54,26],[524,206,68,46]],['beds2','beds',[668,316,46,30],[660,244,64,40]],['hole','hole',[786,346,48,28],[818,166,50,62]],['bed3','beds',[686,372,40,32],[768,398,86,50]]],
 };
 const LOOK_UP={floor:170,backwall:215,tomatoes:225};
-const BUTTONS={x:618,y:376};
+const BUTTONS={x:282,y:376};
 function lookNear(){ const L=LOOKS[G.area]; if(!L||NIGHT1.on) return null; const P=G.player, x=P.x, y=P.y+9;
   if(G.area==='crawl'&&!wellS().btn&&Math.hypot(x-BUTTONS.x,(y-BUTTONS.y)*1.3)<34) return {n:'buttons',o:[BUTTONS.x,BUTTONS.y,13,7]};
   let best=null, bd=1; for(const [n,w,[cx,cy,rx,ry],o] of L){ const d=Math.hypot((x-cx)/rx,(y-cy)/ry); if(d<bd){ bd=d; best={n,w,o}; } } return best; }
@@ -382,15 +382,16 @@ function dollBeaten(){ const S=wellS(), P=G.player; S.doll=G.day; WD.st=''; boxS
       {run:()=>{ sfxAt('well_cold'); opGust.run&&opGust.run(); }},{wait:1200},opFace(2),{wait:500},opLook(700,290),{wait:900},wGig(HOLE.x,HOLE.y,0.8),{wait:1300},{run:()=>{ scratchSound(12); setTimeout(()=>scratchSound(9),900); }},{wait:900},wGig(HOLE.x+400,HOLE.y,0.4),{wait:1500},opLookBack,{until:()=>!OP.cam},{run:()=>{ NIGHT1.on=false; S.doll=G.day; autoSave(); }}])); }
 drawPopPic=(was=>function(p,cx,cy,t){ if(!p.wdoll) return was(p,cx,cy,t); const e=t<110?0.4+0.8*t/110:t<240?1.2-0.2*(t-110)/130:1; b.save(); b.translate(cx,cy); b.scale(e,e); glowAt(0,0,52,'#fff0c0',0.5); drawLittleDoll(b,'mended',0,34,68); b.restore(); })(drawPopPic);
 
-/* ---------- at home, on the hutch ---------- */
-const HUTCH_DOLL={x:162.5,y:312.5,h:31,base:694,stand:[146,468]};
+/* ---------- at home, on the bed ---------- */
+const HUTCH_DOLL={x:172,y:199,h:25,base:502,stand:[238,246]};      /* (on Kaitlyn's pillow since Dec 26: the shelf's candle was too near her) */
 const dollHome=()=>wellBeaten()&&!openingOn()&&!endingOn();
 dizzyHouseEnts=(was=>function(at){ const L=was(at); if(!dollHome()||!littleDoll()) return L; const [x,y]=at(HUTCH_DOLL.x,HUTCH_DOLL.y), [x1]=at(HUTCH_DOLL.x+1,HUTCH_DOLL.y), k=x1-x; return [...L,{y:HUTCH_DOLL.base*HOUSE.w/864+0.2,o:'littledoll',f:()=>drawLittleDoll(b,'mended',x,y,HUTCH_DOLL.h*k)}]; })(dizzyHouseEnts);
 
 /* (A by the shelf, when there's nothing else to do there) */
-const nearHutchDoll=()=>dollHome()&&!!littleDoll()&&Math.hypot((G.player.x-HUTCH_DOLL.stand[0])/34,(G.player.y+9-HUTCH_DOLL.stand[1])/24)<1;
-{ const was=houseTarget, act=houseInteract; houseTarget=function(){ return was()||(nearHutchDoll()?sizeT('littledoll',HUTCH_DOLL.x,HUTCH_DOLL.y,60,50):null); };
-  houseInteract=function(){ if(nearHutchDoll()&&!was()){ const S=wellS(), n=S.shelf||0, L=WELLW.shelf; S.shelf=n+1; G.player.dir=dirFromVec(HUTCH_DOLL.x-G.player.x,HUTCH_DOLL.y-20-G.player.y-9); G.player.moving=false; playStory(L[n%L.length].slice()); return; } return act(); }; }
+const nearHutchDoll=()=>dollHome()&&!!littleDoll()&&Math.hypot((G.player.x-HUTCH_DOLL.stand[0])/22,(G.player.y+9-HUTCH_DOLL.stand[1])/9)<1;
+{ const was=houseTarget, act=houseInteract; const by=()=>{ if(!nearHutchDoll()) return false; const t=was(); return !t||!t.o; };      /* (up by the pillow, before the bed itself: not before a friend) */
+  houseTarget=function(){ return !by()?was():(sizeT('littledoll',HUTCH_DOLL.x,HUTCH_DOLL.y,60,50)); };
+  houseInteract=function(){ if(by()){ const S=wellS(), n=S.shelf||0, L=WELLW.shelf; S.shelf=n+1; G.player.dir=dirFromVec(HUTCH_DOLL.x-G.player.x,HUTCH_DOLL.y-20-G.player.y-9); G.player.moving=false; playStory(L[n%L.length].slice()); return; } return act(); }; }
 
 /* ---------- Bella's buttons ---------- */
 if(FOLK_TALK.Lil&&FOLK_TALK.Lil.lines) FOLK_TALK.Lil.lines.push({t:WELLW.lil,once:'bella-buttons',now:true,w:4,if:()=>!!wellS().btn&&!openingOn()});

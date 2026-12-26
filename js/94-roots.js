@@ -240,8 +240,7 @@ function drawHs(){ if(!HS) return; const q=hsLay(), a=HS.a, x0=LANE_X0, w=LANE_W
     if(HS.mine[i]>0){ b.fillStyle=`rgba(255,224,138,${0.5*HS.mine[i]})`; b.beginPath(); b.roundRect(x,q.y,LANE_W-3,q.h,7); b.fill(); }
     b.strokeStyle='rgba(190,206,230,.22)'; b.lineWidth=1; b.beginPath(); b.roundRect(x+0.5,q.y+0.5,LANE_W-4,q.h-1,7); b.stroke(); }
   if(fl){ const fw=LW-12, fh=fw*fl.naturalHeight/fl.naturalWidth; b.imageSmoothingEnabled=true; b.drawImage(fl,6,Y-fh/2,fw,fh); }
-  for(let i=0;i<4;i++){ const x=laneCx(i), on=HS.mine[i]>0.35; b.fillStyle='rgba(40,22,8,.9)'; b.beginPath(); b.arc(x,Y,7.5,0,7); b.fill(); b.strokeStyle=on?'#ffe08a':'rgba(214,176,96,.9)'; b.lineWidth=on?2.4:1.6; b.beginPath(); b.arc(x,Y,7.5,0,7); b.stroke();
-    if(on){ b.fillStyle='#fff3b0'; b.beginPath(); b.arc(x,Y,4.5,0,7); b.fill(); }
+  for(let i=0;i<4;i++){ const x=laneCx(i), on=HS.mine[i]>0.35; if(on) glowAt(x,Y,15,'#ffe08a',0.8*Math.min(1,HS.mine[i]*1.6));      /* (no rings drawn on it, as in the rhythm game: just a light as she plays one) */
     if(HS.lit[i]>0.04&&art.gems){ const v=Math.min(1,HS.lit[i]*1.4); b.save(); b.globalAlpha=a*v; glowAt(x,Y-34,26,HS_GLOW[i],0.55*v); drawGem(art.gems,i,x,Y-34,30+5*Math.max(0,HS.lit[i]-0.7)); b.restore(); } }
   /* how many she's to give back, and has */
   const n=HS.N.length; for(let i=0;i<n;i++){ const x=LW/2+(i-(n-1)/2)*15, y=q.y-17, got=i<HS.at, theirs=HS.last&&i===n-1; b.fillStyle=got?theirs?'#d9b8ff':'#ffe08a':'rgba(10,12,24,.7)'; b.strokeStyle=got?'#fff6d8':theirs?'rgba(200,170,255,.75)':'rgba(214,190,130,.75)'; b.lineWidth=1.3; b.beginPath(); b.arc(x,y,4.4,0,TAU); b.fill(); b.stroke(); }
@@ -294,7 +293,11 @@ function holePic(ladder){ const k=season()+(ladder?1:0); if(HOLE_PIC[k]) return 
   for(let i=0;i<46;i++){ const a=gateRnd(i,41)*TAU, sn=Math.sin(a), [x,y]=at(a,sn>0?bank(a)+0.5+gateRnd(i,42)*0.8:0.9+gateRnd(i,42)*1.1); if(ladder&&sn<0&&Math.abs(x)<6) continue; const n=3+(i%2), h=(1.1+gateRnd(i,43)*1.5);
     for(let j=0;j<n;j++){ const u=(j-(n-1)/2)*0.62, lean=u*0.9+(gateRnd(i,44)-0.5)*1.2; for(const [col,w] of [[T[2],0.75],[T[(i+j)%2],0.42]]){ g.strokeStyle=col; g.lineWidth=w; g.beginPath(); g.moveTo(x+u,y); g.quadraticCurveTo(x+u+lean*0.3,y-h*0.6,x+u+lean,y-h*(1-Math.abs(u)*0.3)); g.stroke(); } } }
   return HOLE_PIC[k]=c; }
-function drawHole(x,y){ const c=holePic(!!rootS().ladder), w=c.width/HOLE_K, h=c.height/HOLE_K; b.save(); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(c,x-w/2,y-29,w,h); b.restore(); }
+/* (its picture: tools/build_hole.py, drawn in code only until it has loaded) */
+let IMG_RHOLE=null;
+function drawHole(x,y){ if(!IMG_RHOLE) IMG_RHOLE=fetchImg('assets/sprites/root_hole.webp'); const Q=ROOT_HOLE, row=['spring','summer','fall','winter'].indexOf(season());
+  if(imgOk(IMG_RHOLE)){ const s=RHOLE.rx/Q.rx*1.06; b.save(); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(IMG_RHOLE,rootS().ladder?Q.w:0,Math.max(0,row)*Q.h,Q.w,Q.h,x-Q.cx*s,y-Q.cy*s,Q.w*s,Q.h*s); b.restore(); return; }
+  const c=holePic(!!rootS().ladder), w=c.width/HOLE_K, h=c.height/HOLE_K; b.save(); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(c,x-w/2,y-29,w,h); b.restore(); }
 /* (a hole as deep and wide as she is: solid, but for whoever's in it already) */
 const holeSolid=(x,y)=>holeHere()&&Math.hypot((x-RHOLE.x)/(RHOLE.rx+7),(y-RHOLE.y)/(RHOLE.ry+6))<1;
 { const s0=solidAt; solidAt=function(x,y){ return holeSolid(x,y)||s0(x,y); }; }
@@ -359,13 +362,20 @@ const SWAY=[[228,96,196,44],[430,44,120,30],[500,60,138,32],[545,96,186,46],[705
 function handsTick(dt){ const P=G.player, H=RT.hold; enemySheet('roothand');      /* (kept to hand: the first grab mustn't wait for it) */
   if(H){ H.t+=dt; P.moving=false; P.running=false; if(H.t>=HANDS.HOLD_MS){ RT.hold=null; RT.run=-HANDS.rest; if(H.fight){ enterBattle({species:'roothand',lv:pestLevel('roothand'),x:P.x+20,y:P.y},Math.random()<0.5?['roothand']:['roothand','roothand']); } } return true; }
   if(P.moving&&P.running&&P.x>90&&P.x<870) RT.run+=dt; else RT.run=RT.run<0?Math.min(0,RT.run+dt):Math.max(0,RT.run-dt*2);
-  if(RT.run>HANDS.RUN_MS){ RT.run=0; const n=++RT.grabs; const s=P.dir>=5?-1:1; RT.hold={t:0,x:P.x+s*13,y:P.y+13,flip:s<0,fight:n%HANDS.GRAB_FIGHT===0&&!!PESTS.roothand}; P.moving=false; P.running=false;
+  if(RT.run>HANDS.RUN_MS){ RT.run=0; const n=++RT.grabs; const s=P.dir>=5?-1:1; RT.hold={t:0,x:P.x+s*8*placeKait(P.y),y:P.y+13,flip:s<0,fight:n%HANDS.GRAB_FIGHT===0&&!!PESTS.roothand}; P.moving=false; P.running=false;
     const h=Math.min(P.hp-1,Math.round(P.maxhp*0.02)); if(h>0) P.hp-=h; sfxAt('root_grab'); return true; }
   return false; }
-/* the hand that has her: up out of the ground, a hold, and down again (the pest's own picture, its foot in the earth) */
+/* the hand that has her: up out of the ground, shut round her, and down again (the pest's own picture, its foot in the earth). In two
+   parts (the user, Dec 26): its fingers and palm behind her; its thumb, and the arm under it, over her. HAND_TIP: how high the thumb is
+   in each frame as it shuts (its own px) */
+const HAND_TIP=[90,89,89,88,86,84,81,75,73,69,65,62,62], HAND_TOP=[[[37,90],[46,84],[57,80],[62,75],[72,71],[84,66],[100,60],[140,60]],[[37,66],[41,61.5],[50,60.5],[56,62],[66,61],[76,58],[100,55],[140,55]]];
 function handEnts(cam){ const H=RT.hold; if(!H||G.area!=='handshall') return []; const im=enemySheet('roothand'), A=typeof ENEMY_ANIM!=='undefined'&&ENEMY_ANIM.roothand; if(!im||!A) return [];
-  const up=clamp(H.t/170,0,1)*clamp((HANDS.HOLD_MS-H.t)/260,0,1), F=A.stance.f, r=F[Math.floor(H.t/80)%F.length], k=placeKait(H.y), h=41*k, s=h/A.stance.ay, x=H.x-cam.x+(up>=1?Math.sin(H.t/38)*0.9:0), y=H.y-cam.y;
-  return [{y:H.y+4,f:()=>{ b.save(); b.fillStyle='rgba(30,20,14,.55)'; b.beginPath(); b.ellipse(x,y,15*k*Math.min(1,up*2),4.6*k*Math.min(1,up*2),0,0,TAU); b.fill(); b.beginPath(); b.rect(x-60,y-90,120,90); b.clip(); b.translate(x,y+(1-up)*h); b.scale(H.flip?-s:s,s); b.imageSmoothingEnabled=true; b.drawImage(im,r[0],r[1],r[2],r[3],(r[4]??-A.stance.ax),(r[5]??-A.stance.ay),r[2],r[3]); b.restore(); }}]; }
+  const go=HANDS.HOLD_MS-H.t, up=clamp(H.t/170,0,1)*clamp(go/260,0,1), F=A.stance.f, shut=Math.min(clamp((H.t-90)/260,0,1),clamp((go-120)/220,0,1)), fi=Math.min(F.length-1,Math.round(shut*11)), r=F[fi], k=placeKait(H.y), h=50*k, s=h/A.stance.ay, x=H.x-cam.x+(up>=1?Math.sin(H.t/38)*0.9:0), y=H.y-cam.y;
+  const ox=r[4]??-A.stance.ax, oy=r[5]??-A.stance.ay, q=(90-HAND_TIP[Math.min(fi,HAND_TIP.length-1)])/28;
+  const part=front=>()=>{ b.save(); if(!front){ b.fillStyle='rgba(30,20,14,.55)'; b.beginPath(); b.ellipse(x,y,15*k*Math.min(1,up*2),4.6*k*Math.min(1,up*2),0,0,TAU); b.fill(); } b.beginPath(); b.rect(x-60,y-90,120,90); b.clip(); b.translate(x,y+(1-up)*h); b.scale(H.flip?-s:s,s);
+    if(front){ b.beginPath(); HAND_TOP[0].forEach(([px,py],i)=>{ const z=HAND_TOP[1][i]; b.lineTo(ox+px+(z[0]-px)*q,oy+py+(z[1]-py)*q); }); b.lineTo(ox+140,oy+200); b.lineTo(ox+37,oy+200); b.closePath(); b.clip(); }
+    b.imageSmoothingEnabled=true; b.drawImage(im,r[0],r[1],r[2],r[3],ox,oy,r[2],r[3]); b.restore(); };
+  return [{y:H.y-14,f:part(false)},{y:H.y+4,f:part(true)}]; }
 function drawSway(cam){ const im=placeImg('handshall'); if(!im||!(im.naturalWidth||im.width)) return; const f=(im.naturalWidth||im.width)/PLACES.handshall.w, P=G.player, fast=clamp(RT.run/HANDS.RUN_MS,0,1), pl=clamp(RT.play/900,0,1), amp=0.9+2.6*pl+1.6*fast, sp=pl>0.1?620:1500;
   const vw=SCR_W/ZV; b.save(); b.imageSmoothingEnabled=true;
   SWAY.forEach(([x,y0,y1,w],i)=>{ if(x+w<cam.x-10||x-w>cam.x+vw+10) return; for(let y=y0;y<y1;y+=4){ const u=(y-y0)/(y1-y0), dx=amp*Math.pow(u,1.5)*Math.sin(G.t/sp+i*1.9-u*0.9); if(Math.abs(dx)<0.12) continue; b.drawImage(im,(x-w/2)*f,y*f,w*f,4*f,x-w/2-cam.x+dx,y-cam.y,w,4.15); } });
@@ -375,9 +385,10 @@ function drawSway(cam){ const im=placeImg('handshall'); if(!im||!(im.naturalWidt
    The hum's over at the right, past everything it's kept. Near enough and it stops; then there are two eyes in the dark under the roots. */
 const NEST_AT={x:712,y:356,r:58};
 function nestMeet(){ const S=rootS(), first=!S.met; S.met=S.met||G.day; RT.meet={t:0,eyes:false}; G.player.moving=false;
+  { const P=G.player; OP.cam={x:P.x,y:P.y,tx:730,ty:WIDE?330:352}; OP.z=OP.z||1; OP.zTo=WIDE?1.9:1.6; }
   playStory([{wait:first?1500:600},{run:()=>{ G.player.dir=1; }},...(first?ROOTW.meet:[]),{wait:500},{run:()=>{ RT.meet.eyes=true; RT.meet.t=0; }},{wait:first?1900:1100},...(first?ROOTW.hi.concat([{wait:700}]):[]),{fade:'out',ms:650},{run:onigheeMeet}]); }
 /* the fight: whatever it costs, lost, is given back (72-onighee.js puts everyone's HP and MP back: this, what she used) */
-function onigheeMeet(){ const was=JSON.stringify([G.goods,G.crops,G.coffeeT,G.snackT]); story=null; RT.meet=null;
+function onigheeMeet(){ const was=JSON.stringify([G.goods,G.crops,G.coffeeT,G.snackT]); story=null; RT.meet=null; OP.cam=null; OP.z=OP.zTo=1;
   oniStart({onLose:()=>{ const [g,c,a,z]=JSON.parse(was); G.goods=g; G.crops=c; G.coffeeT=a; G.snackT=z; oniLost(); RT.hush=false; goTo('otherside'); }}); }
 function meetEnts(cam){ const M=RT.meet; if(!M||!M.eyes||G.area!=='nest') return []; const x=742-cam.x, y=296-cam.y; return [{y:300,f:()=>{ const a=clamp(M.t/900,0,1), sh=Math.floor(M.t/1400)%2&&M.t%1400<120?0.12:1; b.save(); b.globalAlpha=a*0.72;
     const g=b.createRadialGradient(x,y-18,4,x,y-18,40); g.addColorStop(0,'#05030a'); g.addColorStop(0.6,'rgba(5,3,10,.8)'); g.addColorStop(1,'rgba(5,3,10,0)'); b.fillStyle=g; b.fillRect(x-44,y-60,88,82); b.restore();

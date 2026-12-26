@@ -5,7 +5,23 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 
 **To try something:** put the address after the game's own (`http://localhost:8000/` here, or the live site), then New Game. Nothing's saved.
 
-## New since your last push (v241), not pushed yet
+## New since your last push (v242), not pushed yet
+
+Your Good or bad notes, done; pictures of all of it are on the page, in "Christmas night".
+
+- [ ] **The Fermata's crossing** has a painted sea, by night and by day (`?alltest&cave=boat`, then ask Panama)
+- [ ] **Lisa's garden** in Dracula's memory is painted: morning, then torchlight, with real earth in front of her (no mirrored rocks) (`?alltest&catacombs`, `catTest('bite')`)
+- [ ] **Meeting the Onighee** is closer up; watch it with `?alltest&roots=onighee`
+- [ ] **Dracula's Slash** has its fire following the sword, and he stands still for **Hellfire**
+- [ ] **Hurricane Kick** goes through the pests, lands behind them and hops back
+- [ ] **The Crawl**: the hole to the garden and the brambles are both on the east now; the hole under the Heartwood is painted, and the Heartwood's shadow is bigger and rounder
+- [ ] **The night of the well**: "play with me" is louder and the creature quicker (`?alltest&well=night`). Loud enough, not too loud?
+- [ ] **Virtuoso** plays the same notes as Normal, judged more closely. Nothing made up
+- [ ] **Festivals**: lanterns all round the fountain, smaller flowers and real scorecards, melon crate and flags
+- [ ] **Home**: the doll on her pillow, keepsakes on the shelf
+- [ ] **A draft**: the enemies listed at the top left, on a wide screen (add `&foelist` to the address). Yes or no?
+
+## Pushed Dec 25 (v242), still to try
 
 - [ ] **The sea cave** (`?alltest&cave`): darker, steps up to the ledge, and a waterfall you can't see through until she's behind it
 - [ ] **The empty house in the Back Lane** (`?alltest&emptyhouse`, or `&emptyhouse=door` to go in by the door): opens once the Doll's mended. With
@@ -40,10 +56,9 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 
 ## Decisions only you can make
 
-- [ ] **The Onighee, beaten by force** instead of humming: nearly impossible at Lv.46 to 50 (0 of 30 tries). Is that what you want?
-- [ ] **The Ancient Heartwood** needs all 15 roots: 56 of the 64 Starloam in the game, so the ending asks for nearly everything there is to do.
-      I suggest 12 roots (38 Starloam). See `drafts/play-time-estimate.md`, which also says how long the game takes
-- [ ] **Cutscenes**: more of them? This one took about 100 AutoSprite credits, stills and a second try included
+Decided Dec 25: the Ancient Heartwood keeps its 15 roots until your playthrough, and the Onighee by force stays very hard.
+
+- [ ] **Cutscenes**: top quality or ordinary? Both are side by side on the page. Then I can recut "Meeting Ivy"
 - [ ] **Items in fights** (`drafts/items-balance-draft.md`): is 3 healing things a friend a fight right? Should raw crops heal less in a fight?
 - [ ] **The Heartwood's later stages** need the Doll and the Captain beaten (Great) and the Heart Collector (Ancient): all right?
 - [ ] **The Fermata** has no music, only sea and timbers, so the bells can be heard: all right?

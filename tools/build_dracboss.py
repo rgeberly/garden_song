@@ -10,10 +10,13 @@ his stance before a quick one).
     python tools/build_dracboss.py [--check FILE]"""
 import os, sys, json
 import cv2, numpy as np
+import slash_fire as SF
+from concurrent.futures import ProcessPoolExecutor
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); R = 'C:/kaitlyns-garden-song-art/enemies/dracula boss/'
+PAD = 60                                          # (room round his Slash for its fire)
 C, SCALE, TALL, LAND = 512, 0.82, 423.0, 0.55          # (TALL: how high he stands in a fight, on guard, at size 1)
 R_ = lambda *a: list(range(*a))
-PICK = {'stance': R_(0, 56, 2), 'attack': [0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 8, 9, 11, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 29, 32], 'attack2': R_(0, 14) + R_(14, 38, 2), 'spell': R_(0, 10, 2) + R_(9, 17) + R_(18, 28, 2) + R_(28, 42, 3) + R_(42, 50, 2), 'bats': [0, 2, 4, 5, 6, 7, 8, 10, 13, 16, 19, 22, 23, 24, 25] + [26, 27, 28, 29, 30, 31, 33, 35, 37, 40, 43]}
+PICK = {'stance': R_(0, 56, 2), 'attack': [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 14, 16, 18, 19, 20, 21, 22, 23, 24, 26, 28, 32, 38, 44], 'attack2': R_(0, 14) + R_(14, 38, 2), 'spell': R_(0, 10, 2) + R_(9, 17) + R_(18, 28, 2) + R_(28, 42, 3) + R_(42, 50, 2), 'bats': [0, 2, 4, 5, 6, 7, 8, 10, 13, 16, 19, 22, 23, 24, 25] + [26, 27, 28, 29, 30, 31, 33, 35, 37, 40, 43]}
 HIT = {'attack': 13, 'attack2': 13, 'spell': 14, 'bats': 14}
 
 
@@ -97,7 +100,7 @@ def cells(p):
 
 
 def small(f, by=1):
-    k = f[..., 3:].astype(np.float32) / 255; q = np.dstack([f[..., :3] * k, k * 255]); s = int(round(C * SCALE * by)); q = cv2.resize(q, (s, s), interpolation=cv2.INTER_AREA)
+    k = f[..., 3:].astype(np.float32) / 255; q = np.dstack([f[..., :3] * k, k * 255]); s = int(round(f.shape[0] * SCALE * by)); q = cv2.resize(q, (s, s), interpolation=cv2.INTER_AREA)
     a = q[..., 3:]; return np.dstack([np.clip(q[..., :3] / np.maximum(a / 255, 1e-3), 0, 255) * (a > 0), a]).round().astype(np.uint8)
 
 
@@ -108,16 +111,23 @@ def feet(f):
 MENDED = {}; DEBUG = [] if '--debug' in sys.argv else None
 
 
+def work(k):
+    """one move's frames put right, up to the last one kept (each needs what was found in the ones before)"""
+    cv2.setNumThreads(2); L = cells(R + k + '.png'); mem = {'face': [196, 222, 14, 18] if k in ('spell', 'attack') else [205, 160, 20, 24]}; last = max(PICK[k] or [len(L) - 1])
+    return k, [mend(f, a, b, k, mem) if i <= last else f for i, (f, a, b) in enumerate(zip(L, cells(M + k + ' cut.png'), cells(M + k + ' grey.png')))]
+
+
 def main():
     F = {}
+    with ProcessPoolExecutor(3) as ex: done = dict(ex.map(work, [k for k in PICK if os.path.exists(R + k + '.png')]))      # (three at once: it was a minute and three quarters one after another)
     for k in PICK:
         p = R + k + '.png'
         if os.path.exists(p):
-            L = cells(p); mem = {'face': [196, 222, 14, 18] if k == 'spell' else [205, 160, 20, 24]}; by = feet(cells(R + 'stance.png')[0])[2] / feet(L[0])[2] if k == 'spell' else 1;       # (made from a pose with more room round him: brought back to his size)
-            L = [mend(f, a, b, k, mem) for f, a, b in zip(L, cells(M + k + ' cut.png'), cells(M + k + ' grey.png'))]; MENDED[k] = L; F[k] = [small(L[i], by) for i in (PICK[k] or range(len(L)))]
+            L = cells(p); mem = {'face': [196, 222, 14, 18] if k in ('spell', 'attack') else [205, 160, 20, 24]}; by = feet(cells(R + 'stance.png')[0])[2] / feet(L[0])[2] if k in ('spell', 'attack') else 1;       # (made from a pose with more room round him: brought back to his size)
+            L = MENDED[k] = done[k]; F[k] = [small(L[i] if k != 'attack' else SF.burn(L[i], PAD, {19: 18, 21: 20, 23: 22}.get(i, max(i, 18)), j - HIT[k] if j >= HIT[k] else None), by) for j, i in enumerate(PICK[k] or range(len(L)))]      # (his Slash: the fire along the way his sword's been)
     ax, ay, tall = feet(F['stance'][0]); W = 2048; x = y = line = 0; at = []; seen = {}; out = {'k': round(TALL / tall, 4), 'ax': round(ax, 1), 'ay': int(ay)}
     for k, L in F.items():
-        m = out[k] = {'f': []}; dx, dy = (int(round(v)) for v in (feet(L[0])[0] - ax, feet(L[0])[1] - ay)) if k == 'spell' else (0, 0)
+        m = out[k] = {'f': []}; dx, dy = (int(round(v)) for v in (feet(L[0])[0] - ax, feet(L[0])[1] - ay)) if k in ('spell', 'attack') else (0, 0)
         if HIT.get(k) is not None: m['hit'] = HIT[k]
         for f in L:
             ys, xs = np.nonzero(f[..., 3] > 6); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; q = f[y0:y1, x0:x1]; h, w = q.shape[:2]; key = q.tobytes()
@@ -136,4 +146,4 @@ if __name__ == '__main__':
     main()
     if '--check' in sys.argv:
         on = lambda f: (f[..., :3] * (f[..., 3:] / 255.) + np.array([200, 120, 220]) * (1 - f[..., 3:] / 255.)).astype(np.uint8)
-        for k, L in MENDED.items(): S = [cv2.resize(on(f), (440, 440), interpolation=cv2.INTER_AREA)[20:] for f in [L[i] for i in ({'attack': [2, 5, 8, 13, 15, 16, 19, 24, 27, 30], 'attack2': [5, 8, 11, 13, 16, 19, 22, 24, 27, 30], 'bats': [2, 5, 8, 13, 16, 22, 24, 26, 28, 30]}.get(k, [0, 5, 10, 14, 18, 23, 28, 34, 40, 50]))]]; cv2.imwrite(sys.argv[sys.argv.index('--check') + 1] + '_' + k + '.jpg', np.vstack([np.hstack(S[:5]), np.hstack(S[5:])]))
+        for k, L in MENDED.items(): S = [cv2.resize(on(f), (440, 440), interpolation=cv2.INTER_AREA)[20:] for f in [L[i] for i in ({'attack': [0, 4, 6, 8, 14, 16, 18, 20, 24, 28, 38, 44], 'attack2': [5, 8, 11, 13, 16, 19, 22, 24, 27, 30], 'bats': [2, 5, 8, 13, 16, 22, 24, 26, 28, 30]}.get(k, [0, 5, 10, 14, 18, 23, 28, 34, 40, 50]))]]; cv2.imwrite(sys.argv[sys.argv.index('--check') + 1] + '_' + k + '.jpg', np.vstack([np.hstack(S[:5]), np.hstack(S[5:])]))

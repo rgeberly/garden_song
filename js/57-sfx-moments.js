@@ -141,7 +141,7 @@ const SFX_MOMENTS=[
   SM('night_shade',"Story","The thing by the tree","A faint \"ghee ghee ghee\" as the shadow by the Heartwood scurries off, the first night.",[['gheegheeghee_(head_1)',0.16]]),
   SM('well_giggle',"Story","Down the well: a giggle","The \"ghee ghee ghee\" ahead of her, on the second night and down the well: now this one, now the next.",[['gheegheeghee_(head_1)',0.62]]),
   SM('well_giggle2',"Story","Down the well: the other giggle","As the one above.",[['gheegheeghee_(head_2)',0.62]]),
-  SM('well_play',"Story","Down the well: \"Play with me\"","From the bottom of the well, the second night.",[['play_with_me',0.7]]),
+  SM('well_play',"Story","Down the well: \"Play with me\"","From the bottom of the well, the second night.",[['play_with_me',1.7]]),
   SM('well_rope',"Story","The well's rope","Kaitlyn climbing down the rope, or up.",[],{madeup:"a rope creaking"}),
   SM('well_cold',"Story","Cold air from the small hole","Once the Doll's mended.",[],{madeup:"wind"}),
   SM('ship_pole',"Story","Panama's boat: the pole","Each push of the pole on the way over to the ship.",[],{madeup:"a swirl of water"}),

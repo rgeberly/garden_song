@@ -3415,7 +3415,7 @@ function drawBattleScene(dt){
     /* (one with two attacks plays either, picked as it starts) */
     if(me&&!A.atkKind) A.atkKind=f.atkNow||(enemyAnim(f.sp,'attack2')&&Math.random()<0.5?'attack2':'attack');
     const atk=me&&(!A.self||f.atkNow)&&enemyAnim(f.sp,A.atkKind), pose=atk?{kind:A.atkKind,f:(A.multi||!FX2||!(A.hitK>0)||k>=A.hitK?k:A.hitK*Math.pow(k/A.hitK,1.3))*atk.f.length}:f.st.dead&&enemyAnim(f.sp,'dead')?{kind:'dead',f:Math.min(24,(G.t-f.st.dead)/45)}:(f.st.under||f.st.rising)&&enemyAnim(f.sp,'fin')?{kind:'fin',t:G.t}:f.look?f.look(f):{kind:'stance',t:G.t+f.slot*700};      /* (dead: the possum, playing it; look: another way it stands for now, 90-dungeon-pests.js) */
-    const eL=me&&!A.self?Math.round(A.fx==='dive'||A.fx==='zoom'?Math.sin(k*Math.PI)*(A.fx==='dive'?(WIDE?-200:-110):WIDE?-300:-150):foeLunge(A,k,atk?-30:-46)):0;      /* (foeLunge: 81-impact.js) */
+    const eL=me&&!A.self&&!(PESTS[f.sp].stands||[]).includes(A.atkKind)?Math.round(A.fx==='dive'||A.fx==='zoom'?Math.sin(k*Math.PI)*(A.fx==='dive'?(WIDE?-200:-110):WIDE?-300:-150):foeLunge(A,k,atk?-30:-46)):0;      /* (foeLunge: 81-impact.js) */
     const eY=me&&A.fx==='dive'?Math.round(Math.sin(k*Math.PI)*(40+p.lift)):0;
     /* ground pests stand still on their shadows; flyers hover and bob */
     const night=PESTS[f.sp].night, bob=p.lift?Math.sin(G.t/420+f.slot*2.1)*4:0;
@@ -3502,7 +3502,7 @@ function drawBattleScene(dt){
   const list=(B.menu==='skills'||B.menu==='items'||B.menu==='pep')&&pick, L=list?subList():null;
   const PR=partyRow(), compact=PR<PARTY_ROW, partyUp=!list||WIDE&&!BWIN.linfo.over; let msgA=0;
   /* the pests' window shows only while picking one: its name, HP and level */
-  const FW=tg&&typeof tg==='object'?{x:W.foe.x,y:W.foe.y,w:W.foe.w,h:8+FOE_ROW}:null, FB=FW?FW.y+FW.h:W.foe.y;
+  const FW=tg&&typeof tg==='object'&&!foeListOn()?{x:W.foe.x,y:W.foe.y,w:W.foe.w,h:8+FOE_ROW}:null, FB=FW?FW.y+FW.h:W.foe.y;
   /* Kaitlyn's shout, a special move's name: little windows by whoever it is */
   let shoutAt=null, bannerAt=null;
   if(B.shout){ const s=slotOf('kaitlyn'), [kx,ky]=camPt(who&&who.id==='kaitlyn'?who.x:s.x,(who&&who.id==='kaitlyn'?who.y:s.y)-(HEAD_UP.kaitlyn+40)*s.s), w=TW(B.shout.txt,24,true)+20;   /* (where the camera shows her) */
@@ -3515,6 +3515,7 @@ function drawBattleScene(dt){
     msgA=B.log?clamp(((B.log===B.bigLog?BIG_MS:MSG_MS)-B.logT)/250,0,1):0;
     if(B.tallyUp&&B.log) msgA=1;             /* (tallyHold) */
     if(msgA>0){ b.globalAlpha=msgA; rpgWin(msgWin(W)); b.globalAlpha=1; }
+    drawFoeListBox();
     if(FW){ rpgWin(FW); gaugeEased('f'+B.foes.indexOf(tg),FW.x+10,FW.y+22,FW.w-20,5,tg.hp,tg.maxhp,'#e8604a','#ffb09a'); }
     if(list){
       rpgWin(W.list); rpgWin(W.linfo);
@@ -3560,6 +3561,7 @@ function drawBattleScene(dt){
       msgLines(W).forEach((ln,i,a)=>TS(ln,M.x+M.w/2,M.y+(a.length>1?23:28)+i*20,MSG_FONT,'#f4f6ff','center'));
       m.globalAlpha=1; }
     { const p=paceBtn(), on=BATTLE_PACE>1; TS((padOn()?PADCH.l2+" "+BATTLE_PACE+"x "+PADCH.r2:BATTLE_PACE+"x"),p.x+p.w-6,p.y+11.5,13,on?'#ffe08a':'#9aa4d0','right',on); }
+    drawFoeListWords();
     if(FW){ const f=tg, y=FW.y+17;
       TS(f.name+(f.boss?"  ★":""),FW.x+10,y,23,f.boss?'#ffd870':'#f4f6ff',null,true);
       TS("Lv."+f.lv,FW.x+FW.w-10,y,20,'#c8d4ff','right',true); }

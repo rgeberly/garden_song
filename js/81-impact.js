@@ -94,9 +94,12 @@ function wayMake(A){
   if(A.kind==='kick'){
     const K=kLook(), H=HOP[K], V=S?S[0].k:A.kickVar||'kick', all=!f, R=KICK_WAY[K][V]; if(!R||!batlRow(V)) return;
     if(V==='hurricane'){ W.reach=reachOf(id,V,R.hit); W.spots=[waySpot(W,null)]; const n=A.sk0&&A.sk0.spins||2, gap=nbSpinGap(), h=R.h;
-      add([[V,R.rise,R.ground,0,0.02,0,0,h*0.6],[V,R.spin,1-R.ground,0.02,1,10,h*0.6,h]],A.dur*A.hitK,-1,0); const hit=t, last=hit+gap*(n-1)+(A.twin?TWIN_GAP:0), sh=(L=>clamp((Math.max(...L.map(r=>r.x+r.w))-Math.min(...L.map(r=>r.x)))*0.42,26,120))(liveFoes().length?liveFoes().map(foeBox):B.foes.map(foeBox))/Math.max(26,W.spots[0].x);        /* (on in among them as she goes round) */
-      const N=Math.max(1,Math.round((last-hit)/gap)); for(let i=0;i<N;i++) add([[V,R.round,1,1+sh*i/N,1+sh*(i+1)/N,0,h,h]],(last-hit)/N,-1,0);
-      add([[V,R.end,1,1+sh,0,0,h,h*0.5],[V,R.land,0.42,0,0,0,h*0.5,0]],R.ms,-1,0); A.dur=t; A.hitK=hit/t; A.way=W; return; }
+      add([[V,R.rise,R.ground,0,0.02,0,0,h*0.6],[V,R.spin,1-R.ground,0.02,1,10,h*0.6,h]],A.dur*A.hitK,-1,0); const hit=t, last=hit+gap*(n-1)+(A.twin?TWIN_GAP:0), sx=Math.max(26,W.spots[0].x), L=liveFoes().length?liveFoes():B.foes;
+      /* (the user, Dec 26: on forward the whole time she's spinning, right through them, down behind the last of them, and then the hop back) */
+      const past=Math.min(FX1()-30,Math.max(...L.map(foeBox).map(r=>r.x+r.w))+26)-home.x, sh=Math.max(0.12,past/sx-1), on=1;
+      const N=Math.max(1,Math.round((last-hit)/gap)); const pass=last-hit, more=R.ms*0.34, all1=pass+more, at=q=>1+sh*Math.min(1,q/all1); for(let i=0;i<N;i++) add([[V,R.round,1,at(pass*i/N),at(pass*(i+1)/N),0,h,h]],pass/N,-1,0);
+      add([[V,R.round,1,at(pass),on+sh,0,h,h*0.7]],more,-1,0); add([[V,R.land,1,on+sh,on+sh,0,h*0.7,0]],190,-1,0);
+      const D=Math.hypot(sx*(1+sh),W.spots[0].y); add(H.out.map(q=>[q[0],q[1],q[2],q[3]*(1+sh),q[4]*(1+sh),q[5]?clamp(D*0.2,30,WIDE?64:50):0]),clamp(H.ms[0]+D*H.ms[1]*0.7,H.ms[0],H.ms[2]*1.35),-1,0); A.dur=t; A.hitK=hit/t; A.way=W; return; }
     const spotsOf=i=>{ W.reach=reachOf(id,S?S[i].k:V,(KICK_WAY[K][S?S[i].k:V]||R)[2][0]); return waySpot(W,S&&i?A.next&&A.next[i]||f:f); };
     W.spots=[all?(W.reach=66,waySpot(W,null)):spotsOf(0)]; W.spotOf=spotsOf;
     const D=Math.hypot(W.spots[0].x,W.spots[0].y), hop=clamp(H.ms[0]+D*H.ms[1]*0.6,H.ms[0],H.ms[2]), high=clamp(D*0.17,12,WIDE?50:40), up=L=>L.map(q=>q[5]?[...q.slice(0,5),high]:q);

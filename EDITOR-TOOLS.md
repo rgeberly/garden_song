@@ -159,3 +159,4 @@ The full details of every tool are in `CLAUDE.md`. Perchance prompts are in `too
 - `?alltest&new=summer|fall|winter|spring` (then New Game): the Deep Forest in that season (the Deeper Woods up its right trail; the Back Lane from the village).
 - `?alltest&new=mary|eureka|sick|checkup|memories` (then New Game; works on a phone): Dec 25's new things: the Bloody Mary at Raisin Hell, Kaitlyn's
   finger going up, the Heartwood off its color, Doc's check-ups, and every memory in Lore. `newTest('sick')` in the console does the same.
+- `?foelist` (with `?alltest` or on its own; a wide screen): a draft, the enemies listed at the top left of a fight in place of a bar on each.

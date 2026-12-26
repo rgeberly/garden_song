@@ -174,7 +174,10 @@ function wkCarrying(c,im,F,at,dir,a,w,swing){
 const wkSwing=(a,s)=>a.moving?Math.sin((a.d||0)/s*TAU)*0.09:Math.sin(G.t/900)*0.02;
 /* a: {dir, moving, run, d: how far she's come, face, pose, t, basket, full} */
 const wkDirOf=a=>(a.dir??(a.face?2:6))&7;
+/* (her eyeroll, the one she wins fights with: Nine Lives' frames of it) */
+const WK_EYE={from:12,to:36,ms:2100};
 function wkTituba(c,a,x,y){
+  if(WK.eye&&G.t-WK.eye<WK_EYE.ms){ const A=PARTY_ART.tituba, V=A.victory, i=WK_EYE.from+Math.floor((G.t-WK.eye)/WK_EYE.ms*(WK_EYE.to-WK_EYE.from+1)); c.save(); c.translate(x,y); c.scale(FRIEND_MAP,FRIEND_MAP); c.imageSmoothingEnabled=true; partyFrame(c,V.f[clamp(i,0,V.f.length-1)],V.ax,V.ay,0,0); c.restore(); return; }
   const im=tituMapImg(); if(!imgOk(im)) return; const dir=wkDirOf(a), k=(a.moving?'walk_':'idle_')+DIZ_DIRS[dir], row=TITUBA_MAP.rows[k], st=TW_STRIDE[a.run?'run':'walk'], i=a.moving?Math.floor(((a.d||0)/st%1+1)%1*row.length):folkIdleAt(row.length,2057);
   c.save(); c.translate(x,y); c.scale(TW_K,TW_K); c.imageSmoothingEnabled=true; wkCarrying(c,im,row[i],MOUTHS.tituba[k][i],dir,a,24,wkSwing(a,st)); c.restore(); }
 /* (and before she's joined, coming down the alley to the Tipsy Toad and waiting there: the same sheet, in place of her battle stance hopping along) */
@@ -320,7 +323,7 @@ function wkMeet(ms){
   const S=DIZ_STEPS, F=S.foot, say4=l=>l.filter(s=>s.say==='tituba'||G.allies[s.say]), bang=(id,d)=>wkRun(()=>{ const a=id==='tituba'?(WK.lb={bang:G.t}):WK.A[id]; if(a){ a.bang=G.t; sfxAt('wk_bang'); } });
   playStory([ms?{fade:'out',ms}:{fade:'out',ms:1},wkRun(()=>{ OP.actors={}; OP.mv=[]; WK.bub=null; G.msgT=0; wkGoes('meet',false); setMusic(null); wkPlace('garden',WK_RING.tituba[0],WK_RING.tituba[1]-12,2); G.pests=[]; WK.face=true; WK.A={}; WK.row=null;
       for(const id of ['ivy','tiny','tex']) if(G.allies[id]) wkAct(id,{x:WK_RING[id][0],y:WK_RING[id][1],face:id==='tiny'}); OP.cam={x:494,y:346,tx:494,ty:346}; }),opClose(WIDE?1.5:1.25,true),wkReady,wkWait(600),{fade:'in',ms:1500},wkWait(800),
-    ...say4(WKW.meet),{fade:'out',ms:1100},wkRun(()=>{ wkDawn(); }),wkWait(900),{fade:'in',ms:1600},wkWait(500),...say4(WKW.late),
+    ...say4(WKW.meet),{fade:'out',ms:1100},wkRun(()=>{ wkDawn(); }),wkWait(900),{fade:'in',ms:1600},wkWait(500),...say4(WKW.late.slice(0,1)),wkRun(()=>{ if(OP.cam){ OP.cam.tx=WK_RING.tituba[0]; OP.cam.ty=WK_RING.tituba[1]+(WIDE?26:30); } }),opClose(WIDE?2.9:2.3),wkWait(1700),wkRun(()=>{ WK.eye=G.t; }),wkWait(350),...say4(WKW.late.slice(1)),{until:()=>!WK.eye||G.t-WK.eye>=WK_EYE.ms},wkRun(()=>{ WK.eye=0; if(OP.cam){ OP.cam.tx=494; OP.cam.ty=346; } }),opClose(WIDE?1.5:1.25),wkWait(500),
     opGo('K',[[430,360],[398,366]],{sp:0.62}),wkWait(700),wkRun(()=>{ for(const id in WK.A) wkFace(WK.A[id],400); }),...say4(WKW.leaving),opNear('K',16),wkWait(500),
     /* the click */
     wkRun(()=>{ sfxAt('wk_click'); WK.word={text:WKW.click,x:S.door[0]+4,y:S.door[1]-46,t0:G.t}; OP.mv=[]; G.player.moving=false; }),wkWait(1100),

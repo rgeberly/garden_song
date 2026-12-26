@@ -96,7 +96,6 @@ const SHIPW=(()=>{ const C=(t,f)=>({say:'npc',who:{name:"The Captain"},text:t,..
     "There's one thing left to do, and it's in the order book. Could you come by the shop? Any time before six. I'll have the good pen out.","Ginger","P.S. A wren was sitting on the case when I opened the shop. I let it stay."]},
   arrived:[GI("You'd better see this. I wanted somebody here when I did it.")], arrived2:[GI("There.",'blush'),{wait:600},GI("It wasn't ordered for anyone, you know. I looked. It only says who it's for on the last line."),GI("\"For whoever would play it.\""),GI("So.",'blush')],
   gotFlute:"Got the Muramatsu!",
-  had:[GI("You've got one already. I sold you that one, because I'd stopped waiting for this one."),GI("I'd like to hang this one over the counter, if you don't mind. Somebody ought to see it came."),GI("And this is yours. You shouldn't have to pay for a flute that was already on its way to you.",'blush')],
   dracula:[{say:'dracula',text:"THAT flute?"},{say:'dracula',text:"FOUR NOTES! The whole way across! Some fool of a bosun got four notes out of it, and he NEVER STOPPED."},{say:'dracula',text:"I nearly staked MYSELF."},K('side-eye',"You were on the boat?"),{say:'dracula',text:"...I like boats."}],
   gingerAfter:["I walk past the order book, and I open it, and it still says it. \"Arrived.\"","I've done it eleven times today."],
   /* ---------- Greg ---------- */
@@ -204,11 +203,17 @@ const boatPan=()=>FOLK_BY_NAME.Panama.obj;
 function askBoat(back){ const W=back?SHIPW.back:SHIPW.ask; talkingWith='Panama'; askFolk(boatPan(),{title:W.title,sub:W.sub[(G.day+(shipS().trips||0))%W.sub.length],none:W.not,answers:[{name:W.go,say:[{run:()=>shipBoat(back)}]},{name:W.no,say:W.not}]}); }
 /* the crossing: BOAT_MS there, less back. No words. A press after a moment goes straight to the other side */
 const BOAT_MS=11500, BOAT_BACK=6500;
+/* the open sea behind them, painted, by night and by day (tools/build_story_backs.py): the same water in both, its horizon CROSSING of the way down. The water slides past below it, slower the further off */
+const CROSSING=0.4996, SEA_BACK={}, crossingPic=k=>SEA_BACK[k]||(SEA_BACK[k]=fetchImg('assets/scenes/crossing_'+k+'.jpg')), crossingIn=()=>['night','day'].every(k=>{ const im=crossingPic(k); return im.complete&&im.naturalWidth>0||im._n>=8; });
+function drawCrossing(c,W,H,hz,D,t,dir){ const at=(k,a)=>{ const im=crossingPic(k); if(!im.complete||!im.naturalWidth||a<=0) return false; const w=im.naturalWidth, h=im.naturalHeight, hs=h*CROSSING, reach=0.34, z=Math.max(hz/hs,(H-hz)/(h-hs),(W+2*reach*(H-hz))/w), x=(W-w*z)/2, sh=dir*(-reach+2*reach*t);
+    c.save(); c.globalAlpha=a; c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,0,0,w,hs,x-dir*5*t,hz-hs*z,w*z,hs*z);
+    c.beginPath(); c.rect(0,hz,W,H-hz); c.clip(); c.translate(0,hz); c.transform(1,0,sh,1+0.012*Math.sin(G.t/1400),0,0); c.drawImage(im,0,hs,w,h-hs,x,0,w*z,(h-hs)*z); c.restore(); return true; };
+  const n=at('night',D>=1?0:1), d=at('day',D); return n||d; }
 function shipBoat(back){ const S=shipS(), ms=back?BOAT_BACK:S.trips?BOAT_MS*0.72:BOAT_MS, to=back?'grotto':'shipdeck'; S.trips=(S.trips||0)+(back?0:1);
   folkSheet('panama'); placeImg(to); placeExtras(to); if(!back) CREW_IS.forEach(standIm);
   const first=!back&&!S.aboard;
-  farShip(); boatPic(); playStory([{fade:'out',ms:700},{until:()=>farShipIn()&&boatPicIn()},{run:()=>{ SHIP.boat={t0:G.t,ms,back,pole:0}; setMusic(null); }},{fade:'in',ms:1100},{until:()=>!SHIP.boat||G.t-SHIP.boat.t0>=ms||SHIP.boat.skip},{fade:'out',ms:900},
-    {run:()=>{ dungCall('leave',to); SHIP.boat=null; const from=G.area; G.area=to; placeRelease(from); placeRelease(to); const q=back?BOAT_AT.grotto.stand:SHIP_UP; const P=G.player; P.x=q[0]; P.y=q[1]-9; P.dir=back?6:1; P.moving=false; exitArmed=false; dungWas=null; panamaPlace(); }},
+  farShip(); boatPic(); crossingIn(); playStory([{fade:'out',ms:700},{until:()=>farShipIn()&&boatPicIn()&&crossingIn()},{run:()=>{ SHIP.boat={t0:G.t,ms,back,pole:0}; setMusic(null); }},{fade:'in',ms:1100},{until:()=>!SHIP.boat||G.t-SHIP.boat.t0>=ms||SHIP.boat.skip},{fade:'out',ms:900},
+    {run:()=>{ dungCall('leave',to); SHIP.boat=null; for(const k in SEA_BACK) delete SEA_BACK[k]; const from=G.area; G.area=to; placeRelease(from); placeRelease(to); const q=back?BOAT_AT.grotto.stand:SHIP_UP; const P=G.player; P.x=q[0]; P.y=q[1]-9; P.dir=back?6:1; P.moving=false; exitArmed=false; dungWas=null; panamaPlace(); }},
     {until:()=>areaReady()&&placeExtrasIn(to)},{run:()=>{ setMusic(areaMusic()); if(!back&&SHIP.crewAt!==G.area) crewSet(); }},{fade:'in',ms:900},{wait:500}].concat(back?[]:SHIPW.jajaja,first?SHIPW.jaja2.concat([{wait:500}],SHIPW.first,G.story.mura&&G.story.mura.page?[SHIPW.firstBook]:[]):[],[{run:()=>{ if(!back&&!S.aboard) S.aboard=G.day; }}])); }
 { const tap=storyTap; storyTap=function(){ if(SHIP.boat&&G.t-SHIP.boat.t0>1800){ SHIP.boat.skip=true; return; } if(SHIP.book){ bookTap(); return; } tap(); };
   const dw=drawWorld; drawWorld=function(...a){ if(SHIP.boat){ drawBoatScene(); if(!WIDE) drawHUD(); return; } return dw(...a); }; }
@@ -256,9 +261,10 @@ function drawBoatScene(){ const Q=SHIP.boat, W=SCR_W, H=VIEW_H, t=G.t-Q.t0, p=cl
   if(typeof colOff==='function') colOff();
   /* (the watch over, the fog's thin and it's whatever hour it is: D, how light) */
   const free=shipFree(), D=free?shipDay():0, fg=free?0.42:1, mx=(a,z)=>'rgb('+a.map((v,i)=>Math.round(v+(z[i]-v)*D)).join()+')', night=free?1:0;
-  const s=b.createLinearGradient(0,0,0,hz); s.addColorStop(0,mx([10,23,34],[108,158,188])); s.addColorStop(0.6,mx([22,48,58],[164,200,212])); s.addColorStop(1,mx([51,86,90],[222,232,224])); b.fillStyle=s; b.fillRect(0,0,W,hz+2);
-  const w=b.createLinearGradient(0,hz,0,H); w.addColorStop(0,mx([47,84,88],[150,196,200])); w.addColorStop(0.35,mx([23,54,64],[74,136,150])); w.addColorStop(1,mx([8,23,32],[28,78,98])); b.fillStyle=w; b.fillRect(0,hz,W,H-hz);
-  if(night&&D<0.9){ b.save(); for(let i=0;i<70;i++){ const X=(i*0.7548%1)*W, Y=Math.pow(i*0.5698%1,1.3)*hz*0.86; b.globalAlpha=(1-D)*(0.25+0.5*(i*0.317%1))*(0.75+0.25*Math.sin(T*1.3+i)); b.fillStyle='#e8f2ff'; const R=0.5+0.7*(i*0.413%1); b.beginPath(); b.arc(X,Y,R,0,TAU); b.fill(); } b.restore(); }
+  const sea=drawCrossing(b,W,H,hz,D,p,Q.back?-1:1);
+  if(!sea){ const s=b.createLinearGradient(0,0,0,hz); s.addColorStop(0,mx([10,23,34],[108,158,188])); s.addColorStop(0.6,mx([22,48,58],[164,200,212])); s.addColorStop(1,mx([51,86,90],[222,232,224])); b.fillStyle=s; b.fillRect(0,0,W,hz+2);
+  const w=b.createLinearGradient(0,hz,0,H); w.addColorStop(0,mx([47,84,88],[150,196,200])); w.addColorStop(0.35,mx([23,54,64],[74,136,150])); w.addColorStop(1,mx([8,23,32],[28,78,98])); b.fillStyle=w; b.fillRect(0,hz,W,H-hz); }
+  if(!sea&&night&&D<0.9){ b.save(); for(let i=0;i<70;i++){ const X=(i*0.7548%1)*W, Y=Math.pow(i*0.5698%1,1.3)*hz*0.86; b.globalAlpha=(1-D)*(0.25+0.5*(i*0.317%1))*(0.75+0.25*Math.sin(T*1.3+i)); b.fillStyle='#e8f2ff'; const R=0.5+0.7*(i*0.413%1); b.beginPath(); b.arc(X,Y,R,0,TAU); b.fill(); } b.restore(); }
   /* the ship ahead, larger and plainer the nearer they get */
   const e=q*q*(3-2*q), sk=k*(0.24+0.62*e), sx=W*(0.30-0.05*e), sy=hz+3+8*e, sa=free?clamp(0.55+q,0,1):clamp((q-0.14)/0.5,0,1); if(sa>0){ drawShipFar(b,sx,sy,sk,0.94*sa,D,1-0.8*D); b.save(); b.beginPath(); b.rect(0,sy,W,H-sy); b.clip(); b.globalAlpha=0.22*sa; b.translate(0,2*sy); b.scale(1,-1); drawShipFar(b,sx,sy,sk,0.5,D,1-0.9*D); b.restore(); }
   fogBand(b,W,hz-46*k,96*k,-9,0.95*fg,1.5*k);
@@ -651,8 +657,8 @@ function giveParcel(){ playStory(SHIPW.give.concat([{run:()=>{ const M=muraS(); 
 const MURA_STAGE=5, muraReady=()=>{ const M=G.story.mura; return !!(M&&M.left&&M.letter); };
 MAILW.letters.ginger_flute=SHIPW.letter;
 MAIL_CHECKS.push(()=>{ const M=G.story.mura; if(!M||!M.left||M.done||M.letter||G.day<M.left+2||heartwoodStage()<MURA_STAGE) return; M.letter=G.day; mailSend('ginger_flute'); });
-function getFlute(){ const M=muraS(); if(!muraReady()){ playStory(SHIPW.notYet); return; } const had=!!G.gear.muramatsu, pay=EQUIP.muramatsu.cost||40000, drac=G.party.includes('dracula');
-  playStory(SHIPW.arrived.concat(bookStep('arrived'),SHIPW.arrived2.slice(0,had?4:9),had?SHIPW.had.concat([{run:()=>{ G.coins+=pay; M.done=G.day; M.over=1; }},{popup:"Got "+pay.toLocaleString()+" coins back!",item:{coins:pay}}]):[{run:()=>{ G.gear.muramatsu=1; M.done=G.day; }},{popup:SHIPW.gotFlute,item:{gear:'muramatsu'}}],drac?SHIPW.dracula:[],[{run:()=>autoSave()}])); }
+function getFlute(){ const M=muraS(); if(!muraReady()){ playStory(SHIPW.notYet); return; } const drac=G.party.includes('dracula');
+  playStory(SHIPW.arrived.concat(bookStep('arrived'),SHIPW.arrived2,[{run:()=>{ G.gear.muramatsu=1; M.done=G.day; }},{popup:SHIPW.gotFlute,item:{gear:'muramatsu'}}],drac?SHIPW.dracula:[],[{run:()=>autoSave()}])); }
 { const opts=folkOptions; folkOptions=function(who){ const L=opts(who); if(who.name==='Ginger'&&G.area==='music'){ const M=G.story.mura; if(M&&M.parcel&&!M.left&&G.goods.parcel) L.unshift({id:'parcel',name:SHIPW.parcelOpt,mark:true,run:giveParcel}); else if(M&&M.left&&!M.done) L.unshift({id:'flute',name:SHIPW.fluteOpt,mark:muraReady(),run:getFlute}); } return L; }; }
 
 /* ================= THE LOCKER =================

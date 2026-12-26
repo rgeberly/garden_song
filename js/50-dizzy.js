@@ -125,8 +125,8 @@ function drawShade(c,s,x,y,k){
       if(run){ const d=s.px===undefined?0:Math.hypot(s.x-s.px,s.y-s.py); s.gone=(s.gone||0)+d; } s.px=s.x; s.py=s.y;
       const i=run?Math.floor((s.gone||0)/SHADE_STRIDE*n)%n:s.dig?pp(t/52,1,4):pp(t/210,0,n-1), f=L[i], z=SHADE_TALL*k/SHADE_ART.tall, dir=s.left===false?-1:1; c.save(); c.translate(x,y);
       const g=c.createRadialGradient(0,0,1,0,0,24*k); g.addColorStop(0,'rgba(6,4,12,.55)'); g.addColorStop(1,'rgba(6,4,12,0)'); c.save(); c.scale(1,0.34); c.fillStyle=g; c.beginPath(); c.arc(0,0,24*k,0,TAU); c.fill(); c.restore();
-      c.scale(z*dir,z); c.imageSmoothingEnabled=true; c.globalAlpha*=0.94; c.drawImage(im,f[0],f[1],f[2],f[3],-f[4],-f[5],f[2],f[3]);
-      if(s.look||run){ const blink=!run&&(t%3700)<130; if(!blink){ c.fillStyle='#d8f0ff'; f[6].forEach(([ex,ey])=>{ c.save(); c.globalAlpha*=0.3; c.beginPath(); c.arc(ex-f[4],ey-f[5],4.6,0,TAU); c.fill(); c.restore(); c.beginPath(); c.arc(ex-f[4],ey-f[5],2,0,TAU); c.fill(); }); } }
+      c.scale(z*dir,z); c.imageSmoothingEnabled=true; c.globalAlpha*=0.86; c.drawImage(im,f[0],f[1],f[2],f[3],-f[4],-f[5],f[2],f[3]);
+      if(s.look||run){ const blink=!run&&(t%3700)<130; if(!blink){ f[6].forEach(([ex,ey])=>{ const X=ex-f[4], Y=ey-f[5], e=c.createRadialGradient(X,Y,0.3,X,Y,5.4); e.addColorStop(0,'rgba(216,240,255,.85)'); e.addColorStop(0.35,'rgba(216,240,255,.4)'); e.addColorStop(1,'rgba(216,240,255,0)'); c.fillStyle=e; c.beginPath(); c.arc(X,Y,5.4,0,TAU); c.fill(); }); } }      /* (soft, as the rest of it is) */
       c.restore(); return; }
   const t=G.t, run=!!s.path, q=run?Math.sin(t/38):s.dig?Math.sin(t/70):0, dir=s.left===false?1:-1; c.save(); c.translate(x,y); c.scale(k*dir,k); c.globalAlpha=0.9;
   const g=c.createRadialGradient(0,-11,2,0,-11,26); g.addColorStop(0,'rgba(8,6,16,.75)'); g.addColorStop(1,'rgba(8,6,16,0)'); c.fillStyle=g; c.beginPath(); c.ellipse(0,-9,26,17,0,0,TAU); c.fill();
