@@ -55,6 +55,8 @@ AREAS = {
     # (Bottlenose Cove, Dec 18: painted once and tinted for each season by cove_seasons.py; one set of walls)
     'cove': _area(name='Bottlenose Cove', seasons=SEASONS, paint=lambda s: 'cove_' + s, walls=lambda s: 'cove_collision',
                   front=lambda s: 'cove_%s_front' % s, props=lambda s: 'cove_%s_props' % s, game=dict(w=1244, h=700, grid=4, foot=-3), kait=0.92, pace=1),
+    'bayside': _area(name='Bayside Park', seasons=None, paint=lambda s: 'bayside', walls=lambda s: 'bayside_collision',
+                     front=lambda s: 'bayside_front', props=lambda s: 'bayside_props', game=dict(w=1244, h=700, grid=4, foot=-3), kait=1.1, pace=1),
     'square': _area(name='Church square', seasons=SEASONS, paint=lambda s: 'square_' + s, walls=lambda s: 'square_collision',
                     front=lambda s: 'square_%s_front' % s, props=lambda s: 'square_%s_props' % s, game=dict(w=720, h=720, grid=4, foot=-3), kait=0.8, pace=1),
     'house': _area(name='House', seasons=None, paint=lambda s: 'house interior', walls=lambda s: 'house_collision',
@@ -71,7 +73,7 @@ for _k, (_n, _f, _p, (_w, _h), _z, _c) in DP.PLACES.items():
     AREAS[_k] = _area(name=_n, seasons=None, paint=(lambda p: lambda s: p)(_p), walls=(lambda k: lambda s: k + '_collision')(_k), front=(lambda k: lambda s: k + '_front')(_k),
                       props=(lambda k: lambda s: k + '_props')(_k), game=dict(w=_w, h=_h, grid=4, foot=-3), kait=sum(_z) / 2, pace=1)
 ORDER = ['garden', 'house', 'town', 'cafe', 'music', 'fishshop', 'bar', 'square', 'church', 'clinic', 'graveyard', 'mountain', 'forest',
-         'deepwoods', 'trail', 'beach', 'boutique', 'backlane', 'den', 'swamp', 'cove'] + list(DP.KEYS)
+         'deepwoods', 'trail', 'beach', 'boutique', 'backlane', 'den', 'swamp', 'cove', 'bayside'] + list(DP.KEYS)
 
 
 def files(key, season):
@@ -128,7 +130,7 @@ def ways_dests(key):
     import build_art as BA
     names = dict(garden='Garden', town='Town', mountain='Mount Smoky', house='House', cafe="Big Bro's Bistro", music="Rosa's music shop",
                  fishshop='The Chumgrinder', bar='Tipsy Toad', forest='Deep Forest', beach='Beach', square='Church square', church='Church',
-                 clinic='Sunshine Radiology', trail='Dune trail', deepwoods='Deeper Woods', graveyard='Graveyard', boutique="Miss Ruby's boutique", backlane='The Back Lane', den="Bigfoot's Den", swamp='Cypress Slough', cove='Bottlenose Cove', **{k: DP.name(k) for k in DP.KEYS})
+                 clinic='Sunshine Radiology', trail='Dune trail', deepwoods='Deeper Woods', graveyard='Graveyard', boutique="Miss Ruby's boutique", backlane='The Back Lane', den="Bigfoot's Den", swamp='Cypress Slough', cove='Bottlenose Cove', bayside='Bayside Park', **{k: DP.name(k) for k in DP.KEYS})
     ds = [d for d in BA.ZONE_DESTS if d != key]
     return [[BA.ZONE_DESTS.index(d) + 1, names[d], list(BA.ZONE_COLS[d])] for d in ds]
 

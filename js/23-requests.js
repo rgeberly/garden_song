@@ -73,7 +73,7 @@ function reqOptions(name){
   (W.crops||[]).forEach(k=>{ if(SPECIES[k]&&G.unlocked.includes(k)) L.push({type:'crop',key:k}); });
   const goodOk=k=>{ const g=GOODS[k]; if(!g||!g.value) return false;
     if(g.kind==='forage') return !g.rare&&g.season===s&&placeOpen(g.where||'mountain');
-    if(g.kind==='fish') return (!g.seasons||g.seasons.includes(s))&&(g.where!=='sea'&&placeOpen('mountain')||(g.where==='sea'||SEA_TOO.includes(k))&&placeOpen('beach'));      /* (and a water she can get to: the pond's up Mount Smoky, the sea's at the beach) */
+    if(g.kind==='fish') return (!g.seasons||g.seasons.includes(s))&&(BAY_FISH.includes(k)||g.where!=='sea'&&placeOpen('mountain')||(g.where==='sea'||SEA_TOO.includes(k))&&placeOpen('beach'));      /* (and a water she can get to: the pond's up Mount Smoky, the sea's at the beach, the bay's off Bayside Park's dock) */
     if(g.kind==='drop') return Object.keys(PEST_DROPS).some(p=>PEST_DROPS[p][0]===k&&knowBeast(p))||(G.goods[k]>0);
     return false; };
   (W.goods||[]).forEach(k=>{ if(goodOk(k)) L.push({type:'good',key:k}); });

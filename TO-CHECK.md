@@ -5,9 +5,49 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 
 **To try something:** put the address after the game's own (`http://localhost:8000/` here, or the live site), then New Game. Nothing's saved.
 
-## New since your last push (v242), not pushed yet
+## New, not pushed yet (Dec 26)
 
-Your Good or bad notes, done; pictures of all of it are on the page, in "Christmas night".
+The newest pictures are on the Good or bad page, in "Dec 26: evenings with Doc and Bella".
+
+- [ ] **Travel by the map** (`?alltest&map`; N on a keyboard, the touchpad or the left stick on a controller): pick a place, Confirm, Yes. 15 minutes for each map
+      crossed, coming in by the path she'd have walked. "Return to Home" is gone from Settings; picking the garden brings her to the front door.
+      The words are in sections now, and the map gets dark, rains, snows and has moving water
+- [ ] **An evening with Cap'n at Bayside Park** (a try: the other villagers' only if you like it): `?alltest&date` puts her at the park with him under the lamp; `?alltest&date=ask` at his shop, to ask him first. In your own game: five hearts, then "Bayside Park?" when she talks to him. Is he funny enough, is it too long, and may it end in a kiss? Words: `DATEW`, `js/108-park-dates.js`
+- [ ] **The shelter's roof** at Bayside Park fades while she's under it
+- [ ] **Fishing at Bayside Park**, off the end of the dock: your list, plus red drum and sheepshead, as winter had only shad. All right?
+- [ ] **Walking about Bayside Park**: her boots should stay on the dock's planks, off the bank's edge and off the flower bed's stones; the beach grass covers her boots
+- [ ] **The park's visitors** (`visitTest('Lil')` in the console, or anyone's name): one of them on most dry days, mostly after 6 PM. Words: `PARKW`, `js/107-bayside.js`
+- [ ] **The pelican** moves on his post, and one flies past now and then while you fish
+- [ ] **Dracula out and about** when he isn't in your party: somewhere else each evening (plaza, church square, graveyard, Doc's, the park, always the Toad last). His new
+      lines are in `DRACW`, `js/93-catacombs.js`
+- [ ] **Kaitlyn's shouts** are ready for voices: 17 lines, silent until recorded. Drop a recording on each in the sound effects editor ("Kaitlyn's shouts")
+- [ ] **Doc's evening at the park**: `?alltest&doc`, or `?alltest&doc=ask` to be asked. Find his two bones in the sky, then make a constellation of your own;
+      it's in the bay on clear nights ever after. Words: `DATEW.Doc`, `js/109-doc-evening.js`
+- [ ] **Bella's evening at the park**: `?alltest&bella`. Three throws of the ball, the pelican, and the "kiss". Words: `DATEW.Bella`, `js/110-bella-evening.js`
+- [ ] **One sweetheart at a time**: kissing somebody else asks "What about Cap'n?" first, and he says something about it once. No hearts lost, and Bella never counts
+- [ ] **After an evening at the park** the view follows her again all the way home (it stayed behind after any of the three)
+- [ ] **The Knots' bottom right corner**: she can't get locked in it any more (nor at the left edge of the village or the graveyard, which had the same trap)
+- [ ] **Dracula hops back** once he's finished his last swing: the eight hits, the four, his single slashes, and Midnight Snack
+- [ ] **The Nest and the way further down** (`?alltest&roots=onighee`): the creature says its line and drops down a hole; she can follow it or go back up first.
+      The fight and the ending are at the very bottom. The Nest has ordinary pests now, Bingbong and Panama Jr. Jr. among them. Words: `ROOTW` (`hole2`,
+      `follow`, `down`, `deep`, `afterHole`), `js/94-roots.js`
+- [ ] **Fights in depth**: whoever stands nearer hides whatever passes behind them, such as Dracula's fireballs behind Kaitlyn; the swirl of a cast goes round
+      the whole of a tall fighter
+- [ ] **Ivy's last picture**: two new versions on the Good or bad page, C and D
+- [ ] **Her map, painted in as she goes** (`&map=start` and `&map=chapter` show it part drawn). After 10 of Doc's films gold dots show where chests or secrets are left. Words: `WMAPW`, `js/106-world-map.js`
+- [ ] **Doc's film rewards moved**: the light at 10 films (it was 17), the 600 coins at 17. All right?
+- [ ] **Dracula and the Muramatsu**: he owns up when Ginger opens the case (he heard "Muramasa"), and has a line for the coffin and one for the
+      crate in the hold. If he isn't along, he says it later. Words: `SHIPW.dracula`, `js/92-fermata.js`
+- [ ] **Panama in the Moss Garden**, with his cart, on the way to the Onighee, if she's met him; he sells things for fights there now
+- [ ] **Meeting the Onighee**: its real head peers round a root by the yellow scarf,
+- [ ] **The hole under the Heartwood** again, and the Heartwood's shadow: a round leafy crown on a straight trunk
+- [ ] **Dracula's Hellfire** comes out of his coat in your party too
+- [ ] **Hurricane Kick** crosses at an even speed
+- [ ] **Things to gather in Cypress Slough and the Back Lane**, four and five a day
+- [ ] **Phone menus**: friends' pictures fill their boxes in color, bigger tab names, and villagers in their shops have a softer frame. A gift
+      window shows their hearts, not your coins
+
+## Pushed Dec 26 (v243), still to try
 
 - [ ] **The Fermata's crossing** has a painted sea, by night and by day (`?alltest&cave=boat`, then ask Panama)
 - [ ] **Lisa's garden** in Dracula's memory is painted: morning, then torchlight, with real earth in front of her (no mirrored rocks) (`?alltest&catacombs`, `catTest('bite')`)
@@ -58,7 +98,6 @@ Your Good or bad notes, done; pictures of all of it are on the page, in "Christm
 
 Decided Dec 25: the Ancient Heartwood keeps its 15 roots until your playthrough, and the Onighee by force stays very hard.
 
-- [ ] **Cutscenes**: top quality or ordinary? Both are side by side on the page. Then I can recut "Meeting Ivy"
 - [ ] **Items in fights** (`drafts/items-balance-draft.md`): is 3 healing things a friend a fight right? Should raw crops heal less in a fight?
 - [ ] **The Heartwood's later stages** need the Doll and the Captain beaten (Great) and the Heart Collector (Ancient): all right?
 - [ ] **The Fermata** has no music, only sea and timbers, so the bells can be heard: all right?
@@ -87,6 +126,7 @@ you'd rather jump about:
 | Without Kaitlyn | `?alltest&without` |
 | Under the Heartwood (headphones: nobody's heard it yet) | `?alltest&roots` |
 | The Onighee; the ending | `?alltest&onighee`, `?ending` |
+| Kaitlyn's map | `?alltest&map` |
 | The festivals | `?alltest&fest=spring`, `summer`, `fall` |
 | Christmas | `?alltest&xmas=week`, `eve`, `day` |
 | Kathmandu; Florida Man | `?alltest&kathmandu`, `?alltest&florida` |

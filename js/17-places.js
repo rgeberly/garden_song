@@ -241,6 +241,11 @@ const PLACES={
     paths:[], trees:[], exits:[], arrive:{deepwoods:{x:360,y:880,dir:0}}, people:[]},
   swamp:{name:"Cypress Slough", ground:'#5a6a3a', path:'#9a8060', w:1244, h:700,
     paths:[], trees:[], exits:[], arrive:{trail:{x:45,y:365,dir:2}, cove:{x:1110,y:670,dir:0}}, people:[]},
+  /* Bayside Park (maps/bayside/, Dec 26, the user's idea): off the church square's west path, a quiet place by the bay under the live oaks,
+     its dock going out to a shelter, where she can fish (the user). No pests. One painting, tinted for the seasons (TINTED) */
+  bayside:{name:"Bayside Park", ground:'#7aa85a', path:'#dcc79c', w:1244, h:700,
+    pond:{x:104,y:412,rx:56,ry:26,oval:[100,408,24,9]}, sea:true, bay:true,             /* (off the shelter at the dock's end: the bay's own fish, 18-fishing.js) */
+    paths:[], trees:[], exits:[], arrive:{square:{x:1196,y:362,dir:6}}, people:[]},
   /* Bottlenose Cove (maps/cove/, Dec 18), east of the slough: its trail forks to the sea cave and round to the beach. One
      painting, tinted for each season (tools/cove_seasons.py); its walls and props tools/cove_map.py's, its water 28-water.js's */
   cove:{name:"Bottlenose Cove", ground:'#7a9a4a', path:'#f0d8a0', w:1244, h:700,
@@ -254,7 +259,7 @@ const PLACES={
   /* the church square (maps/church square/), off the town's west edge: the church and Doc's
      clinic face it; the path at the top goes on into the woods (to the graveyard, to come) */
   square:{name:"Church Square", ground:'#7aa85a', path:'#c8b48a', w:720, h:720, paths:[], trees:[], exits:[],
-    arrive:{town:{x:660,y:672,dir:7},garden:{x:660,y:672,dir:7},graveyard:{x:338,y:180,dir:4}}, people:[]},
+    arrive:{town:{x:660,y:672,dir:7},garden:{x:660,y:672,dir:7},graveyard:{x:338,y:180,dir:4},bayside:{x:34,y:424,dir:2}}, people:[]},
   /* the beach (maps/beach/), southeast of the garden: the sand, the dock out over the water,
      the boardwalk over the dunes, the changing cabana and the house on its deck (the boutique,
      to come); the path back to the garden at the top left */
@@ -287,7 +292,7 @@ function nearTownDoor(f=1){
     return d&&(curPlace().room||!ZONE_PATHS.includes(d))?{to:d}:null; }
   return (curPlace().doors||[]).find(d=>Math.hypot(G.player.x-d.x,G.player.y-d.y)<24*f); }
 /* how big Kaitlyn is drawn in each place, next to its painting (1 = as in the garden) */
-const PLACE_KAIT={garden:0.8, cafe:1.15, music:1.15, fishshop:1.15, bar:1.15, clinic:1.15, boutique:1.15, town:0.8, mountain:0.7, forest:0.75, deepwoods:0.75, square:0.8, graveyard:0.8, trail:0.8, beach:0.7, backlane:1.05, den:1.0, swamp:0.92, cove:0.92};      /* (the beach: 52 painting px tall, a little shorter than the boutique's door; was 1.05, Dec 13) */
+const PLACE_KAIT={garden:0.8, cafe:1.15, music:1.15, fishshop:1.15, bar:1.15, clinic:1.15, boutique:1.15, town:0.8, mountain:0.7, forest:0.75, deepwoods:0.75, square:0.8, graveyard:0.8, trail:0.8, beach:0.7, backlane:1.05, den:1.0, swamp:0.92, cove:0.92, bayside:1.1};      /* (the beach: 52 painting px tall, a little shorter than the boutique's door; was 1.05, Dec 13) */
 /* in the rooms in town she's as big next to the painting as she is in the house's (painted at
    the same size), and walks as fast across it */
 const ROOM_KAIT=1;                   /* (a room's size for her unless PLACE_KAIT has its own: the church's; the shops, bar and clinic are 1.15, like the house, since Dec 13) */
@@ -308,7 +313,7 @@ const PLACE_DEPTH={mountain:[240,0.38,1446,1.0],
      and back, about a third bigger in front (its pool's edges say more, but it's drawn a little wonky) */
   garden:[0,0.64,864,0.98], town:[0,0.63,720,0.97], square:[0,0.63,720,0.97], beach:[0,0.65,700,0.75], forest:[0,0.62,640,0.88],
   deepwoods:[0,0.62,640,0.88], trail:[0,0.71,720,0.89], graveyard:[0,0.71,720,0.89],
-  backlane:[0,0.9,700,1.3], den:[0,0.85,960,1.2], swamp:[0,0.8,700,1.1], cove:[0,0.8,700,1.1]};
+  backlane:[0,0.9,700,1.3], den:[0,0.85,960,1.2], swamp:[0,0.8,700,1.1], cove:[0,0.8,700,1.1], bayside:[0,0.96,700,1.25]};
 const placeKait=y=>{ const D=PLACE_DEPTH[G.area];
   if(D){ const t=clamp(((y===undefined?G.player.y+9:y)-D[0])/(D[2]-D[0]),0,1); return D[1]+(D[3]-D[1])*t; }
   return PLACE_KAIT[G.area]||(curPlace()&&curPlace().room?ROOM_KAIT:1); };
@@ -347,7 +352,7 @@ const placeCol=area=>PLACE_COL[area+'_'+season()]||PLACE_COL[area];
    in ZONE_DESTS (0: nothing). Paths (to the garden, town or mountain) take her there when she
    walks onto them; doors (the house, the shops) wait for A. She arrives in the middle of the
    patch for the place she came from, or the nearest open spot to it, facing into the area. */
-const AREA_ZONE={}, ZONE_PATHS=['garden','town','mountain','forest','beach','square','trail','deepwoods','graveyard','backlane','den','swamp','cove'];
+const AREA_ZONE={}, ZONE_PATHS=['garden','town','mountain','forest','beach','square','trail','deepwoods','graveyard','backlane','den','swamp','cove','bayside'];
 (function loadAreaZones(){
   if(typeof AREA_ZONES==='undefined') return;
   for(const area in AREA_ZONES){ const im=new Image();
@@ -445,13 +450,15 @@ function drawAreaTag(){ if(typeof SHIP!=='undefined'&&SHIP.boat) return;       /
   m.restore();
   if(WIDE) m.restore();
 }
+let TRAVEL_FROM=null;                               /* (set by the map's travel, 106-world-map.js: the place she'd have walked in from) */
 function goTo(area){
+  const by=TRAVEL_FROM; TRAVEL_FROM=null;
   if(openingOn()&&opExit(area)) return;             /* (in the opening, only where it goes: 48-opening.js) */
   placeImg(area); folkReady(area);              /* start loading its painting, and whoever's there, during the fade */
   placeExtras(area);                            /* (and its props, front layer and water, so they don't arrive after it) */
   if(area==='mountain'&&typeof fishImg==='function') fishImg();      /* and the pond, for fishing */
   travel(()=>{
-    const from=G.area; G.area=area; G.swim=false; placeRelease(from); placeRelease(area);
+    const was=G.area, from=by||was; G.area=area; G.indoors=false; G.swim=false; placeRelease(was); placeRelease(area);
     const z=zoneArrival(area,from);         /* from the entry/exit maps, feet; else the old spots */
     const a=z?{x:z.x,y:z.y-9,dir:z.dir}:PLACES[area].arrive[from]||PLACES[area].arrive.garden||Object.values(PLACES[area].arrive)[0];
     G.player.x=a.x; G.player.y=a.y; G.player.dir=a.dir; G.player.moving=false; exitArmed=false;
@@ -582,12 +589,12 @@ function gatherToday(){
 }
 /* today's gathering spots where she is */
 const gatherSpots=()=>G.area==='beach'?(typeof beachSpots==='function'?beachSpots():null):G.area==='deepwoods'?(typeof deepSpots==='function'?deepSpots():null):G.area==='forest'?(G.daily.fspots&&G.daily.fday===G.day?G.daily.fspots:null)
-  :G.area==='mountain'&&G.daily.spots&&G.daily.gatherDay===G.day?G.daily.spots:(curPlace().gather||null);
+  :typeof WILD_FINDS!=='undefined'&&WILD_FINDS[G.area]?wildSpots():G.area==='mountain'&&G.daily.spots&&G.daily.gatherDay===G.day?G.daily.spots:(curPlace().gather||null);
 /* what's been picked today where she is (the forest keeps its own list) */
-const gatherPicked=()=>G.area==='beach'?beachPicked():G.area==='deepwoods'?deepPicked():G.area==='forest'?(G.daily.fpicked||(G.daily.fpicked=[])):(G.daily.picked||(G.daily.picked=[]));
+const gatherPicked=()=>typeof WILD_FINDS!=='undefined'&&WILD_FINDS[G.area]?wildPicked():G.area==='beach'?beachPicked():G.area==='deepwoods'?deepPicked():G.area==='forest'?(G.daily.fpicked||(G.daily.fpicked=[])):(G.daily.picked||(G.daily.picked=[]));
 /* what grows at spot i today (the same all day), or null if it's been picked */
 function gatherAt(i){
-  if(gatherPicked().includes(i)) return null; if(G.area==='beach') return beachAt(i); if(G.area==='deepwoods') return deepAt(i);          /* (what the tide left, and what grows by the stream: 103-beach-finds.js) */
+  if(gatherPicked().includes(i)) return null; if(typeof WILD_FINDS!=='undefined'&&WILD_FINDS[G.area]) return wildAt(i); if(G.area==='beach') return beachAt(i); if(G.area==='deepwoods') return deepAt(i);          /* (what the tide left, and what grows by the stream: 103-beach-finds.js) */
   const here=G.area==='forest'?'forest':'mountain';         /* (each place has its own: GOODS' where) */
   const opts=Object.keys(GOODS).filter(k=>GOODS[k].kind==='forage'&&!GOODS[k].rare&&GOODS[k].season===season()&&(GOODS[k].where||'mountain')===here);
   let s=(G.day*7919+i*104729+(here==='forest'?31337:0))%2147483647; s=(s*16807)%2147483647;
@@ -700,6 +707,10 @@ function closingTime(){
   if(!who) say(text);
   closingSaid=null; goTo('town');
 }
+/* a step's walls are asked about where she'll really be, kept inside the map's edges (updatePlace): asked past them, running along the bottom of a map she
+   was let through there and set back up into a wall, with the way out of it (wayOut) past the edge, and couldn't move at all (the user, Dec 26, in the
+   Knots' bottom corner). Not a wall at the edge itself: some ways out are right up against it. solid(x,y): with y her feet's test, 9 below P.y */
+const inEdge=solid=>(x,y)=>{ const [W,H]=areaSize(); return solid(clamp(x,21,W-21),clamp(y,24,H-30)+9); };
 function updatePlace(dt){
   if(updateCast(dt)) return;
   if(typeof updateChanging==='function'&&updateChanging(dt)){ updateFolk(dt); return; }   /* (in the boutique's changing booth: 35-boutique.js) */
@@ -707,7 +718,7 @@ function updatePlace(dt){
   if(curPlace().room&&!doorOpen({to:G.area})){ closingTime(); return; }
   if(ROAM_MAX[G.area]&&updateMountainPests(dt)) return;
   updateFolk(dt);                                   /* the townsfolk pottering about (33-folk.js) */
-  walkAmong(dt,WALK_SPEED*(curPlace().room?placeKait():placePace())*(G.swim?SEA_SLOW:1),placePeople(curPlace()),(x,y)=>placeSolid(x,y+9,true));     /* (in a room, her pace in step with her size there; slower in the sea) */
+  walkAmong(dt,WALK_SPEED*(curPlace().room?placeKait():placePace())*(G.swim?SEA_SLOW:1),placePeople(curPlace()),inEdge((x,y)=>placeSolid(x,y,true)));     /* (in a room, her pace in step with her size there; slower in the sea) */
   const [W,H]=areaSize(), P=G.player; P.x=clamp(P.x,21,W-21); P.y=clamp(P.y,24,H-30);
   afterBeachWalk(dt);                               /* (in the sea or not: 37-beach.js) */
   /* the way back to the garden is a path: walking onto it takes her home */
@@ -727,7 +738,7 @@ const PLACE_IMG={};
    its props, its front layer, its water, has a copy for summer, fall and winter laid out just the same, <name>_<season>, and spring
    is the painting itself; tintOf gives the name to fetch, and everything else (PROPS, STILLS, walls) goes by the plain one.
    (Bottlenose Cove's tints are paintings of its own: cove_<season>) */
-const TINTED=['beach','swamp','trail'], tintOf=(key,name)=>TINTED.includes(key)&&season()!=='spring'?(name||key)+'_'+season():name||key;
+const TINTED=['beach','swamp','trail','bayside'], tintOf=(key,name)=>TINTED.includes(key)&&season()!=='spring'?(name||key)+'_'+season():name||key;
 function placeMapKey(area){
   const L=typeof PLACE_MAPS!=='undefined'&&PLACE_MAPS[area]; if(!L) return null;
   if(area==='garden'&&gardenLook()==='withered'&&L.includes('withered')) return 'garden_withered';   /* (the opening's) */
@@ -927,7 +938,7 @@ const TOWN_SHOPS={
         buy:()=>{ G.goods[k]--; if(G.goods[k]<=0) delete G.goods[k]; G.coins+=goodsPrice(k); pawn(k,1); }}));
       if(L.length){ const tot=sellGoods().reduce((a,k)=>a+goodsPrice(k)*G.goods[k],0), n=sellGoods().reduce((a,k)=>a+G.goods[k],0);
         const U=uselessGoods(), ut=U.reduce((a,k)=>a+goodsPrice(k)*G.goods[k],0), un=U.reduce((a,k)=>a+G.goods[k],0);
-        if(U.length&&U.length<sellGoods().length) L.unshift({sell:true,all:true,name:"Sell trinkets and spares",cost:ut,art:{shop:'harvest basket'},
+        if(U.length&&U.length<sellGoods().length) L.unshift({sell:true,all:true,name:WIDE?"Sell trinkets and spares":"Sell trinkets",cost:ut,art:{shop:'harvest basket'},
           desc:"Sell "+(un>1?"the "+un+" trinkets and spare pieces of gear":"it")+". Anything to eat, use, wear or craft with is kept.",btn:"Sell them  ·  "+ut+"c",
           done:"Sold them all for "+ut+"c!",
           buy:()=>{ G.coins+=ut; U.forEach(k=>{ pawn(k,G.goods[k]); delete G.goods[k]; }); }});

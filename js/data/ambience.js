@@ -17,6 +17,13 @@ const AMBIENCE={"v":1,"places":{
   {"sound":"fountain","vol":0.32,"pan":0,"when":"always","seasons":["spring","summer","fall"],"spot":{"pts":[[360,362]],"near":45,"far":270,"pan":0.8}},
   {"sound":"rain","vol":0.36,"pan":0,"when":"always","weather":{"sunny":0,"cloudy":0,"storm":1.7,"snow":0,"fog":0}},
   {"sound":"thunder","vol":0.54,"pan":0,"when":"always","weather":{"sunny":0,"cloudy":0,"rain":0,"snow":0,"fog":0}}]},
+ "bayside":{"music":{"spring":"spring_village","summer":"summer_village","fall":"fall_village","winter":"winter_village"},"mvol":0.8,"mnight":true,"layers":[
+  {"sound":"background_birds_chirping","vol":0.2,"pan":0,"when":"day","seasons":["spring","summer","fall"],"weather":{"cloudy":0.6,"rain":0,"storm":0,"snow":0,"fog":0.6}},
+  {"sound":"background_night","vol":0.2,"pan":0,"when":"night","seasons":["spring","summer","fall"],"weather":{"cloudy":0.6,"rain":0.6,"storm":0.6,"snow":0,"fog":0.6}},
+  {"sound":"beach_waves","vol":0.17,"pan":0,"when":"always","spot":{"pts":[[60,430],[200,440],[330,470],[250,540],[410,250]],"near":80,"far":520,"pan":0.8}},
+  {"sound":"beach_seagulls","vol":0.07,"pan":0,"when":"day","weather":{"rain":0.2,"storm":0,"snow":0.5}},
+  {"sound":"rain","vol":0.36,"pan":0,"when":"always","weather":{"sunny":0,"cloudy":0,"storm":1.7,"snow":0,"fog":0}},
+  {"sound":"thunder","vol":0.54,"pan":0,"when":"always","weather":{"sunny":0,"cloudy":0,"rain":0,"snow":0,"fog":0}}]},
  "square":{"music":{"spring":"spring_village","summer":"summer_village","fall":"fall_village","winter":"winter_village"},"mvol":1,"mnight":true,"layers":[
   {"sound":"background_birds_chirping","vol":0.2,"pan":0,"when":"day","seasons":["spring","summer","fall"],"weather":{"cloudy":0.6,"rain":0,"storm":0,"snow":0,"fog":0.6}},
   {"sound":"background_night","vol":0.0875,"pan":0,"when":"night","seasons":["spring","summer","fall"],"weather":{"cloudy":0.6,"rain":0.6,"storm":0.6,"snow":0,"fog":0.6}},

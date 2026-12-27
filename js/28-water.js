@@ -100,6 +100,8 @@ CALM_STYLE.mossgarden={every:64, refl:{drop:7, tint:'#5a9490', a:0.74}, haze:[2,
 /* (the sea round the Fermata, Dec 24: dark and slow, seen past her rails; and what of it has come into her hold, over the sunk boards) */
 for(const k of ['shipdeck','gundeck','quarterdeck']) CALM_STYLE[k]={refl:null, haze:[2.7,1.5], up:1.1, slow:0.5, pond:3, light:0.4, asp:0.3, glint:0.35, every:64};
 CALM_STYLE.shipdeck.boxes=[[400,0,2095,420],[0,780,820,1215]]; CALM_STYLE.gundeck.boxes=[[680,0,2160,220],[0,690,840,1215]];
+/* (Bayside Park's bay, Dec 26: from the dock her reflection's as far down as the dock is high; on the sand it's hers at her feet) */
+CALM_STYLE.bayside={every:64, boxes:[[0,0,790,340],[0,340,785,565],[0,565,770,1030]], refl:{drop:46, tint:'#5a8494', a:0.7, at:P=>onPlanks(P.x,P.y+9)?46:8}, haze:[2,1.1], up:1, slow:0.6, pond:3, light:0.55, glint:0.8, thick:0.018, touch:5.5, ring:46};
 CALM_STYLE.hold={boxes:[[680,0,2160,220],[0,690,840,1215]], every:64, refl:{drop:7, tint:'#33565c', a:0.62}, haze:[2.2,1.2], up:0.9, slow:0.45, pond:2, light:0.35, asp:0.4, glint:0.3, thick:0.022, touch:5.2, ring:44};
 for(const s of ['spring','summer','fall','winter']) CALM_STYLE['cove_'+s]={refl:{drop:8, tint:'#3f7f88', a:0.76}, wave:[1.5,0.9], haze:[1.6,0.9], up:0.7, v:24, pond:3, light:0.9};      /* (Bottlenose Cove: its stream runs; its tide pools hardly stir) */
 /* (the sea cave, Dec 25: its pool stirred by the falls, its tide pools and the edge of the sea; and the black water behind) */

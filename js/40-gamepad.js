@@ -31,7 +31,7 @@ const padFound=()=>padList().length>0;
 const GP_SONY=[1,2,0,3,4,5,6,7,8,9,10,11];
 function padRead(p){
   const B=p.buttons, down=b=>!!b&&(b.pressed||b.value>0.5), odd=p.mapping!=='standard'&&/054c|sony|dualshock|dualsense|wireless controller/i.test(p.id||'');
-  const L=Array.from({length:17},(_,i)=>down(B[odd?(i<12?GP_SONY[i]:99):i]));
+  const L=Array.from({length:18},(_,i)=>down(B[odd?(i<12?GP_SONY[i]:i===17?13:99):i]));        /* (17: a PlayStation's touchpad pressed) */
   if(p.mapping!=='standard'&&p.axes.length>9){ const h=p.axes[9];                     /* (its d-pad as a hat: eighths of a turn from up) */
     if(h>=-1.01&&h<=1.01){ const a=Math.round((h+1)*3.5)%8; L[12]=L[12]||[7,0,1].includes(a); L[15]=L[15]||[1,2,3].includes(a); L[13]=L[13]||[3,4,5].includes(a); L[14]=L[14]||[5,6,7].includes(a); } }
   const sony=odd&&p.axes.length>5;                          /* (unmapped, the right stick is axes 2 and 5) */
@@ -114,13 +114,15 @@ function gpDown(i){
     return; }
   if(S==='yard'){ if(i===9){ onPress('escape'); return; } if(YD&&YD.st!=='go'){ if(i<4) onPress(i===1?'escape':'enter'); return; } const j=i<12?PADMAP[i]:i; if(j<4) onPress(['s','d','d','w'][j]); return; }      /* (Big Bro's Backyard: triangle high, circle or square body, cross low, as the d-pad's up, sides and down; by where they sit, so a swapped confirm button doesn't change them) */
   if(i===11&&S==='world'){ setZoom(1); return; }              /* (the right stick pressed in) */
+  if(i===17){ if(S==='world'||S==='sys'||S==='map') onPress('n'); return; }      /* (the touchpad: Kaitlyn's map, 106-world-map.js; the user, Dec 26) */
   if(i>=12) return;                                        /* (the d-pad: gpPoll) */
   if(i===0){ if(S==='world') btnHeld=true; onPress('enter'); }
   else if(i===1){ if(S==='world') btnBHeld=true; onPress('escape'); }
   else if(i===2){ if(S==='battle') onPress('f'); else if(S==='boutique') onPress('r'); else if(S==='sys') onPress('o'); else if(S==='calib') onPress('enter'); }
   else if(i===9&&WIDE&&(S==='world'||S==='sys'&&onHome()&&sys.focus==='tabs')) onPress('c');   /* (Options: the calendar, 42-wide-menus.js) */
-  else if(i===3||i===9){ if(S==='calendar') onPress('m'); else if(S==='world'||S==='sys') onPress('m'); else if(S==='battle'&&i===3) onPress('i'); else if(S==='title'||S==='calib') onPress('enter'); }
+  else if(i===3||i===9){ if(S==='calendar'||S==='map') onPress('m'); else if(S==='world'||S==='sys') onPress('m'); else if(S==='battle'&&i===3) onPress('i'); else if(S==='title'||S==='calib') onPress('enter'); }
   else if(i===8){ if(S==='world') onPress('t'); }
+  else if(i===10){ if(S==='world'||S==='sys'&&sys.focus==='tabs'||S==='map') onPress('n'); }      /* (the left stick pressed in: Kaitlyn's map, 106-world-map.js) */
   else if(i>=4&&i<=7){ if(S==='world'){ if(i===5&&G.runMode==='toggle') onPress('escape'); } else gpShoulder(i%2?1:-1,i>=6); }
 }
 function gpUp(i){

@@ -129,7 +129,7 @@ function eatCrop(sp,id){
    the next member, in party order. B steps back a level at a time, and from the tabs
    closes the menu. */
 let sys={tab:0,idx:0,focus:'tabs',who:0,top:0};
-const SYSTABS=['Items','Skills','Equip','Status','Skill Tree','Heartwood','Party','Lore','Settings','Save'];   /* (Skill Tree and Heartwood: 44-trees.js) */
+const SYSTABS=['Items','Skills','Equip','Status','Skill Tree','Heartwood','Party','Map','Lore','Settings','Save'];   /* (Skill Tree and Heartwood: 44-trees.js) */
 const SAVE_ACTIONS=["Copy save code","Paste a save code","Save now","Quit to title"];
 const SYSW={page:{x:8,y:8,w:256,h:464}, tab:{x:270,y:8,w:84,h:35,step:39}, info:{x:270,y:322,w:84,h:150}};
 const sysTab=()=>SYSTABS[sys.tab];
@@ -183,21 +183,8 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
   {id:'lag',name:"Rhythm timing",calib:true,level:true,opts:Array.from({length:61},(_,i)=>-100+i*5),
    label:v=>(v>0?"+":"")+v+" ms",
    about:v=>"For the rhythm game, if notes feel early or late."+HT(" Tap the name to tap along and set it.",""),
-   get:()=>clamp(Math.round(RHYTHM_LAG/5)*5,-100,200),set:v=>setLag(v)},
-  /* act: A asks, then does it (no choices to step through) */
-  {id:'home',name:"Return to Home",act:true,opts:[],label:()=>"",get:()=>null,set:()=>{},
-   about:()=>"Warps you to Kaitlyn's house, in case you're ever stuck. It takes 1 hour of the day."}];
-/* Return to Home: an hour passes (or she falls asleep, if that's 2 AM), then she's home */
-const HOME_COST=60;
-function returnHome(){
-  sys.ask=null;
-  if(openingOn()){ sfxAt('cant_do_that'); return; }
-  if(G.indoors&&G.area==='garden'){ say("You're already home."); sfxAt('cant_do_that'); return; }
-  if(typeof beachSuit==='function'&&beachSuit()){ G.scene='world'; needChange(); return; }     /* (in her bikini at the beach: 37-beach.js) */
-  G.scene='world'; G.cast=null; passTime(HOME_COST); if(G.scene!=='world') return;
-  placeImg('garden');
-  travel(()=>{ G.area='garden'; G.swim=false; enterHouse(); say("Back home. An hour went by."); });
-}
+   get:()=>clamp(Math.round(RHYTHM_LAG/5)*5,-100,200),set:v=>setLag(v)}];
+/* (Return to Home was here until Dec 26, 2026: she travels by her map now, 106-world-map.js) */
 /* a volume row: 0 (off) to 10, kept in this browser rather than the save (setVolume). Changing
    one plays a sound of its kind at the new level (VOL_SAMPLE; the menu's own click does for menus) */
 const VOL_SAMPLE={battle:['kick_hit',0.8],weather:['droplet',1],steps:['grass_step',STEP_VOL],other:['pickup',1]};
@@ -915,13 +902,15 @@ function partyKey(k){
   else if(isBack(k)){ if(sys.held!=null) sys.held=null; else sys.focus='tabs'; }
   else if(k==='m') G.scene='world';
 }
-/* a portrait in a dark box */
+/* a portrait in a dark box; the party's fill theirs, on their own colours, as the wide screen's cards do (portFill: 42-wide-menus.js; Dec 26) */
 function portraitBox(id,x,y,w,h){
-  b.fillStyle='#0a0f2a'; b.fillRect(x,y,w,h);
+  if(PARTY_INFO[id]&&typeof portFill==='function'){ portFill(id,x,y,w,h,{z:id==='kaitlyn'?1:PORT_COL[id]&&id!=='dracula'?1.12:1,r:4}); return; }
+  const g=b.createLinearGradient(0,y,0,y+h); g.addColorStop(0,'#8fa0dc'); g.addColorStop(1,'#1c2558'); b.fillStyle=g; b.beginPath(); b.roundRect(x,y,w,h,5); b.fill();       /* (everyone else's: the window's own blues, a soft rim; it was a flat black square) */
+  b.strokeStyle='rgba(230,234,246,.8)'; b.lineWidth=1.3; b.stroke();
   const im=portraitImg(id); if(!im) return;
   const ph=h-2, pw=ph*im.naturalWidth/im.naturalHeight;
-  b.save(); b.beginPath(); b.rect(x+1,y+1,w-2,h-2); b.clip(); b.imageSmoothingEnabled=true;
-  b.drawImage(im,x+w/2-pw/2,y+1,pw,ph); b.restore();
+  b.save(); b.beginPath(); b.roundRect(x+0.7,y+0.7,w-1.4,h-1.4,4.4); b.clip(); b.imageSmoothingEnabled=true;
+  b.drawImage(im,x+w/2-pw/2,y+1.4,pw,ph); b.restore();
 }
 /* a lit row: the one picked first glows gold, the highlighted one is lit blue */
 function litBox(x,y,w,h,sel,held){
@@ -1251,6 +1240,7 @@ function sysSetTab(t){ if(sys.prune&&!['Skill Tree','Heartwood'].includes(SYSTAB
 /* A on a tab: Status, Skills and Equip ask who first; the others open */
 function sysOpenTab(){
   const t=sysTab();
+  if(t==='Map'){ openMap(); return; }                       /* (a screen of its own: 106-world-map.js) */
   if(pagesWho()){ sys.focus='who'; sys.who=whoInParty(); return; }
   if(t==='Party'){ sys.focus='list'; sys.idx=Math.max(0,partySlots().indexOf('kaitlyn')); return; }
   sys.focus='list'; sys.idx=0; sys.top=0;
@@ -1263,7 +1253,7 @@ function sysActivate(i){
   else if(t==='Status'){ if(R.rename) renameMember(whoId()); }
   else if(t==='Skills') skillActivate(R.skill);
   else if(t==='Items') itemActivate(R);
-  else if(t==='Settings'){ if(R.set.press) R.set.press(); else if(R.set.act) sys.ask={home:true,idx:1}; else if(R.set.opens) gfxOpen(R.set.opens); else if(R.set.calib) calibOpen(); else if(R.set.grip) gripOpen(); else stepSetting(R.set,1); }
+  else if(t==='Settings'){ if(R.set.press) R.set.press(); else if(R.set.opens) gfxOpen(R.set.opens); else if(R.set.calib) calibOpen(); else if(R.set.grip) gripOpen(); else stepSetting(R.set,1); }
   else if(t==='Lore') loreActivate(R);
   else if(t==='Equip'){ if(R.opt) optimizeGear(whoId()); else openEquipPick(whoId(),R.slot); }
   else if(t==='Save'){
@@ -1343,7 +1333,7 @@ function slotSave(n){
 }
 const slotLine=s=>s?"Lv."+s.lv+" · Day "+s.day+" · "+s.coins+"c"+(s.pt?" · "+Math.floor(s.pt/3600)+":"+String(Math.floor(s.pt/60)%60).padStart(2,'0'):""):"Empty";
 /* the ask window's Yes: eat the thing, or go home */
-function askYes(){ if(sys.ask.home) returnHome(); else feed(sys.ask.k,'kaitlyn'); }
+function askYes(){ feed(sys.ask.k,'kaitlyn'); }
 /* a page up or down a list (L2 / R2, Q / E, PageUp / PageDown): the highlight and the list both go by what fits, gliding */
 function sysPageBy(d){ const L=sysRows().rows, n=L.length; if(!n) return; const fit=rowsFit();
   if(twoCol()){ const lines=Math.ceil(n/2), col=sys.idx%2;
@@ -1398,6 +1388,7 @@ function sysKey(k){
     else if(isDown(k)) sysSetTab(sys.tab+1);
     else if(isOk(k)||isRight(k)||WIDE&&isLeft(k)) sysOpenTab();
     else if(k==='c') openCalendar();
+    else if(k==='n') openMap();
     else if(isBack(k)||k==='m') G.scene='world';
     return;
   }
@@ -1596,8 +1587,8 @@ function drawSysIn(){
     else if(two) cells.forEach(({i})=>{ const C=itemCell(i); litBox(C.x,C.y,C.w,C.h,sys.focus==='list'&&i===sys.idx,false); });
     else if(sys.focus==='list'&&R.rows.length) winCursor(P.x+6,rowY(sys.idx),P.w-12,R.h-2);
     vis.forEach(({r,i})=>{ const y=rowY(i);
-      if(t==='Status'&&r.stat){ const v=statOf(whoId(),r.stat), mx={hp:300,mp:120}[r.stat]||80; gauge(P.x+150,y+8,WIDE?P.w-220:90,4,v,mx,'#f0c84a','#fff0b0'); }
-      if(t==='Status'&&r.rate){ const Q=RATES[r.rate]; gauge(P.x+150,y+8,WIDE?P.w-220:90,4,Q.get(whoId()),Q.max,...Q.col); }
+      if(t==='Status'&&r.stat){ const v=statOf(whoId(),r.stat), mx={hp:300,mp:120}[r.stat]||80; gauge(P.x+150,y+8,WIDE?P.w-220:72,4,v,mx,'#f0c84a','#fff0b0'); }
+      if(t==='Status'&&r.rate){ const Q=RATES[r.rate]; gauge(P.x+150,y+8,WIDE?P.w-220:72,4,Q.get(whoId()),Q.max,...Q.col); }
       if(t==='Lore') loreRowPic(r,P,y,R.h); });
     unclip(b);
     if(t==='Status'){ const id=whoId(), M=member(id), E=statusFx(P,R);
@@ -1626,7 +1617,7 @@ function drawSysIn(){
   blit();
   if(modal()){ bigOn(); drawModalWords(); return; }      /* the dimmed page's words stay hidden */
   /* words */
-  if(!wide){ SYSTABS.forEach((n,i)=>TS(n,T.x+T.w/2,T.y+i*T.step+T.h/2+(WIDE?5.5:4),WIDE?wpx(16):23,i===sys.tab?'#ffe08a':'#e4e8ff','center',i===sys.tab));
+  if(!wide){ SYSTABS.forEach((n,i)=>TS(n,T.x+T.w/2,T.y+i*T.step+T.h/2+(WIDE?5.5:4.5),WIDE?wpx(16):29,i===sys.tab?'#ffe08a':'#e4e8ff','center',i===sys.tab));
     drawSysInfoText(I); }
   if(home){ drawHomeText(P); if(G.msgT>0&&!WIDE) TS(G.msg,P.x+P.w/2,P.y+P.h-14,15,'#ffe08a','center'); return; }
   if(!cardMode()) bigOn();
@@ -1714,11 +1705,6 @@ function drawModalWords(){
       TS(slotLine(SLOTS[i]),PICK.x+38,y+33,13,'#aab6e8'); }
     const note=SP.sure?"That game's save will be replaced. J again to save over it.":n===(G.slot||1)?"This game saves here on its own as you play.":"A copy of this moment, to come back to later.";
     TS(note,PICK.x+PICK.w/2,PICK.y+48+SAVE_SLOTS*PICK.row+8,13,SP.sure?'#ff9a8a':'#b8f0a0','center');
-    return; }
-  if(sys.ask&&sys.ask.home){
-    TS("Return home?",PICK.x+PICK.w/2,PICK.y+26,20,'#f4f6ff','center',true);
-    ["Yes","No"].forEach((t,i)=>TS(t,PICK.x+48,PICK.y+40+i*PICK.row+25,21,'#f4f6ff',null,i===sys.ask.idx));
-    TS("It takes 1 hour of the day.",PICK.x+PICK.w/2,PICK.y+48+2*PICK.row+8,15,'#ffe08a','center');
     return; }
   if(sys.ask){ const k=sys.ask.k, e=isGoodKey(k)?goodEffect(k.slice(2)):EAT[k];
     TS((isGoodKey(k)&&boughtGood(k.slice(2))?"Use the ":"Eat the ")+itemName(k)+"?",PICK.x+PICK.w/2,PICK.y+26,20,'#f4f6ff','center',true);

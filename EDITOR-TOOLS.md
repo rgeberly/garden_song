@@ -94,6 +94,10 @@ python serve.py
 | `?alltest&tour` (then New Game) | Dizzy's tour of the village: walk after her and each stop greets you. Works on a phone. `?alltest&tour=4` starts from the fifth stop (or `tourTest(4)` in the console). Nothing is saved. |
 | `?ending` | The first draft of the ending (stand-ins for most of it), with New Game. Nothing is saved. `?ending=dawn` and `?ending=town` start further on. Its words are at the top of `js/51-ending.js`. |
 | `?alltest&dracula` | `?alltest` with Dracula in Tex's place (in plain `?alltest` he's at home). Console: `draculaTest(3)` starts a fight with that many pests. Also works with `?fxtest`, to tune his moves. |
+| `?alltest&date` | Cap'n's evening at Bayside Park, from under the lamp. `&date=ask` at his shop, `&date=dock` as the fishing begins, `&date=night` the end of it; `dateTest('night',6)` in the console for a lovely one. |
+| `?alltest&doc` | Doc's evening at Bayside Park, from where he's waiting. `&doc=ask` at his clinic (he asks her), `&doc=stars` the star-gazing, `&doc=rail` the end of it. |
+| `?alltest&bella` | Bella's evening there. `&bella=ask` in the village, `&bella=ball` the ball, `&bella=dock` the end of it. |
+| `?alltest&map` | Kaitlyn's map, all of it. `&map=start` is a new game's, `&map=chapter` partway, `&map=none` empty; `mapTest(...)` in the console does the same. |
 | `bossTest('shark')` | In the console of `?alltest` or `?partytest`: starts a fight with that boss where it belongs (`'shark'` is Chumgrinder; also `'cancer'`, `'bigfoot'`, `'hoa'`). |
 | `?faces=portrait` | The townsfolk's portraits in the talk box instead of their standing pictures. |
 | `?oldfx` | The old square-pixel battle effects, to compare. |
@@ -123,6 +127,10 @@ In Settings, **Rhythm timing** calibrates the sound delay of the device you're p
 | `python tools/build_ambience.py [keys]` | The ambience editor's own sounds, again from the art folder (the editor does this by itself when you add one). |
 | `python tools/build_songs.py [names]` | Rhythm-game songs and their notes. |
 | `python tools/find_loops.py [tracks]` | Where each music track loops. |
+| `python tools/build_world_map.py` | Kaitlyn's map, cut into its places (from `menus/world map/world map.png`). |
+| `python tools/build_park_roof.py`, `build_park_lantern.py` | What's behind the shelter's roof at Bayside Park as it fades; Cap'n's lantern and the painting of his evening. |
+| `python tools/build_pelican.py` | Bayside Park's pelican, sitting and flying (from `creatures/park pelican/`). |
+| `python tools/build_dracula_coat.py`, `build_oni_peek.py`, `build_hole.py` | Dracula's open coat (Hellfire), the Onighee peering round its root, the hole under the Heartwood. |
 | `python tools/build_jumps.py` | Fish jump sheets. |
 | `python tools/build_doll.py` | The boutique's dress-up doll: her figure, face and (from the lime bikini reference) her bikini. |
 | `python tools/build_prints.py` | The bikini's prints (hibiscus, leopard) as seamless tiles, with a preview in `overnight/`. |

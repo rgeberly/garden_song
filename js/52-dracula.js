@@ -86,7 +86,10 @@ CHAIN_HOLD.dracula={attack4:[18,380]};
 /* their sheet (a frame's fifth number 7), fetched when a fight starts with him holding the Crissaegrim; the other four's (10) only with the Genji Gloves too */
 let IMG_DRACULA_COMBO=null; const draculaCombo=()=>{ if(!IMG_DRACULA_COMBO) IMG_DRACULA_COMBO=fetchImg('assets/sprites/dracula_combo.webp'); return IMG_DRACULA_COMBO.complete&&IMG_DRACULA_COMBO.naturalWidth?IMG_DRACULA_COMBO:null; };
 let IMG_DRACULA_COMBO2=null; const draculaCombo2=()=>{ if(!DRACULA_ART.attack5) return null; if(!IMG_DRACULA_COMBO2) IMG_DRACULA_COMBO2=fetchImg('assets/sprites/dracula_combo2.webp'); return IMG_DRACULA_COMBO2.complete&&IMG_DRACULA_COMBO2.naturalWidth?IMG_DRACULA_COMBO2:null; };
-OWN_SHEET[7]=draculaCombo; OWN_SHEET[10]=draculaCombo2; OWN_HD[1]=OWN_HD[7]=OWN_HD[10]=DRACULA_ART.hd||1;
+/* Hellfire, as he does it as the boss: his coat flung open and the fire out of it (tools/build_dracula_coat.py; the fireballs: drawCoatFire, 93-catacombs.js) */
+let IMG_DRACULA_COAT=null; const draculaCoat=()=>{ if(!IMG_DRACULA_COAT) IMG_DRACULA_COAT=fetchImg('assets/sprites/dracula_coat.webp'); return imgOk(IMG_DRACULA_COAT)?IMG_DRACULA_COAT:null; };
+PARTY_ART.dracula.coat=DRACULA_COAT;
+OWN_SHEET[7]=draculaCombo; OWN_SHEET[10]=draculaCombo2; OWN_SHEET[11]=draculaCoat; OWN_HD[1]=OWN_HD[7]=OWN_HD[10]=OWN_HD[11]=DRACULA_ART.hd||1;
 CHAIN_ORDER.dracula={8:['attack','attack2','attack6','attack7','attack8','attack5','attack3','attack4']};
 { const start=startBattle; startBattle=function(){ const r=start.apply(this,arguments); try{ if(G.party.includes('dracula')&&perkOf('dracula','thrice')>0){ draculaCombo(); if(perkOf('dracula','twin')>0) draculaCombo2(); } }catch(e){} return r; }; }
 if(DRACULA_ART.vhold!=null) VICTORY_HOLD.dracula=DRACULA_ART.vhold;

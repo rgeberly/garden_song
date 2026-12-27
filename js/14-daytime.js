@@ -107,7 +107,7 @@ const SHADOW_RGB={spring:[16,32,12],summer:[16,32,12],fall:[34,24,10],winter:[28
 const SHADOW_DIR=115*Math.PI/180, SHADOW_SWING=14*Math.PI/180, SHADOW_NOON=0.2, SHADOW_LOW=0.5, SHADOW_A=0.4;
 /* each place's own light, read from its painting (HD-2D games light each place their own way): where its painted shade
    falls, degrees from straight right, going round downward (90: straight down at the viewer); the rest SHADOW_DIR */
-const PLACE_SHADE={town:145,beach:50,garden:18,cove:50,wellbottom:90,crawl:90,playroom:90,rootfall:90,mossgarden:90,knots:90,handshall:90,otherside:90,nest:90,catstair:90,gallery:90,chapel:90,library:90,heartsdoor:90,banquet:90,shipdeck:68,gundeck:68,galley:90,hold:68,quarterdeck:112};      /* (the garden: to the right and a little down, the user, Dec 17) */
+const PLACE_SHADE={town:145,beach:50,garden:18,cove:50,bayside:25,wellbottom:90,crawl:90,playroom:90,rootfall:90,mossgarden:90,knots:90,handshall:90,otherside:90,nest:90,catstair:90,gallery:90,chapel:90,library:90,heartsdoor:90,banquet:90,shipdeck:68,gundeck:68,galley:90,hold:68,quarterdeck:112};      /* (the garden: to the right and a little down, the user, Dec 17) */
 const shadeDir=()=>(PLACE_SHADE[G.area]!==undefined&&!G.indoors?PLACE_SHADE[G.area]*Math.PI/180:SHADOW_DIR);
 /* in the dungeons (89-dungeons.js) there's no sun: the same short, steady shadow at any hour, in no colour of the season's */
 const underGround=()=>!G.indoors&&!!(PLACES[G.area]&&PLACES[G.area].dungeon);
@@ -522,9 +522,9 @@ function drawAskIn(){
     askEach(V,(c,j)=>TS(c.name,LW/2+12,ASK.y+ASK.top+(j-ASKF)*askRow()+23,22,WIN_TXT.title,'center',true));
     b.restore(); m.restore(); return; }
   if(ask.kind==='folk'){
-    TS(ask.q.title,LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
-    TS(ask.q.sub,LW/2,ASK.y+56,18,WIN_TXT.body,'center');
-    askEach(V,(c,j)=>TS(c.name,LW/2+12,ASK.y+ASK.top+(j-ASKF)*askRow()+23,22,WIN_TXT.title,'center',true));
+    TSfit(ask.q.title,LW/2,ASK.y+32,ASK.w-30,30,WIN_TXT.title,'center',true);
+    TSfit(ask.q.sub,LW/2,ASK.y+56,ASK.w-30,18,WIN_TXT.body,'center');
+    askEach(V,(c,j)=>TSfit(c.name,LW/2+12,ASK.y+ASK.top+(j-ASKF)*askRow()+23,ASK.w-60,22,WIN_TXT.title,'center',true));
     b.restore(); m.restore(); return; }
   const early=G.clock<=EARLY_BED, t=clockText();
   TS("Time for bed?",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);

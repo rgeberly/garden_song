@@ -57,8 +57,8 @@ const WELLW={
   shiny:[[K('questioning',"(Bottle caps and marbles, all pressed in by hand.)"),K('warm-smile',"(It's sort of lovely, actually.)")]],
   /* ---------- the old boarded-up house in the lane: a doorframe with two children's heights on it ---------- */
   notches:[[K('questioning',"(Boarded up. Nobody's lived here in a long, long time.)"),K('questioning',"(There are lines scratched in the stone by the door. Two rows of them, going up.)"),K('warm-smile',"(Oh! It's how tall they were. One for every birthday.)")],
-    [K('questioning',"(One row goes up to seven. The other one stops at five.)"),K('concerned',"(And then they just...stop.)")],[K('questioning',"(There's a letter over each row. A D, and a C.)")]],
-  notches2:[[K('questioning',"(There's a letter over each row. A D, and a C.)"),K('concerned',"(...Like on the doll.)")],[K('sad',"(Seven, and five.)")]],
+    [K('questioning',"(One row goes up to seven. The other one stops at five.)"),K('concerned',"(And then they just...stop.)")],[K('questioning',"(There's a letter over each row. One's a C. The other one's a D.)")]],
+  notches2:[[K('questioning',"(There's a letter over each row. One's a C. The other one's a D.)"),K('concerned',"(...Like on the doll.)")],[K('sad',"(Seven, and five.)")]],
   hole:[[K('questioning',"(There's air coming through. Cold air.)"),K('concerned',"(I'd have to be about six.)")],[K('concerned',"(The brambles won't budge. I've still got a thorn from the last time.)")]],
   chair:[[K('sad',"(It's quiet, without her.)")]],
   /* ---------- the Doll ---------- */

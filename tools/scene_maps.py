@@ -202,6 +202,9 @@ S['swamp'] = dict(folder='swamp', paint='swamp', seasons=None, hk=MC.SIZE['swamp
 # the sea cave and round to the beach. Painted once by the user and tinted for each season by cove_seasons.py
 import cove_map as COVE
 S['cove'] = dict(folder='cove', paint='cove_%s', seasons=('spring', 'summer', 'fall', 'winter'), hk=MC.SIZE['cove'], margin=(0.11, 0.047), wired=COVE, exits=COVE.EXITS, one_wall=True)
+# ---------- Bayside Park (Dec 26: its data in bayside_map.py) ----------
+import bayside_map as BAYSIDE
+S['bayside'] = dict(folder='bayside', paint='bayside', seasons=None, hk=MC.SIZE['bayside'], margin=(0.11, 0.047), wired=BAYSIDE, exits=BAYSIDE.EXITS)
 
 
 # the story's four dungeons (Dec 24): traced by hand as the den was, a file a dungeon with a class of tables for each place
@@ -526,6 +529,17 @@ def footprints(D, season):
     return {k: b for k, b in B.items() if b}
 
 
+def over_edge(drop, hk):
+    """where her boots would be over an edge (DROP: water, a bank's face, the front of a deck): as far as they come as she walks and runs (measured on her sheets,
+    overnight/boots.py, Dec 26; in her heights: a stride's toe .28 out, facing us or away .1 across and .14 down)"""
+    H, W = drop.shape; m = drop.astype(np.uint8); out = np.zeros((H, W), bool); P = 90
+    for y in range(0, H, 128):
+        h = hk(y + 64) if callable(hk) else hk; a, b = max(0, y - P), min(H, y + 128 + P); s = m[a:b]; w, v, up, dn = round(.28 * h), round(.1 * h), round(.016 * h), round(.137 * h)
+        n = cv2.dilate(s, np.ones((up + dn + 1, 2 * v + 1), np.uint8), anchor=(v, up)); n |= cv2.dilate(s, np.ones((21, 2 * w + 1), np.uint8), anchor=(w, 6))
+        out[y:y + 128] = n[y - a:y - a + 128] > 0
+    return out
+
+
 def wired_walls(D, shape, season):
     """the ground less what stands on it, her feet kept a little off both"""
     H, W = shape; done = D.setdefault('walls', {}); key = repr(sorted(footprints(D, season).items()))      # (the same in most seasons)
@@ -540,6 +554,7 @@ def wired_walls(D, shape, season):
             out[y:y + 64] = RM.no_squeeze(PM.finish(w, 4, 15), h)[y - a:y - a + 64]
         walk = PM.finish(out, 3, 9)
     else: walk = RM.no_squeeze(PM.finish(off(no, mx, my), 4, 15), D['hk'])
+    if getattr(D['wired'], 'DROP', None): walk = PM.finish(walk & ~over_edge(poly(np.zeros(shape, np.uint8), D['wired'].DROP), D['hk']), 4, 9)
     n, lab, st, _ = cv2.connectedComponentsWithStats(walk.astype(np.uint8), connectivity=4)      # (nowhere she couldn't get to)
     done[key] = lab == 1 + int(st[1:, 4].argmax()); return done[key]
 

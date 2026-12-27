@@ -16,6 +16,7 @@ Along the way each recording is cleaned up, without touching the original:
   - it fades in over a few milliseconds and out at the end (no clicks; a longer fade
     when the recording stops while still sounding),
   - its loudness is evened out with the others (SFX_RMS), never past SFX_PEAK.
+A name ending in a number of semitones, like "shout hiya (+4)", is made that much higher (or lower, "(-3)") first.
 A sound in LOOPS (like fishing reeling) keeps its end and has it crossfaded into its start
 instead, so the game can repeat it without a seam.
 How loud each one plays in the game is then set by SOUND_VOL in js/03-audio.js.
@@ -47,10 +48,14 @@ LOOP_MAX = {'background_birds_chirping': 30, 'background_forest_ambience': 30, '
 LOOP_XFADE_OF = {'background_birds_chirping': 1.0, 'background_forest_ambience': 1.0, 'background_night': 1.0}
 
 
+# a recording to be made higher or lower as it's built: 'shout hiya (+4).wav' is 4 semitones up, '(-2.5)' down (Dec 26: Kaitlyn's voice from someone else's)
+PITCH = re.compile(r'\s*\(\s*([+-]\d+(?:\.\d+)?)\s*\)')
+
+
 def key_of(name):
     """a recording's sound key: its name in lower case with spaces and dashes as underscores,
     without take numbers, whether 'bite 2', 'bite (1)' or 'bite 1 (1)' (copies saved twice)"""
-    k = name.strip().lower()
+    k = re.sub(PITCH, ' ', name).strip().lower()
     while True:
         k2 = re.sub(r'\s*\(\d+\)$', '', re.sub(r'[\s_\-]+\d+$', '', k)).strip()
         if k2 == k: break
@@ -127,6 +132,8 @@ def main():
         y, _ = librosa.load(path, sr=SR, mono=False)
         if y.ndim == 1:
             y = y[None, :]
+        semis = PITCH.search(os.path.splitext(os.path.basename(path))[0])
+        if semis: y = np.stack([librosa.effects.pitch_shift(c, sr=SR, n_steps=float(semis.group(1)), res_type='soxr_hq') for c in np.ascontiguousarray(y)])
         y = clean(y, key in LOOPS, key)
         encode(y, os.path.join(OUT_AUDIO, file + '.m4a'))
         S = sounds.setdefault(key, {'files': [], 'dur': 0})

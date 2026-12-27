@@ -254,6 +254,9 @@ AREA_ZONE_SIZE = {'garden': GARDEN_SIZE, 'town': (720, 720), 'mountain': (1080, 
 # the story's four dungeons (Dec 24): a line each in dungeon_places.py
 import dungeon_places as DP
 PLACE_SIZE.update({k: DP.size(k) for k in DP.KEYS}); AREA_ZONE_SIZE.update({k: DP.size(k) for k in DP.KEYS}); ZONE_DESTS += DP.KEYS; ZONE_COLS.update(DP.COLS); ZONE_TOL.update({k: 12 for k in DP.KEYS})
+# Bayside Park (Dec 26), off the church square's west path: after the dungeons, as a place's number in the ways pictures is its place in ZONE_DESTS
+# (so a dungeon place added now has to go after it here too, or every ways picture must be built again)
+PLACE_SIZE['bayside'] = AREA_ZONE_SIZE['bayside'] = (1244, 700); ZONE_DESTS += ('bayside',); ZONE_COLS['bayside'] = (0, 200, 160); ZONE_TOL['bayside'] = 12
 MOUNTAIN_OPEN = [(0.34, 0.90, 0.21, 0.10)]
 # Enemies (enemies/<Name>.png|jpg): their key in the game and height in battle (device px).
 # Pixel art smaller than that is enlarged with hard edges.
@@ -1877,7 +1880,7 @@ def maps_only():
 # them), and, when there's no tall painting of the same name in backdrops/ or scenes/, a tall 3:4 piece of it in its
 # place (WIDE_CROP: how far across the piece's middle is). Their edges fade into the paper: trimmed (WIDE_EDGE).
 WIDE_W, WIDE_EDGE = 1920, 0.016
-WIDE_CROP = {'spring': .5, 'summer': .5, 'fall': .5, 'winter': .5, 'mountain': .5, 'fishing': .62}
+WIDE_CROP = {'spring': .5, 'summer': .5, 'fall': .5, 'winter': .5, 'mountain': .5, 'fishing': .62, 'fishing_bay': .53}
 
 
 def build_wide(backs, names):

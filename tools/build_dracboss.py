@@ -117,6 +117,13 @@ def work(k):
     return k, [mend(f, a, b, k, mem) if i <= last else f for i, (f, a, b) in enumerate(zip(L, cells(M + k + ' cut.png'), cells(M + k + ' grey.png')))]
 
 
+def one_sword(L, at=18):
+    """his stance: his sword and hand hold quite still, but the cut found the blade's edge a little differently in every frame and left a white sliver
+    under his glove in some, so it shimmered (the user, Dec 26): one clean frame's sword and hand in all of them"""
+    x0, x1, y0, y1 = 90, 250, 200, 290; q = L[at][y0:y1, x0:x1].copy()
+    for f in L: f[y0:y1, x0:x1] = q
+
+
 def main():
     F = {}
     with ProcessPoolExecutor(3) as ex: done = dict(ex.map(work, [k for k in PICK if os.path.exists(R + k + '.png')]))      # (three at once: it was a minute and three quarters one after another)
@@ -124,7 +131,9 @@ def main():
         p = R + k + '.png'
         if os.path.exists(p):
             L = cells(p); mem = {'face': [196, 222, 14, 18] if k in ('spell', 'attack') else [205, 160, 20, 24]}; by = feet(cells(R + 'stance.png')[0])[2] / feet(L[0])[2] if k in ('spell', 'attack') else 1;       # (made from a pose with more room round him: brought back to his size)
-            L = MENDED[k] = done[k]; F[k] = [small(L[i] if k != 'attack' else SF.burn(L[i], PAD, {19: 18, 21: 20, 23: 22}.get(i, max(i, 18)), j - HIT[k] if j >= HIT[k] else None), by) for j, i in enumerate(PICK[k] or range(len(L)))]      # (his Slash: the fire along the way his sword's been)
+            L = MENDED[k] = done[k]
+            if k == 'stance': one_sword(L)
+            F[k] = [small(L[i] if k != 'attack' else SF.burn(L[i], PAD, {19: 18, 21: 20, 23: 22}.get(i, max(i, 18)), j - HIT[k] if j >= HIT[k] else None), by) for j, i in enumerate(PICK[k] or range(len(L)))]      # (his Slash: the fire along the way his sword's been)
     ax, ay, tall = feet(F['stance'][0]); W = 2048; x = y = line = 0; at = []; seen = {}; out = {'k': round(TALL / tall, 4), 'ax': round(ax, 1), 'ay': int(ay)}
     for k, L in F.items():
         m = out[k] = {'f': []}; dx, dy = (int(round(v)) for v in (feet(L[0])[0] - ax, feet(L[0])[1] - ay)) if k in ('spell', 'attack') else (0, 0)

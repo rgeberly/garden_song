@@ -242,7 +242,7 @@ function drawTitleMenuWords(bot){
   TS("Back",TSLOT.x+40,Y+TSLOT.top+SAVE_SLOTS*TSLOT.row+28,21,'#c8d4ff',null,TM.idx===SAVE_SLOTS);
   if(TM.err) TS(TM.err,180,Y-10,17,'#ff9a8a','center');
 }
-const AREA_SCENES=['world','sys','calendar','shop','menu','ask','fishing','story','levelup'];
+const AREA_SCENES=['world','sys','calendar','map','shop','menu','ask','fishing','story','levelup'];
 let last=performance.now();
 /* how fast the game runs (1; the effect tester's slow motion: playSpeed) */
 let playSpeed=1;
@@ -269,7 +269,7 @@ function fpsTick(now){
    over MELT_MS (a page of the pause menu over MELT_PAGE): its last frame is kept as the change comes (meltKeep, at the
    start of a frame, before it's wiped) and laid over the new one, fading (drawMelt). Nothing waits for it. Going into a
    fight, a place, the pond or a saved game has its own. */
-const MELT_MS=200, MELT_PAGE=120, MELT_SCENES=['world','sys','calendar','shop','menu','boutique','calib','levelup','ask','story','rhythm','cooking','fishwall'];
+const MELT_MS=200, MELT_PAGE=120, MELT_SCENES=['world','sys','calendar','map','shop','menu','boutique','calib','levelup','ask','story','rhythm','cooking','fishwall'];
 const MELT_CV=document.createElement('canvas'); let melt=null, meltWas=null, meltPage='';
 const pageKey=()=>G.scene==='sys'?[onHome()?'home':sys.tab,sys.cat,sys.lore,sys.loreSel&&sys.loreSel.k,sys.gfx,modal()?1:0,!!sys.share].join('|'):'';
 function meltKeep(now){
@@ -284,7 +284,7 @@ function drawMelt(now){
    Behind the menus: the screen as it last was out on the map, HUD and all, just where it was, blurred and dark (kept as
    a menu opens: sidesKeep), so nothing jumps. Beside a fight, the pond, the rhythm game, the title or a story picture:
    its own picture, blurred out to the edges (drawSides). */
-const SIDE_SCENES=['title','fishing'], MENU_SCENES_BACK=['sys','calendar','shop','menu','boutique','calib'];
+const SIDE_SCENES=['title','fishing'], MENU_SCENES_BACK=['sys','calendar','map','shop','menu','boutique','calib'];
 const SIDE_CV=document.createElement('canvas'), SIDE_G=SIDE_CV.getContext('2d'), GLOW_CV=document.createElement('canvas'), GLOW_G=GLOW_CV.getContext('2d');
 let sideWas=null, sideMap=false;
 function sidesKeep(){
@@ -377,11 +377,12 @@ function frame(now){
   wipeBuf();
   if(WIDE&&MENU_SCENES_BACK.includes(G.scene)) drawMenuBack();
   if(G.scene==='title') drawTitle();
-  else if(G.scene==='world'){ drawWorld(); drawAreaTag(); }   /* (a place's name and its pests' level, arriving: 17-places.js) */
+  else if(G.scene==='world'){ drawWorld(); drawAreaTag(); wmTick(); }   /* (a place's name and its pests' level, arriving: 17-places.js) */
   else if(G.scene==='menu') drawMenu();
   else if(G.scene==='shop') drawShop();
   else if(G.scene==='sys'){ drawSys(); cardsAfter(); }        /* (the cards' moves over it: 43-cards.js) */
   else if(G.scene==='calendar') drawCalendar();                /* (the wide screen's calendar: 42-wide-menus.js) */
+  else if(G.scene==='map') drawWMap(dt);                        /* (Kaitlyn's map: 106-world-map.js) */
   else if(G.scene==='calib'){ updateCalib(dt); drawCalib(); }
   else if(G.scene==='cooking') drawCooking(dt);              /* (54-cooking.js) */
   else if(G.scene==='yard') drawYard(dt);

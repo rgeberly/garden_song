@@ -201,7 +201,7 @@ function giftRows(name){
   if(giftedToday(name)) return [];
   return giftOrder(name).map(x=>{ const w=giftWorth(name,x), known=w!=='love'||loveKnown(name,x);
     return {name:giftName(x),cost:0,art:x.crop?{crop:x.crop}:{good:x.good},count:x.crop?G.crops[x.crop]:G.goods[x.good],
-      desc:"Give one to "+name+"."+(w==='love'&&!loveKnown(name,x)&&starLove(name,x)?" Cooked just right: anyone would love that.":w==='love'&&known?" "+name+" loves this!":w==='hate'&&hateKnown(name,giftKey(x))?" Not one of "+name+"'s favorites.":w==='like'?(PET_LIKES[name]?" A treat a dog would beg for.":" A home-cooked dish: anyone likes that."):"")+"  "+heartText(name),
+      desc:"Give one to "+name+"."+(w==='love'&&!loveKnown(name,x)&&starLove(name,x)?" Cooked just right: anyone would love that.":w==='love'&&known?" "+name+" loves this!":w==='hate'&&hateKnown(name,giftKey(x))?" Not one of "+name+"'s favorites.":w==='like'?(PET_LIKES[name]?" A treat a dog would beg for.":" A home-cooked dish: anyone likes that."):""),
       btn:"Give",now:true,buy:()=>{ if(giveGift(name,x)) G.scene='world'; return false; }}; });
 }
 /* a Gift tab with nothing in it: given one today already, or nothing to give */

@@ -214,8 +214,9 @@ PESTS.willo.at=['graveyard']; PESTS.willo.atK={graveyard:[2.2,1.4,1.3]}; PESTS.c
   for(const k in own){ const P=PESTS[k]; for(const q in own[k]){ const his=P[q], mine=own[k][q]; Object.defineProperty(P,q,{enumerable:true,configurable:true,get:()=>typeof B!=='undefined'&&B&&B.oni?his:mine}); } }
   PESTS.roothand.at=['rootfall','handshall']; PESTS.bramblehound.at=['rootfall','knots','handshall'];
   PESTS.bramblehound.pack=[0,1]; }
-/* Bingbong now and then down here too (never in the nest, nor in the rooms that are somebody's) */
+/* Bingbong now and then down here too (not in the rooms that are somebody's) */
 for(const k of ['wellbottom','crawl','shipdeck','gundeck','galley','hold','quarterdeck','catstair','gallery','library','rootfall','knots','handshall']) BINGBONG_P[k]=1/60;
+BINGBONG_P.nest=0.18; JRJR_AT.nest=1/5;      /* (the Nest: as good a place for them as behind the falls, the user, Dec 26) */
 
 /* ---------- levels that aren't the same everywhere ---------- */
 const lvAt=sp=>{ const P=PESTS[sp], a=P.atLv&&P.atLv[G.area]; return a==null?P.lv:a; };

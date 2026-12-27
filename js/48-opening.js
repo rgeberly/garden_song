@@ -207,12 +207,16 @@ const opCam=()=>OP.cam;
 /* (the hum, after the Seed: it waits for the key item's sound to finish, then fades in gently. The user, Dec 20) */
 const HUM_WAIT=4000, HUM_FADE=4500;
 function opHumTick(){ if(!OP.humAt||G.t<OP.humAt) return; OP.humAt=0; restartTrack('sunshine_hum'); OP.mus=0; OP.musMs=HUM_FADE; OP.musTo=1; OP.hum=true; }
+/* a view left behind when a scene's over eases back to her, quicker the longer it takes (she may be walking), and at once if she's gone somewhere else
+   (the user, Dec 26: after an evening at the park nothing moved it any more, and it stayed where it was all the way into the village) */
+function opCamHome(dt){ const C=OP.cam, P=G.player; if(!C) return; const at=G.area+(G.indoors?'*':''), gone=C.home&&C.home[0]!==at; if(!gone&&G.scene!=='world') return; if(!C.home) C.home=[at,0];
+  if(gone||Math.hypot(P.x-C.x,P.y-C.y)>900){ OP.cam=null; OP.z=OP.zTo=1; return; } C.home[1]+=dt; const k=1-Math.exp(-dt/(520/(1+(C.home[1]/500)**2))); C.x+=(P.x-C.x)*k; C.y+=(P.y-C.y)*k; if(Math.hypot(P.x-C.x,P.y-C.y)<1.5) OP.cam=null; }
 function opTick(dt){
   if(OP.mus!==OP.musTo){ const d=dt/OP.musMs; OP.mus=OP.mus<OP.musTo?Math.min(OP.musTo,OP.mus+d):Math.max(OP.musTo,OP.mus-d); }
   if(G.scene==='world') OP.zTo=1; if(OP.z!==OP.zTo){ OP.z+=(OP.zTo-OP.z)*(1-Math.exp(-dt/900)); if(Math.abs(OP.z-OP.zTo)<0.003) OP.z=OP.zTo; }
   OP.shock+=clamp(OP.shockTo-OP.shock,-dt/900,dt/SHOCK_IN); OP.shake=Math.max(0,OP.shake-dt); OP.gust=Math.max(0,OP.gust-dt);
   if(G.scene==='story'&&typeof HOA!=='undefined'&&HOA.off) hoaTick(dt); dizzyTick(dt); endTick(dt); endPupTick(dt); opHumTick();
-  if(!openingOn()&&!endingOn()&&!NIGHT1.on&&!tourOn()&&!withoutKait()&&!(typeof eurOn==='function'&&eurOn())){ OP.musTo=1; OP.shock=OP.shockTo=0; return; }          /* (another game loaded partway through a fade: its music comes back up) */
+  if(!openingOn()&&!endingOn()&&!NIGHT1.on&&!tourOn()&&!withoutKait()&&!(typeof eurOn==='function'&&eurOn())&&!(typeof dateOn==='function'&&dateOn())){ OP.musTo=1; OP.shock=OP.shockTo=0; opCamHome(dt); return; }          /* (another game loaded partway through a fade: its music comes back up) */
   if(OP.rain&&OP.wet<1) OP.wet=Math.min(1,OP.wet+dt/RAIN_IN);
   const P=G.player;
   for(const v of OP.mv.slice()){ const me=v.who==='K', o=me?P:OP.actors[v.who]; if(!o){ OP.mv.splice(OP.mv.indexOf(v),1); continue; }

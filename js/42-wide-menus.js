@@ -243,7 +243,7 @@ const confirmTap=(x,y)=>WIDE?[CONFIRM_AT[0]+(x-CONFIRM_AT[0])/CONFIRM_Z,CONFIRM_
 function drawShelf(){
   const S=shelfBox(), C=shelfCard(), H=shelfHint(), all=shopItems(), sel=all[shop.idx], can=it=>it.sell||G.coins>=it.cost;
   const TSC=tabScroll(), toff=TSC.off, who=shop.who?shop.who.name:null, lines=shelfLines(), BUY=SHOP_BUY;
-  rpgWin(S,0.95); rpgWin(C,0.95); rpgWin(H,0.95);
+  rpgWin(S,0.95); rpgWin(C,0.95); if(G.msgT>0&&G.msg||HT("tap","")) rpgWin(H,0.95);          /* (the bar only while it says something) */
   const clipTabs=c=>clipTo(c,TABS_X0-3,S.y+4,TABS_X1-TABS_X0+6,36), tabX=i=>TABS_X0+i*TAB_STEP-toff;
   clipTabs(b); shopTabs().forEach((t,i)=>tabPill(tabX(i),S.y+8,TAB_W,28,i===shop.tab)); unclip(b);
   [[toff>1,TABS_X0-5,-1],[toff<TSC.max-1,TABS_X1+5,1]].forEach(([on,ax,d])=>{ if(!on) return; const ay=S.y+23;      /* (more tabs off to a side) */
@@ -274,7 +274,7 @@ function drawShelf(){
   if(shop.confirm){ m.save(); confirmZoom(m,SC); shopConfirmWords(); m.restore(); return; }
   /* ---- the words ---- */
   clipTabs(m); shopTabs().forEach((t,i)=>WSfit(t,tabX(i)+TAB_W/2,S.y+28,TAB_W-10,14.5,i===shop.tab?WIN_TXT.gold:WIN_TXT.body,'center',i===shop.tab)); unclip(m);
-  WSfit(G.coins.toLocaleString()+"c",S.x+S.w-12,S.y+30,S.x+S.w-12-TABS_X1-10,19,WIN_TXT.gold,'right',true);
+  WSfit(shop.town==='gift'?"":G.coins.toLocaleString()+"c",S.x+S.w-12,S.y+30,S.x+S.w-12-TABS_X1-10,19,WIN_TXT.gold,'right',true);          /* (a gift costs nothing) */
   clip(m);
   show.forEach(({it,i,R})=>{ const on=i===shop.idx, ok=can(it), cx=R.x+R.w/2, n=it.type==='crop'?G.crops[it.id]:it.type==='good'?G.goods[it.id]:it.count;
     const two=TW(it.name,wpx(9.5),on)>R.w-6&&wideLines(it.name,10,R.w-8), col=ok?WIN_TXT.title:WIN_TXT.off;          /* (a long name on a narrow shelf: two small lines) */

@@ -141,7 +141,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/sfx-add':
                 import base64
                 name=re.sub(r'\s+',' ',str(body.get('name',''))).strip(); ext=os.path.splitext(str(body.get('file','')))[1].lower()
-                if not re.match(r'^[A-Za-z0-9][A-Za-z0-9 \-]{0,50}$',name): raise ValueError('a name of letters, numbers and spaces, please')
+                if not re.match(r'^[A-Za-z0-9][A-Za-z0-9 \-]{0,50}(\([+-]\d+(\.\d+)?\))?$',name): raise ValueError('a name of letters, numbers and spaces, please')
                 if ext not in ('.wav','.mp3'): raise ValueError('a .wav or .mp3, please')
                 sys.path.insert(0,'tools'); import build_sfx as BS
                 key=BS.key_of(name); have=json.loads(open(os.path.join('js','data','sounds.js'),encoding='utf-8').read().split('const SOUNDS=',1)[1].rsplit(';',1)[0])

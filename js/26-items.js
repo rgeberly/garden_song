@@ -171,7 +171,7 @@ function eatGood(k,id){
      not supplies, a revive, or a drink that only fires up); after that they're full (fullUp; counted in B.ate as it's eaten,
      with what's already planned for them this round).
    Food that heals but can't be used in a fight says "Not in fights." in the bag and the shops (fightWords). */
-const FIGHT_SNACKS=['muffin','pretzel','latte','mead','shake','courage','cake'];
+const FIGHT_SNACKS=['muffin','pretzel','latte','mead','shake','courage','cake','lastpineapple','mango','chococigar'];      /* (Panama's too, one friend each: what he sells before the last fight has to be of use in it, the user, Dec 26) */
 const FIGHT_BITES=3;
 const goodHeals=e=>!!e&&!!(e.hp||e.mp||e.hpAll||e.mpAll||e.revive);
 function fightOK(k){ const g=GOODS[k], e=goodEffect(k); if(!g||!e) return false;

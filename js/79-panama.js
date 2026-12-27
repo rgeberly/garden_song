@@ -79,6 +79,9 @@ const PANW={
     {t:"The alligators and me, we have an understanding. They understand, and I stand over here.",now:true,if:at('swamp')},
     {t:["So many people in a village. Eight, nine. I don't know how you do it.","And everybody says good morning. Ay de mi..."],now:true,if:at('town')},
     {t:[K("How did you get the cart up HERE?",'amazed'),"Same as anybody. One wheel, then the other wheel.","Don't tell the pineapples how high it is."],now:true,if:at('mountain')},
+    {t:[K("PANAMA? How did you get down HERE?",'amazed'),"I told you. I leave early.",K("With the CART?",'amazed'),"One wheel, then the other wheel.","The ladder, we don't talk about the ladder."],once:'panroots',now:true,if:at('mossgarden')},
+    {t:["Is very quiet down here, no?",K("...You can't hear it?",'questioning'),"Hear what?","...Buy two of everything."],now:true,if:at('mossgarden')},
+    {t:["You're going that way.",K("Yeah.",'determined'),"Then today it's the same price. But I'm not going to laugh when I say it."],now:true,if:at('mossgarden')},
     {t:"I don't bring the cart inside. One time, I brought the cart inside. Phil remembers.",now:true,if:at('bar')},
     {t:"The rain is free. I tried to sell it one year. Too much competition. Jajaja.",if:()=>rainy()&&G.area!=='bar',w:2},
     /* one heart to five */
@@ -140,6 +143,9 @@ const PAN_PLACES=[
     stock:[['lastpineapple',55],['colada',300],['chococigar',45],['mirror',100],['powder',95],['maraca',35],['bigfoothair',30]]},
   {id:'mountain',w:1,met:true,at:[563,288],dir:4,cart:[596,284],spots:[[563,288,4],[553,292,4],[560,284,1]],
     stock:[['lastpineapple',55],['colada',300],['salts',40],['blanket',65],['tonic',140],['bigfoothair',30]]},
+  /* (under the Heartwood, before the Nest: as he promised, "someplace nobody goes". Only while she's down there, and once she's met him) */
+  {id:'mossgarden',w:0,when:()=>G.area==='mossgarden'&&!G.indoors&&knownFolk('Panama')&&!withoutKait()&&!rootsOver(),at:[346,512],dir:3,cart:[452,506],spots:[[346,512,3],[336,518,4],[340,506,2]],
+    stock:[['lastpineapple',55],['mango',50],['chococigar',45],['cake',550],['sunscreen',60],['umbrella',190],['courage',240],['tonic',140],['lozenge',40],['colada',300]]},
   {id:'bar',at:[330,420],dir:2,spots:[[330,420,2],[228,410,6],[172,316,6],[405,370,2],[339,273,0]]},      /* (evenings: PAN_NIGHTS) */
 ];
 const PAN_AWAY=3, PAN_NIGHTS=3;      /* (how likely it's nowhere, beside the places' w; one evening in so many at the Toad) */

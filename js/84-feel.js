@@ -110,9 +110,9 @@ function coinPic(x,y,r,i){ b.save(); b.translate(x,y); b.rotate(-0.2+i*0.13); b.
   b.lineWidth=1.1; b.strokeStyle='#c88a1e'; b.beginPath(); b.ellipse(0,0,r*0.72,r*0.59,0,0,TAU); b.stroke(); b.strokeStyle='#fff6c8'; b.lineWidth=1.5; b.beginPath(); b.ellipse(0,0,r*0.84,r*0.7,0,Math.PI*1.05,Math.PI*1.5); b.stroke(); b.restore(); }
 
 /* ---------- dust at her heels ---------- */
-let DUST=[]; const DUST_COL={snow:'#ffffff',sand:'#f6ead2',gravel:'#d9c4a0',grass:'#dcd6ae'}, DUSTY={garden:'grass',mountain:'gravel',forest:'grass',deepwoods:'grass',backlane:'gravel',graveyard:'grass',cove:'grass'};
+let DUST=[]; const DUST_COL={snow:'#ffffff',sand:'#f6ead2',gravel:'#d9c4a0',grass:'#dcd6ae'}, DUSTY={garden:'grass',mountain:'gravel',forest:'grass',deepwoods:'grass',backlane:'gravel',graveyard:'grass',cove:'grass',bayside:'grass'};
 function runDust(){ const P=G.player; if(!FX2||!P.running||G.swim||G.indoors||(curPlace()||{}).room||/rain|storm/.test(wxKey())||openingOn()) return;
-  const kind=printGround()||(season()==='winter'?null:DUSTY[G.area]); if(!kind) return;      /* (none on the village's paving or a boardwalk) */
+  const kind=printGround()||(G.area==='bayside'&&onPlanks(G.player.x,G.player.y+9)||season()==='winter'?null:DUSTY[G.area]); if(!kind) return;      /* (none on the village's paving or a boardwalk) */
   const ax=P.aimX||0, ay=(P.aimX||P.aimY)?P.aimY||0:1, d=Math.hypot(ax,ay)||1, z=placeKait(P.y);
   for(let i=0;i<3;i++) DUST.push({area:G.area,x:P.x-ax/d*7*z+rnd(-3,3),y:P.y+11-ay/d*3*z+rnd(-1,1),vx:-ax/d*rnd(0.006,0.02),r:rnd(2,3.6)*z,t:0,life:rnd(300,520),col:DUST_COL[kind]}); if(DUST.length>40) DUST.splice(0,DUST.length-40); }
 { const step0=footstep; footstep=function(vol){ step0(vol); runDust(); };

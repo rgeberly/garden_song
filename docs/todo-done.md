@@ -503,3 +503,14 @@ The moves from before, with what each has now:
 - [x] Painted backgrounds for the crossing and Lisa's garden; Slash, Hellfire and Hurricane Kick; the Crawl turned round; the hole and the hand
 - [x] Lanterns, vase, scorecards, crate and flags; the shelf's keepsakes; the doll; Tituba's eyeroll; the shadows of the village and the Heartwood
 - [x] Virtuoso without made-up notes; no coins back for an old Muramatsu; the well's voice louder
+
+
+Dec 26: a world map; Dracula's excuse for the Muramatsu; Panama in the Moss Garden; the Onighee's hiding head and the Nest behind its fight; the hole under the
+Heartwood and its shadow again; party Dracula's Hellfire from his coat; gathering spots in the slough and the Back Lane; the phone's menus and gift windows tidied; ideas
+for a train scene before the opening (`drafts/opening-train-scene-draft.md`).
+
+Dec 26, later: Bayside Park, west of the church square; her map painted new, laid out as the roads go; the Nest's hole down to the cavern where the Onighee is fought and the
+ending plays; fights drawn in depth; Panama's stock for fights in the Moss Garden.
+
+Dec 26, evening: fast travel from the map (and Return to Home gone), its words in sections, night, weather and moving water on it; fishing, visitors and a living pelican at
+Bayside Park; Dracula about the village when he isn't in the party; Kaitlyn's shouts made ready for recordings; Dracula's idle sword mended; the Onighee's peeking head smaller.

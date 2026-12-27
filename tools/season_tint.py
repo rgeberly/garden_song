@@ -15,13 +15,14 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cove_seasons as CS
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SPR, PLC = os.path.join(ROOT, 'assets', 'sprites'), os.path.join(ROOT, 'assets', 'places')
-SIZE = {'beach': (1244, 700), 'swamp': (1244, 700), 'trail': (540, 720)}       # (world px)
+SIZE = {'beach': (1244, 700), 'swamp': (1244, 700), 'trail': (540, 720), 'bayside': (1244, 700)}       # (world px)
 # where the sea is (world px): no leaf's there, however green its shallows
-SEA = {'beach': [(1244, 240), (1206, 249), (1132, 265), (1058, 276), (984, 294), (910, 331), (873, 338), (836, 353), (799, 376), (762, 358), (688, 385), (614, 404), (540, 436), (466, 466), (392, 500), (317, 534), (243, 570), (169, 616), (95, 658), (0, 692), (0, 700), (1244, 700)]}
+SEA = {'beach': [(1244, 240), (1206, 249), (1132, 265), (1058, 276), (984, 294), (910, 331), (873, 338), (836, 353), (799, 376), (762, 358), (688, 385), (614, 404), (540, 436), (466, 466), (392, 500), (317, 534), (243, 570), (169, 616), (95, 658), (0, 692), (0, 700), (1244, 700)],
+       'bayside': [(0, 0), (290, 0), (340, 45), (290, 90), (175, 125), (215, 154), (304, 172), (300, 192), (390, 200), (414, 240), (440, 280), (446, 322), (425, 415), (378, 470), (370, 480), (315, 515), (262, 535), (182, 570), (110, 588), (80, 560), (0, 540)]}
 
 # how a place differs from the cove's SEASONS: pale sand keeps its own colour, nearly white as that coast's is (the user; winter's cool light only whitens it), and the
 # dune trail's pines stay greener in the fall than leaves would
-OWN = {'beach': {s: dict(sand=0.2) for s in ('summer', 'fall')}, 'trail': {'summer': dict(sand=0.2), 'fall': dict(sand=0.2, leaf=(22, 0.56, 0.20, 0.55, 1.06, 1.02))}}
+OWN = {'bayside': {s: dict(sand=0.2, **({'leaf': (22, 0.56, 0.20, 0.55, 1.06, 1.02)} if s == 'fall' else {})) for s in ('summer', 'fall')}, 'beach': {s: dict(sand=0.2) for s in ('summer', 'fall')}, 'trail': {'summer': dict(sand=0.2), 'fall': dict(sand=0.2, leaf=(22, 0.56, 0.20, 0.55, 1.06, 1.02))}}
 
 
 def maps(key, w, h):

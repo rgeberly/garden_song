@@ -24,6 +24,7 @@ const LIGHTS={
   garden:[lit([[619,203],[632,207],[632,219],[619,215]],0.95),lit([[691,219],[707,223],[707,245],[691,239]],0.95),   /* the house's windows, */
     {x:632,y:246,r:30,col:PANE,a:0.4,core:0.2},{x:704,y:268,r:30,col:PANE,a:0.4,core:0.2},             /* and their light on the porch's boards */
     {x:300,y:698,r:84,col:'#6ad8ff',a:0.85},{x:432,y:702,r:90,col:'#6ad8ff',a:0.85},{x:565,y:698,r:84,col:'#6ad8ff',a:0.85}],   /* the pool's underwater lights */
+  bayside:[...lampPost(797.9,197.5,303.5),...lampPost(942.3,263.5,369.5)],      /* (its two lamps) */
   square:[...lampPost(274.5,478,577),...lampPost(545,434,518),               /* (its new painting, Dec 20: the lamps, the church's long windows, the clinic's) */
     lit([[52.7,297.7],[67.5,302.3],[67.5,339.8],[52.0,332.8]],0.7),lit([[105.0,321.1],[121.4,328.1],[121.4,369.1],[104.5,362.1]],0.7),lit([[471.1,295.3],[486.3,302.3],[486.3,328.1],[471.1,321.1]],0.75),lit([[547.3,328.1],[563.7,334.0],[563.7,358.6],[547.3,351.6]],0.75),lit([[601.2,325.8],[618.8,318.8],[618.8,346.9],[601.2,353.9]],0.75),lit([[652.7,302.3],[670.3,294.1],[670.3,325.8],[652.7,332.8]],0.75),lit([[628.1,227.3],[644.5,221.5],[644.5,243.8],[628.1,248.4]],0.6)],
   beach:[ /* the boutique's windows: under the left and middle awnings, the door's glass and the light over it, the side wall's, the gable's */

@@ -446,7 +446,7 @@ Object.assign(GOODS,{
   veillantern:{name:"Veil Lantern",value:0,kind:'quest',pic:'veil lantern',flavor:"Old iron, and cold to hold. One flame left in it that can call somebody. Just the one."}});
 PEST_DROPS.collector=['ledgerpage','brassheart'];
 for(const [k,of] of [['midnight_snack'],['cloud_of_bats'],['hellfire'],['soul_steal'],['dramatic_entrance'],['enough','dark_inferno']]) if(FX_USE[of||k]&&!FX_USE['dracboss_'+k]) FX_USE['dracboss_'+k]=JSON.parse(JSON.stringify(FX_USE[of||k]));
-if(FX_USE.dracboss_hellfire) Object.assign(FX_USE.dracboss_hellfire,{from:20});      /* (the sheet from where the fireball bursts: its flight is drawCoatFire's) */
+for(const k of ['dracboss_hellfire','hellfire']) if(FX_USE[k]) Object.assign(FX_USE[k],{from:20});      /* (the sheet from where the fireball bursts: its flight is drawCoatFire's) */
 SELF_KINDS.push('due','audit');
 /* ---------- how they look ----------
    Dracula: his own pictures as the boss, facing the party (tools/build_dracboss.py, js/data/dracboss.js; each trimmed frame with its place in its cell). The Collector: one picture so far (stand_collector.webp), swaying and leaning in code; once
@@ -456,14 +456,16 @@ SELF_KINDS.push('due','audit');
 ENEMY_FPS_OF.dracboss={stance:12};
 /* Hellfire (the user, Dec 24): he flings his coat open and the fireballs fly out of it, one for each hit, gathering in its lining and landing as each hit does */
 const COAT_FLY=430, COAT_AT=[[0.62,0.40],[0.74,0.30],[0.58,0.55],[0.80,0.48]];
-function drawCoatFire(targets){ const A=B.anim, f=A&&A.foe; if(!f) return; const r=foeBox(f), hit=animHit(A);
-  targets.forEach((id,i)=>{ const at=hit+i*FLURRY_GAP, q=(A.t-(at-COAT_FLY))/COAT_FLY; if(q<-0.75||q>=1) return; const [u,v]=COAT_AT[i%COAT_AT.length], x0=r.x+r.w*u, y0=r.y+r.h*v, S=sheetSpot(id), g=clamp(1+q/0.75,0,1), w=0.9+0.1*Math.sin(G.t/38+i*2);
+/* (his own in the party's: turned round, at whoever it was aimed at, or if they've fallen before it's off, someone else) */
+const coatBox=id=>{ const s=slotOf(id), h=s.y-headOf(id), w=h*1.06; return {x:s.x-w*0.5,y:s.y-h,w,h}; };
+function drawCoatFire(targets){ const A=B.anim, f=A&&A.foe, mine=!f&&A&&A.aims; if(!f&&!mine) return; const r=f?foeBox(f):coatBox(A.who), hit=animHit(A), own=footY(f||A.who), L0=[];      /* (each at its own depth on its way, so whoever stands nearer is over it: inDepth, 12-battle.js) */
+  targets.forEach((id,i)=>{ const at=hit+i*FLURRY_GAP, q=(A.t-(at-COAT_FLY))/COAT_FLY; if(q<-0.75||q>=1) return; if(mine&&(q<0.1||!id)&&!liveFoes().includes(id)){ const L=liveFoes(); if(!L.length) return; id=A.aims[i]=L[ri(0,L.length-1)]; } const [u,v]=COAT_AT[i%COAT_AT.length], x0=r.x+r.w*(mine?1-u:u), y0=r.y+r.h*v, S=sheetSpot(id), g=clamp(1+q/0.75,0,1), w=0.9+0.1*Math.sin(G.t/38+i*2);
     const spot=p=>{ const e=p*p*(0.45+0.55*p); return [x0+(S.x-x0)*e,y0+(S.y-y0)*e-Math.sin(Math.PI*p)*(16+i*9)]; };
-    if(q<=0){ const z=g*g; glowAt(x0,y0,30*z*w,'#ff5a1e',0.8*z); glowAt(x0,y0,14*z*w,'#ffc25a',z); glowAt(x0,y0,6*z,'#fff4d0',z); return; }      /* (gathering in the lining) */
-    for(let n=9;n>=1;n--){ const p=q-n*0.035; if(p<0) continue; const [x,y]=spot(p), k=1-n/10; glowAt(x+Math.sin(G.t/50+n*1.7)*2,y-n*0.7,(9+15*k)*w,n>5?'#c8300f':'#ff6a22',0.5*k+0.08); }
-    const [x,y]=spot(q); glowAt(x,y,34*w,'#ff5a1e',0.85); glowAt(x,y,17*w,'#ffb648',1); glowAt(x,y,8,'#fff6dc',1); }); }
+    if(q<=0){ L0.push({y:own,f:()=>{ const z=g*g; glowAt(x0,y0,30*z*w,'#ff5a1e',0.8*z); glowAt(x0,y0,14*z*w,'#ffc25a',z); glowAt(x0,y0,6*z,'#fff4d0',z); }}); return; }      /* (gathering in the lining) */
+    L0.push({y:own+(footY(id)-own)*q,f:()=>{ for(let n=9;n>=1;n--){ const p=q-n*0.035; if(p<0) continue; const [x,y]=spot(p), k=1-n/10; glowAt(x+Math.sin(G.t/50+n*1.7)*2,y-n*0.7,(9+15*k)*w,n>5?'#c8300f':'#ff6a22',0.5*k+0.08); }
+    const [x,y]=spot(q); glowAt(x,y,34*w,'#ff5a1e',0.85); glowAt(x,y,17*w,'#ffb648',1); glowAt(x,y,8,'#fff6dc',1); }}); }); inDepth(L0); }
 drawFoeFx=(was=>function(fx,k,targets){ if(fx!=='coatfire') return was(fx,k,targets); })(drawFoeFx);
-drawFoeBars=(was=>function(...a){ const A=B&&B.anim; if(A&&A.kind==='enemy'&&A.fx==='coatfire'&&A.foe&&!B.over) drawCoatFire(A.targets||[]); return was(...a); })(drawFoeBars);      /* (drawn here, over everyone: a move with a sheet has no drawn effects of its own) */
+drawFoeBars=(was=>function(...a){ const A=B&&B.anim; if(A&&A.kind==='enemy'&&A.fx==='coatfire'&&A.foe&&!B.over) drawCoatFire(A.targets||[]); else if(A&&A.aims&&FX2&&!B.over) drawCoatFire(A.aims); return was(...a); })(drawFoeBars);      /* (drawn here, over everyone: a move with a sheet has no drawn effects of its own) */
 const COLL_REAL=!!(ENEMY_ANIM.collector&&ENEMY_ANIM.collector.img), COLL_PIC={w:405,h:560,foot:0.62,k:0.98,jars:[[185,257],[205,265],[226,253],[242,280],[271,309]]};
 if(!COLL_REAL){ ENEMY_ART.collector={ax:COLL_PIC.w*COLL_PIC.foot*COLL_PIC.k,ay:(COLL_PIC.h-4)*COLL_PIC.k,r:[0,0,COLL_PIC.w*COLL_PIC.k,COLL_PIC.h*COLL_PIC.k]}; }
 const collImg=()=>{ const im=catPic('stand_collector'); return catOk(im)?im:null; };
@@ -738,9 +740,11 @@ if(ALL_TEST&&CAT_URL){ const all=everythingTest; everythingTest=function(...a){ 
 wxOf=(was=>function(day){ return CAT.dawn&&day===G.day&&!WX_FORCE?'sunny':was(day); })(wxOf);
 
 /* ================= Dracula about Sweetbay =================
-   Once the Collector's gone and he isn't out with Kaitlyn: never by day (he says why); the plaza from dusk, then the Tipsy Toad. */
+   Once the Collector's gone and he isn't out with Kaitlyn: never by day (he says why). Where he goes in the evening goes round every four days (the user, Dec 26:
+   "walking around various places of the village"): the plaza, the church square, the graveyard, Doc's clinic, Bayside Park, the Tipsy Toad. He doesn't walk from
+   one to the next where anyone can see: he fades (puff, folkHere). In ?alltest he's about whenever he's joined and not in the party. */
 const DRACW={
-  info:{role:"Count Emeritus",where:"The village, once the sun's well down; then the Tipsy Toad. Never by day",
+  info:{role:"Count Emeritus",where:"Never by day. Evenings: the plaza, the church square, the graveyard, Bayside Park, now and then Doc's; and always, in the end, the Tipsy Toad",
     about:"Count Dracula, retired. He'd dearly like to be frightening. Sweetbay has decided he's a nice old gentleman who dresses up.",
     hint:"Something hot and full of garlic, anything red in a glass, and roses.",hate:"Lemonade, and official papers."},
   hello:["You know me already, Kaitlyn. But one ought to do it properly.",{text:"I am Count DRACULA. ...Of the third cottage on the left.",face:'dracula-grin'}],
@@ -753,7 +757,14 @@ const DRACW={
     {text:"The one with the clipboard has written to me about my shutters. They are \"always closed.\" That is no peasant. That is an OFFICIAL.",face:'dracula-offended'},
     {text:"The musical peasant has asked if I \"know any bangers.\" I told him I know a great many. He seemed pleased. What is a banger?",face:'dracula-amazed',if:()=>G.area==='bar'},
     {text:"I asked the bar-peasant for something red. He gave me a cherry soda. I have had three.",face:'dracula-grin',if:()=>G.area==='bar'},
+    {t:["The bell here rings at nine. I do not flinch.",{text:"I flinch a LITTLE.",face:'dracula-offended'}],now:true,if:()=>G.area==='square'},
+    {t:["A very good graveyard. Quiet. Well kept.",{text:"My compliments to whoever does the edges.",face:'dracula-grin'}],now:true,if:()=>G.area==='graveyard'},
+    {t:[{text:"The tired peasant and I do not sleep at the same hours.",face:'dracula-grin'},"It is very companionable. He showed me a photograph of a knee."],now:true,if:()=>G.area==='clinic'},
+    {t:["The large bird does not tremble.",{text:"I have been at it for an hour.",face:'dracula-offended'}],now:true,if:()=>G.area==='bayside'&&G.day%8<4},
+    {t:["These bushes flower in the dark, too. No one asked it of them.",{text:"I RESPECT this.",face:'dracula-grin'}],now:true,if:()=>G.area==='bayside'},
     {t:["The good Sister and I say good evening. That is all we say.",{text:"It is a very THOROUGH good evening.",face:'dracula-sad'}]},
+    /* (the Muramatsu, if he wasn't there when Ginger handed it over: 92-fermata.js) */
+    {t:SHIPW.dracula.map(q=>q.say==='dracula'?{text:q.text,face:q.face}:q).concat([{run:()=>{ muraS().drac=G.day; }}]),once:'mura_drac',now:true,if:()=>!!muraS().done&&!muraS().drac},
     {hearts:2,t:["Your snake told me a joke. I did not follow it.",{text:"Lisa would have.",face:'dracula-sad'}]},
     {hearts:3,t:[{text:"I have planted beets. Behind the cottage.",face:'dracula-sad'},K('warm-smile',"How are they?"),{text:"...I have not asked them yet. I am working up to it.",face:'dracula-sad'}]},
     {hearts:4,t:[{text:"I took down the portrait. The one I had turned to the wall.",face:'dracula-sad'},"I had remembered her sadder than she was. She is LAUGHING in it, Kaitlyn. She was laughing at me."]},
@@ -766,9 +777,12 @@ const DRACW={
     {who:['Dracula','Phil'],d:'...',L:[['Dracula',"I never drink...wine."],['Phil',"That's grape juice."],['Dracula',"...Another."]],if:()=>G.area==='bar'},
     {who:['Dracula','Lil'],d:'?',L:[['Lil',"How's the nose, Count?"],['Dracula',"It has peeled."],['Lil',"Honey, they make it in a STICK now."]]}],
 };
-const dracHere=()=>!!(G.dung&&G.dung.catacombs&&G.dung.catacombs.collector)&&!!G.allies.dracula&&!G.party.includes('dracula')&&!isHurt('dracula');
+const dracHere=()=>(ALL_TEST||!!(G.dung&&G.dung.catacombs&&G.dung.catacombs.collector))&&!withoutKait()&&!!G.allies.dracula&&!G.party.includes('dracula')&&!isHurt('dracula');
 { const life=L=>({spots:L,counter:null}), PL=[[300,470,4],[430,470,3],[330,505,2],[262,452,2],[410,512,0]], BL=[[405,370,2,{w:2}],[311,309,2],[262,276,0,{w:2}],[330,340,4],[190,330,6]];
-  const F={name:"Dracula",art:'dracula',sched:[{t0:18*60+40,t1:20*60+30,place:'town',at:PL[0].slice(0,2),dir:4,reach:40,on:dracHere,life:life(PL)},{t0:20*60+30,t1:25*60,place:'bar',at:BL[0].slice(0,2),dir:2,reach:40,on:dracHere,life:life(BL)}]};
+  const SL=[[330,470,4],[420,470,1],[300,440,0],[470,517,4]], GL=[[338,420,4],[300,360,0],[400,470,5]], CL=[[330,404,2],[372,424,0],[300,350,7]], KL=[[800,540,0,{w:2}],[400,342,0,{w:2}],[152,370,5],[600,285,4]];
+  const P={town:PL,bar:BL,square:SL,graveyard:GL,clinic:CL,bayside:KL}, H=(h,m)=>h*60+(m||0), WAY=[[['town',H(18,40),H(20,30)],['bar',H(20,30),H(25)]],[['square',H(18,40),H(20,20)],['graveyard',H(20,20),H(21,50)],['bar',H(21,50),H(25)]],
+    [['town',H(18,40),H(20,30)],['clinic',H(20,30),H(22,10)],['bar',H(22,10),H(25)]],[['square',H(18,40),H(19,50)],['bayside',H(19,50),H(23)],['bar',H(23),H(25)]]];
+  const F={name:"Dracula",art:'dracula',sched:WAY.flatMap((L,i)=>L.map(([place,t0,t1])=>({t0,t1,place,at:P[place][0].slice(0,2),dir:P[place][0][2],reach:40,puff:true,on:()=>dayOfSeason()%4===i&&dracHere(),life:life(P[place])})))};
   F.obj={name:F.name,art:F.art,folk:F}; F.rt={}; FOLK_PEOPLE.push(F); FOLK_BY_NAME.Dracula=F; FOLK.push('Dracula'); FOLK_INFO.Dracula=DRACW.info; FOLK_TALK.Dracula={hello:DRACW.hello,lines:DRACW.lines.map(e=>e.text?{t:[{text:e.text,face:e.face}],if:e.if}:e)};      /* (a line of FOLK_TALK's has its words in `t`) */
  
   LOVES.Dracula=['sunscreen','wine','frostrose','gumbo','feast','oldbottle'].filter(k=>GOODS[k]); DISLIKES.Dracula=['citation','lemonade','gavel'].filter(k=>GOODS[k]);

@@ -96,7 +96,15 @@ const SHIPW=(()=>{ const C=(t,f)=>({say:'npc',who:{name:"The Captain"},text:t,..
     "There's one thing left to do, and it's in the order book. Could you come by the shop? Any time before six. I'll have the good pen out.","Ginger","P.S. A wren was sitting on the case when I opened the shop. I let it stay."]},
   arrived:[GI("You'd better see this. I wanted somebody here when I did it.")], arrived2:[GI("There.",'blush'),{wait:600},GI("It wasn't ordered for anyone, you know. I looked. It only says who it's for on the last line."),GI("\"For whoever would play it.\""),GI("So.",'blush')],
   gotFlute:"Got the Muramatsu!",
-  dracula:[{say:'dracula',text:"THAT flute?"},{say:'dracula',text:"FOUR NOTES! The whole way across! Some fool of a bosun got four notes out of it, and he NEVER STOPPED."},{say:'dracula',text:"I nearly staked MYSELF."},K('side-eye',"You were on the boat?"),{say:'dracula',text:"...I like boats."}],
+  dracula:[{say:'dracula',text:"THAT flute?"},{say:'dracula',text:"FOUR NOTES! The whole way across! Some fool of a bosun got four notes out of it, and he NEVER STOPPED."},{say:'dracula',text:"I nearly staked MYSELF."},K('side-eye',"You were on the boat?"),{say:'dracula',text:"...I like boats."},
+    K('side-eye',"Somebody'd been in the crate, too. They nailed it up again."),{say:'dracula',face:'dracula-sad',text:"I heard the Captain tell the mate that there was a Muramatsu in the hold."},{say:'dracula',face:'dracula-offended',text:"I heard MURAMASA. The cursed blade! The sword that is never satisfied!"},
+    {say:'dracula',face:'dracula-offended',text:"It is practically the same WORD!"},K('questioning',"So you opened somebody else's package."),{say:'dracula',face:'dracula-amazed',text:"In the dead of night. With my bare hands. And there, upon the velvet..."},{say:'dracula',face:'dracula-sad',text:"...a flute."},
+    {say:'dracula',text:"I put it back. I used every nail."},K('warm-smile',"Very neatly. You felt bad."),{say:'dracula',face:'dracula-offended',text:"I felt NOTHING."},{say:'dracula',face:'dracula-sad',text:"...I felt a little bad."}],
+  /* (with Dracula along, in the hold) */
+  coffinD:[[K('concerned',"(That's a coffin.)"),{say:'dracula',face:'dracula-amazed',text:"Is it? I had not noticed."},K('concerned',"The lid's broken. The splinters go OUT."),{say:'dracula',face:'dracula-offended',text:"The latch stuck."},K('side-eye',"And the blanket?"),{say:'dracula',text:"One folds one's blanket, Kaitlyn. One is not an animal."}],
+    [{say:'dracula',face:'dracula-sad',text:"It was a very long crossing."}]],
+  crateD:[[K('questioning',"(A little crate, all by itself. SWEETBAY MUSIC. FRAGILE.)"),K('amazed',"That's Ginger's shop! ...Somebody's been in it before."),{say:'dracula',text:"There is no need to open it. It is a flute."},K('side-eye',"How do you know it's a flute?"),{say:'dracula',face:'dracula-amazed',text:"...It has the SHAPE of a flute."},K('side-eye',"It's a box.")],
+    [K('questioning',"(SWEETBAY MUSIC. FRAGILE. The Captain must have the key.)"),{say:'dracula',text:"I am not looking at it."}]],
   gingerAfter:["I walk past the order book, and I open it, and it still says it. \"Arrived.\"","I've done it eleven times today."],
   /* ---------- Greg ---------- */
   door:"IF FOUND, RETURN TO:", lockHello:[K('questioning',"(A locker. \"If found, return to...\" and then four letters to fill in.)"),K('questioning',"(...Return to WHO?)")],
@@ -417,6 +425,7 @@ function cutEnts(cam){ if(G.area!=='shipdeck') return []; return cutLeft().map(i
 /* ================= what A finds ================= */
 /* by place: at, r: where she stands; poly, foot (over: over everyone); lines or run; if */
 const shipOne=(id,L)=>{ const n=(SHIP.looks[id]=(SHIP.looks[id]||0)+1); return L[(n-1)%L.length]; };
+const shipDrac=()=>G.party.includes('dracula');      /* (he came over on it himself, in the coffin) */
 const SHIP_LOOKS={
   gundeck:[{id:'cards',at:[516,406],r:52,foot:372,poly:[[477,344],[482,325],[497,316],[517,313],[538,316],[553,327],[556,344],[545,358],[517,365],[488,358]],if:()=>!shipFree(),run:()=>lookCards()},
     {id:'cardsA',at:[516,406],r:52,foot:372,poly:[[477,344],[482,325],[497,316],[517,313],[538,316],[553,327],[556,344],[545,358],[517,365],[488,358]],if:shipFree,lines:[[K('warm-smile',"(They left it face up. ...He'd have WON.)")]]},
@@ -424,9 +433,9 @@ const SHIP_LOOKS={
   galley:[{id:'recipe',at:[226,216],r:22,foot:60,over:true,poly:[[206,97],[221,98],[221,119],[206,118]],if:()=>!shipS().recipe,run:()=>lookRecipe()},
     {id:'cook',at:[176,238],r:34,size:'crew0',if:()=>!shipFree(),run:()=>lookCook()},
     {id:'shanty',at:[236,308],r:36,size:'shanty',lines:SHIPW.shanty}],
-  hold:[{id:'coffin',at:[505,325],r:40,foot:310,poly:[[367,276],[389,240],[437,220],[520,236],[533,281],[518,309],[407,290]],lines:SHIPW.coffin},{id:'coffin',at:[450,232],r:40,foot:310,poly:[[367,276],[389,240],[437,220],[520,236],[533,281],[518,309],[407,290]],lines:SHIPW.coffin},
+  hold:[{id:'coffin',at:[505,325],r:40,foot:310,poly:[[367,276],[389,240],[437,220],[520,236],[533,281],[518,309],[407,290]],get lines(){ return shipDrac()?SHIPW.coffinD:SHIPW.coffin; }},{id:'coffin',at:[450,232],r:40,foot:310,poly:[[367,276],[389,240],[437,220],[520,236],[533,281],[518,309],[407,290]],get lines(){ return shipDrac()?SHIPW.coffinD:SHIPW.coffin; }},
     {id:'sheet',at:[312,190],r:38,size:'sheet',run:()=>lookSheet()},{id:'earth',at:[402,196],r:36,foot:178,poly:[[372,128],[428,126],[432,170],[376,174]],lines:SHIPW.earth},
-    {id:'crate',at:CRATE_S.at,r:CRATE_S.r,size:'crate',if:()=>!shipFree(),lines:SHIPW.crate}],
+    {id:'crate',at:CRATE_S.at,r:CRATE_S.r,size:'crate',if:()=>!shipFree(),get lines(){ return shipDrac()?SHIPW.crateD:SHIPW.crate; }}],
   quarterdeck:[{id:'log',at:[725,330],r:40,foot:372,poly:[[748,282],[782,268],[812,284],[780,308]],get lines(){ return shipFree()?SHIPW.logAfter:SHIPW.log; }},{id:'log',at:[790,392],r:34,foot:372,poly:[[748,282],[782,268],[812,284],[780,308]],get lines(){ return shipFree()?SHIPW.logAfter:SHIPW.log; }},
     {id:'wheel',at:[555,226],r:40,foot:205,poly:Array.from({length:20},(_,i)=>[555+50*Math.cos(i*TAU/20),147+50*Math.sin(i*TAU/20)]),get lines(){ return shipFree()?SHIPW.wheelAfter:SHIPW.wheel; }}],
   shipdeck:[]};
@@ -658,7 +667,7 @@ const MURA_STAGE=5, muraReady=()=>{ const M=G.story.mura; return !!(M&&M.left&&M
 MAILW.letters.ginger_flute=SHIPW.letter;
 MAIL_CHECKS.push(()=>{ const M=G.story.mura; if(!M||!M.left||M.done||M.letter||G.day<M.left+2||heartwoodStage()<MURA_STAGE) return; M.letter=G.day; mailSend('ginger_flute'); });
 function getFlute(){ const M=muraS(); if(!muraReady()){ playStory(SHIPW.notYet); return; } const drac=G.party.includes('dracula');
-  playStory(SHIPW.arrived.concat(bookStep('arrived'),SHIPW.arrived2,[{run:()=>{ G.gear.muramatsu=1; M.done=G.day; }},{popup:SHIPW.gotFlute,item:{gear:'muramatsu'}}],drac?SHIPW.dracula:[],[{run:()=>autoSave()}])); }
+  playStory(SHIPW.arrived.concat(bookStep('arrived'),SHIPW.arrived2,[{run:()=>{ G.gear.muramatsu=1; M.done=G.day; if(drac) M.drac=G.day; }},{popup:SHIPW.gotFlute,item:{gear:'muramatsu'}}],drac?SHIPW.dracula:[],[{run:()=>autoSave()}])); }
 { const opts=folkOptions; folkOptions=function(who){ const L=opts(who); if(who.name==='Ginger'&&G.area==='music'){ const M=G.story.mura; if(M&&M.parcel&&!M.left&&G.goods.parcel) L.unshift({id:'parcel',name:SHIPW.parcelOpt,mark:true,run:giveParcel}); else if(M&&M.left&&!M.done) L.unshift({id:'flute',name:SHIPW.fluteOpt,mark:muraReady(),run:getFlute}); } return L; }; }
 
 /* ================= THE LOCKER =================

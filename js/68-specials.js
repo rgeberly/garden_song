@@ -13,6 +13,6 @@ const SPECIAL_POSE={
   tiny:{chirp:'sing',clear:'sing',chorus:'sing',trill:'sing',nest:'sing',wake:'sing',lark:'sing',mock:'sing',hallelujah:'sing'},
   tituba:{burglar:'whirl',catastrophe:'whirl',zoomies:'zoom'},
   tex:{slam:'stomp',cooker:'stomp',shock:'spin'},
-  dracula:{bats:'bats',hellfire:'spell',entrance:'spell',sunair:'spell',soulsteal:'spell',inferno:'spell'}};
+  dracula:{bats:'bats',hellfire:'coat',entrance:'spell',sunair:'spell',soulsteal:'spell',inferno:'spell'}};
 for(const id in SPECIAL_POSE) (ALLY_SKILLS[id]||[]).forEach(s=>{ const p=SPECIAL_POSE[id][s.id]; if(p&&!s.pose&&PARTY_ART[id]&&PARTY_ART[id][p]) s.pose=p; });
 { const pre=prebakeBattle; prebakeBattle=function(){ specialSheet(); return pre.apply(this,arguments); }; }

@@ -17,7 +17,7 @@
      open    to=>false to shut a way out (walking into it, or A at it); shut  to=>what's said or done at a shut one
      a       [places]: ways out that take A (a rope, a ladder, a hatch) rather than being walked into
      enter   from=>...: she's just arrived; leave  to=>...
-     noHome  true or ()=>true: Return to Home won't work
+     noHome  true or ()=>true: she can't travel by her map from there (mapBar, 106-world-map.js)
    Places that aren't dungeons can have them too (the back lane's well, the cove's boat, the graveyard's open grave), but the garden, which has a loop
    of its own (06-overworld.js): wrap what's needed there, as 71-mail.js does.
    What a dungeon remembers is G.dung[<dungeon>] (save key dg): dungS('well') gives it, made when it's first asked for.
@@ -94,7 +94,6 @@ Object.assign(WIDE_BACK,{well_spring:{f:0.64},ship_spring:{f:0.55},catacombs_spr
 for(const k of DUNG_KEYS) Object.defineProperty(ROAM_MAX,k,{enumerable:true,configurable:true,get:()=>{ const n=dungH(k).max; return typeof n==='function'?n():n||0; }});
 areaPool=(was=>function(y){ const h=dungH(); if(h.pool) return h.pool(); if(inDungeon()) return Object.keys(PESTS).filter(k=>PESTS[k].at&&PESTS[k].at.includes(G.area)&&!PESTS[k].boss); return was(y); })(areaPool);
 /* ---------- home, and what's kept ---------- */
-returnHome=(was=>function(){ if(!G.indoors&&dungCall('noHome')===true){ say("Not from down here."); sfxAt('cant_do_that'); return; } return was.apply(this,arguments); })(returnHome);
 { const s=saveObj; saveObj=function(){ const o=s(); o.dg=G.dung||{}; return o; }; }
 { const a=applySave; applySave=function(o){ const r=a.apply(this,arguments); G.dung=o&&o.dg||{}; dungWas=null; return r; }; }
 /* ---------- under the Heartwood: how dark it is, and the daylight (or the moon) down the shaft by the hour (its veins' glow: PLACE_GLOW, 27-lights.js; what happens there: 94-roots.js) ---------- */

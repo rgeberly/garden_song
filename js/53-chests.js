@@ -108,9 +108,9 @@ const FILM_GIFTS=[
   [1,{good:'tonic',n:1},"You found one. You FOUND one. Um. Here. It isn't much. I wasn't expecting anybody to find one."],
   [4,{good:'tonic',n:3},"Four! I've got four hooks filled. I keep looking over at them."],
   [7,{gear:'leadapron'},"You should have this. For safety. I have another one. I have several. I worry."],
-  [10,{coins:600},"The insurance sent a check for the lost ones. They aren't lost now, so it's... I think it's yours."],
+  [10,{light:true},"I've been looking at where you found them all. The wind, that day. I think I can work out where the rest came down. Could I see your map?"],
   [14,{gear:'reflexhammer'},"This is my good reflex hammer. I thought... a tortoise looked at it, once. With interest."],
-  [17,{light:true},"I've been looking at where you found them all. The wind, that day. I think I can work out where the rest came down."],
+  [17,{coins:600},"The insurance sent a check for the lost ones. They aren't lost now, so it's... I think it's yours."],
   [20,{gear:'stethoscope'},"It was my first one. You can have it. I'd only listen to my own with it."],
 ];
 function handFilms(who){
@@ -120,7 +120,7 @@ function handFilms(who){
   out.push({run:()=>{ const M=G.lore.filmsIn||(G.lore.filmsIn={}); L.forEach(i=>M[i]=G.day); befriend('Doc',L.length); sfxAt('films_hung'); autoSave(); }},{popup:"Doc hangs "+(L.length>1?"them":"it")+" up: "+(before+L.length)+" of "+FILMS.length});
   /* (several of his thank-yous earned in one go: he says only the last, and the rest are just handed over. Dec 22: they all played, back to back) */
   FILM_GIFTS.filter(([n])=>n>before&&n<=before+L.length).forEach(([n,g,t],j,A)=>out.push(...(j===A.length-1?[{...S(t),face:'doc-grin'}]:[]),{run:()=>{ if(g.coins) G.coins+=g.coins; else if(g.gear) G.gear[g.gear]=1; else if(g.light) G.gear.lightbox=1; else G.goods[g.good]=(G.goods[g.good]||0)+g.n; }},
-    {popup:g.coins?"Got "+g.coins+" coins!":g.gear?"Got the "+EQUIP[g.gear].name+"!":g.light?"Chests left in a place now show with its name":"Got "+(g.n>1?g.n+" x ":"a ")+GOODS[g.good].name+"!",item:g}));
+    {popup:g.coins?"Got "+g.coins+" coins!":g.gear?"Got the "+EQUIP[g.gear].name+"!":g.light?WMAPW.found:"Got "+(g.n>1?g.n+" x ":"a ")+GOODS[g.good].name+"!",item:g}));
   const M=G.lore.filmsIn||{}, was=SCANS.every(i=>M[i]), now=SCANS.every(i=>M[i]||L.includes(i));
   if(now&&!was) out.push(...scanScene(who)); else if(L.some(i=>SCANS.includes(i))) out.push(S("...That one's hers. I know it by heart. Give it here. It goes at the end."));
   playStory(out); }

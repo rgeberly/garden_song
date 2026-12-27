@@ -248,6 +248,7 @@ function folkHere(key){
     else { if(rt.seg!==s&&s.life&&G.area===key&&LIFE.area===key&&rt.seg&&!rt.seg.route&&rt.seg.life&&rt.seg.place===key&&G.clock-s.t0<3){ rt.seg=s; rt.come=true; }      /* (on to the next part of their day in the same place, before her eyes) */
       if(rt.seg!==s){ rt.seg=s; rt.come=false; rt.path=rt.act=null; rt.homing=false; rt.x=s.at[0]; rt.y=s.at[1]; rt.tx=null; rt.wait=rnd(1500,5000); rt.dir=s.dir??4; rt.moving=false; rt.dist=rt.dist||0; }
       o.x=rt.x; o.y=rt.y; o.dir=rt.dir; o.moving=rt.moving; o.walkD=rt.dist; o.act=rt.act?rt.actA:null; o.actT=rt.actT; if(o.act&&o.act.seat) lifeSeat(o,rt);
+      if(s.puff){ o.fade=clamp(Math.min(G.clock-s.t0,s.t1-G.clock)*MS_PER_MINUTE/800,0,1); if(!o.fade) continue; }      /* (Dracula: he's there, and then he isn't) */
       if(s.life&&s.life.counter) o.reach=s.reach+Math.abs(rt.x-s.at[0]); }                       /* (along their counter, she can still reach them from anywhere she could before) */
     if(G.area===key&&talkingTo(o.name)&&!s.route&&!o.seated){ o.moving=false; o.act=null; o.dir=dirFromVec(G.player.x-o.x,G.player.y+9-o.y); }
     L.push(o); }

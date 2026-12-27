@@ -11,7 +11,9 @@
      Muramatsu forgives one wrong note at each. The notes go through the song's first part in order: 3, 4, 4, 5, 5, and 5 of 6: the last is hummed back.
    - the fall; the moss garden (its frog heals everyone, HP and MP); the knots (KNOT: one crossroads four times over; the second time the hum's behind
      her; the third and fourth it's behind brambles); the hall of hands (run and one takes hold of her, walk and they don't: handsTick); the other side of
-     the well; the nest (LOOKSR), and the Onighee (nestMeet; the fight's 72-onighee.js, the ending 51-ending.js). Lost: she's back at the nest's door
+     the well; the nest (LOOKSR), and the Onighee (nestMeet): it peers out, and drops down a hole behind the scarf's root (NHOLE; the user, Dec 26). From then on the
+     hole's hers to go down when she's ready (nestHole), into the ending's cavern (deepDown), and the last fight (72-onighee.js) and the ending (51-ending.js) are
+     both there. The Nest has pests of its own, and it's a good place for Bingbong and Panama Jr. Jr. Lost: she's back in the Nest by the hole
      with everything as it was before it, and the moss garden's left way stays open straight to the nest.
    - after the ending the brambles are in flower, small and white, here and by the garden's ways (bloom), and there's cobbler at Big Bro's.
    dungS('roots') (saved) is S here: ladder (the day Gerald tied it), br {bramble: the day it drew back}, knots (the day she got through), said {}, won
@@ -67,6 +69,11 @@ const ROOTW={
   tea:[[K('questioning',"(Half a tea set. One pot, one cup.)"),K('sad',"(...I've seen the other half.)")],[K('sad',"(The cup's been washed.)")]],
   scarf:[[K('questioning',"(A yellow scarf. Grandma had one like this.)"),K('sad',"(She always said the wind took it.)")],[K('sad',"(It's been folded. And unfolded. A lot.)")]],
   meet:[K('concerned',"(...It stopped.)")], hi:[K('determined',"...Hi.")],
+  hole2:[AQ("Little Onighee goes right down the hole!")], follow:[K('side-eye',"(...Of course it does.)")],
+  /* the deeper hole */
+  down:{title:"The hole",sub:"It's humming again, a long way down.",go:"Go down after it",stay:"Not yet"},
+  deep:[K('amazed',"(...This is the bottom. This is the very bottom.)"),AQ("You came.")],
+  afterHole:[[K('warm-smile',"(All the way down. ...I'm glad I went.)")],[K('warm-smile',"(It's quiet.)")]],
   /* its left way, once there are two ways back */
   ways:{title:"The way back",sub:"The tunnel forks here.",moss:"To the moss garden",other:"To the other side",stay:"Stay here"},
   /* ---------- after the ending ---------- */
@@ -109,7 +116,7 @@ function humAt(){ const S=rootS(), shut=id=>!S.br[id];
     case 'knots': { const [x,y,id]=KNOT_HUM[RT.k?KNOT.seq[RT.k-1]:'R'].concat(RT.k===3?'k1':RT.k===4?'k2':null); return {x,y,far:700,muf:id&&shut(id)?0.62:0}; }
     case 'handshall': return {x:945,y:290,far:1150,muf:shut('hands')&&G.player.x<480?0.62:0};
     case 'otherside': return shut('other')&&G.player.x<92?{x:200,y:360,far:560,muf:0.62}:{x:428,y:180,far:560,muf:shut('nest')?0.62:0};
-    case 'nest': return RT.meet?null:{x:NEST_AT.x+20,y:NEST_AT.y-40,far:1000,muf:0}; }
+    case 'nest': return RT.meet||END.on?null:{x:636,y:300,far:1000,muf:S.met?0.5:0}; }
   return null; }
 const HUM_VOL=0.95; let RHUM=null, rhumT=0;
 function humSound(){ if(!AC) return; const now=performance.now(); if(now-rhumT<90&&now>=rhumT) return; rhumT=now;
@@ -256,52 +263,20 @@ drawStory=(was=>function(){ was(); drawHs(); })(drawStory);
 
 /* ================= the hole, and Gerald's ladder =================
    Between the two front roots of the Ancient tree (GARDEN.heartwood; garden px): its middle; she stands before it at AT. */
-const RHOLE={x:432,y:228,rx:19,ry:9.5,at:[432,250]};
+const RHOLE={x:433,y:248,rx:34,ry:13,at:[433,271]};
 const collectorBeaten=()=>{ const C=dungS('catacombs'); return !!(C.done||C.collector||['collector','heartcollector'].some(k=>beatN(k)>0)); };
 const rootsReady=()=>!openingOn()&&!endingOn()&&typeof heartwoodStage==='function'&&hwPlanted()&&Math.max(heartwoodStage(),0)>=5&&(rootsOver()||(G.hw.shown||0)>=5)&&(NO_SAVE||collectorBeaten()||rootsOver());
 const holeHere=()=>G.area==='garden'&&!G.indoors&&rootsReady();
-const nearHole=()=>holeHere()&&!G.poolSeq&&!G.suit&&Math.hypot((G.player.x-RHOLE.x)*0.8,G.player.y+9-RHOLE.at[1])<24;
-let HOLE_PIC={};
-/* drawn in code, once a season and way (without the ladder, with it), HOLE_K px a garden px: the turf broken off all round, earth and stones thrown up at the near side, the far
-   side's earth falling away into the dark, and the ladder, a rope of it round each of the two front roots, its rungs going down out of the light */
-const HOLE_K=8, HOLE_TURF={spring:['#5f7a48','#7d9858','#3d5134'],summer:['#5a7644','#769154','#3a4e31'],fall:['#7d7544','#a09150','#4d4a2c'],winter:['#b9c7d8','#dfe8f2','#7f8fa6']};
-function holePic(ladder){ const k=season()+(ladder?1:0); if(HOLE_PIC[k]) return HOLE_PIC[k]; const W=76, H=52, c=document.createElement('canvas'); c.width=W*HOLE_K; c.height=H*HOLE_K; const g=c.getContext('2d'); g.scale(HOLE_K,HOLE_K); g.translate(W/2,29); g.lineJoin=g.lineCap='round';
-  const T=HOLE_TURF[season()]||HOLE_TURF.spring, RX=RHOLE.rx, RY=RHOLE.ry;
-  /* its edge, uneven: the same one every time, out or in by d */
-  const at=(a,d=0)=>{ const w=1+0.055*Math.sin(3*a+0.7)+0.05*Math.sin(5*a+2.1)+0.032*Math.sin(9*a+4)+0.022*Math.sin(17*a+1); return [Math.cos(a)*(RX*w+d),Math.sin(a)*(RY*w+d*0.62)]; };
-  const ring=(d,n=90)=>{ g.beginPath(); for(let i=0;i<n;i++){ const [x,y]=at(i/n*TAU,typeof d==='function'?d(i/n*TAU):d); i?g.lineTo(x,y):g.moveTo(x,y); } g.closePath(); };
-  /* the ground round it, trodden dark; the earth that came up, mostly at the near side */
-  g.fillStyle='rgba(38,30,20,.20)'; ring(a=>5.2+1.6*Math.sin(4*a)); g.fill(); g.fillStyle='rgba(38,30,20,.22)'; ring(a=>3.4+1.2*Math.sin(6*a+1)); g.fill();
-  const bank=a=>1+2.5*Math.max(0,Math.sin(a))+0.8*Math.sin(11*a+1)+0.5*Math.sin(19*a); g.fillStyle='#59402b'; ring(a=>bank(a)+0.45,140); g.fill(); g.fillStyle='#7d5b3d'; ring(bank,140); g.fill();
-  for(let i=0;i<54;i++){ const a=gateRnd(i,21)*TAU, near=Math.max(0,Math.sin(a)), [x,y]=at(a,0.7+gateRnd(i,22)*(1.2+3.6*near)), r=0.35+gateRnd(i,23)*(0.6+0.9*near); g.fillStyle='rgba(40,26,16,.75)'; g.beginPath(); g.ellipse(x,y+0.25,r+0.28,r*0.78+0.28,a,0,TAU); g.fill(); g.fillStyle=['#8f6b49','#6d4d33','#a3825e','#7a5a3c'][i%4]; g.beginPath(); g.ellipse(x,y,r,r*0.78,a,0,TAU); g.fill(); g.fillStyle='rgba(255,236,200,.22)'; g.beginPath(); g.ellipse(x-r*0.25,y-r*0.3,r*0.5,r*0.3,a,0,TAU); g.fill(); }
-  /* the hole: the far side's earth, in its layers, and then nothing */
-  ring(0); g.save(); g.clip(); const d=g.createLinearGradient(0,-RY*1.1,0,RY); d.addColorStop(0,'#4a3323'); d.addColorStop(0.3,'#2f2019'); d.addColorStop(0.58,'#150f12'); d.addColorStop(1,'#08060b'); g.fillStyle=d; g.fillRect(-30,-16,60,32);
-  for(let i=0;i<34;i++){ const a=Math.PI*(1.04+0.92*gateRnd(i,31)), [x,y]=at(a), l=1.4+gateRnd(i,32)*5; g.strokeStyle=i%3?'rgba(18,11,9,.55)':'rgba(132,98,66,.34)'; g.lineWidth=0.3+gateRnd(i,33)*0.5; g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x*0.985+gateRnd(i,34)-0.5,y+l*0.5,x*0.95+gateRnd(i,35)*1.6-0.8,y+l); g.stroke(); }
-  [[-14.5,0.5],[-11,0.8],[11,0.75],[15,0.5]].forEach(([x,w],i)=>{ const y=-RY*Math.sqrt(Math.max(0,1-x*x/RX/RX))-0.4, l=4+i%2*3; for(const [col,q] of [['#1b1210',w+0.55],['#7d6450',w]]){ g.strokeStyle=col; g.lineWidth=q; g.beginPath(); g.moveTo(x,y); g.bezierCurveTo(x+(i<2?1.6:-1.4),y+l*0.3,x-(i<2?0.6:-1),y+l*0.7,x+(i<2?1.2:-1.8),y+l); g.stroke(); } });      /* (roots, broken off) */
-  g.restore(); g.strokeStyle='#1d120e'; g.lineWidth=0.75; ring(0); g.stroke();
-  if(ladder){ const L=(col,w,f)=>{ g.strokeStyle=col; g.lineWidth=w; g.beginPath(); f(); g.stroke(); }, hw=4.3, top=-RY+0.4;
-    /* its two ropes, each from round its own root, over the edge and down */
-    const ropes=[[-14.2,-15.4,-1],[21,-17.6,1]], rope=([x,y,s])=>{ g.moveTo(x,y); g.quadraticCurveTo(s*(hw+2.2),-11.4,s*hw,top); g.lineTo(s*hw*0.93,9); };
-    ropes.forEach(q=>{ L('#2b1c12',2.05,()=>rope(q)); L('#c8a366',1.2,()=>rope(q)); g.save(); g.setLineDash([0.5,0.75]); L('rgba(104,72,36,.85)',1.0,()=>rope(q)); g.restore(); });
-    for(let i=0;i<5;i++){ const y=top+1.5+i*3.35, w=hw*(1-0.012*i)+1.3; L('#2b1c12',2.2,()=>{ g.moveTo(-w,y+0.15*(i%2)); g.lineTo(w,y+0.25*(i%3)); }); L(['#b48a58','#a67c4d','#b98f5e'][i%3],1.35,()=>{ g.moveTo(-w,y+0.15*(i%2)); g.lineTo(w,y+0.25*(i%3)); }); L('rgba(255,232,190,.35)',0.35,()=>{ g.moveTo(-w+0.4,y-0.38); g.lineTo(w-0.4,y-0.34); });
-      for(const s of [-1,1]) for(const o of [-0.45,0.45]) L('#8a6636',0.42,()=>{ g.moveTo(s*hw*0.96+o-0.3,y-1); g.lineTo(s*hw*0.96+o+0.3,y+1.05); }); }
-    /* the turns of rope round the roots */
-    ropes.forEach(([x,y,s])=>{ for(let i=0;i<3;i++){ const u=(i-1)*1.15; L('#2b1c12',1.75,()=>{ g.moveTo(x-2.1+u*0.5*s,y-1.5+u*0.95); g.quadraticCurveTo(x+u*0.2*s,y+0.5+u,x+2.1+u*0.5*s,y-1.1+u*0.95); }); L('#c8a366',1.0,()=>{ g.moveTo(x-2.1+u*0.5*s,y-1.5+u*0.95); g.quadraticCurveTo(x+u*0.2*s,y+0.5+u,x+2.1+u*0.5*s,y-1.1+u*0.95); }); } });
-    /* (gone into the dark lower down) */
-    g.save(); ring(-0.35); g.clip(); const q=g.createLinearGradient(0,-3.5,0,RY); q.addColorStop(0,'rgba(8,6,11,0)'); q.addColorStop(0.72,'rgba(8,6,11,.95)'); q.addColorStop(1,'#08060b'); g.fillStyle=q; g.fillRect(-30,-3.5,60,24); g.restore(); }
-  /* the turf's torn edge: blades over the far lip and out over the bank at the near one */
-  for(let i=0;i<46;i++){ const a=gateRnd(i,41)*TAU, sn=Math.sin(a), [x,y]=at(a,sn>0?bank(a)+0.5+gateRnd(i,42)*0.8:0.9+gateRnd(i,42)*1.1); if(ladder&&sn<0&&Math.abs(x)<6) continue; const n=3+(i%2), h=(1.1+gateRnd(i,43)*1.5);
-    for(let j=0;j<n;j++){ const u=(j-(n-1)/2)*0.62, lean=u*0.9+(gateRnd(i,44)-0.5)*1.2; for(const [col,w] of [[T[2],0.75],[T[(i+j)%2],0.42]]){ g.strokeStyle=col; g.lineWidth=w; g.beginPath(); g.moveTo(x+u,y); g.quadraticCurveTo(x+u+lean*0.3,y-h*0.6,x+u+lean,y-h*(1-Math.abs(u)*0.3)); g.stroke(); } } }
-  return HOLE_PIC[k]=c; }
-/* (its picture: tools/build_hole.py, drawn in code only until it has loaded) */
+const nearHole=()=>holeHere()&&!G.poolSeq&&!G.suit&&Math.hypot((G.player.x-RHOLE.x)*0.62,G.player.y+9-RHOLE.at[1])<24;
+/* (its picture, with her tree's own roots hanging into it: tools/build_hole.py) */
 let IMG_RHOLE=null;
-function drawHole(x,y){ if(!IMG_RHOLE) IMG_RHOLE=fetchImg('assets/sprites/root_hole.webp'); const Q=ROOT_HOLE, row=['spring','summer','fall','winter'].indexOf(season());
-  if(imgOk(IMG_RHOLE)){ const s=RHOLE.rx/Q.rx*1.06; b.save(); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(IMG_RHOLE,rootS().ladder?Q.w:0,Math.max(0,row)*Q.h,Q.w,Q.h,x-Q.cx*s,y-Q.cy*s,Q.w*s,Q.h*s); b.restore(); return; }
-  const c=holePic(!!rootS().ladder), w=c.width/HOLE_K, h=c.height/HOLE_K; b.save(); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(c,x-w/2,y-29,w,h); b.restore(); }
+const holeImg=()=>{ if(!IMG_RHOLE) IMG_RHOLE=fetchImg('assets/sprites/root_hole.webp'); return imgOk(IMG_RHOLE)?IMG_RHOLE:null; };
+function drawHole(x,y){ const im=holeImg(), Q=ROOT_HOLE, row=Math.max(0,['spring','summer','fall','winter'].indexOf(season())); if(!im) return;
+  b.save(); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(im,rootS().ladder?Q.w:0,row*Q.h,Q.w,Q.h,x-RHOLE.x+Q.x,y-RHOLE.y+Q.y,Q.w*Q.k,Q.h*Q.k); b.restore(); }
 /* (a hole as deep and wide as she is: solid, but for whoever's in it already) */
-const holeSolid=(x,y)=>holeHere()&&Math.hypot((x-RHOLE.x)/(RHOLE.rx+7),(y-RHOLE.y)/(RHOLE.ry+6))<1;
+const holeSolid=(x,y)=>holeHere()&&Math.hypot((x-RHOLE.x)/(RHOLE.rx+7),(y-RHOLE.y)/(RHOLE.ry+4))<1;
 { const s0=solidAt; solidAt=function(x,y){ return holeSolid(x,y)||s0(x,y); }; }
-{ const h0=hoaEnts; hoaEnts=function(cam){ const E=h0(cam); if(holeHere()) E.push({y:RHOLE.y+9,o:'hole',f:()=>drawHole(RHOLE.x-cam.x,RHOLE.y-cam.y)});
+{ const h0=hoaEnts; hoaEnts=function(cam){ const E=h0(cam); if(holeHere()) E.push({y:GARDEN.heartwood.y+1,o:'hole',f:()=>drawHole(RHOLE.x-cam.x,RHOLE.y-cam.y)});
     const g=RT.ger; if(g&&G.area==='garden'&&!G.indoors){ const k=placeKait(g.y); E.push({y:g.y,o:g,sh:c=>folkShadow(c,g,g.x-cam.x,g.y-cam.y,k),f:()=>drawFolk(b,g,g.x-cam.x,g.y-cam.y,k)}); } return E; }; }
 { const a0=actTarget, i0=interact;
   actTarget=function(){ if(G.scene==='world'&&nearHole()) return {oval:[RHOLE.x,RHOLE.y,RHOLE.rx+4,RHOLE.ry+3.4]}; return a0(); };
@@ -382,18 +357,31 @@ function drawSway(cam){ const im=placeImg('handshall'); if(!im||!(im.naturalWidt
   b.restore(); }
 
 /* ---------- the nest, and who lives there ----------
-   The hum's over at the right, past everything it's kept. Near enough and it stops; then there are two eyes in the dark under the roots. */
-const NEST_AT={x:712,y:356,r:58};
-function nestMeet(){ const S=rootS(), first=!S.met; S.met=S.met||G.day; RT.meet={t:0,eyes:false}; G.player.moving=false;
-  { const P=G.player; OP.cam={x:P.x,y:P.y,tx:730,ty:WIDE?330:352}; OP.z=OP.z||1; OP.zTo=WIDE?1.9:1.6; }
-  playStory([{wait:first?1500:600},{run:()=>{ G.player.dir=1; }},...(first?ROOTW.meet:[]),{wait:500},{run:()=>{ RT.meet.eyes=true; RT.meet.t=0; }},{wait:first?1900:1100},...(first?ROOTW.hi.concat([{wait:700}]):[]),{fade:'out',ms:650},{run:onigheeMeet}]); }
+   The hum's past everything it's kept. Near enough and it stops; then its head comes out from behind the scarf's root. */
+const NEST_AT={x:692,y:352,r:58};
+function nestMeet(){ const S=rootS(), first=!S.met; S.met=S.met||G.day; RT.meet={t:0,eyes:false}; roamList().length=0; ['onighee','onighee6'].forEach(enemySheet); G.player.moving=false; EUR.cam=true;      /* (EUR.cam: so the view eases there, opTick) */
+  { const P=G.player; OP.cam={x:P.x,y:P.y,tx:655,ty:WIDE?292:300}; OP.z=OP.z||1; OP.zTo=WIDE?1.9:1.6; }
+  playStory([{wait:first?700:200},{run:()=>rootGo('K',[[716,350]],{dir:7})},rootThere('K'),{wait:first?700:300},...(first?ROOTW.meet:[]),{wait:500},{run:()=>{ RT.meet.eyes=true; RT.meet.t=0; }},{wait:2700},...ROOTW.hi,{wait:600},{run:()=>sfxAt('root_giggle')},...ROOTW.hole2,{run:()=>{ RT.meet.gone=RT.meet.t; sfx('whoosh',0.5); }},{wait:900},{run:()=>{ RT.meet=null; OP.cam={...OP.cam,x:OP.cam.tx,y:OP.cam.ty,tx:G.player.x,ty:G.player.y}; OP.zTo=1; }},{wait:700},...ROOTW.follow,{run:()=>{ OP.cam=null; EUR.cam=false; OP.z=OP.zTo=1; }}]); }
+/* the hole it went down (its picture: tools/build_hole.py; w, h in the place's px), and going down it: she lands in the ending's cavern (END's own stage), and it's there */
+const NHOLE={x:588.05,y:241.9,w:91.9,h:51.67,at:[694,346],r:42}; let IMG_NHOLE=null; const nholeImg=()=>IMG_NHOLE||(IMG_NHOLE=fetchImg('assets/sprites/nest_hole.webp'));
+function drawNestHole(cam){ const im=nholeImg(); if(!imgOk(im)) return; b.save(); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(im,NHOLE.x-cam.x,NHOLE.y-cam.y,NHOLE.w,NHOLE.h); b.restore(); }
+const nearNestHole=()=>G.area==='nest'&&!!(rootS().met||rootsOver())&&!RT.meet&&Math.hypot(G.player.x-NHOLE.at[0],(G.player.y+9-NHOLE.at[1])*1.2)<NHOLE.r;
+function nestHole(){ if(rootsOver()){ const n=RT.looks.nhole=(RT.looks.nhole||0)+1; playStory(ROOTW.afterHole[Math.min(n,2)-1]); return; } const W=ROOTW.down, stay={run:()=>{ G.scene='world'; }}; askFolk(null,{title:W.title,sub:W.sub,answers:[{name:W.go,say:{run:deepDown}},{name:W.stay,say:stay}],none:stay}); }
+function deepDown(){ RT.hush=true; story=null; const stage=()=>{ END.on=true; END.part='roots'; END.oni=null; END.g={}; END.lamp=0; END.light=0; END.look=END.lookTo=1; END.mus=null; roamList().length=0; };
+  playStory([{run:()=>sfx('whoosh',0.8)},{fade:'out',ms:700},{run:stage},endPut('K',{x:-96,y:8,dir:2,a:1}),{until:()=>[endRootsReady(),imgOk(BACK_IMG[WIDE?'backdrop_roots_wide':'backdrop_roots']),!!enemySheet('onighee')].every(q=>q)||story.t>12000},{wait:900},{run:()=>{ sfx('heavy_hit',0.35); END.lookTo=0; }},{fade:'in',ms:1500},{wait:900},endPut('K',{tx:-64,ty:8,sp:0.03}),{wait:1300},...(rootS().deep?ROOTW.deep.slice(-1):ROOTW.deep),{wait:300},{run:()=>{ rootS().deep=G.day; }},{fade:'out',ms:650},{run:()=>{ END.on=false; END.g={}; END.look=END.lookTo=0; onigheeMeet(); }}]); }
 /* the fight: whatever it costs, lost, is given back (72-onighee.js puts everyone's HP and MP back: this, what she used) */
-function onigheeMeet(){ const was=JSON.stringify([G.goods,G.crops,G.coffeeT,G.snackT]); story=null; RT.meet=null; OP.cam=null; OP.z=OP.zTo=1;
-  oniStart({onLose:()=>{ const [g,c,a,z]=JSON.parse(was); G.goods=g; G.crops=c; G.coffeeT=a; G.snackT=z; oniLost(); RT.hush=false; goTo('otherside'); }}); }
-function meetEnts(cam){ const M=RT.meet; if(!M||!M.eyes||G.area!=='nest') return []; const x=742-cam.x, y=296-cam.y; return [{y:300,f:()=>{ const a=clamp(M.t/900,0,1), sh=Math.floor(M.t/1400)%2&&M.t%1400<120?0.12:1; b.save(); b.globalAlpha=a*0.72;
-    const g=b.createRadialGradient(x,y-18,4,x,y-18,40); g.addColorStop(0,'#05030a'); g.addColorStop(0.6,'rgba(5,3,10,.8)'); g.addColorStop(1,'rgba(5,3,10,0)'); b.fillStyle=g; b.fillRect(x-44,y-60,88,82); b.restore();
-    M.sh=sh; }}]; }
-function meetTop(cam){ const M=RT.meet; if(!M||!M.eyes) return; const x=742-cam.x, y=276-cam.y, a=clamp((M.t-350)/700,0,1); if(a<=0) return; b.save(); b.globalAlpha=a; for(const s of [-1,1]){ lite(x+s*7,y,13,'#c9a8ff',0.4*a); b.fillStyle='#fbf6ff'; b.beginPath(); b.ellipse(x+s*7,y,3.3,4.3*(M.sh||1),0,0,TAU); b.fill(); } b.restore(); }
+function onigheeMeet(){ const was=JSON.stringify([G.goods,G.crops,G.coffeeT,G.snackT]); story=null; RT.meet=null; OP.cam=null; EUR.cam=false; OP.z=OP.zTo=1;
+  oniStart({onLose:()=>{ const [g,c,a,z]=JSON.parse(was); G.goods=g; G.crops=c; G.coffeeT=a; G.snackT=z; oniLost(); RT.hush=false; Object.assign(G.player,{x:NHOLE.at[0]+18,y:NHOLE.at[1]+2,dir:7}); }}); }
+/* its head, leaning out from behind the scarf's root (the user, Dec 26: "like it was hiding in the root shadows near the yellow scarf"): PEEK's `root` is that
+   root's upper edge, which hides the rest of it; `from` and `to` where its eyes are (the nest's px), with its lean; the picture is tools/build_oni_peek.py's */
+const PEEK={k:0.34,eyes:[[57,56],[69,57]],mid:[63,57],from:[582,280,-0.15],to:[606,256,0.2],ms:1500,root:[[530,236],[546,234],[560,231],[575,240],[590,249],[595,258],[601,271],[606,280],[614,286],[640,291],[660,287],[690,290],[690,150],[530,150]]};
+let IMG_PEEK=null; const peekImg=()=>IMG_PEEK||(IMG_PEEK=fetchImg('assets/sprites/oni_peek.webp'));
+function peekAt(M,cam){ const u=clamp((M.t-250)/PEEK.ms,0,1), e=u<0.5?2*u*u:1-2*(1-u)*(1-u), F=PEEK.from, T=PEEK.to, q=i=>F[i]+(T[i]-F[i])*e; const g=M.gone!=null?clamp((M.t-M.gone)/520,0,1):0; return {x:q(0)-cam.x+20*g,y:q(1)-cam.y+Math.sin(M.t/900)*0.5-10*Math.sin(g*Math.PI)+64*g*g,r:q(2)+Math.sin(M.t/1300)*0.02+0.5*g,e:e*(1-g)}; }      /* (gone: over the edge and down) */
+function meetEnts(cam){ const M=RT.meet, im=peekImg(); if(!M||!M.eyes||G.area!=='nest') return []; return [{y:300,f:()=>{ const p=peekAt(M,cam), a=clamp(M.t/700,0,1), [mx,my]=PEEK.mid; b.save(); b.beginPath(); PEEK.root.forEach(([x,y],i)=>i?b.lineTo(x-cam.x,y-cam.y):b.moveTo(x-cam.x,y-cam.y)); b.closePath(); b.clip();
+    const X=602-cam.x, Y=256-cam.y, g=b.createRadialGradient(X,Y,5,X,Y,46); g.addColorStop(0,'rgba(12,9,20,.8)'); g.addColorStop(0.55,'rgba(12,9,20,.5)'); g.addColorStop(1,'rgba(5,3,10,0)'); b.globalAlpha=a; b.fillStyle=g; b.fillRect(X-48,Y-48,96,96);
+    if(imgOk(im)){ b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.translate(p.x,p.y); b.rotate(p.r); b.scale(PEEK.k,PEEK.k); b.drawImage(im,-mx,-my); } b.restore(); }}]; }
+function meetTop(cam){ const M=RT.meet; if(!M||!M.eyes) return; const p=peekAt(M,cam), a=clamp((p.e-0.45)/0.4,0,1)*(M.t%4200>4060?0.1:1); if(a<=0) return; b.save(); b.globalAlpha=a; const [mx,my]=PEEK.mid, c=Math.cos(p.r), s=Math.sin(p.r);
+  for(const [ex,ey] of PEEK.eyes){ const u=(ex-mx)*PEEK.k, v=(ey-my)*PEEK.k; lite(p.x+u*c-v*s,p.y+u*s+v*c,6,'#c9a8ff',0.3*a); } b.restore(); }
 /* the ending: hers from here whatever happens (closed halfway through it, she's at the nest again and it goes on from its start: not another fight) */
 endingStart=(was=>function(part){ if(!part&&G.area==='nest'&&!NO_SAVE){ rootS().won=G.day; G.scene='world'; autoSave(); } RT.hush=false; return was(part); })(endingStart);
 
@@ -415,8 +403,8 @@ function rootsTick(dt){ if(RT.mv.length) rootWalkTick(dt); hsTick(dt); if(RT.pla
   if(G.story&&G.story.ended&&dungS('roots').won) { const S=rootS(); S.done=S.done||G.story.ended; delete S.won; } if(G.story&&G.story.ended&&!dungS('roots').done&&dungS('roots').ladder) rootS().done=G.story.ended; }
 opTick=(was=>function(dt){ was(dt); rootsTick(dt); })(opTick);
 const rootEnts=cam=>rbEnts(cam);
-const rootTarget=()=>{ if(G.area==='mossgarden'&&nearRFrog()) return sizeT('rfrog',RFROG.x,RFROG.y,60,60); const t=rbTarget(); if(t) return t; if(nearChest()) return null; const q=lookR(); return q?shapeT(G.area,q.n,{over:true})||{oval:q.o,over:true}:null; };
-const rootAct=()=>{ if(nearRFrog()){ rfrogAct(); return true; } if(rbAct()) return true; if(nearChest()) return false; const q=lookR(); if(q){ lookRAct(q); return true; } return false; };
+const rootTarget=()=>{ if(nearNestHole()) return {oval:[NHOLE.x+47,NHOLE.y+31,31,13],over:true}; if(G.area==='mossgarden'&&nearRFrog()) return sizeT('rfrog',RFROG.x,RFROG.y,60,60); const t=rbTarget(); if(t) return t; if(nearChest()) return null; const q=lookR(); return q?shapeT(G.area,q.n,{over:true})||{oval:q.o,over:true}:null; };
+const rootAct=()=>{ if(nearNestHole()){ nestHole(); return true; } if(nearRFrog()){ rfrogAct(); return true; } if(rbAct()) return true; if(nearChest()) return false; const q=lookR(); if(q){ lookRAct(q); return true; } return false; };
 const rootBase={ents:rootEnts,solid:(x,y)=>rbSolid(x,y)||undefined,target:rootTarget,act:rootAct,top:rbTop};
 for(const k of ROOT_PLACES) rootHook(k,rootBase);
 const rootIn=(k,L)=>{ const X=rootSay(k,L); if(X.length) playStory([{wait:350}].concat(X)); };
@@ -425,8 +413,8 @@ rootHook('mossgarden',{max:0,ents:rfrogEnts,open:to=>to!=='nest'||!!rootS().br.n
 rootHook('knots',{max:()=>rootsOver()?0:RT.k===0?2:1,open:to=>RT.k===0?to==='mossgarden'||to==='handshall':RT.k===1&&to==='mossgarden',shut:knotGo,enter:from=>{ RT.k=rootS().knots?0:1; G.dg_knots=[]; }});
 rootHook('handshall',{max:()=>rootsOver()?0:1,ents:handEnts,under:drawSway,tick:dt=>rootsOver()?false:handsTick(dt),enter:()=>{ RT.hold=null; RT.run=0; RT.grabs=0; enemySheet('roothand'); }});
 rootHook('otherside',{max:0});
-rootHook('nest',{max:0,ents:meetEnts,top:meetTop,open:()=>!rootS().br.nest,shut:nestWays,enter:()=>{ if(rootsOver()){ rootIn('after',ROOTW.after); return; } ['onighee','onighee6'].forEach(enemySheet); rootIn('nest',ROOTW.nest); },
-  tick:()=>{ if(rootsOver()||RT.meet||story) return false; if(rootS().won){ endingStart(); return true; } const P=G.player; if(Math.hypot(P.x-NEST_AT.x,(P.y+9-NEST_AT.y)*1.15)<NEST_AT.r){ nestMeet(); return true; } return false; }});
+rootHook('nest',{max:()=>rootsOver()?0:2,under:drawNestHole,ents:meetEnts,top:meetTop,open:()=>!rootS().br.nest,shut:nestWays,enter:()=>{ if(rootsOver()){ rootIn('after',ROOTW.after); return; } peekImg(); if(rootS().met) ['onighee','onighee6'].forEach(enemySheet); rootIn('nest',ROOTW.nest); },
+  tick:()=>{ if(rootsOver()||RT.meet||story) return false; if(rootS().won){ endingStart(); return true; } if(rootS().met) return false; const P=G.player; if(Math.hypot(P.x-NEST_AT.x,(P.y+9-NEST_AT.y)*1.15)<NEST_AT.r){ nestMeet(); return true; } return false; }});
 /* two ways back from the nest: she says which */
 function nestWays(){ const W=ROOTW.ways, P=G.player, go=to=>({run:()=>{ G.scene='world'; goTo(to); }}), stay={run:()=>{ P.x=Math.max(P.x,64); P.dir=2; G.scene='world'; }}; askFolk(null,{title:W.title,sub:W.sub,answers:[{name:W.moss,say:go('mossgarden')},{name:W.other,say:go('otherside')},{name:W.stay,say:stay}],none:stay}); }
 PLACES.nest.arrive.mossgarden={...PLACES.nest.arrive.otherside};

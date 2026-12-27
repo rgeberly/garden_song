@@ -430,7 +430,6 @@ tickClock=(was=>function(dt){ if(!withoutKait()) return was.apply(this,arguments
 /* (no news for her on the board, at the mailbox or anywhere, till she's back) */
 newsMark=(was=>function(){ if(!withoutKait()) return was.apply(this,arguments); })(newsMark);
 askWait=(was=>function(){ if(withoutKait()) return; return was.apply(this,arguments); })(askWait);
-returnHome=(was=>function(){ if(!withoutKait()) return was.apply(this,arguments); sys.ask=null; say(WKW.noHome); sfxAt('cant_do_that'); })(returnHome);
 coldTick=(was=>function(dt){ if(!withoutKait()) was.apply(this,arguments); })(coldTick);
 dressRefuses=(was=>function(){ return withoutKait()?false:was.apply(this,arguments); })(dressRefuses);
 footstep=(was=>function(vol=1){ if(!withoutKait()) return was.apply(this,arguments); was(vol*0.4); })(footstep);

@@ -286,8 +286,9 @@ function drawShop(){
   if(shop.confirm){ shopConfirmWords(); return; }
   const title=shop.town?TOWN_SHOPS[shop.town].title:TOWN_SHOPS.market.title;
   TS(title,hx,78,TW(title,28,true)>BX.w-124?22:28,WIN_TXT.title,'center',true);
-  TS("you have",hx,104,17,WIN_TXT.note,'center');
-  TS(G.coins+"c",hx,134,30,WIN_TXT.gold,'center',true);
+  if(shop.town==='gift') TS(heartText(shop.who.name),hx,116,44,'#ff9ab8','center',true);          /* (a gift costs nothing: their hearts, not her coins) */
+  else { TS("you have",hx,104,17,WIN_TXT.note,'center');
+  TS(G.coins+"c",hx,134,30,WIN_TXT.gold,'center',true); }
   m.save(); m.beginPath(); m.rect((TABS_X0-3)*SC,158*SC,(TABS_X1-TABS_X0+6)*SC,34*SC); m.clip();
   shopTabs().forEach((t,i)=>TS(t,TABS_X0+i*TAB_STEP-(shop.tabOff||0)+TAB_W/2,181,TW(t,20)>TAB_W-10?17:20,i===shop.tab?WIN_TXT.gold:WIN_TXT.body,'center',i===shop.tab));
   m.restore();
@@ -296,7 +297,7 @@ function drawShop(){
     const label=it.name+(it.type==='crop'?" x"+G.crops[it.id]:it.type==='good'?" x"+G.goods[it.id]:it.count!==undefined?" x"+it.count:"");
     /* what she already has of something for sale, after its name, quieter; the name kept clear of the price */
     const own=!it.sell&&it.count===undefined&&it.have>0?" x"+it.have:"", bold=i===shop.idx||it.type==='sellall'||!!it.all;
-    const price=(it.sell?"+":"")+it.cost+"c", room=L.w-ROW_PAD-1-6-TW(price,18,true)-8;
+    const price=it.now&&!it.priced&&!it.cost?"":(it.sell?"+":"")+it.cost+"c", room=L.w-ROW_PAD-1-6-TW(price,18,true)-8;
     const fs=TW(label+own,19,bold)>room?16:19, [lab,ls]=fitText(label,room-(own?TW(own,fs-1):0),fs,bold,0.85);
     TS(lab,x+ROW_PAD+1,y+17,ls,afford?WIN_TXT.title:WIN_TXT.off,null,bold);
     if(own&&TW(lab+own,ls,bold)<=room) TS(own,x+ROW_PAD+1+TW(lab,ls,bold),y+17,fs-1,WIN_TXT.body,null,false);

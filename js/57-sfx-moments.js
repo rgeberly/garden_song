@@ -7,7 +7,7 @@
    To add one: a line in SFX_MOMENTS, and sfxAt('<its id>') where it happens. Battle moves are the effect tester's
    (?fxtest), the background sounds and music the ambience editor's.
    ================================================================ */
-const SFX_GROUPS=["Menus","Garden","Footsteps","Doors and places","Shops, gifts and friends","Heartwood and trees","Fishing","Cooking","Animals and voices","Story","Rhythm game","Big Bro's Backyard"];
+const SFX_GROUPS=["Menus","Garden","Footsteps","Doors and places","Shops, gifts and friends","Heartwood and trees","Fishing","Cooking","Animals and voices","Story","Rhythm game","Big Bro's Backyard","Kaitlyn's shouts"];
 /* (id, group, name, when it plays, def: [[key, vol, delay ms]...], more: {madeup, loop, note}) */
 const SM=(id,group,name,when,def,more)=>Object.assign({id,group,name,when,def:def.map(([key,vol,delay])=>({key,vol:vol??1,delay:delay||0}))},more||{});
 const SFX_MOMENTS=[
@@ -22,6 +22,9 @@ const SFX_MOMENTS=[
   SM('save_game',"Menus","Saved to a slot","Saving the game to a slot from the menu.",[['save']],{note:"(Confirm plays if this has no sound)"}),
   SM('equip',"Menus","Gear put on","Putting gear on, or Optimize on the Equip page.",[['equip']],{note:"(Confirm plays if this has no sound)"}),
   SM('status_flip',"Menus","Status page turned over","Turning the Status page over to the radar and back.",[['page_turn']],{note:"(Change tab plays if this has no sound)"}),
+  SM('map_open',"Menus","Her map unfolded","Opening Kaitlyn's map.",[['page_turn']],{madeup:"paper unfolding"}),
+  SM('map_close',"Menus","Her map folded up","Closing Kaitlyn's map.",[['menu_cancel']]),
+  SM('map_drawn',"Menus","A new place on her map","A place she's just been to soaking into the paper of her map.",[['light_swing_weapon',0.18]]),
   SM('found_popup',"Menus","Got something!","The banner when she gets something special: the Heartwood Seed, a necklace, a film, a chest's find.",[['get_key_item']],{madeup:"three rising flute notes"}),
   SM('lore_scarecrow',"Menus","The Bestiary's scarecrow","The scarecrow put up on a pest's Bestiary page.",[['pickup',0.6]]),
   SM('pep_ready',"Menus","Pep Rally ready","In a fight, when the Pep meter is full and the choice to play a Pep Rally comes up.",[['sword',0.8]]),
@@ -123,6 +126,8 @@ const SFX_MOMENTS=[
   SM('hoa_giggle',"Animals and voices","The pipes","A child's giggle from under the HOA President's floor. \"That's the PIPES.\"",[],{madeup:"a small, muffled giggle"}),
   SM('kath_yowl',"Animals and voices","A yowl in the dunes","Kathmandu, a long way off, before he shows himself on the dune trail.",[],{madeup:"Tituba's meow, slowed right down, with an echo"}),
   SM('flor_splash',"Animals and voices","Florida Man's cannonball","Off the dock, once he's been beaten.",[['jump_in_water']]),
+  SM('bella_lick',"Animals and voices","Bella licks Kaitlyn's face","The end of Bella's evening at Bayside Park.",[['bella_lick']],{madeup:"two big wet slurps"}),
+  SM('oximeter',"Animals and voices","Doc's pulse oximeter","Each beep, quicker and quicker, as Kaitlyn kisses Doc at Bayside Park.",[['oximeter']],{madeup:"a soft beep"}),
   SM('bella_bark',"Animals and voices","Bella barks","Bella's lines with a bark or a yap.",[['bella_bark']],{madeup:"a little yap"}),
   SM('bella_whine',"Animals and voices","Bella whines","Bella's whining lines, and while she waits outside the Tipsy Toad.",[['bella_whine']],{madeup:"a whine"}),
   SM('bella_tilt',"Animals and voices","Bella tilts her head","Bella's head-tilt lines.",[['bella_tilt']],{madeup:"a curious chirp"}),
@@ -215,6 +220,9 @@ function sfxList(id){ const M=typeof SFX_MAP!=='undefined'&&SFX_MAP[id]; return 
 const sfxChosen=id=>typeof SFX_MAP!=='undefined'&&!!SFX_MAP[id];
 /* play a moment (vol: the caller's own share, as sfx's). It gives back how long its first sound lasts, as sfx does: 0 if
    nothing it lists exists (the caller may make something up); a sound chosen as nothing in the editor counts as played */
+/* her shouts as she kicks (KICK_SHOUTS, KARATE_SHOUTS in 01-content.js): silent until there's a recording */
+[[KICK_SHOUTS,"a plain kick"],[KARATE_SHOUTS,"Karate Kick, Harvest Moon or Hurricane Kick"]].forEach(([L,w])=>L.forEach(([id,t])=>SFX_MOMENTS.push(SM('shout_'+id,"Kaitlyn's shouts",'"'+t+'"',"Now and then as she starts "+w+": her voice saying it.",[['shout_'+id]],{madeup:"nothing yet: it's waiting to be recorded"}))));
+const shoutReady=id=>typeof SOUNDS!=='undefined'&&sfxList('shout_'+id).some(s=>SOUNDS[s.key]);
 function sfxAt(id,vol=1,cat,pan){
   const L=sfxList(id); let got=0;
   L.forEach((s,i)=>{ const v=vol*(s.vol??1);

@@ -542,9 +542,14 @@ const YARD=[
   {id:'trellis', name:"Trellis Kit",      cost:560, desc:"double harmony bonus", gear:true},   /* garden gear (G.gear), sold here*/
   {id:'bath',    name:"Bird Bath",        cost:400, desc:"+10% song growth"},
 ];
-const KICK_SHOUTS=["Hiya!","Take that!","May my boot aim true!","Not in MY garden!",
-  "Shoo!","Out you go!","Mind the tomatoes!","Bastard!","I'll kill you!","You coward!",
-  "Eat dirt!","Cruisin' for a bruisin'!"];
+/* What she shouts as she kicks, now and then (KICK_SHOUT, 12-battle.js): spoken, never written on the screen (the user, Dec 26). Each is a recording of its own,
+   sfx/shout <id>.wav in the art folder (a take 2 is "shout <id> 2.wav"; "shout <id> (+4).wav" is made 4 semitones higher as it's built), a moment of the
+   sound editor's ("Kaitlyn's shouts"); a line with no recording yet isn't said. */
+const KICK_SHOUTS=[['hiya',"Hiya!"],['take_that',"Take that!"],['boot',"May my boot aim true!"],['my_garden',"Not in MY garden!"],
+  ['shoo',"Shoo!"],['out_you_go',"Out you go!"],['tomatoes',"Mind the tomatoes!"],['bastard',"Bastard!"],['kill_you',"I'll kill you!"],['coward',"You coward!"],
+  ['eat_dirt',"Eat dirt!"],['bruisin',"Cruisin' for a bruisin'!"]];
+/* (her special kicks') */
+const KARATE_SHOUTS=[['hi_yah',"Hi-YAH!"],['kiai',"KIAI!"],['hwaa_cha',"Hwaa-CHA!"],['tatsumaki',"Tatsumaki senpukyaku!"],['aboykiblooken',"Aboykiblooken!"]];
 /* one new song every two levels */
 /* Kaitlyn's moves. song: played on the flute (the rhythm game, notes long); hpCost: a
    share of her max HP instead of MP. flavor: what it's like, for descriptions. */

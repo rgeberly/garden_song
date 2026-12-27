@@ -1,6 +1,6 @@
 # Sunshine Song to-do list
 
-What's still to make, as of Dec 25, 2026. **(you)** is yours, **(me)** is mine. Rewritten short on Dec 25: finished things are in
+What's still to make, as of Dec 26, 2026. **(you)** is yours, **(me)** is mine. Rewritten short on Dec 25: finished things are in
 `docs/todo-done.md`, and the old long list is kept whole in `docs/old-lists/`.
 
 - What's built and waiting for you to try or decide: `TO-CHECK.md`
@@ -10,7 +10,8 @@ What's still to make, as of Dec 25, 2026. **(you)** is yours, **(me)** is mine. 
 
 ## Next
 
-- [ ] (you) Ivy's last still and the top-quality test, on the Good or bad page; then (me) animate the redrawn stills and recut "Meeting Ivy"
+- [ ] (me) The opening's train and mail boat (`drafts/opening-train-scene-draft.md`, all settled): the first still picture, to approve before the next
+- [ ] Later: animate the redrawn stills at top quality and recut "Meeting Ivy" (set aside Dec 26; its last still is redrawn, on the Good or bad page)
 - [ ] (you) A playthrough from the start, on the phone or the TV: the best test there is now that the whole story is in
 
 ## The story
@@ -22,6 +23,8 @@ What's still to make, as of Dec 25, 2026. **(you)** is yours, **(me)** is mine. 
 
 ## People
 
+- [ ] (you) Record Kaitlyn's 17 shouts (anyone's voice; a pitch can be set in the file's name): the list is in the sound effects editor, "Kaitlyn's shouts"
+- [ ] (me) Dracula's evening at the park, a kiss allowed (the user, Dec 26): a draft first. Then Ginger's, Gerald's and the others', as friends
 - [ ] (you) Some real songs for Scooter's busking (`SCOOTER_SONGS`), then (me) a tip jar and louder as she nears
 - [ ] Another church outfit, less girlish: one design picture first
 - [ ] (you) More for Dracula to say at each heart: `drafts/dracula-hearts-draft.md` is ready to read
@@ -29,7 +32,6 @@ What's still to make, as of Dec 25, 2026. **(you)** is yours, **(me)** is mine. 
 ## The beach and the wild places
 
 - [ ] Optional: something that calls Chumgrinder on other days
-- [ ] Optional: gathering spots in the slough and the Back Lane (the Deeper Woods has some now)
 - [ ] Back Lane cats (its other pests are in)
 
 ## Music
@@ -59,6 +61,7 @@ a number ("bite 2") is another take. Until they exist the game plays something e
       Double Swipe, Pounce, Hiss, Nine Lives, Snitch; Tex's Slow and Steady, Graze; Tiny One's songs (they share one)
 - [ ] Pests' moves, by the sound each could share: a roar (bear, moose, wolf, turkey, HOA), a caw (crow, goat, owl), munching (bear,
       raccoon), spores (toadstool), stealing (rat, seagull, HOA), Bigfoot's (and his giggle, his snore, and running off)
+- [ ] Kaitlyn's map: `map open.wav` (paper unfolding), `map drawn.wav` (a place painted in). Both are made up now
 - [ ] Three magic sounds without a place yet: stone slide, floating pad, button click
 
 ## Pictures and animation
@@ -72,5 +75,5 @@ a number ("bite 2") is another take. Until they exist the game plays something e
 
 ## Ideas waiting for your yes
 
-- [ ] A world map in the menu; the music stand playing scales; more of `drafts/new-features-draft.md` (sections 7 and 8)
+- [ ] The music stand playing scales; more of `drafts/new-features-draft.md` (sections 7 and 8)
 - [ ] Some shop goods only once the Heartwood reaches a stage

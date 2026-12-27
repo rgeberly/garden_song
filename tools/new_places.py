@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COL = {'garden': (34, 177, 76), 'mountain': (255, 201, 14), 'forest': (0, 100, 40), 'beach': (153, 217, 234),
        'square': (255, 174, 201), 'trail': (239, 228, 176), 'deepwoods': (112, 146, 190), 'graveyard': (136, 0, 21),
        'boutique': (255, 242, 0), 'cafe': (255, 127, 39), 'music': (163, 73, 164), 'fishshop': (63, 72, 204), 'bar': (185, 122, 87),
-       'backlane': (64, 128, 128), 'den': (96, 64, 32), 'swamp': (90, 120, 40), 'cove': (128, 0, 255), 'town': (237, 28, 36)}
+       'backlane': (64, 128, 128), 'den': (96, 64, 32), 'swamp': (90, 120, 40), 'cove': (128, 0, 255), 'bayside': (0, 200, 160), 'town': (237, 28, 36)}
 import dungeon_places as DP
 COL.update(DP.COLS)          # (the dungeons': Dec 24)
 
@@ -108,6 +108,7 @@ P['mountain'] = dict(folder='mountain', paint='mountain_spring', seasons=('sprin
 PATCH = {'square': ('square', [('graveyard', [(296, 0), (392, 0), (392, 56), (296, 56)])]),
          # (Dec 18: the new places' ways in, painting px: the graveyard's east side to the Back Lane, the top of the Deeper Woods'
          #  trail to Bigfoot's Den, the dune trail's east branch to the swamp, the village's street at the top to the Back Lane)
+         'square ways': ('square', [('bayside', [(0, 1650), (90, 1690), (90, 1970), (0, 1970)])]),          # (Dec 26: the path past the church, to Bayside Park; its painting's 3072 px)
          'graveyard ways': ('graveyard', [('backlane', [(896, 786), (936, 786), (936, 852), (896, 852)])]),
          'deepwoods ways': ('deepwoods', [('den', [(585, 248), (640, 248), (640, 292), (585, 292)])]),
          'trail ways': ('trail', [('swamp', [(788, 338), (864, 338), (864, 444), (788, 444)])]),

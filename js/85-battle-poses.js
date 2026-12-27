@@ -19,7 +19,7 @@
    ================================================================ */
 let IMG_DRACULA_POSES=null; const draculaPoses=()=>{ if(!IMG_DRACULA_POSES) IMG_DRACULA_POSES=fetchImg('assets/sprites/dracula_poses.webp'); return IMG_DRACULA_POSES.complete&&IMG_DRACULA_POSES.naturalWidth?IMG_DRACULA_POSES:null; };
 OWN_SHEET[9]=draculaPoses; OWN_HD[9]=DRACULA_ART.hd||1;
-{ const start=startBattle; startBattle=function(){ const r=start.apply(this,arguments); try{ if(G.party.includes('dracula')) draculaPoses(); shopArtImg(); }catch(e){} return r; }; }      /* (and the items' pictures) */
+{ const start=startBattle; startBattle=function(){ const r=start.apply(this,arguments); try{ if(G.party.includes('dracula')){ draculaPoses(); draculaCoat(); } shopArtImg(); }catch(e){} return r; }; }      /* (and the items' pictures) */
 const ITEM_MS=1150, ITEM_LAND=0.72, TOSS={out:0.2,up:0.62,box:27,rise:30};
 
 /* ---------- the poses ---------- */

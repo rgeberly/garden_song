@@ -80,7 +80,7 @@ function padRepeat(dt){
    Each key or tap is looked at before and after. If it played no sound of its own but
    changed a menu's tab, opened or closed something, or moved the cursor, the matching
    click plays (menu_tab, menu_confirm, menu_cancel, menu_move). */
-const MENU_SCENES=['title','menu','shop','sys','battle','ask','levelup','calendar'];
+const MENU_SCENES=['title','menu','shop','sys','battle','ask','levelup','calendar','map'];
 function menuState(){
   const s=G.scene, J=JSON.stringify; let tab='',cur='',depth=0,step=0;     /* step: a battle's member picking */
   if(s==='sys'){ const picking=sys.focus==='who';
@@ -121,6 +121,7 @@ function touchAt(x,y,id,hy){
   if(G.scene==='shop'){ shopTouch(x,y); return; }
   if(G.scene==='sys'){ sysTouch(x,y); return; }
   if(G.scene==='calendar'){ calendarTouch(x,y); return; }
+  if(G.scene==='map'){ mapTouch(x,y); return; }                 /* (Kaitlyn's map: 106-world-map.js) */
   if(G.scene==='calib'){ calibTouch(x,y); return; }
   if(G.scene==='cooking'){ ckTouch(x,y); return; }          /* (54-cooking.js) */
   if(G.scene==='yard'){ yardTouch(x,y); return; }
@@ -174,6 +175,7 @@ function pressKey(k){
   else if(G.scene==='world'&&k==='m') openSys();
   else if(G.scene==='world'&&k==='t') askWait();
   else if(G.scene==='world'&&k==='c') openCalendar();
+  else if(G.scene==='world'&&k==='n') openMap();
   else if(G.scene==='world'&&(k==='='||k==='+')) zoomBy(1.1);
   else if(G.scene==='world'&&(k==='-'||k==='_')) zoomBy(1/1.1);
   else if(G.scene==='world'&&k==='0') setZoom(1);
@@ -182,6 +184,7 @@ function pressKey(k){
   else if(G.scene==='shop') shopKey(k);
   else if(G.scene==='sys') sysKey(k);
   else if(G.scene==='calendar') calendarKey(k);
+  else if(G.scene==='map') mapKey(k);
   else if(G.scene==='calib') calibKey(k);
   else if(G.scene==='cooking') ckKey(k);
   else if(G.scene==='yard') yardKey(k);

@@ -1958,3 +1958,14 @@ Dec 25, night: from Gemini, one request, all three used: the open sea by day and
 walled garden (`scenes story/lisas garden.png`). From AutoSprite: `judge card`, `contest flag`, `melon crate` (`shop items/`), the hole under the Heartwood,
 and Ivy by the fire at top quality (`cutscenes/meeting ivy/video/shot 2 (top quality) frames.png`).
 Dec 25, later: from Gemini, one picture: bare raked earth to go on below Lisa's garden (`scenes story/lisas soil.png`; joined by `tools/build_story_backs.py`).
+
+Dec 26: from Gemini: Kaitlyn's map (`menus/world map/world map.png`) and the Nest behind the Onighee's fight. From AutoSprite: the Onighee's head peering round a root, the hole
+under the Heartwood, Dracula's open coat, and Ivy's shot 5 with a new reference sheet of her face (`cutscenes/meeting ivy/`).
+
+Dec 26, later, from Gemini: Kaitlyn's map again, as a painting of its own (`menus/world map/world map.png`), and Bayside Park (`maps/bayside/bayside.png`).
+
+Dec 26, evening: from Gemini, the bay to fish in (`scenes wide/fishing_bay.png`). From AutoSprite, the park's pelican opening his wings, shaking himself out and flying
+(`creatures/park pelican/`), and Ivy's shot 5 twice more (`shot 5 (C, side by side).png`, `shot 5 (D, on the steps).png`).
+
+## Evenings at the park: Doc and Bella (Dec 26, AutoSprite poses, upscaled 2x)
+`scenes story/evening with doc.png`, `stars with doc.png` (its sky left empty: the stars are drawn in code), `evening with bella.png`; `shop items/Half a Tennis Ball.png`. From the sheets "Evening under the stars sheet" and "Evening with the dog sheet".

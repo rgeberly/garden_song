@@ -262,7 +262,7 @@ function cbar(c,x,y,w,h,v,max,gear,col,hi){
   if(gear>0){ const a=clamp((v-gear)/max,0,1), z=clamp(v/max,0,1); if(z>a){ c.fillStyle='#8fe07a'; c.beginPath(); c.roundRect(x+w*a,y,w*(z-a),h,[0,h/2,h/2,0]); c.fill(); } }
 }
 /* the tabs' words (drawSys's, for this page drawn on its own) */
-const TAB_WORDS=T=>()=>SYSTABS.forEach((n,i)=>TS(n,T.x+T.w/2,T.y+i*T.step+T.h/2+5.5,wpx(16),i===sys.tab?'#ffe08a':sys.prune&&!['Skill Tree','Heartwood'].includes(n)?'#6a7090':'#e4e8ff','center',i===sys.tab));
+const TAB_WORDS=T=>()=>SYSTABS.forEach((n,i)=>TS(n,T.x+T.w/2,T.y+i*T.step+T.h/2+(WIDE?5.5:4.5),WIDE?wpx(16):29,i===sys.tab?'#ffe08a':sys.prune&&!['Skill Tree','Heartwood'].includes(n)?'#6a7090':'#e4e8ff','center',i===sys.tab));
 
 /* ---------- the radar look: Strength, Agility, Defense, Intelligence and Luck as a shape (in the left column) ---------- */
 const RADAR_K=['str','agi','def','int','luk'];

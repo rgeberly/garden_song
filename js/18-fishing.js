@@ -70,7 +70,10 @@ const FISH_WATER={fishing:{far:{x:565,y:845,half:85},near:{x:760,y:1340,half:250
                   /* off the beach's dock (scenes/fishing_gulf, Dec 13): the open water between the dock's
                      two posts, from out by the horizon in to just off the dock's edge */
                   fishing_gulf:{far:{x:540,y:780,half:300},near:{x:540,y:1105,half:320}},
-                  fishing_gulf_wide:{far:{x:1060,y:505,half:330},near:{x:1050,y:915,half:300}}};       /* (Dec 21: its wide painting, between the dock's two posts) */
+                  fishing_gulf_wide:{far:{x:1060,y:505,half:330},near:{x:1050,y:915,half:300}},
+                  /* off Bayside Park's dock (scenes wide/fishing_bay, Dec 26) */
+                  fishing_bay:{far:{x:330,y:830,half:230},near:{x:535,y:1105,half:300}},
+                  fishing_bay_wide:{far:{x:830,y:610,half:190},near:{x:1010,y:925,half:285}}};       /* (Dec 21: its wide painting, between the dock's two posts) */
 /* where the pond picture sits on the screen: covering it, its bottom on the band's; the pond's, on a tall screen, from the top
    down to a little above the bottom, where the reel and rod are, its last stretch mirrored under it (drawBackPic), so its water
    is higher; on a wide screen across it all, a little closer than whole */
@@ -113,8 +116,13 @@ const fishMinutes=()=>G.potentMin>0?FISH_MIN_POTENT:G.chumMin>0?FISH_MIN_CHUM:FI
    pond's too; the pond, all but the sea's own */
 const SEA_TOO=['shad','mullet','flounder','speckled','croaker','crab','octopus','tarpon','dolphin'];
 const atSea=()=>!!(PLACES[G.area]&&PLACES[G.area].sea);
-const fishHere=k=>atSea()?GOODS[k].where==='sea'||SEA_TOO.includes(k):GOODS[k].where!=='sea';
+/* Bayside Park's dock (PLACES.bayside.bay): what lives in Mobile Bay's brackish water (the user's list, Dec 26; red drum and sheepshead added so the
+   colder months have more than shad). Now and then, BAY_BIG_P of the bites whatever the bait, something from the gulf has wandered in. */
+const BAY_FISH=['croaker','shad','mullet','flounder','speckled','crab','reddrum','sheepshead'], BAY_BIG=['tarpon','dolphin','tigershark'], BAY_BIG_P=0.007;
+const atBay=()=>!!(PLACES[G.area]&&PLACES[G.area].bay);
+const fishHere=k=>atBay()?BAY_FISH.includes(k):atSea()?GOODS[k].where==='sea'||SEA_TOO.includes(k):GOODS[k].where!=='sea';
 function pickFish(){
+  if(atBay()&&Math.random()<BAY_BIG_P){ const B=BAY_BIG.filter(k=>!GOODS[k].seasons||GOODS[k].seasons.includes(season())); if(B.length) return B[ri(0,B.length-1)]; }
   const L=Object.keys(GOODS).filter(k=>{ const g=GOODS[k]; return g.kind==='fish'&&fishHere(k)&&(!g.seasons||g.seasons.includes(season()))&&(!g.night||isNight()); });
   /* (the rare ones, worth 70c or more, come twice as often with live bait on the hook (26-items.js), and twice
      again in her Fishing Shirt: the rarefish perk) */
@@ -483,12 +491,13 @@ function drawFishShadow(P){
 }
 const FISH_IMG={};
 const pondKey=()=>{ const has=k=>typeof SCENES!=='undefined'&&SCENES.includes(k);
+  if(atBay()&&has('fishing_bay')) return 'fishing_bay';
   if(atSea()&&has('fishing_gulf')) return 'fishing_gulf';         /* (off the beach's dock: scenes/fishing_gulf, one picture all year; the hour's light comes from tintBand) */
   if(atSea()&&has('fishing_sea')) return 'fishing_sea';
   const k='fishing_'+season(); return has(k)?k:'fishing'; };
 /* the gulf's night picture (scenes/fishing_gulf_night), if there is one; its horizon in the
    picture's px (fishing_gulf at 1080 wide) */
-const GULF_HORIZON=720;
+const GULF_HORIZON=720, BAY_HORIZON=[604,453];             /* (the bay's: its tall picture, its wide one) */
 /* how far into the night it is (0 by day, 1 deep in it), from the hour's tint, whatever the lights' setting */
 function gulfDark(){ const h=G.clock/60; if(!(h>=sunsetHour()-0.4||h<6.6)) return 0; return clamp((tintAt(h).a-0.3)/0.4,0,1); }
 function gulfNight(){ if(typeof SCENES==='undefined'||!SCENES.includes('fishing_gulf_night')) return null;
@@ -519,14 +528,14 @@ function drawFishing(dt){
   updateFishing(dt);
   const T0=BAND_TOP(), T1=BAND_BOT(), im=fishImg();
   if(im){ const P=fishPic(); b.save(); b.imageSmoothingEnabled=true; drawBackPic(b,im,P.x,P.y,P.w,P.h,T1);
-    const nk=pondKey()==='fishing_gulf'?gulfDark():0;
-    if(nk>0){ const nim=gulfNight();                        /* (the gulf after dark: its night picture, once painted, blended in) */
+    const bay=pondKey()==='fishing_bay', nk=bay||pondKey()==='fishing_gulf'?gulfDark():0;
+    if(nk>0){ const nim=bay?null:gulfNight();                        /* (the gulf after dark: its night picture, once painted, blended in) */
       if(nim){ b.globalAlpha=nk; b.drawImage(nim,P.x,P.y,P.w,P.h); b.globalAlpha=1; }
       else { /* (until then: its sky and clouds dimmed more than the sea, so the white clouds don't read as day) */
-        const hz=P.y+GULF_HORIZON*P.s, g=b.createLinearGradient(0,P.y,0,hz);
+        const hz=P.y+(bay?BAY_HORIZON[fishWide()?1:0]:GULF_HORIZON)*P.s, g=b.createLinearGradient(0,P.y,0,hz);
         g.addColorStop(0,'rgba(8,14,40,'+(0.62*nk)+')'); g.addColorStop(1,'rgba(14,22,52,'+(0.42*nk)+')');
         b.fillStyle=g; b.fillRect(P.x,P.y,P.w,hz-P.y); } }
-    drawFishFalls(P);
+    drawFishFalls(P); if(bay) bayBird(P,dt);                 /* (a pelican flying by now and then: 107-bayside.js) */
     b.restore(); }
   else { b.fillStyle='#000'; b.fillRect(FX0(),T0,SCR_W,T1-T0); }                     /* (still loading) */
   const wide=fn=>fishWide()?across(fn):fn();                 /* (what's drawn by DRAW_W, across it all) */

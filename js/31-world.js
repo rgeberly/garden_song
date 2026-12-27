@@ -21,7 +21,11 @@ const PLANKS={beach:[[[90.7,214.7],[134.2,224.9],[208.7,265.7],[208.7,295.2],[13
   [[465.6,237.1],[553.5,290.7],[548.9,302.7],[485.9,263.8],[475.8,274.9],[462.8,268.4]]],
   /* the dune trail's boardwalk (from its walls, between the sand at either end: Dec 14) */
   trail:[[[463.8,250],[425.6,250],[430.6,259.4],[428.8,263.1],[300,323.8],[207.5,362.5],[144.4,398.1],[123.1,428.8],[135.6,471.9],
-    [199.4,546.9],[224,594],[266,583],[236.2,541.9],[162.5,461.2],[153.8,436.9],[167.5,416.2],[218.1,389.4],[313.1,349.4],[455,282.5],[463.8,271.9]]]};
+    [199.4,546.9],[224,594],[266,583],[236.2,541.9],[162.5,461.2],[153.8,436.9],[167.5,416.2],[218.1,389.4],[313.1,349.4],[455,282.5],[463.8,271.9]]],
+  bayside:[[[244,323],[585,324],[586,364],[215,363],[198,385],[74,385],[74,374],[123,310],[240,309]]]};      /* (its dock and the shelter's floor) */
+/* Bayside Park's sand, below the dock */
+const BAY_SAND=[[212,614],[196,604],[196,592],[238,560],[296,538],[328,522],[344,504],[384,485],[392,454],[424,430],[440,408],[463,408],[463,441],[480,490],[463,510],[432,528],[420,545],[420,556],[438,566],[400,592],[370,594],[310,602],[280,612]];
+const onBaySand=(x,y)=>{ let on=false; for(let i=0,P=BAY_SAND,j=P.length-1;i<P.length;j=i++){ const [a,c]=P[i],[d,e]=P[j]; if((c>y)!==(e>y)&&x<(d-a)*(y-c)/(e-c)+a) on=!on; } return on; };
 function onPlanks(x,y){
   return (PLANKS[G.area]||[]).some(p=>{ let inside=false, near=false;
     for(let i=0,j=p.length-1;i<p.length;j=i++){ const [xi,yi]=p[i], [xj,yj]=p[j];
@@ -42,6 +46,7 @@ function snowAt(x,y){ const S=season()==='winter'&&!G.indoors&&typeof SNOW!=='un
 function printGround(){
   if(G.indoors) return null; const pl=PLACES[G.area]; if(pl&&pl.room) return null;
   if(G.area==='beach'||G.area==='trail') return onPlanks(G.player.x,G.player.y+9)?null:'sand';      /* (all year: the sand, not its planks; the trail's sand ends, not its boardwalk) */
+  if(G.area==='bayside') return onBaySand(G.player.x,G.player.y+9)?'sand':null;
   if(G.area==='seacave') return 'sand'; if(G.area==='grotto') return G.player.x>620?null:'sand';      /* (the sea cave: 98-sea-cave.js; not its jetty) */
   if(G.area==='cove') return onCoveGrass(G.player.x,G.player.y+9)?null:'sand';       /* (it never snows there: its grass keeps no prints) */
   return snowAt(G.player.x,G.player.y+10)?'snow':null;

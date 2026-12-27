@@ -189,7 +189,7 @@ function footstep(vol=1){
   if(G.swim){ if(swimStepN++%2===0) sfxAt('swim_step',vol*SWIM_STEP_VOL,'steps'); return; }
   const g=G.area==='garden'&&G.indoors?'house':G.area, room=g==='house'||!!(PLACES[g]&&PLACES[g].room);
   const bare=!room&&typeof SNOW!=='undefined'&&SNOW[g]&&season()==='winter';      /* (its winter painting: snow, or the paths and bricks it's been cleared from) */
-  const sk=bare?snowAt(G.player.x,G.player.y+10)?'light_snow_step':'gravel_step':STEP_SOUND[g]||'grass_step';
+  const sk=bare?snowAt(G.player.x,G.player.y+10)?'light_snow_step':'gravel_step':g==='bayside'?onPlanks(G.player.x,G.player.y+9)?'wood_step':onBaySand(G.player.x,G.player.y+9)?'sand_step':'grass_step':STEP_SOUND[g]||'grass_step';
   if(STEP_MOMENT[sk]) sfxAt(STEP_MOMENT[sk],vol*STEP_VOL,'steps'); else sfx(sk,vol*STEP_VOL,'steps');      /* (its moment: 57-sfx-moments.js) */
   footPrint();                                         /* (in snow or sand: 31-world.js) */
 }
@@ -246,10 +246,10 @@ function wayOut(P,blocked){
     if(seen.size>=STUCK_ROOM) return {x:P.x+i*g,y:P.y+j*g}; seen.forEach(k=>nook.add(k)); }
   return null; }
 function stepOut(P,sp,dt,blocked,moved){
-  if(stuck.to){ const T=stuck.to, d=Math.hypot(T.x-P.x,T.y-P.y); if(d>STUCK_GRID*STUCK_FAR*1.5){ stuck.to=null; return; }      /* (she's been put somewhere else meanwhile) */
+  if(stuck.to){ const T=stuck.to, d=Math.hypot(T.x-P.x,T.y-P.y); if(d>STUCK_GRID*STUCK_FAR*1.5||(stuck.on+=dt)>1500){ stuck.to=null; return; }      /* (she's been put somewhere else meanwhile) */
     if(d<=sp){ P.x=T.x; P.y=T.y; stuck.to=null; } else { P.x+=(T.x-P.x)/d*sp; P.y+=(T.y-P.y)/d*sp; } return; }
   if(moved||G.swim||G.suit||!blocked(P.x,P.y)){ stuck.t=0; return; }
-  stuck.t+=dt; if(stuck.t<STUCK_MS) return; stuck.t=0; stuck.to=wayOut(P,blocked); }
+  stuck.t+=dt; if(stuck.t<STUCK_MS) return; stuck.t=0; stuck.on=0; stuck.to=wayOut(P,blocked); }
 function walk(dt,speed,blocked){
   const P=G.player;
   let dx=0,dy=0;
@@ -297,7 +297,7 @@ function updateWorld(dt){
   if(updateCast(dt)) return;               /* she stands and plays a field song */
   const P=G.player;
   if(G.poolSeq) updatePoolSeq(dt);
-  else walk(dt,WALK_SPEED*placePace(),(x,y)=>solidAt(x,y+9)||poolWall(x,y+9));     /* (her pace with her size where she is: PLACE_DEPTH) */
+  else walk(dt,WALK_SPEED*placePace(),inEdge((x,y)=>solidAt(x,y)||poolWall(x,y)));     /* (her pace with her size where she is: PLACE_DEPTH) */
   if(G.suit) poolRoom(dt);
   P.x=clamp(P.x,21,GARDEN.w-21); P.y=clamp(P.y,24,GARDEN.h-30);
   /* walking onto the path to town, the mountain or the dune trail takes her there (nearPlaceExit, as everywhere) */

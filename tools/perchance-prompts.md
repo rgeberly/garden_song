@@ -49,6 +49,9 @@ has opened all the same), then give the picture to the hidden file input, fill i
 picture and ask for three pictures of THE SAME PLACE "from exactly the same camera, everything exactly where it is"; `tools/align_season.py` takes out
 the small shift that's left. A thing to cut out: "on one plain flat light gray, completely empty".
 
+**A layout that must be kept** (Dec 26: the world map and Bayside Park, right in one or two tries): draw a rough sketch of it first with numbered boxes, attach that beside the
+painting for its style, and say what each number is and that the sketch is for where things go only.
+
 **A whole area in one prompt** (tried Dec 24 with the six root maps; it works, and is the way to do it): "Create SIX separate pictures, one for each numbered map below. Do not combine them into one picture, a grid or a collage.", then the rules they share once (style, light, floor, edges, scale), then MAP 1, its name, its shape, its layout, and so on. All six came in one answer, each in its own shape and all looking like one place, better matched than one at a time. Three missed a way in or out, so check each against its Ways; then one more prompt in the same thread naming the good ones to leave alone, and for each other "keep the picture as it is, but ..." with just what's wrong (or "paint this one again from the start"). Say what must NOT be there too ("no path at the bottom edge", "no opening in the back wall"): it likes to add a path toward the viewer and a tunnel in the middle.
 
 ## Animations: AutoSprite (optional)
