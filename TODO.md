@@ -10,13 +10,13 @@ What's still to make, as of Dec 26, 2026. **(you)** is yours, **(me)** is mine. 
 
 ## Next
 
-- [ ] (you) Watch the train and mail boat film (the art folder's `cutscenes/the way to sweetbay/`, wide and square) and say what to change. (me) Then build it in after New Game, skippable, with the biscuit line that night (`drafts/opening-train-scene-draft.md`)
+- [ ] (you) Watch the train and mail boat film, recut Dec 27: she looks up and talks, the boat really goes (the art folder's `cutscenes/the way to sweetbay/`, wide and square) and say what to change. (me) Then build it in after New Game, skippable, with the biscuit line that night (`drafts/opening-train-scene-draft.md`)
 - [ ] Later: animate the redrawn stills at top quality and recut "Meeting Ivy" (set aside Dec 26; its last still is `shot 5 (D, on the steps).png`, the user's pick)
 - [ ] (you) A playthrough from the start, on the phone or the TV: the best test there is now that the whole story is in
 
 ## The story
 
-- [ ] (you) Pick a Din and a Crystal on the Good or bad page; then their walks and runs for the ending
+- [ ] (you) Look at Din and Crystal in the ending (`?ending`), and say whether they, and Sunshine, should have faces in the talk box there instead of a light
 - [ ] (you, with me) The Onighee's eight-legged part hasn't the right number of legs: to be redone with you watching
 - [ ] After the ending, Fight God (decided Dec 19, not designed yet)
 - [ ] (you, optional) The inside of Gerald's cabin on Mount Smoky

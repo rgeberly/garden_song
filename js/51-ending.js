@@ -4,9 +4,8 @@
    game leads to it yet: the caverns under the Heartwood and the fight with the Onighee come first (endingStart is what the won
    fight should call).
    Every word is in ENDW: edit them freely, as in the opening.
-   What's a stand-in until it's drawn or recorded (the prompts: tools/perchance-prompts.md): the cavern itself (drawEndRoots), the
-   Onighee, the children and Sunshine (shapes of light cut from Kaitlyn's, Phil's and Ginger's own pictures: endGhost), Dizzy
-   (50-dizzy.js), the Heartwood's last stage (the Ancient one, bigger: endTreeK) and the creature's hum (made from the duet).
+   What's a stand-in until it's drawn or recorded (the prompts: tools/perchance-prompts.md): the creature's hum (made from the duet). Sunshine, Din
+   and Crystal have pictures of their own (sunLight, endGhost: tools/build_sunshine.py).
 
    Parts:  roots  under the Heartwood: the hum, Sunshine, the children, goodbye
            dawn   the garden at sunrise: what the light's waiting for
@@ -115,21 +114,21 @@ function endTick(dt){
   if(S&&S.tx!==undefined){ const dx=S.tx-S.x, dy=S.ty-S.y, d=Math.hypot(dx,dy), st=(SUNL?0.075:0.05)*dt; if(d<=st){ S.x=S.tx; S.y=S.ty; } else { S.x+=dx/d*st; S.y+=dy/d*st; S.moving=true; S.walkD=(S.walkD||0)+st; S.dir=dirFromVec(dx,dy); } }
 }
 const END_KEEP=document.createElement('canvas');
-/* somebody made of light: Din and Crystal are a picture of someone else's, in one colour, with a glow (stand-ins); Sunshine has pictures of her own, old and at six
-   (tools/build_sunshine.py), warmed by the light but still herself. LIGHT_SIX: how tall she is at six against Kaitlyn; RUN: how far she comes in a stride */
-const LIGHT_SIX=0.62, LIGHT_RUN=50;
+/* somebody made of light: Sunshine, old and at six, Din and Crystal, in pictures of their own (tools/build_sunshine.py), warmed by the light but still themselves.
+   LIGHT_SIX, LIGHT_TALL: how tall each child is against Kaitlyn; LIGHT_RUN, LIGHT_WALK: how far they come in a stride */
+const LIGHT_SIX=0.62, LIGHT_RUN=50, LIGHT_WALK=34, LIGHT_TALL={din:0.68,crystal:0.58};
 let SUNL=null; const sunLightImg=()=>{ if(typeof SUNSHINE_ART==='undefined') return null; if(!SUNL) SUNL=fetchImg(SUNSHINE_ART.img); return imgOk(SUNL)?SUNL:null; };
-/* her on c, feet at 0,0 (its scale: her sheet's px); t: 0 old, 1 a little girl, in between one fading into the other */
+/* one of them on c, feet at 0,0 (its scale: their sheet's px); t: 'din' or 'crystal'; or for her 0 old, 1 a little girl, in between one fading into the other */
 function sunLight(c,g,t){ const im=sunLightImg(), dir=FOLK_DIRS[(g.dir??4)&7];
-  for(const [w,a,k] of [['old',1-t,0.97],['six',t,LIGHT_SIX]]){ if(a<0.01) continue;
-    const A=SUNSHINE_ART[w], run=w==='six'&&g.moving, row=A.rows[(run?'run_':'idle_')+dir], [sx,sy,q,h,ox,oy]=row[run?Math.floor((g.walkD||0)/LIGHT_RUN*row.length)%row.length:folkIdleAt(row.length,w==='six'?311:77,true)], z=165/SC/A.h*k;
+  for(const [w,a,k] of t in LIGHT_TALL?[[t,1,LIGHT_TALL[t]]]:[['old',1-t,0.97],['six',t,LIGHT_SIX]]){ if(a<0.01) continue;
+    const A=SUNSHINE_ART[w], go=w!=='old'&&g.moving, row=A.rows[(go?w==='six'?'run_':'walk_':'idle_')+dir]||A.rows.idle_west, [sx,sy,q,h,ox,oy]=row[go?Math.floor((g.walkD||0)/(w==='six'?LIGHT_RUN:LIGHT_WALK)*row.length)%row.length:folkIdleAt(row.length,{old:77,six:311,din:140,crystal:530}[w],true)], z=165/SC/A.h*k;
     c.globalAlpha=a; c.drawImage(im,sx,sy,q,h,ox*z,oy*z,q*z,h*z); }
   c.globalAlpha=1; }
 function endGhost(n,x,y,g){
-  const col=GHOSTS[n].ghost, k=n==='Sunshine'||n==='Little'?1-0.42*g.kid:n==='Din'?0.62:0.55, hers=(n==='Sunshine'||n==='Little')&&sunLightImg(), s=hers?1.15:1.15*k, W=240, H=260, c0=END_KEEP; if(c0.width!==W*2){ c0.width=W*2; c0.height=H*2; }
+  const col=GHOSTS[n].ghost, k=n==='Sunshine'||n==='Little'?1-0.42*g.kid:n==='Din'?0.62:0.55, w=n.toLowerCase(), hers=!!sunLightImg()&&(n==='Sunshine'||n==='Little'||!!SUNSHINE_ART[w]), s=hers?1.15:1.15*k, W=240, H=260, c0=END_KEEP; if(c0.width!==W*2){ c0.width=W*2; c0.height=H*2; }
   const c=c0.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation='source-over'; c.clearRect(0,0,W*2,H*2); c.setTransform(2,0,0,2,W,(H-14)*2); c.scale(s,s);
   const grown=n==='Sunshine'&&g.kid<0.5, p={art:grown?'ginger':'phil',dir:g.dir,moving:g.moving,walkD:(g.walkD||0)*1.6,x:0,y:0};
-  if(hers) sunLight(c,g,n==='Little'?1:clamp((g.kid-0.25)*2.2,0,1));
+  if(hers) sunLight(c,g,w in LIGHT_TALL?w:n==='Little'?1:clamp((g.kid-0.25)*2.2,0,1));
   else if(n==='Din'||grown){ const F=folkFrame(p); if(F){ const [im,sx,sy,w,h,ox,oy]=F; c.scale(1/SC,1/SC); c.drawImage(im,sx,sy,w,h,ox,oy,w,h); } } else { const ka=KACT; KACT=null; try{ drawKaitlyn(c,0,0,g.dir,G.t,false,g.moving); } finally{ KACT=ka; } }      /* (as she stands, not kneeling by Dizzy as Kaitlyn is) */
   c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation='source-atop'; c.globalAlpha=hers?0.14:0.62; c.fillStyle=col; c.fillRect(0,0,W*2,H*2); c.globalAlpha=1;
   const q=0.85+0.15*Math.sin(G.t/500+x); glowAt(x,y-34*k,64*k,col,0.5*g.a*q); glowAt(x,y-2,26*k,col,0.35*g.a);
@@ -181,7 +180,7 @@ function drawEndRoots(){
 }
 /* everything the cavern shows, asked for before it fades in and waited for in the dark (as the opening's opReady): its painting, the creature's sheet, the lantern,
    and Ginger's and Phil's sheets, which Sunshine and Din are made of (she didn't show when Ginger's hadn't come), and the tunes */
-function endRootsReady(){ const ok=[endCave(),enemySheet('onighee'),endLampImg(),typeof SUNSHINE_ART==='undefined'?folkSheet('ginger'):sunLightImg(),folkSheet('phil')].every(x=>!!x); ['sunshine_duet','onighee_hum','sunshine_hum'].forEach(k=>{ const a=trackFor(k); if(a&&a.readyState<2&&!a._asked){ a._asked=true; try{ a.load(); }catch(e){} } }); return ok; }
+function endRootsReady(){ const ok=[endCave(),enemySheet('onighee'),endLampImg(),typeof SUNSHINE_ART==='undefined'?folkSheet('ginger')&&folkSheet('phil'):sunLightImg()].every(x=>!!x); ['sunshine_duet','onighee_hum','sunshine_hum'].forEach(k=>{ const a=trackFor(k); if(a&&a.readyState<2&&!a._asked){ a._asked=true; try{ a.load(); }catch(e){} } }); return ok; }
 /* Sunshine's hum under the children's words goes round: its last note dies away as its first comes in again (it ends and begins on the same note; the track's own
    end is 3 s of silence, then a second more before it starts). Only here: the opening jumps about in this tune (HUM_END), so it's no loop of its own in loops.js */
 const END_HUM_LOOP={start:1.6,end:158.4,xf:2.4};

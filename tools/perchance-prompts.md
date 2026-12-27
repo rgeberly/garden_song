@@ -3,25 +3,11 @@
 Checked on Dec 25, 2026. Finished prompts are in `tools/art-done.md`; the list as it was before is in `docs/old-lists/`.
 
 **Maps and paintings are made in Gemini, characters and items in AutoSprite.** Most needed first:
-1. **The ending's people**: Din's and Crystal's walks, once you've picked one draft of each (Good or bad page). Sunshine's are done.
+1. **The ending's people**: only faces for the talk box are left, if you want them: Din and Crystal, serious and gentle (theirs smile). Their standing and walking, and all of Sunshine's, are done.
 2. Optional: Kaitlyn carrying the Veil Lantern, Gerald's cabin inside, Dizzy's bed.
 
 A painting that replaces one already in the game goes in the art folder's `new paintings/`, under the name shown, so the old one stays
 safe until I switch it in. Everything else goes straight to the name shown.
-
-## The ending's people: AutoSprite
-
-`?ending` plays a draft of it with shapes of light. All of these in the characters' style (clean cel shading, thin dark outline, on grey). I make them
-glow in the game, so draw them plain.
-
-| Save as | Description |
-|---|---|
-| `people/Sunshine/sunshine.png` | an old woman of about seventy-six, standing, full body, sturdy and warm, white hair in a loose bun with a pencil through it, a faded yellow cardigan over a flowered dress, gardening gloves in one pocket, muddy boots, a small round sun pendant, a wide smile with deep laugh lines. Then `portrait.png`, `portrait sad.png` (smiling through it), `portrait scolding.png` |
-| `people/Sunshine/sunshine child.png` | the same person at six: the same grin with a front tooth missing, a yellow sundress, bare feet, scabbed knees |
-| `people/Din/din.png` | a boy of seven from seventy years ago, skinny, dark hair that won't lie flat, short trousers with one brace, a striped shirt, one sock down. Then `portrait.png`, `portrait sorry.png` |
-| `people/Crystal/crystal.png` | a girl of five from seventy years ago, his little sister, the same dark hair in two uneven bunches, a pale pinafore, round cheeks, chin up. Then `portrait.png`, `portrait sorry.png` |
-
-Each child: idle and walk facing `right` and `left`, and a run facing `up`. Sunshine: idle and walk `right` and `left`.
 
 **The Onighee**: a first try is made (Dec 21, `enemies/onighee/`); its prompts are in `tools/art-done.md`. Its `attack2` (a slam) could do with
 another go from a smaller pose: its fingertips leave the picture.

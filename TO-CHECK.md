@@ -33,7 +33,9 @@ The newest pictures are on the Good or bad page, in "Dec 27: puppy Dizzy".
 - [ ] **Your painting of Cap'n's kiss** in the game: it opens on the whole dock, then drifts in
 - [ ] **Sunshine in the ending** with her own pictures, old and as a little girl (`?ending`, and `?ending=dawn` for the garden).
 - [ ] **Stopping a memory**: Lore > Memories, pick one, press Back.
-- [ ] **The train and mail boat film**: `cutscenes/the way to sweetbay/The way to Sweetbay (square).mp4` and `(wide)`. Not in the game yet.
+- [ ] **The train and mail boat film**: `cutscenes/the way to sweetbay/The way to Sweetbay (square).mp4` and `(wide)`, recut Dec 27 with two new parts: she looks up and talks with the conductor, and the mail boat travels to the dock. Not in the game yet.
+- [ ] **Din and Crystal in the ending** (`?ending`): your own two designs, standing before Kaitlyn and walking up into the light.
+- [ ] **AutoSprite's unused drafts**: 39 characters are in a folder there called "Old drafts (safe to delete)". All of them are saved in the art folder or were only working sheets.
 - [ ] **Puppy Dizzy brown and brindle**, in the photograph of train picture 3 and in the ending (`?ending=dawn`): on the Good or bad page. (All the other train pictures, and Doc's kiss, you've said yes to)
 - [ ] **The Nest and the way further down** (`?alltest&roots=onighee`): the creature says its line and drops down a hole; she can follow it or go back up first.
       The fight and the ending are at the very bottom. The Nest has ordinary pests now, Bingbong and Panama Jr. Jr. among them. Words: `ROOTW` (`hole2`,

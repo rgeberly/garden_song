@@ -1971,3 +1971,4 @@ Dec 26, evening: from Gemini, the bay to fish in (`scenes wide/fishing_bay.png`)
 `scenes story/evening with doc.png`, `stars with doc.png` (its sky left empty: the stars are drawn in code), `evening with bella.png`; `shop items/Half a Tennis Ball.png`. From the sheets "Evening under the stars sheet" and "Evening with the dog sheet".
 
 Dec 26, night: from AutoSprite, the train and mail boat's six stills (`cutscenes/the way to sweetbay/`), and Cap'n's and Doc's evenings repainted (`scenes story/`: the whole square platform; halfway down the dock).
+Dec 27: from AutoSprite, Din and Crystal for the ending (`people/Din/`, `people/Crystal/`: idle and walk, all eight ways, and their four reference views), and four more clips of the train film (`cutscenes/the way to sweetbay/video/` s7 to s10: she looks up, they talk, the boat travels, the packet's handed over).
