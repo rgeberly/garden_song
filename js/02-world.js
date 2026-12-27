@@ -169,7 +169,7 @@ function propEnts(key,aw,at,s,after,ry=1){
     if(l>b.canvas.width||t>b.canvas.height||l+w*k*T.a<0||t+h*fy*s*T.d<0) return;                  /* (out of view) */
     b.imageSmoothingEnabled=true;
     if(SHADE.her&&!(typeof roofSee==='function'&&(roofSee(key,x,y,w,h)||{a:1}).a<0.98)) propShade(tintOf(key),i,im,sx,sy,w,h,X,Y,w*f*s,h*fy*s);      /* (she's drawn already: it's in front of her) */
-    const see=typeof titucSee==='function'?titucSee(x*f,y*fy,w*f,h*fy,base*fy):1;      /* (what's in front of a scene behind a building turns see-through: 82-tituba-chest.js) */
+    const see=(typeof titucSee==='function'?titucSee(x*f,y*fy,w*f,h*fy,base*fy):1)*(typeof chestFade==='function'?chestFade(x*f,y*fy,w*f,h*fy,base*fy):1);      /* (what's in front of a scene behind a building turns see-through: 82-tituba-chest.js) */
     const rf=typeof roofSee==='function'?roofSee(key,x,y,w,h):null;                /* (a roof she's under: its top part fades, its posts don't: 107-bayside.js) */
     if(rf&&rf.a<1){ const q=rf.y-y; b.save(); b.globalAlpha*=rf.a; b.drawImage(im,sx,sy,w,q,X,Y,w*f*s,q*fy*s); b.restore(); b.drawImage(im,sx,sy+q,w,h-q,X,Y+q*fy*s,w*f*s,(h-q)*fy*s); }
     else if(see<1){ b.save(); b.globalAlpha*=see; b.drawImage(im,sx,sy,w,h,X,Y,w*f*s,h*fy*s); b.restore(); } else b.drawImage(im,sx,sy,w,h,X,Y,w*f*s,h*fy*s);

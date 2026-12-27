@@ -30,7 +30,7 @@ function cpos(e){ const r=cv.getBoundingClientRect();
 cv.addEventListener('pointerdown',e=>{ e.preventDefault(); initAudio();
   if(AC&&AC.state==='suspended')AC.resume();
   const p=cpos(e); touches[e.pointerId]=p;
-  if(!deckTouch(p.rx,p.hy,e.pointerId)) onTouch(p.x,p.y,e.pointerId,p.hy);
+  if(!deckTouch(p.rx,p.hy,e.pointerId)){ onTouch(p.x,p.y,e.pointerId,p.hy); p.map=mapFree()&&p.hy<(WIDE?VIEW_H:HUD_Y); }      /* (map: a finger on the map itself, to look about or pinch) */
   try{cv.setPointerCapture(e.pointerId);}catch(_){} });
 cv.addEventListener('pointermove',e=>{ if(touches[e.pointerId]){ const p=cpos(e);
   touches[e.pointerId].x=p.x; touches[e.pointerId].y=p.y; onTouchMove(p.x,p.y,e.pointerId,p.hy,p.rx);} });
@@ -136,14 +136,14 @@ function touchAt(x,y,id,hy){
   if(G.scene==='world'&&x>SYS.x&&x<SYS.x+SYS.w&&hy>SYS.y&&hy<SYS.y+SYS.h) openSys();
   else if(G.scene==='world'&&onClock(x,y)) askWait();          /* (the clock: wait a while, 14-daytime.js) */
 }
-/* two fingers on the map (not on the pad or a button): pinch to zoom */
+/* two fingers on the map (not on the pad or a button): pinch to zoom. One looks about: lookFinger, 06-overworld.js */
 let pinch=null;
 function pinchMove(){
-  const L=G.scene==='world'?Object.keys(touches).filter(i=>String(padId)!==i&&touches[i].hy<(WIDE?VIEW_H:HUD_Y)).map(i=>touches[i]):[];
+  const L=mapFree()?Object.values(touches).filter(t=>t.map):[];
   if(L.length!==2){ pinch=null; return; }
   const d=Math.hypot(L[0].x-L[1].x,L[0].y-L[1].y); if(pinch&&pinch>20&&d>20) zoomBy(d/pinch); pinch=d;
 }
-cv.addEventListener('wheel',e=>{ if(G.scene!=='world') return; e.preventDefault(); zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode===1?33:1),-240,240)*0.0011)); },{passive:false});
+cv.addEventListener('wheel',e=>{ if(G.scene!=='world') return; e.preventDefault(); if(!mapFree()) return; zoomBy(Math.exp(-clamp(e.deltaY*(e.deltaMode===1?33:1),-240,240)*0.0011)); },{passive:false});
 function onTouchMove(x,y,id,hy,rx=x){
   pinchMove();
   if(padId===id) setPad(rx,hy);
@@ -176,9 +176,9 @@ function pressKey(k){
   else if(G.scene==='world'&&k==='t') askWait();
   else if(G.scene==='world'&&k==='c') openCalendar();
   else if(G.scene==='world'&&k==='n') openMap();
-  else if(G.scene==='world'&&(k==='='||k==='+')) zoomBy(1.1);
-  else if(G.scene==='world'&&(k==='-'||k==='_')) zoomBy(1/1.1);
-  else if(G.scene==='world'&&k==='0') setZoom(1);
+  else if(mapFree()&&(k==='='||k==='+')) zoomBy(1.1);
+  else if(mapFree()&&(k==='-'||k==='_')) zoomBy(1/1.1);
+  else if(mapFree()&&k==='0') setZoom(1);
   else if(G.scene==='world'&&isBack(k)&&G.runMode==='toggle'){ G.runOn=!G.runOn; say(G.runOn?"Running.":"Walking."); }
   else if(G.scene==='menu') menuKey(k);
   else if(G.scene==='shop') shopKey(k);

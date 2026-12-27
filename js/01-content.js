@@ -117,7 +117,7 @@ const PESTS={
           about:"Lives in a borrowed shell and pinches first, asks later.",skills:[
     {name:"Pinch",kind:'hit',pow:1,w:3,fx:'pinch'},
     {name:"Shell Up",kind:'guard',w:1,fx:'shell'},
-    {name:"Claw Crush",kind:'hit',pow:1.5,w:1,fx:'pinch'}]},
+    {name:"Claw Crush",kind:'hit',pow:1.5,w:1,fx:'pinch',mark:'crunch'}]},
   crow   :{name:"Spiteful Crow",hp:57, atk:8, def:3, agi:11, xp:28, coin:11,min:3, col:'#3a5aa8',lv:4,
           about:"Clever, petty and remembers your face. Forever.",skills:[
     {name:"Peck",kind:'hit',pow:1,w:3,fx:'peck'},
@@ -245,8 +245,8 @@ const PESTS={
   cancer :{name:"Cancer",proper:true,        hp:800,acts:2,atk:39,def:10, agi:9,  xp:1550,coin:105,min:1, col:'#3a6ab0',lv:12,where:'beach',boss:true,few:true,size:1.25,night:true,
           intro:"Cancer, king of the dock, rises from the deep!",noFlee:"Cancer's claws block the way!",outro:"Cancer sinks back into the dark! ",
           about:"A blue crab the size of a truck, in armor it took from something bigger.",skills:[
-    {name:"Big Pinch",kind:'hit',pow:1,w:3,fx:'pinch'},
-    {name:"Don't Let Go",kind:'hit',pow:0.9,w:2,st:'bound',p:0.6,fx:'pinch'},
+    {name:"Big Pinch",kind:'hit',pow:1,w:3,fx:'pinch',mark:'crunch'},
+    {name:"Don't Let Go",kind:'hit',pow:0.9,w:2,st:'bound',p:0.6,fx:'pinch',mark:'crunch'},
     {name:"Sideways Slam",kind:'all',pow:0.7,w:2,fx:'bash'},
     {name:"Hunker Down",kind:'guard',w:1,fx:'shell'}]},
   /* the shark of Summer 4, the only day it comes in (sharkTick, 39-sea-pests.js); trophy: always leaves its rare find */
@@ -282,8 +282,8 @@ const PESTS={
     {name:"Coil",kind:'guard',w:1,fx:'shell'}]},
   snapper:{name:"Snapping Turtle",hp:493,atk:68,def:23.1,agi:9.5, xp:266,coin:78,min:1, col:'#5a6a3a',lv:25,where:'deepwoods',
           about:"Older than the trees and grumpier than all of them. It doesn't let go.",skills:[
-    {name:"Snap",kind:'hit',pow:1.1,w:3,st:'bound',p:0.3,fx:'bite'},
-    {name:"Death Grip",kind:'hit',pow:1.6,w:1,st:'bound',p:0.6,fx:'bite'},
+    {name:"Snap",kind:'hit',pow:1.1,w:3,st:'bound',p:0.3,fx:'bite',mark:'chomp'},
+    {name:"Death Grip",kind:'hit',pow:1.6,w:1,st:'bound',p:0.6,fx:'bite',mark:'chomp'},
     {name:"Pull In",kind:'guard',w:2,fx:'shell'}]},
   nightjar:{name:"Chuck-will's-widow",hp:315,atk:68,def:9.2,agi:21.5,xp:257,coin:75,min:1, col:'#7a6248',lv:25,where:'deepwoods',night:true,
           about:"Sings its own name all night long. Nobody knows who Chuck was, or what he left.",skills:[

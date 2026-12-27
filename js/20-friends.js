@@ -168,7 +168,7 @@ function tituCue(){
 
 /* ---------- Tituba ---------- */
 const tituMeets=()=>[
-  {say:'kaitlyn',face:'kaitlyn-warm-smile',text:"Oh! Hello there, kitty. Aren't you a pretty thing?"},
+  {say:'kaitlyn',face:'kaitlyn-warm-smile',text:(G.story.parkCat?"Oh! It's you! The kitty from the park!":"Oh! Hello there, kitty.")+" Aren't you a pretty thing?"},
   {say:'tituba',label:"Siamese cat",text:"...",meow:true},
   {say:'kaitlyn',face:'kaitlyn-questioning',text:"Look at those big blue eyes. Are you lost? Do you have a home?"},
   {say:'tituba',label:"Siamese cat",text:"Hmph."},

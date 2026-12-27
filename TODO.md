@@ -10,13 +10,12 @@ What's still to make, as of Dec 26, 2026. **(you)** is yours, **(me)** is mine. 
 
 ## Next
 
-- [ ] (you) Watch the train and mail boat film, recut Dec 27: she looks up and talks, the boat really goes (the art folder's `cutscenes/the way to sweetbay/`, wide and square) and say what to change. (me) Then build it in after New Game, skippable, with the biscuit line that night (`drafts/opening-train-scene-draft.md`)
 - [ ] Later: animate the redrawn stills at top quality and recut "Meeting Ivy" (set aside Dec 26; its last still is `shot 5 (D, on the steps).png`, the user's pick)
 - [ ] (you) A playthrough from the start, on the phone or the TV: the best test there is now that the whole story is in
 
 ## The story
 
-- [ ] (you) Look at Din and Crystal in the ending (`?ending`), and say whether they, and Sunshine, should have faces in the talk box there instead of a light
+- [ ] (you) Look at Din, Crystal and Sunshine in the ending (`?ending`), with their faces in the talk box
 - [ ] (you, with me) The Onighee's eight-legged part hasn't the right number of legs: to be redone with you watching
 - [ ] After the ending, Fight God (decided Dec 19, not designed yet)
 - [ ] (you, optional) The inside of Gerald's cabin on Mount Smoky
@@ -24,7 +23,6 @@ What's still to make, as of Dec 26, 2026. **(you)** is yours, **(me)** is mine. 
 ## People
 
 - [ ] (you) Record Kaitlyn's 17 shouts (anyone's voice; a pitch can be set in the file's name): the list is in the sound effects editor, "Kaitlyn's shouts"
-- [ ] (me) Dracula's evening at the park, a kiss allowed (the user, Dec 26): a draft first. Then Ginger's, Gerald's and the others', as friends
 - [ ] (you) Some real songs for Scooter's busking (`SCOOTER_SONGS`), then (me) a tip jar and louder as she nears
 - [ ] Another church outfit, less girlish: one design picture first
 - [ ] (you) More for Dracula to say at each heart: `drafts/dracula-hearts-draft.md` is ready to read
@@ -38,7 +36,6 @@ What's still to make, as of Dec 26, 2026. **(you)** is yours, **(me)** is mine. 
 
 - [ ] (you) Listen to the graveyard's two new tracks where they loop (http://localhost:8000/tools/loop-test.html)
 - [ ] (you) Silent Night and Deck the Halls (flute and backing), and Christmas music, or say the stand-ins will do
-- [ ] (you) Tidy Sunshine's Song's notes in the song editor (`sunshine`)
 - [ ] The beach, the forests, the slough, the den and the Back Lane borrow other places' music (the first village theme,
       `spring_village_old`, isn't used anywhere: it might suit the Back Lane)
 - [ ] The creature's own hum, one voice and then two (a stand-in is made from the duet)
@@ -53,7 +50,7 @@ What's still to make, as of Dec 26, 2026. **(you)** is yours, **(me)** is mine. 
 
 Recordings go in the art folder's `sfx/`, then `python tools/build_sfx.py`, or drop them on the sound effects editor. A name ending in
 a number ("bite 2") is another take. Until they exist the game plays something else.
-- [ ] `splash.wav`, `save.wav`, `bella whine.wav`, `bella tilt.wav`, `dizzy fall.wav`, `kath yowl.wav`
+- [ ] `splash.wav`, `save.wav`, `bella whine.wav`, `bella tilt.wav`, `kath yowl.wav`
 - [ ] `item out.wav`, `item toss.wav` (an item used in a fight), `pep cutin.wav`, `trouble sleep.wav`, `trouble hush.wav`
 - [ ] The rhythm game's count-in and a "perfect" fanfare; the Pep meter filling; EXP ticking on the results
 - [ ] A friend going down; a pest running off; the party fleeing; Baby Tiny One begging and gulping

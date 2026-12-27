@@ -241,7 +241,7 @@ function folkHere(key){
     const s=folkSeg(F); if(!s||s.place!==key||hide&&hide.has(F.name)) continue;
     const o=F.obj, rt=F.rt;
     o.shop=s.shop; o.reach=s.reach; o.seg=s; o.run=!!s.run; o.sleepy=!!s.sleepy; o.busk=!!s.busk;
-    o.fade=1; o.act=null; o.seated=false; o.umbrella=o.name==='Sister Colette'&&!PLACES[key].room;      /* (hers goes everywhere out of doors with her, rain or shine; everyone's from the funeral stayed in their hands: the user, Dec 24) */
+    o.fade=1; o.act=null; o.seated=false; o.umbrella=o.name==='Sister Colette'&&!PLACES[key].room&&G.clock<sunsetHour()*60;      /* (hers goes everywhere out of doors with her by day, rain or shine (no need of it after dark: the user, Dec 27); everyone's from the funeral stayed in their hands: the user, Dec 24) */
     if(s.route){ const R=s.route, L=routeLen(R), d=folkRouteD(s,L), p=routeAt(R,d); o.fade=doorFade(F,s,L); if(!o.fade) continue;
       o.x=p.x; o.y=p.y; o.dir=p.dir; o.moving=d<L; o.walkD=d;
       const h=R.hop&&hopAt(R,d); if(h){ o.x=h.x; o.y=h.y; o.dir=h.dir; o.moving=false; o.fade=h.a; } }                    /* (walkD: how far they've come, for their steps: drawFolk) */

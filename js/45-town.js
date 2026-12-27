@@ -46,13 +46,13 @@ const TOWN_LIGHTS=[
   lit([[408,82],[420,85],[420,106],[408,103]],1.3,'#ffb850'),lit([[423,85],[442,89],[442,112],[423,107]],1.3,'#ffb850'),lit([[446,90],[457,92],[457,114],[446,112]],1.3,'#ffb850'),   /* the Tipsy Toad's, all of them */
   lit([[497,95],[507,92],[507,109],[497,112]],1.2,'#ffb850'),lit([[548,73],[557,71],[557,87],[548,90]],1.2,'#ffb850'),lit([[545,126],[553,124],[553,134],[545,137]],1.2,'#ffb850'),
   lit([[458,153],[467,155],[467,170],[458,168]],1.3,'#ffb850'),lit([[492,150],[500,148],[500,162],[492,165]],1.3,'#ffb850'),
-  {x:411,y:146,r:34,col:'#ffb860',a:1.1,core:2,fl:1},{x:432,y:196,r:44,col:'#ffb860',a:0.6,core:0.25,fl:1},   /* the lantern by its door, and its light on the step */
+  {x:411,y:146,r:34,col:'#ffb860',a:1.1,core:2,fl:1},   /* the lantern by its door */
   lit([[515,182],[527,184],[527,200],[515,198]],0.6),lit([[530,245],[554,250],[554,276],[530,268]],0.6),       /* the Chumgrinder's */
   lit([[70,446],[75,443],[82,446],[82,459],[70,462]],0.7),lit([[104,468],[118,464],[118,480],[104,486]],0.75),lit([[12,512],[27,507],[27,528],[12,534]],0.75),    /* the cottages' */
   {x:96,y:492,r:26,col:'#ffc868',a:0.75,core:1.4,fl:1},      /* the HOA President's lantern */
   lit([[645,478],[659,482],[659,503],[645,498]],0.7),lit([[614,522],[626,526],[626,546],[614,541]],0.75),lit([[673,550],[686,554],[686,575],[673,570]],0.75),
   lit([[395,693],[407,697],[407,714],[395,709]],0.7),
-  ...lampPost(262,79,112,40),...lampPost(440.5,214,288),...lampPost(174,423,522),...lampPost(545,434,518)];   /* the street lamps */
+  ...lampPost(262,79),...lampPost(440.5,214),...lampPost(174,423),...lampPost(545,434)];   /* the street lamps */
 /* Where they stand and walk in it (Dec 18, 2026, once its walls were traced properly): the spots at each door, and every
    walk between two of them laid out over open ground, clear of walls, furniture and the request board in every season.
    A walk is used either way round. The morning run goes round the fountain, Phil on the inside (RUN_LAPS). */

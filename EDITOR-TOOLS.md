@@ -82,7 +82,7 @@ python serve.py
 | `?withered` | The withered garden from the opening. |
 | `?hwstage=1` | The Heartwood in the garden at that stage, 1 (seed) to 6 (ancient), to look at each. |
 | `?duffel` | Kaitlyn with her duffel bag from the opening. |
-| `?opening` | The opening from the start, with New Game. Nothing is saved. `?opening=funeral` starts at a scene: garden, letter, run, square, funeral, grave, after, walk, home, morning. Its words are at the top of `js/48-opening.js`. |
+| `?opening` | The opening from the start, with New Game: the train and mail boat first (Back asks to skip it; `wayPlay()` in the console plays just that; its words are at the top of `js/111-way-to-sweetbay.js`), then the dock, the park and the village. Nothing is saved. `?opening=funeral` starts at a scene: garden, letter, run, square, funeral, grave, after, walk, home, morning. Its words are at the top of `js/48-opening.js`. |
 | `?alltest`, then `dizzyTest('night')` in the console | The first night: the shadow by the Heartwood, and Dizzy's second fall. `dizzyTest('join')` has her ready to join: pat her. Nothing is saved. |
 | `?alltest`, then `saplingTest('letter')` in the console | The HOA President's part of the story: `'letter'` on the porch, `'door'` in the village, `'inspect'` in the garden, `'beaten'` after the fight, `'fall'` for Dizzy's. |
 | `?alltest&kathmandu` | Tonight's one of Kathmandu's: `wildTest('kathmandu')` in the console goes to the dune trail after dark. |
@@ -97,6 +97,7 @@ python serve.py
 | `?alltest&date` | Cap'n's evening at Bayside Park, from under the lamp. `&date=ask` at his shop, `&date=dock` as the fishing begins, `&date=night` the end of it; `dateTest('night',6)` in the console for a lovely one. |
 | `?alltest&doc` | Doc's evening at Bayside Park, from where he's waiting. `&doc=ask` at his clinic (he asks her), `&doc=stars` the star-gazing, `&doc=rail` the end of it. |
 | `?alltest&bella` | Bella's evening there. `&bella=ask` in the village, `&bella=ball` the ball, `&bella=dock` the end of it. |
+| `?alltest&evening=ginger` | Anybody else's evening there: ginger, gerald, phil, lil, scooter, ruby, chason, colette, dracula or panama. `eveTest('ginger','ask')` in the console for being asked, `'act'` for what they do, `'last'` for the end of it (and a number for how well it's gone: `eveTest('ginger','last',4)`). |
 | `?alltest&map` | Kaitlyn's map, all of it. `&map=start` is a new game's, `&map=chapter` partway, `&map=none` empty; `mapTest(...)` in the console does the same. |
 | `bossTest('shark')` | In the console of `?alltest` or `?partytest`: starts a fight with that boss where it belongs (`'shark'` is Chumgrinder; also `'cancer'`, `'bigfoot'`, `'hoa'`). |
 | `?faces=portrait` | The townsfolk's portraits in the talk box instead of their standing pictures. |
@@ -129,6 +130,7 @@ In Settings, **Rhythm timing** calibrates the sound delay of the device you're p
 | `python tools/find_loops.py [tracks]` | Where each music track loops. |
 | `python tools/build_world_map.py` | Kaitlyn's map, cut into its places (from `menus/world map/world map.png`). |
 | `python tools/build_park_roof.py`, `build_park_lantern.py` | What's behind the shelter's roof at Bayside Park as it fades; Cap'n's lantern and the painting of his evening. |
+| `python tools/build_evenings.py [names]` | The other evenings' paintings, from the art folder's `scenes story/evening with <name>.png`. |
 | `python tools/build_pelican.py` | Bayside Park's pelican, sitting and flying (from `creatures/park pelican/`). |
 | `python tools/build_dracula_coat.py`, `build_oni_peek.py`, `build_hole.py` | Dracula's open coat (Hellfire), the Onighee peering round its root, the hole under the Heartwood. |
 | `python tools/build_jumps.py` | Fish jump sheets. |

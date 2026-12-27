@@ -570,21 +570,28 @@ function drawTroubles(dt){
    jabs, and the pests' bites, pinches, claws, pecks, stings and bashes on the party. Each
    plays on its own clock (B.marks) from the moment of the hit. dir: 1 when the blow comes
    from the left (the party hitting a pest), -1 from the right (a pest hitting the party). */
-const MARK_MS={roll:760,fangs:620,claws:480,chomp:560,kick:360,karate:460,beak:320,pinch:520,sting:620,bash:400,bite:520};
+const MARK_MS={roll:760,fangs:620,claws:480,chomp:560,crunch:560,gums:640,kick:360,karate:460,beak:320,pinch:520,sting:620,bash:400,bite:520};
 /* each member's own hit (their regular attack), and skills that hit like it */
 const ATTACK_MARK={kaitlyn:'kick',ivy:'fangs',tituba:'claws',tex:'chomp'};
 const SKILL_MARK={peck:'beak',pounce:'claws',burglar:'claws',slam:'bash'};
 /* the pests' blows, by their effect */
+/* (a pest's move can have a mark of its own, sk.mark: Tex's beak for a turtle's snap, and closed sideways for a big crab's claw: the user, Dec 27) */
+const foeMark=sk=>sk.mark||FOE_MARK[sk.fx];
 const FOE_MARK={bite:'bite',pinch:'pinch',claw:'claws',peck:'beak',bash:'bash',dive:'bash',sting:'sting',spines:'sting'};
 function hitMark(type,x,y,s,dir,opt){ if(!FX2||!MARK_MS[type]) return;
   if(FXD){ const D=FXD.D; x+=D.dx*DRAWN_PX; y+=D.dy*DRAWN_PX; s=(s||1)*D.size; if(D.flip) dir=-(dir||1); }   /* (a move's drawn-effect settings) */
   (B.marks||(B.marks=[])).push({type,x,y,s:s||1,dir:dir||1,t:0,seed:Math.random()*100,...opt});
-  if(type==='chomp'||type==='karate') quake(type==='karate'?5:3.5,260); }
+  if(type==='chomp'||type==='crunch'||type==='karate') quake(type==='karate'?5:3.5,260); }
 /* on a pest (where a blow lands on it), or on a member; MARK_SCALE: how big they all are */
 const MARK_SCALE=1.6;
 function markFoe(type,f,opt){ const r=foeBox(f); hitMark(type,r.x+r.w*0.42,r.y+r.h*0.5,foeSpot(f).s*MARK_SCALE,1,opt); }
 function markMember(type,id,opt){ const s=slotOf(id); hitMark(type,s.x+6*s.s,(s.y+headOf(id))/2,s.s*MARK_SCALE,-1,opt); }
 const easeOut=q=>1-Math.pow(1-clamp(q,0,1),3);
+/* a jaw or a claw closing on something, drawn round 0,0 by fn on a canvas of its own, its cut-off back end faded away (from -w to -w*fade), then laid at x,y */
+let JAW_CV=null;
+function jawSoft(x,y,w,R,fade,turn,fn){ const T=b.getTransform(), k=Math.hypot(T.a,T.b)||1, n=Math.min(700,Math.ceil(R*2*k)), c=JAW_CV||(JAW_CV=document.createElement('canvas')); if(c.width<n||c.height<n){ c.width=c.height=n; } const g=c.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-over'; g.globalAlpha=1; g.clearRect(0,0,c.width,c.height);
+  g.setTransform(n/(2*R),0,0,n/(2*R),n/2,n/2); g.lineCap=g.lineJoin='round'; const was=b; b=g; try{ fn(); } finally{ b=was; } g.globalCompositeOperation='destination-in'; const q=g.createLinearGradient(-w,0,-w*fade,0); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(1,'#000'); g.fillStyle=q; g.fillRect(-R,-R,2*R,2*R);
+  b.save(); b.translate(x,y); b.scale(turn[0],1); b.rotate(turn[1]); b.imageSmoothingEnabled=true; b.drawImage(c,0,0,n,n,-R,-R,2*R,2*R); b.restore(); }
 function drawMarks(dt){
   const L=B.marks; if(!L||!L.length) return;
   L.forEach(M=>{ M.t+=dt; const T=MARK_MS[M.type], q=M.t/T; if(q>=1) return;
@@ -624,22 +631,48 @@ function drawMarks(dt){
         const px_=0.68*(i-1)*11*s, py_=-0.73*(i-1)*11*s*dir;
         const P=[]; for(let j=0;j<=10;j++){ const u=j/10*d; P.push([x+(-16+u*32)*s*dir+px_, y+(-16+u*30)*s+py_*dir*dir-Math.sin(u*Math.PI)*4*s]); }
         glowPath(P,col,1.7*s*(0.4+0.6*out),out); }
+    } else if(M.type==='crunch'){
+      /* a crab's claw shuts on it from above: a big curved finger with a knobbly edge, and the smaller one that meets it (the user, Dec 27: it had the tortoise's beak) */
+      const snap=easeOut(M.t/150), open=(1-snap)*0.55, w=21*s; b.globalAlpha=M.t<300?1:out;
+      jawSoft(x,y,w,34*s,0.25,[dir,-Math.PI*0.40],()=>{ b.lineWidth=1.4; const finger=(up,z,c0,c1)=>{ b.save(); b.translate(-w,0); b.rotate(-up*open); b.translate(w,0); b.beginPath(); b.moveTo(-w,-up*12*z*s); b.bezierCurveTo(-w*0.35,-up*21*z*s,w*0.72,-up*17*z*s,w*1.05,up*1.2*s); b.quadraticCurveTo(w*0.78,-up*5*z*s,w*0.55,-up*4.6*z*s);
+          for(const [q,h] of [[0.42,1.2],[0.3,4.4],[0.14,0.8],[0.0,4.2],[-0.18,0.6],[-0.36,3.6],[-0.6,1.4]]) b.lineTo(w*q,-up*h*z*s); b.lineTo(-w,-up*1.2*s); b.closePath(); const g=b.createLinearGradient(0,-up*17*z*s,0,0); g.addColorStop(0,c0); g.addColorStop(1,c1); b.fillStyle=g; b.fill(); b.strokeStyle='#4a1812'; b.stroke();
+          b.strokeStyle='rgba(255,214,190,.75)'; b.lineWidth=1.7; b.beginPath(); b.moveTo(-w*0.5,-up*15*z*s); b.bezierCurveTo(-w*0.1,-up*17.2*z*s,w*0.5,-up*14.6*z*s,w*0.8,-up*7.5*z*s); b.stroke(); b.lineWidth=1.4; b.restore(); };
+        finger(-1,0.72,'#c04a34','#e88a6a'); finger(1,1,'#cf5238','#f09a78'); });
+      b.globalAlpha=1;
+      if(snap>=1&&!M.shut){ M.shut=true; glow({x:x,y:y,ring:true,r0:6*s,r1:36*s,w:4,life:380,col:'#ffd0b0'});
+        for(let i=0;i<8;i++){ const a=rnd(0,TAU); glow({x:x,y:y,vx:Math.cos(a)*0.12,vy:Math.sin(a)*0.08,drag:0.1,size:rnd(2.5,4),life:rnd(300,450),col:'#ffc8a0',streak:true}); } }
     } else if(M.type==='chomp'){
       /* an old tortoise's toothless beak, in profile facing the pest: a horn upper beak with a
          strong hook at its front snaps down onto a short, chunky lower one */
-      const snap=easeOut(M.t/150), gap=(1-snap)*20*s, w=20*s, d=dir;
-      b.globalAlpha=M.t<300?1:out; b.save(); b.translate(x,y); b.scale(d,1);
-      b.fillStyle='#a08a5a'; b.strokeStyle='#3e3220'; b.lineWidth=1.3;
+      const snap=easeOut(M.t/150), gap=(1-snap)*20*s, w=20*s, [c1,c2,cd,cl]=['#a08a5a','#8c7848','#3e3220','#e4d0a0'];
+      b.globalAlpha=M.t<300?1:out; jawSoft(x,y,w,34*s,0.35,[dir,0],()=>{
+      b.fillStyle=c1; b.strokeStyle=cd; b.lineWidth=1.3;
       b.beginPath(); b.moveTo(-w,-gap-11*s); b.quadraticCurveTo(w*0.2,-gap-16*s,w*0.8,-gap-9*s);    /* over the top */
       b.quadraticCurveTo(w*1.15,-gap-4*s,w*0.95,-gap+8*s);                                        /* down into the hook */
       b.quadraticCurveTo(w*0.75,-gap+1*s,w*0.45,-gap-1*s); b.lineTo(-w,-gap-2*s); b.closePath(); b.fill(); b.stroke();
-      b.strokeStyle='#e4d0a0'; b.lineWidth=1.6; b.beginPath(); b.moveTo(-w*0.8,-gap-11.5*s); b.quadraticCurveTo(w*0.2,-gap-14.5*s,w*0.75,-gap-8*s); b.stroke();
-      b.fillStyle='#8c7848'; b.strokeStyle='#3e3220'; b.lineWidth=1.3;
+      b.strokeStyle=cl; b.lineWidth=1.6; b.beginPath(); b.moveTo(-w*0.8,-gap-11.5*s); b.quadraticCurveTo(w*0.2,-gap-14.5*s,w*0.75,-gap-8*s); b.stroke();
+      b.fillStyle=c2; b.strokeStyle=cd; b.lineWidth=1.3;
       b.beginPath(); b.moveTo(-w,gap+1*s); b.lineTo(w*0.5,gap+1*s); b.quadraticCurveTo(w*0.45,gap+7*s,-w*0.1,gap+8.5*s);
-      b.quadraticCurveTo(-w*0.6,gap+9*s,-w,gap+8*s); b.closePath(); b.fill(); b.stroke();
-      b.restore(); b.globalAlpha=1;
+      b.quadraticCurveTo(-w*0.6,gap+9*s,-w,gap+8*s); b.closePath(); b.fill(); b.stroke(); });
+      b.globalAlpha=1;
       if(snap>=1&&!M.shut){ M.shut=true; glow({x:x,y:y,ring:true,r0:6*s,r1:36*s,w:4,life:380,col:'#ffe8b0'});
         for(let i=0;i<8;i++){ const a=rnd(0,TAU); glow({x:x,y:y,vx:Math.cos(a)*0.12,vy:Math.sin(a)*0.08,drag:0.1,size:rnd(2.5,4),life:rnd(300,450),col:'#ffe0a0',streak:true}); } }
+    } else if(M.type==='gums'){
+      /* old Dizzy's: a soft grey muzzle closes on it, more gum than tooth, holds on, wobbles, and leaves it wet */
+      const snap=easeOut(M.t/170), wob=M.t>170&&M.t<430?Math.sin(M.t/26)*0.07:0, gap=(1-snap)*15*s, w=19*s, a=M.t<430?1:out;
+      b.globalAlpha=a; jawSoft(x,y,w,34*s,0.3,[dir,wob],()=>{ b.lineWidth=1.3; b.strokeStyle='#33241c';
+      const gum=(up)=>{ b.fillStyle='#d98a8e'; b.beginPath(); b.moveTo(-w*0.75,up*(gap+1*s)); b.quadraticCurveTo(0,up*(gap-1.6*s),w*0.72,up*(gap+0.6*s)); b.lineTo(w*0.7,up*(gap+4*s)); b.lineTo(-w*0.75,up*(gap+4.5*s)); b.closePath(); b.fill(); b.stroke(); },
+        tooth=(tx,up,h)=>{ b.fillStyle='#fff6de'; b.beginPath(); b.moveTo(tx-1.7*s,up*(gap+1.4*s)); b.quadraticCurveTo(tx-0.6*s,up*(gap+1.4*s-h*s),tx+0.5*s,up*(gap+1.4*s-h*s)); b.quadraticCurveTo(tx+1.6*s,up*(gap+0.6*s),tx+1.9*s,up*(gap+1.4*s)); b.closePath(); b.fill(); b.stroke(); };
+      /* below: her chin, white with age */
+      gum(1); tooth(w*0.5,1,3.4); b.fillStyle='#d8cdc0'; b.beginPath(); b.moveTo(-w,gap+3.6*s); b.quadraticCurveTo(0,gap+2*s,w*0.78,gap+2.8*s); b.quadraticCurveTo(w*0.92,gap+7*s,w*0.4,gap+9.5*s); b.quadraticCurveTo(-w*0.4,gap+12*s,-w,gap+10.5*s); b.closePath(); b.fill(); b.stroke();
+      /* above: her muzzle, grey going brown, a soft lip hanging over, and a big wet nose */
+      gum(-1); tooth(w*0.34,-1,3); { const g=b.createLinearGradient(-w,0,w,0); g.addColorStop(0,'#8a6c54'); g.addColorStop(0.55,'#cdbfb0'); g.addColorStop(1,'#e6ddd2'); b.fillStyle=g; }
+      b.beginPath(); b.moveTo(-w,-gap-3*s); b.quadraticCurveTo(-w*0.2,-gap+1.4*s,w*0.35,-gap-1.4*s); b.quadraticCurveTo(w*0.8,-gap-1*s,w*0.98,-gap-5.5*s); b.quadraticCurveTo(w*0.96,-gap-12*s,w*0.45,-gap-13*s); b.quadraticCurveTo(-w*0.2,-gap-14.5*s,-w,-gap-17*s); b.closePath(); b.fill(); b.stroke();
+      b.fillStyle='#2a2226'; b.beginPath(); b.ellipse(w*0.9,-gap-10.5*s,4.4*s,3.5*s,0.25,0,TAU); b.fill(); b.fillStyle='rgba(255,255,255,.75)'; b.beginPath(); b.ellipse(w*0.94,-gap-12*s,1.3*s,0.8*s,0.2,0,TAU); b.fill();
+      b.fillStyle='rgba(70,52,42,.7)'; for(const [px,py] of [[0.42,-5.6],[0.56,-7],[0.62,-4.6]]){ b.beginPath(); b.arc(w*px,-gap+py*s,0.7*s,0,TAU); b.fill(); } });
+      b.globalAlpha=1;
+      if(snap>=0.98&&!M.shut){ M.shut=true; glow({x,y,ring:true,r0:5*s,r1:24*s,w:2.5,life:320,col:'#ffe0c8'}); }
+      if(M.t>=430&&!M.wet){ M.wet=true; for(let i=0;i<7;i++) glow({x:x+rnd(-12,12)*s,y:y+rnd(-3,8)*s,vx:rnd(-0.03,0.03),vy:rnd(-0.02,0.03),g:0.00022,size:rnd(2,3.6),life:rnd(480,760),col:i%2?'#bfe6ff':'#eaf8ff'}); }
     } else if(M.type==='bite'){
       /* a pest's bite: two curved jaw lines snap together, each with a row of small needle teeth */
       const snap=easeOut(M.t/110), gap=(1-snap)*14*s+1.5*s, R=15*s, a=M.t<260?1:out;
@@ -2560,7 +2593,7 @@ function foeHits(f,sk,targets,charged,cover,sheet){
       if(S&&S.confuse>0&&M.hp>0&&Math.random()<CONFUSE_CLEAR) S.confuse=0;
       pop("-"+dmg,s.x,headOf(id),'#ff8a8a');
       if(FX2){ const hw=hurtHeft(dmg,M.maxhp,charged,f.boss); (B.mhit||(B.mhit={}))[id]={t:0,big:!!charged||hw>1.5}; impactFx(s.x+8*s.s,(s.y+headOf(id))/2,charged,'hurt');
-        if(FOE_MARK[sk.fx]) markMember(FOE_MARK[sk.fx],id,{jx:rnd(-6,6),jy:rnd(-6,6)});
+        if(foeMark(sk)) markMember(foeMark(sk),id,{jx:rnd(-6,6),jy:rnd(-6,6)});
         hurtFx(id,hw,B.guard[id]||B.shell[id],moreHits()); }      /* (as heavy as it hurt: 81-impact.js) */
       else burst(s.x,s.y-80,'#ff9a8a',8);
       if(perkOf(id,'thorns')>0&&f.hp>1&&standing(id)){ const n=Math.min(f.hp-1,PESTS[f.sp].tiny?1:Math.max(1,Math.round(dmg*perkOf(id,'thorns')))); f.hp-=n; pop("-"+n,EX,EY-24,'#b8e07a'); f.flash=140; }          /* (never the last of it) */
@@ -2762,6 +2795,12 @@ function blinkAt(id,k){
   if(k<BLINK.gone) return {x:bx,y:by,a:Math.min(1,(k-BLINK.out)/0.05,(BLINK.gone-k)/(BLINK.gone-BLINK.back)),flip:true};
   if(!A.puff2){ A.puff2=1; puff(bx,by,8); }
   return {x:s.x,y:s.y,a:(k-BLINK.gone)/(1-BLINK.gone)}; }
+/* a won fight for whoever would sooner lie down (Dizzy: the user, Dec 27): she stands a moment, goes down slowly, and stays there asleep, breathing */
+const LIE={wait:500,ms:105,breath:190};
+function lieDown(c,A,x,y){ const t=G.t-(B.wonT||0)-LIE.wait, i=Math.floor(t/LIE.ms), n=A.lie.f.length;
+  if(t<0){ partyFrame(c,A.lie.f[0],A.lie.ax,A.lie.ay,x,y); return; }
+  if(i<n){ partyFrame(c,A.lie.f[i],A.lie.ax,A.lie.ay,x,y); return; }
+  partyFrame(c,A.rest.f[Math.floor((t-n*LIE.ms)/LIE.breath)%A.rest.f.length],A.rest.ax,A.rest.ay,x,y); }
 /* a member at their size for where they stand (see depthScale), around their feet */
 const MEMBER_SIZE={tiny:0.75};               /* drawn smaller (or bigger) in battle than their art */
 function drawMember(c,id,x,y,k){
@@ -2792,6 +2831,7 @@ function drawMemberAt(c,id,x,y,k){
   if(!standing(id)){ c.globalAlpha=.45; drawStance(c,id,x,y); c.globalAlpha=1; return; }
   /* a win: their victory loop, or until they have one, a happy bounce on their spell's
      coiled-up frames */
+  if(B.over==='win'&&PARTY_ART[id]&&PARTY_ART[id].lie){ lieDown(c,PARTY_ART[id],x,y); return; }
   if(B.over==='win'){ const A=PARTY_ART[id]||{}, v=A.victory||A.spell;
     if(v){ const f=A.victory?v.f:v.f.slice(4,7), h=A.victory&&VICTORY_HOLD[id], t=Math.floor((h!==undefined?G.t-(B.wonT||0):G.t)/(A.victory?80:160)), i=h!==undefined?Math.min(t,h,f.length-1):t%f.length;
       partyFrame(c,f[i],v.ax,v.ay,x,y-(A.victory?0:Math.abs(Math.sin(G.t/240))*5)); return; } }

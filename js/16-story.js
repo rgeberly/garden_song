@@ -105,7 +105,8 @@ function drawStory(){
   const s=story.steps[story.i];
   if(story.band) drawBandBig(bottom);                 /* (the picture on Sister Colette's table: 80-village-life.js) */
   if(s&&s.say) drawTalk(s,bottom);
-  if(s&&s.popup) drawPopup(s.popup,s.who,popPicOk(s.item)?s.item:null);       /* (item: what was found, shown big: 84-feel.js) */
+  if(s&&s.popup&&s.card) s.card(story.t);              /* (a card of its own: how an evening went, 119-evening-hearts.js) */
+  else if(s&&s.popup) drawPopup(s.popup,s.who,popPicOk(s.item)?s.item:null);       /* (item: what was found, shown big: 84-feel.js) */
   if(s&&s.letter) drawLetter(s.letter);
   if(s&&s.film!==undefined) drawFilm(s.film);
   if(story.fade>0){ m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=story.fade;
@@ -161,7 +162,7 @@ function drawTalk(s,bottom){
      their usual one if it hasn't loaded */
   const id=s.who?s.who.name.toLowerCase():s.say, im=(s.face&&portraitImg(s.face))||(s.face2&&portraitImg(s.face2))||portraitImg(id);      /* (face2: another while the first's still to be drawn) */
   talkBlips(s,typed(s));
-  if(im){ const ph=h-22, pw=ph*im.naturalWidth/im.naturalHeight;
+  if(im){ if(s.who&&s.who.ghost&&!dim&&typeof endFaceBack==='function') endFaceBack(s.who,x+9,y+9,fw,h-18); const ph=h-22, pw=ph*im.naturalWidth/im.naturalHeight;
     b.save(); b.beginPath(); b.rect(x+9,y+9,fw,h-18); b.clip(); b.imageSmoothingEnabled=true;
     b.drawImage(dim?blurredFace(im):im,x+9+(fw-pw)/2,y+11,pw,ph); b.restore(); }
   else if(s.who&&s.who.ghost) endFace(s.who,x+9,y+9,fw,h-18);        /* (51-ending.js) */
@@ -170,6 +171,7 @@ function drawTalk(s,bottom){
   TS(dim?who.name:s.label||who.name,x+Y.tx,y+Y.nameY,Y.name,who.col,'left',true);       /* label: a one-off name for this line */
   /* (a line they say for how well they know her: the hearts it goes with, like a gift's card: folkLines) */
   if(s.hearts) TS("♥".repeat(s.hearts)+"♡".repeat(Math.max(0,HEART_MAX-s.hearts)),x+w-12,y+Y.heartY,Y.hearts,'#ff9ab8','right',true);
+  if(s.dh) dhDraw(s,x+w-12,y+Y.heartY,Y.hearts);        /* (three hearts for how an answer went over: 119-evening-hearts.js) */
   const n=typed(s);
   L.reduce((acc,ln,i)=>{
     const left=Math.max(0,n-acc); if(left>0) TS(ln.slice(0,left),x+Y.tx,y+Y.rowY+i*Y.pitch,Y.row,WIN_TXT.title);
@@ -386,10 +388,11 @@ const memoryBox=()=>{ const w=WIDE?380:270, h=WIDE?112:96; return {x:(LW-w)/2,y:
 const memoryBtn=(Q,i)=>{ const w=(Q.w-42)/2, h=WIDE?36:32; return {x:Q.x+14+i*(w+14),y:Q.y+Q.h-h-13,w,h}; };
 function memoryKey(k){
   const q=story.quit;
-  if(!q){ if(isBack(k)&&story.memory){ story.quit={i:0}; sfxAt('menu_confirm'); } return; }
+  if(!q){ if(isBack(k)&&(story.memory||story.skip)){ story.quit={i:0}; sfxAt('menu_confirm'); } return; }
   if(isLeft(k)||isRight(k)||isUp(k)||isDown(k)){ q.i=1-q.i; sfxAt('menu_move'); }
   else if(isBack(k)||isOk(k)&&q.i){ story.quit=null; sfxAt('menu_cancel'); }
-  else if(isOk(k)){ stopSfx(); story=null; G.scene='sys'; sfxAt('menu_confirm'); }
+  else if(isOk(k)&&story.skip){ const go=story.skip; sfxAt('menu_confirm'); story.quit=story.skip=null; story.steps.splice(story.i+1,1e4,{fade:'out',ms:600},{run:go}); nextStep(); }      /* (a scene of the story that can be skipped: 111-way-to-sweetbay.js) */
+  else if(isOk(k)){ stopSfx(); if(typeof wayOver==='function') wayOver(); story=null; G.scene='sys'; sfxAt('menu_confirm'); }
 }
 function memoryTouch(x,y){ const Q=memoryBox(), i=[0,1].find(i=>inRect(memoryBtn(Q,i),x,y)); if(i!=null){ story.quit.i=i; memoryKey('enter'); } else if(!inRect(Q,x,y)) memoryKey('escape'); }
 function drawMemoryQuit(){
@@ -397,6 +400,6 @@ function drawMemoryQuit(){
   wipeBuf(); b.fillStyle='rgba(13,20,16,.4)'; b.fillRect(acrossX(),0,SCR_W,storyArea()); panel(Q.x,Q.y,Q.w,Q.h);      /* (down to the picture's foot) */
   [0,1].forEach(i=>{ const r=memoryBtn(Q,i); rpgWin(r,0.95); if(story.quit.i===i) winCursor(r.x+3,r.y+3,r.w-6,r.h-6); });
   blit();
-  TS("Stop watching this memory?",LW/2,Q.y+(WIDE?36:30),WIDE?wpx(16):20,WIN_TXT.title,'center',true);
+  TS(story.skip?"Skip ahead to Bayside Park?":"Stop watching this memory?",LW/2,Q.y+(WIDE?36:30),WIDE?wpx(16):20,WIN_TXT.title,'center',true);
   ["Yes","No"].forEach((t,i)=>{ const r=memoryBtn(Q,i); TS(t,r.x+r.w/2,r.y+r.h/2+6,WIDE?wpx(15.5):20,story.quit.i===i?'#fff6c8':'#f4f6ff','center'); });
 }

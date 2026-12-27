@@ -32,14 +32,14 @@ const chestsOpened=()=>Object.keys(G.lore.chests||{}).length, chestsLeft=()=>che
 let CHEST_ANIM=null;                              /* {id, t0} while one's opening */
 const inChest=(q,x,y)=>Math.abs(x-q.x)<CHEST_R.w&&y>q.y-CHEST_R.h&&y<q.y+3;
 const chestSolid=(x,y)=>chestsHere().some(q=>inChest(q,x,y)&&!inChest(q,G.player.x,G.player.y+9));      /* (never holding her, if she's somehow in one) */
-const nearChest=(f=1)=>openingOn()||endingOn()?null:chestsHere().find(q=>!chestOpen(q.id)&&Math.hypot(G.player.x-q.x,G.player.y+9-q.y)<34*f)||null;
+const nearChest=(f=1)=>openingOn()||endingOn()?null:chestsHere().find(q=>!chestOpen(q.id)&&Math.hypot(G.player.x-q.x,G.player.y+9-q.y)<42*f)||null;
 const withHer=id=>id==='song'||G.party.includes(id)&&!isHurt(id);
 function chestInteract(){
   const q=nearChest(); if(!q) return false; const N=q.need&&NEEDS[q.need];
   if(N&&!withHer(q.need)){ sfxAt('cant_do_that'); playStory([{say:'kaitlyn',face:'kaitlyn-questioning',text:N.aloud?N.no:"("+N.no+")"}]); return true; }
   const L=CHEST_BEAT[q.id]; if(L&&!(beatN(L.who)>0)){ sfxAt('cant_do_that'); playStory([{say:'kaitlyn',face:'kaitlyn-questioning',text:"("+L.no+")"}]); return true; }
   if(q.need==='tituba'&&typeof titubaChest==='function') return titubaChest(q);       /* (a scene of its own: 82-tituba-chest.js) */
-  const go=[{run:()=>{ G.player.dir=dirFromVec(q.x-G.player.x,q.y-G.player.y-9); G.player.moving=false; }}];
+  const go=[{run:()=>{ G.player.dir=dirFromVec(q.x-G.player.x,q.y-G.player.y-9); G.player.moving=false; CHEST_SEE={q,t0:G.t,t1:0}; }}];
   if(N) go.push({say:'kaitlyn',face:'kaitlyn-grin',text:N.yes});
   if(q.mimic) go.push({run:()=>{ CHEST_ANIM={id:q.id,t0:G.t}; sfxAt('chest_mimic'); }},{wait:700},{say:'kaitlyn',face:'kaitlyn-amazed',text:q.mimic==='raccoon'?"...Is that chest wearing a raccoon? No. Other way round.":"...That chest is looking at me."},
     {run:()=>{ CHEST_ANIM=null; markChest(q); giveChest(q); G.scene='world'; startBattle({species:q.mimic,lv:Math.round(partyLevel())+1,x:q.x,y:q.y,champ:true},[q.mimic]); }});
@@ -57,7 +57,9 @@ function giveChest(q){ const g=q.get;
 /* gear found nowhere else (until Dec 20 two of them had the keys of things the shops sell, and took their place: a save that opened those chests gets
    both) */
 const CHEST_GEAR_WAS={y2:'tinymetronome',f3:'mossblanket'};
-const chestGearFix=()=>{ const O=G.lore&&G.lore.chests||{}; for(const id in CHEST_GEAR_WAS) if(O[id]&&!G.gear[CHEST_GEAR_WAS[id]]) G.gear[CHEST_GEAR_WAS[id]]=1; };
+const chestGearFix=()=>{ const O=G.lore&&G.lore.chests||{}; for(const id in CHEST_GEAR_WAS) if(O[id]&&!G.gear[CHEST_GEAR_WAS[id]]) G.gear[CHEST_GEAR_WAS[id]]=1;
+  /* (two films changed places, Dec 27: whoever has opened a chest has the film that's in it now) */
+  for(const q of CHESTS) if(q.get.film!=null&&O[q.id]){ const F=G.lore.films||(G.lore.films={}); if(!F[q.get.film]) F[q.get.film]=G.day||1; } };
 Object.assign(EQUIP,{
   tinymetronome:{name:"Tiny Metronome",slot:'acc',who:['kaitlyn'],desc:"It ticks a hair ahead of the beat, to keep you honest. Her songs go first in the round.",own:()=>!!G.gear.tinymetronome,perks:{songFirst:1}},
   yarnball:  {name:"Ball of Yarn",slot:'acc',who:['tituba'],desc:"She'd like it known that she's only holding it. Her steals work much more often.",own:()=>!!G.gear.yarnball,perks:{steal:15}},
@@ -198,4 +200,18 @@ function drawChest(c,q,x,y,s){
   c.lineWidth=lw*0.8; c.fillStyle='#ffe08a'; c.beginPath(); c.roundRect(x-3*s,y-h-2*s,6*s,7*s,1.2*s); c.fill(); c.stroke(); c.restore();
   if(hlDrawing) return;
   chestGlow(c,q,x,y,s,h+6*s,A,done); }
-const chestEnts=cam=>chestsHere().map(q=>({y:q.y,o:'chest'+q.id,f:()=>drawChest(b,q,q.x-cam.x,q.y-cam.y,placeKait(q.y))})).concat(typeof titucEnts==='function'?titucEnts(cam):[]);
+/* A few stand where there's nothing to hide behind: one of the painted bushes or rocks of the place (or a neighbour's), drawn again in front of the chest. By chest:
+   [the place it's from, where that piece is there (its top left, world px), how wide to draw it, how far right of the chest its middle is, how far below the chest's foot it stands] */
+const CHEST_COVER={f1:['forest',330,322,38,7,4], w1:['forest',330,322,38,-4,4], w2:['deepwoods',236,507,40,8,4], p1:['trail',270,155,34,-5,4]};
+/* (behind the falling water in the Sea Cave, it can't be seen till she's behind it too) */
+const chestSeen=q=>q.id==='c1'&&typeof CFALL!=='undefined'?CFALL.k:1;
+function chestCover(q,cam){ const [a,x,y,w,dx,dy]=CHEST_COVER[q.id], P=PLACES[a], k=propKey(a), R=typeof PROPS!=='undefined'&&PROPS[k], im=propImg(k); if(!R||!im) return; const f=P.w/R.w;
+  let g=null, d0=14; for(const p of R.list){ const d=Math.hypot(p[4]*f-x,p[5]*f-y); if(d<d0){ d0=d; g=p; } } if(!g) return; const h=w*g[3]/g[2];
+  b.save(); b.imageSmoothingEnabled=true; b.drawImage(im,g[0],g[1],g[2],g[3],q.x+dx-w/2-cam.x,q.y+dy-h-cam.y,w,h); b.restore(); }
+/* a hidden one (the user, Dec 27: "some should be almost invisible or completely invisible", found by the gold ring as she comes near, or by her map's dots):
+   the ring's laid over whatever hides it, and as one's opened what stands in front of it turns see-through (propEnts asks chestFade) */
+let CHEST_SEE=null;
+const chestSeeK=()=>{ const C=CHEST_SEE; if(!C) return 0; if(!C.t1&&!story) C.t1=G.t; const k=C.t1?1-(G.t-C.t1)/500:Math.min(1,(G.t-C.t0)/350); if(C.t1&&k<=0){ CHEST_SEE=null; return 0; } return clamp(k,0,1); };
+const chestFade=(x,y,w,h,base)=>{ const C=CHEST_SEE; if(!C||base<=C.q.y||x>C.q.x+18||x+w<C.q.x-18||y>C.q.y||y+h<C.q.y-26) return 1; return 1-0.8*chestSeeK(); };
+const chestRing=cam=>{ const q=nearChest(); return q?[{y:G.player.y+9>q.y?q.y+0.01:1e6,o:'chest'+q.id,f:()=>{ if(hlDrawing) drawChest(b,q,q.x-cam.x,q.y-cam.y,placeKait(q.y)); }}]:[]; };
+const chestEnts=cam=>chestsHere().flatMap(q=>[{y:q.y,f:()=>{ const a=chestSeen(q); if(a<=0) return; b.save(); b.globalAlpha*=a; drawChest(b,q,q.x-cam.x,q.y-cam.y,placeKait(q.y)); b.restore(); }}].concat(CHEST_COVER[q.id]?[{y:q.y+CHEST_COVER[q.id][5],f:()=>{ if(hlDrawing) return; const a=chestFade(q.x-10,q.y-20,20,20,q.y+1); b.save(); b.globalAlpha*=a; chestCover(q,cam); b.restore(); }}]:[])).concat(chestRing(cam),typeof titucEnts==='function'?titucEnts(cam):[]);

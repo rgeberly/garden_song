@@ -13,29 +13,31 @@
    ================================================================ */
 const GHOSTS={Sunshine:{name:"Sunshine",ghost:'#ffe9a8'},Din:{name:"Din",ghost:'#a8d8ff'},Crystal:{name:"Crystal",ghost:'#ffc8e8'},Little:{name:"Sunshine",ghost:'#ffe9a8'}};
 const GS=(n,text,more)=>({say:'npc',who:GHOSTS[n],text,...more});
+/* their faces in the talk box (Dec 27): a line's face, or their gentle one; Sunshine's -sad, -scolding and -six too; Din's and Crystal's -sorry: tools/build_light_faces.py */
+['sunshine','sunshine-sad','sunshine-scolding','sunshine-six','din','din-sorry','crystal','crystal-sorry'].forEach(k=>{ ASSET_PORTRAITS[k]='assets/sprites/portrait_'+k+'.webp'; });
 const ENDW={
   tired:[K('concerned',"(It isn't mean. It's cornered.)"),
     K('determined',"(...It's shivering.)")],
   lantern:[K('determined',"(The Veil Lantern...)")],
   nothing:[K('concerned',"(...Nothing. It never worked for Dracula, either.)")],
   beside:[K('crying',"...Grandma.")],
-  who:[GS('Crystal',"...Din?"),GS('Din',"I'm here."),
+  who:[GS('Crystal',"...Din?",{face:'crystal-sorry'}),GS('Din',"I'm here."),
     GS('Sunshine',"Kaitlyn, sweetheart. This is Din. And that's Crystal."),
-    GS('Sunshine',"They were my very best friends, when I was little. Mama said they'd moved away."),
+    GS('Sunshine',"They were my very best friends, when I was little. Mama said they'd moved away.",{face:'sunshine-sad'}),
     K('sad',"...The well.")],
-  sorry:[GS('Din',"I pushed her. It was only a little. I tried to catch her."),
-    GS('Crystal',"I pushed first."),
-    GS('Din',"I'm sorry I let go."),
+  sorry:[GS('Din',"I pushed her. It was only a little. I tried to catch her.",{face:'din-sorry'}),
+    GS('Crystal',"I pushed first.",{face:'crystal-sorry'}),
+    GS('Din',"I'm sorry I let go.",{face:'din-sorry'}),
     GS('Crystal',"You didn't let go. You came with me."),
-    GS('Din',"We were so cold. And the light up there was so warm. We didn't know it was you."),
+    GS('Din',"We were so cold. And the light up there was so warm. We didn't know it was you.",{face:'din-sorry'}),
     GS('Sunshine',"I know you didn't. You only had to ask."),
-    GS('Crystal',"We're sorry about your tomatoes."),
+    GS('Crystal',"We're sorry about your tomatoes.",{face:'crystal-sorry'}),
     K('amazed',"...It was YOU?"),
     GS('Sunshine',"Go on ahead, now, you two. I'll be right behind you.")],
   goodbye:[K('crying',"I wasn't there, Grandma."),
-    GS('Sunshine',"You were on your way home. It was the last thing I knew, and it was the best thing I knew."),
+    GS('Sunshine',"You were on your way home. It was the last thing I knew, and it was the best thing I knew.",{face:'sunshine-sad'}),
     K('crying',"I don't want to let go."),
-    GS('Sunshine',"Neither do I, sweetheart. But we both know what's right.")],
+    GS('Sunshine',"Neither do I, sweetheart. But we both know what's right.",{face:'sunshine-sad'})],
   /* the garden, at sunrise */
   glow:[K('questioning',"(The Heartwood's ready to grow. ...Not yet?)")],
   light:[K('sad',"...Grandma? What are you waiting for?")],
@@ -180,7 +182,7 @@ function drawEndRoots(){
 }
 /* everything the cavern shows, asked for before it fades in and waited for in the dark (as the opening's opReady): its painting, the creature's sheet, the lantern,
    and Ginger's and Phil's sheets, which Sunshine and Din are made of (she didn't show when Ginger's hadn't come), and the tunes */
-function endRootsReady(){ const ok=[endCave(),enemySheet('onighee'),endLampImg(),typeof SUNSHINE_ART==='undefined'?folkSheet('ginger')&&folkSheet('phil'):sunLightImg()].every(x=>!!x); ['sunshine_duet','onighee_hum','sunshine_hum'].forEach(k=>{ const a=trackFor(k); if(a&&a.readyState<2&&!a._asked){ a._asked=true; try{ a.load(); }catch(e){} } }); return ok; }
+function endRootsReady(){ const ok=[endCave(),enemySheet('onighee'),endLampImg(),typeof SUNSHINE_ART==='undefined'?folkSheet('ginger')&&folkSheet('phil'):sunLightImg(),...['sunshine','sunshine-sad','din','din-sorry','crystal','crystal-sorry'].map(portraitImg)].every(x=>!!x); ['sunshine_duet','onighee_hum','sunshine_hum'].forEach(k=>{ const a=trackFor(k); if(a&&a.readyState<2&&!a._asked){ a._asked=true; try{ a.load(); }catch(e){} } }); return ok; }
 /* Sunshine's hum under the children's words goes round: its last note dies away as its first comes in again (it ends and begins on the same note; the track's own
    end is 3 s of silence, then a second more before it starts). Only here: the opening jumps about in this tune (HUM_END), so it's no loop of its own in loops.js */
 const END_HUM_LOOP={start:1.6,end:158.4,xf:2.4};
@@ -244,4 +246,5 @@ function endPupTick(dt){ const P=END.pup; if(!P) return; P.a+=((P.aTo??1)-P.a)*(
 /* the last card, over the black (drawStory) */
 function drawEndCard(){ if(!END.card) return; const a=clamp((G.t-END.cardT)/1800,0,1); m.save(); m.globalAlpha=a; T("The End",LW/2,SCREEN_H*0.48,52,"#ffe9a8","center",true); m.restore(); }
 /* a speaker made of light has no portrait yet: a soft light instead (drawTalk) */
+function endFaceBack(who,x,y,w,h){ const q=0.9+0.1*Math.sin(G.t/500); b.save(); b.beginPath(); b.rect(x,y,w,h); b.clip(); glowAt(x+w/2,y+h*0.42,w*0.78*q,who.ghost,0.62); b.restore(); }      /* the light behind their picture */
 function endFace(who,x,y,w,h){ const q=0.9+0.1*Math.sin(G.t/500); b.save(); b.beginPath(); b.rect(x,y,w,h); b.clip(); glowAt(x+w/2,y+h/2,w*0.62*q,who.ghost,0.75); glowAt(x+w/2,y+h/2,w*0.2,'#ffffff',0.8); b.restore(); }

@@ -193,13 +193,13 @@ function slotChosen(n){
 }
 /* play slot n: load it, start it fresh, or keep the game just pasted in */
 function beginSlot(n,how){
-  G.slot=n; lastSlot=n; storeSet('kgs7_last',String(n));
+  const was=lastSlot; G.slot=n; lastSlot=n; storeSet('kgs7_last',String(n));
   TM={mode:'main',idx:0,ask:null};
   /* (through black, until her surroundings have loaded) */
   if(how==='load'){ autoLoad().then(()=>fadeThrough(()=>startGame(),worldReady)); return; }
   const go=()=>fadeThrough(()=>{ calibDone(); startGame(); autoSave(); },worldReady);
-  /* (a new game: the rhythm timing first, on a plain screen, then the opening: 48-opening.js. The user, Dec 20) */
-  if(how==='fresh'){ newGameState(); openingNew(); if(!NO_SAVE||OPEN_TEST){ calibOpen(true,go); return; } }
+  /* (a new game: its settings (118-new-game-setup.js; the user, Dec 27) and the rhythm timing first, on a plain screen, then the opening: 48-opening.js. The user, Dec 20) */
+  if(how==='fresh'){ newGameState(); openingNew(); if(!NO_SAVE||OPEN_TEST){ fadeThrough(()=>setupOpen(()=>calibOpen(true,go),()=>{ lastSlot=was; G.slot=was; storeSet('kgs7_last',String(was)); toTitle(); })); return; } }
   go();
 }
 /* back to the title (from the menu's Save tab): the slots are read again */
@@ -368,7 +368,7 @@ function frame(now){
   /* out and about (and in the menus over it), the music follows the place and season */
   if(musicOn&&AREA_SCENES.includes(G.scene)){ setMusic(areaMusic()); updateNightMusic(); }   /* (fading out late at night outdoors) */
   /* the garden scenes use the whole screen; the others sit centred in it */
-  const off=sceneOff(); zoomTick(now);
+  const off=sceneOff(); zoomTick(now); lookTick(now);
   meltKeep(now); sidesKeep();
   m.setTransform(1,0,0,1,0,0); m.fillStyle='#141c14'; m.fillRect(0,0,SCR_W*SC,SCREEN_H*SC);
   const sx=sceneX(); DRAW_W=fullScene()?SCR_W:LW;                       /* (wide: the map across it all, the rest in the column) */
@@ -397,8 +397,8 @@ function frame(now){
   else if(G.scene==='levelup') drawLevelUp(dt);
   else if(G.scene==='fishing') drawFishing(dt);
   /* the garden's HUD draws the deck itself; everywhere else it goes on top */
-  if(deckShown()&&G.scene!=='world'&&G.scene!=='ask'&&G.scene!=='battleIn'&&G.scene!=='fade') drawDeck();
-  if(WIDE){ if(SIDE_SCENES.includes(G.scene)&&!(G.scene==='fishing'&&fishWide())&&!(G.scene==='title'&&hasWidePic('title'))) drawSides(); if(ctrlOn()&&!['ask','battleIn','fade'].includes(G.scene)) drawSideControls(); }
+  if(deckShown()&&G.scene!=='world'&&(G.scene!=='ask'||askDark())&&G.scene!=='battleIn'&&G.scene!=='fade') drawDeck();
+  if(WIDE){ if(SIDE_SCENES.includes(G.scene)&&!(G.scene==='fishing'&&fishWide())&&!(G.scene==='title'&&hasWidePic('title'))) drawSides(); if(ctrlOn()&&(!['ask','battleIn','fade'].includes(G.scene)||askDark())) drawSideControls(); }
   drawMelt(now);
   drawFade(dt);
   drawGiftCard(dt);                       /* how much a gift meant (32-social.js) */

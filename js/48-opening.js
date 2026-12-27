@@ -6,6 +6,9 @@
    in-love, incantation, questioning, sad, side-eye, warm-smile) or N("Name","words") for one of the townsfolk.
 
    The stages (G.story.op, saved, so a game closed partway starts again at the stage it was in):
+     park     first how she got here, the train and the mail boat (wayFirst: 111-way-to-sweetbay.js), once a game; then up the dock into
+              Bayside Park, where a cat catches her eye (Tituba, though nobody says so), and after it by the park's far corner, across
+              the grass well clear of the church, and through a quiet village to the garden (opPark; the user, Dec 27)
      garden   she walks in with her duffel bag; the garden's withered, the sky grey; thunder, but no rain yet
      door     (she's yours to move: up to the house. As she nears the steps Dizzy comes out to meet her, and falls: opDizzy, 50-dizzy.js)
      letter   inside: the first half of the letter
@@ -28,6 +31,12 @@ const K=(face,text)=>({say:'kaitlyn',face:'kaitlyn-'+face,text});
 const N=(name,text,more)=>{ const F=FOLK_BY_NAME[name]; return {say:'npc',who:F?F.obj:{name},face:F&&F.art.replace(/[^a-z]/g,'')+'-sad',text,...more}; };      /* (their sad face, once it's drawn: portrait sad.png in their folder; their usual one till then) */
 const BELLA_SAYS=text=>({say:'npc',who:BELLA,text});
 const OPW={
+  /* off the mail boat, up the dock, and after the cat (opPark) */
+  park:[K('big-smile',"Bayside Park! It hasn't changed one bit.")],
+  cat:[K('amazed',"Oh! Hello, kitty!")],
+  chase:[K('big-smile',"Hey, wait up! I used to chase every critter in this park when I was little!")],
+  catGone:[K('grin',"Too fast for me. Bye, kitty!")],
+  quiet:[K('warm-smile',"It's awfully quiet this morning. ...I'll say hi to everybody later. Grandma first!")],
   arrive:[K('big-smile',"Grandma! I'm home! Well, here at your home."),
     K('big-smile',"Two bachelor's degrees, Grandma. TWO. Music Performance AND Wildlife Rehabilitation. You said nobody would ever need both. Well, here I am, and I needed both!")],
   looks:[K('concerned',"...Grandma? Your garden..."),
@@ -111,8 +120,11 @@ const OPW={
   soaked2:[K('crying',"You're soaking wet. I... I guess I told you to wait there for me to bring Grandma back, didn't I?")],
   sorry:[K('crying',"Good girl. Good girl. I'm so sorry."),
     K('sad',"Here. Let's get you inside.")],
-  rug:[K('warm-smile',"There. By the fire. That's better, isn't it?"),
-    K('questioning',"(There's something on the back of Grandma's letter.)")],
+  rug:[K('warm-smile',"There. By the fire. That's better, isn't it?")],
+  /* (the mailman's packet, from the boat: 111-way-to-sweetbay.js) */
+  biscuit:[K('sad',"I almost forgot. This is for you. The mailman said to tell you it's from him.")],
+  biscuit2:[K('warm-smile',"Good girl manners, now. No puttin' on airs.")],
+  back:[K('questioning',"(There's something on the back of Grandma's letter.)")],
   letter3:["P.S. Please watch out for old Dizzy. Keep her away from the stairs."],
   nowYouTell:[K('crying',"...NOW you tell me."),
     K('amazed',"...The seed!")],
@@ -154,39 +166,40 @@ const openingOn=()=>!!(G.story&&G.story.op), opIs=(...L)=>openingOn()&&L.include
 /* who's in the scene, who's walking where, and the look of it (none of it saved: each stage sets its own) */
 const OP={actors:{},mv:[],cam:null,beam:0,beamTo:0,seed:0,envelope:false,frog:null,wet:0,mus:1,musTo:1,musMs:2600,met:false,hum:false,fire:false,z:1,zTo:1,shock:0,shockTo:0,shake:0,gust:0};
 const opWithered=()=>openingOn()&&!opIs('morning');
-const opWx=()=>NIGHT1.on&&G.clock>24*60?'rain':endingOn()?endWx():!openingOn()?(G.story&&G.story.opDay===G.day?'sunny':null):opIs('garden','door','letter')?'cloudy':opIs('run')?(OP.rain?'rain':'cloudy'):opIs('square','funeral')?'rain':opIs('grave')?'fog':opIs('after')?'cloudy':'sunny';   /* (and fair weather the rest of that first day) */
+const opWx=()=>NIGHT1.on&&G.clock>24*60?'rain':endingOn()?endWx():!openingOn()?(G.story&&G.story.opDay===G.day?'sunny':null):opIs('park')?(G.area==='bayside'?'sunny':'cloudy'):opIs('garden','door','letter')?'cloudy':opIs('run')?(OP.rain?'rain':'cloudy'):opIs('square','funeral')?'rain':opIs('grave')?'fog':opIs('after')?'cloudy':'sunny';   /* (and fair weather the rest of that first day) */
 /* the rain comes on over RAIN_IN ms (OP.wet: opTick), from the cloudy sky before it; and the music's own level meanwhile (OP.mus, toward
    OP.musTo over OP.musMs), for a tune to fade right out before the next fades in */
 const RAIN_IN=3200; let opWxO=null;
 function opWxNow(){ if(!opIs('run')||!OP.rain||OP.wet>=1) return null; const k=OP.wet, C=WX_KINDS.cloudy, R=WX_KINDS.rain;
   return opWxO=Object.assign(opWxO||{...R},{rain:Math.max(0.001,k*k),grey:C.grey+(R.grey-C.grey)*k,sun:C.sun+(R.sun-C.sun)*k}); }
 const opMusicK=()=>OP.mus;
-const opDuffel=()=>opIs('garden','door'), opRun=()=>opIs('run');
-const opMusic=()=>opIs('after','walk','home')?(OP.hum?'sunshine_hum':null):opIs('morning')?(OP.hum?'spring_garden':null):null;      /* (OP.hum: its tune has started) */
-const opQuiet=()=>openingOn()&&(!opIs('walk','home','morning')||G.area==='graveyard');           /* (no birds or frogs: just the rain; and not the grave's own hum under the song) */
-if(typeof ASSET_MUS!=='undefined') ASSET_MUS.sunshine_hum='assets/audio/music_sunshine_hum.m4a';
-const OP_CLOCK={garden:9.5,door:9.5,letter:9.6,run:9.7,square:10,funeral:10.5,grave:11,after:11.2,walk:20.8,home:20.9,morning:7};
+const opDuffel=()=>opIs('park','garden','door'), opRun=()=>opIs('run');
+const opMusic=()=>opIs('park')?(OP.catGone?null:'calm_once'):opIs('after','walk','home')?(OP.hum?'sunshine_hum':null):opIs('morning')?(OP.hum?'spring_garden':null):null;      /* (OP.hum: its tune has started) */
+const opQuiet=()=>openingOn()&&(!opIs('walk','home','morning')||G.area==='graveyard')&&!(opIs('park')&&G.area==='bayside');           /* (no birds or frogs: just the rain; and not the grave's own hum under the song) */
+if(typeof ASSET_MUS!=='undefined') { ASSET_MUS.sunshine_hum='assets/audio/music_sunshine_hum.m4a'; ASSET_MUS.calm_once=ASSET_MUS.calm; TRACK_VOL.calm_once=TRACK_VOL.calm; }      /* (calm_once: the old garden song played through once, for the opening: ONCE in 03-audio.js) */
+const OP_CLOCK={park:9.3,garden:9.5,door:9.5,letter:9.6,run:9.7,square:10,funeral:10.5,grave:11,after:11.2,walk:20.8,home:20.9,morning:7};
 function opStage(s){ G.story.op=s; OP.rain=false; OP.wet=0; OP.hum=opIs('walk','home'); if(OP_CLOCK[s]) G.clock=OP_CLOCK[s]*60; }
 /* a brand-new game (beginSlot, 13-main.js), or ?opening */
 function openingNew(){
   if(NO_SAVE&&!OPEN_TEST) return;
-  opStage(OPEN_TEST&&OPEN_TEST[1]||'garden'); G.story.opened=false; delete G.goods.hwseed; G.hw.planted=false; delete G.hw.shown;
-  OP.ask=!OPEN_TEST&&typeof SLOTS!=='undefined'&&SLOTS.some(Boolean); opArtIn();
+  OP.catGone=false; opStage(OPEN_TEST&&OPEN_TEST[1]||'park'); G.story.opened=false; delete G.goods.hwseed; G.hw.planted=false; delete G.hw.shown;
+  OP.ask=!OPEN_TEST&&typeof SLOTS!=='undefined'&&SLOTS.some(Boolean); opArtIn(); if(opIs('park')) wayLoad();      /* (the paintings it begins with, 111-way-to-sweetbay.js, asked for now) */
   if(opIs('walk','home')) G.goods.hwseed=1; if(opIs('morning')){ G.hw.planted=true; G.hw.shown=0; }
 }
 /* the game's on screen: play the stage it's at (startGame, 06-overworld.js) */
+const OP_DARK={fade:'out',ms:1};
 function openingStart(){
   G.daily.rained=G.day; G.pests=[]; opClear(); opArtIn();
   if(opIs('door')) opStage('garden');
-  const go=()=>({garden:opGarden,letter:opLetter,run:opRunOut,square:opSquare,funeral:opFuneral,grave:opGrave,after:()=>opAfter(G.story.opAcc||0),walk:opWalk,home:opHome,morning:opMorning}[G.story.op]||opGarden)();
+  const go=()=>({park:()=>wayFirst(opPark),garden:opGarden,letter:opLetter,run:opRunOut,square:opSquare,funeral:opFuneral,grave:opGrave,after:()=>opAfter(G.story.opAcc||0),walk:opWalk,home:opHome,morning:opMorning}[G.story.op]||opGarden)();
   if(OP.ask){ OP.ask=false; opAt('garden','town');       /* (someone who's played before can skip it) */
-    askFolk(null,{title:"A new beginning",sub:"You've played before. See the opening again?",answers:[{name:"Yes, from the start",say:{run:go}},{name:"Skip to the garden",say:{run:opSkip}}],none:{run:go}}); return; }
+    askFolk(null,{dark:true,title:"A new beginning",sub:"You've played before. See the opening again?",answers:[{name:"Yes, from the start",say:[OP_DARK,{run:go}]},{name:"Skip to the garden",say:[OP_DARK,{run:()=>{ opSkip(); FT={t:0,phase:'in',target:'world',ready:areaReady}; }}]}],none:[OP_DARK,{run:go}]}); return; }      /* (dark behind it, and on from there in the dark: nobody new should see the garden as it is yet. The user, Dec 27) */
   go();
 }
 /* (her bag, and Dizzy's pictures, asked for as it starts and waited for: areaReady, 13-main.js) */
 function opArtIn(){ const d=dizzyMapImg(); if(typeof kaitMovesImg==='function') kaitMovesImg(); return duffelIn()&&(!!d||DIZ_IMG.dry._n>=8); }
 function opSkip(){ OP.mus=OP.musTo=1; G.story.op=null; G.story.opened=true; G.story.dizzy=G.day; G.goods.hwseed=1; G.clock=6*60; opClear(); joinDizzy(); place(GARDEN.wake.x,GARDEN.wake.y,0); G.scene='world'; autoSave(); }
-function opClear(){ OP.actors={}; OP.coffin=null; OP.mv=[]; OP.cam=null; OP.beam=OP.beamTo=0; OP.seed=0; OP.envelope=false; OP.frog=null; OP.fire=false; dizzyGone(); }
+function opClear(){ OP.actors={}; OP.coffin=null; OP.cat=null; OP.mv=[]; OP.cam=null; OP.beam=OP.beamTo=0; OP.seed=0; OP.envelope=false; OP.frog=null; OP.fire=false; dizzyGone(); }
 /* into an area, as if by its way from another */
 function opAt(area,from){ G.area=area; G.indoors=false; G.swim=false; placeImg(area); const z=zoneArrival(area,from), a=z?{x:z.x,y:z.y-9,dir:z.dir}:PLACES[area].arrive[from]||Object.values(PLACES[area].arrive)[0]; place(a.x,a.y,a.dir); exitArmed=false; }
 
@@ -196,7 +209,8 @@ function opAt(area,from){ G.area=area; G.indoors=false; G.swim=false; placeImg(a
 const opPut=(name,x,y,dir=4,more)=>{ OP.actors[name]=Object.assign(OP.actors[name]||{},{x,y,dir,moving:false,walkD:0,umbrella:openingOn()&&!!(wx().rain)&&name!=='Bella'},more); };
 const opGo=(who,path,o={})=>({run:()=>{ OP.mv=OP.mv.filter(v=>v.who!==who); OP.mv.push({who,path:path.map(p=>p.slice()),...o}); }});
 /* (till they've nearly come to the end of their way: px) */
-const opNear=(who,px)=>({until:()=>{ const v=OP.mv.find(v=>v.who===who); if(!v) return true; const o=who==='K'?G.player:OP.actors[who]; let x=o.x, y=o.y, d=0; v.path.forEach(([a,c])=>{ d+=Math.hypot(a-x,c-y); x=a; y=c; }); return d<px; }});
+const opNear=(who,px)=>({until:()=>{ const v=OP.mv.find(v=>v.who===who); if(!v) return true; const o=opWho(who); let x=o.x, y=o.y, d=0; v.path.forEach(([a,c])=>{ d+=Math.hypot(a-x,c-y); x=a; y=c; }); return d<px; }});
+const opWho=w=>w==='K'?G.player:w==='cat'?OP.cat:OP.actors[w];
 const opDone=(...who)=>({until:()=>!OP.mv.some(v=>!who.length||who.includes(v.who))});
 /* (black till the place, everyone in it and their faces have loaded, or it's been long enough) */
 const opReady={until:()=>areaReady()&&Object.keys(OP.actors).map(n=>(n==='Bella'?!!enemySheet('woo')&&!!bellaMapImg():!!folkSheet(FOLK_BY_NAME[n].art))&&!!portraitImg(n.toLowerCase())).concat(opIs('square','funeral')?['kaitlyn-furious','kaitlyn-crying','kaitlyn-sad','kaitlyn-amazed'].map(f=>!!portraitImg(f)):[]).every(Boolean)||story.t>12000};
@@ -219,7 +233,7 @@ function opTick(dt){
   if(!openingOn()&&!endingOn()&&!NIGHT1.on&&!tourOn()&&!withoutKait()&&!(typeof eurOn==='function'&&eurOn())&&!(typeof dateOn==='function'&&dateOn())){ OP.musTo=1; OP.shock=OP.shockTo=0; opCamHome(dt); return; }          /* (another game loaded partway through a fade: its music comes back up) */
   if(OP.rain&&OP.wet<1) OP.wet=Math.min(1,OP.wet+dt/RAIN_IN);
   const P=G.player;
-  for(const v of OP.mv.slice()){ const me=v.who==='K', o=me?P:OP.actors[v.who]; if(!o){ OP.mv.splice(OP.mv.indexOf(v),1); continue; }
+  for(const v of OP.mv.slice()){ const me=v.who==='K', o=opWho(v.who); if(!o){ OP.mv.splice(OP.mv.indexOf(v),1); continue; }
     if(v.wait>0){ v.wait-=dt; continue; }
     const base=me?WALK_SPEED*(G.indoors?houseKait():placePace())*(v.run?2:v.sp||1):FOLK_WALK*(v.sp||1); let st=base*dt;
     while(v.path.length&&st>0){ const [tx,ty]=v.path[0], dx=tx-o.x, dy=ty-o.y, d=Math.hypot(dx,dy); if(d>0.5) o.dir=dirFromVec(dx,dy);
@@ -227,7 +241,7 @@ function opTick(dt){
     if(!me) o.walkD=(o.walkD||0)+base*dt; if(v.who==='Bella') o.face=o.dir>=1&&o.dir<=3;
     if(me){ P.running=!!v.run&&!duffelOn(); const was=P.walkT, q=v.run?2:v.sp||1; P.walkT+=dt*q; P.animT=P.walkT; const e=P.running&&runReady?RUN_CYCLE/4:STEP_MS; if(Math.floor(P.walkT/e)>Math.floor(was/e)) footstep(); }
     o.moving=true;
-    if(!v.path.length){ o.moving=false; if(me){ P.walkT=0; P.running=false; } if(v.dir!==undefined) o.dir=v.dir; if(v.leave) delete OP.actors[v.who]; OP.mv.splice(OP.mv.indexOf(v),1); } }
+    if(!v.path.length){ o.moving=false; if(me){ P.walkT=0; P.running=false; } if(v.dir!==undefined) o.dir=v.dir; if(v.leave){ if(v.who==='cat') OP.cat=null; else delete OP.actors[v.who]; } OP.mv.splice(OP.mv.indexOf(v),1); } }
   if(G.scene==='story'&&!OP.mv.some(v=>v.who==='K')){ P.moving=false; P.idleT=(P.idleT||0)+dt; P.animT=P.idleT; }
   const C=OP.cam; if(C){ if(C.back){ C.tx=P.x; C.ty=P.y; } const k=1-Math.exp(-dt/520); C.x+=(C.tx-C.x)*k; C.y+=(C.ty-C.y)*k; if(C.back&&Math.hypot(C.tx-C.x,C.ty-C.y)<1) OP.cam=null; }
   if(opIs('door')&&G.scene==='world'&&!OP.met&&G.area==='garden'&&!G.indoors&&Math.hypot(P.x-DIZ_STEPS.foot[0],P.y+9-DIZ_STEPS.foot[1])<100) opDizzy();
@@ -242,6 +256,7 @@ function opFolk(){
 /* A (interact, 06-overworld.js): just the house's door, and doors in town that only knock */
 function opInteract(){
   if(opIs('door')&&G.area==='garden'&&nearDoor()){ if(!OP.met){ opDizzy(); return; } opStage('letter'); opLetter(); }
+  else if(opIs('door')&&G.area==='garden'&&gateInteract()) return;      /* (the brambles over the ways out: 62-gates.js) */
   else if(opIs('run')&&G.area==='town'&&nearTownDoor()) sfxAt('door_knock');
 }
 /* a way out walked onto (goTo, 17-places.js): true if it isn't hers to take now, or a scene starts there instead */
@@ -402,15 +417,42 @@ function windSound(L){ if(!AC) return; const t=AC.currentTime, n=AC.createBuffer
 
 /* ---------- the scenes ---------- */
 const opThunder={run:()=>{ WX.flash=1; WX.double=true; setTimeout(()=>thunder(true),450); }};
+/* off the mail boat: up the dock, after the cat, and round to the garden without a look at the church (the user, Dec 27). OP.cat {x,y,dir,moving,run,walkD}:
+   Tituba's own map sheet (95-without-kaitlyn.js), drawn by opCatEnts below. Paths are clear of the walls in every season */
+const CAT_SP=2.9, KAIT_SP=1.7;
+const opCat=(x,y,dir)=>({run:()=>{ OP.cat={x,y,dir,moving:false,walkD:0}; }}), opCatRun=(path,o)=>({run:()=>{ if(OP.cat) OP.cat.run=true; opGo('cat',path,{sp:CAT_SP,...o}).run(); }}), opMeow={run:()=>sfxAt('tituba_meow')};
+function opCatEnts(cam){ const a=OP.cat; if(!a||!openingOn()||!imgOk(tituMapImg())) return []; const K=placeKait(a.y)/WORLD_ZOOM, A={dir:a.dir,moving:a.moving,run:a.run,d:a.walkD}, at=(c,f)=>{ c.save(); c.translate(a.x-cam.x,a.y-cam.y); c.scale(K,K); f(); c.restore(); };
+  return [{y:a.y-0.5,o:'opcat',sh:c=>at(c,()=>wkShade(c,'tituba',A,0,0,false)),f:()=>at(b,()=>{ if(!hlDrawing) wkShade(b,'tituba',A,0,0,false); wkTituba(b,A,0,0); })}]; }
+friendPlaceEnts=(was=>cam=>was(cam).concat(opCatEnts(cam)))(friendPlaceEnts);
+/* how close the view is up the dock and across the square, whatever the player's own map zoom (the user's own was 2.8 when they asked for it); from the
+   village on the map zoom is the usual 100%, theirs to change (the user, Dec 27) */
+const OP_NEAR=sq=>WIDE?2.8:sq?2.55:1.6, opZoomAt=z=>{ OP.z=OP.zTo=z/(zoomCur||1); };
+function opPark(){
+  const faces=['big-smile','amazed','grin','warm-smile'].map(f=>'kaitlyn-'+f), ready={until:()=>opReady.until()&&(imgOk(tituMapImg())&&faces.every(f=>!!portraitImg(f))||story.t>12000)};
+  playStory([{fade:'out',ms:1},{run:()=>{ opStage('park'); opClear(); OP.catGone=false; G.story.parkCat=1; OP.mus=OP.musTo=1; opAt('bayside','square'); place(172,342,2); opZoomAt(OP_NEAR()); exitArmed=false; G.msgT=0; }},opCat(652,352,2),ready,{wait:400},
+      opGo('K',[[300,344],[548,344]],{sp:KAIT_SP,dir:2}),{fade:'in',ms:1600},opNear('K',150)].concat(OPW.park,[opLook(604,340),opDone('K'),{wait:250},{run:()=>{ OP.cat.dir=6; sfxAt('tituba_meow'); }},{wait:900}],OPW.cat,
+    [opGo('K',[[596,349]],{sp:1.1,dir:2}),{wait:450},opLookBack,opCatRun([[676,392],[676,440],[676,512],[790,566],[940,588]],{dir:7}),{wait:900}],OPW.chase,
+    [opGo('K',[[656,384],[674,440],[676,512],[786,560],[870,578]],{sp:KAIT_SP+0.2}),opNear('K',70),opMeow,opCatRun([[1010,604],[1090,618],[1180,622],[1226,652],[1270,684]],{leave:true}),
+      opGo('K',[[870,578],[1010,606],[1090,618],[1180,622],[1226,650],[1262,680]],{sp:KAIT_SP+0.2}),opNear('K',90),{fade:'out',ms:900},
+    /* the church square's far corner, by the grass */
+    {run:()=>{ OP.mv=[]; opAt('square','bayside'); place(-14,704,1); opZoomAt(OP_NEAR(true));      /* (closer on a tall screen, or the church's steps show, with nobody at them) */ exitArmed=false; }},opCat(78,668,2),opReady,{wait:200},
+      opCatRun([[150,646],[290,612],[430,602],[540,606],[584,640],[668,690]],{leave:true}),opGo('K',[[28,690],[130,652],[282,614],[430,604],[538,608],[578,638],[650,676]],{sp:KAIT_SP+0.1}),{fade:'in',ms:900},opNear('K',95),{fade:'out',ms:1000},
+    /* the village, with nobody about: up the street by the Toad and gone */
+    {run:()=>{ OP.mv=[]; opAt('town','square'); place(40,340,2); setZoom(1); zoomCur=1; OP.z=OP.zTo=1; exitArmed=false; }},opCat(206,332,6),opReady,{wait:200},
+      opGo('K',[[120,338],[262,336]],{sp:KAIT_SP,dir:1}),{fade:'in',ms:1000},opLook(296,290),opCatRun([[262,326],[326,286],[348,214],[352,150],[334,92],[306,61]],{leave:true}),opDone('K','cat'),{run:()=>{ OP.catGone=true; }},{wait:350},opMeow,{wait:700}],OPW.catGone,
+    [opLookBack,opFace(4),{wait:900}],OPW.quiet,[opGo('K',[[238,420],[320,492],[576,618],[640,674]],{sp:KAIT_SP-0.3}),opNear('K',80),{fade:'out',ms:1300},{run:()=>{ opClear(); OP.z=OP.zTo=1; opStage('garden'); autoSave(); opGarden(); }}]));
+}
 function opGarden(){
+  const dark=!!story&&G.scene==='story'&&story.fade>0.5;          /* (on from the village's fade to black: it has to come back up here. It didn't, Dec 27) */
   OP.met=false; opAt('garden','town'); const P=G.player, y=P.y; P.x=Math.max(24,P.x-4);
-  playStory([opGo('K',[[90,y],[190,296],[232,262]],{dir:2}),{wait:900},opDone('K')].concat(OPW.arrive,
+  playStory([...(dark?[opReady]:[]),opGo('K',[[90,y],[190,296],[232,262]],{dir:2}),...(dark?[{fade:'in',ms:1400}]:[]),{wait:900},opDone('K')].concat(OPW.arrive,
     [opLook(250,470),{wait:1900}],OPW.looks.slice(0,1),[opLook(430,235),opFace(1),{wait:1500}],OPW.ring,[opLookBack,opFace(4),{wait:900}],OPW.looks.slice(1),
     [opThunder,{wait:2400}],OPW.frogs,
     [{run:()=>{ OP.cam=null; opStage('door'); }}]));
 }
 /* Dizzy comes out to meet her, and goes down the steps on her own nose; then she's told to wait there. She lies as she fell from then on, while
    she's petted, while Kaitlyn's inside and as she runs off (the user, Dec 24) */
+const opBiscuit={run:()=>{ sfxAt('dizzy_biscuit'); setTimeout(()=>sfxAt('dizzy_biscuit'),620); setTimeout(()=>sfxAt('dizzy_biscuit'),1240); }};
 const opDog=o=>({run:()=>dizzySet(o)}), opWoof=k=>({run:()=>dizzyVoice(k||'woof')}), opDogStill={until:()=>!DIZ.path&&DIZ.pose!=='fall'&&DIZ.pose!=='up'};
 const OP_BY=[569,329];
 /* (the view goes to her on the steps as she goes down them: the user, Dec 20) */
@@ -511,7 +553,8 @@ function opHome(){
     opGo('K',[[300,348],[470,352]],{sp:OP_STROLL}),{fade:'in',ms:2200},opNear('K',60),opWoof('whine'),opDone('K'),{wait:600}].concat(OPW.soaked,
     [opClose(1.6),opToDizzy(),opDone('K'),opKneel,{wait:1700}],OPW.soaked2,[opWoof('whine'),{wait:1300}],OPW.sorry,
     [{fade:'out',ms:1500},opClose(1,true),{run:()=>{ sfxAt('door_open'); G.area='garden'; enterHouse(); place(334,340,6); OP.fire=true; dizzySet({x:250,y:404,face:true,pose:'stand',wet:true}); }},opReady,{wait:600},{run:()=>sfxAt('door_close')},{fade:'in',ms:1500},
-      {run:()=>{ dizzyGo([[268,340],[DIZ_RUG.x,DIZ_RUG.y]],0.03); DIZ.then='lie'; }},{until:()=>!DIZ.path},{wait:900}],OPW.rug,letterBack(OPW.letter2,OPW.letter3),OPW.nowYouTell,
+      {run:()=>{ dizzyGo([[268,340],[DIZ_RUG.x,DIZ_RUG.y]],0.03); DIZ.then='lie'; }},{until:()=>!DIZ.path},{wait:900}],OPW.rug,
+    [opToDizzy(),opDone('K'),{run:()=>kaitAct('kneel',DIZ.face)},{wait:1100}],OPW.biscuit,[opBiscuit,{wait:2300}],OPW.biscuit2,[{wait:500}],opRise,OPW.back,letterBack(OPW.letter2,OPW.letter3),OPW.nowYouTell,
     [{fade:'out',ms:1100},{run:()=>{ sfxAt('door_open'); dizzyGone(); G.area='garden'; leaveHouse(); place(H.x+70,H.y+70,7); }},opReady,{fade:'in',ms:1300},opGo('K',[[H.x+4,H.y+44],[H.x,H.y+PLANT_AT-9]],{sp:OP_STROLL,dir:0}),opDone('K'),{wait:500}],OPW.plant,
     plantGrow(),OPW.planted,[{wait:1500},{fade:'out',ms:1500},
       {run:()=>{ sfxAt('door_open'); G.area='garden'; enterHouse(); place(244,356,0); OP.fire=true; dizzySet({...{x:DIZ_RUG.x,y:DIZ_RUG.y},face:true,pose:'lie',wet:false}); }},opReady,{fade:'in',ms:1500},

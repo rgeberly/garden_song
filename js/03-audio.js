@@ -276,10 +276,11 @@ function initMusic(){ musicOn=true; }
    loop but the victory fanfare */
 /* where a track starts (seconds), and loops back to, if not its very beginning */
 const TRACK_START={title:16};
+const ONCE=['victory','calm_once'];          /* (played through once, then quiet) */
 function trackFor(k){
   if(!TRACKS[k]&&ASSET_MUS[k]){ try{ const a=new Audio(ASSET_MUS[k]); a.volume=0; a._v=0; a._cat=musicCat(k); a.preload='auto'; TRACKS[k]=a;
     const st=TRACK_START[k];
-    a.loop=k!=='victory'&&!st&&!loopOf(k);
+    a.loop=!ONCE.includes(k)&&!st&&!loopOf(k);
     if(st) a.addEventListener('ended',()=>{ if(curTrack===k){ a.currentTime=st; const p=a.play(); if(p&&p.catch) p.catch(()=>{}); } });
     if(loopOf(k)) a.addEventListener('ended',()=>loopEnded(k,a));
   }catch(e){} }

@@ -54,18 +54,25 @@ const bfImg=()=>{ if(!BF_IMG){ BF_IMG=fetchImg('assets/sprites/bigfoot_poses.web
 
 /* ---------- where his prints go ---------- */
 /* a way over open ground from one spot to another (each on, or beside, open ground), cut to a print every BF_STEP px; kept until the leg changes */
-const BF_STEP=27, BF_CELL=8, BF_TRAILS=new Map();
+const BF_STEP=27, BF_CELL=8, BF_OFF=5, BF_TRAILS=new Map();
+/* a print shows only in bare earth, not on grass, the river's rocks or his flat stones (the user, Dec 27): BARE_EARTH, js/data/dirt.js, from tools/build_dirt.py */
+const bfDirt=(area,x,y)=>{ const D=BARE_EARTH[area], c=BARE_EARTH.cell; if(!D) return true; const i=Math.floor(x/c), R=D[Math.floor(y/c)]; return !!R&&i>=0&&i<R.length*4&&(parseInt(R[i>>2],16)>>(3-(i&3))&1)===1; };
+/* the nearest place to x,y (a few px either way) where the whole foot, heel to toes, is on bare earth; null if there's none, and no print's left */
+const BF_FOOT=[[-9,0],[-4,3],[-4,-3],[1,3],[1,-3],[6,4],[6,-4],[9,0]];
+function bfFit(area,x,y,an){ if(!BARE_EARTH[area]) return [x,y]; const c=Math.cos(an), s=Math.sin(an)*0.78, was=G.area; G.area=area; const K=placeKait(y); G.area=was; let best=null, d=1e9; for(let u=-10;u<=10;u+=2.5) for(let v=-14;v<=14;v+=2){ const q=Math.hypot(u,v*1.2); if(q>=d) continue; const X=x+c*u-Math.sin(an)*v, Y=y+s*u+c*v*0.78; if(BF_FOOT.filter(([f,g])=>!bfDirt(area,X+(c*f-Math.sin(an)*g)*K*1.2,Y+(s*f+c*g*0.78)*K*1.2)).length<2){ d=q; best=[X,Y]; } } return best; }
 function bfTrail(area,a,z){ const id=[area,a,z].join(); if(BF_TRAILS.has(id)) return BF_TRAILS.get(id); if(!placeCol(area)) return [];
   const M=PLACES[area], W=Math.floor(placeW(M)/BF_CELL), H=Math.floor(placeH(M)/BF_CELL), open=new Uint8Array(W*H), from=new Int32Array(W*H).fill(-1);
   for(let y=0;y<H;y++) for(let x=0;x<W;x++) open[y*W+x]=placeSolidIn(area,(x+0.5)*BF_CELL,(y+0.5)*BF_CELL)?0:1;
   const near=([px,py])=>{ let b=-1, d=1e9; for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(open[y*W+x]){ const q=Math.hypot((x+0.5)*BF_CELL-px,(y+0.5)*BF_CELL-py); if(q<d){ d=q; b=y*W+x; } } return b; };
-  const s=near(a), e=near(z), Q=[s]; from[s]=s; for(let i=0;i<Q.length&&from[e]<0;i++){ const c=Q[i], x=c%W, y=(c-x)/W;
-    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const u=x+dx, v=y+dy, n=v*W+u; if(u<0||v<0||u>=W||v>=H||!open[n]||from[n]>=0||dx&&dy&&!(open[y*W+u]&&open[v*W+x])) continue; from[n]=c; Q.push(n); } }
+  /* (the shortest way, but he keeps to the path: a step off the dirt counts for BF_OFF) */
+  const s=near(a), e=near(z), far=new Float32Array(W*H).fill(1e9), Q=new Set([s]); from[s]=s; far[s]=0;
+  while(Q.size){ let c=-1, d=1e9; for(const q of Q) if(far[q]<d){ d=far[q]; c=q; } Q.delete(c); if(c===e) break; const x=c%W, y=(c-x)/W;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const u=x+dx, v=y+dy, n=v*W+u; if(u<0||v<0||u>=W||v>=H||!open[n]||dx&&dy&&!(open[y*W+u]&&open[v*W+x])) continue; const q=d+(dx&&dy?1.41:1)*(bfDirt(area,(u+0.5)*BF_CELL,(v+0.5)*BF_CELL)?1:BF_OFF); if(q<far[n]-1e-4){ far[n]=q; from[n]=c; Q.add(n); } } }
   if(from[e]<0){ BF_TRAILS.set(id,[]); return []; }
   let P=[]; for(let c=e;;c=from[c]){ P.push([(c%W+0.5)*BF_CELL,(Math.floor(c/W)+0.5)*BF_CELL]); if(c===s) break; } P.reverse();
   for(let k=0;k<3;k++) P=P.map((p,i)=>{ const A=P[Math.max(0,i-2)], B_=P[Math.min(P.length-1,i+2)]; return [(A[0]+p[0]*2+B_[0])/4,(A[1]+p[1]*2+B_[1])/4]; });
   const out=[]; let left=BF_STEP*0.6, side=1; for(let i=1;i<P.length;i++){ const [x0,y0]=P[i-1], [x1,y1]=P[i], d=Math.hypot(x1-x0,y1-y0); let u=left;
-    for(;u<=d;u+=BF_STEP){ const k=u/d, an=Math.atan2(y1-y0,x1-x0); side=-side; out.push([x0+(x1-x0)*k-Math.sin(an)*5.5*side,y0+(y1-y0)*k+Math.cos(an)*4*side,an,side]); } left=u-d; }
+    for(;u<=d;u+=BF_STEP){ const k=u/d, an=Math.atan2(y1-y0,x1-x0); side=-side; const X=x0+(x1-x0)*k-Math.sin(an)*5.5*side, Y=y0+(y1-y0)*k+Math.cos(an)*4*side, q=bfFit(area,X,Y,an); if(q) out.push([q[0],q[1],an,side]); } left=u-d; }
   if(BF_TRAILS.size>12) BF_TRAILS.clear(); BF_TRAILS.set(id,out); return out; }
 /* the prints to show in this place now: before he's been met, on his way home; while he's hiding, from the last place to this one */
 function bfPrints(all){ const A=G.area, W=BF_WAYS; if(!W[A]) return [];

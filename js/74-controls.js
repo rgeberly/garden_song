@@ -48,7 +48,7 @@ const PAD_ACTS=[
   [2,"Fight speed · Optimize","A fight's speed, Optimize, Status's radar, the Wardrobe's Default look."],
   [10,"Map","Your map. A PlayStation controller's touchpad always opens it too."],
   [8,"Wait","Lets an hour or a few go by."],
-  [4,"Previous tab","The tab before."],
+  [4,"Previous tab · zoom","The tab before. Out on the map, hold it and push the right stick up or down to zoom."],
   [5,"Next tab · run","The next tab. Out on the map it runs too."],
   [6,"Page up","A page up a list. In a fight, slower. Fishing: winds up the cast."],
   [7,"Page down","A page down a list. In a fight, quicker. Fishing: casts."],
@@ -78,7 +78,7 @@ function keyBind(id,raw){ const M={...KEYMAP}, other=Object.keys(M).find(k=>M[k]
 const KEY_NAMES={' ':"Space",arrowup:"↑",arrowdown:"↓",arrowleft:"←",arrowright:"→",pageup:"Page Up",pagedown:"Page Down",enter:"Enter",shift:"Shift",backspace:"Backspace",delete:"Delete",insert:"Insert",home:"Home",end:"End"};
 const keyName=k=>KEY_NAMES[k]||(k.length===1?k.toUpperCase():k[0].toUpperCase()+k.slice(1));
 const keyOf=id=>keyName(KEYMAP[id]);
-const PAD_NAMES={ps:["Cross","Circle","Square","Triangle","L1","R1","L2","R2","Create","Options","L3","R3"],xbox:["A","B","X","Y","LB","RB","LT","RT","View","Menu","L3","R3"]};
+const PAD_NAMES={ps:["Cross","Circle","Square","Triangle","L1","R1","L2","R2","Create","Options","L3","R3"],xbox:["A","B","X","Y","LB","RB","LT","RT","View","Menu","L3","R3"],nintendo:["B","A","Y","X","L","R","ZL","ZR","Minus","Plus","Left stick","Right stick"]};
 const padBtnName=p=>PAD_NAMES[PAD_STYLE][p];
 /* a hint written with the game's own keys, in the keys they're bound to */
 function keyWords(s){ if(!KEYS_MOVED||!s) return s;

@@ -25,7 +25,7 @@ const personT=p=>({o:p,x:p.x,y:p.y,bubble:true});
 function actTarget(){
   if(G.scene!=='world'||G.cast||G.changing||G.poolSeq) return null;
   const garden=G.area==='garden'&&!G.indoors;
-  if(openingOn()) return garden&&opIs('door')&&nearDoor()?shapeT('garden','house'):null;
+  if(openingOn()) return garden&&opIs('door')?nearDoor()?shapeT('garden','house'):gateTarget():null;
   if(G.indoors) return houseTarget();
   if(!garden) return placeTarget();
   if(atLadderTop()||atLadderWater()) return {oval:[LADDER.x,(LADDER.top+LADDER.water)/2+4,30,13]};

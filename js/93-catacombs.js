@@ -746,7 +746,7 @@ wxOf=(was=>function(day){ return CAT.dawn&&day===G.day&&!WX_FORCE?'sunny':was(da
 const DRACW={
   info:{role:"Count Emeritus",where:"Never by day. Evenings: the plaza, the church square, the graveyard, Bayside Park, now and then Doc's; and always, in the end, the Tipsy Toad",
     about:"Count Dracula, retired. He'd dearly like to be frightening. Sweetbay has decided he's a nice old gentleman who dresses up.",
-    hint:"Something hot and full of garlic, anything red in a glass, and roses.",hate:"Lemonade, and official papers."},
+    hint:"Something hot and full of garlic, anything red in a glass, and roses.",hate:"Straw, old boots, and anything eaten out of the hand. He finds it...rustic."},
   hello:["You know me already, Kaitlyn. But one ought to do it properly.",{text:"I am Count DRACULA. ...Of the third cottage on the left.",face:'dracula-grin'}],
   lines:[
     {text:"I said \"TREMBLE, mortal!\" to my good peasant with the straw hat. He said, \"Mornin', Count.\" It was eight in the evening.",face:'dracula-offended'},
@@ -785,6 +785,7 @@ const dracHere=()=>(ALL_TEST||!!(G.dung&&G.dung.catacombs&&G.dung.catacombs.coll
   const F={name:"Dracula",art:'dracula',sched:WAY.flatMap((L,i)=>L.map(([place,t0,t1])=>({t0,t1,place,at:P[place][0].slice(0,2),dir:P[place][0][2],reach:40,puff:true,on:()=>dayOfSeason()%4===i&&dracHere(),life:life(P[place])})))};
   F.obj={name:F.name,art:F.art,folk:F}; F.rt={}; FOLK_PEOPLE.push(F); FOLK_BY_NAME.Dracula=F; FOLK.push('Dracula'); FOLK_INFO.Dracula=DRACW.info; FOLK_TALK.Dracula={hello:DRACW.hello,lines:DRACW.lines.map(e=>e.text?{t:[{text:e.text,face:e.face}],if:e.if}:e)};      /* (a line of FOLK_TALK's has its words in `t`) */
  
-  LOVES.Dracula=['sunscreen','wine','frostrose','gumbo','feast','oldbottle'].filter(k=>GOODS[k]); DISLIKES.Dracula=['citation','lemonade','gavel'].filter(k=>GOODS[k]);
+  LOVES.Dracula=['sunscreen','wine','frostrose','gumbo','feast','oldbottle'].filter(k=>GOODS[k]); DISLIKES.Dracula=['strawfist','halfhotdog','stolenfry','hardtack'].filter(k=>GOODS[k]);      /* (what's too peasant-y, not official papers, which he respects: the user, Dec 27) */
+  HATE_MOST.Dracula={keys:['strawfist','oldboot'],head:"Dracula holds it at arm's length. He is not a PEASANT."};
   if(typeof FOLK_FACES!=='undefined'&&FOLK_FACES.dracula) delete FOLK_FACES.dracula.standing;      /* (his everyday face is the close one at an angle, as his others are: the user, Dec 24) */
   GIFT_MOOD.Dracula={love:'dracula-amazed',like:'dracula-grin',fine:'dracula',hate:'dracula-offended'}; LIFEW.chats.push(...DRACW.chats); }

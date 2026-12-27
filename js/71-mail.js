@@ -71,8 +71,9 @@ MAIL_CHECKS.push(()=>{ if(typeof yardTierOpen!=='function'||!knownFolk('Chason')
   for(let t=0;t<5;t++) if(yardTierOpen(t)&&mailSend('yard'+t)) return; });
 
 /* ---------- the box in the garden ---------- */
-const mailboxUp=()=>G.area==='garden'&&!G.indoors&&!openingOn()&&!endingOn()&&gardenLook()!=='withered';
-const nearMailbox=()=>mailboxUp()&&!G.cast&&!G.poolSeq&&!G.suit&&Math.hypot(G.player.x-MAILBOX.x,G.player.y+9-MAILBOX.y)<MAILBOX.reach;
+/* (it stands there from the moment the garden's healed, the opening's last scene too; read only once she's free: the user, Dec 27) */
+const mailboxUp=()=>G.area==='garden'&&!G.indoors&&!endingOn()&&gardenLook()!=='withered';
+const nearMailbox=()=>mailboxUp()&&!openingOn()&&!G.cast&&!G.poolSeq&&!G.suit&&Math.hypot(G.player.x-MAILBOX.x,G.player.y+9-MAILBOX.y)<MAILBOX.reach;
 /* in the withered garden (the opening, ?withered) it's the same box years on: leaning, dented, its door hanging open on a wasp
    nest (MAILBOX_ART.withered), at MAILBOX_OLD; no letters there, A is one line of hers (OPW.mailbox), only while she's free
    to walk about */

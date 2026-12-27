@@ -80,6 +80,11 @@ def puppy():
     return {'img': 'assets/sprites/dizzy_pup.webp', 'h': MAP_H, 'strides': {'run': PUP_STRIDES}, 'rows': {q: [[*at[j], F[j].shape[1], F[j].shape[0], ox, oy] for j, ox, oy in L] for q, L in pups.items()}}
 
 
+def portrait():
+    """her face for the menus and the talk box: painted from her battle stance (Dec 27, 2026, the user: the one before, the head of 'Dizzy front', didn't look like her)"""
+    a = BP.plain_cut(cv2.imread(SRC + 'Dizzy portrait.png'), 5.5); cv2.imwrite(os.path.join(SPR, 'portrait_dizzy.png'), cv2.resize(a, (BP.PORTRAIT_H,) * 2, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_PNG_COMPRESSION, 9])
+
+
 def main():
     if '--pup' in BP.ARGV: puppy(); return          # (just the puppy's sheet: its places don't change)
     F, rows = [], {}
@@ -100,8 +105,9 @@ def main():
     PUP = puppy()
     # in a fight, facing right
     S, A = cells('battle stance'), cells('bite'); m = BP.measure(S[:1]); kb = TALL / (m['bot'] - m['top']); P, art = [], {}
-    for q, fr in (('ready', S), ('attack', A), ('rest', cells('iso_custom_dog_sleep_right'))):
-        mm = BP.measure(fr) if q == 'rest' else m; art[q] = []
+    rest, down = cells('iso_custom_dog_sleep_right'), cells('get up')[::-1]          # (won: she lies down, getting up played backwards, and stays asleep: the user, Dec 27)
+    for q, fr in (('ready', S), ('attack', A), ('rest', rest), ('lie', down)):
+        mm = BP.measure(fr) if q == 'rest' else BP.measure(fr[:1]) if q == 'lie' else m; art[q] = []
         for f in fr: p, ox, oy = cut(f, kb, mm['mid'], mm['bot'], outline.BATTLE_T); art[q].append((len(P), ox, oy)); P.append(p)
     # (a member's row has one place for its feet, so each frame is set in a box of the row's own size)
     D, out = {}, []
@@ -112,13 +118,12 @@ def main():
     bs, at = pack(out, 1536); cv2.imwrite(os.path.join(SPR, 'dizzy.webp'), bs, [cv2.IMWRITE_WEBP_QUALITY, 88])
     for q in D: D[q] = {'ax': D[q]['ax'], 'ay': D[q]['ay'], 'f': [[*at[i], out[i].shape[1], out[i].shape[0], 2] for i in D[q]['i']]}
     R = D['ready']; xs = np.nonzero((out[0][..., 3] > 0).any(0))[0]
-    ART = {'ax': R['ax'], 'ay': R['ay'], 'stance': {'bw': int(xs[-1] - xs[0]), 'ax': R['ax'], 'ay': R['ay'], 'r': R['f'][0]}, 'attack': D['attack'], 'rest': D['rest'], 'victory': R, 'ready': R['f']}
-    a = BP.plain_cut(cv2.imread(SRC + 'Dizzy front.png'), 5.5); ys, xs = np.where(a[..., 3] > BP.ALPHA); w = xs.max() - xs.min(); mid = (xs.min() + xs.max()) // 2; q = int(w * 1.12); y0 = ys.min() - int(q * 0.04)
-    p = a[y0:y0 + q, mid - q // 2:mid - q // 2 + q]; cv2.imwrite(os.path.join(SPR, 'portrait_dizzy.png'), cv2.resize(p, (BP.PORTRAIT_H,) * 2, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    ART = {'ax': R['ax'], 'ay': R['ay'], 'stance': {'bw': int(xs[-1] - xs[0]), 'ax': R['ax'], 'ay': R['ay'], 'r': R['f'][0]}, 'attack': D['attack'], 'rest': D['rest'], 'lie': D['lie'], 'ready': R['f']}
+    portrait()
     with open(os.path.join(HERE, 'js', 'data', 'dizzy.js'), 'w', encoding='utf8', newline='\n') as f:
         f.write('/* made by tools/build_dizzy.py: Dizzy on the map, and in a fight */\nconst DIZZY_MAP=' + json.dumps(MAP, separators=(',', ':')) + ';\nconst DIZZY_PUP=' + json.dumps(PUP, separators=(',', ':')) + ';\nconst DIZZY_ART=' + json.dumps(ART, separators=(',', ':')) + ';\n')
     print(sheet.shape, bs.shape, {q: len(v) for q, v in rows.items() if q.startswith(('walk', 'run'))})
     if '--check' in BP.ARGV: d = BP.ARGV[BP.ARGV.index('--check') + 1]; bg = np.full(sheet.shape[:2] + (3,), 150, np.uint8); a = sheet[..., 3:] / 255.; cv2.imwrite(os.path.join(d, 'dizzy_map.png'), (sheet[..., :3] * a + bg * (1 - a)).astype(np.uint8))
 
 
-if __name__ == '__main__': main()
+if __name__ == '__main__': portrait() if '--portrait' in BP.ARGV else main()

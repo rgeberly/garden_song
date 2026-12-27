@@ -11,14 +11,21 @@
    - R1 also runs; L1 / R1 change tabs, L2 / R2 turn pages (gpShoulder; in a fight L2 / R2 make it slower and quicker)
    - the rhythm game: d-pad left, d-pad right, square, circle are the lanes left to right (GP_LANE), and L2 the thumb that bends a held note;
      Options stops the song
-   - out on the map the right stick zooms (up closer, down further; pressed in, back to 100%)
+   - out on the map the right stick looks about (LOOK, 06-overworld.js; let go, back to her), and with L1 held it zooms (up closer, down
+     further); pressed in, back to 100% (the user, Dec 27)
    - fishing: hold L2 and press R2 to cast, wind the right stick round to reel (gpReel), the left stick up and down for the rod
    While it's the last thing touched (padOn) the touch pad and buttons are put away (padUse) and hints show its symbols: PlayStation's, or Xbox's letters
    (Settings > Controller, kgs-pad). A symbol is one character of a string (PADCH), drawn as a little
    badge by T (00-core.js: padText); HT picks a hint's words for touch, keys or controller.
    ================================================================ */
-let PAD_STYLE=(()=>{ try{ return localStorage.getItem('kgs-pad')==='xbox'?'xbox':'ps'; }catch(e){ return 'ps'; } })();
-function setPadStyle(v){ PAD_STYLE=v; try{ localStorage.setItem('kgs-pad',v); }catch(e){} }
+const PAD_STYLES=['ps','xbox','nintendo'], PAD_STYLE_NAME={ps:"PlayStation",xbox:"Xbox",nintendo:"Nintendo"};
+let PAD_STYLE=(()=>{ try{ const v=localStorage.getItem('kgs-pad'); return PAD_STYLES.includes(v)?v:'ps'; }catch(e){ return 'ps'; } })();
+/* (a Nintendo controller's A is the right one and its B the bottom one, and there A accepts: picking it puts confirm there, and picking another puts it
+   back, unless the player has bound them some other way) */
+function setPadStyle(v){ const N=v==='nintendo', was=PAD_STYLE==='nintendo'; PAD_STYLE=v; try{ localStorage.setItem('kgs-pad',v); }catch(e){}
+  if(N&&!was&&PADMAP[0]===0&&PADMAP[1]===1) setPadSwap(true); else if(was&&!N&&PADMAP[0]===1&&PADMAP[1]===0) setPadSwap(false); }
+/* before one's been picked: by what the connected controller calls itself */
+function padGuess(){ try{ if(localStorage.getItem('kgs-pad')) return; }catch(e){ return; } const p=padList()[0]; if(!p) return; const id=(p.id||'').toLowerCase(), v=/nintendo|057e|switch|joy-?con/.test(id)?'nintendo':/xbox|xinput|045e/.test(id)?'xbox':'ps'; if(v!==PAD_STYLE) setPadStyle(v); }
 const GP={ui:false, was:[], dir:null, rep:0, lock:false, scene:null, run:false, lanes:{}, idx:null};
 const padOn=()=>GP.ui;
 /* the controller taken up or put down: the touch pad and buttons go or come back, and the view fills their room
@@ -52,7 +59,7 @@ function gpPoll(now){
   const mag=Math.hypot(R.x,R.y), stick=mag>GP_DEAD;
   const dx=(R.b[15]?1:0)-(R.b[14]?1:0), dy=(R.b[13]?1:0)-(R.b[12]?1:0), dpad=dx||dy;
   if(!GP.ui&&(stick&&mag>0.5||Math.hypot(R.rx,R.ry)>0.6||R.b.some((d,i)=>d&&!GP.was[i]))) gpTouched();
-  if(G.scene!==GP.scene){ GP.scene=G.scene; GP.lock=true; gpLanesUp(); if(G.scene!=='fishing') gpFishKeys(false,0); }
+  if(G.scene!==GP.scene){ GP.scene=G.scene; GP.lock=true; GP.rz=true; gpLanesUp(); if(G.scene!=='fishing') gpFishKeys(false,0); }
   if(!stick&&!dpad) GP.lock=false;
   /* the stick as a direction */
   const v=dpad?{x:dx/Math.hypot(dx,dy),y:dy/Math.hypot(dx,dy)}:stick?{x:R.x/mag,y:R.y/mag}:null, amp=dpad?1:clamp((mag-GP_DEAD)/(GP_FULL-GP_DEAD),0,1);
@@ -60,7 +67,10 @@ function gpPoll(now){
   GP.run=held;
   const rdt=Math.min(60,now-(GP.t||now)); GP.t=now;
   ROLL_V=GP.ui&&Math.abs(R.ry)>0.25?Math.sign(R.ry)*(Math.abs(R.ry)-0.25)/0.75:0;      /* (rolls a list by hand: rollHand, 12-battle.js) */
-  if(G.scene==='world'&&GP.ui&&Math.abs(R.ry)>0.25) zoomBy(Math.exp(-Math.sign(R.ry)*(Math.abs(R.ry)-0.25)/0.75*rdt*0.0013));        /* (the right stick: up closer, down further) */
+  /* the right stick on the map: with L1 up closer and down further, else looking about (after a zoom, or come from another screen, only once it's been let go) */
+  { const rm=Math.hypot(R.rx,R.ry); if(rm<0.2) GP.rz=false;
+    if(GP.ui&&mapFree()){ if(R.b[4]){ GP.rz=true; if(Math.abs(R.ry)>0.25) zoomBy(Math.exp(-Math.sign(R.ry)*(Math.abs(R.ry)-0.25)/0.75*rdt*0.0013)); }
+      else if(!GP.rz&&rm>0.2){ const a=clamp((rm-0.2)/0.72,0,1)/rm; LOOK.s={x:R.rx*a,y:R.ry*a}; } } }
   if(G.scene==='world'){
     if(typeof padId!=='number'){                                                /* (a finger on the touch pad has it) */
       if(v){ padId='gp'; padVec=v; padAmp=amp; }
@@ -80,7 +90,7 @@ function gpGone(){ GP.idx=null; GP.was=[]; padUse(false); GP.run=false; GP.dir=n
 /* the stick or d-pad as the arrow keys, repeating while held */
 function gpArrows(v,now){
   const d=!v?null:Math.abs(v.x)>Math.abs(v.y)?(v.x>0?'arrowright':'arrowleft'):(v.y>0?'arrowdown':'arrowup');
-  if(d!==GP.dir){ GP.dir=d; GP.rep=now+PAD_DELAY; if(d&&G.scene!=='calib') onPress(d); else if(d&&calib&&calib.result) onPress(d); }
+  if(d!==GP.dir){ GP.dir=d; GP.rep=now+PAD_DELAY; if(d&&G.scene!=='calib') onPress(d); else if(d&&calib&&(calib.result||calib.setup)) onPress(d); }
   else if(d&&now>=GP.rep){ GP.rep=now+PAD_EVERY; if(MENU_SCENES.includes(G.scene)||G.scene==='boutique') onPress(d); }
 }
 /* casting: L2 held winds it up (back and forth), R2 throws it; L2 let go first puts the rod down again (the user, Dec 18) */
@@ -113,7 +123,7 @@ function gpDown(i){
     else if(i===6&&R_){ R_.thumb=true; R_.thumbAt=R_.time; }      /* (the thumb bends a held note: 11-rhythm.js) */
     return; }
   if(S==='yard'){ if(i===9){ onPress('escape'); return; } if(YD&&YD.st!=='go'){ if(i<4) onPress(i===1?'escape':'enter'); return; } const j=i<12?PADMAP[i]:i; if(j<4) onPress(['s','d','d','w'][j]); return; }      /* (Big Bro's Backyard: triangle high, circle or square body, cross low, as the d-pad's up, sides and down; by where they sit, so a swapped confirm button doesn't change them) */
-  if(i===11&&S==='world'){ setZoom(1); return; }              /* (the right stick pressed in) */
+  if(i===11&&S==='world'){ if(mapFree()) setZoom(1); return; }              /* (the right stick pressed in) */
   if(i===17){ if(S==='world'||S==='sys'||S==='map') onPress('n'); return; }      /* (the touchpad: Kaitlyn's map, 106-world-map.js; the user, Dec 26) */
   if(i>=12) return;                                        /* (the d-pad: gpPoll) */
   if(i===0){ if(S==='world') btnHeld=true; onPress('enter'); }
@@ -180,7 +190,8 @@ const HB=t=>IS_TOUCH&&!padOn()?t:t==="B switches"?"Switches":t.replace(/ B /g," 
 const TITLE_PAD=()=>"move: stick    act: "+PADCH.cross+"    back: "+PADCH.circle+"    menu: "+PADCH.triangle;
 /* ---------- the symbols ---------- */
 const PAD_LOOK={ps:{cross:['#8ab4ff'],circle:['#ff8a8a'],square:['#f0a0dc'],triangle:['#7ae0b8'],l1:['L1'],r1:['R1'],l2:['L2'],r2:['R2'],rs:['#e8eeff','R'],ls:['#e8eeff','L'],share:['#e8eeff','C'],opt:['#e8eeff','≡'],dl:['#e8eeff'],dr:['#e8eeff']},
-  xbox:{cross:['#7ee08a','A'],circle:['#ff8a7a','B'],square:['#7ab0ff','X'],triangle:['#ffd860','Y'],l1:['LB'],r1:['RB'],l2:['LT'],r2:['RT'],rs:['#e8eeff','R'],ls:['#e8eeff','L'],share:['#e8eeff','V'],opt:['#e8eeff','≡'],dl:['#e8eeff'],dr:['#e8eeff']}};
+  xbox:{cross:['#7ee08a','A'],circle:['#ff8a7a','B'],square:['#7ab0ff','X'],triangle:['#ffd860','Y'],l1:['LB'],r1:['RB'],l2:['LT'],r2:['RT'],rs:['#e8eeff','R'],ls:['#e8eeff','L'],share:['#e8eeff','V'],opt:['#e8eeff','≡'],dl:['#e8eeff'],dr:['#e8eeff']},
+  nintendo:{cross:['#ffd860','B'],circle:['#ff8a8a','A'],square:['#8fe08a','Y'],triangle:['#8ab4ff','X'],l1:['L'],r1:['R'],l2:['ZL'],r2:['ZR'],rs:['#e8eeff','R'],ls:['#e8eeff','L'],share:['#e8eeff','−'],opt:['#e8eeff','+'],dl:['#e8eeff'],dr:['#e8eeff']}};
 const PADCH_NAME={}; for(const k in PADCH) PADCH_NAME[PADCH[k]]=k;
 /* which of the controller's buttons does each job (Settings > Controls, 74-controls.js; the user, Dec 22): PADMAP[job] is the
    button, both numbered in the standard order (PAD_BTN: 0 cross ... 11 the right stick pressed in). gpPoll reads the buttons

@@ -162,14 +162,14 @@ const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY
    get:()=>SCREEN_MODE,set:v=>setScreenMode(v)},
   /* the map's zoom (MAP_ZOOM, 00-core.js) */
   {id:'zoom',name:"Map zoom",level:true,get opts(){ return Array.from({length:zoomMax()*10-5},(_,i)=>60+i*10); },label:v=>v+"%",
-   about:()=>padOn()?"Out on the map: the right stick up or down, pressed in for 100%.":IS_TOUCH?"Out on the map, two fingers do it too.":"Out on the map: + and −, or the mouse wheel. 0 for 100%.",
+   about:()=>padOn()?PADCH.l1+" + right stick: zoom. Right stick: look around. Press it in for 100%.":IS_TOUCH?"Two fingers zoom the map. Drag one to look around.":"+ and −, or the mouse wheel. 0 for 100%. Drag the map to look around.",
    get:()=>clamp(Math.round(MAP_ZOOM*10)*10,60,zoomMax()*100),set:v=>setZoom(v/100)},
   /* how fast fights run (BATTLE_PACE, 12-battle.js; the button in a fight too) */
   {id:'pace',name:"Battle speed",get opts(){ return PACES; },label:v=>v+"x",
    about:v=>(v===1?"Fights at their usual speed.":"Fights run "+v+" times as fast.")+" There's a button for it in a fight too.",
    get:()=>BATTLE_PACE,set:v=>setPace(v)},
   /* which symbols the controller hints show (40-gamepad.js) */
-  {id:'pad',name:"Controller",opts:['ps','xbox'],label:v=>v==='ps'?"PlayStation":"Xbox",
+  {id:'pad',name:"Controller",get opts(){ return PAD_STYLES; },label:v=>PAD_STYLE_NAME[v],
    about:v=>(padFound()?"Connected. ":"Connect one and press a button. ")+"The button symbols shown while you play with it.",get:()=>PAD_STYLE,set:v=>setPadStyle(v)},
   /* (Confirm button, which swapped cross and circle, is gone: Controls does it and more; the user, Dec 22. setPadSwap is still read from an old kgs-padswap) */
   /* which key or button does what (74-controls.js: ctlRows) */
@@ -474,7 +474,7 @@ function loreFightDraw(L,sBox,fy,now){
         else for(let i=0;i<12;i++) glow({x:cx+rnd(-r.w/2,r.w/2),y:r.y+r.h-rnd(0,8),vy:-rnd(0.03,0.07),size:rnd(2.5,4),life:rnd(600,900),col:F.sk.kind==='charge'?(i%2?'#ff7050':'#ffc070'):(i%2?'#8fe07a':'#e8ffd8'),fin:true}); }
       else if(F.sk.pow>0||F.sk.kind==='multi'||!F.sk.kind){ const n=F.sk.kind==='multi'?F.sk.hits||2:1, s0=vt;
         for(let h=0;h<n;h++) setTimeout(()=>{ if(sys.loreFight!==F) return; const kb=B; B=F.B; window.slotOf=()=>vt;
-          try{ impactFx(s0.x+8*s0.s,(s0.y+headOf('kaitlyn'))/2,false,'hurt'); if(FOE_MARK[F.sk.fx]) markMember(FOE_MARK[F.sk.fx],'kaitlyn',{jx:rnd(-6,6),jy:rnd(-6,6)}); }
+          try{ impactFx(s0.x+8*s0.s,(s0.y+headOf('kaitlyn'))/2,false,'hurt'); if(foeMark(F.sk)) markMember(foeMark(F.sk),'kaitlyn',{jx:rnd(-6,6),jy:rnd(-6,6)}); }
           finally{ B=kb; window.slotOf=keepSlot; } },h*FLURRY_GAP_LORE); } }
     drawMarks(dt);
     F.B.sheets.forEach(S=>{ S.t+=dt; if(S.t>=0) drawSheet(b,S); }); F.B.sheets=F.B.sheets.filter(S=>S.t<0||sheetFrame(S)<=S.to);

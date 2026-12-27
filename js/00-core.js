@@ -250,7 +250,7 @@ function zoomLow(){ if(inHouse()) return 1; const [W,H]=areaSize(), w=SCR_W/WORL
   return Math.max(ZOOM_MIN,room?Math.min(1,fill):fill); }
 /* on a wide screen the house and the rooms start closer, as the maps outside do (the user, Dec 16): what 1 means there */
 const zoomBase=()=>!WIDE?1:inHouse()?1.6:PLACES[G.area]&&PLACES[G.area].room?1.45:1, zoomView=z=>zoomFit(z*zoomBase());
-const zoomMax=()=>WIDE?3:ZOOM_MAX;                   /* (wide, the maps start closer, so there's further to go) */
+const zoomMax=()=>WIDE||typeof opIs==='function'&&opIs('park')?3:ZOOM_MAX;                   /* (wide, the maps start closer, so there's further to go) */
 const zoomFit=z=>{ const lo=zoomLow(); return clamp(z,lo,Math.max(lo,zoomMax())); };
 function setZoom(z){ MAP_ZOOM=clamp(z,ZOOM_MIN,zoomMax()); const w=zoomWhere||zoomWhereNow(); ZOOM_AT[w]=MAP_ZOOM;
   clearTimeout(zoomSave); zoomSave=setTimeout(()=>{ try{ localStorage.setItem(zoomKey(w),String(Math.round(ZOOM_AT[w]*1000)/1000)); }catch(e){} },400); }

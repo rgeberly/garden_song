@@ -82,6 +82,11 @@ const SFX_MOMENTS=[
   SM('crate_knock',"Shops, gifts and friends","Mystery Crate wobbles","Each of the three knocks as Panama's Mystery Crate is about to open.",[['wood_step',0.9]]),
   SM('crate_open',"Shops, gifts and friends","Mystery Crate opens","Panama's Mystery Crate going up in a puff of dust, and what was in it.",[['whoosh',0.8],['low_boom',0.3],['magic_sparkle',0.6,130]]),
   SM('prescription',"Shops, gifts and friends","Doc's prescription","Doc fills her prescription.",[['get_key_item']]),
+  SM('park_candle',"Shops, gifts and friends","A candle on the bay","Sister Colette's evening: a little boat with a candle in it, let go.",[],{madeup:"one soft high note"}),
+  SM('park_label',"Shops, gifts and friends","The label maker","Lil's evening: a label printed and stuck on.",[],{madeup:"two clicks"}),
+  SM('park_snip',"Shops, gifts and friends","Pruning","Gerald's morning: a snip of the shears.",[],{madeup:"a quick snip"}),
+  SM('chess_move',"Shops, gifts and friends","A chess piece set down","Phil's afternoon: her move.",[],{madeup:"a wooden knock"}),
+  SM('dizzy_biscuit',"Shops, gifts and friends","Dizzy eats her biscuit","The first night, by the fire: a few crunches.",[['eat_crop']],{madeup:"a crunch"}),
   SM('films_hung',"Shops, gifts and friends","Films handed to Doc","Doc hangs up the films she brings him.",[['correct_order']]),
   SM('changed_clothes',"Shops, gifts and friends","Changed","She steps out of the boutique's curtain in her new look.",[['equip']]),
   SM('armoire_open',"Shops, gifts and friends","The armoire opens","Its door swinging open as she changes at home.",[['open_door',0.35]]),
@@ -139,6 +144,7 @@ const SFX_MOMENTS=[
   SM('tituba_meow',"Animals and voices","Tituba meows","Tituba's lines with a meow.",[['tituba_meow']]),
   SM('tiny_tweet',"Animals and voices","Tiny One tweets","Tiny One's lines that start with a tweet.",[['tiny_tweet',0.8]]),
   SM('dizzy_fall',"Animals and voices","Dizzy falls down the steps","Dizzy tumbling down the porch steps (the opening, and her first night).",[['dizzy_fall']],{madeup:"claws scrabbling and a bump on each step"}),
+  SM('dizzy_cry',"Animals and voices","Dizzy cries where she fell","Dizzy lying at the foot of the steps, till Kaitlyn strokes her: over and over, with a breath between, fainter from further off.",[['dizzy_cry',0.7]],{loop:true}),
   /* Story */
   SM('op_beams',"Story","Sunbeams over the grave","The light coming down over Grandma's grave in the opening.",[['heartwood',0.9]]),
   SM('eureka',"Story","Eureka!","Someone cracks the case: the cut-in with a finger up (after a hint about Sister Colette, and everyone's at once at Raisin Hell).",[],{madeup:"strings gasping upward and a bell"}),
@@ -181,7 +187,7 @@ const SFX_MOMENTS=[
   SM('pest_dig',"Fights","Down a hole","The gravedigger mole and the mole cricket digging in, and coming up.",[['gravel_step',1],['gravel_step',0.9,110],['clearing_a_dead_plant',0.6]]),
   SM('bingbong_hello',"Animals and voices","I am Bingbong","A fight with Bingbong in it starting.",[['i_am_bingbong']]),
   SM('panjr_hello',"Animals and voices","Panama Jr. steps up","A fight with Panama Jr. or Panama Jr. Jr. starting: he's made of wood.",[['wood_step',0.9],['wood_step',0.9,170],['wood_step',1,520]]),
-  SM('onighee_hello',"Story","The Onighee: \"Play with me\"","The fight with the Onighee starting, under the Heartwood.",[['play_with_me']]),
+  SM('onighee_hello',"Story","The Onighee: \"Play with me\"","The fight with the Onighee starting, under the Heartwood (it has one head then).",[['play_with_me_(one_head)']]),
   SM('end_pup',"Story","The ending: a light at the tree","The light that waits for Dizzy, in the ending.",[['mystical_chime',0.7]]),
   SM('end_tree',"Story","The ending: the tree","The Heartwood at the very end.",[['heartwood']]),
   /* Rhythm game */

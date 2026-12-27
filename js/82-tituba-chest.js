@@ -20,7 +20,8 @@ const TITUC_PICK=1300, TITUC_COUGH=2300, TITUC_PACE=0.085, TITUC_HACKS=[0.22,0.3
 function titucSide(q){ const open=s=>{ let n=0; for(let d=22;d<100;d+=6) if(!placeSolidAt(q.x+s*d,q.y+2)) n++; return n+(Math.sign(G.player.x-q.x)===s?-2.5:0); }; return open(-1)>=open(1)?-1:1; }
 const placeSolidAt=(x,y)=>{ try{ return G.area==='garden'?solidAt(x,y):placeSolid(x,y); }catch(e){ return false; } };
 function titucStart(q){ const s=titucSide(q), z=placeKait(q.y), hold=24*z+13; TITUC={x:q.x+s*(hold+72*z),y:q.y+1.5,to:q.x+s*hold,s,flip:s>0,anim:'in',t:0,a:0,z,qx:q.x,see:0}; }
-function titucTick(dt){ const C=TITUC; if(!C) return; C.t+=dt; C.a=C.out?Math.max(0,C.a-dt/420):Math.min(1,C.a+dt/380); C.see=C.out?C.a:Math.min(1,C.see+dt/500);
+let TITUC_STEP=null;      /* (Kaitlyn stepping aside: {x, t}) */
+function titucTick(dt){ const W9=TITUC_STEP; if(W9){ const P=G.player, d=W9.x-P.x, st=WALK_SPEED*placePace()*0.75*dt; W9.t+=dt; if(G.scene!=='story'||W9.t>2500||Math.abs(d)<=st){ if(G.scene==='story') P.x=W9.x; P.moving=false; TITUC_STEP=null; } else { P.x+=Math.sign(d)*st; P.dir=d<0?6:2; P.moving=true; P.walkT=(P.walkT||0)+dt*0.75; P.animT=P.walkT; } } const C=TITUC; if(!C) return; C.t+=dt; C.a=C.out?Math.max(0,C.a-dt/420):Math.min(1,C.a+dt/380); C.see=C.out?C.a:Math.min(1,C.see+dt/500);
   if(C.anim==='in'){ const d=C.to-C.x, st=TITUC_PACE*C.z*dt; if(Math.abs(d)<=st){ C.x=C.to; C.anim='stand'; C.t=0; } else C.x+=Math.sign(d)*st; }
   if(C.anim==='pick'&&C.t>=TITUC_PICK*(C.n||1)){ C.anim='stand'; C.t=0; }
   if(C.anim==='cough'){ const k=C.t/TITUC_COUGH; while(C.hack<TITUC_HACKS.length&&k>=TITUC_HACKS[C.hack]) titucHack(C.hack++);
@@ -53,7 +54,8 @@ const titucSee=(x,y,w,h,base)=>{ const C=TITUC; if(!C||!(C.see>0)||base<C.y) ret
 function titubaChest(q){
   const T=TITUCW, S=G.story, again=S.tituKey>0, still={until:()=>!TITUC||TITUC.anim==='stand'}, face=()=>{ if(TITUC) G.player.dir=dirFromVec(TITUC.x-G.player.x,TITUC.y-G.player.y-9); };
   const go=[{run:()=>{ G.player.dir=dirFromVec(q.x-G.player.x,q.y-G.player.y-9); G.player.moving=false; sfxAt('cant_do_that'); const o=OWN_SHEET[6]; if(o) o(); }},
-    {say:'kaitlyn',face:'kaitlyn-questioning',text:again?T.again:NEEDS.tituba.no},opClose(1.55),{run:()=>titucStart(q)},{say:'tituba',text:"Mrrow."},still,{wait:260}];
+    {say:'kaitlyn',face:'kaitlyn-questioning',text:again?T.again:NEEDS.tituba.no},opClose(1.55),{run:()=>{ const P=G.player, z=placeKait(q.y), s=titucSide(q), x=q.x-s*28*z; if(Math.abs(P.x-q.x)<22*z&&P.y+9>q.y&&!placeSolidAt(x,P.y+9)) TITUC_STEP={x,t:0}; }},{until:()=>!TITUC_STEP},      /* (out of the way, so the chest shows: the user, Dec 27) */
+    {run:()=>{ G.player.dir=dirFromVec(q.x-G.player.x,q.y-G.player.y-9); titucStart(q); }},{say:'tituba',text:"Mrrow."},still,{wait:260}];
   const cough=[{run:()=>{ face(); Object.assign(TITUC,{anim:'cough',t:0,hack:0,flip:TITUC.s<0}); }},{until:()=>!TITUC||TITUC.anim==='stand'&&TITUC.key&&TITUC.key.n>=3},{wait:350}];
   if(!again) go.push({run:()=>{ Object.assign(TITUC,{anim:'pick',t:0,n:2}); sfxAt('titu_pick'); setTimeout(()=>{ if(TITUC) sfxAt('titu_pick'); },TITUC_PICK); }},still,{wait:700},{say:'kaitlyn',face:'kaitlyn-sad',text:T.thanks},{wait:500},...cough,
       {say:'kaitlyn',face:'kaitlyn-amazed',text:(G.lore.films||{})[1]?T.doc:T.key},{say:'tituba',text:T.sorry},{run:()=>{ TITUC.key.got=true; sfxAt('found_popup',0.6); }},{say:'kaitlyn',face:'kaitlyn-overwhelmed',text:T.damp});

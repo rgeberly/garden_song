@@ -514,3 +514,11 @@ ending plays; fights drawn in depth; Panama's stock for fights in the Moss Garde
 
 Dec 26, evening: fast travel from the map (and Return to Home gone), its words in sections, night, weather and moving water on it; fishing, visitors and a living pelican at
 Bayside Park; Dracula about the village when he isn't in the party; Kaitlyn's shouts made ready for recordings; Dracula's idle sword mended; the Onighee's peeking head smaller.
+
+Dec 27: the train and mail boat film built in before the opening, with the mailman's biscuit that night; Sunshine, Din and Crystal with faces of their own in the ending;
+chests moved off the paths and hidden, and what's in them looked over; ten more evenings at Bayside Park (Ginger, Gerald, Phil, Lil, Scooter, Ruby, Chason, Sister Colette,
+Dracula, Panama), each with a painting.
+
+Dec 27, afternoon: the ten evenings repainted, with hearts on the answers, a card at the end and a page each in the Lore; Lil's labels lettered; chests hidden harder; the shelf on
+the east wall with a painted close-up; Dizzy's portrait, stance, bite and victory; the settings page for a new game; the song editor's line smooth; the opening's brambles and mailbox;
+night lights only at the lamps; Bigfoot's prints on the dirt; turtle bites only for turtles.

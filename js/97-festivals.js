@@ -7,7 +7,7 @@
    - Three contests, in any order, 9 AM to 6 PM (FZ_ORDER): at the booth, or from whoever runs each. Each is once for its ribbon,
      then as often as she likes for fun. Three townsfolk go first, in front of her, the scoreboard moving as they do.
    - Prizes: a ribbon for first, second and third (FZ_PRIZE), and once all three are done the festival's cup, most ribbons winning
-     (blue 3, red 2, yellow 1). They hang on the shelf at home for good (RIBBON_WALL).
+     (blue 3, red 2, yellow 1). They're on the shelf at home for good (120-keepsake-shelf.js).
    - The rivals get FZ_BETTER better a year. Sister Colette enters one contest a year (FZ_COLETTE), can't be beaten, and is gone
      before the ribbon, so it goes to whoever's next. She's never explained.
    - The fair stall (TOWN_SHOPS.fair): things found only that day.
@@ -594,41 +594,11 @@ const FAIR_SAY={harvest:{Chason:["Harvest Fair, sis! Best day of the year. Secon
 for(const id in FAIR_SAY) for(const n in FAIR_SAY[id]) if(FOLK_TALK[n]) FAIR_SAY[id][n].forEach(t=>FOLK_TALK[n].lines.push({t,if:()=>festDay()&&festNow().id===id&&festAbout(),now:true}));
 
 /* ---------- the shelf at home ---------- */
-const RIBBON_WALL={x:367,y:104,w:34};                   /* house px: over the woodpile, right of the chimney (its plank's middle) */
 /* what she's won, the newest first: {id, year, name, r: [places], cup, place} (a placing from before the contests: just place) */
 function festWon(){ const S=festState(), L=[]; for(const k in S){ const q=/^([a-z]+?)(\d+)$/.exec(k); if(!q) continue; const F=Object.values(FESTIVALS).find(f=>f.id===q[1]); if(!F) continue; const R=S[k], r=R.r&&FZ_ORDER[q[1]]?FZ_ORDER[q[1]].map(id=>R.r[id]?R.r[id].p:0).filter(p=>p>0&&p<4):R.place<4?[R.place]:[]; if(r.length||R.cup||R.toad) L.push({k,id:q[1],year:+q[2],name:F.xmas?FESTW.recital:F.name,r,cup:!!R.cup,toad:!!R.toad,ord:+q[2]*4+['blossom','derby','harvest','recital'].indexOf(q[1])}); } return L.sort((a,z)=>z.ord-a.ord); }
-let FW_SIG='', FW_L=[]; const festWonNow=()=>{ const K=keepsakes(), s=JSON.stringify(festState())+K.join(); if(s!==FW_SIG){ FW_SIG=s; FW_L=festWon(); for(let i=0;i<K.length;i+=5) FW_L.push({keeps:K.slice(i,i+5),name:'Keepsakes',r:[]}); } return FW_L; };
 /* (things she's been given or found that are for keeping, on a shelf of their own under the ribbons: the user, Dec 26) */
 const KEEPSAKES=['oldornament','texleaf','goodstick','bowworm','hairbrush','quicherecipe','veillantern'], keepsakes=()=>openingOn()?[]:KEEPSAKES.filter(k=>GOODS[k]&&(G.goods[k]||0)>0&&SHOP_ART[(GOODS[k].pic||GOODS[k].name).toLowerCase()]);
-/* the shelf itself: a plank on the bistro's kind of pegs, the last few ribbons hung under it and the last cups on it */
-const wallNear=()=>festWonNow().length>0&&Math.abs(G.player.x-RIBBON_WALL.x)<34&&G.player.y<RIBBON_WALL.y+146&&G.player.y>RIBBON_WALL.y+20;
-function drawRibbonWall(at,k){ const [x,y]=at(RIBBON_WALL.x,RIBBON_WALL.y), W=RIBBON_WALL.w*k, L=festWonNow(), R=L.flatMap(f=>f.r).slice(0,3), C=L.filter(f=>f.cup).slice(0,1), T=L.some(f=>f.toad), Q=L.filter(f=>f.keeps).flatMap(f=>f.keeps), KN=C.length&&T?0:C.length||T?1:2;
-  b.save(); b.translate(x,y); b.lineJoin='round';
-  if(!hlDrawing){ b.fillStyle='rgba(40,20,10,.26)'; b.fillRect(-W/2+2*k,3*k,W,4*k); }
-  R.forEach((p,i)=>{ const n=R.length, X=(i-(n-1)/2)*11*k; if(!hlDrawing){ b.fillStyle='rgba(40,20,10,.22)'; b.fillRect(X-2.4*k,6*k,6.6*k,11*k); } drawPic(b,ribbonPic(p),X,11*k,15.5*k); });
-  b.fillStyle='#8a5c34'; b.fillRect(-W/2,-1.6*k,W,4.2*k); b.fillStyle='#b98450'; b.fillRect(-W/2,-1.6*k,W,1.4*k); b.strokeStyle='#2e1b0f'; b.lineWidth=0.9*k; b.strokeRect(-W/2,-1.6*k,W,4.2*k);
-  C.forEach((f,i)=>drawPic(b,cupPic(),(T?-7:0)*k,-11.6*k,20*k)); if(T) drawShopPic('mug of cider',(C.length?9:0)*k,-8*k,13*k,13*k);
-  Q.slice(-KN||Q.length).forEach((g,i)=>{ if(i>=KN) return; const im=shopCut((GOODS[g].pic||GOODS[g].name).toLowerCase()); if(im) drawPic(b,im,(C.length||T?9:Math.min(KN,Q.length)<2?0:i?8:-8)*k,-8.4*k,14*k*Math.min(1,im.height/im.width)); });
-  b.restore(); }
-friendHouseEnts=(was=>function(k,cam){ const E=was(k,cam); if(festWonNow().length) E.push({y:140,o:'ribbons',f:()=>drawRibbonWall((x,y)=>[x*k,cam.top+(y-cam.y)*k],k)}); return E; })(friendHouseEnts);
-houseInteract=(was=>function(){ if(wallNear()&&!openingOn()&&!houseTargetWas()){ fzShelf(); return; } was(); })(houseInteract);
-const houseTargetWas=(was=>()=>was())(houseTarget);
-houseTarget=(was=>function(){ const t=was(); return t||(wallNear()?sizeT('ribbons',RIBBON_WALL.x,RIBBON_WALL.y+22,150,150):null); })(houseTarget);
-/* looking at it: every festival she's placed in, the newest first, three to a view */
-const SHELF={name:"The shelf",host:'Kaitlyn',hostArt:'kaitlyn-warm-smile',back:'backdrop_fall',noBoard:true,night:true,status:()=>"",unit:v=>'',
-  rows:()=>WIDE?3:Math.max(3,Math.floor((fzL().H-130)/128)), max(){ return Math.max(0,festWonNow().length-this.rows()); },
-  key(Z,k){ const S=Z.S; if(isUp(k)||isDown(k)){ const t=clamp(S.top+(isDown(k)?1:-1),0,this.max()); if(t!==S.top){ S.top=t; sfxAt('menu_move'); } return true; } return false; },
-  press(){ fzLeave(); }, touch(Z,x,y){ const L=fzL(); if(this.max()>0){ this.key(Z,y>L.T0+L.H*0.5?'arrowdown':'arrowup'); } return true; },
-  draw(Z,dt,L){ const S=Z.S; S.at=(S.at||0)+(S.top-(S.at||0))*Math.min(1,dt/90); const g=b.createLinearGradient(0,L.T0,0,L.T1); g.addColorStop(0,'#d9c8a2'); g.addColorStop(1,'#b89c72'); b.fillStyle=g; b.fillRect(L.X0-10,L.T0-10,SCR_W+20,L.H+20);
-    for(let x=L.X0-10-((L.X0-10)%54);x<L.X1+20;x+=54){ b.fillStyle='rgba(90,58,30,.13)'; b.fillRect(x,L.T0-10,1.6,L.H+20); b.fillStyle='rgba(255,246,220,.16)'; b.fillRect(x+1.6,L.T0-10,1.6,L.H+20); }
-    { const r=b.createRadialGradient(L.cx,L.T0+L.H*0.4,60,L.cx,L.T0+L.H*0.4,Math.max(SCR_W,L.H)*0.62); r.addColorStop(0,'rgba(255,232,170,.35)'); r.addColorStop(1,'rgba(50,26,12,.45)'); b.fillStyle=r; b.fillRect(L.X0-10,L.T0-10,SCR_W+20,L.H+20); }
-    const W=Math.min(WIDE?560:LW-24,SCR_W-24), top=L.T0+(WIDE?72:52), rh=WIDE?(L.H-88)/3:128, all=festWonNow(); b.save(); b.beginPath(); b.rect(L.X0,top-4,SCR_W,rh*this.rows()+14); b.clip();
-    all.forEach((f,i)=>{ const y=top+(i-S.at)*rh+rh*0.62; if(y<top-60||y>L.T1+90) return; const x=L.cx-W/2; b.fillStyle='rgba(50,26,12,.3)'; b.fillRect(x+4,y+10,W-6,7); b.fillStyle='#8a5c34'; b.fillRect(x,y,W,11); b.fillStyle='#bd8a50'; b.fillRect(x,y,W,3.6); b.strokeStyle='#2e1b0f'; b.lineWidth=1.8; b.strokeRect(x,y,W,11);
-      if(f.keeps){ const n=f.keeps.length, st=(W-24)/Math.max(n,4); f.keeps.forEach((g,j)=>{ const q=GOODS[g], im=shopCut((q.pic||q.name).toLowerCase()), cx=x+12+st*(j+0.5), h=48*Math.min(1,1.15*(im?im.height/im.width:1)); if(im) drawPic(b,im,cx,y-h/2,h); say_(()=>{ if(y<top+20||y>top+rh*this.rows()+10) return; TSfit(q.name,cx,y+(WIDE?31:27),st-6,WIDE?21:15,'#3b2412','center',true,0.6); }); }); return; }
-      let X=x+(f.cup?92:36); if(f.cup) drawPic(b,cupPic(),x+46,y-31,66); f.r.slice(0,3).forEach(p=>{ drawPic(b,ribbonPic(p),X,y-25,52); X+=48; }); if(f.toad) drawShopPic('mug of cider',X+4,y-22,44,44);
-      say_(()=>{ if(y<top+20||y>top+rh*this.rows()+10) return; TSfit(f.name,x+W-12,y-26,W-(X-x)-26,19,'#3b2412','right',true,0.6); TS("Year "+f.year,x+W-12,y-8,16,'#6a4626','right'); }); });
-    b.restore(); if(this.max()>0) say_(()=>{ const y=L.T1-8; if(S.top<this.max()) TS("▼",L.cx,y,16,'#4a2c16','center'); if(S.top>0) TS("▲",L.cx,top+4,16,'#4a2c16','center'); }); }};
-function fzShelf(){ padVec={x:0,y:0}; padId=null; btnHeld=false; sfxAt('menu_confirm'); fadeThrough(()=>{ FZ={id:'shelf',C:SHELF,st:'go',t:0,say:'',sayT:0,pops:[],conf:[],shake:0,sel:0,S:{top:0},board:[]}; G.scene='fest'; },()=>!!shopCut('prize ribbon')); }
+/* (the shelf itself, what's on show and what it does: 120-keepsake-shelf.js) */
 
 /* ---------- the evening ---------- */
 const FZ_EVE={};                                        /* by festival id: {use() (a target, or null), go()} */
@@ -638,7 +608,7 @@ const fzEveUse=()=>{ const F=festNow(), E=F&&FZ_EVE[F.id]; return E&&festHere()&
 function festTest(which='fall',what='',yr=1){ if(!(PARTY_TEST||ALL_TEST)) return "Open the game with ?alltest first."; const d={spring:10,summer:20,fall:30}[which]; if(!d) return "festTest('fall'|'spring'|'summer', what)"; const F=FESTIVALS[which];
   G.day=d+(yr-1)*DAYS_PER_SEASON*SEASONS.length; story=null; ask=null; FZ=null; G.scene='world'; G.pests=[]; G.daily={}; G.indoors=false; G.clock=9*60+30; G.story.mourned=G.story.mourned||{}; boardMorning(); if(!what) delete festState()[F.id+yr];
   if(what==='evening'){ G.clock=19*60+10; if(which==='fall'){ G.area='bar'; placeImg('bar'); place(300,440,0); setMusic(areaMusic()); return "Raisin Hell"; } }
-  if(what==='shelf'||what==='cup'){ const R={}; FZ_ORDER[F.id].forEach((id,i)=>R[id]={p:what==='cup'?1:i+1,sc:9,by:[['Scooter',what==='cup'?2:4]]}); festState()[F.id+yr]={r:R,...(what==='shelf'?{place:1,cup:1}:{})}; if(what==='shelf'){ G.area='garden'; G.indoors=true; houseImg(); place(366,238,0); setMusic(areaMusic()); return "The shelf"; } }
+  if(what==='shelf'||what==='cup'){ const R={}; FZ_ORDER[F.id].forEach((id,i)=>R[id]={p:what==='cup'?1:i+1,sc:9,by:[['Scooter',what==='cup'?2:4]]}); festState()[F.id+yr]={r:R,...(what==='shelf'?{place:1,cup:1}:{})}; if(what==='shelf'){ G.area='garden'; G.indoors=true; houseImg(); place(412,446,2); setMusic(areaMusic()); return "The shelf"; } }
   const a=which==='summer'?'beach':'town', [x,y]=FEST_AT[a].booth; G.area=a; placeImg(a); place(x,y+22,0); setMusic(areaMusic()); if(what==='evening') place(which==='summer'?SHORE.x-6:LAN.x+10,which==='summer'?SHORE.y+2:LAN.y+8,0); if(FZG[what]) fzOpen(what); return F.name+(FZG[what]?": "+FZG[what].name:""); }
 const FEST_URL=(/[?&]fest(?:=(\w+))?/.exec(location.search)||[]), FEST_STEP=FEST_URL.length?FEST_URL[1]||'fall':'';
 startGame=(was=>function(){ const r=was.apply(this,arguments); if(FEST_STEP&&(PARTY_TEST||ALL_TEST)&&!openingOn()) festTest(FEST_STEP,(/[?&]what=(\w+)/.exec(location.search)||[])[1]||''); return r; })(startGame);

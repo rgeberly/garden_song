@@ -442,10 +442,11 @@ function askAnswer(c){
   else if(c&&c.id==='night') goToSleep(false);
   else if(c&&c.id==='nap') goToSleep(false,c.to); }
 function drawAsk(){ try{ drawAskIn(); } finally{ bigOff(); } }      /* (a wide screen: its words bigger, bigOn in 10-menu-pause.js) */
+/* (a question asked before the game's begun has nothing behind it: the withered garden there gave the opening away to someone new. The user, Dec 27) */
+const askDark=()=>!!(ask&&ask.q&&ask.q.dark);
 function drawAskIn(){
-  drawWorld();
-  wipeBuf();
-  colOn(); scrim(.45);
+  if(askDark()){ wipeBuf(); m.save(); m.setTransform(1,0,0,1,0,0); m.fillStyle='#060a1a'; m.fillRect(0,0,m.canvas.width,m.canvas.height); m.restore(); colOn(); }
+  else { drawWorld(); wipeBuf(); colOn(); scrim(.45); }
   if(ask.kind==='board'){ drawBoardScreen(); return; }              /* (a board of its own: 23-requests.js) */
   b.save(); b.translate(0,askY()); m.save(); m.translate(0,askY()*SC);
   const L=askChoices(), stand=ask.kind==='stand', tired=stand&&!SONG_TEST&&G.daily.practice===G.day;

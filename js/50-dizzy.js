@@ -10,21 +10,34 @@ const DIZ={on:false,x:0,y:0,face:false,pose:'stand',wet:false,t:0,path:null,sp:0
 const DIZ_STEPS={door:[636,262],top:[627,275],foot:[598,328]};      /* garden px: the porch, the top of its steps and the foot */
 const DIZ_RUG={x:283,y:296};                     /* house px: her end of the rug (the other's Ivy's), in her bed there */
 const DIZ_FALL=1250, DIZ_UP=2500, DIZ_TRY=1900;                /* ms */
-const dizzySet=o=>Object.assign(DIZ,{on:true,in:!!G.indoors,path:null,t:0,dir:undefined,sprawl:false,shutT:0},o);
+const dizzySet=o=>Object.assign(DIZ,{on:true,in:!!G.indoors,path:null,t:0,dir:undefined,sprawl:false,shutT:0,calm:0},o);
 const dizzyTo=(x,y)=>{ DIZ.face=x>DIZ.x; DIZ.dir=dirFromVec(x-DIZ.x,y-DIZ.y); };        /* (turned to look at x,y) */
 const dizzyGone=()=>{ DIZ.on=false; DIZ.path=null; };
 const dizzyPose=p=>{ if(DIZ.pose!==p){ DIZ.pose=p; DIZ.t=0; } };
 const dizzyGo=(path,sp)=>{ DIZ.path=path.map(p=>p.slice()); DIZ.sp=sp||0.04; DIZ.then='stand'; dizzyPose('walk'); };
 /* (her tumble's sound: sfx/dizzy fall.wav once it's recorded; till then a scrabble of claws on the boards and a bump on each step) */
-function dizzyFall(){ DIZ.path=null; DIZ.thuds=0; dizzyPose('fall'); dizzyVoice('yelp'); DIZ.rec=sfxAt('dizzy_fall')>0; if(!DIZ.rec){ scratchSound(5); sfx('whoosh',0.3); } }
+function dizzyFall(){ DIZ.path=null; DIZ.thuds=0; DIZ.calm=0; dizzyPose('fall'); dizzyVoice('yelp'); DIZ.rec=sfxAt('dizzy_fall')>0; if(!DIZ.rec){ scratchSound(5); sfx('whoosh',0.3); } }
+/* lying where she fell, she cries (Dec 27: the user's recording, sfx/dizzy cry.wav, the moment 'dizzy_cry'): once through, a breath of quiet, and again,
+   fainter the further off Kaitlyn is, till she's knelt beside her and stroked (DIZ.calm: when). In the ending and on the first night that's the end of it;
+   in the opening she starts again a while after she's left alone (CRY.again), and whenever a scene puts her there afresh (dizzySet) */
+const CRY={h:null,t:0,gap:[1100,2300],again:7000,near:90,far:460,least:0.12};
+function dizzyCries(dt){
+  const d=DIZ, down=d.on&&d.sprawl&&d.pose==='lie'&&d.in===!!G.indoors&&!d.shutT, by=!!KACT&&KACT.k==='kneel'&&Math.abs(G.player.x-d.x)<70&&Math.abs(G.player.y-d.y)<50;
+  if(down&&by) d.calm=G.t; else if(down&&d.calm&&openingOn()&&!endingOn()&&G.t-d.calm>CRY.again) d.calm=0;
+  const want=down&&!d.calm&&!(sleep&&sleep.phase);
+  if(!want){ if(CRY.h){ CRY.h.set(0,0,0.25); const h=CRY.h; setTimeout(()=>h.stop(),900); CRY.h=null; } CRY.t=0; return; }
+  const k=clamp(1-(Math.hypot(G.player.x-d.x,G.player.y-d.y)-CRY.near)/(CRY.far-CRY.near),CRY.least,1)*(G.scene==='story'&&story&&story.fade>0.9?0.3:1);
+  CRY.t-=dt;
+  if(CRY.h){ CRY.h.set(k,0,0.2); if(CRY.t<=0){ CRY.h.stop(); CRY.h=null; CRY.t=CRY.gap[0]+Math.random()*(CRY.gap[1]-CRY.gap[0]); } }
+  else if(CRY.t<=0){ CRY.h=sfxLoopAt('dizzy_cry',k); const s=sfxList('dizzy_cry')[0]; CRY.t=CRY.h?Math.max(400,soundDur(s.key)*1000-60):4000; } }
 /* her voice: lower than Bella's */
-function dizzyVoice(k){ sndN++; if(!AC) return; const t=AC.currentTime, o=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain();
+function dizzyVoice(k){ if(k==='whine'&&DIZ.on&&DIZ.sprawl&&DIZ.pose==='lie'&&sfxList('dizzy_cry').length) return;        /* (she's crying: her own recording) */ sndN++; if(!AC) return; const t=AC.currentTime, o=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain();
   const L=k==='woof'?0.16:k==='yelp'?0.24:0.75; o.type=k==='whine'?'sine':'sawtooth'; f.type='bandpass'; f.Q.value=1.1; f.frequency.value=k==='woof'?620:1100;
   o.frequency.setValueCurveAtTime(k==='woof'?[250,330,170]:k==='yelp'?[520,900,560]:[430,640,560,470],t,L);
   g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(k==='woof'?0.5:k==='yelp'?0.2:0.12,t+0.03); g.gain.exponentialRampToValueAtTime(0.0001,t+L);
   if(k==='whine') o.connect(g); else { o.connect(f); f.connect(g); } g.connect(fxOut()); o.start(t); o.stop(t+L+0.02); }
 function dizzyTick(dt){
-  shadeTick(dt);
+  shadeTick(dt); dizzyCries(dt);
   if(!DIZ.on) return; DIZ.t+=dt;
   if(DIZ.pose==='fall'){ const n=[0.22,0.5,0.8].filter(k=>DIZ.t/DIZ_FALL>k).length; while((DIZ.thuds||0)<n){ DIZ.thuds=(DIZ.thuds||0)+1; if(!DIZ.rec){ thud(); if(DIZ.thuds===3) setTimeout(thud,90); } }
     if(DIZ.t>=DIZ_FALL){ [DIZ.x,DIZ.y]=DIZ_STEPS.foot; DIZ.face=false; DIZ.dir=undefined; DIZ.sprawl=true; dizzyPose('lie'); } }
@@ -86,7 +99,7 @@ function dizzyLeaves(){ const A=G.allies.dizzy; if(A) G.story.dizLv={lv:A.lv,xp:
 PARTY_INFO.dizzy={name:"Dizzy",skills:"Skills",attack:"Gum",pow:0.5,role:"Grandma's old dog with vertigo · can't learn new tricks · would follow you anywhere, slowly",
   base:{hp:24,mp:4,str:5,agi:2,def:3,int:2,luk:6},grow:{hp:3.5,mp:0.5,str:1.2,agi:0.4,def:0.9,int:0.4,luk:1}};
 BORN_NAMES.dizzy="Dizzy"; SPEAKER.dizzy={name:"Dizzy",col:'#e0b890'}; TALK_VOICE.dizzy=[210,'sine']; PARTY_ART.dizzy=DIZZY_ART; if(typeof PARTY_PORTRAITS!=='undefined') PARTY_PORTRAITS.push('dizzy');
-MEMBER_CLASS.dizzy="Very Good Girl"; READY_MS.dizzy=95; SPELL_COL.dizzy=['#c89a60','#ffe8c0']; ATTACK_MARK.dizzy='chomp'; ATTACK_SOUND.dizzy='chomp';
+MEMBER_CLASS.dizzy="Very Good Girl"; READY_MS.dizzy=190; SPELL_COL.dizzy=['#c89a60','#ffe8c0']; ATTACK_MARK.dizzy='gums'; ATTACK_SOUND.dizzy='chomp';
 CUTIN_COL.dizzy=['#2a1c10','#7a5630','#ffe8c8']; PORT_COL.dizzy=['#e0c8a0','#4a3018']; PORT_Z.dizzy=1.2; OPT_STATS.dizzy={str:1.3,int:0.1,def:1.2,agi:0.5,luk:0.4,mp:0.1,hp:0.4}; OPT_TWIN.dizzy=10;
 ALLY_SKILLS.dizzy=[{id:'rest',name:"Rest",lv:1,mp:0,pose:'rest',heal:0.35,desc:"She turns round twice, lies down, and sighs. Heals 35% of her own max HP."}];
 let IMG_DIZZY=null; function dizzySheet(){ if(!IMG_DIZZY) IMG_DIZZY=fetchImg('assets/sprites/dizzy.webp'); return IMG_DIZZY.complete&&IMG_DIZZY.naturalWidth?IMG_DIZZY:null; }

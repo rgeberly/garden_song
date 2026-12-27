@@ -1,0 +1,162 @@
+/* ================================================================
+   GINGER'S EVENING AND GERALD'S MORNING AT BAYSIDE PARK (Dec 27, 2026; how they work: 112-park-evenings.js). Friends' both, and each of them is
+   really about the other. Ginger's: three birds, answered on the flute. Gerald's: seven in the morning, pruning the azaleas; he can't look up at the
+   important part. Every word is here, to edit: ['K', words, face] is Kaitlyn's, ['C', words, face] theirs.
+   To try them: ?alltest&evening=ginger, ?alltest&evening=gerald.
+   ================================================================ */
+DATEW.Ginger={
+  morning:"And Ginger and I are going to listen to the birds this evening. Half past six!", soon:"It's nearly half past six. Ginger will be at the park.",
+  cal:d=>"Bayside Park with Ginger "+(d==="today"?"this evening":d==="tomorrow"?d:"on "+d)+", half past six.", map:"Ginger, half past six",
+  invite:[['K',"Ginger? Would you want to come to the park with me, some evening?",'kaitlyn-warm-smile'],['C',"...With people?",'ginger-surprised'],['K',"With me. And a pelican.",'kaitlyn-grin'],['C',"A pelican's fine."]],
+  again:[['K',"Want to go and listen to them again?",'kaitlyn-warm-smile'],['C',"Yes. I've been practicing sitting still."]],
+  when:"{day}, then. Half past six. They sing best just before they stop.", other:"Or {day}. They'll still be there. Birds are very reliable.",
+  ask:["Half past six","{day}, at the park"], yes:"I'll be there", later:"Another day?", no:"Never mind",
+  agreed:[['C',"Good. I'll be early."],['C',"I'm always early. Then I walk around until I'm on time."]],
+  never:"That's all right. I hadn't written it down yet. ...I'd only written it in pencil.", wet:"It's going to rain all week. They don't sing in the rain. Well. The frogs do.",
+  before:[["{day}. I've written it down twice.","Once in case I lost the first one."],["I listened at the window last night, for practice.","There's an owl who's always late. I worry about him."]],
+  today:["It's this evening. I've changed my cardigan.","It's the same color. But I changed it."],
+  letter:{from:"Ginger",title:"Ginger: this evening",text:["Dear Kaitlyn,","It is this evening, at half past six, in Bayside Park, under the lamp. Please go past the church and keep west.","Please bring your flute. They won't talk to me without one.","If I'm not there, I am behind the big oak, getting ready to be there.","Yours,","Ginger Vedder","P.S. The pelican is on the left. He's harmless. I asked."]},
+  ready:["An evening with Ginger","It'll be dark before you're done."], go:"Let's go", wait:"One minute", waiting:"Of course. I'll count something.",
+  meet:[['C',"You came.",'ginger-surprised'],['K',"You sound surprised!",'kaitlyn-grin'],['C',"I'm always surprised. It saves time."]],
+  meet2:[['C',"I was only eleven minutes early."],['C',"I'm getting better.",'ginger-blush']],
+  wear:{everyday:"You look like somebody who climbs trees. That's a compliment.",nightbloom:"...Oh. Is there a concert?",sunday:"That dress is in D major.",coat:"You look like a very smart owl."},
+  shoes:[['K',"You brought binoculars.",'kaitlyn-warm-smile'],['C',"And a pencil. And a spare pencil."],['C',"Where would you like to start? I made a list. It's all right if you don't use the list.",'ginger-blush']],
+  shoes2:[['K',"Did you bring the list?",'kaitlyn-grin'],['C',"No.",'ginger-blush'],['C',"I memorized it."]],
+  where:["Where to first?","The list says either one."], stops:{oak:"The big oak",flowers:"The flowers"},
+  oak:{talk:[['C',"I nearly didn't come."],['C',"I wrote out four reasons."],['C',"...What would you have done, if I hadn't?",'ginger-sad']],
+    q:["\"If I hadn't?\"","She's holding her list with both hands."],a:[
+      [2,"Read the four reasons",[['C',"*She laughs before she can stop herself.*",'ginger-surprised'],['C',"The third one was about the wind."]]],
+      [1,"Come and found you",[['C',"Oh."],['C',"...Well. I was only at home.",'ginger-blush']]],
+      [0,"Asked somebody else",[['C',"...That was the second reason.",'ginger-sad']]]]},
+  flowers:{talk:[['C',"Somebody prunes these. Look. Every cut's on a slant, just above the leaf, so the rain runs off."],['C',"...It's very considerate, for a hedge."],['K',"Gerald does them.",'kaitlyn-side-eye'],['C',"Does he?",'ginger-surprised'],['C',"I had no idea. I've only watched him do it nine times.",'ginger-blush']],
+    q:["\"Nine times.\"","She's gone the color of the azaleas."],a:[
+      [2,"Does he know?",[['C',"No. He thinks I'm birdwatching.",'ginger-blush'],['C',"...I have a notebook. There aren't any birds in it."]]],
+      [1,"He does nice work",[['C',"He does. He hums while he does it. In the wrong key.",'ginger-blush'],['C',"I've stopped minding."]]],
+      [0,"That's a lot of hedge",[['C',"It IS a lot of hedge.",'ginger-surprised'],['C',"*She looks very relieved.*"]]]]},
+  on:[['C',"Come out on the grass. It's nearly time. They all go at once, and then it's over."]],
+  act:[['C',"Now. Don't move."],['C',"...There. A Carolina wren. He weighs about as much as four nickels, and he's the loudest thing in the park.",'ginger-surprised'],['C',"Answer him. He likes to be answered."]],
+  act2:[['C',"There he is. I think it's the same one."],['C',"He remembers you. He's facing this way.",'ginger-blush']],
+  birds:[[[2,3,2],"A wren. He's asking if anybody's home.","He heard you! Look at him. He's furious.","He's thinking about what you said."],
+    [[3,1,2,1],"Chickadee. He's only saying his name. So say it back.","Now he thinks you're a chickadee.","Close. That was a chickadee with a cold."],
+    [[0,1,3,2,0],"And that's the mockingbird. Oh, no. He's doing one of mine.","The first line of my lesson book. With the mistake.","He's correcting you. He does that to me, too."]],
+  birds2:[[[1,3,1,3],"The wren again. He's complaining about the chickadee.","He agrees with you. He's delighted.","He says you've missed the point."],
+    [[0,3,3,1],"Bobwhite. Over in the tall grass. He's shy. Gently.","...He came out. He never comes out for me.","He's gone back in. I know how he feels."],
+    [[2,1,0,2,3],"And that's a mockingbird doing the church bell. Do the bell.","It's better than the bell.","It's flatter than the bell. That's hard to do."]],
+  did:[['K',"They've stopped.",'kaitlyn-questioning'],['C',"They always stop there."],['C',"*She keeps looking up at the tree, just in case.*",'ginger-blush']],
+  q2:[{talk:[['C',"People think birds sing because they're happy."],['C',"It's mostly \"This is my branch,\" and \"Is anybody there?\""],['C',"I say one of those quite often."]],q:["Which one?","She isn't looking at you."],a:[
+      [2,"\"Is anybody there?\"",[['C',"...Yes.",'ginger-sad'],['C',"Not out loud. I do it with the porch light."],['K',"I'll come by, if I see it on.",'kaitlyn-warm-smile'],['C',"...Then I'll leave it on.",'ginger-blush']]],
+      [1,"\"This is my branch\"",[['C',"I'd like to. I mostly apologize to the branch."]]],
+      [0,"\"Cheeseburger\"",[['C',"That IS what the chickadee says. \"Cheeeese-burger.\"",'ginger-surprised'],['C',"You've been reading up."]]]]},
+    {talk:[['C',"I practiced with the window open this week."],['C',"Somebody was drumming, up on the mountain. I slowed down until we were together."],['C',"...He doesn't know he was in a duet.",'ginger-blush']],q:["Should she tell him?","She already knows what you'll say."],a:[
+      [2,"Play it again tomorrow",[['C',"...I did.",'ginger-blush'],['C',"It was better.",'ginger-eureka']]],
+      [1,"Yes!",[['C',"You say that as if it were one step.",'ginger-surprised'],['C',"It's at least nine."]]],
+      [0,"He's pretty loud",[['C',"He's very loud."],['C',"...I leave the window open anyway."]]]]}],
+  last:[['C',"Listen."],['C',"Nothing. I like this part. Everybody's said what they had to say."],['C',"I wrote my name in a margin, once. With a different last name. I told you that.",'ginger-blush'],['C',"I wrote it in pencil."]],
+  last2:[['C',"This is where we stood last time."],['C',"I've thought about it since. Mostly on the stairs. I think well on stairs."]],
+  q3:[{talk:[['C',"Is it foolish? At my age? I have four cardigans, and they're all the same one.",'ginger-sad']],q:["\"Is it foolish?\"","She's asking the water."],a:[
+      [2,"Pencil's just for practice",[['C',"...And the ink's for the concert.",'ginger-surprised'],['C',"I tell the little ones that. Every week."],['C',"Nobody's ever told it to me.",'ginger-blush']]],
+      [1,"It's never too late",[['C',"It says that on my clock."],['C',"The clock's wrong, too."]]],
+      [0,"Four IS a lot of cardigans",[['C',"...Five, if you count the good one.",'ginger-blush'],['C',"I've been saving it."]]]]},
+    {talk:[['C',"If you ever had a...somebody. A secret somebody."],['C',"Would you tell me?",'ginger-blush']],q:["Would you tell her?","She's asking very quietly."],a:[
+      [2,"You'd be the first",[['C',"...I'd be very quiet about it.",'ginger-blush'],['C',"I'm good at that. It's most of what I do."]]],
+      [1,"You'd hear it when I play",[['C',"I would. You rush when you're happy."],['C',"...You've been rushing."]]],
+      [0,"I'd tell the pelican",[['C',"He never says a word."],['C',"I'd have done the same."]]]]}],
+  lovely:[['C',"There was a fifth reason. I thought of it on the way here."],['K',"What was it?",'kaitlyn-questioning'],['C',"\"What if it's nice?\"",'ginger-blush'],['C',"...I nearly turned around."]],
+  nice:[['C',"That was very pleasant. I wasn't counting anything."],['C',"...I counted a little.",'ginger-blush']],
+  poor:[['C',"Well."],['C',"The wren had a lovely time."]],
+  bye:["It's getting late","She's found her keys. Twice."], ends:{night:"Goodnight, Ginger",hug:"Hug her",shake:"Wave"},
+  shake:[['C',"*She waves back. You're two feet apart.*",'ginger-blush']],
+  get goodnight(){ return G.story.once&&G.story.once.hardg?[['K',"Goodnight, Ghin-gher.",'kaitlyn-warm-smile'],['C',"...",'ginger-surprised'],['C',"You said it right.",'ginger-blush']]:[['K',"Goodnight, Ginger.",'kaitlyn-warm-smile'],['C',"Goodnight, Kaitlyn. Breathe to the end of the path."]]; },
+  hug:[['C',"Oh.",'ginger-surprised'],['C',"One. Two. Three. Four."],['K',"Are you counting?",'kaitlyn-side-eye'],['C',"It's a whole note.",'ginger-blush'],['C',"...You can hold it longer, if you like."]],
+  gift:[['C',"This is for you. It's the four reasons."],['C',"I crossed them out. In ink.",'ginger-blush']], got:"Got The Four Reasons!",
+  off:[['C',"Goodnight, wren. Goodnight, wren's wife."]],
+  alone:[['K',"(She's humming. In four-four, a little behind.)",'kaitlyn-warm-smile']],
+  missed:["I waited until the bats came out. They were very good company.","I'm sure it was the wind. The third reason's usually the wind."],
+  after:{poor:["I've been back over the other evening. I'd play it slower."],nice:["I slept with the window open. The wren's still talking about you."],
+    lovely:[["I left the porch light on last night.","...You don't have to come. I only wanted you to know it was on."],["Somebody came for a lesson and said I looked different.",{text:"I said it was the cardigan.",face:'ginger-blush'}]]},
+  about:{Gerald:[['today',["Ginger's closing early today! She never closes early!","Did she say who she's...no. None of my business.","...Did she?"]],['after',["Saw Ginger out walking this morning. WHISTLING. At a bird!",{text:"I forgot what I was selling.",face:'gerald-blush'}]]]},
+  memory:["Four Reasons","An evening down at the bay with Ginger"]
+};
+GOODS.fourreasons={name:"The Four Reasons",value:0,kind:'quest',col:'#e8dcc0',noGift:true,flavor:"1. People. 2. She might ask somebody else. 3. Wind. 4. What if I like it? All crossed out, in ink."}; KEEPSAKES.push('fourreasons');
+eveMake('Ginger',{at:18*60+30,from:18*60,here:18*60+20,till:21*60,spot:DATE_LAMP,hers:[848,342],cam:[830,316,1.25],art:'evening_ginger',at2:[0.5,0.4],moment:true,keep:'fourreasons',also:['ginger-eureka'],
+  stops:{oak:{his:[[700,340],[624,318],[578,290]],hers:[[728,346],[656,324],[618,292]],cam:[600,250,1.15]},flowers:{his:[[846,384],[918,446],[914,502],[782,534]],hers:[[864,378],[936,442],[936,508],[820,536]],cam:[800,490,1.15]}},
+  act:{his:[690,546],hers:[728,550],cam:[708,522,1.3],face:[7,1],pass:20,play:(n,next)=>{ const W=DATEW[n]; echoOpen(n,{kind:'bird',face:'ginger',okFace:'ginger-surprised',rounds:(DATE.two?W.birds2:W.birds).map(([seq,say,ok,off])=>({seq,say,ok,off}))},next); }},
+  last:{his:[366,332],hers:[402,332],cam:[380,296,1.3],face:[0,0],clock:20*60+20}});
+
+/* ---------- Gerald ---------- */
+DATEW.Gerald={
+  morning:"And I'm meeting Gerald at the park at SEVEN. I'd better hurry!", soon:"It's nearly seven. Gerald will be at the park.",
+  cal:d=>"Bayside Park with Gerald "+(d==="today"?"this morning":d==="tomorrow"?"tomorrow morning":"on "+d+" morning")+", seven o'clock.", map:"Gerald, seven in the morning",
+  invite:[['K',"Gerald? Want to go to the park with me some time?",'kaitlyn-warm-smile'],['C',"The azaleas! You've SEEN 'em! They're a disgrace!",'gerald-eureka'],['K',"...I thought we could just sit.",'kaitlyn-side-eye'],['C',"Sure we can sit! Right after.",'gerald-happy']],
+  again:[['K',"Do the azaleas need another look?",'kaitlyn-grin'],['C',"They've been talking about you.",'gerald-happy']],
+  when:"{day}, seven in the morning. Before the heat gets up.", other:"{day}, then. Same time. I don't do afternoons.",
+  ask:["Seven in the morning","{day}, at the park"], yes:"I'll be there", later:"Another day?", no:"Never mind",
+  agreed:[['C',"Wear something you don't love.",'gerald-happy']],
+  never:"Well, they've waited this long. Azaleas are good at it.", wet:"It's rain all week. Good for them, bad for us. Ask me again.",
+  before:[["{day}, seven sharp! I'll bring the good shears.","You bring the good back."],["Been sharpening my shears for {day}. Doc asked me to stop.","He could hear it in the clinic."]],
+  today:["What're you doing over here? I'm supposed to be over THERE!","Go on! I'll beat you!"],
+  letter:{from:"Gerald",title:"Gerald: this morning",text:["Kaitlyn,","Seven o'clock, Bayside Park. Don't eat breakfast. I've got biscuits.","Go past the church and keep west. If you hit water, you've gone too far. If you hit azaleas, mind where you step.","I'll be the old fella on his knees. I ain't hurt. Just give me a minute.","Gerald Baker"]},
+  ready:["A morning with Gerald","You'll be back before it's hot."], go:"Let's go", wait:"One minute", waiting:"Go on, then. They ain't getting any shorter.",
+  meet:[['C',"Morning! You're late!",'gerald-happy'],['K',"It's barely seven!",'kaitlyn-amazed'],['C',"That's late, for a weed."]],
+  meet2:[['C',"Morning! They grew back. I told you they were spiteful.",'gerald-happy']],
+  wear:{everyday:"Good. Dirt won't show on that.",nightbloom:"Well, now. You'll scare 'em into blooming.",sunday:"You wore your Sunday dress to PRUNE? I'm touched. Stand well back.",coat:"That's a winter coat. You'll be out of it by eight."},
+  shoes:[['C',"Here. Biscuit. Eat it now, there's work coming."],['K',"Mmf. Is this jam?",'kaitlyn-amazed'],['C',"Muscadine. I made it myself. That's why it runs.",'gerald-happy'],['C',"Walk a minute first. My knees need telling."]],
+  shoes2:[['C',"Biscuit. Don't argue."],['K',"I would never argue with a biscuit.",'kaitlyn-grin']],
+  where:["Where to first?","He's already pointing at both."], stops:{oak:"The big oak",swing:"The swing"},
+  oak:{talk:[['C',"See it? Way up, by that fork. \"G.B.\""],['C',"Carved that when I was nine. It was down here, then.",'gerald-happy'],['C',"There's a newer one, round the other side. I don't show people that one.",'gerald-blush']],
+    q:["What's on the other side?","He's rubbing the back of his neck."],a:[
+      [2,"\"G.B. and G.V.\"?",[['C',"...When'd you see that?",'gerald-eureka'],['K',"Just now. On your face.",'kaitlyn-grin'],['C',"Did it last spring. With a butter knife. Took me all day.",'gerald-blush'],['C',"I was down on one knee so long, the tree got ideas."]]],
+      [1,"Your phone number?",[['C',"HA! It was only four digits. We didn't need any more.",'gerald-happy']]],
+      [0,"A rude word?",[['C',"No, that's round the back. That's Dolph's. He was six."],['C',"He spelled it wrong.",'gerald-happy']]]]},
+  swing:{talk:[['C',"I hung this swing. Well. I held the ladder. Your grandmother hung it."],['C',"She said a park without a swing is just a field with rules.",'gerald-happy']],
+    q:["What did she do then?","He's grinning already."],a:[
+      [2,"She went first",[['C',"She went FIRST! Near sixty years old, boots and all!",'gerald-happy'],['C',"\"I'm testing it,\" she says. She tested it till supper."]]],
+      [1,"Handed you a rake",[['C',"...She did, at that. I've still got it."],['C',"I ought to have given that rake back.",'gerald-sad']]],
+      [0,"Charged a nickel",[['C',"No, that was me.",'gerald-blush'],['C',"I made forty cents."]]]]},
+  on:[['C',"Come on. The sun's getting ideas."]],
+  act:[['C',"Now. An azalea's simple. You take off what's dead, what's crossing, and what's only showing off."],['C',"I'll point. You snip.",'gerald-happy']],
+  act2:[['C',"Look at that! You cut it, and it came back twice as pretty. There's a lesson in that."],['C',"I don't know what it is. Snip.",'gerald-happy']],
+  snips:[{q:["What comes off?","\"Start easy.\""],a:[["The brown one",[['C',"There. That's been dead since March. Nobody had the heart."]]],["The one with all the buds",[['C',"WHOA! That's next spring you've got there!",'gerald-eureka'],['C',"...Back away. Slowly. Good."]]],["Gerald's sleeve",[['C',"That's my good sleeve.",'gerald-eureka'],['C',"...It was my good sleeve."]]]]},
+    {q:["These two are crossing","\"Can't both stay.\""],a:[["The skinny one goes",[['C',"That's it. Stings a little, doesn't it? They were only rubbing each other raw."]]],["The big one goes",[['C',"Bold! It'll live. It'll sulk, but it'll live.",'gerald-happy']]],["Neither one",[['C',"That's what I said, too. Eleven years running."],['C',"Look at the state of 'em."]]]]},
+    {q:["One's sticking straight up","It's got a single flower on the end."],a:[["Take it off",[['C',"*snip*"],['C',"...The HOA would be pleased with you.",'gerald-sad']]],["Leave it",[['C',"...That's what she'd have said. Sunshine always left one.",'gerald-blush'],['C',"\"So they don't forget they're wild.\""]]],["Put it in his hat",[['C',"*He wears it the rest of the morning. He tips it to the pelican.*",'gerald-happy']]]]}],
+  did:[],
+  q2:[{talk:[['C',"*snip*"],['C',"You know, I never got to...",'gerald-sad'],['C',"*snip*"],['C',"Forty years I worked next to her. And the last thing I ever said to her was, \"You're overwatering.\"",'gerald-sad']],q:["\"You're overwatering.\"","He hasn't looked up."],a:[
+      [2,"Well, was she?",[['C',"...She WAS! She was DROWNING 'em!",'gerald-eureka'],['C',"*snip*"],['C',"She laughed at me. That's right, she did. She laughed so hard she had to sit on the bucket.",'gerald-sad'],['C',"I'd forgotten that part."]]],
+      [1,"She knew you loved her",[['C',"*snip*",'gerald-sad'],['C',"I'd have liked to say it in more words. Or fewer. One of those."]]],
+      [0,"You missed a bit",[['C',"Where?",'gerald-eureka'],['C',"...Ha. You sound just like her.",'gerald-sad']]]]},
+    {talk:[['C',"I asked her. Ginger. I walked right in there and I asked her."],['C',"...No, I didn't. I asked her how her PIANO was.",'gerald-blush'],['C',"\"Fine,\" she says. So I said, \"Good.\" And I went home.",'gerald-sad']],q:["\"How's your piano?\"","\"What was I supposed to say?\""],a:[
+      [2,"\"Can I hear it?\"",[['C',"...CAN I HEAR IT.",'gerald-eureka'],['C',"Four words! I've been up that mountain all year looking for four words!"]]],
+      [1,"\"Would you like some supper?\"",[['C',"That's five. And one of 'em's \"supper.\"",'gerald-blush'],['C',"I'd have to lie down after."]]],
+      [0,"\"Mine's out of tune\"",[['C',"I haven't got one."],['C',"...I could GET one.",'gerald-eureka']]]]}],
+  last:[['C',"There. That's a morning's work.",'gerald-happy'],['C',"*He looks at the azaleas. Then he looks at his hands.*",'gerald-sad'],['C',"Truth is, I could do these alone in half the time."],['K',"Then why'd you want help?",'kaitlyn-questioning'],['C',"Didn't want help. Wanted somebody to say it to.",'gerald-blush']],
+  last2:[['C',"There. Another year of good behavior.",'gerald-happy'],['C',"Sit a minute. Well, lean."]],
+  q3:[{talk:[['C',"Suppose. I'm only supposing. A fella's got near twenty years on a lady. Bad knees. A cabin the HOA don't care for."],['C',"What's he got that she'd want?",'gerald-blush']],q:["\"What's he got?\"","He's asking his boots."],a:[
+      [2,"He listens to her",[['C',"...I set my watch by her.",'gerald-blush'],['C',"Is that the same thing?"],['K',"I think it's the same thing.",'kaitlyn-warm-smile']]],
+      [1,"Tomatoes",[['C',"I DO have tomatoes.",'gerald-happy'],['C',"*He stands up a little straighter.*"]]],
+      [0,"A drum kit",[['C',"That's more of a thing she'd have to forgive.",'gerald-sad']]]]},
+    {talk:[['C',"When I'm gone, somebody ought to do these right. Every third year, cut 'em hard. Not some fella with a machine."]],q:["\"When I'm gone.\"","He says it like he's talking about the store."],a:[
+      [2,"I'll leave the one that sticks up",[['C',"...",'gerald-sad'],['C',"Good girl."],['C',"*snip* There's nothing there. He's only snipping."]]],
+      [1,"Don't talk like that",[['C',"Everything's got a last frost."],['C',"Doesn't mean you don't plant.",'gerald-happy']]],
+      [0,"I'd use a machine",[['C',"Then I'm not going.",'gerald-eureka']]]]}],
+  lovely:[['C',"That's the best morning I've had since the daisies.",'gerald-blush'],['C',"...Don't tell the daisies."]],
+  nice:[['C',"That's good work. I'd hire you. I'd pay you in biscuits.",'gerald-happy']],
+  poor:[['C',"Well! They'll grow back."],['C',"Everything does, if you're patient, and a little deaf.",'gerald-happy']],
+  bye:["The sun's well up","His stand should've opened an hour ago."], ends:{night:"See you, Gerald",hug:"Hug him",shake:"Shake his hand"},
+  shake:[['C',"That's a grip! You could milk a cow with that.",'gerald-happy']],
+  goodnight:[['K',"Thanks for the biscuits, Gerald.",'kaitlyn-warm-smile'],['C',"Come by the stand! I'll tell 'em I'm late on account of you!",'gerald-happy']],
+  hug:[['C',"Oof! Mind the shears!",'gerald-happy'],['C',"...You hug just like her.",'gerald-sad'],['C',"Like you're checking for broken ribs."]],
+  gift:[['C',"Here. I took a cutting while you weren't looking. Keep its feet wet, and don't fuss."],['C',"That's off the first one we ever put in. Her and me.",'gerald-sad']], got:"Got An Azalea Cutting!",
+  off:[['C',"I'm coming, I'm coming! I can hear them tomatoes complaining from here!",'gerald-happy']],
+  alone:[['K',"(One of them's still sticking straight up.)",'kaitlyn-warm-smile']],
+  missed:["I did the whole east side by myself. My knees want a word with you.","...The biscuits were good, though. All six."],
+  after:{poor:["Been looking at those azaleas. I think they've forgiven us."],nice:["My back's still in Bayside Park. If you see it, send it home.",{text:"Worth it, though.",face:'gerald-happy'}],
+    lovely:[["Folks keep telling me the azaleas look cheerful.","I said, so would you, if somebody cut off everything you didn't need."],["I told Ginger I'd been up at the park. She said, \"The azaleas?\" I said, \"Yep.\"",{text:"That's the longest talk we've had since Tuesday!",face:'gerald-blush'}]]},
+  about:{Ginger:[['after',["Somebody's been at the azaleas. They're very neat.",{text:"...There's one sticking straight up. He always leaves one.",face:'ginger-blush'}]]]},
+  memory:["The One That Sticks Up","A morning down at the bay with Gerald"]
+};
+GOODS.azaleacut={name:"An Azalea Cutting",value:0,kind:'quest',col:'#e07aa8',noGift:true,flavor:"In a jam jar, on the shelf. Its feet are wet. You're trying not to fuss."}; KEEPSAKES.push('azaleacut');
+const snipSound=()=>{ if(sfxAt('park_snip')>0||!AC) return; blip(2600,0.03,0.05,'square'); setTimeout(()=>blip(1700,0.03,0.05,'square'),55); };
+eveMake('Gerald',{at:7*60,from:6*60,here:6*60+20,till:10*60,home:true,spot:DATE_LAMP,hers:[848,342],cam:[830,316,1.25],art:'evening_gerald',at2:[0.5,0.44],moment:true,keep:'azaleacut',also:['gerald-eureka'],
+  stops:{oak:{his:[[700,340],[624,318],[578,290]],hers:[[728,346],[656,324],[618,292]],cam:[600,250,1.15]},swing:{his:[[700,320],[676,276]],hers:[[742,320],[738,270]],cam:[704,206,1.2]}},
+  act:{his:[782,534],hers:[824,538],cam:[800,482,1.2],face:[0,0],pass:20,play:(n,next)=>evePicks(n,DATEW[n].snips.map((Q,i)=>({...Q,a:Q.a.map(([t,L])=>[t,L,snipSound])})),next)},
+  last:{his:[812,392],hers:[850,396],cam:[830,350,1.25],face:[4,6],clock:7*60+20},off:[[850,350],[902,362],[1060,366]],offCam:[870,330,1.15]});

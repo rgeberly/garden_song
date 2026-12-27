@@ -63,7 +63,7 @@ Object.assign(PESTS,{
   barnacle:{name:"Barnacle Back",hp:295,atk:101,def:20,agi:6,xp:400,coin:104,min:1,col:'#9a9080',lv:31,where:'ship',at:['gundeck','hold'],tough:0.34,
     about:"More barnacle than crab by now. Blades skate right off it. Teeth don't.",skills:[
     {name:"Pinch",kind:'hit',pow:1,w:3,fx:'pinch'},
-    {name:"Clamps On",kind:'hit',pow:0.9,w:2,st:'bound',p:0.4,fx:'pinch'},
+    {name:"Clamps On",kind:'hit',pow:0.9,w:2,st:'bound',p:0.4,fx:'pinch',mark:'crunch'},
     {name:"Pulls In",kind:'heal',heal:0.16,w:1.5,fx:'shell'}]},
   deckhand:{name:"Drowned Deckhand",hp:635,atk:115,def:15,agi:10,xp:430,coin:120,min:1,col:'#6a8a84',lv:32,where:'ship',at:['shipdeck','gundeck','hold','quarterdeck'],
     about:"Still on shift. Nobody told him about the ship, and nobody wants to be the one.",

@@ -5,14 +5,52 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 
 **To try something:** put the address after the game's own (`http://localhost:8000/` here, or the live site), then New Game. Nothing's saved.
 
-## New, not pushed yet (Dec 26)
+## New, not pushed yet (Dec 27, evening: your second list)
 
-The newest pictures are on the Good or bad page, in "Dec 27: puppy Dizzy".
+The newest pictures are on the Good or bad page, in "Dec 27: the train in stills, the park, and the shelf".
+
+- [ ] **Looking around**: the right stick alone moves the view off Kaitlyn and lets it come back; L1 + the stick zooms, pressed in is 100%. On a phone, drag one finger
+      across the map (two still zoom). How far it goes: `LOOK_FAR` in `js/06-overworld.js`
+- [ ] **The opening's new sound**: the old first garden song plays from the first train picture until the cat gets away in the village; Kaitlyn's new line comes
+      before the air flute; and Dizzy cries where she fell until Kaitlyn strokes her (how loud and how often: `CRY`, `js/50-dizzy.js`, or the sound editor)
+- [ ] **The Onighee's new voices**: "Play with me" with one head as the fight starts, both heads when it calls for help, twisted once it's enraged (`?alltest&onighee`)
+- [ ] **The train scene as stills**, with your lines as you wrote them: `?opening`, then New Game. Two new pictures, the conductor's talk and the mailman holding
+      out the packet. Back asks whether to skip it; it's in Lore > Memories too. Words: `WAYW`, `js/111-way-to-sweetbay.js`
+- [ ] **Off the boat to the garden**: up the dock, after a Siamese cat, across the grass well below the church, and through an empty village. Seven new lines
+      (`OPW.park`, `cat`, `chase`, `catGone`, `quiet`, `js/48-opening.js`), and Kaitlyn knows the cat again when she meets Tituba (`tituMeets`, `js/20-friends.js`)
+- [ ] **The shelf at home**: three planks in the room and close up, labels halfway down each plank, six keepsakes out and the rest in the trunk. Whatever's out
+      does everyone a small good turn. Too much, too little? `SHELF_FX`, `js/120-keepsake-shelf.js`; `festTest('fall','shelf')` in the console
+- [ ] **Your version of Sunshine's Song** is in the game (120 notes)
+- [ ] **Panama's evening** goes by the sunset now, and Gerald's ends about 7:25 in the morning, to match their paintings. A few of Panama's words changed ("before sundown")
+
+## Also not pushed yet (Dec 27, afternoon: your list)
+
+- [ ] **A new game's settings page**: New Game now asks for the screen, FPS, effects, difficulty and controller buttons first (Nintendo's too: its A, on the right, confirms)
+- [ ] **The song editor's playback line** runs smoothly now, for Sunshine's Song too
+- [ ] **Hearts on the evenings' answers**, a card at the end, and the evening on each villager's Lore page ("?" until it's been done). Words: `EVE_TELL`, `EVE_WENT`, `js/119-evening-hearts.js`
+- [ ] **Chason's picnic goes by the sunset**, so a few of his words changed (`js/116-chason-colette.js`)
+- [ ] **Chests**: some can't be seen at all now, only their gold ring as she comes near; ones with a scene stand in the open
+- [ ] **The shelf at home** is on the east wall by the chest; the pans there are gone
+- [ ] **Dizzy**: a slower stance, a bite of her own, she curls up when you win, and a new portrait in the menu
+- [ ] **The opening**: brambles from the start, and the mailbox stays put the morning after
+- [ ] **Night lights** only at the lamps themselves, all of the church's windows lit; **Bigfoot's prints** only on the dirt
+- [ ] **What Dracula dislikes** is peasant-y things now, not official papers
+
+## Also not pushed yet (Dec 27, overnight)
+
+The newest pictures are on the Good or bad page, in "Dec 27: ten evenings at the park" and "Dec 27: hidden chests".
 
 - [ ] **Travel by the map** (`?alltest&map`; N on a keyboard, the touchpad or the left stick on a controller): pick a place, Confirm, Yes. 15 minutes for each map
       crossed, coming in by the path she'd have walked. "Return to Home" is gone from Settings; picking the garden brings her to the front door.
       The words are in sections now, and the map gets dark, rains, snows and has moving water
 - [ ] **An evening with Cap'n at Bayside Park** (a try: the other villagers' only if you like it): `?alltest&date` puts her at the park with him under the lamp; `?alltest&date=ask` at his shop, to ask him first. In your own game: five hearts, then "Bayside Park?" when she talks to him. Is he funny enough, is it too long, and may it end in a kiss? Words: `DATEW`, `js/108-park-dates.js`
+- [ ] **Ten more evenings at Bayside Park** (Dec 27): `?alltest&evening=ginger` (or gerald, phil, lil, scooter, ruby, chason, colette, dracula, panama) puts her
+      there with them. In your own game: five hearts, then "Bayside Park?" in their talk window. Dracula's may end in a kiss; Panama's in one for Panama Jr.; the
+      rest are friends'. Each has a painting, a keepsake for the shelf, a letter that morning, and different words the second time. Words, one file for two people:
+      `js/113-ginger-gerald.js`, `114-phil-lil.js`, `115-scooter-ruby.js`, `116-chason-colette.js`, `117-dracula-panama.js`
+- [ ] **The mailman's biscuit**: two new lines with Dizzy by the fire the first night (`OPW.biscuit`, `biscuit2` in `js/48-opening.js`)
+- [ ] **Chests moved off the paths** (14 of them; the Dune Trail's is behind the bench) and hidden better; Doc's two films about Bigfoot's foot and the HOA President's back changed places, so
+      each is where it belongs. `js/data/chests.js`; the prop editor's Chests layer moves any of them
 - [ ] **The shelter's roof** at Bayside Park fades while she's under it
 - [ ] **Fishing at Bayside Park**, off the end of the dock: your list, plus red drum and sheepshead, as winter had only shad. All right?
 - [ ] **Walking about Bayside Park**: her boots should stay on the dock's planks, off the bank's edge and off the flower bed's stones; the beach grass covers her boots
@@ -33,8 +71,7 @@ The newest pictures are on the Good or bad page, in "Dec 27: puppy Dizzy".
 - [ ] **Your painting of Cap'n's kiss** in the game: it opens on the whole dock, then drifts in
 - [ ] **Sunshine in the ending** with her own pictures, old and as a little girl (`?ending`, and `?ending=dawn` for the garden).
 - [ ] **Stopping a memory**: Lore > Memories, pick one, press Back.
-- [ ] **The train and mail boat film**: `cutscenes/the way to sweetbay/The way to Sweetbay (square).mp4` and `(wide)`, recut Dec 27 with two new parts: she looks up and talks with the conductor, and the mail boat travels to the dock. Not in the game yet.
-- [ ] **Din and Crystal in the ending** (`?ending`): your own two designs, standing before Kaitlyn and walking up into the light.
+- [ ] **Din and Crystal in the ending** (`?ending`): your own two designs, standing before Kaitlyn and walking up into the light, and all three with their faces in the talk box, a glow behind each.
 - [ ] **AutoSprite's unused drafts**: 39 characters are in a folder there called "Old drafts (safe to delete)". All of them are saved in the art folder or were only working sheets.
 - [ ] **Puppy Dizzy brown and brindle**, in the photograph of train picture 3 and in the ending (`?ending=dawn`): on the Good or bad page. (All the other train pictures, and Doc's kiss, you've said yes to)
 - [ ] **The Nest and the way further down** (`?alltest&roots=onighee`): the creature says its line and drops down a hole; she can follow it or go back up first.

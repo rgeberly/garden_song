@@ -408,6 +408,22 @@ def gold_tooth(a, name, folder):
     a[y0:y0 + n, x0:x0 + n, :3] = (q * (1 - al) + tooth * al).round().astype(np.uint8); return a
 
 
+# Chason's silver hoop, in his right ear (the left as one looks at him), as his standing picture has it: in these it was left out (the user, Dec 27).
+# px of the finished portrait: the middle of his ear lobe's edge, and how big his ear is against his usual one's
+HOOP = {'chason-grin': (147.5, 183.4, 1.2), 'chason-just-do-it': (175, 133.6, 0.85), 'chason-pumped': (223, 146.1, 1), 'chason-sad': (138.5, 215.2, 1.25), 'chason-talking': (187, 126.3, 0.92)}        # (through the little mark in his lobe, hanging just past its foot)
+
+
+def hoops(out):
+    for name, (x, y, z) in HOOP.items():
+        f = os.path.join(out, 'portrait_%s.png' % name); a = cv2.imread(f, cv2.IMREAD_UNCHANGED); k, n = 16, 24; x0, y0 = int(x) - n // 2, int(y) - n // 2
+        c = (int((x - x0) * k), int((y - y0 + 2.2 * z) * k)); ax = (int(2.7 * z * k), int(4.3 * z * k)); L = []
+        for col, w, da in (((38, 26, 24), 3.4, 0), ((196, 190, 184), 1.9, 0), ((255, 252, 248), 0.9, 1)):          # its dark line, the silver, the light on it (blue, green, red)
+            m = np.zeros((n * k, n * k), np.uint8); cv2.ellipse(m, c, ax, 6, *((150, 235) if da else (62, 330)), 255, int(w * z * k), cv2.LINE_AA); L.append((col, cv2.resize(m, (n, n), interpolation=cv2.INTER_AREA).astype(np.float32)[..., None] / 255))
+        q = a[y0:y0 + n, x0:x0 + n].astype(np.float32)
+        for col, m in L: q[..., :3] = q[..., :3] * (1 - m) + np.float32(col) * m; q[..., 3:] = np.maximum(q[..., 3:], m * 255)
+        a[y0:y0 + n, x0:x0 + n] = q.round().astype(np.uint8); cv2.imwrite(f, a, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+
+
 def trim(a):
     ys, xs = np.where(a[..., 3] > ALPHA)
     return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
@@ -610,6 +626,7 @@ def main():
         if only and pid not in only: continue
         if '--faces' in ARGV: faces[pid] = faces_of(pid, folder, os.path.join(SRC, folder))[0]; continue          # (just their faces: seconds)
         art[pid], faces[pid] = build(pid, folder, k)
+    if not only or 'chason' in only: hoops(OUT_SPR)
     for pid, (path, fx, fy, side) in PET_FACES.items():
         if only and pid not in only: continue
         faces[pid] = pet_face(pid, path, fx, fy, side)

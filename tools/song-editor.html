@@ -10,6 +10,7 @@
 <style>
 :root{--bg:#10162a;--panel:#1a2240;--line:#2c3760;--ink:#eef2ff;--dim:#9aa6d4;--gold:#ffd772;--bad:#ff8a8a;--ok:#9fe39a}
 *{box-sizing:border-box}
+html,body{overflow:hidden}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,Segoe UI,sans-serif}
 header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
 header .grp{display:flex;gap:6px;align-items:center}
@@ -22,7 +23,8 @@ a{color:#a8c8ff}
 #status{margin-left:auto;color:var(--dim)}#status.bad{color:var(--bad)}#status.ok{color:var(--ok)}
 main{display:flex;height:calc(100% - var(--hh,58px))}
 #scroll{flex:0 0 auto;overflow-y:auto;overflow-x:hidden;border-right:1px solid var(--line);position:relative}
-canvas{display:block;touch-action:none}
+#tall{position:relative}
+canvas{display:block;touch-action:none;position:sticky;top:0}
 aside{flex:1;overflow:auto;padding:14px 18px;min-width:240px}
 aside h2{font-size:15px;margin:0 0 8px;color:var(--gold)}
 .row{display:flex;gap:8px;align-items:center;margin:6px 0}
@@ -66,7 +68,7 @@ aside h3{font-size:14px;margin:14px 0 4px;color:var(--gold)}
   <span id="status"></span>
 </header>
 <main>
-  <div id="scroll"><canvas id="cv"></canvas></div>
+  <div id="scroll"><div id="tall"><canvas id="cv"></canvas></div></div>
   <aside>
     <div id="info"></div>
     <div class="help">
@@ -92,6 +94,11 @@ const pitchName=s=>NAMES[((s%12)+12)%12]+(4+Math.floor(s/12));
 const $=id=>document.getElementById(id);
 const cv=$('cv'), g=cv.getContext('2d'), scroller=$('scroll');
 let AC=null, key=null, S=null, notes=[], saved='[]', sel=-1, undo=[], env=null, bufs=null;
+/* The song is H px tall, far more than a canvas can be for a long one: the canvas is only as big as the window on it (VH), stays put over it (sticky), and
+   draws what's in view, from vt down (Dec 27, 2026; it drew the whole song every frame, which was jumpy in Sunshine's Song) */
+let vt=0, VH=0, scrollSet=0;
+const pt=e=>{ const r=cv.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top+vt]; };
+const viewTo=y=>{ vt=Math.max(0,Math.min(Math.max(0,H-VH),y)); scroller.scrollTop=vt; scrollSet=scroller.scrollTop; dirtyDraw=true; };
 let pps=320, H=0, play=null, head=0, drag=null, dirtyDraw=true, bendSel=null;
 const readOnly=()=>!!(S&&S.parts);
 const isHold=n=>n.d>=HOLD, laneX=l=>LX+l*LANE_W+LANE_W/2;
@@ -137,7 +144,7 @@ async function openSong(k){
   stop(); key=k; S=SONG_DATA[k];
   notes=S.n.map(n=>JSON.parse(JSON.stringify(n))); saved=JSON.stringify(notes); sel=-1; bendSel=null; undo=[];
   history.replaceState(null,'','?song='+encodeURIComponent(k));
-  layout(); head=0; scroller.scrollTop=H; env=null; bufs=null; info(); draw();
+  layout(); head=0; viewTo(H); env=null; bufs=null; info(); draw();
   status('Loading the recording…');
   try{
     if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
@@ -159,22 +166,24 @@ function envelope(buf){
 }
 function layout(){
   pps=+$('zoom').value; H=Math.ceil(S.len*pps+PAD*2);
-  const dpr=window.devicePixelRatio||1;
-  cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px';
-  g.setTransform(dpr,0,0,dpr,0,0); dirtyDraw=true;
+  $('tall').style.width=W+'px'; $('tall').style.height=H+'px'; VH=Math.max(50,scroller.clientHeight);
+  const dpr=window.devicePixelRatio||1, w=Math.round(W*dpr), h=Math.round(VH*dpr);
+  if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } cv.style.width=W+'px'; cv.style.height=VH+'px'; dirtyDraw=true;
 }
 
 /* ---------- drawing ---------- */
 function draw(){
   dirtyDraw=false;
-  g.fillStyle='#10162a'; g.fillRect(0,0,W,H);
+  const dpr=window.devicePixelRatio||1, VB=vt+VH, t0=Math.max(0,tOf(VB)), t1=Math.min(S.len,tOf(vt));      /* (from when to when is in view) */
+  g.setTransform(dpr,0,0,dpr,0,Math.round(-vt*dpr));
+  g.fillStyle='#10162a'; g.fillRect(0,vt-1,W,VH+2);
   /* lanes */
-  for(let l=0;l<LANES;l++){ g.fillStyle=l%2?'#151c36':'#131a31'; g.fillRect(LX+l*LANE_W,0,LANE_W,H); }
+  for(let l=0;l<LANES;l++){ g.fillStyle=l%2?'#151c36':'#131a31'; g.fillRect(LX+l*LANE_W,vt-1,LANE_W,VH+2); }
   g.strokeStyle='#2c3760'; g.lineWidth=1;
-  for(let l=0;l<=LANES;l++){ g.beginPath(); g.moveTo(LX+l*LANE_W+.5,0); g.lineTo(LX+l*LANE_W+.5,H); g.stroke(); }
+  for(let l=0;l<=LANES;l++){ g.beginPath(); g.moveTo(LX+l*LANE_W+.5,vt-1); g.lineTo(LX+l*LANE_W+.5,VB+1); g.stroke(); }
   /* time grid: every 0.1 s, labelled every 0.5 s */
   g.font='11px system-ui'; g.textAlign='right'; g.textBaseline='middle';
-  for(let i=0;i<=Math.ceil(S.len*10);i++){ const t=i/10, y=Math.round(yOf(t))+.5, major=i%5===0;
+  for(let i=Math.max(0,Math.floor(t0*10)-1), iz=Math.min(Math.ceil(S.len*10),Math.ceil(t1*10)+1);i<=iz;i++){ const t=i/10, y=Math.round(yOf(t))+.5, major=i%5===0;
     g.strokeStyle=major?'#34407099':'#23294a'; g.beginPath(); g.moveTo(major?GUT-6:LX,y); g.lineTo(W,y); g.stroke();
     if(major){ g.fillStyle='#8a96c8'; g.fillText(t.toFixed(1)+'s',GUT-8,y); } }
   /* where each part of a song made of others starts */
@@ -183,13 +192,13 @@ function draw(){
       g.fillStyle='#ffd772'; g.fillText(title(p),LX+4,y-8); }); }
   /* the flute's loudness */
   if(env){ g.fillStyle='#4f6ab0';
-    for(let i=0;i<env.length;i++){ const t=i*0.01, y=yOf(t+0.01), h=Math.max(1,0.01*pps), w=env[i]*ENV_W;
+    for(let i=Math.max(0,Math.floor(t0*100)-1), iz=Math.min(env.length,Math.ceil(t1*100)+2);i<iz;i++){ const t=i*0.01, y=yOf(t+0.01), h=Math.max(1,0.01*pps), w=env[i]*ENV_W;
       g.fillRect(GUT+ENV_W-w,y,w,h); } }
   else { g.fillStyle='#8a96c8'; g.textAlign='center'; g.fillText('loading…',GUT+ENV_W/2,yOf(0)-10); }
   /* notes */
-  notes.forEach((n,i)=>drawNote(n,i,i===sel));
+  notes.forEach((n,i)=>{ if(yOf(n.t)+24>vt&&yOf(n.t+n.d)-24<VB) drawNote(n,i,i===sel); });
   /* the play line */
-  const y=Math.round(yOf(head))+.5;
+  const y=play?yOf(head):Math.round(yOf(head))+.5;
   g.strokeStyle='#ffffff'; g.lineWidth=2; g.beginPath(); g.moveTo(GUT,y); g.lineTo(W,y); g.stroke(); g.lineWidth=1;
   g.fillStyle='#ffffff'; g.beginPath(); g.moveTo(GUT,y-6); g.lineTo(GUT+9,y); g.lineTo(GUT,y+6); g.fill();
 }
@@ -322,7 +331,7 @@ function hit(x,y){
   return null;
 }
 cv.addEventListener('pointerdown',e=>{
-  const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, h=hit(x,y);
+  const [x,y]=pt(e), h=hit(x,y);
   if(h&&!readOnly()){
     sel=h.i; bendSel=h.q||null; const n=notes[sel];
     drag={mode:h.mode,q:h.q,y0:y,x0:x,t:n.t,d:n.d,l:n.l,before:JSON.stringify(notes),moved:false};
@@ -331,7 +340,7 @@ cv.addEventListener('pointerdown',e=>{
   else { sel=-1; bendSel=null; info(); seek(Math.max(0,Math.min(S.len,tOf(y)))); }
 });
 cv.addEventListener('pointermove',e=>{
-  const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  const [x,y]=pt(e);
   if(!drag){ const h=hit(x,y); cv.style.cursor=h?(h.mode==='len'?'ns-resize':h.mode==='bend'?'move':'grab'):'crosshair'; return; }
   const n=notes[sel]; if(!n) return;
   if(Math.abs(y-drag.y0)>2||Math.abs(x-drag.x0)>6) drag.moved=true;
@@ -349,7 +358,7 @@ cv.addEventListener('pointerup',()=>{
   drag=null;
 });
 cv.addEventListener('dblclick',e=>{
-  const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  const [x,y]=pt(e);
   if(x<LX||x>LX+LANES*LANE_W) return;
   const h=hit(x,y);
   if(!h) addNote(tOf(y),laneOf(x));
@@ -401,13 +410,19 @@ function start(from,until){
   $('play').textContent='❚❚ Pause';
 }
 function hearNote(n){ start(Math.max(0,n.t-0.4),n.t+n.d+0.3); }
+/* where the song is as it's heard: the sound card's own clock moves in little steps, so it's followed smoothly, less how long the sound takes to reach the ears */
+let CK=null;
+function heardAt(){ const c=AC.currentTime-Math.min(0.5,(AC.baseLatency||0)+(AC.outputLatency||0)), n=performance.now()/1000;
+  if(!CK||CK.p!==play||AC.state!=='running'){ CK={p:play,c,n}; return c; }
+  const want=CK.c+n-CK.n, off=c-want; CK.c=Math.abs(off)>0.08?c:Math.max(CK.c,want+off*0.06); CK.n=n; return CK.c; }
 function tick(){
+  if(Math.abs(scroller.scrollTop-scrollSet)>1.5){ vt=scrollSet=scroller.scrollTop; dirtyDraw=true; }      /* (scrolled by hand) */
   if(play){
-    head=play.from+Math.max(0,AC.currentTime-play.t0)*play.rate;
+    head=play.from+Math.max(0,heardAt()-play.t0)*play.rate;
     if(head>=play.until){ head=Math.min(play.until,S.len); stop(); }
-    /* keep the play line in view, low on the screen like the game's hit line */
-    const y=yOf(head), top=scroller.scrollTop, h=scroller.clientHeight;
-    if(y<top+h*0.25||y>top+h-20) scroller.scrollTop=y-h*0.75;
+    /* the play line keeps low on the screen like the game's hit line, and the song glides down past it */
+    const y=yOf(head), h=VH;
+    if(y<vt-10||y>vt+h-20) viewTo(y-h*0.75); else if(y<vt+h*0.7) viewTo(y<vt+h*0.6?Math.max(y-h*0.7,vt-(vt-(y-h*0.7))*0.12-1):y-h*0.7);
     dirtyDraw=true;
   }
   if(dirtyDraw&&S) draw();
@@ -439,14 +454,15 @@ $('reset').onclick=async()=>{
 };
 $('undo').onclick=doUndo;
 $('play').onclick=toggle;
-$('zoom').oninput=()=>{ const t=tOf(scroller.scrollTop+scroller.clientHeight*0.75); layout(); scroller.scrollTop=yOf(t)-scroller.clientHeight*0.75; };
+$('zoom').oninput=()=>{ const t=tOf(vt+VH*0.75); layout(); viewTo(yOf(t)-VH*0.75); };
 $('song').onchange=e=>{
   if(changed()&&!confirm('You have unsaved changes to '+title(key)+'. Leave them?')){ e.target.value=key; return; }
   openSong(e.target.value);
 };
 addEventListener('beforeunload',e=>{ if(changed()){ e.preventDefault(); e.returnValue=''; } });
 const fitHeader=()=>document.documentElement.style.setProperty('--hh',$('top').offsetHeight+'px');
-addEventListener('resize',fitHeader);
+addEventListener('resize',()=>{ fitHeader(); if(S){ const t=tOf(vt+VH*0.75); layout(); viewTo(yOf(t)-VH*0.75); } });
+new ResizeObserver(()=>{ const a=VH; fitHeader(); if(S&&scroller.clientHeight!==a){ const t=tOf(vt+VH*0.75); layout(); viewTo(yOf(t)-VH*0.75); } }).observe($('top'));
 fitHeader(); fillSongs(); openSong($('song').value); requestAnimationFrame(tick);
 </script>
 </body>

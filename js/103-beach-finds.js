@@ -69,6 +69,7 @@ const wildPicked=()=>wildDay(G.area).p;
 const wildAt=i=>{ const S=wildDay(G.area).s; return S&&S[i]&&GOODS[S[i][2]]&&!wildPicked().includes(i)?S[i][2]:null; };
 
 /* ---------- junk ---------- */
+if(DISLIKES.Dracula) DISLIKES.Dracula.push('oldboot');      /* (what a peasant would give; the rest of his are in 93-catacombs.js, which loads before there are any boots) */
 const JUNK_P=0.06, JUNK_RARE=0.12, JUNK_SAYS={oldcan:"It didn't put up much of a fight.",oldboot:"Size eleven. Somewhere there's a wet sock.",rarecan:"A limited edition. Look at it shine."};
 Object.assign(FISH_SIZE,{oldcan:[4,5,5.5],oldboot:[11,12,13],rarecan:[4,5,5.5]}); Object.assign(FISH_LEAPS,{oldcan:0,oldboot:0,rarecan:0}); FISH_FACES_OUT.push('oldcan','oldboot','rarecan');
 let junkNext=null;

@@ -3,14 +3,15 @@
    reached; redone in the manner of the kitchen and Sister Colette's crafts).
    Always shown: their portrait, who they are, their hearts and where to find them. Beside it a shelf of six
    things to know (FK_TABS), and under the shelf the one picked: About, Round town (what they like, as folk
-   tell it), Loves and Dislikes (each a picture once found, a ? while it isn't), Likes, and Friendship.
+   tell it), Friendship, Loves and Dislikes (each a picture once found, a ? while it isn't), and their evening at the
+   park (a ? until there's been one, then what it was and the best it's gone: 119-evening-hearts.js; the user, Dec 27).
    - arrows or stick: along the shelf; confirm: their next face (FK_FACE_LATE: one that gives a secret away
      waits for that many hearts); L1 / R1, L2 / R2, Q / E: the next villager; back closes.
    - more than fits rolls up by itself like the Effects on Status, or by the right stick (creditsAt, rollHand).
    - a tap: a thing on the shelf; the portrait's sides, the next villager; its middle, the next face.
    sys.loreSel {kind:'folk', k: name, tab, face}. It takes the menu's whole room (SYSW_WIDE), on a tall screen too.
    ================================================================ */
-const FK_TABS=[['about',"About"],['town',"Round town"],['friend',"Friendship"],['loves',"Loves"],['likes',"Likes"],['hates',"Dislikes"]];
+const FK_TABS=[['about',"About"],['town',"Round town"],['friend',"Friendship"],['loves',"Loves"],['hates',"Dislikes"],['eve',"Bayside Park"]];
 const FK_FACE_LATE={'phil-thinking-of-lil':4};
 const folkPage=()=>sysTab()==='Lore'&&!!sys.loreSel&&sys.loreSel.kind==='folk';
 /* their faces: the usual one, then each mood drawn so far */
@@ -26,12 +27,12 @@ const fkFit=(t,x,y,w,s,col,al,bold)=>TS(t,x,y,fitSize(t,fkS(s),w,bold,fkS(s)*0.6
 const FK_CUT=new WeakMap(), FK_ROOM=0.93, FK_NARROW=0.86;
 function fkCut(im,w,h){ let c=FK_CUT.get(im); if(c) return c; c=[false,false];
   try{ const k=96/h, cw=Math.max(8,Math.round(w*k)), q=document.createElement('canvas'); q.width=cw; q.height=96; const x=q.getContext('2d',{willReadFrequently:true}); x.drawImage(im,0,0,cw,96); const d=x.getImageData(0,0,cw,96).data;
-    for(const [i,c0] of [[0,0],[1,cw-1]]){ let n=0; for(let y=0;y<96;y++) if(d[(y*cw+c0)*4+3]>140) n++; c[i]=n>26; } }catch(e){}
+    for(const [i,c0] of [[0,0],[1,cw-1]]){ let n=0; for(let y=0;y<96;y++) if(d[(y*cw+c0)*4+3]>140) n++; c[i]=n>7; } }catch(e){}
   FK_CUT.set(im,c); return c; }
 function fkPlace(im,P){
   const w=im.naturalWidth||im.width, h=im.naturalHeight||im.height, [l,r]=fkCut(im,w,h); let s=P.h*(w/h<0.93?FK_NARROW:FK_ROOM)/h;
   if(l&&r) s=Math.max(s,P.w/w); const x=l===r?P.x+(P.w-w*s)/2:l?Math.min(P.x,P.x+(P.w-w*s)/2):Math.max(P.x+P.w-w*s,P.x+(P.w-w*s)/2);
-  return {x,y:P.y+P.h-h*s,w:w*s,h:h*s}; }
+  return {x,y:h*s>P.h?P.y+P.h*0.025:P.y+P.h-h*s,w:w*s,h:h*s}; }      /* (one as wide as the frame and taller, Dracula's: its foot runs off, never the top of his head: the user, Dec 27) */
 function fkLay(){
   const F=SYSW_WIDE, g=6, L={};
   if(WIDE){ const cw=Math.round(F.w*0.37), rx=F.x+cw+g, rw=F.w-cw-g, pw=Math.min(cw-20,224), th=66;
@@ -65,10 +66,10 @@ function fkIcon(id,cx,cy,r,col){ const c=b; c.save(); c.translate(cx,cy); c.scal
   else if(id==='town'){ c.beginPath(); c.roundRect(-10,-8,20,12.5,4); c.fill(); c.beginPath(); c.moveTo(-5,3); c.lineTo(-7,10); c.lineTo(2,4); c.fill(); c.fillStyle='rgba(10,15,42,.75)'; [-5,0,5].forEach(x=>{ c.beginPath(); c.arc(x,-1.8,1.4,0,TAU); c.fill(); }); }
   else if(id==='friend'){ heart(-4,1.5,0.72); heart(5,-2,0.6); }
   else if(id==='loves') heart(0,1,1);
-  else if(id==='likes'){ c.fillRect(-8.5,-1.5,17,10); c.fillRect(-10,-5.5,20,4); c.beginPath(); c.ellipse(-3.6,-7.6,3.4,2,0.5,0,TAU); c.ellipse(3.6,-7.6,3.4,2,-0.5,0,TAU); c.stroke(); c.fillStyle='rgba(10,15,42,.55)'; c.fillRect(-1.5,-5.5,3,14); }
+  else if(id==='eve'){ c.beginPath(); c.moveTo(-1,10); c.lineTo(-1,-3); c.stroke(); c.beginPath(); c.moveTo(-5,10); c.lineTo(3,10); c.stroke(); c.beginPath(); c.moveTo(-5,-3); c.lineTo(-3.6,-9); c.lineTo(1.6,-9); c.lineTo(3,-3); c.closePath(); c.fill(); heart(7.4,-5,0.34); }
   else { heart(0,1,1); c.strokeStyle='#26305e'; c.lineWidth=2.4; c.beginPath(); c.moveTo(1,-7); c.lineTo(-2.5,-2); c.lineTo(2.5,1.5); c.lineTo(-0.5,8); c.stroke(); }
   c.restore(); }
-const FK_COL={about:'#c8d4ff',town:'#ffe08a',friend:'#ff9ab8',loves:'#ff7a9a',likes:'#b8f0a0',hates:'#c8b0d8'};
+const FK_COL={about:'#c8d4ff',town:'#ffe08a',friend:'#ff9ab8',loves:'#ff7a9a',eve:'#ffc88a',hates:'#c8b0d8'};
 /* a thing they love or can't stand */
 const fkPic=(k,cx,cy,s)=>{ if(SPECIES[k]) drawCropIcon(b,k,cx,cy,s); else drawGoodIcon(b,k,cx,cy,s); };
 /* what the picked one says: words, or things (found, and how many aren't yet) */
@@ -77,7 +78,7 @@ function fkSection(n,id){ const I=FOLK_INFO[n]||{}, love=(G.lovesFound&&G.lovesF
   if(id==='town') return {t:[["Goes over well",'#b8f0a0'],[I.hint||"",'#ffe08a']].concat(I.hate?[["Doesn't",'#c8b0d8'],[I.hate,'#ffe08a']]:[])};
   if(id==='loves') return {got:love,left:Math.max(0,(LOVES[n]||[]).length-love.length)};
   if(id==='hates') return {got:hate,left:Math.max(0,(DISLIKES[n]||[]).length-hate.length)};
-  if(id==='likes') return {t:[[I.pet?"Anything a good dog would beg for.":"Anything cooked at home always goes over well.",'#b8f0a0'],["Most other gifts are taken kindly.",'#c8d4ff']]};
+  if(id==='eve'){ if(!eveDone(n)) return {mystery:1}; const D=eveOf(n), [top,of]=eveTop(D), k=D.n||1; return {eve:[top,of],t:[[eveSay(top,of,D.best)+".",'#ffe08a'],[EVE_TELL[n]||"",'#e4e8ff'],[k>1?k+" times now.":"Once, so far.",'#c8d4ff']]}; }
   const h=heartsOf(n), M=G.story.met&&G.story.met[n], q=G.req&&G.req.done&&G.req.done[n]||0;
   return {heart:h,t:[[h>=HEART_MAX?"The best of friends.":Math.round(heartFill(heartPts(n))*100)+"% of the way to the next heart.",'#ffd0dc']].concat(
     typeof M==='number'&&M>0?[["Met on day "+M+".",'#c8d4ff']]:[],q?[[q+(q>1?" requests":" request")+" done for "+n+".",'#c8d4ff']]:[],[[giftedToday(n)?"Had a gift from you today.":"No gift from you yet today.",'#c8d4ff']])}; }
@@ -96,11 +97,11 @@ function drawFolkPage(){
   /* the shelf */
   L.tabs.forEach((r,i)=>{ const on=i===tab, k=FK_TABS[i][0]; b.fillStyle=on?'rgba(150,180,255,.30)':'rgba(10,15,42,.36)'; b.beginPath(); b.roundRect(r.x+2,r.y+2,r.w-4,r.h-4,6); b.fill();
     if(on){ b.strokeStyle='rgba(255,224,138,'+pulse+')'; b.lineWidth=1.8; b.stroke(); }
-    if(WIDE) fkIcon(k,r.x+r.w/2,r.y+24,12,FK_COL[k]); else fkIcon(k,r.x+17,r.y+r.h/2,8,FK_COL[k]); });
+    if(WIDE) k==='eve'&&!eveDone(n)?0:fkIcon(k,r.x+r.w/2,r.y+24,12,FK_COL[k]); else if(k!=='eve'||eveDone(n)) fkIcon(k,r.x+17,r.y+r.h/2,8,FK_COL[k]); });
   { const K=fkBack(L); if(K.w){ b.fillStyle='rgba(10,15,42,.45)'; b.beginPath(); b.roundRect(K.x,K.y,K.w,K.h,6); b.fill(); } }
   /* what's picked: its room, how much there is, and how far it's rolled */
   const bx=B0.x+16, bw=B0.w-32, top=B0.y+(WIDE?42:36), bot=B0.y+B0.h-10, lh=WIDE?21:18, fs=WIDE?14.5:14, words=[]; let hh=0;
-  if(D.heart!==undefined) hh=WIDE?58:44;
+  if(D.heart!==undefined||D.eve) hh=WIDE?58:44; if(D.eve) hh=WIDE?44:36;
   (D.t||[]).forEach(([t,col],i)=>{ if(i) hh+=lh*0.45; fkLines(t,fs,bw).forEach(l=>{ hh+=lh; words.push([l,hh-lh*0.25,col]); }); });
   const cols=WIDE?Math.max(3,Math.floor(bw/92)):4, cw=bw/cols, ch=WIDE?78:62, ps=WIDE?46:34;
   const cells=D.got?D.got.map(k=>({k})).concat(Array.from({length:Math.min(D.left,Math.max(0,cols*2-D.got.length)||1)},(_,i,a)=>({q:1}))).filter((c,i)=>c.k||D.left):null;
@@ -110,6 +111,7 @@ function drawFolkPage(){
   if(cells) cells.forEach((c,i)=>{ const x=bx+(i%cols)*cw, y=cy(i); if(y<top-ch||y>bot) return; b.fillStyle='rgba(10,15,42,.4)'; b.beginPath(); b.roundRect(x+2,y+1,cw-4,ch-4,6); b.fill(); if(c.k) fkPic(c.k,x+cw/2,y+ps/2+5,ps); });
   if(D.heart!==undefined){ const y=top-R.off, k=heartFill(heartPts(n)), w=bw; for(let i=0;i<HEART_MAX;i++) fkIcon('loves',bx+16+i*(WIDE?36:30),y+(WIDE?14:11),WIDE?14:11,i<D.heart?'#ff7a9a':'rgba(200,212,255,.22)');
     gauge(bx,y+(WIDE?38:30),w,WIDE?7:6,k*100,100,'#ff7a9a','#ffd0dc'); }
+  if(D.eve){ const [n1,of]=D.eve, r1=WIDE?11:9.5, st=Math.min(WIDE?30:27,(bw-90)/of), y=top-R.off+(WIDE?13:11); for(let i=0;i<of;i++) fkIcon('loves',bx+r1+i*st+Math.floor(i/3)*5,y,r1,i<n1?'#ff7a9a':'rgba(200,212,255,.22)'); }
   b.globalAlpha=1; unclip(b);
   blit();
   /* the words */
@@ -121,8 +123,8 @@ function drawFolkPage(){
   if(many){ const ay=P.y+P.h/2+7; TO("◀",P.x+13,ay,WIDE?wpx(17):20,'#f4f6ff','center',true); TO("▶",P.x+P.w-13,ay,WIDE?wpx(17):20,'#f4f6ff','center',true);
     if(padOn()){ TO(PADCH.l1,P.x+16,P.y+20,wpx(13),'#f4f6ff','center'); TO(PADCH.r1,P.x+P.w-16,P.y+20,wpx(13),'#f4f6ff','center'); } }
   { const K=fkBack(L); if(K.w) fkT("Back",K.x+K.w/2,K.y+K.h/2+5,12.5,'#f4f6ff','center',true); }
-  L.tabs.forEach((r,i)=>{ const on=i===tab, col=on?'#ffe08a':'#e4e8ff'; if(WIDE) fkFit(FK_TABS[i][1],r.x+r.w/2,r.y+r.h-10,r.w-10,13,col,'center',on); else fkFit(FK_TABS[i][1],r.x+30,r.y+r.h/2+4.5,r.w-35,12.5,col,'left',on); });
-  { const nl=id==='loves'?(LOVES[n]||[]).length:id==='hates'?(DISLIKES[n]||[]).length:0, tt=id==='town'?"Heard round town":FK_TABS[tab][1]; fkT(tt,bx,B0.y+(WIDE?28:25),WIDE?16.5:15,FK_COL[id],'left',true);
+  L.tabs.forEach((r,i)=>{ const on=i===tab, col=on?'#ffe08a':'#e4e8ff'; if(FK_TABS[i][0]==='eve'&&!eveDone(n)) fkT("?",r.x+r.w/2,r.y+r.h/2+(WIDE?10:7),WIDE?26:19,on?'#ffe08a':'rgba(200,212,255,.6)','center',true); else if(WIDE) fkFit(FK_TABS[i][1],r.x+r.w/2,r.y+r.h-10,r.w-10,13,col,'center',on); else fkFit(FK_TABS[i][1],r.x+30,r.y+r.h/2+4.5,r.w-35,12.5,col,'left',on); });
+  { const nl=id==='loves'?(LOVES[n]||[]).length:id==='hates'?(DISLIKES[n]||[]).length:0, tt=id==='town'?"Heard round town":id==='eve'?(eveDone(n)?DATEW[n].memory[0]:""):FK_TABS[tab][1]; if(D.mystery) fkT("?",B0.x+B0.w/2,B0.y+B0.h/2+(WIDE?22:18),WIDE?62:48,'rgba(200,212,255,.4)','center',true); if(D.eve) fkT(D.eve[0]+" of "+D.eve[1],B0.x+B0.w-16,B0.y+(WIDE?28:25),WIDE?13:12,'#c8d4ff','right'); fkT(tt,bx,B0.y+(WIDE?28:25),WIDE?16.5:15,FK_COL[id],'left',true);
     if(nl) fkT(D.got.length+" of "+nl+" found",B0.x+B0.w-16,B0.y+(WIDE?28:25),WIDE?13:12,'#c8d4ff','right'); }
   clipTo(m,B0.x+4,top-2,B0.w-8,bot-top+4); m.globalAlpha=R.a;
   words.forEach(([l,q,col])=>{ const v=top+q-R.off; if(v>top-lh&&v<bot+lh) fkT(l,bx,v,fs,col); });

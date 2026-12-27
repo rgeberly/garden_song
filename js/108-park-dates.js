@@ -126,7 +126,7 @@ const dateDry=d=>!['rain','storm','snow','fog'].includes(wxOf(d))&&!festOf(d);
 const dateNext=(from,n)=>{ for(let d=from;d<from+12;d++) if(dateDry(d)&&!dateNames().some(o=>o!==n&&dateSet(o)&&dateOf(o).day===d)) return d; return 0; };      /* (one a day) */
 const dateDay=(d,mid)=>d===G.day?(mid?"today":"Today"):d===G.day+1?DATEW.days[mid?1:0]:weekdayOf(d);
 let dateFill=(t,d,mid)=>t.replace('{day}',()=>dateDay(d,mid!==undefined?mid:!/^\{day\}/.test(t)));
-const dateSays=(n,L)=>L.map(e=>Array.isArray(e)?(([w,text,face])=>w==='K'?{say:'kaitlyn',text,face}:{say:'npc',who:dateObj(FOLK_BY_NAME[w]?w:n),text,...(face?{face}:{})})(e):e);      /* (['Lil', words] is hers; anything else is a step) */
+const dateSays=(n,L)=>L.map(e=>Array.isArray(e)?(([w,text,face])=>w==='K'?{say:'kaitlyn',text,face}:{say:'npc',who:dateObj(FOLK_BY_NAME[w]||w==='Bella'?w:n),text,...(face?{face}:{})})(e):e);      /* (['Lil', words] is hers; anything else is a step) */
 const dateTold=(W,t,d)=>[[W.by||'C',dateFill(t,d)]];
 
 /* ---------- asking him ---------- */
@@ -154,7 +154,7 @@ function dateMore(n){ const L=(FOLK_TALK[n]||(FOLK_TALK[n]={lines:[]})).lines, W
   if(W.letter) MAIL[dateMail(n)]=W.letter;
   L.unshift(...(W.ex?[{get t(){ return W.ex[sweet()]||W.ex.any; },now:true,get once(){ return 'dx'+n+((D()||{}).ex||0); },if:()=>{ const d=D(); return !!d&&d.end==='kiss'&&!DATEC[n].joke&&!!sweet()&&sweet()!==n; }}]:[]),
     {get t(){ return W.today; },now:true,if:()=>soon()&&D().day===G.day},
-    ...W.before.map((q,i)=>({get t(){ return q.map(x=>dateFill(x,D().day)); },now:true,if:()=>soon()&&D().day>G.day&&(D().day-G.day)%W.before.length===i})),
+    ...W.before.map((q,i)=>({get t(){ return q.map(x=>typeof x==='string'?dateFill(x,D().day):{...x,text:dateFill(x.text,D().day)}); },now:true,if:()=>soon()&&D().day>G.day&&(D().day-G.day)%W.before.length===i})),
     {t:W.missed,now:true,get once(){ return 'dm'+n+((D()||{}).day||0); },if:()=>!!D()&&D().st==='missed'},
     ...['poor','nice'].filter(k=>W.after[k]).map(k=>({t:W.after[k],now:true,if:()=>fresh()&&last()===k&&since()===1})),
     ...(W.after.kiss||[]).map((t,i)=>({t,now:i===0,w:3,if:()=>fresh()&&mine()&&(i>0||since()===1)})),
@@ -165,7 +165,7 @@ function dateMore(n){ const L=(FOLK_TALK[n]||(FOLK_TALK[n]={lines:[]})).lines, W
 const dateWent=(Q,p)=>{ const a=Q.a.find(a=>a[0]===p)||Q.a[0]; return [...Q.talk,['K',a[1]+(/[.?!"]$/.test(a[1])?"":"."),'kaitlyn-warm-smile'],...a[2]]; };
 
 /* ---------- who's where: whoever it is at the park and nowhere else; the park to themselves ---------- */
-const dateAt0=(n,o)=>{ const [x,y,d]=DATEC[n].spot; return Object.assign(o,{shop:undefined,reach:46,moving:false,fade:1,x,y,dir:talkingTo(n)?dirFromVec(G.player.x-x,G.player.y-y):d},n==='Bella'?{waiting:null,pose:null}:{sleepy:false,busk:false,run:false,umbrella:false,act:null,seated:false}); };
+const dateAt0=(n,o)=>{ const [x,y,d]=DATEC[n].spot; return Object.assign(o,{shop:undefined,reach:46,moving:false,fade:1,x,y,dir:talkingTo(n)?dirFromVec(G.player.x-x,G.player.y-y):d},n==='Bella'?{waiting:null,pose:null}:{sleepy:false,busk:false,run:false,umbrella:!!DATEC[n].umbrella,act:null,seated:false}); };
 folkHere=(was=>function(key){ if(DATE.on) return key==='bayside'&&G.area==='bayside'?opFolk():was.apply(this,arguments).filter(p=>p.name!==DATE.on&&!(OP.actors[p.name]&&G.area==='bayside'));
   let L=was.apply(this,arguments); if(!dateFree()) return L;
   for(const n of dateNames()){ if(!dateToday(n)||G.clock<DATEC[n].from) continue; const D=dateOf(n);
@@ -176,25 +176,26 @@ folkHere=(was=>function(key){ if(DATE.on) return key==='bayside'&&G.area==='bays
 
 /* ---------- the evening ---------- */
 /* every face it needs, asked for as it's about to begin */
-const dateFaces=n=>[...new Set(JSON.stringify(DATEW[n]).match(/"(kaitlyn|capn|doc|bella|lil)-[a-z-]+"/g).map(s=>s.slice(1,-1)).concat('kaitlyn',DATEC[n].also||[],n.toLowerCase()))].forEach(portraitImg);
+const dateFaces=n=>[...new Set((JSON.stringify(DATEW[n]).match(/"(kaitlyn|capn|doc|bella|lil|ginger|gerald|phil|scooter|ruby|chason|colette|dracula|panama)-[a-z-]+"/g)||[]).map(s=>s.slice(1,-1)).concat('kaitlyn',DATEC[n].also||[],n.toLowerCase()))].forEach(portraitImg);
 /* his lantern (tools/build_park_lantern.py), on the bench in the shelter: he leaves it lit for her, and it's there till she goes */
 let IMG_LAMP=null; const DATE_LANTERN={x:126,y:327,h:17,foot:358}, lampImg=()=>{ if(!IMG_LAMP) IMG_LAMP=fetchImg('assets/sprites/park_lantern.webp'); return imgOk(IMG_LAMP)?IMG_LAMP:null; }, dateLit=()=>DATE.lamp===G.day&&G.area==='bayside';
 DUNG.bayside.ents=(was=>cam=>{ const E=was(cam); if(dateLit()) E.push({y:DATE_LANTERN.foot,f:()=>{ const im=lampImg(), Q=DATE_LANTERN, w=Q.h*(im?im.naturalWidth/im.naturalHeight:1); if(im){ b.imageSmoothingEnabled=true; b.drawImage(im,Q.x-w/2-cam.x,Q.y-Q.h-cam.y,w,Q.h); } }}); return E; })(DUNG.bayside.ents);
 lightsHere=(was=>function(area){ const L=was.apply(this,arguments); return area==='bayside'&&dateLit()?L.concat([[52,0.72,0.7],[92,0.42,0.18],[132,0.2,0.05]].map(([r,a,core])=>({x:DATE_LANTERN.x+(r>60?14:0),y:DATE_LANTERN.y-7,r,col:'#ffc070',a,core,fl:1}))):L; })(lightsHere);
 const DATE_SP=0.86, dateGo=(n,his,hers,dir)=>[opGo(n,his,{dir,sp:DATE_SP*WALK_SPEED*placePace()/FOLK_WALK}),opGo('K',hers,{dir,sp:DATE_SP})];
-const dateAt=(n,a,k,dir)=>{ opPut(n,a[0],a[1],dir,{fade:1,act:null,seated:false,umbrella:false}); const P=G.player; P.x=k[0]; P.y=k[1]; P.dir=dir; P.moving=false; OP.mv=[]; };
+const dateShade=([x,y])=>{ const [x0,y0,x1,y1]=PARK_ROOF.under; return x>x0&&x<x1&&y>y0&&y<y1; };
+const dateAt=(n,a,k,dir)=>{ opPut(n,a[0],a[1],dir,{fade:1,act:null,seated:false,umbrella:!!DATEC[n].umbrella&&!dateShade(a)}); const P=G.player; P.x=k[0]; P.y=k[1]; P.dir=dir; P.moving=false; OP.mv=[]; };
 const dateY=y=>y+(WIDE?0:44);                     /* (a tall screen: lifted clear of the talk box) */
 const dateCam=(x,y,z)=>{ const P=G.player; if(!OP.cam) OP.cam={x:P.x,y:P.y}; OP.cam.tx=x; OP.cam.ty=dateY(y); OP.cam.back=false; OP.zTo=z; };
 const dateFace=(n,his,hers)=>({run:()=>{ if(OP.actors[n]) OP.actors[n].dir=his; G.player.dir=hers; }});
 const dateQ=(n,Q,next)=>[...dateSays(n,Q.talk),{run:()=>dateAsk(n,Q,next)}];
 function dateAsk(n,Q,next){ const A=Q.a.slice(), s=(DATE.seed*7+Q.q[0].length)%6, o=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]][s];
-  askFolk(dateObj(n),{title:Q.q[0],sub:Q.q[1],answers:o.map(i=>({name:A[i][1],say:[{run:()=>{ DATE.pts+=A[i][0]; DATE.ans.push(A[i][0]); playStory([...dateSays(n,A[i][2]),...next()]); }}]})),none:[{run:()=>dateAsk(n,Q,next)}]}); }        /* (going back asks it again: he's waiting) */
+  askFolk(dateObj(n),{title:Q.q[0],sub:Q.q[1],answers:o.map(i=>({name:A[i][1],say:[{run:()=>{ DATE.pts+=A[i][0]; DATE.ans.push(A[i][0]); (DATE.qs||(DATE.qs=[])).push(Q.q[0]); playStory([...dhMark(dateSays(n,A[i][2]),A[i][0]),...next()]); }}]})),none:[{run:()=>dateAsk(n,Q,next)}]}); }        /* (going back asks it again: he's waiting) */
 function dateStart(n,pts){ const W=DATEW[n], D=dateOf(n)||(datesS()[n]={st:'set',day:G.day,n:0}), two=(D.n||0)>0, P=G.player, C=DATEC[n]; sceneImg(C.art); openImg(); if(FOLK_BY_NAME[n]) folkSheet(FOLK_BY_NAME[n].art);
-  Object.assign(DATE,{on:n,pts:pts||0,ans:[],stop:null,fish:null,call:null,pic:0,picTo:0,two,seed:G.day+(D.n||0)}); P.moving=false; P.running=false; G.msgT=0; OP.actors={}; OP.mv=[]; OP.cam=null; opPut(n,...C.spot,{fade:1,act:null,seated:false,umbrella:false});
+  Object.assign(DATE,{on:n,pts:pts||0,ans:[],qs:[],stop:null,fish:null,call:null,pic:0,picTo:0,two,seed:G.day+(D.n||0)}); P.moving=false; P.running=false; G.msgT=0; OP.actors={}; OP.mv=[]; OP.cam=null; opPut(n,...C.spot,{fade:1,act:null,seated:false,umbrella:!!C.umbrella}); if(C.begin) C.begin(n);
   const w=typeof dcWorn==='function'&&dcWorn(), look=typeof nbWorn==='function'&&nbWorn()?'nightbloom':w&&W.wear[w]?w:'everyday';
   playStory([opGo('K',[C.hers],{dir:6,sp:DATE_SP}),{run:()=>{ dateCam(...C.cam); OP.actors[n].dir=2; }},opDone('K'),...dateSays(n,[...(two?W.meet2:W.meet),...(Array.isArray(W.wear[look])?W.wear[look]:[['C',W.wear[look]]]),...(two?W.shoes2:W.shoes)]),{run:()=>{ if(C.whereNext&&two&&D.stop) C.whereNext(n,D); else dateWhere(n); }}]); }
 function dateWhere(n){ const W=DATEW[n], go=k=>[{run:()=>dateStop(n,k)}]; askFolk(dateObj(n),{title:W.where[0],sub:W.where[1],answers:Object.keys(W.stops).map(k=>({name:W.stops[k],say:go(k)})),none:[{run:()=>dateWhere(n)}]}); }
-function dateStop(n,k){ const W=DATEW[n], S=DATEC[n].stops[k]; DATE.stop=k;
+function dateStop(n,k){ const W=DATEW[n], S=DATEC[n].stops[k]; DATE.stop=k; if(DATEC[n].go) DATEC[n].go(n,k,S);
   const go=S.cut?[...dateGo(n,S.his.slice(0,1),S.hers.slice(0,1),6),{wait:500},{fade:'out',ms:600},{run:()=>{ OP.mv.length=0; passTime(10); dateAt(n,S.his[1],S.hers[1],S.dir); OP.cam={x:S.cam[0],y:dateY(S.cam[1]),tx:S.cam[0],ty:dateY(S.cam[1])}; OP.z=OP.zTo=S.cam[2]; }},{wait:300},{fade:'in',ms:600},{wait:200}]:[...dateGo(n,S.his,S.hers,0),{run:()=>dateCam(...S.cam)},opDone(),{wait:350}];
   playStory([...go,...(S.first?S.first(n):[]),...dateQ(n,W[k],()=>[...dateSays(n,W.on),...DATEC[n].on(n)])]); }
 const dateToDock=n=>{ const W=DATEW[n]; return [{fade:'out',ms:700},{run:()=>{ passTime(30); dateAt(n,[540,330],[574,332],6); OP.cam={x:440,y:dateY(300),tx:372,ty:dateY(296)}; OP.z=OP.zTo=1.2; }},{wait:300},
@@ -218,7 +219,7 @@ function dateDock(n,got){ const W=DATEW[n], D=dateOf(n), i=DATE.two?1:0; dateAt(
   playStory([dateFace(n,2,6),{wait:350},...dateSays(n,got?GOODS[got].junk?W.junk:W.caught:W.lost),dateFace(n,0,0),{wait:300},...dateQ(n,W.q2[i],()=>[{fade:'out',ms:800},{run:()=>dateNight(n)}])]); }
 function dateNight(n){ const W=DATEW[n], i=DATE.two?1:0; G.clock=Math.max(G.clock,20*60+25); DATE.lamp=G.day; lampImg(); dateAt(n,[148,332],[175,336],0); OP.cam={x:196,y:dateY(300),tx:178,ty:dateY(296)}; OP.z=OP.zTo=1.35;
   playStory([{fade:'out',ms:1},{wait:500},{fade:'in',ms:1000},{wait:500},...dateSays(n,DATE.two?W.night2:W.night),dateFace(n,2,0),...dateQ(n,W.q3[i],()=>{ const how=DATE.pts>=DATE_LOVELY?'lovely':DATE.pts>=DATE_NICE?'nice':'poor'; return [dateFace(n,0,0),{wait:500},...dateSays(n,W[how]),dateFace(n,2,6),{run:()=>dateBye(n,how)}]; })]); }
-function dateBye(n,how){ const W=DATEW[n], K=how==='lovely'?['night','hug','kiss']:how==='nice'?['night','hug']:['night','shake'];
+function dateBye(n,how){ const W=DATEW[n], C=DATEC[n], K=C.byes?C.byes(how):how==='lovely'?['night','hug',...(W.kiss?['kiss']:[])]:how==='nice'?['night','hug']:['night','shake'];
   askFolk(dateObj(n),{title:W.bye[0],sub:W.bye[1],answers:K.map(k=>({name:W.ends[k],say:[{run:()=>k==='kiss'&&!DATEC[n].joke&&sweet()&&sweet()!==n?dateSure(n,how):dateEnd(n,how,k)}]})),none:[{run:()=>dateBye(n,how)}]}); }
 /* (somebody else's sweetheart: never by accident) */
 function dateSure(n,how){ const q=DATEW.other(sweet()); askFolk(dateObj(n),{title:q[0],sub:q[1],answers:[{name:DATEW.sure,say:[{run:()=>dateEnd(n,how,'kiss')}]},{name:DATEW.hugs,say:[{run:()=>dateEnd(n,how,'hug')}]},{name:DATEW.think,say:[{run:()=>dateBye(n,how)}]}],none:[{run:()=>dateBye(n,how)}]}); }
@@ -227,13 +228,13 @@ function dateEnd(n,how,k){ const W=DATEW[n], D=dateOf(n), C=DATEC[n], near=[opGo
     :k==='hug'?[...near,{wait:200},...dateSays(n,W.hug),...back]:dateSays(n,k==='shake'?W.shake:W.goodnight), had=(G.goods[C.keep]||0)>0, gift=how==='lovely'?C.gift(n):[];
   playStory([...L,...gift,...(k==='night'?[]:dateSays(n,W.goodnight)),opGo(n,C.off,{sp:1.15}),{run:()=>{ dateCam(...C.offCam); G.player.dir=2; }},{wait:1500},...(gift.length&&!had&&C.bye?C.bye(n):[]),{wait:900},
     {run:()=>{ const rank={poor:0,nice:1,lovely:2}; D.st='done'; D.n=(D.n||0)+1; D.day=G.day; D.last=how; if(!(rank[D.best]>=rank[how])) D.best=how; if(k==='kiss'||D.end!=='kiss') D.end=k; if(k==='kiss'&&!C.joke){ if(sweet()&&sweet()!==n) { const x=datesS()[sweet()]; if(x) x.ex=(x.ex||0)+1; } G.story.sweet=n; } D.stop=DATE.stop||'oak'; D.ans=DATE.ans.slice(); D.two=DATE.two?1:0; }},
-    ...(how==='lovely'?dateSays(n,typeof W.alone==='function'?W.alone(k):W.alone):[]),{run:()=>{ dateOver(); autoSave(); }}]); }
+    ...(how==='lovely'?dateSays(n,typeof W.alone==='function'?W.alone(k):W.alone):[]),...dateRate(n,how),{run:()=>{ dateOver(); autoSave(); }}]); }
 function dateOver(){ Object.assign(DATE,{on:null,fish:null,call:null,picTo:0,pic:0}); OP.actors={}; OP.mv=[]; if(OP.cam) OP.cam.back=true; OP.zTo=1; talkingWith=null; }
 /* (whatever else ended it; the painting coming and going) */
 opTick=(was=>function(dt){ if(DATE.lamp&&(DATE.lamp!==G.day||G.area!=='bayside')) DATE.lamp=0; if(DATE.on&&G.scene==='world'&&!story&&!ask&&!FT&&!DATE.fish) dateOver(); was(dt); DATE.picT=DATE.pic>0?(DATE.picT||0)+dt:0; if(DATE.pic!==DATE.picTo) DATE.pic=DATE.pic<DATE.picTo?Math.min(DATE.picTo,DATE.pic+dt/1400):Math.max(DATE.picTo,DATE.pic-dt/1100); })(opTick);
 /* the painting, over the whole view, under the words; it draws slowly nearer */
 drawShock=(was=>function(){ was(); if(!DATE.on||DATE.pic<=0) return; const im=sceneImg(DATEC[DATE.on].art); if(!im) return; const k=DATE.pic, e=k*k*(3-2*k), W=SCR_W, H=VIEW_H, pu=DATEC[DATE.on].push||[0.47,0.47,0], pq=clamp(((DATE.picT||0)-900)/4600,0,1), pe=pq*pq*(3-2*pq);      /* (push: [x, y, how much closer]: it drifts in on them) */ DATE.near=k<0.02?0:(DATE.near||0)+0.00006*16, z=Math.max(W/im.naturalWidth,H/im.naturalHeight)*(1.02+Math.min(0.05,DATE.near))*(1+pu[2]*pe), w=im.naturalWidth*z, h=im.naturalHeight*z;
-  m.save(); m.setTransform(SC,0,0,SC,0,0); m.globalAlpha=e; m.imageSmoothingEnabled=true; m.imageSmoothingQuality='high'; m.beginPath(); m.rect(0,0,W,H); m.clip(); const at=DATEC[DATE.on].at2||[0.47,0.47]; m.drawImage(im,clamp(W/2-w*(at[0]+(pu[2]?pu[0]-at[0]:0)*pe),W-w,0),clamp(H/2-h*(at[1]+(pu[2]?pu[1]-at[1]:0)*pe),H-h,0),w,h); m.restore(); })(drawShock);
+  m.save(); m.setTransform(SC,0,0,SC,0,0); m.globalAlpha=e; m.imageSmoothingEnabled=true; m.imageSmoothingQuality='high'; m.beginPath(); m.rect(0,0,W,H); m.clip(); const at=DATEC[DATE.on].at2||[0.47,0.47]; const px=clamp(W/2-w*(at[0]+(pu[2]?pu[0]-at[0]:0)*pe),W-w,0), py=clamp(H/2-h*(at[1]+(pu[2]?pu[1]-at[1]:0)*pe),H-h,0); m.drawImage(im,px,py,w,h); if(DATEC[DATE.on].over) DATEC[DATE.on].over(m,px,py,w,h); m.restore(); })(drawShock);
 
 /* ---------- what's left of it: the flip-flop on the shelf, and a memory ---------- */
 GOODS.flipflop={name:"One Good Flip-Flop",value:0,kind:'quest',col:'#8a5234',noGift:true,flavor:"The right one. Cap'n has the other."};

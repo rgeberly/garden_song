@@ -2,7 +2,8 @@
    THE HEARTWOOD'S GATES (Dec 20, 2026; the plan: drafts/world-expansion-draft.md, section 7, and drafts/story-bible.md, section 4)
    Black brambles lie across the ways to places the Heartwood isn't big enough to hold open yet: GATES says which stage each needs (HW_STAGES' place in
    the list). They're drawn over the way's own patch (the ways-in-and-out maps), solid, and gone for good once it's opened: the tree is never smaller than
-   the biggest it's been (G.hw.top), so pruning can't shut anything again. Every save has them. The test modes don't (add &gates to the address to see them).
+   the biggest it's been (G.hw.top), so pruning can't shut anything again. They're there from the opening on (the user, Dec 27): she can look at them as she
+   first comes into the garden (opInteract, 48-opening.js). Every save has them. The test modes don't (add &gates to the address to see them).
    What a stage asks for besides its roots is in STAGE_NEEDS (44-trees.js reads it): the Branch of the Legend has to have come far enough.
    ================================================================ */
 const GATES={trail:1,beach:1, mountain:2,backlane:2, forest:3,deepwoods:3,swamp:3,den:3,cove:3};
@@ -14,7 +15,7 @@ const GATEW=[["(Black brambles, all the way across the path. These weren't here 
 const STAGE_NEEDS={2:[{have:()=>beastKinds(),need:10,t:"kinds of pest beaten"}],3:[{have:()=>beatN('cancer')>0?1:0,need:1,goal:'cancer'},{have:()=>beatN('hoa')>0?1:0,need:1,goal:'hoa'}],4:[{have:()=>beatN('doll')>0?1:0,need:1,goal:'doll'},{have:()=>beatN('captain')>0?1:0,need:1,goal:'captain'}]};
 const GATES_OFF=(ALL_TEST||PARTY_TEST||END_TEST)&&!/[?&]gates\b/.test(location.search);
 const stageNeeds=s=>(STAGE_NEEDS[s]||[]).filter(n=>n.have()<n.need);
-const gateShut=to=>!GATES_OFF&&!!GATES[to]&&!openingOn()&&!endingOn()&&gateStage()<GATES[to];
+const gateShut=to=>!GATES_OFF&&!!GATES[to]&&!endingOn()&&gateStage()<GATES[to];
 /* a game well under way before there were gates (no G.hw.gv) keeps the paths it had: all of them if a friend had joined or it was past GATE_DAY, else
    what it takes to be where it was saved (G.hw.open: a stage's worth, for the gates alone). Called as a save is loaded (04-state.js) */
 const GATE_DAY=10;
@@ -24,7 +25,7 @@ const placeOpen=to=>!gateShut(to);
 /* the shut ways out of where she is: their patches, a little wider, as a map of what's solid; made again when the tree grows */
 let GATE_MAP=null;
 function gateMap(){
-  const area=G.area, Z=AREA_ZONE[area]; if(!Z||GATES_OFF||G.indoors||openingOn()||endingOn()) return null; const st=gateStage();
+  const area=G.area, Z=AREA_ZONE[area]; if(!Z||GATES_OFF||G.indoors||endingOn()) return null; const st=gateStage();
   if(GATE_MAP&&GATE_MAP.area===area&&GATE_MAP.st===st&&GATE_MAP.Z===Z) return GATE_MAP;
   const shut={}; let any=false; ZONE_DESTS.forEach((d,i)=>{ if(GATES[d]&&st<GATES[d]&&(ZONE_PATHS.includes(d))){ shut[i+1]={to:d,x0:1e9,x1:-1,y0:1e9,y1:-1,n:0,sx:0,sy:0}; } });
   const M=new Uint8Array(Z.w*Z.h), R=Math.max(1,Math.round(12/Z.cell));

@@ -19,18 +19,18 @@
 const PANE='#ffcf7a';
 const lit=(p,a=0.75,col=PANE)=>{ const X=p.map(q=>q[0]), Y=p.map(q=>q[1]), x0=Math.min(...X), x1=Math.max(...X), y0=Math.min(...Y), y1=Math.max(...Y);
   return {p,x:(x0+x1)/2,y:(y0+y1)/2,r:Math.max(x1-x0,y1-y0)*1.15,a,col}; };
-const lampPost=(x,y,foot,r=58)=>[{x,y,r:24,col:'#ffd890',a:1,core:2.4,fl:1},{x,y:foot,r,col:'#ffcf88',a:0.6,core:0.25,fl:1}];
+/* (all of its light comes from the lamp itself: a second pool of it round the post's foot looked like something glowing down there: the user, Dec 27) */
+const lampPost=(x,y)=>[{x,y,r:24,col:'#ffd890',a:1,core:2.4,fl:1},{x,y,r:64,col:'#ffcf88',a:0.55,core:0.1,fl:1}];
 const LIGHTS={
-  garden:[lit([[619,203],[632,207],[632,219],[619,215]],0.95),lit([[691,219],[707,223],[707,245],[691,239]],0.95),   /* the house's windows, */
-    {x:632,y:246,r:30,col:PANE,a:0.4,core:0.2},{x:704,y:268,r:30,col:PANE,a:0.4,core:0.2},             /* and their light on the porch's boards */
+  garden:[lit([[619,203],[632,207],[632,219],[619,215]],0.95),lit([[691,219],[707,223],[707,245],[691,239]],0.95),   /* the house's windows */
+    /* (no pools of light on boards or steps, here or at the boutique or the Toad: only what gives light glows: the user, Dec 27) */
     {x:300,y:698,r:84,col:'#6ad8ff',a:0.85},{x:432,y:702,r:90,col:'#6ad8ff',a:0.85},{x:565,y:698,r:84,col:'#6ad8ff',a:0.85}],   /* the pool's underwater lights */
-  bayside:[...lampPost(797.9,197.5,303.5),...lampPost(942.3,263.5,369.5)],      /* (its two lamps) */
-  square:[...lampPost(274.5,478,577),...lampPost(545,434,518),               /* (its new painting, Dec 20: the lamps, the church's long windows, the clinic's) */
-    lit([[52.7,297.7],[67.5,302.3],[67.5,339.8],[52.0,332.8]],0.7),lit([[105.0,321.1],[121.4,328.1],[121.4,369.1],[104.5,362.1]],0.7),lit([[471.1,295.3],[486.3,302.3],[486.3,328.1],[471.1,321.1]],0.75),lit([[547.3,328.1],[563.7,334.0],[563.7,358.6],[547.3,351.6]],0.75),lit([[601.2,325.8],[618.8,318.8],[618.8,346.9],[601.2,353.9]],0.75),lit([[652.7,302.3],[670.3,294.1],[670.3,325.8],[652.7,332.8]],0.75),lit([[628.1,227.3],[644.5,221.5],[644.5,243.8],[628.1,248.4]],0.6)],
+  bayside:[...lampPost(797.9,197.5),...lampPost(942.3,263.5)],      /* (its two lamps) */
+  square:[...lampPost(274.5,478),...lampPost(545,434),               /* (its new painting, Dec 20: the lamps, the church's long windows, the clinic's) */
+    lit([[51.9,297.8],[54.2,288.3],[59.9,283.8],[65.6,290.2],[68.2,301.6],[68.2,340.3],[51.9,330.4]],0.75),lit([[104.6,321.7],[107.2,313.3],[112.9,309.9],[119.0,316.4],[122.0,328.1],[122.0,369.1],[104.6,361.5]],0.75),lit([[164.1,327.4],[166.7,320.5],[171.3,317.5],[175.8,323.6],[177.3,331.9],[177.3,367.5],[164.1,372.8]],0.75),lit([[241.8,248.5],[244.4,243.2],[247.5,241.3],[250.9,245.5],[252.8,252.3],[252.8,269.4],[241.8,273.6]],0.75),lit([[278.5,289.5],[281.2,283.0],[284.2,280.8],[288.0,286.1],[289.9,295.2],[289.9,327.4],[278.5,330.4]],0.75),lit([[471.1,295.3],[486.3,302.3],[486.3,328.1],[471.1,321.1]],0.75),lit([[547.3,328.1],[563.7,334.0],[563.7,358.6],[547.3,351.6]],0.75),lit([[601.2,325.8],[618.8,318.8],[618.8,346.9],[601.2,353.9]],0.75),lit([[652.7,302.3],[670.3,294.1],[670.3,325.8],[652.7,332.8]],0.75),lit([[628.1,227.3],[644.5,221.5],[644.5,243.8],[628.1,248.4]],0.6)],
   beach:[ /* the boutique's windows: under the left and middle awnings, the door's glass and the light over it, the side wall's, the gable's */
     lit([[464,194],[488,199],[488,222],[464,210]],0.85),lit([[527,226],[549,234],[549,257],[527,243]],0.85),lit([[502,206],[513,211],[513,234],[502,228]],0.75),lit([[498,189],[515,197],[515,205],[498,197]],0.6),
-    lit([[575,227],[600,224],[600,239],[575,253]],0.85),lit([[646,187],[657,181],[657,209],[646,214]],0.75),lit([[503,145],[511,149],[511,161],[503,157]],0.6),
-    {x:510,y:252,r:34,col:PANE,a:0.35,core:0.2}],                                                      /* (their warm light on the porch) */
+    lit([[575,227],[600,224],[600,239],[575,253]],0.85),lit([[646,187],[657,181],[657,209],[646,214]],0.75),lit([[503,145],[511,149],[511,161],[503,157]],0.6),],
   mountain:[lit([[672,638],[684,639],[684,655],[672,653]],0.85),lit([[725,647],[731,648],[731,665],[725,664]],0.85),lit([[737,649],[743,650],[743,666],[737,666]],0.85)],   /* the cabin's */
   swamp:[{x:687.5,y:222.5,r:46,col:'#ffb860',a:1,fl:1,core:1.6},                                      /* the lantern on the old house's porch, and its windows (there's smoke from its stove) */
     lit([[722,209],[744,212],[744,245],[722,241]],0.8),lit([[905,209],[923,204],[923,240],[905,246]],0.8),lit([[953,186],[968,182],[968,215],[953,220]],0.8)],
@@ -80,7 +80,7 @@ function lightsHere(area){
   const L=area==='garden'&&openingOn()&&!OP.fire&&!opIs('morning')?[]:(LIGHTS[area]||[]).slice();      /* (nobody home: 48-opening.js) */
   if(typeof cartLights==='function') L.push(...cartLights(area));      /* (Panama's cart's lantern: 79-panama.js) */
   if(area==='garden'&&typeof heartwoodLights==='function') L.push(...heartwoodLights());   /* (the Heartwood's glow: 44-trees.js) */
-  if(area==='garden'&&yardOn('lantern')){ const [x,y]=DECOR_SPOT.lantern; L.push({x,y:y-4,r:100,col:'#ffcf80',a:1,fl:1,gy:-36,core:0.35},{x,y:y-38,r:13,col:'#ffa848',a:1.1,fl:1,core:2.6}); }   /* (its light round its foot, and the flame in its firebox) */
+  if(area==='garden'&&yardOn('lantern')){ const [x,y]=DECOR_SPOT.lantern; L.push({x,y:y-38,r:84,col:'#ffcf80',a:0.8,fl:1,core:0.15},{x,y:y-38,r:13,col:'#ffa848',a:1.1,fl:1,core:2.6}); }   /* (the flame in its firebox, and its light) */
   if(typeof festBooth==='function'&&festBooth()&&area===festArea()) L.push({x:FEST_BOOTH.x,y:FEST_BOOTH.y,r:70,col:'#ffd080',a:0.9,fl:1});
   return L;
 }

@@ -3,8 +3,7 @@
 Checked on Dec 25, 2026. Finished prompts are in `tools/art-done.md`; the list as it was before is in `docs/old-lists/`.
 
 **Maps and paintings are made in Gemini, characters and items in AutoSprite.** Most needed first:
-1. **The ending's people**: only faces for the talk box are left, if you want them: Din and Crystal, serious and gentle (theirs smile). Their standing and walking, and all of Sunshine's, are done.
-2. Optional: Kaitlyn carrying the Veil Lantern, Gerald's cabin inside, Dizzy's bed.
+1. Optional: Kaitlyn carrying the Veil Lantern, Gerald's cabin inside, Dizzy's bed.
 
 A painting that replaces one already in the game goes in the art folder's `new paintings/`, under the name shown, so the old one stays
 safe until I switch it in. Everything else goes straight to the name shown.

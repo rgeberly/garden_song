@@ -1,7 +1,9 @@
 # Draft: the way to Sweetbay (second version, Dec 26)
 
-**Dec 27: all six pictures are animated and cut together (56 seconds, wide and square), waiting for the user's word. Not in the game yet.** It would play after New Game, before she walks into the garden, and be skippable (a tap shows "Skip", a second one skips it).
-About a minute and a quarter. The garden scene that follows doesn't need to change.
+**Dec 27, evening: in the game as paintings with the game's own talk over them** (the user preferred that to the film): `js/111-way-to-sweetbay.js`, their
+own lines (`WAYW`), nine paintings (`python tools/build_way.py`). She says she's staying "maybe the whole spring" now, not the summer. After the dock she
+walks through Bayside Park after a cat, across the church square's far corner and through the village to the garden (`opPark`, `js/48-opening.js`).
+What's below is how it was planned.
 
 ## Settled (the user, Dec 26)
 
@@ -75,3 +77,10 @@ straw hat, a pineapple on his knees (Panama). The pelican, already on his post b
 2. **The mailman** is never seen again: a voice and a cap.
 
 The six stills are drawn (the art folder's `cutscenes/the way to sweetbay/`) and on the Good or bad page. Nothing's animated until its still is approved.
+
+## Third version (Dec 27): as stills
+
+The user has mixed feelings about the film (it looks AI-generated, and will date), and is thinking of stills with the music and the words instead. The plan, with
+every line, is on the page "The way to Sweetbay" (its source: `overnight/trainpage/index.html`): the same seven paintings, the words in the talk box turned with A, small
+movements drawn by the game. New lines there for the letters, the conductor and the mailman ("Missed her Tuesday, though."), and one new idea: Kaitlyn's own letter to
+Grandma, saying which day she's coming, still in the mailman's sack. Three questions for the user; the film stays in the game until they've answered.

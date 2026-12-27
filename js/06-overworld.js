@@ -380,8 +380,28 @@ const viewWW=()=>SCR_W/ZV;
 function camera(){ viewZ=zoomView(zoomCur*OP.z);        /* (OP.z: a scene coming closer: 48-opening.js) */ ZV=WORLD_ZOOM*viewZ;
   const vw=viewWW(), vh=VIEW_H/ZV, [W,H]=areaSize(), n=viewZ>1.2?SC:1, at=v=>Math.round(v*n)/n;      /* (zoomed in, in finer steps, so it scrolls smoothly) */
   const F=opCam()||G.player;                   /* (the opening looks about: 48-opening.js) */
-  return {x:camAlong(at(F.x-vw/2),W,vw),
-          y:camAlong(at(F.y-vh/2+15),H,vh)}; }
+  const x0=camAlong(at(F.x-vw/2),W,vw), y0=camAlong(at(F.y-vh/2+15),H,vh); lookHer((F.x-x0)*ZV,(F.y+12-y0)*ZV,76*placeKait(F.y)*ZV);
+  return {x:lookAlong('x',x0,W-vw,ZV,at), y:lookAlong('y',y0,H-vh,ZV,at)}; }
+/* LOOKING ABOUT (the user, Dec 27): on the map the right stick, or a finger dragged across it, moves the view some way off her, as far as the map's
+   edge allows, and let go it comes back to her. LOOK.x, y: how far it's moved now, in view px (so it's the same at any zoom); s: where the stick's
+   pushed this frame (gpPoll); lim: how far it can go before the map's edge, set as the view's worked out. The stick with L1 held zooms.
+   None of it in a scene (mapFree). */
+const LOOK={x:0,y:0,s:null,t:0,at:null,lim:{x:[0,0],y:[0,0]},her:{x:[0,0],y:[0,0]}}, LOOK_FAR={x:0.36,y:0.32};      /* (the most, as a share of the view: she's never off it) */
+const mapFree=()=>G.scene==='world'&&!story&&!FT&&!G.poolSeq&&!G.changing;
+/* the view's start along one side with the look added; max: the furthest it can start; z: view px for each of its own */
+function lookAlong(k,v,max,z,at=q=>q){ if(max<=0){ LOOK.lim[k]=[0,0]; return v; } LOOK.lim[k]=[-v*z,(max-v)*z]; return LOOK[k]?clamp(v+at(LOOK[k]/z),0,max):v; }
+/* how far each way it can go with her still whole in the view; x, y: her feet, tall: her height, all in view px */
+function lookHer(x,y,tall){ const w=Math.max(24,tall*0.35), S=(lo,hi)=>[Math.min(0,lo),Math.max(0,hi)]; LOOK.her.x=S(x+w-SCR_W,x-w); LOOK.her.y=S(y+8-VIEW_H,y-tall); }
+/* a finger on the map (one: two are a pinch), dragging it along: null until it's moved a little, so a tap doesn't nudge the view */
+function lookFinger(){ const L=Object.values(touches).filter(t=>t.map); if(L.length!==1){ for(const t of L) t.a=null; return null; }
+  const t=L[0]; if(!t.a){ t.a=[t.x,t.y]; t.go=false; } if(!t.go){ if(Math.hypot(t.x-t.a[0],t.y-t.a[1])<9) return null; t.go=true; t.a=[t.x+LOOK.x,t.y+LOOK.y]; }
+  const q=lookTo(t.a[0]-t.x,t.a[1]-t.y); t.a=[q.x+t.x,q.y+t.y]; return q; }        /* (dragged past the most, it turns back at once when the finger does) */
+const lookOne=(k,v,far)=>clamp(clamp(clamp(v,-far,far),...LOOK.her[k]),...LOOK.lim[k]), lookTo=(x,y)=>({x:lookOne('x',x,LOOK_FAR.x*SCR_W),y:lookOne('y',y,LOOK_FAR.y*VIEW_H)});
+function lookTick(now){ const dt=clamp(now-(LOOK.t||now),0,60), at=G.area+(G.indoors?'*':''), s=LOOK.s; LOOK.t=now; LOOK.s=null;
+  if(LOOK.at!==at){ LOOK.at=at; LOOK.x=LOOK.y=0; }
+  if(!mapFree()) for(const i in touches) touches[i].map=false;          /* (a finger still down from before a scene or menu has to be put down again) */
+  const f=mapFree()?lookFinger():null, q=f||(s&&mapFree()?lookTo(s.x*LOOK_FAR.x*SCR_W,s.y*LOOK_FAR.y*VIEW_H):{x:0,y:0}), k=1-Math.exp(-dt/(f?30:s?130:170));
+  for(const c of ['x','y']){ LOOK[c]+=(q[c]-LOOK[c])*k; if(Math.abs(q[c]-LOOK[c])<0.3) LOOK[c]=q[c]; } }
 /* the view's start along one side: kept inside the area, or, where the area is smaller than the
    view (a room on a tall phone), the area held still in the middle (clamp would flip between its ends) */
 function camAlong(v,size,view){ return size<=view?(size-view)/2:clamp(v,0,size-view); }

@@ -131,7 +131,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                     out[k]=[]
                     for s in L:
                         key=str(s.get('key','')); vol=float(s.get('vol',1)); delay=int(s.get('delay',0))
-                        if not re.match(r'^[a-z0-9_]{1,60}$',key) or not 0<=vol<=4 or not 0<=delay<=20000: raise ValueError('a sound that is not right in %s'%k)
+                        if not re.match(r"^[a-z0-9_()+.,'&!]{1,80}$",key) or not 0<=vol<=4 or not 0<=delay<=20000: raise ValueError('a sound that is not right in %s: "%s", loudness %s, wait %s'%(k,key,vol,delay))      # (a recording's name can have brackets, "gheegheeghee (head 1)": Dec 27)
                         out[k].append({'key':key,'vol':round(vol,2),'delay':delay})
                 with open(os.path.join('js','data','sfxmap.js'),'w',encoding='utf-8',newline='\n') as f:
                     f.write("/* made by the sound editor (tools/sfx-editor.html): what each sound moment plays, where it's been changed (js/57-sfx-moments.js) */\n")
@@ -141,7 +141,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if self.path=='/api/sfx-add':
                 import base64
                 name=re.sub(r'\s+',' ',str(body.get('name',''))).strip(); ext=os.path.splitext(str(body.get('file','')))[1].lower()
-                if not re.match(r'^[A-Za-z0-9][A-Za-z0-9 \-]{0,50}(\([+-]\d+(\.\d+)?\))?$',name): raise ValueError('a name of letters, numbers and spaces, please')
+                if not re.match(r'^[A-Za-z0-9][A-Za-z0-9 \-()+.]{0,60}$',name): raise ValueError('a name of letters, numbers, spaces and brackets, please')
                 if ext not in ('.wav','.mp3'): raise ValueError('a .wav or .mp3, please')
                 sys.path.insert(0,'tools'); import build_sfx as BS
                 key=BS.key_of(name); have=json.loads(open(os.path.join('js','data','sounds.js'),encoding='utf-8').read().split('const SOUNDS=',1)[1].rsplit(';',1)[0])

@@ -149,7 +149,7 @@ const ONI_SOUNDS={"Ghee Ghee Ghee!":[['gheegheeghee_(head_1)',2.1,ONI_EARLY]],"Y
   "Comes Apart":[['gheegheeghee_(both_heads)',2.3]],"More Arms":[['gheegheeghee_(both_heads_angry)',2.3]],"More Legs":[['gheegheeghee_(both_heads_angry)',2.5],['low_boom',1.6,500]],
   "Two Giggles":[['gheegheeghee_(both_heads)',2.1,ONI_EARLY]],"Cornered":[['trouble_scared',1.3]],"Flinches":[['trouble_scared',1.2]],"Backs Away":[['trouble_scared',1.5],['low_boom',0.9,150]],
   "Stops":[['gheegheeghee_(both_heads_calm_defeated)',2.3]],
-  "Gets Back Up":[['gheegheeghee_(both_heads_angry)',2.6],['cinematic_impact',1.6]],"Right Down the Hole":[['play_with_me',2.3,ONI_EARLY]],"Come Play!":[['play_with_me',2.3,ONI_EARLY]],
+  "Gets Back Up":[['gheegheeghee_(both_heads_angry)',2.6],['cinematic_impact',1.6]],"Right Down the Hole":[['play_with_me_(two_distorted)',2.3,ONI_EARLY]],"Come Play!":[['play_with_me_(two_heads)',2.3,ONI_EARLY]],      /* (both heads: Dec 27; once it's fought on, twisted: oniCalling) */
   "The Hum, Sung Wrong":[['curse_spell',1.5,ONI_EARLY]],"Itsy Bitsy":[['gheegheeghee_(both_heads)',1.9,ONI_EARLY],['slash',0.9,0,true]]};
 /* (moves with a look from the effects library) */
 const ONI_SHEETS={"Itsy Bitsy":{sheet:'claw4',hits:'each',size:0.8},"Cat's Cradle":{sheet:'thorns2',size:0.7,fade:0.4},"Pattycake":{sheet:'toonhit',size:0.8}};
@@ -183,8 +183,12 @@ function oniStart(o){ o=o||{};
 function oniSheets(){ if(!FX2) return; const paint=paintSheets();
   Object.values(ONI_SP).concat(Object.keys(ONI_ADD)).forEach(sp=>PESTS[sp].skills.forEach(sk=>{ const U=fxUse(sheetFor(sk.name,sp)); if(!U) return; sheetImg(U.sheet);
     if(paint.includes(U.sheet)){ const im=SHEET_IMG[U.sheet], go=()=>paintImg(U.sheet); if(im.complete&&im.naturalWidth) go(); else im.addEventListener('load',go,{once:true}); } })); }
+/* "Play with me!" as it calls: both heads together, and twisted once it's fought on (a sound of the effect tester's own is left alone) */
+function oniCalling(ph){ const U=FX_USE[soundKey('onighee Come Play!')];
+  if(U&&U.sfx&&U.sfx.list) U.sfx.list.forEach(x=>{ if(/^play_with_me_\(two_/.test(x.key)) x.key=ph===6?'play_with_me_(two_distorted)':'play_with_me_(two_heads)'; }); }
 /* straight to a part, with no change played (the test) */
-function oniSet(ph){ const O=B.oni, f=O.f; O.ph=ph; O.to=0; f.sp=ONI_SP[ph]; f.atk=O.atk0*ONI_ATK[ph]; f.maxhp=f.hp=ph===5?1:oniHp(ph); f.st={}; f.atkNow=null; O.phRound=B.roundN||0;
+function oniSet(ph){ const O=B.oni, f=O.f; oniCalling(ph);
+  O.ph=ph; O.to=0; f.sp=ONI_SP[ph]; f.atk=O.atk0*ONI_ATK[ph]; f.maxhp=f.hp=ph===5?1:oniHp(ph); f.st={}; f.atkNow=null; O.phRound=B.roundN||0;
   if(ph>=3) enemySheet('onighee8'); if(ph>=5){ O.brT=G.t; fightTrack(ph===6?'boss2':null); } }
 /* ---------- what it calls up ---------- */
 const oniAdds=live=>B.foes.filter(f=>f.add&&(!live||f.hp>0));
@@ -261,7 +265,7 @@ const ONI_CHANGE={
   4:{say:'legs',snd:"More Legs",kind:'grow',ms:2300,q:6},
   5:{say:'cornered',snd:"Cornered",kind:null,ms:1500,q:0},
   6:{say:'rises',snd:"Gets Back Up",kind:'attack',ms:1700,q:7}};
-function oniChange(to){ const O=B.oni, f=O.f, C=ONI_CHANGE[to]; O.to=0; O.ph=to; O.phRound=B.roundN||0;
+function oniChange(to){ const O=B.oni, f=O.f, C=ONI_CHANGE[to]; O.to=0; O.ph=to; oniCalling(to); O.phRound=B.roundN||0;
   f.sp=ONI_SP[to]; f.st={roundN:f.st.roundN}; f.fade=0; f.atk=O.atk0*ONI_ATK[to]; f.atkNow=C.kind; O.talk=O.skip=O.up=O.gather=0; O.last='';
   if(to===6){ f.maxhp=f.hp=oniHp(6); O.hums=0; fightTrack('boss2'); }
   if(to===5){ O.brT=G.t; fightTrack(null); if(B.gulped) freeGulped(); if(oniAddsGo()) bLater(()=>{ if(B.oni&&B.oni.ph===5&&!B.oni.done) pop(ONIW.slink,EX,EY-70,'#b8b0c8',16); },900); }

@@ -1,4 +1,6 @@
-# An evening at Bayside Park (a draft, Dec 26, 2026; nothing here is in the game)
+# An evening at Bayside Park (a draft, Dec 26, 2026)
+
+**All of it is in the game since Dec 27, 2026:** Cap'n (`js/108-park-dates.js`), Doc (109), Bella (110) and the other ten (112 to 117, whose words are the ones to edit). `?alltest&evening=ginger`, or anyone's name, tries one. This is kept for the reasoning.
 
 The user's idea: at five hearts, a villager can be asked to the park; they pick a day and a time; the two of them do
 something together, talk, and Kaitlyn answers a few questions that decide how well it goes. Maybe a kiss at the end.
