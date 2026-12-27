@@ -105,25 +105,36 @@ const endGone=n=>({run:()=>{ delete END.g[n]; }});
 function endTick(dt){
   if(!END.on) return;
   for(const n in END.g){ const g=END.g[n], e=1-Math.exp(-dt/700); g.a+=((g.aTo??1)-g.a)*e; g.kid+=((g.kidTo||0)-g.kid)*(1-Math.exp(-dt/900));
-    if(g.tx!==undefined){ const dx=g.tx-g.x, dy=(g.ty??g.y)-g.y, d=Math.hypot(dx,dy), st=g.sp*dt; g.moving=d>st; if(d<=st){ g.x=g.tx; g.y=g.ty??g.y; } else { g.x+=dx/d*st; g.y+=dy/d*st; g.walkD=(g.walkD||0)+st; if(Math.abs(dx)>1) g.dir=dy<-Math.abs(dx)?(dx>0?1:7):dx>0?2:6; } } else g.moving=false; }
+    if(g.tx!==undefined){ const dx=g.tx-g.x, dy=(g.ty??g.y)-g.y, d=Math.hypot(dx,dy), st=g.sp*dt; g.moving=d>st; if(d<=st){ g.x=g.tx; g.y=g.ty??g.y; } else { g.x+=dx/d*st; g.y+=dy/d*st; g.walkD=(g.walkD||0)+st; if(Math.abs(dx)>1) g.dir=dirFromVec(dx,dy); } } else g.moving=false; }
   END.look=(END.look||0)+((END.lookTo||0)-(END.look||0))*(1-Math.exp(-dt/1500));
   if(END.oni){ const o=END.oni; o.split+=((o.splitTo||0)-o.split)*(1-Math.exp(-dt/900)); o.calm+=((o.calmTo||0)-o.calm)*(1-Math.exp(-dt/1600)); o.a+=((o.aTo??1)-o.a)*(1-Math.exp(-dt/900)); }
   if(END.treeTo) END.tree=Math.min(1,END.tree+dt/END_GROW_MS);
   for(const n in END_NOTE){ const a=END.humA[n]||0; END.humA[n]=a+((END.hum[n]?1:0)-a)*(1-Math.exp(-dt/500)); }
   END.lampA=(END.lampA||0)+((END.lamp>=3?1:0)-(END.lampA||0))*(1-Math.exp(-dt/1100));
   const S=END.spark; if(S){ S.a+=((S.aTo??1)-S.a)*(1-Math.exp(-dt/900)); S.moving=false; }
-  if(S&&S.tx!==undefined){ const dx=S.tx-S.x, dy=S.ty-S.y, d=Math.hypot(dx,dy), st=0.05*dt; if(d<=st){ S.x=S.tx; S.y=S.ty; } else { S.x+=dx/d*st; S.y+=dy/d*st; S.moving=true; S.walkD=(S.walkD||0)+st; S.dir=dirFromVec(dx,dy); } }
+  if(S&&S.tx!==undefined){ const dx=S.tx-S.x, dy=S.ty-S.y, d=Math.hypot(dx,dy), st=(SUNL?0.075:0.05)*dt; if(d<=st){ S.x=S.tx; S.y=S.ty; } else { S.x+=dx/d*st; S.y+=dy/d*st; S.moving=true; S.walkD=(S.walkD||0)+st; S.dir=dirFromVec(dx,dy); } }
 }
 const END_KEEP=document.createElement('canvas');
-/* somebody made of light: a picture of someone else's, in one colour, with a glow (a stand-in) */
+/* somebody made of light: Din and Crystal are a picture of someone else's, in one colour, with a glow (stand-ins); Sunshine has pictures of her own, old and at six
+   (tools/build_sunshine.py), warmed by the light but still herself. LIGHT_SIX: how tall she is at six against Kaitlyn; RUN: how far she comes in a stride */
+const LIGHT_SIX=0.62, LIGHT_RUN=50;
+let SUNL=null; const sunLightImg=()=>{ if(typeof SUNSHINE_ART==='undefined') return null; if(!SUNL) SUNL=fetchImg(SUNSHINE_ART.img); return imgOk(SUNL)?SUNL:null; };
+/* her on c, feet at 0,0 (its scale: her sheet's px); t: 0 old, 1 a little girl, in between one fading into the other */
+function sunLight(c,g,t){ const im=sunLightImg(), dir=FOLK_DIRS[(g.dir??4)&7];
+  for(const [w,a,k] of [['old',1-t,0.97],['six',t,LIGHT_SIX]]){ if(a<0.01) continue;
+    const A=SUNSHINE_ART[w], run=w==='six'&&g.moving, row=A.rows[(run?'run_':'idle_')+dir], [sx,sy,q,h,ox,oy]=row[run?Math.floor((g.walkD||0)/LIGHT_RUN*row.length)%row.length:folkIdleAt(row.length,w==='six'?311:77,true)], z=165/SC/A.h*k;
+    c.globalAlpha=a; c.drawImage(im,sx,sy,q,h,ox*z,oy*z,q*z,h*z); }
+  c.globalAlpha=1; }
 function endGhost(n,x,y,g){
-  const col=GHOSTS[n].ghost, k=n==='Sunshine'||n==='Little'?1-0.42*g.kid:n==='Din'?0.62:0.55, s=1.15*k, W=240, H=260, c0=END_KEEP; if(c0.width!==W*2){ c0.width=W*2; c0.height=H*2; }
+  const col=GHOSTS[n].ghost, k=n==='Sunshine'||n==='Little'?1-0.42*g.kid:n==='Din'?0.62:0.55, hers=(n==='Sunshine'||n==='Little')&&sunLightImg(), s=hers?1.15:1.15*k, W=240, H=260, c0=END_KEEP; if(c0.width!==W*2){ c0.width=W*2; c0.height=H*2; }
   const c=c0.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation='source-over'; c.clearRect(0,0,W*2,H*2); c.setTransform(2,0,0,2,W,(H-14)*2); c.scale(s,s);
   const grown=n==='Sunshine'&&g.kid<0.5, p={art:grown?'ginger':'phil',dir:g.dir,moving:g.moving,walkD:(g.walkD||0)*1.6,x:0,y:0};
-  if(n==='Din'||grown){ const F=folkFrame(p); if(F){ const [im,sx,sy,w,h,ox,oy]=F; c.scale(1/SC,1/SC); c.drawImage(im,sx,sy,w,h,ox,oy,w,h); } } else { const ka=KACT; KACT=null; try{ drawKaitlyn(c,0,0,g.dir,G.t,false,g.moving); } finally{ KACT=ka; } }      /* (as she stands, not kneeling by Dizzy as Kaitlyn is) */
-  c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation='source-atop'; c.globalAlpha=0.62; c.fillStyle=col; c.fillRect(0,0,W*2,H*2); c.globalAlpha=1;
+  if(hers) sunLight(c,g,n==='Little'?1:clamp((g.kid-0.25)*2.2,0,1));
+  else if(n==='Din'||grown){ const F=folkFrame(p); if(F){ const [im,sx,sy,w,h,ox,oy]=F; c.scale(1/SC,1/SC); c.drawImage(im,sx,sy,w,h,ox,oy,w,h); } } else { const ka=KACT; KACT=null; try{ drawKaitlyn(c,0,0,g.dir,G.t,false,g.moving); } finally{ KACT=ka; } }      /* (as she stands, not kneeling by Dizzy as Kaitlyn is) */
+  c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation='source-atop'; c.globalAlpha=hers?0.14:0.62; c.fillStyle=col; c.fillRect(0,0,W*2,H*2); c.globalAlpha=1;
   const q=0.85+0.15*Math.sin(G.t/500+x); glowAt(x,y-34*k,64*k,col,0.5*g.a*q); glowAt(x,y-2,26*k,col,0.35*g.a);
-  b.save(); b.globalAlpha=0.86*g.a; b.imageSmoothingEnabled=true; b.drawImage(c0,x-W/2,y-(H-14),W,H); b.restore();
+  b.save(); b.globalAlpha=(hers?0.96:0.86)*g.a; b.imageSmoothingEnabled=true; b.drawImage(c0,x-W/2,y-(H-14),W,H); b.restore();
+  if(hers&&n==='Sunshine'){ const t=clamp((g.kid-0.25)*2.2,0,1), q=4*t*(1-t); if(q>0.01){ glowAt(x,y-36,64,'#fff3cc',0.65*q*g.a); glowAt(x,y-34,38,'#ffffff',0.85*q*g.a); } }          /* (a bloom of light as she changes) */
 }
 /* the Onighee: a heap of wet hair, long arms, and a head that comes apart into two (a stand-in) */
 function drawOnighee(x,y,o){
@@ -164,13 +175,13 @@ function drawEndRoots(){
   glowAt(cx+10,-10,190,'#bfe8ff',0.25+0.2*L); for(let i=0;i<14;i++){ const q=(G.t/9000+i*0.137)%1; glowAt(cx+Math.sin(i*2.1+q*3)*SCR_W*0.4,f+30-q*f*0.9,2.2,'#a8ffe8',0.5*Math.sin(q*Math.PI)); }
   const E=[]; if(END.oni) E.push([END.oni.y||0,()=>{ const o=END.oni, x=cx+o.x, y=f+(o.y||0); drawOnighee(x,y,o); endNotes('O',x-40,y-52,1); endNotes('O2',x+38,y-50,1); }]);
   for(const n in END.g){ const g=END.g[n]; if(n!=='K') E.push([g.y,()=>{ endGhost(n,cx+g.x,f+g.y,g); endNotes(n,cx+g.x+(n==='Sunshine'?-6:0),f+g.y-(n==='Sunshine'?72:n==='Din'?40:36),1); }]); }
-  if(END.lamp){ const k0=END.g.K; if(k0) E.push([k0.y+3,()=>endLamp(cx+k0.x-25,f+k0.y+4)]); }
+  if(END.lamp){ const k0=END.g.K; if(k0) E.push([k0.y+3,()=>endLamp(cx+k0.x+(SUNL?29:-25),f+k0.y+4)]); }
   const k=END.g.K; if(k) E.push([k.y,()=>{ const x=cx+k.x, y=f+k.y; b.save(); b.translate(x,y); b.scale(1.15,1.15); b.globalAlpha=0.3; b.fillStyle='#000'; b.beginPath(); b.ellipse(0,0,11,3,0,0,TAU); b.fill(); b.globalAlpha=1; drawKaitlyn(b,0,0,k.dir,G.t,false,k.moving); b.restore(); if(k.hold) glowAt(x+(k.hold>0?14:-14),y-26,9,'#ffe9a8',0.7); endNotes('K',x+6,y-66,1); }]);
   E.sort((a,z)=>a[0]-z[0]).forEach(e=>e[1]()); b.restore(); blit();
 }
 /* everything the cavern shows, asked for before it fades in and waited for in the dark (as the opening's opReady): its painting, the creature's sheet, the lantern,
    and Ginger's and Phil's sheets, which Sunshine and Din are made of (she didn't show when Ginger's hadn't come), and the tunes */
-function endRootsReady(){ const ok=[endCave(),enemySheet('onighee'),endLampImg(),folkSheet('ginger'),folkSheet('phil')].every(x=>!!x); ['sunshine_duet','onighee_hum','sunshine_hum'].forEach(k=>{ const a=trackFor(k); if(a&&a.readyState<2&&!a._asked){ a._asked=true; try{ a.load(); }catch(e){} } }); return ok; }
+function endRootsReady(){ const ok=[endCave(),enemySheet('onighee'),endLampImg(),typeof SUNSHINE_ART==='undefined'?folkSheet('ginger'):sunLightImg(),folkSheet('phil')].every(x=>!!x); ['sunshine_duet','onighee_hum','sunshine_hum'].forEach(k=>{ const a=trackFor(k); if(a&&a.readyState<2&&!a._asked){ a._asked=true; try{ a.load(); }catch(e){} } }); return ok; }
 /* Sunshine's hum under the children's words goes round: its last note dies away as its first comes in again (it ends and begins on the same note; the track's own
    end is 3 s of silence, then a second more before it starts). Only here: the opening jumps about in this tune (HUM_END), so it's no loop of its own in loops.js */
 const END_HUM_LOOP={start:1.6,end:158.4,xf:2.4};
@@ -189,7 +200,7 @@ function endRoots(){
      {run:()=>{ END.oni=null; endHumLoop(true); const a=trackFor('sunshine_hum'); if(a) try{ a.loop=true; a.currentTime=0; }catch(e){} OP.mus=0; OP.musMs=4000; OP.musTo=1; END.mus='sunshine_hum'; }},{wait:1400}],ENDW.who,[{wait:500}],ENDW.sorry,
     [endPut('Din',{tx:20,ty:-60,sp:0.05}),endPut('Crystal',{tx:36,ty:-64,sp:0.05}),{wait:1500},endPut('Din',{tx:14,ty:-VIEW_H*1.4,sp:0.09}),endPut('Crystal',{tx:26,ty:-VIEW_H*1.4,sp:0.09}),{run:()=>{ END.lookTo=1; }},{wait:3600},endGone('Din'),endGone('Crystal'),{run:()=>{ END.lookTo=0; }},{wait:2600},{run:()=>{ END.g.K.dir=6; END.g.K.hold=-1; }},{wait:900}],ENDW.goodbye,
     /* nobody speaks; they let go at the same time, and the hand that comes away is a little girl's */
-    [{wait:2600},{run:()=>{ END.g.K.hold=0; }},endPut('Sunshine',{kidTo:1,tx:-128}),{wait:2400},endPut('Sunshine',{tx:-20,ty:-50,sp:0.09}),{wait:1600},{run:()=>{ END.g.K.dir=0; }},endPut('Sunshine',{tx:12,ty:-VIEW_H*1.4,sp:0.12}),{run:()=>{ END.lookTo=1; }},{wait:4200},endGone('Sunshine'),{run:()=>{ END.lamp=1; OP.musMs=4500; OP.musTo=0; }},{wait:1800},{fade:'out',ms:3200},{wait:1500},{run:endDawn}]));
+    [{wait:2600},{run:()=>{ END.g.K.hold=0; }},endPut('Sunshine',{kidTo:1,dir:2}),{wait:2400},endPut('Sunshine',{tx:-20,ty:-50,sp:0.09}),{wait:1600},{run:()=>{ END.g.K.dir=0; }},endPut('Sunshine',{tx:12,ty:-VIEW_H*1.4,sp:0.12}),{run:()=>{ END.lookTo=1; }},{wait:4200},endGone('Sunshine'),{run:()=>{ END.lamp=1; OP.musMs=4500; OP.musTo=0; }},{wait:1800},{fade:'out',ms:3200},{wait:1500},{run:endDawn}]));
 }
 
 /* ---------- the garden at sunrise ---------- */
@@ -198,7 +209,7 @@ const endTreeK=()=>{ if(!(END.on&&END.tree>0||G.story&&G.story.ended)) return 0;
 const endPup=o=>({run:()=>{ END.pup=o?{...DIZ,pose:'stand',wet:false,a:0,s:1,...o}:null; }});
 function endDawn(){
   const H=GARDEN.heartwood, [fx,fy]=DIZ_STEPS.foot, [dx,dy]=DIZ_STEPS.door, foot=[H.x+96,H.y+34];
-  playStory([{fade:'out',ms:1},{run:()=>{ endHumLoop(false); END.part='dawn'; END.g={}; END.oni=null; END.lamp=0; END.hum={}; END.mus=null; OP.mus=OP.musTo=1; story.slow=END_SLOW; G.area='garden'; G.indoors=false; G.clock=5*60+40; placeImg('garden'); pupImg(); place(H.x-14,H.y+96,1); exitArmed=false; dizzyGone(); END.spark={x:foot[0],y:foot[1],a:1,dir:5}; }},{until:()=>areaReady()||story.t>12000},{wait:900},{fade:'in',ms:4200},{wait:2200}].concat(ENDW.glow,
+  playStory([{fade:'out',ms:1},{run:()=>{ endHumLoop(false); END.part='dawn'; END.g={}; END.oni=null; END.lamp=0; END.hum={}; END.mus=null; OP.mus=OP.musTo=1; story.slow=END_SLOW; G.area='garden'; G.indoors=false; G.clock=5*60+40; placeImg('garden'); pupImg(); sunLightImg(); place(H.x-14,H.y+96,1); exitArmed=false; dizzyGone(); END.spark={x:foot[0],y:foot[1],a:1,dir:5}; }},{until:()=>areaReady()||story.t>12000},{wait:900},{fade:'in',ms:4200},{wait:2200}].concat(ENDW.glow,
     [opFace(2),opLook(H.x+52,H.y+52),opClose(1.7),{wait:2600}],ENDW.light,
     /* the first few notes, and indoors somebody's ears come up */
     [{wait:900},endPlay('sunshine_hum',0.9),endHum({L:1}),endAt(4.6),endHum({L:0}),{run:()=>{ END.mus=null; }},{wait:1400},opLookBack,opClose(1),{run:()=>sfxAt('door_open')},{wait:700},opDog({x:dx,y:dy,face:false,pose:'stand',wet:false}),opFace(2),opWoof(),{wait:800},

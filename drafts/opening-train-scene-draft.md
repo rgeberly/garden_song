@@ -1,6 +1,6 @@
 # Draft: the way to Sweetbay (second version, Dec 26)
 
-Nothing's been made. It would play after New Game, before she walks into the garden, and be skippable (a tap shows "Skip", a second one skips it).
+**Dec 27: all six pictures are animated and cut together (56 seconds, wide and square), waiting for the user's word. Not in the game yet.** It would play after New Game, before she walks into the garden, and be skippable (a tap shows "Skip", a second one skips it).
 About a minute and a quarter. The garden scene that follows doesn't need to change.
 
 ## Settled (the user, Dec 26)

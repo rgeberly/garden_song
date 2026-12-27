@@ -42,6 +42,7 @@ function storyVoice(s){
   else if(s.who&&s.who.pet&&typeof bellaVoice==='function') bellaVoice(s.text);
 }
 function updateStory(dt){
+  if(story.quit) return;                      /* (Back pressed in a memory: it waits for the answer) */
   if(story.wide!==WIDE) talkRefit();          /* (the screen turned: the lines to come are paged for it) */
   const s=story.steps[story.i]; story.t+=dt;
   if(s.fade){ const k=clamp(story.t/(s.ms||600),0,1); story.fade=story.from+(story.to-story.from)*k; if(k>=1) nextStep(); }
@@ -67,6 +68,7 @@ function talkBlips(s,n){
 }
 /* a tap first finishes the line being typed, then moves on */
 function storyTap(){
+  if(story&&story.quit){ memoryKey('enter'); return; }
   const s=story&&story.steps[story.i]; if(!s) return;
   if(s.say){ if(typed(s)<s.text.length) story.t=1e9; else { sfxAt('talk_advance'); nextStep(); } }
   else if(s.popup&&story.t>450) nextStep();
@@ -109,6 +111,7 @@ function drawStory(){
   if(story.fade>0){ m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=story.fade;
     m.fillStyle='#0d1410'; m.fillRect(0,0,SCR_W*SC,SCREEN_H*SC); m.restore(); }
   drawEndCard();                                     /* (51-ending.js) */
+  if(story.quit) drawMemoryQuit();
 }
 /* the talk box along the bottom of the view: portrait, name, the line typing out */
 /* The talk box is always the same size (TALK_LINES rows of words), so the portrait in it stays
@@ -377,4 +380,23 @@ function playMemory(M){
   sceneImg(M.bg); stopSfx&&stopSfx();
   playStory([{fade:'in',ms:900}].concat(steps,[{fade:'out',ms:700}]));
   story.memory=M; story.fade=story.from=1;
+}
+/* Back while a memory plays asks whether to stop it (the user, Dec 27); it waits meanwhile (story.quit {i}: 0 Yes, 1 No) */
+const memoryBox=()=>{ const w=WIDE?380:270, h=WIDE?112:96; return {x:(LW-w)/2,y:Math.round((storyArea()-TALK_ROOM)/2-h/2),w,h}; };
+const memoryBtn=(Q,i)=>{ const w=(Q.w-42)/2, h=WIDE?36:32; return {x:Q.x+14+i*(w+14),y:Q.y+Q.h-h-13,w,h}; };
+function memoryKey(k){
+  const q=story.quit;
+  if(!q){ if(isBack(k)&&story.memory){ story.quit={i:0}; sfxAt('menu_confirm'); } return; }
+  if(isLeft(k)||isRight(k)||isUp(k)||isDown(k)){ q.i=1-q.i; sfxAt('menu_move'); }
+  else if(isBack(k)||isOk(k)&&q.i){ story.quit=null; sfxAt('menu_cancel'); }
+  else if(isOk(k)){ stopSfx(); story=null; G.scene='sys'; sfxAt('menu_confirm'); }
+}
+function memoryTouch(x,y){ const Q=memoryBox(), i=[0,1].find(i=>inRect(memoryBtn(Q,i),x,y)); if(i!=null){ story.quit.i=i; memoryKey('enter'); } else if(!inRect(Q,x,y)) memoryKey('escape'); }
+function drawMemoryQuit(){
+  const Q=memoryBox();
+  wipeBuf(); b.fillStyle='rgba(13,20,16,.4)'; b.fillRect(acrossX(),0,SCR_W,storyArea()); panel(Q.x,Q.y,Q.w,Q.h);      /* (down to the picture's foot) */
+  [0,1].forEach(i=>{ const r=memoryBtn(Q,i); rpgWin(r,0.95); if(story.quit.i===i) winCursor(r.x+3,r.y+3,r.w-6,r.h-6); });
+  blit();
+  TS("Stop watching this memory?",LW/2,Q.y+(WIDE?36:30),WIDE?wpx(16):20,WIN_TXT.title,'center',true);
+  ["Yes","No"].forEach((t,i)=>{ const r=memoryBtn(Q,i); TS(t,r.x+r.w/2,r.y+r.h/2+6,WIDE?wpx(15.5):20,story.quit.i===i?'#fff6c8':'#f4f6ff','center'); });
 }

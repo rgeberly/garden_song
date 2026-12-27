@@ -3,7 +3,7 @@
 Checked on Dec 25, 2026. Finished prompts are in `tools/art-done.md`; the list as it was before is in `docs/old-lists/`.
 
 **Maps and paintings are made in Gemini, characters and items in AutoSprite.** Most needed first:
-1. **The ending's people**: Sunshine's walks; Din and Crystal once you've sent pictures or a description.
+1. **The ending's people**: Din's and Crystal's walks, once you've picked one draft of each (Good or bad page). Sunshine's are done.
 2. Optional: Kaitlyn carrying the Veil Lantern, Gerald's cabin inside, Dizzy's bed.
 
 A painting that replaces one already in the game goes in the art folder's `new paintings/`, under the name shown, so the old one stays

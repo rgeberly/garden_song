@@ -31,6 +31,9 @@ The newest pictures are on the Good or bad page, in "Dec 27: puppy Dizzy".
 - [ ] **The Skills page** says what each move grows with, beside its MP: INT, STR, AGI, DEF. What heals a share says Max HP; moves nothing changes say nothing
 - [ ] **The map's chests**: how many are left, under each place's name and beside each place inside it. Home is listed; nothing she hasn't been into is
 - [ ] **Your painting of Cap'n's kiss** in the game: it opens on the whole dock, then drifts in
+- [ ] **Sunshine in the ending** with her own pictures, old and as a little girl (`?ending`, and `?ending=dawn` for the garden).
+- [ ] **Stopping a memory**: Lore > Memories, pick one, press Back.
+- [ ] **The train and mail boat film**: `cutscenes/the way to sweetbay/The way to Sweetbay (square).mp4` and `(wide)`. Not in the game yet.
 - [ ] **Puppy Dizzy brown and brindle**, in the photograph of train picture 3 and in the ending (`?ending=dawn`): on the Good or bad page. (All the other train pictures, and Doc's kiss, you've said yes to)
 - [ ] **The Nest and the way further down** (`?alltest&roots=onighee`): the creature says its line and drops down a hole; she can follow it or go back up first.
       The fight and the ending are at the very bottom. The Nest has ordinary pests now, Bingbong and Panama Jr. Jr. among them. Words: `ROOTW` (`hole2`,
