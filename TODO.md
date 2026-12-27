@@ -10,8 +10,8 @@ What's still to make, as of Dec 26, 2026. **(you)** is yours, **(me)** is mine. 
 
 ## Next
 
-- [ ] (me) The opening's train and mail boat (`drafts/opening-train-scene-draft.md`, all settled): the first still picture, to approve before the next
-- [ ] Later: animate the redrawn stills at top quality and recut "Meeting Ivy" (set aside Dec 26; its last still is redrawn, on the Good or bad page)
+- [ ] (you) The opening's train and mail boat: all six stills are yes but the photograph in 3, mended, on the Good or bad page. (me) Then each one you say yes to is animated, and the scene built (`drafts/opening-train-scene-draft.md`)
+- [ ] Later: animate the redrawn stills at top quality and recut "Meeting Ivy" (set aside Dec 26; its last still is `shot 5 (D, on the steps).png`, the user's pick)
 - [ ] (you) A playthrough from the start, on the phone or the TV: the best test there is now that the whole story is in
 
 ## The story

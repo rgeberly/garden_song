@@ -10,9 +10,9 @@
    knows), coming in by the path she'd have walked in on, home at the house's door; the place she's in already starts her again from its path, in case she's
    ever stuck. mapBar says why not (the ship is by boat only; not from the well at night, without Kaitlyn, in her bikini...).
    The map has the sky's light and weather on it: darker at night with its windows lit (WM_LAMPS), rain, snow and fog, and light moving on the water. The window beside it
-   (under it on a tall screen) says, in sections (wmSections), its pests' level now, what's inside it that she's been into, what's waiting there (WM_NOTES), and, once
+   (under it on a tall screen) says, in sections (wmSections), its pests' level now, what's inside it that she's been into (never one she hasn't: no spoilers), what's waiting there (WM_NOTES), and, once
    Doc has worked out where his films came down (G.gear.lightbox: ten of them back, FILM_GIFTS in 53-chests.js), how many chests are still
-   shut there and whether there's anything else to find (WM_SECRETS: never what).
+   shut there, under its name, and in each place inside it (the user, Dec 26), and whether there's anything else to find (WM_SECRETS: never what).
    The painting is its own (Gemini, Dec 26: the user found the real maps, joined up, too busy), laid out as the ways between places go.
    WM_AT: each place's pin and where its name goes, in px of the painting as it came, 1152 x 864. WM_IN: which place an indoor one or a dungeon is
    under. The painting, its pieces and the paper: tools/build_world_map.py (js/data/worldmap.js). The Fermata is drawn here (WM_AT.ship).
@@ -24,7 +24,7 @@ const WMAPW={
   go:"Go", goHere:g=>g?"Back to the door":"Back to the path", goOut:"Go outside", mins:n=>n<60?n+" min":Math.floor(n/60)+" hr"+(n%60?" "+n%60+" min":""),
   ask:n=>n==="The Garden"?"Go home?":"Go to "+n.replace(/^The /,"the ")+"?", askHere:g=>g?"Back to your own front door?":"Start again from the path?", askOut:"Go outside?", takes:t=>t+" of the day will go by.", yes:"Yes", no:"No", went:t=>t+" went by.",
   ship:"Only Panama's boat goes out there.", dungeon:"Not from down here.", suit:"I'd better get dressed first.", late:"It's too late to go that far tonight.", brambles:"There are brambles in the way.", now:"Not right now.",
-  chests:n=>n+(n>1?" chests":" chest"), noChests:"Every chest found", more:"Something else, hidden", all:"Nothing. All found!",
+  remain:n=>n+" remaining", left:n=>n+" left", noChests:"All found", home:"Home", more:"Something else, hidden", all:"Nothing. All found!",
   bram:"Brambles, the way ",
   found:"Your map shows where there's still something to find!",
   /* which way a shut path goes */
@@ -133,13 +133,15 @@ const wmLevel=a0=>{ let a=a0; if(WM.lv[a]!=null) return WM.lv[a]; const was=G.ar
 const wmInside=a=>Object.keys(wmLore().places).filter(k=>k!==a&&k!=='shipdeck'&&!WM_AT[k]&&PLACES[k]&&wmOf(k)===a&&k!=='garden');
 /* how many chests are left in a place, and in what's inside it that she's been into; and whether there's anything else */
 const wmChests=a=>{ const L=a==='ship'?['shipdeck'].concat(wmInside(a)):[a].concat(wmInside(a)); return CHESTS.filter(q=>L.includes(q.area)&&!chestOpen(q.id)).length; };
+const wmShut=k=>CHESTS.filter(q=>q.area===(k==='ship'?'shipdeck':k)&&!chestOpen(q.id)).length, wmHas=k=>CHESTS.some(q=>q.area===(k==='ship'?'shipdeck':k));      /* (in one place alone: how many still shut, and whether it ever had any) */
 const wmSecret=a=>(WM_SECRETS[a]||[]).some(f=>{ try{ return !f(); }catch(e){ return false; } })||!!DUNG_KEYS.find(k=>WM_DUNG[dungOf(k)]===a&&k!=='shipdeck'&&wmKnows(k)&&false);
 /* what the window says of a place, a heading to each kind: [heading, [[words, colour]...]] */
 function wmSections(a){ const n=wmLevel(a), I=wmInside(a), C=WIN_TXT, H=WMAPW.head, S=[], todo=[], shut=[], left=[];
   WM_NOTES.forEach(f=>{ let t=null; try{ t=f(a); }catch(e){} if(t) todo.push([t,C.good]); });
   WM_LINKS.forEach(([p,q])=>{ const z=p===a?q:q===a?p:null; if(z&&!wmKnows(z)&&gateShut(z)&&WMAPW.way[z]) shut.push([WMAPW.bram+WMAPW.way[z]+".",C.note]); });
-  if(G.gear.lightbox&&(WM_SECRETS[a]||CHESTS.some(q=>wmOf(q.area)===a))){ const q=wmChests(a), s=wmSecret(a); if(q) left.push([WMAPW.chests(q),C.gold]); if(s) left.push([WMAPW.more,C.gold]); if(!q&&!s) left.push([WMAPW.all,C.good]); else if(!q) left.push([WMAPW.noChests,C.good]); }
-  if(todo.length) S.push([H.todo,todo]); if(n) S.push([H.pests,[[WMAPW.pests(n),C.body]]]); if(I.length) S.push([H.inside,WIDE?I.map(k=>[wmName(k),C.body]):[[I.map(wmName).join(" · "),C.body]]]); if(left.length) S.push([H.left,left]); if(shut.length) S.push([H.shut,shut]); return S; }
+  const lit=!!G.gear.lightbox, In=I.map(k=>[wmName(k),C.body,lit&&wmHas(k)?wmShut(k):null]); if(a==='garden') In.unshift([WMAPW.home,C.body,null]);
+  if(lit&&(WM_SECRETS[a]||CHESTS.some(q=>wmOf(q.area)===a))){ if(wmSecret(a)) left.push([WMAPW.more,C.gold]); else if(!wmChests(a)&&!CHESTS.some(q=>wmOf(q.area)===a&&q.area!==a&&!wmLore().places[q.area])) left.push([WMAPW.all,C.good]); }
+  if(todo.length) S.push([H.todo,todo]); if(n) S.push([H.pests,[[WMAPW.pests(n),C.body]]]); if(In.length) S.push([H.inside,WIDE||In.some(r=>r[2]!=null)?In:[[In.map(r=>r[0]).join(" · "),C.body]]]); if(left.length) S.push([H.left,left]); if(shut.length) S.push([H.shut,shut]); return S; }
 
 /* ---------- the sky's light, the weather and the water on it ---------- */
 /* lamps and windows, px of the painting as it came (1152 x 864), by place: lit after dark once she knows it */
@@ -192,16 +194,20 @@ function drawWMap(dt){ if(!WM){ drawWorld(); return; } const L=wmLay(), R=L.map,
   if(WM.ask){ b.fillStyle='rgba(8,10,30,.45)'; b.beginPath(); b.roundRect(R.x,R.y,R.w,R.h,4); b.fill(); const Q=wmAskBox(R); rpgWin(Q,0.98); [0,1].forEach(i=>{ const r=wmAskRow(Q,i); rpgWin(r,0.95); if(WM.ask.i===i) winCursor(r.x+3,r.y+3,r.w-6,r.h-6); }); }
   blit();
   for(const t of tags) T(t.n,t.x+t.w/2,t.y+t.h/2+(WIDE?4.8:5),fs,t.on?'#5a2e06':'#4a3420','center',true);
-  for(const [x,y] of WM.q) T("?",x,y+6*s,wpx(WIDE?19:14),'rgba(92,70,48,.85)','center',true);
+  for(const [x,y] of WM.q) if(!tags.some(t=>x>t.x-6&&x<t.x+t.w+6&&y>t.y-6&&y<t.y+t.h+6)) T("?",x,y+6*s,wpx(WIDE?19:14),'rgba(92,70,48,.85)','center',true);
   if(!ok) TDots("Loading",1+Math.floor(WM.t/400)%3,R.x+R.w/2,R.y+R.h/2,wpx(WIDE?17:14),'#6a5236',true);
   const m0=WIDE?13:11, w=I.w-m0*2, ns=wpx(WIDE?19:17), lh=WIDE?20:18, f1=wpx(WIDE?14.5:13), f2=wpx(WIDE?12.5:11.5), y0=I.y+(WIDE?34:25), N=wrapLines(wmName(WM.sel),ns,w).slice(0,2), at=WM.sel===WM.here, C=WIN_TXT;
   N.forEach((t,i)=>TS(t,I.x+m0,y0+i*(WIDE?24:23),ns,'#ffe08a','left',true));
   if(at){ if(WIDE) T(WMAPW.here,I.x+m0,y0+N.length*24-2,f2,'#ffffff','left'); else T(WMAPW.here,I.x+I.w-m0,y0,f2,'#ffffff','right'); }
-  /* (rows: [words, colour, kind]: a heading, a line, one carried on, or a gap; a gap is half a line) */
-  const y1=y0+(N.length-1)*(WIDE?24:23)+(WIDE?at?46:30:22), rows=wmSections(WM.sel).flatMap(([hd,L],j)=>[...(j&&WIDE?[['',null,'gap']]:[]),[hd,null,'head'],...L.flatMap(([t,c])=>wrapLines(t,f1,w-12).map((ln,i)=>[ln,c,i?'more':'line']))]), vis=Math.max(1,Math.floor((Go.y-y1-8)/lh)+1);
-  calRoll('wmap'+WM.sel,rows,vis,I.x+m0,y1,w,lh,(q,y)=>{ if(q[2]==='head') T(q[0].toUpperCase(),I.x+m0,y,f2,'#ffe08a','left',true); else if(q[2]!=='gap'){ if(q[2]==='line'&&WIDE) T("•",I.x+m0+1,y,f1,q[1],'left'); T(q[0],I.x+m0+12,y,f1,q[1],'left'); } });
+  /* (rows: [words, colour, kind, chests]: a heading, a line, one carried on, or a gap; a gap is half a line) */
+  const chestAt=(cx,cy,h)=>{ const p=shopCut('chest closed'); if(p){ const pw=p.width||p.naturalWidth, ph=p.height||p.naturalHeight, z=h*SC; m.imageSmoothingEnabled=true; m.imageSmoothingQuality='high'; m.drawImage(p,cx*SC,(cy-h*0.84)*SC,z*pw/ph,z); return h*pw/ph; } return 0; };
+  let yn=y0+(N.length-1)*(WIDE?24:23)+(WIDE&&at?22:0); if(G.gear.lightbox&&wmHas(WM.sel)){ yn+=WIDE?25:20; const q=wmShut(WM.sel), cw=chestAt(I.x+m0,yn,WIDE?18:15); T(q?WMAPW.remain(q):WMAPW.noChests,I.x+m0+cw+6,yn,f1,q?C.gold:C.good,'left',true); }
+  const y1=yn+(WIDE?at?24:30:22), rows=wmSections(WM.sel).flatMap(([hd,L],j)=>[...(j&&WIDE?[['',null,'gap']]:[]),[hd,null,'head'],...L.flatMap(([t,c,q])=>wrapLines(t,f1,w-12-(q!=null?TW(q?WMAPW.left(q):"✓",f2,true)+(WIDE?27:24):0)).map((ln,i)=>[ln,c,i?'more':'line',i?null:q]))]), vis=Math.max(1,Math.floor((Go.y-y1-8)/lh)+1);
+  calRoll('wmap'+WM.sel,rows,vis,I.x+m0,y1,w,lh,(q,y)=>{ if(q[2]==='head') T(q[0].toUpperCase(),I.x+m0,y,f2,'#ffe08a','left',true); else if(q[2]!=='gap'){ if(q[2]==='line'&&WIDE) T("•",I.x+m0+1,y,f1,q[1],'left'); T(q[0],I.x+m0+12,y,f1,q[1],'left'); if(q[3]!=null){ const t=q[3]?WMAPW.left(q[3]):"✓", x=I.x+m0+w-TW(t,f2,true); T(t,x,y,f2,q[3]?C.gold:C.good,'left',true); chestAt(x-(WIDE?21:18),y,WIDE?15:13); } } });
   const trip=wmTrip(WM.sel), out=trip&&trip.here&&wmInRoom(), why=WM.no&&WM.t-WM.no.at<2600?WM.no.t:null, gt=why?why:!trip?WMAPW.go:(trip.here?out?WMAPW.goOut:WMAPW.goHere(trip.to==='garden'):WMAPW.go)+" · "+WMAPW.mins(trip.min);
-  if(why){ const L=wrapLines(gt,f2,Go.w-14).slice(0,2); L.forEach((t,i)=>T(t,Go.x+Go.w/2,Go.y+Go.h/2+4+(i-(L.length-1)/2)*(WIDE?16:13),f2,'#ffb0a0','center',true)); } else TSfit(gt,Go.x+Go.w/2,Go.y+Go.h/2+(WIDE?6:5),Go.w-14,wpx(WIDE?15:13),no?'#9aa6d8':'#ffffff','center',true);
+  if(why){ const L=wrapLines(gt,f2,Go.w-14).slice(0,2); L.forEach((t,i)=>T(t,Go.x+Go.w/2,Go.y+Go.h/2+4+(i-(L.length-1)/2)*(WIDE?16:13),f2,'#ffb0a0','center',true)); }
+  else if(WIDE&&trip&&TW(gt,wpx(15),true)>Go.w-14) gt.split(" · ").forEach((t,i)=>TS(t,Go.x+Go.w/2,Go.y+Go.h/2+(i?16:-2),wpx(i?12.5:14),no?'#9aa6d8':'#ffffff','center',true));      /* (long: its minutes under it) */
+  else TSfit(gt,Go.x+Go.w/2,Go.y+Go.h/2+(WIDE?6:5),Go.w-14,wpx(WIDE?15:13),no?'#9aa6d8':'#ffffff','center',true);
   TS(WMAPW.close,Bk.x+Bk.w/2,Bk.y+Bk.h/2+(WIDE?6:5),wpx(WIDE?15:13),'#f4f6ff','center',true);
   if(WM.ask){ const Q=wmAskBox(R), a=WM.ask, o=a.here&&wmInRoom(); TSfit(a.here?o?WMAPW.askOut:WMAPW.askHere(a.to==='garden'):WMAPW.ask(wmName(a.to)),Q.x+Q.w/2,Q.y+(WIDE?38:32),Q.w-20,wpx(WIDE?18:16),'#f4f6ff','center',true); T(WMAPW.takes(WMAPW.mins(a.min)),Q.x+Q.w/2,Q.y+(WIDE?66:55),wpx(WIDE?14:12.5),'#ffe08a','center');
     [WMAPW.yes,WMAPW.no].forEach((t,i)=>{ const r=wmAskRow(Q,i); TS(t,r.x+r.w/2,r.y+r.h/2+6,wpx(WIDE?16:14),'#f4f6ff','center',true); }); } }

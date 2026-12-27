@@ -88,14 +88,14 @@ const DATEW={
     hug:[['C',"Oof."],['C',"...You're the first one to ever do that on purpose.",'capn-sad'],['K',"You smell like soap!",'kaitlyn-big-smile'],['C',"I TOLD you there was soap.",'capn-grin']],
     kiss:[['K',"Dolph? Can I kiss you?",'kaitlyn-bashful'],['C',"...You sure?",'capn-concentrating'],['C',"You know where this mouth's been."],['K',"I've heard. In detail.",'kaitlyn-side-eye'],['K',"I'm sure.",'kaitlyn-warm-smile'],['C',"...Aight."]],
     kissed:[['K',"...Lemon?",'kaitlyn-in-love'],['C',"I ate a lemon. Doc said it'd help."],['K',"A whole one?",'kaitlyn-amazed'],['C',"With the peel.",'capn-grin']],
-    gift:[['C',"Hold on. Here."],['K',"This is your flip-flop.",'kaitlyn-questioning'],['C',"The left one. Off the good pair."],['C',"Now they're only any use when we're in the same place."]],
-    got:"Got Cap'n's good flip-flop! The left one.",
-    off:[['C',"Night, Kaitlyn."],['C',"...Ow. Ow. Shells.",'capn-concentrating']],
+    gift:[['C',"Hold on. Here."],['K',"This is your flip-flop.",'kaitlyn-questioning'],['C',"The right one. Off the good pair."],['C',"Now they're only any use when we're in the same place."]],
+    got:"Got Cap'n's good flip-flop! The right one.",
+    off:[['C',"Night, Kaitlyn."],['C',"...Ahhh. That's better. Never could think with shoes on.",'capn-chuckle']],
     alone:[['K',"I'm smiling at a flip-flop.",'kaitlyn-in-love']],
     /* what he says afterwards, in the village */
     missed:["Waited down at the bay till nine. I figure you had your hands full.","Had a good talk with that pelican, though. Ask me again some time."],
     after:{poor:"Been thinkin' about the other night. Mostly about what I'd eat next time.",nice:"That was a nice evenin', down at the bay. I'd do it again. I'd bring a snack.",
-      lovely:[["Been walkin' in circles all mornin'.","Turns out you need two of 'em."],["You still got my flip-flop?","Good. Don't wash it. That's where the luck is."]],
+      lovely:[["Threw the other one up on a nail. Been barefoot ever since.","Felt too fancy, all shod up like that."],["You still got my flip-flop?","Good. Don't wash it. That's where the luck is."]],
       kiss:[["Mornin', Kaitlyn.","...I didn't say googan. You catch that?"],["Ate another lemon.","...No reason."]]},
     memory:["The Good Pair","An evening down at the bay with Cap'n"]
   }
@@ -104,7 +104,7 @@ const DATE_AGAIN=5, DATE_LATER=10, DATE_LOVELY=5, DATE_NICE=3, DATE_LAMP=[812,33
 /* how each one's evening goes. at: when it's for, from: when they leave whatever they were doing, here: when they're at the park, till: when they give up;
    spot: where they wait, hers: where she stands to begin, cam: the view then; stops: her first stops; on(n): what plays after one; near/back: her steps for a
    hug or a kiss; off: their way home (offDone), offCam: the view then; art: the painting; gift(n): the steps that leave her something */
-const DATEC={"Cap'n":{at:18*60+30,from:18*60,here:18*60+20,till:21*60,spot:DATE_LAMP,hers:[848,342],cam:[830,316,1.25],art:'evening_capn',also:['capn-eureka'],
+const DATEC={"Cap'n":{at:18*60+30,from:18*60,here:18*60+20,till:21*60,spot:DATE_LAMP,hers:[848,342],cam:[830,316,1.25],art:'evening_capn',at2:[0.45,0.45],push:[0.43,0.53,0.5],also:['capn-eureka'],
   stops:{oak:{his:[[700,340],[624,318],[578,290]],hers:[[728,346],[656,324],[618,292]],cam:[600,250,1.15]},flowers:{his:[[846,384],[918,446],[914,502],[782,534]],hers:[[864,378],[936,442],[936,508],[820,536]],cam:[800,490,1.15]}},
   on:n=>dateToDock(n), near:[168,335], back:[176,336], off:[[164,322],[210,324],[620,332]], offCam:[196,296,1.2], keep:'flipflop',
   gift:n=>G.goods.flipflop>0?[]:[...dateSays(n,DATEW[n].gift),{run:()=>{ G.goods.flipflop=1; }},{popup:DATEW[n].got,item:{good:'flipflop'}}], bye:n=>dateSays(n,[DATEW[n].off[1]])}};
@@ -230,13 +230,13 @@ function dateEnd(n,how,k){ const W=DATEW[n], D=dateOf(n), C=DATEC[n], near=[opGo
     ...(how==='lovely'?dateSays(n,typeof W.alone==='function'?W.alone(k):W.alone):[]),{run:()=>{ dateOver(); autoSave(); }}]); }
 function dateOver(){ Object.assign(DATE,{on:null,fish:null,call:null,picTo:0,pic:0}); OP.actors={}; OP.mv=[]; if(OP.cam) OP.cam.back=true; OP.zTo=1; talkingWith=null; }
 /* (whatever else ended it; the painting coming and going) */
-opTick=(was=>function(dt){ if(DATE.lamp&&(DATE.lamp!==G.day||G.area!=='bayside')) DATE.lamp=0; if(DATE.on&&G.scene==='world'&&!story&&!ask&&!FT&&!DATE.fish) dateOver(); was(dt); if(DATE.pic!==DATE.picTo) DATE.pic=DATE.pic<DATE.picTo?Math.min(DATE.picTo,DATE.pic+dt/1400):Math.max(DATE.picTo,DATE.pic-dt/1100); })(opTick);
+opTick=(was=>function(dt){ if(DATE.lamp&&(DATE.lamp!==G.day||G.area!=='bayside')) DATE.lamp=0; if(DATE.on&&G.scene==='world'&&!story&&!ask&&!FT&&!DATE.fish) dateOver(); was(dt); DATE.picT=DATE.pic>0?(DATE.picT||0)+dt:0; if(DATE.pic!==DATE.picTo) DATE.pic=DATE.pic<DATE.picTo?Math.min(DATE.picTo,DATE.pic+dt/1400):Math.max(DATE.picTo,DATE.pic-dt/1100); })(opTick);
 /* the painting, over the whole view, under the words; it draws slowly nearer */
-drawShock=(was=>function(){ was(); if(!DATE.on||DATE.pic<=0) return; const im=sceneImg(DATEC[DATE.on].art); if(!im) return; const k=DATE.pic, e=k*k*(3-2*k), W=SCR_W, H=VIEW_H; DATE.near=k<0.02?0:(DATE.near||0)+0.00006*16, z=Math.max(W/im.naturalWidth,H/im.naturalHeight)*(1.02+Math.min(0.05,DATE.near)), w=im.naturalWidth*z, h=im.naturalHeight*z;
-  m.save(); m.setTransform(SC,0,0,SC,0,0); m.globalAlpha=e; m.imageSmoothingEnabled=true; m.imageSmoothingQuality='high'; m.beginPath(); m.rect(0,0,W,H); m.clip(); m.drawImage(im,clamp(W/2-w*(DATEC[DATE.on].at2||[0.47,0.47])[0],W-w,0),clamp(H/2-h*(DATEC[DATE.on].at2||[0.47,0.47])[1],H-h,0),w,h); m.restore(); })(drawShock);
+drawShock=(was=>function(){ was(); if(!DATE.on||DATE.pic<=0) return; const im=sceneImg(DATEC[DATE.on].art); if(!im) return; const k=DATE.pic, e=k*k*(3-2*k), W=SCR_W, H=VIEW_H, pu=DATEC[DATE.on].push||[0.47,0.47,0], pq=clamp(((DATE.picT||0)-900)/4600,0,1), pe=pq*pq*(3-2*pq);      /* (push: [x, y, how much closer]: it drifts in on them) */ DATE.near=k<0.02?0:(DATE.near||0)+0.00006*16, z=Math.max(W/im.naturalWidth,H/im.naturalHeight)*(1.02+Math.min(0.05,DATE.near))*(1+pu[2]*pe), w=im.naturalWidth*z, h=im.naturalHeight*z;
+  m.save(); m.setTransform(SC,0,0,SC,0,0); m.globalAlpha=e; m.imageSmoothingEnabled=true; m.imageSmoothingQuality='high'; m.beginPath(); m.rect(0,0,W,H); m.clip(); const at=DATEC[DATE.on].at2||[0.47,0.47]; m.drawImage(im,clamp(W/2-w*(at[0]+(pu[2]?pu[0]-at[0]:0)*pe),W-w,0),clamp(H/2-h*(at[1]+(pu[2]?pu[1]-at[1]:0)*pe),H-h,0),w,h); m.restore(); })(drawShock);
 
 /* ---------- what's left of it: the flip-flop on the shelf, and a memory ---------- */
-GOODS.flipflop={name:"One Good Flip-Flop",value:0,kind:'quest',col:'#8a5234',noGift:true,flavor:"The left one. Cap'n has the other."};
+GOODS.flipflop={name:"One Good Flip-Flop",value:0,kind:'quest',col:'#8a5234',noGift:true,flavor:"The right one. Cap'n has the other."};
 KEEPSAKES.push('flipflop');
 Object.assign(ASSET_SCENES,{mem_bay:'assets/scenes/fishing_bay.jpg'});
 DATEC["Cap'n"].memory=n=>{ const W=DATEW[n], D=datesS()[n], i=D.two?1:0, S=W[D.stop]||W.oak, A=D.ans||[2,2,2];

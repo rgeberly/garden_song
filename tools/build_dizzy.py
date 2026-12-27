@@ -46,7 +46,42 @@ def cut(f, k, mid, ground, line=outline.MAP_T):
     return outline.even_line(cv2.copyMakeBorder(p, 2, 2, 2, 2, cv2.BORDER_CONSTANT), line, own_dark=True), round((x0 - mid) * k) - 2, round((y0 - ground) * k) - 2
 
 
+def brindle(frames):
+    """a puppy's coat (the user, Dec 27: she's grey only because she's old): warm brown with dark stripes across her, going with her body from frame to frame; her collar,
+    tongue, eyes, nose and outline are left. frames: one row of hers, as they're drawn"""
+    C = []
+    for f in frames:
+        ys, xs = np.nonzero(f[..., 3] > 128); P = np.stack([xs, ys]).astype(np.float32); c = P.mean(1); w, v = np.linalg.eigh(np.cov(P)); C.append((c, v[:, 1]))
+    ax = C[0][1]; ax = sum((a if a @ ax > 0 else -a) for _, a in C); ax /= np.linalg.norm(ax); ax = ax if ax[0] > 0 or (abs(ax[0]) < .3 and ax[1] > 0) else -ax; n = np.array((-ax[1], ax[0]))
+    out = []
+    for f, (c, _) in zip(frames, C):
+        h, w = f.shape[:2]; y, x = np.mgrid[:h, :w].astype(np.float32); u = (x - c[0]) * ax[0] + (y - c[1]) * ax[1]; v = (x - c[0]) * n[0] + (y - c[1]) * n[1]
+        bgr = f[..., :3].astype(np.float32); hs = cv2.cvtColor(f[..., :3], cv2.COLOR_BGR2HSV).astype(int); L = bgr @ np.array((.114, .587, .299), np.float32)
+        red = ((hs[..., 1] > 105) & ((hs[..., 0] < 7) | (hs[..., 0] > 168)) & (hs[..., 2] > 60)).astype(np.float32); red = cv2.GaussianBlur(cv2.dilate(red, np.ones((2, 2))), (0, 0), .5)
+        coat = np.clip((L - 22) / 22, 0, 1) * (1 - np.clip(red * 1.4, 0, 1))
+        # by how light it was: dark chestnut, chestnut, caramel, tan (her old white mask no lighter than tan)
+        X = (0, 45, 80, 115, 160, 255); col = np.dstack([np.interp(L, X, q) for q in ((10, 26, 44, 62, 82, 104), (16, 44, 80, 112, 140, 164), (24, 68, 124, 164, 190, 206))])
+        wob = 1.7 * np.sin(v / 6.3 + 1.1 * np.sin(u / 11)) + 1.2 * np.sin(v / 3.4 + u / 17 + 2); s1 = np.sin((u + wob) * 2 * np.pi / 7.4 + .9 * np.sin(v / 4.1 + u / 19)); gate = np.clip(.55 + .6 * np.sin(u / 7.1 + v / 4.6 + .8) * np.sin(v / 5.9 - u / 13), .08, 1)
+        st = np.clip((s1 - .12) * 2.2, 0, 1) * gate; col = col * (1 - 0.42 * st[..., None])
+        o = bgr * (1 - coat[..., None]) + col * coat[..., None]; out.append(np.dstack([np.clip(o, 0, 255), f[..., 3]]).astype(np.uint8))
+    return out
+
+
+def puppy():
+    """for the ending: her sheet, and what's where in it"""
+    F, pups = [], {}; p = BP.plain_cut(cv2.imread(SRC + 'Dizzy as a puppy.png')); p = [cv2.resize(p, (CELL * 2, CELL * 2), interpolation=cv2.INTER_AREA)]
+    M = BP.measure(p); k = MAP_H / (M['bot'] - M['top'])
+    for i, d in enumerate(('east', 'west')): q = p if not i else [cv2.flip(p[0], 1)]; m = BP.measure(q); pups['idle_' + d] = []; c, ox, oy = cut(q[0], k, m['mid'], m['bot']); pups['idle_' + d].append((len(F), ox, oy)); F.append(c)
+    k = k * PUP_RUN
+    for i, d in enumerate(BP.FILE_DIR): fr = cells('iso_puppy_run_' + d); M = BP.measure(fr); pups['run_' + BP.DIRS[i]] = []; [(pups['run_' + BP.DIRS[i]].append((len(F), ox, oy)), F.append(c)) for c, ox, oy in (cut(f, k, M['mid'], M['botmax']) for f in fr)]
+    for L in pups.values():
+        for (j, _, _), f in zip(L, brindle([F[j] for j, _, _ in L])): F[j] = f
+    ps, at = pack(F, 1024); cv2.imwrite(os.path.join(SPR, 'dizzy_pup.webp'), ps, [cv2.IMWRITE_WEBP_QUALITY, 86])
+    return {'img': 'assets/sprites/dizzy_pup.webp', 'h': MAP_H, 'strides': {'run': PUP_STRIDES}, 'rows': {q: [[*at[j], F[j].shape[1], F[j].shape[0], ox, oy] for j, ox, oy in L] for q, L in pups.items()}}
+
+
 def main():
+    if '--pup' in BP.ARGV: puppy(); return          # (just the puppy's sheet: its places don't change)
     F, rows = [], {}
     st = cells('iso_idle_right'); m = BP.measure(st); k = MAP_H / (m['bot'] - m['top'])
     def row(key, fr, mid, ground):
@@ -62,14 +97,7 @@ def main():
     W = flip(cells('soaked shiver')); M = BP.measure(W[:1]); row('wet', W, M['mid'], M['bot'])     # soaked through, shivering, water dripping off her
     sheet, at = pack(F, 1024); cv2.imwrite(os.path.join(SPR, 'dizzy_map.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, 84])
     MAP = {'img': 'assets/sprites/dizzy_map.webp', 'h': MAP_H, 'strides': STRIDES, 'rows': {q: [[*at[j], F[j].shape[1], F[j].shape[0], ox, oy] for j, ox, oy in L] for q, L in rows.items()}}
-    # as a puppy
-    F, pups, back = [], {}, rows; rows = pups; p = BP.plain_cut(cv2.imread(SRC + 'Dizzy as a puppy.png')); p = [cv2.resize(p, (CELL * 2, CELL * 2), interpolation=cv2.INTER_AREA)]
-    M = BP.measure(p); k = MAP_H / (M['bot'] - M['top'])
-    for i, d in enumerate(('east', 'west')): q = p if not i else [cv2.flip(p[0], 1)]; m = BP.measure(q); pups['idle_' + d] = []; c, ox, oy = cut(q[0], k, m['mid'], m['bot']); pups['idle_' + d].append((len(F), ox, oy)); F.append(c)
-    k = k * PUP_RUN
-    for i, d in enumerate(BP.FILE_DIR): fr = cells('iso_puppy_run_' + d); M = BP.measure(fr); pups['run_' + BP.DIRS[i]] = []; [(pups['run_' + BP.DIRS[i]].append((len(F), ox, oy)), F.append(c)) for c, ox, oy in (cut(f, k, M['mid'], M['botmax']) for f in fr)]
-    ps, at = pack(F, 1024); cv2.imwrite(os.path.join(SPR, 'dizzy_pup.webp'), ps, [cv2.IMWRITE_WEBP_QUALITY, 86])
-    PUP = {'img': 'assets/sprites/dizzy_pup.webp', 'h': MAP_H, 'strides': {'run': PUP_STRIDES}, 'rows': {q: [[*at[j], F[j].shape[1], F[j].shape[0], ox, oy] for j, ox, oy in L] for q, L in pups.items()}}; rows = back
+    PUP = puppy()
     # in a fight, facing right
     S, A = cells('battle stance'), cells('bite'); m = BP.measure(S[:1]); kb = TALL / (m['bot'] - m['top']); P, art = [], {}
     for q, fr in (('ready', S), ('attack', A), ('rest', cells('iso_custom_dog_sleep_right'))):
@@ -90,7 +118,7 @@ def main():
     with open(os.path.join(HERE, 'js', 'data', 'dizzy.js'), 'w', encoding='utf8', newline='\n') as f:
         f.write('/* made by tools/build_dizzy.py: Dizzy on the map, and in a fight */\nconst DIZZY_MAP=' + json.dumps(MAP, separators=(',', ':')) + ';\nconst DIZZY_PUP=' + json.dumps(PUP, separators=(',', ':')) + ';\nconst DIZZY_ART=' + json.dumps(ART, separators=(',', ':')) + ';\n')
     print(sheet.shape, bs.shape, {q: len(v) for q, v in rows.items() if q.startswith(('walk', 'run'))})
-    if '--check' in sys.argv: d = sys.argv[sys.argv.index('--check') + 1]; bg = np.full(sheet.shape[:2] + (3,), 150, np.uint8); a = sheet[..., 3:] / 255.; cv2.imwrite(os.path.join(d, 'dizzy_map.png'), (sheet[..., :3] * a + bg * (1 - a)).astype(np.uint8))
+    if '--check' in BP.ARGV: d = BP.ARGV[BP.ARGV.index('--check') + 1]; bg = np.full(sheet.shape[:2] + (3,), 150, np.uint8); a = sheet[..., 3:] / 255.; cv2.imwrite(os.path.join(d, 'dizzy_map.png'), (sheet[..., :3] * a + bg * (1 - a)).astype(np.uint8))
 
 
 if __name__ == '__main__': main()

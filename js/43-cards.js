@@ -238,7 +238,7 @@ function drawStatusPanel(){
   lines.forEach((e,k)=>{ const y=top+12+k*lh-C.off; if(e.gap||y<top-lh||y>bot+lh) return; if(e.h) WS(e.h,x,y,12,e.col,'left',true); else WS(e.t,x+4,y,12,e.col,'left'); });
   m.globalAlpha=1; unclip(m);
   /* the highlighted row, in words */
-  const f=sysFoot(); if(f){ WS(f[0],P.x+18,Ly.fy+21,14,'#f4f6ff','left',true); wideLines(f[1],12.5,P.w-36).slice(0,2).forEach((ln,i)=>WS(ln,P.x+18,Ly.fy+39+i*15,12.5,'#c8d4ff')); }
+  const f=sysFoot(); if(f){ WS(f[0],P.x+18,Ly.fy+21,14,'#f4f6ff','left',true); calRoll('foot'+f[0],wideLines(f[1],12.5,P.w-36),2,P.x+18,Ly.fy+39,P.w-32,15,(ln,y)=>WS(ln,P.x+18,y,12.5,'#c8d4ff')); }
   if(G.msgT>0) WSfit(G.msg,P.x+P.w/2,Ly.ey-8,P.w-30,13,'#ffe08a','center');
 }
 /* how far a list taller than its window (by over px) has scrolled, credits-style: still for SCROLL_WAIT, up at CREDIT_PX

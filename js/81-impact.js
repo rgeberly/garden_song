@@ -27,8 +27,16 @@ const nbKicks=A=>A.who==='kaitlyn'&&A.kind==='kick'&&typeof nbBatl==='function'&
    last frame of it), again (the next blow of a chain: over to its pest, if it's another), out (home). hit: the frame the blow lands on.
    to: 'group' stands before all of them; far: no further than this; outMs, afterMs: how long those parts take */
 const catBack=[['attack2',[1],0.2,1,1],['attack2',[2],0.5,1,0,16],['attack2',[2,1,0],0.3,0,0]], catIn=[['whirl',[2,3,4],0.26,0,0],['attack2',[12,13,14],0.44,0,1,34]];
-/* Dracula's hop back: his front foot up, over with his coat flared out, down and settling (frames of his second slash) */
-const dracHop=(k,arc)=>[['attack2',[2],0.16*k,1,0.97],['attack2',[10],0.58*k,0.97,0,arc],['attack2',[11,12,13],0.26*k,0,0]], DRAC_HOP=310, DRAC_DONE={attack:13,attack2:12,attack3:19,attack4:27};
+/* his coat sweeping past as he goes (the user asked for it, Dec 26): a soft rush of cloth that falls in pitch, the hem fluttering, his boots brushing the ground.
+   k: a little higher the second time. A recording can take its place (the moment drac_dash) */
+function coatSweep(k=1,ac=AC,out=null){ if(!ac) return; const t=ac.currentTime, L=0.4/k, n=ac.createBufferSource(); n.buffer=wxNoise(); n.loop=true; const go=out||catOut('battle');
+  const band=(type,f0,f1,q,pk,at,len)=>{ const f=ac.createBiquadFilter(), g=ac.createGain(); f.type=type; f.Q.value=q; f.frequency.setValueAtTime(f0*k,t); f.frequency.exponentialRampToValueAtTime(f1*k,t+L); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(pk,t+at); g.gain.linearRampToValueAtTime(pk*0.45,t+at+(len-at)*0.45); g.gain.linearRampToValueAtTime(0.0001,t+len); n.connect(f); f.connect(g); return g; };
+  band('bandpass',1900,520,0.9,1.2,0.08,L).connect(go); band('lowpass',420,160,0.7,0.5,0.03,L*0.6).connect(go);
+  const h=band('highpass',3200,2400,0.5,0.3,0.1,L*1.15), w=ac.createGain(), o=ac.createOscillator(), d=ac.createGain(); w.gain.value=0.6; o.frequency.value=31; d.gain.value=0.4; o.connect(d); d.connect(w.gain); h.connect(w); w.connect(go);
+  n.start(t,Math.random()*0.8); n.stop(t+L*1.3); o.start(t); o.stop(t+L*1.3); }
+/* Dracula goes home in two quick backdashes along the ground, as Alucard does (the user, Dec 26; for a moment it was a hop): off hard and slowing at once,
+   his front foot up and his coat flared (frames of his second slash), a breath, and again. An arc of DASH is that: no height, all its speed at the start; OFF: his push into it, at one speed */
+const DASH=-1, OFF=1e-4, dracDash=k=>[['attack2',[2],0.07*k,1,0.85,OFF],['attack2',[10],0.32*k,0.85,0.5,DASH],['attack2',[11],0.07*k,0.5,0.5],['attack2',[2],0.07*k,0.5,0.35,OFF],['attack2',[10],0.32*k,0.35,0,DASH],['attack2',[11,12,13],0.15*k,0,0]], DRAC_DASH=520, DRAC_DONE={attack:13,attack2:12,attack3:19,attack4:27};
 const WAYS={
   tituba:{
     attack:{hit:['attack',17],in:[...catIn,['attack2',[15],0.08,1,1],['attack',[13,14,15,16],0.22,1,1]],again:[['attack',[12,14,16],1,0,1]],after:[['attack',[17,18,19,20,21],1,1,1]],afterMs:190,out:catBack,outMs:300},
@@ -50,9 +58,9 @@ const WAYS={
     spin:{hit:['spin',10],in:[['spin',[1,2,3,14,14],0.36,0,0],['spin',[4,5,6,7,8,9],0.64,0,1]],turns:2,after:[['spin',[10,11,12,13],1,1,0.94]],afterMs:200,out:[['spin',[4,5,6,7,8,9,10,11,12,13],0.72,0.94,0],['spin',[14,15,16,17,18],0.28,0,0]],outMs:620}},
   dracula:{
     /* (his slashes keep their own frames and pace, a chain's too: he glides in as his foot goes out; the last one's played to its end, done: the frame
-       he's on guard again, and only then the hop back. The user, Dec 26: he slid home still holding his last swing) */
+       he's on guard again, and only then back home (dracDash). The user, Dec 26: he slid home still holding his last swing) */
     attack:{own:true,rush:170}, attack2:{own:true,rush:170},
-    spell:{hit:['spell',7],in:[['spell',[1,2,3],0.4,0,0],['spell',[4,5],0.4,0,1],['spell',[6],0.2,1,1]],after:[['spell',[7,8,9,10,11,12],1,1,1]],afterMs:330,out:[['spell',[13,14,15,16,17,18],0.42,1,1],...dracHop(0.58,20)],outMs:640},
+    spell:{hit:['spell',7],in:[['spell',[1,2,3],0.4,0,0],['spell',[4,5],0.4,0,1],['spell',[6],0.2,1,1]],after:[['spell',[7,8,9,10,11,12],1,1,1]],afterMs:330,out:[['spell',[13,14,15,16,17,18],0.34,1,1],...dracDash(0.66)],outMs:790},
     bats:{hit:['bats',10],in:[['bats',[2,4],0.3,0,0],['bats',[5,6,7,8,9],0.7,0,1]],after:[['bats',[10,11,12,13,14],1,1,1]],loop:80,afterMs:200,out:[['bats',[15,16,17,18],0.8,1,0],['bats',[19,20],0.2,0,0]],outMs:420}},
   dizzy:{attack:{far:34,hit:['attack',4],in:[['attack',[0,1,2],0.7,0,0.2],['attack',[3],0.3,0.2,1]],again:[['attack',[2,3],1,0,1]],after:[['attack',[4,5],1,1,1]],afterMs:190,out:[['attack',[6,7,8,9,10,11],1,1,0]],outMs:420}}};
 /* the skills that go (by id): which way, if not the sheet they play; 'group' before all of them */
@@ -126,7 +134,7 @@ function wayMake(A){
   if(Y.own&&!S) return;                                                    /* (his chain's sheets not in yet: struck from where he stands) */
   if(Y.own){ const M=(ms,w0,w1,i)=>add([[null,null,1,w0,w1]],ms,-1,i); M(Math.max(1,h-Y.rush),0,0,0); M(h-t,0,1,0);
     for(let i=1;i<S.length;i++){ const q=S[i].hit; M(Math.max(1,q-t-130),1,1,i-1); add([[null,null,1,0,1]],q-t,i-1,i); }
-    const z=S[S.length-1], n=DRAC_DONE[z.k], e=Math.max(last+120,n!=null&&n<z.z?z.t0+(n+1-z.a)*z.ms+(z.h?z.h[1]:0):z.t1); M(e-t,1,1,S.length-1); add(dracHop(1,clamp(Math.hypot(W.spots[0].x,W.spots[0].y)*0.17,14,WIDE?38:30)),DRAC_HOP,-1,S.length-1); A.dur=t; A.hitK=S[0].hit/t; A.way=W; return; }
+    const z=S[S.length-1], n=DRAC_DONE[z.k], e=Math.max(last+120,n!=null&&n<z.z?z.t0+(n+1-z.a)*z.ms+(z.h?z.h[1]:0):z.t1); M(e-t,1,1,S.length-1); add(dracDash(1),DRAC_DASH,-1,S.length-1); A.dur=t; A.hitK=S[0].hit/t; A.way=W; return; }
   const loopTo=(st,T)=>{ const [sheet,fr,,w0,w1,arc,h0,h1]=st[0], N=Math.max(1,Math.round((T-t)/(Y.loop||90))), q=Array.from({length:N},(_,i)=>fr[i%fr.length]); add([[sheet,q,1,w0,w1,arc,h0,h1]],T-t,-1,W.k||0); };
   { const I=Y.turns?Y.in.map((q,i)=>i===Y.in.length-1?[q[0],[...q[1],10,11,12,13,...q[1]],...q.slice(2)]:q):Y.in; add(I,h,-1,0); upTo(h); }
   if(S) for(let i=1;i<S.length;i++){ const P=WAYS[id][S[i-1].k]||Y, Q=WAYS[id][S[i].k]||Y, g=S[i].hit-S[i-1].hit; W.k=i-1; add(P.after,Math.min(P.afterMs,g*0.4),-1,i-1); add(Q.again||Q.in,S[i].hit-t,i-1,i); upTo(S[i].hit); }
@@ -138,17 +146,17 @@ function wayMake(A){
 function wayAt(A,t){
   const W=A.way, L=W.segs; if(t>=L[L.length-1].t1) return {x:0,y:0,up:0,sheet:null}; const g=L.find(q=>t<q.t1), u=clamp((t-g.t0)/(g.t1-g.t0),0,1);
   const P=i=>{ if(i<0) return {x:0,y:0}; if(!W.spots[i]) { if(!(A.next&&A.next[i])) return P(i-1); W.spots[i]=W.spotOf(i); } return W.spots[i]; };
-  const a=P(g.from), z=P(g.to), w=g.w0+(g.w1-g.w0)*(g.arc?u:wayEase(u)); let x=a.x+(z.x-a.x)*w, y=a.y+(z.y-a.y)*(W.air?Math.min(1,w):w);
+  const a=P(g.from), z=P(g.to), w=g.w0+(g.w1-g.w0)*(g.arc===DASH?1-Math.pow(1-u,2.4):g.arc?u:wayEase(u)); let x=a.x+(z.x-a.x)*w, y=a.y+(z.y-a.y)*(W.air?Math.min(1,w):w);
   if(W.air&&t>=W.air.t0&&t<W.air.t1){ const q=W.air, v=(t-q.t0)/(q.t1-q.t0), s=W.spots[0]; return {x:s.x*q.w*v,y:s.y*Math.min(1,q.w*v),up:q.top*4*v*(1-v),sheet:g.sheet,i:g.fr[Math.min(g.fr.length-1,Math.floor(u*g.fr.length))],g}; }
   if(W.none) x=y=0; if(W.lap&&w<0){ x=w*(W.home.x-FX0()+80); y=0; }
   if(W.jab&&t>W.jab.at&&t<W.jab.till+60) x-=Math.abs(Math.sin((t-W.jab.at)/FLURRY_GAP*Math.PI))*W.jab.by;
-  return {x,y,up:g.h0+(g.h1-g.h0)*u+Math.sin(u*Math.PI)*g.arc,sheet:g.sheet,i:g.fr?g.fr[Math.min(g.fr.length-1,Math.floor(u*g.fr.length))]:0,g}; }
+  return {x,y,up:g.h0+(g.h1-g.h0)*u+(g.arc>0?Math.sin(u*Math.PI)*g.arc:0),sheet:g.sheet,i:g.fr?g.fr[Math.min(g.fr.length-1,Math.floor(u*g.fr.length))]:0,g}; }
 /* the party's places this frame moved by it (drawBattleScene; p.lift: up off their shadow), copies of them a moment ago behind (p.ghosts:
    each as they were then), and dust where they push off and come down */
 function dashParty(L){
   const A=B.anim, W=A&&A.way; if(!FX2||!W||A.t<0) return; const p=L.find(q=>q.id===A.who); if(!p||p.flip) return;
   const s=wayAt(A,A.t), g=[]; for(const [d,a] of [[96,0.12],[62,0.2],[30,0.32]]){ if(A.t<d) continue; const q=wayAt(A,A.t-d); if(Math.hypot(q.x-s.x,q.y-s.y)>9) g.push({x:p.x+q.x,y:p.y+q.y-q.up,a,t:A.t-d}); }
-  if(s.g!==W.last){ const was=W.last; W.last=s.g; if(was&&was.arc>14||s.g&&s.g.arc>14) wayDust(p.x+s.x,p.y+s.y,A.who==='kaitlyn'?1:0.6); }
+  if(s.g!==W.last){ const was=W.last; W.last=s.g; if(s.g&&s.g.arc===OFF){ wayDust(p.x+s.x+10,p.y+s.y,0.6); if(!(sfxAt('drac_dash')>0)) coatSweep(s.g.w0>0.7?1:1.14); } if(was&&was.arc>14||s.g&&s.g.arc>14) wayDust(p.x+s.x,p.y+s.y,A.who==='kaitlyn'?1:0.6); }
   p.ghosts=g; p.among=s.x>30&&(A.who==='kaitlyn'||A.who==='dracula');            /* (a small one behind a nearer pest would be lost: they're drawn over it) */
    p.x+=s.x; p.y+=s.y; p.lift=s.up; W.dy=s.y; }
 /* (what heals them on the way, Dracula's Midnight Snack, shows where they are, not where they started) */

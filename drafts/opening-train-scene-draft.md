@@ -74,4 +74,4 @@ straw hat, a pineapple on his knees (Panama). The pelican, already on his post b
 1. **The biscuit:** yes.
 2. **The mailman** is never seen again: a voice and a cap.
 
-Next: the six stills, one at a time, starting with the train. Nothing's animated until its still is approved.
+The six stills are drawn (the art folder's `cutscenes/the way to sweetbay/`) and on the Good or bad page. Nothing's animated until its still is approved.

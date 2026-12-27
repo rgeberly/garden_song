@@ -1504,6 +1504,14 @@ function sysTouch(x,y){
     if(sys.focus==='list'&&sys.idx===i&&(t!=='Status'||R.rows[i].rename)) sysActivate(i);
     else { sys.focus='list'; sys.idx=i; } }
 }
+/* what a skill or song grows with, for the line with its name and cost (the user, Dec 26): the stat its blows are reckoned from (kick, songPower, useSkill's own
+   sums), Luck and Agility for a theft, max HP for what heals a share of it; '' for what's always the same (Cover, Hiss, Zoomies). STAT_WORDS: a description's own
+   "from Strength" is left out there, as it's just above */
+const STAT_WORDS=/ from (?:Strength|Intelligence|Agility|Defense)(?=[.,: ])/g;
+function skillStat(s,id){ if(s.field) return '';
+  if(s.pow>0) return (id==='kaitlyn'?(s.song?'int':'str'):s.stat||(s.pecks?'agi':'int')).toUpperCase();      /* (INT, STR, AGI, DEF: the user) */
+  if(s.mock) return 'INT'; if(s.steal) return 'LUCK & AGI';
+  return s.heal||s.mend||s.mendAll||s.revive||s.reviveAll||s.graze||s.ouro?"Max HP":''; }
 /* what the highlighted row means, for the footer */
 function sysFoot(){
   const R=sysRows().rows[sys.idx], t=sysTab(); if(!R) return null;
@@ -1513,7 +1521,8 @@ function sysFoot(){
     str:"Power of plain attacks.",agi:"Who moves first in battle.",def:"Softens the hits you take.",
     int:"Power of songs, spells and special moves.",luk:"Better odds of seeds and bonus coins."}[R.stat]];
   if(t==='Skills'){ const s=R.skill, known=knowsSkill(whoId(),s);
-    return known?[s.name+(s.mp?"  ·  "+mpCost(s,whoId())+" MP":""),s.desc+(s.field&&!fieldUsable(s)?"  (spent today)":"")]
+    const st=skillStat(s,whoId());
+    return known?[s.name+(s.mp?"  ·  "+mpCost(s,whoId())+" MP":"")+(st?"  ·  "+st:""),s.desc.replace(STAT_WORDS,'')+(s.field&&!fieldUsable(s)?"  (spent today)":"")]
                 :["????","Learned at level "+s.lv+"."]; }
   if(t==='Lore') return loreFoot(R);
   if(t==='Settings'&&R.set.press) return [R.set.name,R.set.about()];      /* (a key or button to bind: 74-controls.js) */
@@ -1691,8 +1700,8 @@ function drawSysIn(){
           TS(padOn()||!IS_TOUCH?sideBtn('square','speed')+(isFav(r)?"Unfavorite":"Favorite"):"Tap the picture: favorite",P.x+P.w-16,fy+22,13,'#ffe08a','right'); }
         wrapLines(I2.desc,wideUp(13,4),P.w-100).slice(0,WIDE?3:5).forEach((ln,i)=>TS(ln,P.x+84,fy+38+wideUp(0,4)+i*(WIDE?18:13),wideUp(13,4),'#c8d4ff')); } }
     else { const f=sys.focus==='list'?sysFoot():null;
-      if(f){ TS(f[0],P.x+16,fy+22,ez(18,15),'#f4f6ff',null,true);
-        wrapLines(f[1],ez(wideUp(15),13),P.w-36).slice(0,WIDE?2:3).forEach((ln,i)=>TS(ln,P.x+16,fy+41+wideUp(0,2)+i*(WIDE?19:15),ez(wideUp(15),13),'#c8d4ff')); }
+      if(f){ TSfit(f[0],P.x+16,fy+22,P.w-32,ez(18,15),'#f4f6ff',null,true);
+        calRoll('foot'+f[0],wrapLines(f[1],ez(wideUp(15),13),P.w-36),WIDE?2:3,P.x+16,fy+41+wideUp(0,2),P.w-32,WIDE?19:15,(ln,y)=>TS(ln,P.x+16,y,ez(wideUp(15),13),'#c8d4ff')); }      /* (more than fits rolls up: it used to be cut off) */
       else TS(HT("Tap a row to see it; tap again to use it.",""),P.x+P.w/2,fy+44,15,'#8a94c4','center'); } }
   if(G.msgT>0&&t!=='Equip') TS(G.msg,P.x+P.w/2,P.y+P.h-(footH()?footH()+14:12),15,'#ffe08a','center');
 }

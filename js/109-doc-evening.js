@@ -16,7 +16,7 @@ DATEW.Doc={
   /* her answers, when he asks */
   asked:{q:["\"...I can pay you?\"","He's holding his breath."],a:[
     [1,"You don't have to pay me",[['C',"Oh, good.",'doc-grin'],['C',"I'd already been to the bank.",'doc-bashful']]],
-    [1,"I'd love to",[['C',"You would?",'doc-eureka'],['C',"...I'd only prepared for the other answer. I have a pamphlet.",'doc-anxious'],['K',"Can I still have the pamphlet?",'kaitlyn-grin'],['C',"...It's mostly diagrams.",'doc-bashful']]],
+    [1,"I'd love to",[['C',"You would?",'doc-eureka'],['C',"...I'd only prepared for the other answer. I have a pamphlet explaining some of my best qualities.",'doc-anxious'],['K',"Can I still have the pamphlet?",'kaitlyn-grin'],['C',"...It's mostly diagrams.",'doc-bashful']]],
     [0,"Not right now",[['C',"Of course. Yes. Good.",'doc-anxious'],['C',"...I'll leave it as pending."]]]]},
   invite:[['K',"Doc? About that finding you left as pending.",'kaitlyn-bashful'],['C',"...Yes?",'doc-anxious'],['K',"Yes.",'kaitlyn-warm-smile'],['C',"Yes as in \"yes, what,\" or yes as in-",'doc-anxious'],['K',"Yes, Doc.",'kaitlyn-grin'],['C',"Oh.",'doc-eureka']],
   again:[['K',"Would you want to go and look at the sky again?",'kaitlyn-bashful'],['C',"I've been keeping it open. The, um. The evening.",'doc-bashful'],['C',"All of them."]],
@@ -31,7 +31,7 @@ DATEW.Doc={
   meet:[['C',"Over here. In the, um. In the dark.",'doc-bashful'],['C',"...That sounded different in my head.",'doc-anxious'],['K',"Have you been waiting long?",'kaitlyn-warm-smile'],['C',"No."],['C',"Since seven.",'doc-bashful']],
   meet2:[['C',"Same dark. I kept it for us.",'doc-grin'],['K',"How long have you been here?",'kaitlyn-side-eye'],['C',"Since six. I wanted to beat my time.",'doc-bashful']],
   wear:{everyday:[['C',"You wore the flannel. That's my favorite of your...",'doc-bashful'],['C',"Of all flannels.",'doc-anxious']],nightbloom:[['C',"...",'doc-eureka'],['K',"Doc? Breathe.",'kaitlyn-concerned'],['C',"Yes. Thank you. I knew I'd forgotten something.",'doc-anxious']],
-    sunday:[['C',"You look like the first day of spring.",'doc-bashful'],['C',"In a, um. A non-allergic way.",'doc-anxious']],coat:[['C',"A coat. Good. That's very sound, thermally.",'doc-contemplating']]},
+    sunday:[['C',"You look like the first day of spring.",'doc-bashful'],['C',"In a, um. A non-allergic way.",'doc-anxious']],coat:[['C',"A coat. And it's very chic. Yes, not too bad, not too bad.",'doc-contemplating']]},
   shoes:[], shoes2:[],
   where:["Where to first?","He's brought two satsumas' worth of courage."], stops:{swing:"The swing",flowers:"The flowers"},
   other1:{swing:[['C',"We never did the swing. I've thought about it since.",'doc-contemplating']],flowers:[['C',"We never did the flowers. It's all right. I've taken something for them.",'doc-contemplating']]},
@@ -52,9 +52,9 @@ DATEW.Doc={
   dark:[['K',"(He brought five. He's had four.)",'kaitlyn-side-eye']], dark2:[['K',"(He brought nine. He's had seven.)",'kaitlyn-side-eye']],
   sky:[['C',"There. It's only a film, really. A very big one, with the light behind it.",'doc-grin'],['C',"And everyone's read it wrong. They see a bear.",'doc-contemplating'],['C',"I see a left hand.",'doc-bashful']],
   sky2:[['C',"It's moved a little since last time. They do that. I still see the hand.",'doc-grin'],['C',"Read me another one?",'doc-bashful']],
-  find:{femur:"One long bone, with a knob at each end. It's lying down.",hand:"Now a hand. It's a left one. Count the fingers."},
-  found:{femur:[['C',"The femur. That's it.",'doc-eureka'],['C',"Longest one you've got. You could walk to it, if you had, um, long enough ones.",'doc-grin']],
-    hand:[['C',"Twenty-seven bones.",'doc-grin'],['C',"That one's missing a finger. I'd want to ask it how.",'doc-contemplating'],['K',"Fishing with Cap'n?",'kaitlyn-side-eye'],['C',"...That's the leading theory.",'doc-bashful']]},
+  find:{femur:"One long bone, with a knob at each end. It's lying down.",hand:"Now a hand. With one digit amputated. Count the fingers."},
+  found:{femur:[['C',"The femur. That's it.",'doc-eureka'],['C',"Longest bone you've got. And that one is even longer than yours. Not to say that... I mean, I think your leg length is perfectly sufficient.",'doc-grin']],
+    hand:[['C',"Twenty-seven bones.",'doc-grin'],['C',"That one's missing a finger. And a metacarpal. I'd want to ask it how.",'doc-contemplating'],['K',"Fishing with Cap'n?",'kaitlyn-side-eye'],['C',"...That's the leading theory.",'doc-bashful']]},
   wrong:{boat:"That's, um. That's a boat.",kite:"That's a kite. You can tell by the string.",femur:"That's still the femur. It's very settled.",hand:"Oh, you've seen the other one. Don't spoil it."},
   make:"Now you. Join some up, and I'll check it.", more:"Go on. It's trying to be something.", full:"That's seven. That's, um. That's a lot of bone.", done:"That's it", over:"Start over",
   name:["What is it?","\"I'll put down whatever you say.\""], names:{flute:"The Flute",pelican:"The Pelican",turnip:"The Turnip",hair:"Doc's Hair"},
@@ -62,17 +62,17 @@ DATEW.Doc={
     pelican:[['C',"Hollow bones. Pelicans. I ran to tell someone, the first time I saw that on a film.",'doc-grin'],['C',"There wasn't anyone to tell.",'doc-sad'],['K',"You can tell me.",'kaitlyn-warm-smile'],['C',"...They're HOLLOW, Kaitlyn.",'doc-eureka']],
     turnip:[['C',"You've put a turnip in the sky.",'doc-contemplating'],['C',"...Good. It needed one.",'doc-grin']],
     hair:[['C',"That isn't... Oh. Oh, that's quite good.",'doc-eureka'],['C',"The part's on the wrong side. But that's how I see it, too.",'doc-bashful']]},
-  q2:[{talk:[['C',"People think I sit in the dark because I don't like anyone.",'doc-contemplating'],['C',"Why do you think I do it?"]],q:["Why the dark?","He's asking the sky, mostly."],a:[
-      [2,"Pictures hold still",[['C',"...Yes.",'doc-eureka'],['C',"People move, and then I have to guess.",'doc-contemplating'],['C',"You hold still, sometimes. When you're listening. It's very kind.",'doc-bashful']]],
+  q2:[{talk:[['C',"People think I sit in the dark and look at images because I don't like anyone.",'doc-contemplating'],['C',"Why do you think I do it?"]],q:["Why the dark?","He's asking the sky, mostly."],a:[
+      [2,"Pictures hold still",[['C',"...Yes.",'doc-eureka'],['C',"People can be so busy, and I can get overwhelmed.",'doc-contemplating'],['C',"You hold still, sometimes. When you're listening. It's very kind.",'doc-bashful']]],
       [1,"It's good for contrast",[['C',"It IS. Thank you.",'doc-grin'],['C',"Everyone thinks I made that up."]]],
       [0,"You're a vampire?",[['C',"I have a reflection.",'doc-contemplating'],['C',"I practice in it.",'doc-bashful']]]]},
     {talk:[['C',"I've redone the chart of my week.",'doc-contemplating'],['C',"There's still a yellow part. Do you remember what it is?",'doc-bashful']],q:["The yellow part","He looks hopeful."],a:[
-      [2,"When I visit",[['C',"...It's all of tonight.",'doc-bashful'],['C',"I had to buy another crayon.",'doc-grin']]],
+      [2,"When I visit",[['C',"...It's all of tonight.",'doc-bashful'],['C',"I had to buy another highlighter.",'doc-grin']]],
       [1,"Satsumas?",[['C',"Those are orange.",'doc-contemplating'],['C',"They have their own chart."]]],
       [0,"Sleep",[['C',"There isn't a color for sleep.",'doc-contemplating'],['C',"I'll, um. I'll leave a space."]]]]}],
   up:[['C',"There's one more thing. It's better from the water.",'doc-contemplating']],
   /* the rail */
-  rail:[['C',"I'm usually at the light box by now. Your grandmother's films.",'doc-contemplating'],['C',"I told you, the day of the funeral. I look every night.",'doc-sad'],['C',"Tonight I put them in the drawer."],['C',"I told them I was going out.",'doc-bashful']],
+  rail:[['C',"I'm usually at the light box by now. Reviewing your grandmother's films.",'doc-contemplating'],['C',"I told you, the day of the funeral. I look every night.",'doc-sad'],['C',"Tonight I put them in the drawer.",'doc-sad'],['C',"I told them I was going out.",'doc-bashful']],
   railAfter:[['C',"I put her films away, you know. After. In a proper folder, with her name on it.",'doc-contemplating'],['C',"I'd wanted there to be something I missed.",'doc-sad'],['C',"There wasn't. It was only a very old story."]],
   rail2:[['C',"Same rail. Same water.",'doc-contemplating'],['C',"I've slept, since. Some. It isn't how I remembered it.",'doc-bashful']],
   q3:{first:{talk:[['C',"...Kaitlyn.",'doc-sad'],['C',"Did I miss something?",'doc-sad']],q:["\"Did I miss something?\"","He really wants to know."],a:[
@@ -84,12 +84,12 @@ DATEW.Doc={
       [1,"Sleep?",[['C',"I've heard good things.",'doc-contemplating']]],
       [0,"Cap'n fishes",[['C',"Cap'n also eats what's on the dock.",'doc-anxious']]]]},
     second:{talk:[['C',"Your grandmother helped me name the clinic.",'doc-contemplating'],['C',"Do you remember what she said?"]],q:["Sunshine Radiology","He's told you this once."],a:[
-      [2,"It should want you well",[['K',"\"It should sound like it wants you to get better.\"",'kaitlyn-warm-smile'],['C',"...Yes.",'doc-sad'],['C',"I read the sign on my way in. Even at two in the morning. Mostly then."]]],
+      [2,"It should want you well",[['K',"\"It should sound like it wants you to get better.\"",'kaitlyn-warm-smile'],['C',"...Yes.",'doc-sad'],['C',"It makes me want to get better too. I read the sign on my way in. Even at two in the morning. Mostly then."]]],
       [1,"Put her name on it",[['C',"She said that was a coincidence.",'doc-contemplating'],['C',"Then she had me paint it bigger.",'doc-grin']]],
       [0,"It needed windows",[['C',"She did say that.",'doc-contemplating'],['C',"...Separately.",'doc-bashful']]]]}},
   lovely:[['C',"I wrote tonight's report yesterday. \"No significant findings.\" So I wouldn't be disappointed.",'doc-bashful'],['C',"...I'll have to amend it.",'doc-grin']],
   nice:[['C',"That was within normal limits.",'doc-grin'],['C',"I know how that sounds. It's the best thing I ever get to say to anybody.",'doc-bashful']],
-  poor:[['C',"Well.",'doc-anxious'],['C',"...Clinical correlation recommended.",'doc-contemplating']],
+  poor:[['C',"Well.",'doc-anxious'],['C',"Suspect non-survivable injury. ...Clinical correlation recommended.",'doc-contemplating']],
   bye:["It's getting very late","He's wide awake."], ends:{night:"Goodnight, Doc",hug:"Hug him",kiss:"Ask to kiss him",shake:"Shake his hand"},
   shake:[['C',"Good grip. Good, um. Good capillary refill.",'doc-contemplating']],
   goodnight:[['K',"Goodnight, Doc.",'kaitlyn-warm-smile'],['C',"Goodnight, Kaitlyn. Walk in the lit part.",'doc-bashful'],['C',"I'll be over in the other part."]],
@@ -101,10 +101,10 @@ DATEW.Doc={
   got:"Got A Film of the Sky!", film:n=>({who:"SKY, ONE VIEW",rep:"Technique: one blanket, no lantern. Read by Kaitlyn. IMPRESSION: "+n+". I agree.",pic:'sky'}),
   alone:[['K',"I hope he finds his way back in the dark.",'kaitlyn-in-love'],['K',"...What am I saying? It's Doc.",'kaitlyn-grin']],
   missed:["Oh! No, no, I'm sorry. I'm sure I said it wrong.","...There were five satsumas. There aren't now."],
-  after:{poor:["I've been going over the other evening. There are some, um, limitations.","I'd recommend repeating it."],nice:["I slept last night. From about three until it was light out.","I told Lil. She wrote it down."],
-    lovely:[["I only looked at one film last night. It was yours.","It's normal. It's so NORMAL."],["I've moved the light box over by the window.","For comparison."]],
+  after:{poor:["I've been going over the other evening. There were some, um, limitations.","I'd recommend repeating it."],nice:["I slept last night. From about three until it was light out.","I told Lil. She wrote it down."],
+    lovely:[["I only looked at one film last night. It was yours.","It's normal. It's so NORMAL.",{text:"...It's beautiful.",face:'doc-bashful'}]],
     kiss:[["My resting heart rate's up eleven percent.","I've decided to leave it."],["Phil asked why I was smiling. I said it was gas.","I panicked."]]},
-  ex:{"Cap'n":["Cap'n told me. I'm, um. I'm glad.","Somebody should be keeping an eye on those feet."],any:["I heard. I'm, um. I'm glad. You look well.","...Your stars are still up. I check."]},
+  ex:{"Cap'n":["Cap'n told me. I'm, um. I'm happy for you.","Somebody should be keeping an eye on those feet."],any:["I heard. I'm, um. I'm okay. You look well.","...Your stars are still up. I check."]},
   about:{Lil:[['today',["Doc asked me for a bow tie. I've got nine.","He held one up to the mirror, said \"Oh, no,\" and left."]],['after',["Doc came by at eight in the MORNING. Awake. Humming.","I checked him for a fever."]]]},
   memory:["The Bones of the Sky","A dark lawn, five satsumas and a very big film"]
 };

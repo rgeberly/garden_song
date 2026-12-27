@@ -175,6 +175,7 @@ const SFX_MOMENTS=[
   SM('jack_giggle',"Fights","The jack-in-the-box's giggle","Very quiet, as it's beaten.",[['gheegheeghee_(head_1)',0.3]]),
   SM('mourn_wail',"Animals and voices","The Mourner's wail","On the map, as it sees her: she can't move.",[['ghost_sound_scream',0.7]]),
   SM('cannon_fire',"Fights","The loose cannon","It goes off, at anyone.",[['thunder',0.6],['low_boom',0.9]]),
+  SM('drac_dash',"Fights","Dracula's backdash","Each of his two quick dashes home after a swing.",[],{madeup:"a coat sweeping past, boots brushing the ground"}),
   SM('drum_roll',"Fights","The Tin Drummer's roll","The other pests fall in step.",[],{madeup:"a snare drum"}),
   SM('pest_snag',"Fights","Something's snatched","A bilge rat or a dead gull takes a thing out of the bag.",[['pickup',0.8]]),
   SM('pest_dig',"Fights","Down a hole","The gravedigger mole and the mole cricket digging in, and coming up.",[['gravel_step',1],['gravel_step',0.9,110],['clearing_a_dead_plant',0.6]]),

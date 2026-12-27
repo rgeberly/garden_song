@@ -19,8 +19,8 @@ const PARKW={
   Ruby:[["I went so high on that swing once, darling, I lost a shoe.","It's still out there."],["Don't tell a soul, but I come here NOT to be looked at.","...You may look a little."]],
 };
 /* spots, park px (their feet): the dock's rail, the shelter at its end, the azaleas, the swing, the big oak, the lamp, the grass to the south */
-const PARK_SPOTS=(()=>{ const rail=[400,342,0], rail2=[318,342,0], shelter=[252,345,5] /* (beside it: under its roof their heads were hidden) */, az=[800,540,0], az2=[676,474,2], swing=[690,262,1], oak=[600,285,0], lamp=[812,332,4], south=[720,600,5], w=(s,n)=>[...s,{w:n}];
-  return {Lil:[w(az,2),south,lamp,oak],Chason:[lamp,w(oak,2),south],"Cap'n":[w(shelter,4),rail,rail2],Doc:[w(shelter,2),rail,oak],'Sister Colette':[w(shelter,2),w(rail,2),oak],Ginger:[w(oak,2),w(rail,2),swing],Gerald:[w(az,3),w(az2,2),oak,south],Ruby:[w(swing,3),az,rail]}; })();
+const PARK_SPOTS=(()=>{ const rail=[400,342,0], rail2=[318,342,0], shelter=[252,345,5] /* (beside it: under its roof their heads were hidden) */, shade=[176,336,5] /* (right under it, now the roof fades: Sister Colette, or why the umbrella: the user) */, az=[800,540,0], az2=[676,474,2], swing=[690,262,1], oak=[600,285,0], lamp=[812,332,4], south=[720,600,5], w=(s,n)=>[...s,{w:n}];
+  return {Lil:[w(az,2),south,lamp,oak],Chason:[lamp,w(oak,2),south],"Cap'n":[w(shelter,4),rail,rail2],Doc:[w(shelter,2),rail,oak],'Sister Colette':[w(shade,4),oak],Ginger:[w(oak,2),w(rail,2),swing],Gerald:[w(az,3),w(az2,2),oak,south],Ruby:[w(swing,3),az,rail]}; })();
 { /* the ways: through the village to the church square's path (TOWN_AT's west), across the square, and in by the park's gate */
   const W=[22,332], TOWN={Lil:[[633,415],[386,370],W],Chason:[[160,306],[194,318],[190,338],[158,342],W],"Cap'n":[[497,305],[154,342],W],Ginger:[[287,274],[246,306],[190,338],[150,342],W],
       Gerald:[[169,653],[214,522],[214,514],W],road:[[633,675],[214,546],[214,514],W],bar:[[425,199],[334,254],[190,338],[150,342],W]},
@@ -42,6 +42,8 @@ const PARK_SPOTS=(()=>{ const rail=[400,342,0], rail2=[318,342,0], shelter=[252,
     const go=trip(V.t0,[...V.legs.map(([p,R])=>[p,plain(R)]),['bayside',way.map(p=>p.slice())]],{on:V.on}), ret=trip(V.till,[['bayside',back(way)],['square',back(sq)],...(V.home||[['town',back(TOWN.bar)]]).map(([p,R])=>[p,plain(R)])],{on:V.on});
     V.at=go.end; const stay={t0:go.end,t1:V.till,place:'bayside',at:at.slice(0,2),dir:at[2],reach:30,on:V.on,life:{spots:S,counter:null}}; if(V.busk) stay.busk=true;
     F.sched.unshift(...go,stay,...ret); (FOLK_TALK[V.n].lines).unshift(...PARKW[V.n].map((t,i)=>({t,now:true,if:()=>G.area==='bayside'&&Math.floor((G.day-1)/DAYS_PER_SEASON)%2===i}))); });
+  /* (Sister Colette folds her umbrella under the shelter's roof) */
+  folkHere=(was=>function(key){ const L=was.apply(this,arguments); if(key==='bayside') for(const o of L) if(o.umbrella&&o.name==='Sister Colette'){ const [x0,y0,x1,y1]=PARK_ROOF.under; if(o.x>x0&&o.x<x1&&o.y>y0&&o.y<y1) o.umbrella=false; } return L; })(folkHere);
   window.visitTest=n=>{ if(!ALL_TEST&&!PARTY_TEST) return "Open the game with ?alltest first."; const V=VISITS.find(v=>v.n===n); if(!V) return VISITS.map(v=>v.n).join(', '); story=null; ask=null; G.scene='world';
     for(let i=0;i<200&&!V.on();i++) G.day++; G.clock=V.at+25; goTo('bayside'); return n+", day "+G.day; };
 }
@@ -49,7 +51,7 @@ const PARK_SPOTS=(()=>{ const rail=[400,342,0], rail2=[318,342,0], shelter=[252,
 /* ---------- the pelican on his post (tools/build_pelican.py) ----------
    He sits (the first frame) and now and then shuffles his feet, shakes himself out with his bill open, or opens his wings (PEL_DO: how likely each, ms a frame), oftener by
    day; someone coming along the dock right by him has him up on his toes. His post is the painting's. */
-const PEL_DO={shift:{w:4,ms:70},head:{w:2.5,ms:46},wings:{w:1.4,ms:50}}, PEL_REST=[4000,12000], PEL={act:null,t:0,wait:3500,near:false,last:null}, PEL_HOLD=420;
+const PEL_DO={shift:{w:4,ms:70},head:{w:2.5,ms:46},wings:{w:1.4,ms:50}}, PEL_REST=[8000,13000], PEL={act:null,t:0,wait:3500,near:false,last:null}, PEL_HOLD=420;
 let IMG_PEL=null; const pelImg=()=>{ if(typeof PELICAN==='undefined') return null; if(!IMG_PEL) IMG_PEL=fetchImg(PELICAN.img); return imgOk(IMG_PEL)?IMG_PEL:null; };
 function pelicanDo(k){ if(PELICAN[k]&&PELICAN[k].length){ PEL.act=k; PEL.t=0; PEL.last=k; } }
 function pelicanTick(dt){ if(PEL.act){ PEL.t+=dt; const A=PEL_DO[PEL.act], n=PELICAN[PEL.act].length; if(PEL.t>=n*A.ms+(PEL.act==='wings'?PEL_HOLD:0)){ PEL.act=null; PEL.wait=rnd(PEL_REST[0],PEL_REST[1])*(daylight()<0.3?2.2:1); } return; }
@@ -78,7 +80,7 @@ function bayBird(P,dt){
 /* ---------- the shelter's roof (the user, Dec 26): it fades while anyone's under it, or they'd be out of sight ----------
    (the painting has it too: parkOpen lays the bay's own water over that, tools/build_park_roof.py). PARK_ROOF: its piece in the props, by where it is in the painting (px of 4032), the row its eaves end at, and the ground under it in world px; roofSee is asked
    by propEnts (02-world.js) for every piece */
-const PARK_ROOF={x:211,y:724,eaves:986,under:[62,300,250,378],a:0.2,ms:260,k:0,t:0,box:[190,700,600,296]};
+const PARK_ROOF={x:211,y:724,eaves:986,under:[62,300,250,378],a:0.5,ms:260,k:0,t:0,box:[190,700,600,296]};
 const IMG_OPEN={}; const openImg=()=>{ const k=season(); if(!IMG_OPEN[k]) IMG_OPEN[k]=fetchImg('assets/sprites/park_open_'+k+'.webp'); return imgOk(IMG_OPEN[k])?IMG_OPEN[k]:null; };
 function parkOpen(cam){ const im=openImg(), R=PARK_ROOF; if(!im||R.k<=0) return; const f=placeW(curPlace())/4032, [x,y,w,h]=R.box; b.save(); b.globalAlpha*=R.k; b.imageSmoothingEnabled=true; b.drawImage(im,x*f-cam.x,y*f-cam.y,w*f,h*f); b.restore(); }
 function roofSee(key,x,y,w,h){ if(G.area!=='bayside'||Math.abs(x-PARK_ROOF.x)>40||Math.abs(y-PARK_ROOF.y)>40||w<400) return null;
