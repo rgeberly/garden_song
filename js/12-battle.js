@@ -3152,11 +3152,11 @@ const BACK_TAIL=s=>WIDE?88:/^((mountain_)?(spring|summer|fall|winter)|(forest|de
 const WIDE_BACK={beach_spring:{f:0.6,z:1.2,x:0}, trail_spring:{f:0.62}, trail_summer:{f:0.62}, trail_fall:{f:0.62}, trail_winter:{f:0.62},
   sea_summer:{f:0.66,x:0,z:1.06}, swamp_spring:{f:0.58}, cove_spring:{f:0.67}, backlane_spring:{f:0.52}, den_spring:{f:0.58}, graveyard_spooky:{f:0.58}, beach_winter:{f:0.58}, forest_spring:{f:0.56}, forest_summer:{f:0.56}, forest_fall:{f:0.56}, forest_winter:{f:0.56}, deepwoods_spring:{f:0.58}, deepwoods_summer:{f:0.58}, deepwoods_fall:{f:0.58}, deepwoods_winter:{f:0.58}, backlane_summer:{f:0.53}, backlane_fall:{f:0.53}, backlane_winter:{f:0.53}, seacave_spring:{f:0.67}, grotto_spring:{f:0.6}};
 function drawBackPic(c,im,x,y,w,h,bot){
+  const gap=bot-(y+h); if(gap<=0){ c.drawImage(im,x,y,w,h); return; }
+  const g1=gap+1, k=Math.min(1,g1/h)*im.naturalHeight;         /* (the picture's last rows, upside down, and a little way in under it, so no line shows where they meet) */
+  c.save(); c.translate(0,2*(y+h)-1); c.scale(1,-1);
+  c.drawImage(im,0,im.naturalHeight-k,im.naturalWidth,k,x,y+h-g1,w,g1); c.restore();
   c.drawImage(im,x,y,w,h);
-  const gap=bot-(y+h); if(gap<=0) return;
-  const k=Math.min(1,gap/h)*im.naturalHeight;                  /* (the picture's last rows, upside down) */
-  c.save(); c.translate(0,2*(y+h)); c.scale(1,-1);
-  c.drawImage(im,0,im.naturalHeight-k,im.naturalWidth,k,x,y+h-gap,w,gap); c.restore();
   /* (and a soft shade down over it, for when the windows aren't there to cover it) */
   const g=c.createLinearGradient(0,bot-gap*1.4,0,bot); g.addColorStop(0,'rgba(8,12,28,0)'); g.addColorStop(0.35,'rgba(8,12,28,.3)'); g.addColorStop(1,'rgba(8,12,28,.72)');
   c.fillStyle=g; c.fillRect(x,bot-gap*1.4,w,gap*1.4);
@@ -3214,9 +3214,11 @@ function backPlace(im,s,T0,T1){
   const h=Math.max((T1-BACK_TAIL(s)-HORIZON)/(1-f),(HORIZON-T0)/f,SCR_W/r)*(D.z||1), w=h*r;
   return [FX0()-(w-SCR_W)*(D.x===undefined?0.5:D.x),HORIZON-f*h,w,h];
 }
+/* part 'life': only what drifts across it (its picture's been drawn already, in layers: 122-back-layers.js) */
 function drawBattleBackdrop(dt,part){
   const P=BACKDROP[season()]||BACKDROP.spring, T0=BAND_TOP(), T1=BAND_BOT(), im=backdropImg();
-  if(im){
+  if(part==='life'){}
+  else if(im){
     const [x,y,w,h]=backPlace(im,backdropKey(),T0,T1);
     b.save(); b.imageSmoothingEnabled=true;
     { const z=1+12/SCR_W; b.translate(LW/2,HORIZON); b.scale(z,z); b.translate(-LW/2,-HORIZON); }      /* (a little over the edges, as the camera drifts) */
@@ -3224,7 +3226,7 @@ function drawBattleBackdrop(dt,part){
     if(GFX.dof||GFX.bloom) b.drawImage(hdBackdrop(im,x,y,w,h,T0,T1),FX0(),T0,SCR_W,T1-T0);
     else drawBackPic(b,im,x,y,w,h,T1); b.restore();
   } else { b.fillStyle='#000'; b.fillRect(FX0(),T0,SCR_W,T1-T0); }      /* its painting is still loading */
-  if(part!=='far') backdropLife(P,T0,T1,dt);       /* (the camera's far layer: just the picture) */
+  backdropLife(P,T0,T1,dt);
 }
 /* over the backdrop: drifting petals/leaves/snow, the hour */
 function backdropLife(P,T0,T1,dt){

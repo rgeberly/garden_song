@@ -79,6 +79,24 @@ function hdBloom(src){
     a[i]*=k; a[i+1]*=k; a[i+2]*=k; a[i+3]=255; }
   c.putImageData(d,0,0); return hdBlur(cv,HD_BLOOM.px);
 }
+/* the depth blur and bloom of a backdrop (cv: as wide as the screen, T0..T1), worked out from it at a quarter size, soft things anyway:
+   on(c) lays them on a canvas of that size, all of it filled; edge(n) softens a see-through one's edges as much (122-back-layers.js) */
+function hdLook(cv,T0,T1){
+  const W=cv.width, H=cv.height, quarter=s=>{ const q=hdCanvas(W/4,H/4), qc=q.getContext('2d'); qc.imageSmoothingEnabled=true; qc.drawImage(s,0,0,q.width,q.height); return q; };
+  const dk=gfxK('dof'), bk=gfxK('bloom'), bloom=bk>0?hdBloom(quarter(cv)):null, px=HD_DOF.px*Math.min(1.3,0.4+0.6*dk);
+  /* (the soft copy comes in at the top and bottom only, more of it the higher the level) */
+  const shade=mc=>{ const g=mc.createLinearGradient(0,0,0,H), at=v=>clamp(v,0,1), hz=(HORIZON-T0)/(T1-T0);
+    const [a0,s0,a1,s1]=HD_DOF.top.map((v,i)=>i%2?Math.min(1,v*dk):v), [b0,t0,b1,t1]=HD_DOF.bot.map((v,i)=>i%2?Math.min(1,v*dk):v);
+    g.addColorStop(0,'rgba(0,0,0,'+s0+')'); g.addColorStop(at(hz*a0),'rgba(0,0,0,'+s0+')'); g.addColorStop(at(hz*a1),'rgba(0,0,0,'+s1+')');
+    g.addColorStop(at(b0),'rgba(0,0,0,'+t0+')'); g.addColorStop(at(b1),'rgba(0,0,0,'+t1+')'); mc.fillStyle=g; mc.fillRect(0,0,W,H); };
+  const soft=s=>{ const m=hdCanvas(W,H), mc=m.getContext('2d'); mc.imageSmoothingEnabled=true; mc.drawImage(hdBlur(quarter(s),px),0,0,W,H); mc.globalCompositeOperation='destination-in'; shade(mc); return m; };
+  const O={soft:dk>0,px:px*4,
+    on(s){ const c=s.getContext('2d'); if(dk>0) c.drawImage(soft(s),0,0);
+      if(bloom){ c.imageSmoothingEnabled=true; c.globalCompositeOperation='lighter'; c.globalAlpha=HD_BLOOM.gain*bk; c.drawImage(bloom,0,0,W,H); }
+      c.globalCompositeOperation='source-over'; c.globalAlpha=1; },
+    edge(n){ if(!(dk>0)) return; const c=n.getContext('2d'), m=soft(n); c.globalCompositeOperation='destination-out'; shade(c); c.globalCompositeOperation='lighter'; c.drawImage(m,0,0); c.globalCompositeOperation='source-over'; }};
+  return O;
+}
 /* the backdrop as placed (im at x,y w x h, in scene px), for the band T0..T1, with its
    depth of field and bloom baked in: worked out once per backdrop and band */
 const HD_BACK=new Map(), HD_BACK_MAX=4;                    /* the last few made, newest last */
@@ -87,21 +105,7 @@ function hdBackdrop(im,x,y,w,h,T0,T1){
   if(HD_BACK.has(key)) return HD_BACK.get(key);
   const S=SC, W=SCR_W*S, H=(T1-T0)*S, cv=hdCanvas(W,H), c=cv.getContext('2d');
   c.imageSmoothingEnabled=true; drawBackPic(c,im,(x-FX0())*S,(y-T0)*S,w*S,h*S,H);
-  /* (both worked out at a quarter size: soft things anyway) */
-  const q=hdCanvas(W/4,H/4), qc=q.getContext('2d'); qc.imageSmoothingEnabled=true; qc.drawImage(cv,0,0,q.width,q.height);
-  const dk=gfxK('dof'), bk=gfxK('bloom'), bloom=bk>0?hdBloom(q):null, soft=dk>0?hdBlur(q,HD_DOF.px*Math.min(1.3,0.4+0.6*dk)):null;
-  if(soft){
-  /* the soft copy, faded in at the top and bottom only (more of it, the higher the level) */
-  const m=hdCanvas(W,H), mc=m.getContext('2d'); mc.imageSmoothingEnabled=true; mc.drawImage(soft,0,0,W,H);
-  mc.globalCompositeOperation='destination-in';
-  const g=mc.createLinearGradient(0,0,0,H), at=v=>clamp(v,0,1), hz=(HORIZON-T0)/(T1-T0);
-  const [a0,s0,a1,s1]=HD_DOF.top.map((v,i)=>i%2?Math.min(1,v*dk):v), [b0,t0,b1,t1]=HD_DOF.bot.map((v,i)=>i%2?Math.min(1,v*dk):v);
-  g.addColorStop(0,'rgba(0,0,0,'+s0+')'); g.addColorStop(at(hz*a0),'rgba(0,0,0,'+s0+')'); g.addColorStop(at(hz*a1),'rgba(0,0,0,'+s1+')');
-  g.addColorStop(at(b0),'rgba(0,0,0,'+t0+')'); g.addColorStop(at(b1),'rgba(0,0,0,'+t1+')');
-  mc.fillStyle=g; mc.fillRect(0,0,W,H);
-  c.drawImage(m,0,0); }
-  if(bloom){ c.globalCompositeOperation='lighter'; c.globalAlpha=HD_BLOOM.gain*bk; c.drawImage(bloom,0,0,W,H); }
-  c.globalCompositeOperation='source-over'; c.globalAlpha=1;
+  hdLook(cv,T0,T1).on(cv);
   try{ b.drawImage(cv,0,0,1,1); }catch(e){}      /* (drawn once, tiny, so the browser has it uploaded before a fight needs it) */
   HD_BACK.set(key,cv); while(HD_BACK.size>HD_BACK_MAX) HD_BACK.delete(HD_BACK.keys().next().value);
   return cv;
@@ -117,8 +121,10 @@ function hdPrebake(){
   if(typeof BACKDROPS==='undefined') return;
   const [T0,T1]=battleBand(), s=season();
   hdShaftImg(); hdVignetteFor(T0,T1);
+  if(typeof blAhead==='function') blAhead();                   /* (the backdrop where she is, in its layers: 122-back-layers.js) */
   if(!(GFX.dof||GFX.bloom)) return;
   [s,'mountain_'+s].filter(k=>BACKDROPS.includes(k)).forEach(k=>{ const im=backImgFor(k);
+    if(typeof blData==='function'&&camK()>0&&blData(im)) return;      /* (it'll be drawn in layers) */
     const go=()=>{ if(im.naturalWidth) hdBackdrop(im,...backPlace(im,k,T0,T1),T0,T1); };
     if(im.complete) go(); else im.addEventListener('load',go,{once:true}); });
 }
@@ -181,14 +187,14 @@ function hdVignetteFor(T0,T1){
   c.fillStyle=g; c.fillRect(-200,-H,400,H*2); c.restore(); HD_VIG={key,cv};
 }
 function hdVignette(T0,T1){
-  if(T0===undefined){ T0=BAND_TOP(); T1=BAND_BOT(); }
+  let o=0; if(T0===undefined){ T0=BAND_TOP(); T1=BAND_BOT(); o=6; }      /* (o: in a fight a little over the edges, as its backdrop is: the camera drifts, and a pale strip showed there) */
   const H=T1-T0;
   hdVignetteFor(T0,T1);
   if(!GFX.vignette) return;
   const a=HD_VIGNETTE*gfxK('vignette');                  /* (past 1: a second coat, darker still) */
   b.save(); b.imageSmoothingEnabled=true;
-  b.globalAlpha=Math.min(1,a); b.drawImage(HD_VIG.cv,0,T0,DRAW_W,H);
-  if(a>1){ b.globalAlpha=Math.min(1,a-1); b.drawImage(HD_VIG.cv,0,T0,DRAW_W,H); }
+  b.globalAlpha=Math.min(1,a); b.drawImage(HD_VIG.cv,-o,T0-o,DRAW_W+o*2,H+o*2);
+  if(a>1){ b.globalAlpha=Math.min(1,a-1); b.drawImage(HD_VIG.cv,-o,T0-o,DRAW_W+o*2,H+o*2); }
   b.restore();
 }
 

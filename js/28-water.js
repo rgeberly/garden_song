@@ -29,7 +29,7 @@ function waterTop(w,x){ if(w.poly){ let t=1e9; const P=w.poly;          /* (a po
   if(w.rect) return w.rect[1]; const [cx,cy,rx,ry]=w.ell, u=clamp((x-cx)/rx,-1,1); return cy-ry*Math.sqrt(1-u*u); }
 const inWater=(w,x,y)=>w.poly?inPoly(w.poly,x,y):w.rect?x>w.rect[0]&&x<w.rect[0]+w.rect[2]&&y>w.rect[1]&&y<w.rect[1]+w.rect[3]:((x-w.ell[0])/w.ell[2])**2+((y-w.ell[1])/w.ell[3])**2<1;
 /* (c: the view at WORLD_ZOOM; cam: the camera, in the place's px; kz: her size there) */
-function drawWaterFx(cam,area,kz){ if(dryPool(area)) return; waterFx(cam,area,kz); if(area!=='town') rainOnWater(cam,area); }      /* (the village fountain's: basinReflect, after the fountain itself) */
+function drawWaterFx(cam,area,kz){ if(dryPool(area)) return; waterFx(cam,area,kz); if(typeof drawPondFish==='function') drawPondFish(cam,area); if(area!=='town') rainOnWater(cam,area); }      /* (the village fountain's: basinReflect, after the fountain itself) */
 function waterFx(cam,area,kz){
   if(area==='beach'){ const k=waterK(); if(k>0) drawSea(cam,k); return; }
   if(area==='mountain'){ drawCalm(cam,area); drawFalls(cam,area); }

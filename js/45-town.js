@@ -96,7 +96,7 @@ const RUN_LAPS=r=>{ const L=[]; for(let i=0;i<=3*16+8;i++){ const a=i/16*Math.PI
   const M=PLACES.mountain;
   Object.assign(SUMMIT,{x:500,y:250});
   Object.assign(TINY_EGG,{x:580,y:1328});
-  M.pond={x:905,y:1135,rx:175,ry:122};              /* (reached from its bank, below the big rock: its walls retraced Dec 18) */
+  M.pond={x:905,y:1135,rx:175,ry:122,oval:[864,1148,45,19]};              /* (reached from its bank, below the big rock: its walls retraced Dec 18) */
   M.exits=[{x:412,y:1446,r:50,to:'garden',label:"Back to the garden"}]; M.arrive={garden:{x:412,y:1390,dir:0}};
   M.gather=[[500,250],[520,1330],[480,560],[300,940],[470,1150],[650,715]];
 })();

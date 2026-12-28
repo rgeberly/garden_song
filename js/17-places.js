@@ -244,7 +244,7 @@ const PLACES={
   /* Bayside Park (maps/bayside/, Dec 26, the user's idea): off the church square's west path, a quiet place by the bay under the live oaks,
      its dock going out to a shelter, where she can fish (the user). No pests. One painting, tinted for the seasons (TINTED) */
   bayside:{name:"Bayside Park", ground:'#7aa85a', path:'#dcc79c', w:1244, h:700,
-    pond:{x:104,y:412,rx:56,ry:26,oval:[100,408,24,9]}, sea:true, bay:true,             /* (off the shelter at the dock's end: the bay's own fish, 18-fishing.js) */
+    pond:{x:104,y:412,rx:56,ry:26,oval:[43,453,34,15]}, sea:true, bay:true,             /* (off the shelter at the dock's end: the bay's own fish, 18-fishing.js) */
     paths:[], trees:[], exits:[], arrive:{square:{x:1196,y:362,dir:6}}, people:[]},
   /* Bottlenose Cove (maps/cove/, Dec 18), east of the slough: its trail forks to the sea cave and round to the beach. One
      painting, tinted for each season (tools/cove_seasons.py); its walls and props tools/cove_map.py's, its water 28-water.js's */
@@ -269,7 +269,7 @@ const PLACES={
   garden:{name:"The Garden", noName:true, ground:'#7aa85a', path:'#c8b48a', w:864, h:864, paths:[], trees:[], exits:[], people:[],
     arrive:{town:{x:52,y:322,dir:2}, mountain:{x:238,y:40,dir:4}, trail:{x:812,y:470,dir:6}, beach:{x:812,y:470,dir:6}, house:{x:634,y:262,dir:4}}},
   beach:{name:"The Beach", ground:'#e8dcb8', path:'#d8c8a0', w:1244, h:700, paths:[], trees:[], exits:[],
-    pond:{x:944,y:470,rx:40,ry:30}, sea:true,                     /* (the end of the dock: sea fishing, 18-fishing.js) */
+    pond:{x:944,y:470,rx:40,ry:30,oval:[1000,495,38,17]}, sea:true,                     /* (the end of the dock: sea fishing, 18-fishing.js) */
     arrive:{garden:{x:80,y:150,dir:3},trail:{x:80,y:150,dir:3},boutique:{x:506,y:272,dir:4,fixed:true},cove:{x:1202,y:209,dir:6,fixed:true}}, people:[]},
 };
 /* Town hours (minutes of the day): shops are open from 8 AM to 6 PM, the bar from 6 PM.

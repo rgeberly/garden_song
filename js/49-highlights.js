@@ -74,7 +74,7 @@ function placeTarget(){
   if(nearStall()) return null;
   if(nearSummit()) return sizeT('summit',SUMMIT.x,SUMMIT.y,50,60);
   const g=nearGather(); if(g>=0){ const s=gatherSpots()[g]; return sizeT('g'+g,s[0],s[1],50,50); }
-  if(nearPond()&&G.rod){ const p=curPlace().pond; return {oval:p.oval||[p.x,p.y,Math.min(34,p.rx),Math.min(15,p.ry)]}; }
+  if(nearPond()&&G.rod){ const p=curPlace().pond; return {oval:pondOval(p)}; }
   return null;
 }
 

@@ -4,8 +4,8 @@
      for a big move (a skill, a song, Karate Kick or Harvest Moon, a pest's special) it pushes
      in, on whoever's moving while the move's name shows, then between them and their target
      as it plays; back out when it's done (B.camWant, battleCam, camApply). The backdrop is
-     drawn as two layers, the far part above its horizon moving less than the ground
-     (camBackdrop), for depth. Damage numbers follow the camera (camPt).
+     drawn in layers, what's far off moving less than the ground (camBackdrop; cut out along
+     the things painted in it: 122-back-layers.js), for depth. Damage numbers follow the camera (camPt).
    - A cut-in for a friend's big move: a band slides across with their portrait and the
      move's name (B.cutin, drawCutin).
    - The blow that beats the last pest lands in slow motion, the camera punching in on it
@@ -13,7 +13,6 @@
    ================================================================ */
 const camK=()=>clamp((GFX.camera||0)/GFX_TUNED,0,1.3);
 const CAM_ZOOM=0.16, CAM_DRIFT=4, CUTIN_MS=1500, FINISH_MS=900, FINISH_SPEED=0.25;
-const CAM_FAR=0.65, CAM_SEAM=5;      /* (the far backdrop moves this much of the camera; faded in over this many 6 px strips) */
 /* the camera's target: who to frame, and how close */
 function camTarget(){
   const W=B.camWant, T0=BAND_TOP(), T1=BAND_BOT(), mid={x:LW/2,y:(HORIZON+T1)/2,z:1};
@@ -34,21 +33,19 @@ function battleCam(dt){
   C.dx=Math.sin(G.t/3800)*CAM_DRIFT*k; C.dy=Math.sin(G.t/5300)*CAM_DRIFT*0.4*k;
   return {on:true,z:C.z*(typeof punchZ==='function'?punchZ(dt):1),fx:C.x,fy:C.y,dx:C.dx,dy:C.dy};
 }
-/* the camera's transform, all of it (frac 1: the ground and everyone on it) or part of it (the far backdrop) */
+/* the camera's transform, all of it (frac 1: the ground and everyone on it) or part of it (what's further off) */
 function camApply(c,C,frac){ const z=1+(C.z-1)*frac;
   c.translate(C.fx+C.dx*frac,C.fy+C.dy*frac); c.scale(z,z); c.translate(-C.fx,-C.fy); }
 /* a scene point as the camera shows it (for what's drawn outside its transform: damage numbers) */
 function camPt(x,y){ const C=B&&B.camNow; if(!C||!C.on) return [x,y];
   return [C.fx+(x-C.fx)*C.z+C.dx,C.fy+(y-C.fy)*C.z+C.dy]; }
-/* the backdrop in two layers: the ground, then the far part (above its horizon) moving less */
+/* the backdrop: in layers, each moving its share of the camera (122-back-layers.js); the flat picture whole, with the ground, until
+   they're ready or where there are none */
 function camBackdrop(dt,C){
   if(!C.on){ drawBattleBackdrop(dt); return; }
-  b.save(); camApply(b,C,1); drawBattleBackdrop(dt); b.restore();
-  /* the far part over it, faded in over a band above the horizon so the two never tear apart */
-  const T0=BAND_TOP()-80, Y1=HORIZON-34, N=CAM_SEAM;
-  b.save(); camApply(b,C,CAM_FAR); b.beginPath(); b.rect(FX0()-80,T0,SCR_W+160,Y1-T0); b.clip(); drawBattleBackdrop(dt,'far'); b.restore();
-  for(let i=0;i<N;i++){ b.save(); camApply(b,C,CAM_FAR); b.globalAlpha=1-(i+1)/(N+1);
-    b.beginPath(); b.rect(FX0()-80,Y1+i*6,SCR_W+160,6); b.clip(); drawBattleBackdrop(dt,'far'); b.restore(); }
+  const S=typeof blNow==='function'?blNow(C):null;
+  if(S) blDraw(S,C);
+  b.save(); camApply(b,C,1); drawBattleBackdrop(dt,S?'life':''); b.restore();
 }
 
 /* ---------- the cut-in ---------- */

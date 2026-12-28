@@ -5,7 +5,13 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 
 **To try something:** put the address after the game's own (`http://localhost:8000/` here, or the live site), then New Game. Nothing's saved.
 
-## New, not pushed yet (Dec 27, evening: your second list)
+## New, not pushed yet (Dec 27, night)
+
+- [ ] **Fish at the fishing spots**: four dark fish always circling at Mount Smoky's pond, the gulf dock and Bayside Park's dock, with the gold ring round them when you're near.
+- [ ] **Battle backdrops in layers**: a fight in the garden (the pergola and cottage stay whole as the camera pushes in), Mount Smoky (its fence), the Fermata (its mast); and that a fight is still smooth on your phone and the TV.
+- [ ] **Team attacks** (ideas only, nothing built): the Good or bad page, "Team attacks: which ones do you like?", or `drafts/team-attacks-draft.md`.
+
+## Live since Dec 27 (evening: your second list)
 
 The newest pictures are on the Good or bad page, in "Dec 27: the train in stills, the park, and the shelf".
 
@@ -23,7 +29,7 @@ The newest pictures are on the Good or bad page, in "Dec 27: the train in stills
 - [ ] **Your version of Sunshine's Song** is in the game (120 notes)
 - [ ] **Panama's evening** goes by the sunset now, and Gerald's ends about 7:25 in the morning, to match their paintings. A few of Panama's words changed ("before sundown")
 
-## Also not pushed yet (Dec 27, afternoon: your list)
+## Live since Dec 27 (afternoon: your list)
 
 - [ ] **A new game's settings page**: New Game now asks for the screen, FPS, effects, difficulty and controller buttons first (Nintendo's too: its A, on the right, confirms)
 - [ ] **The song editor's playback line** runs smoothly now, for Sunshine's Song too
@@ -36,7 +42,7 @@ The newest pictures are on the Good or bad page, in "Dec 27: the train in stills
 - [ ] **Night lights** only at the lamps themselves, all of the church's windows lit; **Bigfoot's prints** only on the dirt
 - [ ] **What Dracula dislikes** is peasant-y things now, not official papers
 
-## Also not pushed yet (Dec 27, overnight)
+## Live since Dec 27 (overnight)
 
 The newest pictures are on the Good or bad page, in "Dec 27: ten evenings at the park" and "Dec 27: hidden chests".
 

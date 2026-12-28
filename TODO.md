@@ -11,6 +11,7 @@ What's still to make, as of Dec 26, 2026. **(you)** is yours, **(me)** is mine. 
 ## Next
 
 - [ ] Later: animate the redrawn stills at top quality and recut "Meeting Ivy" (set aside Dec 26; its last still is `shot 5 (D, on the steps).png`, the user's pick)
+- [ ] (you) Say which team attacks you like (Good or bad page); then (me) build them, Kaitlyn and Ivy's and Fetch! first
 - [ ] (you) A playthrough from the start, on the phone or the TV: the best test there is now that the whole story is in
 
 ## The story
