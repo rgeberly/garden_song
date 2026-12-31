@@ -91,6 +91,7 @@ function drawFiresIn(at,k,pk,x,y,w,h){
    the painting's own colours (tools/build_waters.py: fire_<room>.webp, FIRES), laid in the mouth under everyone, with embers; then its light, flickering
    on the bricks and the floor before it, over everyone (ROOM_FIRE: where embers rise from, and the glows: middle, reach, strength, colour). at(x,y): a painting px on screen; s: screen px each */
 const ROOM_FIRE={
+  cabin:{ember:[454,462,282,290], top:250, glow:[[458,280,64,0.24,'#ff9a3a'],[459,282,22,0.2,'#ffe0a0'],[432,300,130,0.12,'#ff8a3a']]},      /* (Gerald's) */
   banquet:{ember:[1046,1114,400,428], top:350, glow:[[1080,418,120,0.24,'#ff9a3a'],[1080,424,46,0.2,'#ffe0a0'],[1080,486,230,0.12,'#ff8a3a']]},      /* (the hall under the graveyard: lit, as it is in Dracula's scene; the user, Dec 30) */
   cafe:{ember:[726,758,272,284], top:254, glow:[[742,281,70,0.22,'#ff9a3a'],[742,281,26,0.2,'#ffe0a0'],[716,305,150,0.10,'#ff8a3a']]},
   bar:{ember:[212,226,505,524], top:462, glow:[[220,515,64,0.24,'#ff9a3a'],[219,518,24,0.2,'#ffe0a0'],[292,552,150,0.13,'#ff8a3a']]}};

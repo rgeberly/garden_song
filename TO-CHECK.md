@@ -5,7 +5,17 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 
 **To try something:** put the address after the game's own (`http://localhost:8000/` here, or the live site), then New Game. Nothing's saved.
 
-## Newest, pushed Dec 30 (v251)
+## Newest, pushed Dec 31 (v252): your playthrough notes
+
+Pictures are on the Good or bad page, in "Dec 31".
+
+- [ ] **Gerald's house**: up Mount Smoky, 6 AM to 10 PM; him in it from 8 PM on nights he isn't at the Toad. `?alltest&cabin` (`&cabin=evening`). All its words are mine: `GERW` at the top of `js/138-geralds-house.js`
+- [ ] **The party's bars** as you walk, and the picnic basket's; square hides them
+- [ ] **The map's cursor** on the left stick; **fish** turning smoothly; long **gear and gift words** wrap at one size; the flute stays on the item picked
+- [ ] **The sundress** at one size; the **roof** at the lane's north end
+- [ ] **Ideas to say yes or no to**: who lives behind each door, the kick, a player for friends: `drafts/doors-and-kick-draft.md`
+
+## Pushed Dec 30 (v251)
 
 - [x] **The necklace painting** (skirt, thigh, Sunshine's boot), from your marks: `?alltest&new=neck`, or the Good or bad page
 - [ ] **Dracula's one sword** as he walks about (he had two, and they popped in and out)

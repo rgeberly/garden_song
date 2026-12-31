@@ -149,6 +149,7 @@ const LIFE_SPOTS={
   'Scooter@town':[[309,485,4,{w:2}],[330,470,1],[268,440,2],[284,410,2],[388,482,0],[352,535,4],[250,500,5]],
   'Lil@town':[[633,415,5,{w:3}],[610,412,5],[655,428,3],[622,430,4],[640,416,0,{w:2}]],
   'Gerald@town':[[169,653,4,{w:3}],[160,640,2],[166,674,3],[172,652,2,{w:2}]],
+  'Gerald@cabin':[[185,352,6,{w:3}],[172,398,5,{w:2}],[372,386,2,{w:2}],[322,240,0],[402,330,2,{w:2}],[246,262,6]],      /* (his bench, the drums, his seeds, the fire: Dec 31) */
   'Phil@town':[[570,388,3,{w:2}],[596,420,2,{w:2}],[560,410,5],[606,440,1]],
 };
 /* ---------- what they do with their hands ----------
@@ -169,6 +170,7 @@ const LIFE_ACTS={
   'Scooter@bar':[{act:'dart',to:'west',n:3,ms:84,p:1,at:[6],if:()=>G.player.x<120||G.player.x>200||G.player.y<290}],
   'Ginger@music':[{act:'violin',n:5,p:0.7,turn:true}],
   'Gerald@town':[{act:'water',n:4,p:0.65,turn:true,at:[4,5]}],
+  'Gerald@cabin':[{act:'water',n:4,p:0.8,turn:true,at:[5]}],
   'Ruby@boutique':[{act:'dress',n:3,p:0.65,turn:true}],
   ...Object.fromEntries(['beach','cove','trail','swamp','town','mountain','bar'].map(a=>['Panama@'+a,[{act:'cigar',n:3,ms:150,p:0.4,smoke:true,at:[3,4,5,2]},{act:'whittle',n:4,ms:95,p:0.45,at:[3,4,5,2],if:()=>jrMay()}]])),      /* (the user's: a cigar, and a doll out of a pineapple) */
 };

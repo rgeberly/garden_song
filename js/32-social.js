@@ -164,11 +164,13 @@ const GIFT_MOOD={Lil:{love:'lil-flustered',like:'lil-friendly',fine:'lil-friendl
 const giftFace=C=>{ const k=C.face||(GIFT_MOOD[C.name]||{})[C.w], F=FOLK_BY_NAME[C.name]; return k&&portraitImg(k)||F&&F.art&&portraitImg(F.art)||null; };
 function drawGiftCard(dt){
   const C=giftCard; if(!C) return;
-  C.t+=dt; if(C.t>GIFT_CARD_MS){ giftCard=null; return; }
-  const a=Math.min(1,C.t/180,(GIFT_CARD_MS-C.t)/300), k=clamp((C.t-GIFT_FILL.at)/GIFT_FILL.ms,0,1), e=1-Math.pow(1-k,3);
+  /* somebody's own words can be long (FIND_WORDS): they go onto as many lines as they need, the card growing, and it stays up long enough to read them (the user, Dec 31) */
+  const hb=TW(C.head,22,true)<=236, hs=hb?22:18, HL=hb?[C.head]:wrapLines(C.head,18,228), dy=(HL.length-1)*17, MS=GIFT_CARD_MS+Math.max(0,C.head.length-26)*45;
+  C.t+=dt; if(C.t>MS){ giftCard=null; return; }
+  const a=Math.min(1,C.t/180,(MS-C.t)/300), k=clamp((C.t-GIFT_FILL.at)/GIFT_FILL.ms,0,1), e=1-Math.pow(1-k,3);
   const pts=C.from+(C.to-C.from)*e, hearts=heartsAt(pts), full=hearts>=HEART_MAX;
   if(C.pop&&!C.popped&&hearts>heartsAt(C.from)){ C.popped=C.t; sfxAt('heart_up'); }
-  const W=272, H=118, X=(DRAW_W-W)/2, Y=118, bx=X+22, bw=W-44, by=Y+86;
+  const W=272, H=118+dy, X=(DRAW_W-W)/2, Y=118, bx=X+22, bw=W-44, by=Y+86+dy;
   try{ if(WIDE){ m.save(); m.translate(DRAW_W/2*SC,Y*SC); m.scale(GIFT_TV,GIFT_TV); m.translate(-DRAW_W/2*SC,-Y*SC); }          /* (a wide screen: the whole card bigger, from its top's middle) */
   m.save(); { const q=m.getTransform(); m.setTransform(SC*q.a,0,0,SC*q.d,q.e,q.f); } m.globalAlpha=a;      /* (moved down with the scene, like its words: a shop sits lower) */
   m.fillStyle='rgba(14,20,52,.92)'; m.strokeStyle='#e6eaf6'; m.lineWidth=2;
@@ -182,11 +184,11 @@ function drawGiftCard(dt){
       const iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height, w=q*iw/ih; m.imageSmoothingEnabled=true; m.drawImage(im,DRAW_W/2-w/2,fy+(1-in1)*q*0.5,w,q); m.restore(); } }
   const pop=C.popped?Math.max(0,1-(C.t-C.popped)/500):0;
   m.globalAlpha=a;
-  T(C.head,DRAW_W/2,Y+30,22,GIFT_COL[C.w],'center',true);
-  T("the "+C.n,DRAW_W/2,Y+50,16,'#aab6e8','center');
-  T("♥".repeat(hearts)+"♡".repeat(HEART_MAX-hearts),DRAW_W/2,Y+78+(pop?-pop*4:0),30+pop*8,'#ff9ab8','center',true);
+  HL.forEach((t,i)=>T(t,DRAW_W/2,Y+30+i*17,hs,GIFT_COL[C.w],'center',true));
+  T("the "+C.n,DRAW_W/2,Y+50+dy,16,'#aab6e8','center');
+  T("♥".repeat(hearts)+"♡".repeat(HEART_MAX-hearts),DRAW_W/2,Y+78+dy+(pop?-pop*4:0),30+pop*8,'#ff9ab8','center',true);
   const d=C.to-C.from;
-  T(full&&d>=0?"best friends":d>0?"+"+d:d<0?String(d):"±0",bx+bw,Y+76,16,C.w==='hate'?'#8a94c4':'#ffe08a','right',true);
+  T(full&&d>=0?"best friends":d>0?"+"+d:d<0?String(d):"±0",bx+bw,Y+76+dy,16,C.w==='hate'?'#8a94c4':'#ffe08a','right',true);
   } finally{ m.globalAlpha=1; if(WIDE) m.restore(); }
 }
 /* what she could give, best first: what they're known to love, then home-cooked dishes, then the rest */

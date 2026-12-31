@@ -263,6 +263,8 @@ PLACE_SIZE.update({k: DP.size(k) for k in DP.KEYS}); AREA_ZONE_SIZE.update({k: D
 # Bayside Park (Dec 26), off the church square's west path: after the dungeons, as a place's number in the ways pictures is its place in ZONE_DESTS
 # (so a dungeon place added now has to go after it here too, or every ways picture must be built again)
 PLACE_SIZE['bayside'] = AREA_ZONE_SIZE['bayside'] = (1244, 700); ZONE_DESTS += ('bayside',); ZONE_COLS['bayside'] = (0, 200, 160); ZONE_TOL['bayside'] = 12
+# (Gerald's house on Mount Smoky, Dec 31. A new place goes after it.)
+PLACE_SIZE['cabin'] = AREA_ZONE_SIZE['cabin'] = (600, 600); ZONE_DESTS += ('cabin',); ZONE_COLS['cabin'] = (170, 90, 40); ZONE_TOL['cabin'] = 12
 MOUNTAIN_OPEN = [(0.34, 0.90, 0.21, 0.10)]
 # Enemies (enemies/<Name>.png|jpg): their key in the game and height in battle (device px).
 # Pixel art smaller than that is enlarged with hard edges.

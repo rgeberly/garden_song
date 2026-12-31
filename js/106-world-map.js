@@ -36,7 +36,7 @@ const WMAPW={
 const WM_AT={garden:[640,560,640,636],town:[395,524,395,606],square:[262,500,250,552],bayside:[118,560,118,625],graveyard:[200,345,200,398],backlane:[392,380,392,432],mountain:[630,165,630,250],forest:[338,250,338,302],deepwoods:[315,160,315,205],den:[300,75,300,116],
   trail:[835,595,835,650],swamp:[1045,480,1045,545],beach:[735,735,735,790],cove:[1010,715,1010,782],ship:[905,812,752,838]};
 const WM_LINKS=[['garden','town'],['garden','mountain'],['garden','trail'],['mountain','forest'],['forest','deepwoods'],['deepwoods','den'],['town','square'],['square','bayside'],['square','graveyard'],['graveyard','backlane'],['town','backlane'],['trail','beach'],['trail','swamp'],['swamp','cove'],['beach','cove']];
-const WM_IN={cafe:'town',music:'town',fishshop:'town',bar:'town',church:'square',clinic:'square',boutique:'beach'};
+const WM_IN={cafe:'town',music:'town',fishshop:'town',bar:'town',church:'square',clinic:'square',boutique:'beach',cabin:'mountain'};
 const WM_DUNG={well:'backlane',house:'backlane',ship:'ship',catacombs:'graveyard',roots:'garden',cave:'cove'};
 const wmOf=a=>WM_AT[a]?a:WM_IN[a]||(DUNGEON_PLACES[a]?WM_DUNG[dungOf(a)]:null), wmName=a=>a==='garden'?"The Garden":a==='ship'?"The Fermata":PLACES[a].name;
 /* anything else there is to find in a place, each done or not (only what she could come upon now) */
@@ -110,12 +110,21 @@ function mapTab(d){ if(!mapFromMenu()||WM.ask) return; const deep=WM.deep; mapCl
 function mapKey(k){ if(!WM) return; if(WM.ask){ if(isBack(k)||k==='n'||k==='m'){ WM.ask=null; sfxAt('menu_cancel'); } else if(isOk(k)||k==='e'){ const a=WM.ask; WM.ask=null; if(a.i){ sfxAt('menu_cancel'); return; } mapGo(a); } else if(isUp(k)||isDown(k)||isLeft(k)||isRight(k)){ WM.ask.i=1-WM.ask.i; sfxAt('menu_move'); } return; }
   if((k==='q'||k==='e')&&mapFromMenu()){ mapTab(k==='q'?-1:1); return; }
   if(isBack(k)||k==='n'||k==='m'){ mapClose(); return; } if(isOk(k)||k==='e'){ mapAsk(WM.sel); return; }
-  const d=isLeft(k)?[-1,0]:isRight(k)?[1,0]:isUp(k)?[0,-1]:isDown(k)?[0,1]:null; if(!d) return; const [x,y]=WM_AT[WM.sel]; let best=null, bs=1e9;
+  const d=isLeft(k)?[-1,0]:isRight(k)?[1,0]:isUp(k)?[0,-1]:isDown(k)?[0,1]:null; if(!d) return; WM.cur=null; const [x,y]=WM_AT[WM.sel]; let best=null, bs=1e9;
   for(const a of wmPlaces()){ if(a===WM.sel) continue; const u=WM_AT[a][0]-x, v=WM_AT[a][1]-y, f=u*d[0]+v*d[1], s=Math.abs(u*d[1])+Math.abs(v*d[0]); if(f<=8||s>f*2.4) continue; const q=f+s*1.5; if(q<bs){ bs=q; best=a; } }
   mapPick(best); }
 function mapTouch(x,y){ if(!WM) return; const L=wmLay(); if(WM.ask){ const Q=wmAskBox(L.map), i=[0,1].find(i=>inRect(wmAskRow(Q,i),x,y)); if(i!=null){ WM.ask.i=i; mapKey('enter'); } else if(!inRect(Q,x,y)) mapKey('escape'); return; }
   if(inRect(wmGoBtn(L.info),x,y)){ mapAsk(WM.sel); return; } if(inRect(wmBack(L.info),x,y)||!inRect(L.map,x,y)&&!inRect(L.info,x,y)){ mapClose(); return; } if(!inRect(L.map,x,y)) return;
-  let best=null, bs=1e9; for(const a of wmPlaces()){ const p=WM_AT[a], u=wmPt(L.map,p[0],p[1]), v=wmPt(L.map,p[2],p[3]), q=Math.min(Math.hypot(u[0]-x,u[1]-y),Math.hypot(v[0]-x,v[1]-y)); if(q<bs){ bs=q; best=a; } } if(bs<(WIDE?90:60)) mapPick(best); }
+  let best=null, bs=1e9; for(const a of wmPlaces()){ const p=WM_AT[a], u=wmPt(L.map,p[0],p[1]), v=wmPt(L.map,p[2],p[3]), q=Math.min(Math.hypot(u[0]-x,u[1]-y),Math.hypot(v[0]-x,v[1]-y)); if(q<bs){ bs=q; best=a; } } if(bs<(WIDE?90:60)){ WM.cur=null; mapPick(best); } }
+
+/* The left stick moves a cursor freely over the paper, as on the Heartwood (the user, Dec 31): the place it's nearest, within WM_SNAP, is picked; it's
+   shown while it's in use and gone once the D-pad, a key or a tap picks. WM.cur {x, y (px of the page), t}. */
+const WM_CSPEED=0.3, WM_SNAP=46, WM_CSHOW=3000;
+function wmStick(sx,sy,amp,dt){ const R=wmLay().map; if(!WM.cur){ const [x,y]=wmPt(R,WM_AT[WM.sel][0],WM_AT[WM.sel][1]); WM.cur={x,y,t:0}; }
+  const C=WM.cur, n=Math.hypot(sx,sy)||1; C.x=clamp(C.x+sx/n*amp*WM_CSPEED*dt,R.x+3,R.x+R.w-3); C.y=clamp(C.y+sy/n*amp*WM_CSPEED*dt,R.y+3,R.y+R.h-3); C.t=WM.t;
+  let best=null, bd=WM_SNAP; for(const a of wmPlaces()){ const [x,y]=wmPt(R,WM_AT[a][0],WM_AT[a][1]), d=Math.hypot(x-C.x,y-C.y); if(d<bd){ bd=d; best=a; } } mapPick(best); }
+function drawWmCursor(){ const C=WM.cur; if(!C) return; const age=WM.t-C.t; if(age>WM_CSHOW){ WM.cur=null; return; } const a=Math.min(1,(WM_CSHOW-age)/500), r=8+Math.sin(WM.t/170)*0.8;
+  b.save(); b.globalAlpha=a; for(const [c,w] of [['rgba(60,34,10,.75)',4],['#fff3c4',2]]){ b.strokeStyle=c; b.lineWidth=w; b.beginPath(); b.arc(C.x,C.y,r,0,TAU); b.stroke(); b.beginPath(); for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){ b.moveTo(C.x+u*(r+1),C.y+v*(r+1)); b.lineTo(C.x+u*(r+5),C.y+v*(r+5)); } b.stroke(); } b.restore(); }
 
 /* ---------- drawing it ---------- */
 /* a place's piece of the painting onto c (W px across), k: how far it has soaked in from its pin */
@@ -194,6 +203,7 @@ function drawWMap(dt){ if(!WM){ drawWorld(); return; } const L=wmLay(), R=L.map,
       b.save(); b.fillStyle='rgba(40,24,10,.4)'; b.beginPath(); b.ellipse(x,y,r*0.55,r*0.26,0,0,TAU); b.fill(); b.fillStyle='#fff4dc'; b.beginPath(); b.moveTo(x-r*0.62,by+r*0.75); b.lineTo(x,by+r*1.72); b.lineTo(x+r*0.62,by+r*0.75); b.fill(); b.beginPath(); b.arc(x,by,r+2,0,TAU); b.fill(); b.beginPath(); b.arc(x,by,r,0,TAU); b.fillStyle='#8cc48a'; b.fill(); b.clip();
       if(im&&(im.naturalWidth||im.width)){ const [ax,ay,aw,ah]=portBox(who,im), q=2*r/Math.min(aw,ah)*(who==='kaitlyn'?1.12:0.95); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(im,ax,ay,aw,ah,x-aw*q/2,by-r*(who==='kaitlyn'?1.0:0.95),aw*q,ah*q); } b.restore(); }
     for(const t of tags){ b.save(); b.shadowColor='rgba(40,24,10,.5)'; b.shadowBlur=3*SC; b.shadowOffsetY=1*SC; b.fillStyle=t.on?'#fff3c4':'rgba(250,240,216,.92)'; b.beginPath(); b.roundRect(t.x,t.y,t.w,t.h,3); b.fill(); b.shadowColor='transparent'; b.strokeStyle=t.on?'#c8861a':'rgba(120,90,54,.75)'; b.lineWidth=t.on?1.8:1; b.stroke(); b.restore(); } }
+  if(ok&&!WM.ask) drawWmCursor();
   rpgWin(I,0.95); const Bk=wmBack(I), Go=wmGoBtn(I), no=mapBar(WM.sel); rpgWin(Bk,0.95); rpgWin(Go,0.95); if(!no&&!WM.ask){ b.strokeStyle='#f0b830'; b.lineWidth=2; b.beginPath(); b.roundRect(Go.x,Go.y,Go.w,Go.h,4); b.stroke(); }
   if(WM.ask){ b.fillStyle='rgba(8,10,30,.45)'; b.beginPath(); b.roundRect(R.x,R.y,R.w,R.h,4); b.fill(); const Q=wmAskBox(R); rpgWin(Q,0.98); [0,1].forEach(i=>{ const r=wmAskRow(Q,i); rpgWin(r,0.95); if(WM.ask.i===i) winCursor(r.x+3,r.y+3,r.w-6,r.h-6); }); }
   blit();

@@ -1197,8 +1197,9 @@ function drawEquipText(P){
   TS(opt?"Optimize":k?EQUIP[k].name:E?"Nothing":"Empty",F.x+64,F.y+21,ez(17,15),'#f4f6ff',null,true);
   const desc=opt?"Puts on a good set from whatever nobody else is wearing.":k?equipDesc(k):E?"Take off what's in this slot.":"Nothing in this slot yet.";
   const hint=E?(HT("Tap again to wear it.","")):opt?HT("Tap the button to do it.",""):(HT("Tap the slot again to change it.",""));
-  let ds=ez(wideUp(13,4),12.5), lines; do lines=wrapLines(desc,ds,F.w-76); while(lines.length*ds*1.24>40&&(ds-=0.5)>7.5);       /* (a long one smaller, so it all shows) */
-  lines.forEach((ln,i)=>TS(ln,F.x+64,F.y+25+(i+0.85)*ds*1.24,ds,'#c8d4ff'));
+  /* always the one size, on as many lines as it takes; what doesn't fit rolls up, by itself or by the right stick (the user, Dec 31: it used to shrink) */
+  const ds=ez(wideUp(13,4),12.5), dl=wrapLines(desc,ds,F.w-76), lh=(TW('x',ds),parseFloat((/([\d.]+)px/.exec(m.font)||[0,30])[1])/SC*1.2), vis=Math.max(1,Math.floor((F.h-24-29)/lh+0.15));
+  calRoll('eqds'+(k||(opt?'opt':'none')),dl,vis,F.x+64,F.y+24+lh*0.82,F.w-72,lh,(ln,y)=>TS(ln,F.x+64,y,ds,'#c8d4ff'));
   const W=k?wearers(k):[], x1=k?wearBox(F,W.length).x:F.x+10, room=F.x+F.w-10-x1-4;
   W.forEach((q,i)=>{ const R=wearBox(F,i); if(q.on) TS(q.d>0?"▲":q.d<0?"▼":"=",R.x+R.w+ez(5.5,7),R.y+R.h/2+4,ez(11,11),q.d>0?'#b8f0a0':q.d<0?'#ff9a8a':'#8a94c4','center',true); });
   if(G.msgT>0) TSfit(G.msg,F.x+F.w-10,F.y+F.h-12,room,ez(13,12),'#ffe08a','right',true);      /* (what just happened, in place of the hint) */
@@ -1599,7 +1600,7 @@ function drawSysIn(){
     if(t==='Party'||t==='Equip'){}
     else if(two) cells.forEach(({i})=>{ const C=itemCell(i); litBox(C.x,C.y,C.w,C.h,sys.focus==='list'&&i===sys.idx,false); });
     if(basketPage()) drawBasketPicks(cells);
-    else if(sys.focus==='list'&&R.rows.length) winCursor(P.x+6,rowY(sys.idx),P.w-12,R.h-2);
+    else if(sys.focus==='list'&&R.rows.length&&!two&&t!=='Party'&&t!=='Equip') winCursor(P.x+6,rowY(sys.idx),P.w-12,R.h-2);      /* (two columns: the lit box is the cursor, and Equip and Party have their own; since the basket the flute had pointed down one column's rows on all of them, at the wrong thing or nothing: Dec 31) */
     vis.forEach(({r,i})=>{ const y=rowY(i);
       if(t==='Status'&&r.stat){ const v=statOf(whoId(),r.stat), mx={hp:300,mp:120}[r.stat]||80; gauge(P.x+150,y+8,WIDE?P.w-220:72,4,v,mx,'#f0c84a','#fff0b0'); }
       if(t==='Status'&&r.rate){ const Q=RATES[r.rate]; gauge(P.x+150,y+8,WIDE?P.w-220:72,4,Q.get(whoId()),Q.max,...Q.col); }

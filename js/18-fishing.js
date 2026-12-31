@@ -222,6 +222,7 @@ function fishSplash(k,snd,vol,z=1){
     FS.drops.push({x:p.x+rnd(-4,4)*p.s*Math.pow(z,0.7),y:p.y,vx:Math.cos(a)*rnd(0.02,0.07)*p.s*zr,vy:Math.sin(a)*rnd(0.06,0.14)*(0.6+k*0.5)*p.s*zr,t:0,g:0.0004*p.s,r:Math.pow(z,0.25)*rnd(0.8,1.15)}); }
   if(snd===undefined) splashSound(0.25+k*0.35); else if(snd) sfx(snd,vol!==undefined?vol:Math.min(1,0.6+k*0.4));
 }
+const FISH_TURN_MS=420;
 function updateFishing(dt){
   if(!(dt>0)) return;          /* (a frame of no time, as a browser that rounds its clock can give: the reel's turns a second were 0/0, and everything after it) */
   FS.t+=dt; reelSound();
@@ -232,7 +233,11 @@ function updateFishing(dt){
   /* the line's end drifts across the water: a hooked fish roams, darting in its bursts */
   const roam=FS.phase==='reel'?(FS.burst>0?1.4:0.35):0.08;
   if(Math.abs(FS.sideTo-FS.side)<0.05) FS.sideTo=FS.phase==='reel'?rnd(-0.85,0.85):rnd(-0.3,0.3);
-  FS.side+=Math.sign(FS.sideTo-FS.side)*Math.min(Math.abs(FS.sideTo-FS.side),roam*dt/1000);
+  /* (it gathers speed, slows and turns about like something swimming, not at once: the user, Dec 31, whose line jumped as a fish turned. sideV: how fast it's
+     going across; turn: which way it's facing, -1 to 1, through its narrow side in FISH_TURN_MS; runK: how much of a run it's in, for its darting) */
+  { const s=Math.min(dt,50)/1000, want=clamp((FS.sideTo-FS.side)*4,-roam,roam); FS.sideV=(FS.sideV||0)+(want-(FS.sideV||0))*(1-Math.exp(-s*(FS.phase==='reel'?6:3))); FS.side=clamp(FS.side+FS.sideV*s,-0.95,0.95);
+    if(Math.abs(FS.sideV)>0.07) FS.swimDir=FS.sideV>0?1:-1; const d=FS.swimDir||1; FS.turn=FS.turn===undefined?d:FS.turn+clamp(d-FS.turn,-2000*s/FISH_TURN_MS,2000*s/FISH_TURN_MS);
+    FS.runK=(FS.runK||0)+((FS.burst>0?1:0)-(FS.runK||0))*(1-Math.exp(-s*7)); FS.dartP=(FS.dartP||0)+s*1000/(160-100*FS.runK); }
   /* getting ready: J held winds the cast up (back and forth), letting go throws it */
   if(FS.phase==='ready'){
     const key=keys['j']||keys[' ']||keys['enter'];
@@ -264,7 +269,7 @@ function updateFishing(dt){
       FS.zTo=clamp(FS.zc+rnd(0.18,0.38)*(Math.random()<0.5?-1:1),0.22,0.82);
       fishSplash(0.35+pw*0.25,'fish_churnin'); }
     /* a leap clear of the water: the first soon after the hook, the rest spread out */
-    if(!FS.leap&&FS.leaps>0&&FS.t>=FS.leapAt){ FS.leaps--; FS.stam=Math.max(0,(FS.stam??1)-FISH_TIRE.leap); FS.leap={t:0,dur:700,dir:Math.random()<0.5?-1:1,jump:pickJump(FS.fish)}; fishSplash(0.8,'fish_jump',undefined,hookedZ());
+    if(!FS.leap&&FS.leaps>0&&FS.t>=FS.leapAt){ FS.leaps--; FS.stam=Math.max(0,(FS.stam??1)-FISH_TIRE.leap); FS.leap={t:0,dur:700,dir:FS.swimDir||(Math.random()<0.5?-1:1),jump:pickJump(FS.fish)}; fishSplash(0.8,'fish_jump',undefined,hookedZ());
       FS.leapAt=FS.t+((FISH_LEAPS[FS.fish]||[1,2])[1]>=3?rnd(1200,2600):rnd(2000,4000));     /* (sooner for a fish that leaps a lot) */ }
     FS.pull=pw*(FS.burst>0?0.9:0.3+0.15*Math.sin(FS.t/300));
     /* the green zone drifts about, and moves fast in a run */
@@ -477,9 +482,10 @@ const FISH_FACES_OUT=['crab','octopus'];
 /* where the shadow is, its wobble and the way it faces, and where its mouth is (the line goes
    there while the fish is under the water) */
 function shadowPose(k,x,y,ws,dir){
-  const S=fishSilhouette(k), rot=Math.sin(G.t/300)*0.12, fl=dir*(FISH_FACES_RIGHT.includes(k)?1:-1);
+  /* (dir: -1 to 1, partway through a turn it's seen narrower, its mouth going round with it; one that faces out at you doesn't turn) */
+  const q=FISH_FACES_OUT.includes(k)?1:Math.sin(clamp(dir,-1,1)*Math.PI/2), S=fishSilhouette(k), rot=Math.sin(G.t/300)*0.12, f1=FISH_FACES_RIGHT.includes(k)?1:-1, fl=(q<0?-1:1)*Math.max(0.2,Math.abs(q))*f1;
   if(!S) return {k,x,y,rot,fl,S:null,mx:x,my:y};
-  const s=hookedPx()*ws*1.15/Math.max(S.w,S.h), lx=(S.mouth[0]-S.w/2)*s*fl, ly=(S.mouth[1]-S.h/2)*s*0.55;
+  const s=hookedPx()*ws*1.15/Math.max(S.w,S.h), lx=(S.mouth[0]-S.w/2)*s*q*f1, ly=(S.mouth[1]-S.h/2)*s*0.55;
   return {k,x,y,rot,fl,S,s,mx:x+lx*Math.cos(rot)-ly*Math.sin(rot),my:y+lx*Math.sin(rot)+ly*Math.cos(rot)};
 }
 function drawFishShadow(P){
@@ -489,6 +495,7 @@ function drawFishShadow(P){
   b.drawImage(S.c,-S.w*P.s/2,-S.h*P.s/2,S.w*P.s,S.h*P.s);
   b.restore();
 }
+const LINE_EASE=220;
 const FISH_IMG={};
 const pondKey=()=>{ const has=k=>typeof SCENES!=='undefined'&&SCENES.includes(k);
   if(atBay()&&has('fishing_bay')) return 'fishing_bay';
@@ -563,10 +570,12 @@ function drawFishing(dt){
   /* the hooked fish's shadow under the water (not while it's leaping): the line goes to its mouth */
   let SP=null;
   if((FS.phase==='reel'||FS.phase==='caught')&&!FS.leap&&FS.fish){
-    const dart=FS.burst>0?Math.sin(G.t/60)*3:Math.sin(G.t/160)*2;
-    if(Math.abs(FS.sideTo-FS.side)>0.02) FS.swimDir=FS.sideTo>FS.side?1:-1;
-    SP=shadowPose(FS.fish,fx+dart*ws,fy+7*ws,ws,FS.swimDir||1); }
-  const ex=LP?LP.mx:SP?SP.mx:fx, ey=LP?LP.my:SP?SP.my:fy+bob;
+    const rk=FS.runK||0, dart=Math.sin(FS.dartP||0)*(2+rk);
+    SP=shadowPose(FS.fish,fx+dart*ws,fy+7*ws,ws,FS.turn??1); }
+  /* where the line ends; from its shadow to it leaping, and back, the end slides over rather than jumping (LINE_EASE ms) */
+  let ex=LP?LP.mx:SP?SP.mx:fx, ey=LP?LP.my:SP?SP.my:fy+bob;
+  { const at=LP?'leap':SP?'under':inWater?'lure':'air', E=FS.lineAt, now=G.t; if(E&&E.at!==at&&at!=='air'&&E.at!=='air'){ E.dx=E.x-ex; E.dy=E.y-ey; E.t=now; } const S=FS.lineAt=E||{dx:0,dy:0,t:-1e9}; S.at=at;
+    const k=clamp(1-(now-S.t)/LINE_EASE,0,1), e=k*k*(3-2*k); ex+=S.dx*e; ey+=S.dy*e; S.x=ex; S.y=ey; }
   b.beginPath(); b.moveTo(eye.x,eye.y); b.quadraticCurveTo((eye.x+ex)/2,(eye.y+ey)/2+(1-FS.tension)*40,ex,ey); b.stroke();
   /* the lure: seen only while it flies out, then it sinks out of sight */
   if(FS.phase==='cast') drawLure(fx,fy,lureA,ws,1,0);

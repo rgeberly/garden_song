@@ -72,8 +72,10 @@ import dungeon_places as DP
 for _k, (_n, _f, _p, (_w, _h), _z, _c) in DP.PLACES.items():
     AREAS[_k] = _area(name=_n, seasons=None, paint=(lambda p: lambda s: p)(_p), walls=(lambda k: lambda s: k + '_collision')(_k), front=(lambda k: lambda s: k + '_front')(_k),
                       props=(lambda k: lambda s: k + '_props')(_k), game=dict(w=_w, h=_h, grid=4, foot=-3), kait=sum(_z) / 2, pace=1)
+AREAS['cabin'] = _area(name="Gerald's house", seasons=None, paint=lambda s: 'cabin', walls=lambda s: 'cabin_collision', front=lambda s: 'cabin_front', props=lambda s: 'cabin_props',
+                       game=dict(w=600, h=600, grid=4, foot=-3), kait=1.22, pace=1)      # (Dec 31)
 ORDER = ['garden', 'house', 'town', 'cafe', 'music', 'fishshop', 'bar', 'square', 'church', 'clinic', 'graveyard', 'mountain', 'forest',
-         'deepwoods', 'trail', 'beach', 'boutique', 'backlane', 'den', 'swamp', 'cove', 'bayside'] + list(DP.KEYS)
+         'deepwoods', 'trail', 'beach', 'boutique', 'backlane', 'den', 'swamp', 'cove', 'bayside'] + list(DP.KEYS) + ['cabin']
 
 
 def files(key, season):
@@ -130,7 +132,7 @@ def ways_dests(key):
     import build_art as BA
     names = dict(garden='Garden', town='Town', mountain='Mount Smoky', house='House', cafe="Big Bro's Bistro", music="Rosa's music shop",
                  fishshop='The Chumgrinder', bar='Tipsy Toad', forest='Deep Forest', beach='Beach', square='Church square', church='Church',
-                 clinic='Sunshine Radiology', trail='Dune trail', deepwoods='Deeper Woods', graveyard='Graveyard', boutique="Miss Ruby's boutique", backlane='The Back Lane', den="Bigfoot's Den", swamp='Cypress Slough', cove='Bottlenose Cove', bayside='Bayside Park', **{k: DP.name(k) for k in DP.KEYS})
+                 clinic='Sunshine Radiology', trail='Dune trail', deepwoods='Deeper Woods', graveyard='Graveyard', boutique="Miss Ruby's boutique", backlane='The Back Lane', den="Bigfoot's Den", swamp='Cypress Slough', cove='Bottlenose Cove', bayside='Bayside Park', cabin="Gerald's house", **{k: DP.name(k) for k in DP.KEYS})
     ds = [d for d in BA.ZONE_DESTS if d != key]
     return [[BA.ZONE_DESTS.index(d) + 1, names[d], list(BA.ZONE_COLS[d])] for d in ds]
 

@@ -163,6 +163,7 @@ The full details of every tool are in `CLAUDE.md`. Perchance prompts are in `too
   `festTest('fall','patch')` in the console.
 - `?alltest&well`: the second night, and down the well; `wellTest('night'|'bottom'|'crawl'|'playroom'|'doll'|'after'|'home')` in the console jumps to a step.
 - `?alltest&ship` (`&ship=boat|bells|captain|ginger|locker|greg` and so on): the Fermata; `shipTest('greg')` in the console (Greg's in Cypress Slough, by Florida Man's; `shipTest('gregfight')` the duel, `shipTest('sheet')` the locker's hint sheet).
+- `?alltest&cabin` (`&cabin=evening`): Gerald's house; `cabinTest('evening')` in the console.
 - `?alltest&cave` (`&cave=cave|behind|boat|door`): the sea cave and Panama's boat; `caveTest('behind')` in the console.
 - `?alltest&catacombs` (`&catacombs=door` and so on): the Veil Lantern and the catacombs; `catTest('lantern'|'pumpkin'|'opens'|'stair'|'gallery'|'chapel'|'library'|'door'|'dracula'|'bite'|'quiche'|'collector'|'after')` in the console.
 - `?alltest&roots` (`&roots=hole|fall|moss|knots|hands|other|nest|onighee|after`): under the Heartwood; `rootTest('nest')` in the console.

@@ -3,7 +3,7 @@
 Checked on Dec 25, 2026. Finished prompts are in `tools/art-done.md`; the list as it was before is in `docs/old-lists/`.
 
 **Maps and paintings are made in Gemini, characters and items in AutoSprite.** Most needed first:
-1. Optional: Kaitlyn carrying the Veil Lantern, Gerald's cabin inside, Dizzy's bed.
+1. Optional: Kaitlyn carrying the Veil Lantern, Dizzy's bed.
 
 A painting that replaces one already in the game goes in the art folder's `new paintings/`, under the name shown, so the old one stays
 safe until I switch it in. Everything else goes straight to the name shown.
@@ -43,15 +43,6 @@ painting for its style, and say what each number is and that the sketch is for w
 
 - **Kaitlyn with the Veil Lantern** in the ending (`party/Kaitlyn/opening/`, like her other story moves; optional): walking while carrying it
   by its ring, and bending to set it down. The lantern itself is made (`maps/veil lantern alone.png`, Dec 22); for now it just appears beside her.
-
-## Gerald's cabin, inside (optional): "painted anime style", Shape **Square**
-
-The same kind of room as the others (a dollhouse from above, the near wall cut low, the door in the middle of the bottom).
-Give the generator `maps/bar/`'s painting as the second picture for the angle and the wall, and upscale to 2048 x 2048.
-
-| Save as | Description |
-|---|---|
-| `maps/cabin/cabin.png` | the inside of a small one-room log cabin seen from above at a three-quarter angle, the near wall cut low, a plank door in the middle of the bottom wall; the front room painted white with black curtains at both windows; an old five-piece drum kit on a rag rug on the right; a pot-bellied stove on the left with a kettle; a neat bed with a patchwork quilt at the back left; shelves of seed jars with handwritten labels along the back wall; strings of drying herbs and garlic; pots of tulips under the windows; a workbench with pruning shears; a framed picture of two people beside a huge tree; warm lamplight, painted anime style, clean outlines, no people, no text |
 
 ## Dizzy's bed (Dec 24; the game has a stand-in: tools/build_dog_bed.py)
 

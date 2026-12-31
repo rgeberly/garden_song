@@ -256,6 +256,9 @@ const PLACES={
   boutique:{name:"Miss Ruby's Boutique", room:true, w:600, h:600, floor:'#d8c0a0', wallCol:'#f0e4d0', wall:250,
     exits:[{x:300,y:479,r:44,to:'beach',label:"Back outside"}], arrive:{beach:{x:300,y:454,dir:0}},
     dress:{x:172,y:282,r:38}, people:[]},       /* (its changing booth: CHANGE_SPOTS, 35-boutique.js; Ruby, behind the counter: 33-folk.js) */
+  /* Gerald's house on Mount Smoky, inside (maps/cabin/, Dec 31): 138-geralds-house.js */
+  cabin:{name:"Gerald's House", room:true, w:600, h:600, floor:'#a8845a', wallCol:'#e8e0d0', wall:210,
+    exits:[{x:296,y:492,r:44,to:'mountain',label:"Back outside"}], arrive:{mountain:{x:296,y:455,dir:0,fixed:true}}, people:[]},
   /* the church square (maps/church square/), off the town's west edge: the church and Doc's
      clinic face it; the path at the top goes on into the woods (to the graveyard, to come) */
   square:{name:"Church Square", ground:'#7aa85a', path:'#c8b48a', w:720, h:720, paths:[], trees:[], exits:[],
@@ -283,8 +286,9 @@ const atNow=at=>!at||(at==='shop'?shopsOpen():at==='day'?G.clock<TOWN_HOURS.clos
 for(const k in PLACES) PLACES[k].key=k;
 const placePeople=P=>(P.people||[]).filter(p=>atNow(p.at)).concat(typeof folkHere==='function'?folkHere(P.key):[]);
 /* a building's door is open: the bar after 6 PM, the shops during the day */
+const CABIN_HOURS=[6*60,22*60], cabinOpen=()=>G.clock>=CABIN_HOURS[0]&&G.clock<CABIN_HOURS[1]&&knownFolk('Gerald');      /* (Gerald's: 138-geralds-house.js) */
 const doorOpen=d=>ZONE_PATHS.includes(d.to)?true                 /* (going back outside: always) */
-  :d.to==='bar'?barOpen():d.to==='church'||d.to==='clinic'||d.to==='boutique'?true:shopsOpen();      /* (the church and clinic: all hours; the boutique too, until Miss Ruby keeps it) */
+  :d.to==='bar'?barOpen():d.to==='church'||d.to==='clinic'||d.to==='boutique'?true:d.to==='cabin'?cabinOpen():shopsOpen();      /* (the church and clinic: all hours; the boutique too, until Miss Ruby keeps it) */
 /* a door in reach: a building's from outside, or, in a room, its way back out (a door too, so it
    takes A like going in: the user's wish, Dec 13; paths between places outdoors are walked onto) */
 function nearTownDoor(f=1){
@@ -292,7 +296,7 @@ function nearTownDoor(f=1){
     return d&&(curPlace().room||!ZONE_PATHS.includes(d))?{to:d}:null; }
   return (curPlace().doors||[]).find(d=>Math.hypot(G.player.x-d.x,G.player.y-d.y)<24*f); }
 /* how big Kaitlyn is drawn in each place, next to its painting (1 = as in the garden) */
-const PLACE_KAIT={garden:0.8, cafe:1.15, music:1.15, fishshop:1.15, bar:1.15, clinic:1.15, boutique:1.15, town:0.8, mountain:0.7, forest:0.75, deepwoods:0.75, square:0.8, graveyard:0.8, trail:0.8, beach:0.7, backlane:1.05, den:1.0, swamp:0.92, cove:0.92, bayside:1.1};      /* (the beach: 52 painting px tall, a little shorter than the boutique's door; was 1.05, Dec 13) */
+const PLACE_KAIT={garden:0.8, cafe:1.15, music:1.15, fishshop:1.15, bar:1.15, clinic:1.15, boutique:1.15, cabin:1.2, town:0.8, mountain:0.7, forest:0.75, deepwoods:0.75, square:0.8, graveyard:0.8, trail:0.8, beach:0.7, backlane:1.05, den:1.0, swamp:0.92, cove:0.92, bayside:1.1};      /* (the beach: 52 painting px tall, a little shorter than the boutique's door; was 1.05, Dec 13) */
 /* in the rooms in town she's as big next to the painting as she is in the house's (painted at
    the same size), and walks as fast across it */
 const ROOM_KAIT=1;                   /* (a room's size for her unless PLACE_KAIT has its own: the church's; the shops, bar and clinic are 1.15, like the house, since Dec 13) */
@@ -306,7 +310,7 @@ const PLACE_DEPTH={mountain:[240,0.38,1446,1.0],
      floor's middle; the music shop's two sizes up (the user, Dec 23 and 24: its counter looked six feet tall): its
      counter comes to her waist now, and the cello and guitars are as big beside her as they should be */
   cafe:[233,1.02,482,1.28], bar:[202,1.01,482,1.29], fishshop:[226,0.96,482,1.34], boutique:[249,0.98,482,1.32],
-  music:[217,1.38,482,1.63], clinic:[234,0.96,482,1.34], church:[245,0.90,482,1.10],
+  music:[217,1.38,482,1.63], clinic:[234,0.96,482,1.34], cabin:[0,0.88,600,1.55], church:[245,0.90,482,1.10],
   /* out of doors (Dec 18, the user: the town's road behind the Tipsy Toad against the one to the garden, both forests,
      a bit on the dune trail and in the graveyard, very little at the beach; judged by eye, each its old size half way
      down). The garden by the user's own marks: two trees and two fence posts that should be the same size, front
@@ -702,10 +706,10 @@ function shopKeeper(room){
   return F?F.obj:(PLACES[room].people||[]).find(p=>p.shop)||null;
 }
 function closingTime(){
-  const who=shopKeeper(G.area), text=CLOSING[G.area]||"Sorry, we're closed now! Open again at 8 AM.";
+  const cab=G.area==='cabin', who=cab?folkHere('cabin').find(p=>p.name==='Gerald'):shopKeeper(G.area), text=cab?(who?GERW.late:GERW.lateAlone):CLOSING[G.area]||"Sorry, we're closed now! Open again at 8 AM.";
   if(closingSaid!==G.area&&who){ closingSaid=G.area; playStory([{say:'npc',who,text}]); return; }   /* (then, back in the room, out she goes) */
   if(!who) say(text);
-  closingSaid=null; goTo('town');
+  closingSaid=null; goTo(cab?'mountain':'town');
 }
 /* a step's walls are asked about where she'll really be, kept inside the map's edges (updatePlace): asked past them, running along the bottom of a map she
    was let through there and set back up into a wall, with the way out of it (wayOut) past the edge, and couldn't move at all (the user, Dec 26, in the
@@ -888,7 +892,8 @@ function drawPlace(){
   placePeople(P).forEach(p=>{ const ny=p.y-cam.y-(p.art?folkTall(p)*placeKait(p.y)/WORLD_ZOOM+4:p.pet?18*placeKait(p.y):36*psOf(p))-4;
     if(bubbleOver(p)) drawTalkBubble(b,p,p.x-cam.x,ny+1,Math.max(0.6,placeKait(p.y)/WORLD_ZOOM*1.15)); else if(personMarked(p)) drawMarker(b,p.x-cam.x,ny-8); });
   b.restore();
-  if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); kathGlow(cam); b.save(); b.scale(ZV,ZV); dungTop(cam); b.restore(); if(!P.cave) drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); }   /* lamps are lit indoors */
+  if(!P.room){ drawDrift(cam.x*ZV,cam.y*ZV);nightView(b,cam,G.area); kathGlow(cam); b.save(); b.scale(ZV,ZV); dungTop(cam); b.restore(); if(!P.cave) drawWeather(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); }
+  else if(dungCall('dark')) nightView(b,cam,G.area);               /* (a room with an evening: Gerald's, 138-geralds-house.js) */   /* lamps are lit indoors */
   hdField(!!P.room,cam.x*ZV,cam.y*ZV);   /* the HD look (Settings > Special Effects) */
   if(openingOn()) opLight(cam);            /* (the sunbeams on the grave) */
   b.restore();

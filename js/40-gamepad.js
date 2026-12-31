@@ -78,7 +78,8 @@ function gpPoll(now){
   else { if(padId==='gp'){ padId=null; padVec={x:0,y:0}; }
     const tree=typeof treePageNow==='function'&&treePageNow();                 /* (on the tree pages the stick moves a cursor, the D-pad steps: 44-trees.js) */
     if(tree&&stick&&!dpad&&!GP.lock) treeStick(R.x,R.y,amp,rdt);
-    if(G.scene!=='rhythm'&&!GP.lock) gpArrows(v&&(dpad||mag>0.5&&!tree)?v:null,now); else GP.dir=null; }
+    const wmap=G.scene==='map'&&WM&&!WM.ask; if(wmap&&stick&&!dpad&&!GP.lock) wmStick(R.x,R.y,amp,rdt);      /* (and over Kaitlyn's map: 106-world-map.js) */
+    if(G.scene!=='rhythm'&&!GP.lock) gpArrows(v&&(dpad||mag>0.5&&!tree&&!wmap)?v:null,now); else GP.dir=null; }
   if(G.scene==='fishing'){ gpReel(R.rx,R.ry); gpCast(R.b[6],R.b[7]&&!GP.was[7]); gpFishKeys(false,v&&Math.abs(v.y)>0.4?Math.sign(v.y):0); }
   /* the buttons, as each goes down or up */
   const was=GP.was; GP.was=R.b;
@@ -128,7 +129,7 @@ function gpDown(i){
   if(i>=12) return;                                        /* (the d-pad: gpPoll) */
   if(i===0){ if(S==='world') btnHeld=true; onPress('enter'); }
   else if(i===1){ if(S==='world') btnBHeld=true; onPress('escape'); }
-  else if(i===2){ if(S==='battle') onPress('g'); else if(S==='boutique') onPress('r'); else if(S==='sys') onPress('o'); else if(S==='calib') onPress('enter'); }
+  else if(i===2){ if(S==='battle') onPress('g'); else if(S==='boutique') onPress('r'); else if(S==='sys') onPress('o'); else if(S==='world') onPress('b'); else if(S==='calib') onPress('enter'); }
   else if(i===9&&WIDE&&(S==='world'||S==='sys'&&onHome()&&sys.focus==='tabs')) onPress('c');   /* (Options: the calendar, 42-wide-menus.js) */
   else if(i===3||i===9){ if(S==='calendar'||S==='map') onPress('m'); else if(S==='world'||S==='sys') onPress('m'); else if(S==='battle'&&i===3) onPress('i'); else if(S==='title'||S==='calib') onPress('enter'); }
   else if(i===8){ if(S==='world') onPress('t'); }

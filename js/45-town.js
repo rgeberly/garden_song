@@ -102,10 +102,13 @@ const RUN_LAPS=r=>{ const L=[]; for(let i=0;i<=3*16+8;i++){ const a=i/16*Math.PI
 })();
 
 /* Gerald's stand on the village green, painted there since Dec 20 (till then the old garden's market stand was drawn): STALL,
-   its middle, and how near counts as at it. And his cabin on Mount Smoky: nobody answers the door, but there are drums. */
+   its middle, and how near counts as at it. And his cabin on Mount Smoky: nobody answers the door after ten, but there are drums. */
 const STALL={x:240,y:684,r:76};
 const nearStall=(f=1)=>G.area==='town'&&!openingOn()&&Math.hypot(G.player.x-STALL.x,(G.player.y+9-STALL.y)*1.3)<STALL.r*f;
 const geraldAway=()=>{ const s=folkSeg(FOLK_BY_NAME.Gerald); return !(s&&s.shop); };
 let nearCabin=(f=1)=>G.area==='mountain'&&!openingOn()&&Math.hypot(G.player.x-CABIN_DOOR.x,G.player.y+9-CABIN_DOOR.y)<CABIN_DOOR.r*f;
-function cabinKnock(){ sfxAt('door_knock'); const s=folkSeg(FOLK_BY_NAME.Gerald), late=!s&&G.clock>=22*60;
+function cabinKnock(){
+  if(cabinOpen()&&!withoutKait()){ const S=dungS('cabin'), D=()=>{ sfxAt('door_open'); goTo('cabin'); }; G.player.moving=false; G.player.dir=1; if(S.in){ D(); return; }      /* (never locked: 138-geralds-house.js) */
+    playStory(GERW.door.map(text=>({say:'kaitlyn',face:'kaitlyn-warm-smile',text})).concat([{run:()=>{ S.in=G.day; D(); }}])); return; }
+  sfxAt('door_knock'); const s=folkSeg(FOLK_BY_NAME.Gerald), late=(!s||s.place==='cabin')&&G.clock>=22*60;
   say(late?"*Boom. Tssh. Boom-boom. Tssh.* He can't hear you over the drums.":s&&s.place==='mountain'?"No answer. He's out in the yard.":"No answer. Gerald must be in town."); }

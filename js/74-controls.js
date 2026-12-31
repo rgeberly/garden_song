@@ -38,6 +38,7 @@ const KEY_ACTS=[
   ['pgdn',"Page down",'pagedown',"A page down a list. In a fight, quicker."],
   ['speed',"Fight speed · favorite",'f',"A fight's speed, round and round. In the Items list, a favorite."],
   ['auto',"Auto battle",'g',"In a fight, everyone does the last thing they were told to, round after round, till it's pressed again."],
+  ['bars',"Party bars",'b',"Out on the map, shows or hides everyone's HP and MP and what's left in the picnic basket."],
   ['look',"Look",'i',"In a fight, anyone's info."],
   ['opt',"Optimize · radar",'o',"Optimize on the Equip page, the radar on Status, the other tree while pruning."],
   ['dflt',"Default look",'r',"The Wardrobe's Default look."]];
@@ -46,7 +47,7 @@ const PAD_ACTS=[
   [1,"Back · run","Goes back. Out on the map it's the running button."],
   [3,"Menu · look","The menu. In a fight, anyone's info."],
   [9,"Menu · calendar","The menu. On a wide screen, the calendar."],
-  [2,"Auto battle · Optimize","A fight's Auto, Optimize, Status's radar, the Wardrobe's Default look."],
+  [2,"Auto battle · party bars","A fight's Auto. Out on the map, everyone's HP and MP. Optimize, Status's radar, the Wardrobe's Default look."],
   [10,"Map","Your map. A PlayStation controller's touchpad always opens it too."],
   [8,"Wait","Lets an hour or a few go by."],
   [4,"Previous tab · zoom","The tab before. Out on the map, hold it and push the right stick up or down to zoom."],

@@ -216,6 +216,11 @@ for _m in ('well_map', 'ship_map', 'catacombs_map', 'roots_map', 'cave_map', 'em
         S[_k] = dict(folder=DP.PLACES[_k][1], paint=DP.PLACES[_k][2], seasons=None, hk=MC.SIZE[_k], margin=getattr(_t, 'MARGIN', (0.11, 0.047)), wired=_t, exits=_t.EXITS)
 
 
+# ---------- Gerald's house (Dec 31: its data in cabin_map.py) ----------
+import cabin_map as _cabin
+S['cabin'] = dict(folder='cabin', paint='cabin', seasons=None, hk=MC.SIZE['cabin'], margin=_cabin.Cabin.MARGIN, wired=_cabin.Cabin, exits=_cabin.Cabin.EXITS)
+
+
 # ---------- the rooms: their walls and near wall are room_maps.py's; only the furniture is cut here, each piece its own ----------
 # (sides: where the west and east walls meet the floor, as x at each y, and how far in from there she keeps: the
 #  user's own distance, measured in their boutique's southeast corner (Dec 16); she could walk a little up them;

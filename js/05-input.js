@@ -176,6 +176,7 @@ function pressKey(k){
   else if(G.scene==='world'&&k==='t') askWait();
   else if(G.scene==='world'&&k==='c') openCalendar();
   else if(G.scene==='world'&&k==='n') openMap();
+  else if(G.scene==='world'&&k==='b') walkBarsToggle();                /* (137-walk-bars.js) */
   else if(mapFree()&&(k==='='||k==='+')) zoomBy(1.1);
   else if(mapFree()&&(k==='-'||k==='_')) zoomBy(1/1.1);
   else if(mapFree()&&k==='0') setZoom(1);

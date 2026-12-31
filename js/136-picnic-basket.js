@@ -52,12 +52,13 @@ const basketIn=()=>{ const K=basket(), full=K.hp+K.mp; if(full<=0) return []; if
   const L=K.inn.filter(k=>GOODS[k]); return L.slice(0,Math.max(1,Math.ceil(L.length*Math.min(1,full/(K.top||full))))); };
 /* min of the game's minutes go by: whoever needs it gets a little back */
 const basketOn=()=>!!(G.basket&&(G.basket.hp>0||G.basket.mp>0))&&!openingOn()&&!endingOn()&&!(typeof withoutKait==='function'&&withoutKait())&&!B;
-function basketTick(min){ if(!(min>0)||!basketOn()) return; const K=G.basket, pts=BASKET_RATE*Math.min(min,1440)/60, had={hp:K.hp,mp:K.mp};
+function basketTick(min){ if(!(min>0)||!basketOn()) return; const K=G.basket, pts=BASKET_RATE*Math.min(min,1440)/60, had={hp:K.hp,mp:K.mp}, inn=basketIn(); let who=null;
   G.party.forEach(id=>{ const M=member(id); if(!M||M.hp<=0||typeof isHurt==='function'&&isHurt(id)) return; const F=BASK.f[id]||(BASK.f[id]={hp:0,mp:0});
     for(const q of ['hp','mp']){ const max=q==='hp'?M.maxhp:memberMaxMp(id), need=max-M[q]; if(need<=0||!(max>0)||K[q]<=0){ F[q]=0; continue; }
       F[q]+=max*pts/100; let n=Math.min(Math.floor(F[q]),Math.ceil(need)); if(n<1) continue;
       const have=K[q]*max/100; if(n>have) n=Math.max(1,Math.floor(have));          /* (the last crumbs: a whole point of it, never less) */
-      F[q]=Math.max(0,F[q]-n); M[q]=Math.min(max,M[q]+n); K[q]=Math.max(0,K[q]-n*100/max); if(K[q]<0.05) K[q]=0; } });
+      F[q]=Math.max(0,F[q]-n); M[q]=Math.min(max,M[q]+n); K[q]=Math.max(0,K[q]-n*100/max); if(K[q]<0.05) K[q]=0; who=id; } });
+  if(who&&typeof wbEaten==='function'){ const left=basketIn().length; for(let i=inn.length-1;i>=left;i--) wbEaten(inn[i],i,who); }          /* (what's finished hops to whoever had the last of it: 137-walk-bars.js) */
   const gone=['hp','mp'].filter(q=>had[q]>0&&K[q]<=0); if(gone.length) say(K.hp<=0&&K.mp<=0?BASKW.empty:BASKW.out(gone[0].toUpperCase())); }
 
 /* ---------- its page ---------- */

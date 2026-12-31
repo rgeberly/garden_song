@@ -148,7 +148,8 @@ const FOLK_PEOPLE=[
     {t0:GERALD_DOWN.end, t1:18*60, place:'town', at:TOWN_SPOTS.gerald, dir:4, wander:9, shop:'market', reach:56},
     ...GERALD_TO_BAR, {t0:GERALD_TO_BAR.end, t1:22*60, on:()=>geraldOut(), place:'bar', at:BAR_GERALD, dir:6},
     ...GERALD_LATE,
-    ...GERALD_HOME, {t0:GERALD_HOME.end, t1:22*60, on:()=>!geraldOut(), place:'mountain', at:CABIN_YARD, dir:4, wander:16}]},
+    ...GERALD_HOME, {t0:GERALD_HOME.end, t1:20*60, on:()=>!geraldOut(), place:'mountain', at:CABIN_YARD, dir:4, wander:16},
+    {t0:20*60, t1:20*60+2, on:()=>!geraldOut(), place:'mountain', route:[CABIN_YARD,[672,703]]}, {t0:20*60+2, t1:22*60+10, on:()=>!geraldOut(), place:'cabin', at:[185,352], dir:6}]},
   /* Ruby (Ruby Sephora): behind the counter of her boutique by day (its door's open at all hours: the mirror and vanity are
      there for Kaitlyn either way). After six, dancing at the Tipsy Toad on RUBY_NIGHTS, else out on the sand watching the
      stars when the sky's clear, else in the shop */

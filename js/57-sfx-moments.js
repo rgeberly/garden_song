@@ -46,6 +46,7 @@ const SFX_MOMENTS=[
   SM('swim_step',"Garden","Wading","Every other step as she wades in the pool.",[['fish_churnin']]),
   SM('eat',"Garden","Eating a crop","Eating a crop from the menu.",[['eat_crop']],{madeup:"a blip and a flute note"}),
   SM('basket_pick',"Garden","Food picked for the picnic basket","A dish picked to go in, from the Items menu.",[['menu_move']]),
+  SM('basket_eat',"Garden","A bite from the picnic basket","Out walking, the last of a food in the basket is eaten: it hops to whoever had it.",[['eat_crop',0.7]],{madeup:"a blip and a flute note"}),
   SM('basket_pack',"Garden","Food into the picnic basket","A dish packed in the picnic basket, from the Items menu.",[['menu_toggle']]),
   SM('eat_item',"Garden","Eating food","Eating food (not a crop) from the menu.",[],{madeup:"a soft blip"}),
   SM('drink',"Garden","Drinking","Drinking something from the menu.",[['drink']]),

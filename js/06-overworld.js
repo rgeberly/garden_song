@@ -174,7 +174,7 @@ function wanderSpot(){
 const STEP_MS=WALK_CYCLE/2;
 const STEP_SOUND={garden:'grass_step',town:'gravel_step',mountain:'gravel_step',forest:'grass_step',
   house:'hardwood_step',cafe:'hardwood_step',music:'carpet_step',fishshop:'wood_step',bar:'wood_step',
-  church:'tile_step',clinic:'hardwood_step',square:'gravel_step',beach:'sand_step',cove:'sand_step'};
+  church:'tile_step',clinic:'hardwood_step',cabin:'hardwood_step',square:'gravel_step',beach:'sand_step',cove:'sand_step'};
 /* (STEP_VOL: her footsteps are quieter than the step sounds' own level, which a move may use too;
    Settings > Sound > Footsteps turns them up or down from there) */
 const STEP_VOL=0.45;

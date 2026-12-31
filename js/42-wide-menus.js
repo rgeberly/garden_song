@@ -184,7 +184,8 @@ const calMark=day=>day>=G.day&&typeof panDay==='function'&&panDay(day).includes(
 const CROLL={};
 function calRoll(id,lines,vis,x,y,w,lh,draw){ if(lines.length<=vis){ lines.forEach((q,i)=>draw(q,y+i*lh)); return; }
   const k=id.slice(0,4), now=performance.now(), S=CROLL[k]&&CROLL[k].id===id&&now-CROLL[k].seen<500?CROLL[k]:(CROLL[k]={id,t0:now,seen:now}), n=lines.length-vis, span=SCROLL_WAIT*2+n*SCROLL_LINE; S.seen=now;
-  const t=(now-S.t0)%span, q=clamp((t-SCROLL_WAIT)/SCROLL_LINE,0,n), i0=Math.floor(q), f=q-i0, e=i0+f*f*(3-2*f); clipTo(m,x,y-lh+3,w,lh*vis+3); m.globalAlpha=clamp(Math.min(0.15+t/250,(span-t)/250+0.15),0,1);
+  let t=(now-S.t0)%span; { const h=rollHand(S,t,n*SCROLL_LINE,Math.min(60,now-(S.was||now))); S.was=now; if(h!==t){ t=clamp(h,0,span-1); S.t0=now-t; } }      /* (the right stick rolls it by hand: 12-battle.js) */
+  const q=clamp((t-SCROLL_WAIT)/SCROLL_LINE,0,n), i0=Math.floor(q), f=q-i0, e=i0+f*f*(3-2*f); clipTo(m,x,y-lh+3,w,lh*vis+3); m.globalAlpha=clamp(Math.min(0.15+t/250,(span-t)/250+0.15),0,1);
   lines.forEach((ln,i)=>{ if(i>e-1&&i<e+vis) draw(ln,y+(i-e)*lh); }); m.globalAlpha=1; unclip(m); }
 
 /* ---------- a shop as a shelf of pictures ----------

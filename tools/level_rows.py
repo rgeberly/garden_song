@@ -55,7 +55,10 @@ S = {'sunday': [D['sunday']['map'], D['sunday']['run']], 'coat': [D['coat']['map
 # Nightbloom, by which way she faces (Dec 30; the user: she felt bigger on the diagonals than going north or south, though as tall. She is: AutoSprite drew
 # her head there 4 to 14% bigger against standing, and her stride broader): (size, how wide) on top of what's worked out here
 HAND = {'nb': {('walk', 'up'): (1.01, 1), ('walk', 'down'): (1.01, 1), ('walk', 'northeast'): (.985, .955), ('walk', 'northwest'): (.985, .96), ('walk', 'east'): (.975, .95), ('walk', 'west'): (.98, .955),
-    ('walk', 'southeast'): (.98, .955), ('walk', 'southwest'): (.985, .965), ('idle', 'northeast'): (.985, .97), ('idle', 'northwest'): (.99, .98), ('idle', 'southeast'): (.99, .975), ('idle', 'southwest'): (1, .98), ('idle', 'east'): (1, .98)}}
+    ('walk', 'southeast'): (.98, .955), ('walk', 'southwest'): (.985, .965), ('idle', 'northeast'): (.985, .97), ('idle', 'northwest'): (.99, .98), ('idle', 'southeast'): (.99, .975), ('idle', 'southwest'): (1, .98), ('idle', 'east'): (1, .98)},
+# the sundress (Dec 31; the user: her size changed a lot as she went about): coming and going she was up to 11% smaller than standing, running on the diagonals 8% bigger
+    'sundress': {('walk', 'up'): (1.035, 1), ('walk', 'down'): (1.04, 1), ('walk', 'southeast'): (.98, 1), ('walk', 'southwest'): (.985, 1), ('walk', 'northeast'): (.99, 1), ('walk', 'northwest'): (.99, 1), ('walk', 'east'): (1.01, 1),
+    ('run', 'up'): (1.06, 1), ('run', 'down'): (1.075, 1), ('run', 'southeast'): (.955, 1), ('run', 'southwest'): (.965, 1), ('run', 'northeast'): (.97, 1), ('run', 'northwest'): (.97, 1), ('run', 'east'): (.985, 1), ('run', 'west'): (.98, 1)}}
 for key, (M, Q) in S.items():
     Q.setdefault('dirs', A['dirs']); a = rows(M, P % key); b = rows(Q, P % (key + '_run')); base = [h for k, d, h, x in a.values() if (k, d) == ('idle', 'down')][0] / own['idle', 'down']; hd = heads(M, P % key, Q, P % (key + '_run'), A['dirs'])
     stand = {d: own['idle', d] * base / h for k, d, h, x in a.values() if k == 'idle'}

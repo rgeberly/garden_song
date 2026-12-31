@@ -535,3 +535,4 @@ night lights only at the lamps; Bigfoot's prints on the dirt; turtle bites only 
 - Dec 30, night: the picnic basket's own picture, foods picked together and dropped in at once; the banquet hall and its fight's background dressed as Dracula's painting; Tex, Greg and Tituba, and Kaitlyn's skirt mended;
   the Pep bar as long as the party's window; Dracula's jabot whole.
 - Dec 30, late: pushed (v250); then the necklace painting mended from the user's marks (Kaitlyn's skirt and thigh, stray fingers gone, Sunshine's boot), and Dracula's second sword taken out of his walks and stances (v251).
+- Dec 31: Gerald's house inside, by day and evening; the party's bars; the map's free cursor; gear and gift words wrapping; the item cursor; fish turning smoothly; the sundress's sizes; the Back Lane's roof.
