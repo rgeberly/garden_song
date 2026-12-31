@@ -117,7 +117,7 @@ const SCOOTER_SONGS=[
 ];
 
 /* ---------- where they potter about ---------- */
-const LIFE_COUNTER={bar:[285,440,274],cafe:[365,468,300],fishshop:[312,440,286],music:[245,350,304],boutique:[372,456,286]};    /* (how far along it they pace, x; and y, where someone stands in front of it) */
+const LIFE_COUNTER={bar:[285,440,274],cafe:[365,468,300],fishshop:[312,400,286],music:[245,350,304],boutique:[372,456,286]};    /* (how far along it they pace, x; and y, where someone stands in front of it) */
 const LIFE_SPOTS={
   /* the Tipsy Toad: the hearth, the pool table, the darts, the bar's stools, the tables, the piano */
   'Lil@bar':[[311,309,2,{w:2}],[352,276,0,{w:3}],[262,276,0],[210,268,0],[405,285,3],[250,420,6]],
@@ -135,7 +135,7 @@ const LIFE_SPOTS={
   'Scooter@cafe':[[352,410,7,{w:2}],[330,300,0],[240,370,6],[290,340,3]],
   'Sister Colette@cafe':[[363,340,2,{w:4}],[260,292,0],[340,300,0]],
   /* the Chumgrinder: the lures, the tanks, the buckets */
-  "Cap'n@fishshop":[[352,228,4,{w:3}],[320,228,4],[395,228,4,{w:2}],[340,228,0],[420,228,0]],
+  "Cap'n@fishshop":[[352,228,4,{w:3}],[320,228,4],[395,228,4,{w:2}],[340,228,0],[400,228,0]],
   'Phil@fishshop':[[317,352,1],[285,330,6,{w:2}],[215,248,7],[372,345,2],[330,298,0],[290,410,6]],
   /* the music shop: the piano, the drums, the instruments on their stands */
   'Ginger@music':[[275,227,4,{w:3}],[310,227,4],[345,227,4],[290,227,0,{w:2}],[250,227,4]],
@@ -150,6 +150,12 @@ const LIFE_SPOTS={
   'Lil@town':[[633,415,5,{w:3}],[610,412,5],[655,428,3],[622,430,4],[640,416,0,{w:2}]],
   'Gerald@town':[[169,653,4,{w:3}],[160,640,2],[166,674,3],[172,652,2,{w:2}]],
   'Gerald@cabin':[[185,352,6,{w:3}],[172,398,5,{w:2}],[372,386,2,{w:2}],[322,240,0],[402,330,2,{w:2}],[246,262,6]],      /* (his bench, the drums, his seeds, the fire: Dec 31) */
+  /* at home (Dec 31: 146-homes.js) */
+  'Ginger@gingerhome':[[374,332,2,{w:3}],[330,240,0,{w:2}],[150,330,6,{w:3}],[394,250,2]],
+  'Doc@dochome':[[447,362,4]],
+  'Lil@lilhome':[[345,270,2,{w:3}],[292,236,0,{w:2}],[186,322,6,{w:2}],[352,392,2,{w:2}]],
+  'Scooter@philhome':[[300,250,0,{w:3}],[190,405,6,{w:2}],[340,330,2]],
+  'Ruby@rubyroom':[[372,322,1,{w:3}],[330,245,0,{w:2}],[200,372,6,{w:2}],[418,372,2]],
   'Phil@town':[[570,388,3,{w:2}],[596,420,2,{w:2}],[560,410,5],[606,440,1]],
 };
 /* ---------- what they do with their hands ----------

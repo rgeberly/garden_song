@@ -11,11 +11,12 @@ furthest right. BY names frames found another way."""
 import os, re, sys, json
 import cv2, numpy as np
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SPR = os.path.join(HERE, 'assets', 'sprites'); SC = 3
-HOW = {'kaitlyn': (4, 12, 'top', 0.03), 'kaitlyn_bikini': (4, 12, 'top', 0.17), 'kaitlyn_nb': (4, 12, 'top', 0.08), 'kaitlyn_sundress': (4, 12, 'top', 0.08), 'ivy': (4, 11, 'top', 0.2),
+HOW = {'kaitlyn': (4, 12, 'top', 0.03), 'kaitlyn_bikini': (4, 12, 'top', 0.17), 'kaitlyn_nb': (4, 12, 'top', 0.08), 'kaitlyn_sundress': (4, 12, 'top', 0.08), 'kaitlyn_coat': (3, 12, 'top', 0.12), 'ivy': (4, 11, 'top', 0.2),
        'tiny': (5, 13, 'top', 0.1), 'tituba': (4, 10, 'top', 0.2), 'tex': (4, 9, 'nose', 0), 'dracula': (3, 8, 'top', 0.1)}
 BY = {'tiny': {5: 'right', 6: 'right', 3: 'right', 4: 'right'}, 'tituba': {4: 'right', 3: 'right'}, 'dracula': {2: 'right'}}
-# read by eye: her sundress's arm goes back and over (frame: x, y, in the game's px from her feet)
-PTS = {'kaitlyn_sundress': {3: (-17, -61), 4: (-39, -62), 5: (-49, -73), 6: (-52, -86), 7: (-47, -104), 8: (-38, -114), 9: (-28, -119), 10: (-22, -128), 11: (26, -138), 12: (47, -125), 13: (47, -118), 14: (41, -117)}}
+# read by eye: her sundress's arm (and her coat's, low) goes back and over (frame: x, y, in the game's px from her feet)
+PTS = {'kaitlyn_coat': {3: (-17, -65), 4: (-33, -61), 5: (-33, -61), 6: (-39, -66), 7: (-39, -66), 8: (-36, -64), 9: (-30, -61), 10: (4, -67), 11: (51, -127), 12: (47, -130), 13: (43, -127), 14: (41, -121)},
+       'kaitlyn_sundress': {3: (-17, -61), 4: (-39, -62), 5: (-49, -73), 6: (-52, -86), 7: (-47, -104), 8: (-38, -114), 9: (-28, -119), 10: (-22, -128), 11: (26, -138), 12: (47, -125), 13: (47, -118), 14: (41, -117)}}
 LIFT = {'ivy': -3, 'tex': 0}                                    # (px of the sheet: Ivy's ring holds it a little inside)
 
 
@@ -26,7 +27,7 @@ def js(p, n):
 def rows():
     """by sheet: [(the frame's picture, its left and top from the feet, in the sheet's px)], and the game's px a sheet px"""
     im = lambda f: cv2.imread(os.path.join(SPR, f), cv2.IMREAD_UNCHANGED); D = {}
-    for k, p, n, f in (('kaitlyn', 'js/assets.js', 'BATL_META', 'battle.png'), ('kaitlyn_bikini', 'js/data/battle_bikini.js', 'BATL_BIKINI_META', 'battle_bikini.png'), ('kaitlyn_nb', 'js/data/nightbloom.js', 'NB_BATL_META', 'battle_nb.png'), ('kaitlyn_sundress', 'js/data/sundress.js', 'SD_ART', 'battle_sundress.png')):
+    for k, p, n, f in (('kaitlyn', 'js/assets.js', 'BATL_META', 'battle.png'), ('kaitlyn_bikini', 'js/data/battle_bikini.js', 'BATL_BIKINI_META', 'battle_bikini.png'), ('kaitlyn_nb', 'js/data/nightbloom.js', 'NB_BATL_META', 'battle_nb.png'), ('kaitlyn_sundress', 'js/data/sundress.js', 'SD_ART', 'battle_sundress.png'), ('kaitlyn_coat', 'js/data/coat_battle.js', 'CB_ART', 'battle_coat.png')):
         M = js(p, n); M = M.get('battle', M); r = next((r for r in M['rows'] if r['name'] == 'item'), None)
         if r: s, hd = im(f), M.get('hd', 1); D[k] = ([(s[y:y + h, x:x + w], ox, 3 * hd + oy) for x, y, w, h, ox, oy in r['f']], 2 / SC / hd)
     PS = js('js/data/specials.js', 'PARTY_SPECIAL'); s = im('specials.webp')

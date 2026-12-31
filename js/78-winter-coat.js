@@ -4,8 +4,8 @@
    (coldOut: not at home, in a room or in Bigfoot's cave), without the coat on, her HP goes down slowly: COLD_PCT of her most every
    COLD_MS of real time, after COLD_GRACE outside, so the walk to the village costs a few percent and most of a day out costs most of it.
    It stops at COLD_FLOOR of her most: it can't knock her out. Only while she's free to walk about (updateWorld: so not in menus, talks,
-   fights or scenes, nor while she changes, or plays a song). Only hers; her friends have fur, or are snakes and stay out of it. In a fight
-   she has her everyday clothes on, coat or no coat.
+   fights or scenes, nor while she changes, or plays a song). Only hers; her friends have fur, or are snakes and stay out of it. She
+   fights in her coat (144-coat-fights.js).
    Shown by: "Cold" and her HP among the timers (BUFFS, G.coldT), a shiver, and the first time each winter a line of hers (COLDW;
    G.story.coldY: the year it was said). Her breath shows out of doors all winter, coat or not (puffs).
    In the test modes it's off, unless the address has &cold.

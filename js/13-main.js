@@ -81,11 +81,11 @@ function drawTitle(){
   /* the logo rises into the sky as the sun comes up, fading in as it goes */
   const lk=clamp((G.t-titleT0-LOGO_DELAY)/LOGO_RISE,0,1), le=1-Math.pow(1-lk,3), lg=logoImg();
   const lcy=top+H*LOGO_Y+(1-le)*40;          /* where the logo's middle is */
-  if(lg){ const lw=Math.min(LOGO_W,lg.naturalWidth/SC), lh=lw*lg.naturalHeight/lg.naturalWidth;
+  if(lg&&TM.mode!=='slots'){ const lw=Math.min(LOGO_W,lg.naturalWidth/SC), lh=lw*lg.naturalHeight/lg.naturalWidth;
     b.save(); b.globalAlpha=le; b.imageSmoothingEnabled=true; b.drawImage(lg,180-lw/2,lcy-lh/2,lw,lh); b.restore(); }
   blit();
   m.globalAlpha=le;
-  if(!lg||TITLE_LOGO==='frame'){ const cy=lcy-20;
+  if((!lg||TITLE_LOGO==='frame')&&TM.mode!=='slots'){ const cy=lcy-20;
     TO("Sunshine",180,cy,54,'#ffcf3a','center',true,2);
     TO("Song",180,cy+40,54,'#ffcf3a','center',true,2); }
   m.globalAlpha=1;
@@ -95,61 +95,63 @@ function drawTitle(){
     180,bot-16,20,'#b8d0b0','center');
 }
 /* ---------- the title's menu ----------
-   Once the music is awake: Continue (the slot played last), New Game, Load Game and
-   pasting a save code. New Game, Load Game and the code open the slot list (TM.mode
-   'slots', TM.for which), where a slot that's already in use asks before it's started
+   Once the music is awake: New Game, Load Game (it opens on the one played last), Settings and
+   Backups (games to and from files). New, load and the files open the slot list (TM.mode
+   'slots', TM.for which: 'new', 'load', 'copy', 'file'), where a slot that's already in use asks before it's started
    over (TM.ask). */
 let TM={mode:'main',idx:0,ask:null,for:null,err:null};
 function titleItems(){
-  const L=[];
-  if(SLOTS[lastSlot-1]) L.push({id:'continue',name:"Continue"});
+  const L=[], any=SLOTS.some(s=>s);
+  if(TM.mode==='backups'){ if(any) L.push({id:'copy',name:SFW.copy}); L.push({id:'bring',name:SFW.bring},{id:'back',name:"Back"}); return L; }
   L.push({id:'new',name:"New Game"});
-  if(SLOTS.some(s=>s)) L.push({id:'load',name:"Load Game"});
-  L.push({id:'code',name:"Load a save code"});
+  if(any) L.push({id:'load',name:"Load Game"});
+  L.push({id:'settings',name:"Settings"},{id:'backups',name:"Backups"});
+  if(!sfAlone()&&!/[?&]player\b/.test(location.search)&&(SF.install||SF.ios)) L.push({id:'install',name:SFW.install});      /* (139-save-file.js) */
   return L;
 }
 const TBTN={x:70,w:220,h:32,step:40};
 const tbtnY=(bot,i,n)=>bot-34-(n-i)*TBTN.step;
-const TSLOT={x:20,w:320,row:50,top:44};
+const TSLOT={x:20,w:320,row:46,top:40};          /* (six slots and Back: Dec 31) */
 const tslotY=bot=>bot-34-(TSLOT.top+(SAVE_SLOTS+1)*TSLOT.row+10);
 const TASK={x:40,w:280,h:120};
 const taskY=bot=>tslotY(bot)+40;
 function titleKey(k){
   if(TM.ask){
     if(isUp(k)||isDown(k)||isLeft(k)||isRight(k)) TM.ask.idx=1-TM.ask.idx;
-    else if(isOk(k)){ const n=TM.ask.n; if(TM.ask.idx===0) slotChosen(n); TM.ask=null; }
+    else if(isOk(k)){ const q=TM.ask, yes=q.idx===0; TM.ask=null; titleAnswer(q,yes); }
     else if(isBack(k)) TM.ask=null;
     return; }
-  const n=TM.mode==='main'?titleItems().length:SAVE_SLOTS+1;
+  TM.note=null; const n=TM.mode!=='slots'?titleItems().length:SAVE_SLOTS+1;
   if(isUp(k)) TM.idx=(TM.idx+n-1)%n;
   else if(isDown(k)) TM.idx=(TM.idx+1)%n;
   else if(isOk(k)) titlePick(TM.idx);
-  else if(isBack(k)&&TM.mode==='slots'){ TM={mode:'main',idx:0,ask:null}; }
+  else if(isBack(k)&&TM.mode!=='main') titleBack();
 }
 function titleTouch(x,y){
   const bot=BAND_BOT();
   if(TM.ask){ const Y=taskY(bot);
-    if(y>Y+TASK.h-46&&y<Y+TASK.h-10&&x>TASK.x&&x<TASK.x+TASK.w){ const yes=x<TASK.x+TASK.w/2, n=TM.ask.n; TM.ask=null; if(yes) slotChosen(n); }
+    if(y>Y+TASK.h-46&&y<Y+TASK.h-10&&x>TASK.x&&x<TASK.x+TASK.w){ const yes=x<TASK.x+TASK.w/2, q=TM.ask; TM.ask=null; titleAnswer(q,yes); }
     else TM.ask=null;
     return; }
-  if(TM.mode==='main'){ const L=titleItems();
+  if(TM.mode!=='slots'){ const L=titleItems();
     L.forEach((it,i)=>{ const Y=tbtnY(bot,i,L.length); if(x>TBTN.x&&x<TBTN.x+TBTN.w&&y>Y&&y<Y+TBTN.h){ TM.idx=i; titlePick(i); } });
     return; }
   const Y=tslotY(bot), j=Math.floor((y-Y-TSLOT.top)/TSLOT.row);
   if(x>TSLOT.x&&x<TSLOT.x+TSLOT.w&&j>=0&&j<=SAVE_SLOTS){ TM.idx=j; titlePick(j); }
-  else TM={mode:'main',idx:0,ask:null};
+  else titleBack();
 }
 function titlePick(i){
   TM.err=null;
-  if(TM.mode==='main'){ const it=titleItems()[i]; if(!it) return;
+  if(TM.mode!=='slots'){ const it=titleItems()[i]; if(!it) return;
     sfxAt('menu_confirm');
-    if(it.id==='continue'){ beginSlot(lastSlot,'load'); return; }
+    if(titleDo(it.id)) return;                                             /* (settings, backups, install: 143-saving.js) */
     const empty=SLOTS.findIndex(s=>!s), used=SLOTS.findIndex(s=>s);
-    TM={mode:'slots',for:it.id,ask:null,idx:it.id==='load'?Math.max(0,used):Math.max(0,empty)};
+    TM={mode:'slots',for:it.id,ask:null,idx:it.id==='new'?Math.max(0,empty):SLOTS[lastSlot-1]?lastSlot-1:Math.max(0,used)};      /* (Load Game: on the one played last) */
     return; }
-  if(i===SAVE_SLOTS){ TM={mode:'main',idx:0,ask:null}; return; }          /* Back */
+  if(i===SAVE_SLOTS){ titleBack(); return; }          /* Back */
   const n=i+1, used=!!SLOTS[i];
-  if(TM.for==='load'){ if(used) beginSlot(n,'load'); else sfxAt('cant_do_that'); return; }
+  if(TM.for==='copy'){ if(used) titleCopy(n); else sfxAt('cant_do_that'); return; }
+  if(TM.for==='load'){ if(used) titleLoad(n); else sfxAt('cant_do_that'); return; }
   if(used){ TM.ask={n,idx:1}; return; }                                    /* start over in a used slot? */
   slotChosen(n);
 }
@@ -185,11 +187,10 @@ function areaReady(){
   return !!placeImg(G.area)&&walls&&zones&&propsReady(propKey(G.area))&&frontReady(placeMapKey(G.area)||G.area)&&fallsReady(G.area)&&folkReady(G.area)&&(!openingOn()||opArtIn())&&(G.area!=='garden'||ringsReady())&&(G.area!=='music'||!!standImg()||!!IMG_STAND.failed);
 }
 function worldReady(){ return assetsReady>=IMG_TOTAL&&areaReady(); }
-/* a slot for a new game, or for a pasted code */
+/* a slot for a new game, or for one from a file */
 function slotChosen(n){
   if(TM.for==='new'){ beginSlot(n,'fresh'); return; }
-  const s=askText("Paste your save code:"); if(!s) return;
-  if(importCode(s)) beginSlot(n,'have'); else { TM.err="That code didn't work."; sfxAt('cant_do_that'); }
+  if(importCode(TM.code)) beginSlot(n,'have'); else { TM.err=SFW.notOurs; sfxAt('cant_do_that'); }          /* (a game from a file) */
 }
 /* play slot n: load it, start it fresh, or keep the game just pasted in */
 function beginSlot(n,how){
@@ -197,7 +198,7 @@ function beginSlot(n,how){
   TM={mode:'main',idx:0,ask:null};
   /* (through black, until her surroundings have loaded) */
   if(how==='load'){ autoLoad().then(()=>fadeThrough(()=>startGame(),worldReady)); return; }
-  const go=()=>fadeThrough(()=>{ calibDone(); startGame(); autoSave(); },worldReady);
+  const go=()=>fadeThrough(()=>{ calibDone(); startGame(); saveNow(); },worldReady);          /* (the slot is its own from the first, Autosave on or off) */
   /* (a new game: its settings (118-new-game-setup.js; the user, Dec 27) and the rhythm timing first, on a plain screen, then the opening: 48-opening.js. The user, Dec 20) */
   if(how==='fresh'){ newGameState(); openingNew(); if(!NO_SAVE||OPEN_TEST){ fadeThrough(()=>setupOpen(()=>calibOpen(true,go),()=>{ lastSlot=was; G.slot=was; storeSet('kgs7_last',String(was)); toTitle(); })); return; } }
   go();
@@ -205,11 +206,11 @@ function beginSlot(n,how){
 /* back to the title (from the menu's Save tab): the slots are read again */
 function toTitle(){
   G.scene='title'; titleT0=null; TM={mode:'main',idx:0,ask:null};
-  readSlots(); titleMusic();
+  readSlots().then(titleHome); titleMusic();
 }
 const slotText=s=>s?"Lv."+s.lv+" · "+SEASON_NAME[seasonOf(s.day)]+", Day "+s.day+" · "+s.coins+"c":"Empty";
 function drawTitleMenuBack(bot){
-  if(TM.mode==='main'){ const L=titleItems();
+  if(TM.mode!=='slots'){ const L=titleItems();
     L.forEach((it,i)=>{ const Y=tbtnY(bot,i,L.length);
       rpgWin({x:TBTN.x,y:Y,w:TBTN.w,h:TBTN.h});
       if(i===TM.idx){ b.fillStyle='rgba(255,214,110,.3)'; b.beginPath(); b.roundRect(TBTN.x+3,Y+3,TBTN.w-6,TBTN.h-6,4); b.fill(); } });
@@ -217,29 +218,30 @@ function drawTitleMenuBack(bot){
   const Y=tslotY(bot);
   rpgWin({x:TSLOT.x,y:Y,w:TSLOT.w,h:TSLOT.top+(SAVE_SLOTS+1)*TSLOT.row+10});
   winCursor(TSLOT.x+6,Y+TSLOT.top+TM.idx*TSLOT.row,TSLOT.w-12,TSLOT.row-4);
-  if(TM.ask){ const A=taskY(bot); b.fillStyle='rgba(4,6,20,.55)'; b.fillRect(0,BAND_TOP(),LW,bot-BAND_TOP());
+  if(TM.ask){ const A=taskY(bot); b.fillStyle='rgba(4,6,20,.55)'; if(WIDE) b.fillRect(acrossX(),0,SCR_W,SCREEN_H); else b.fillRect(0,BAND_TOP(),LW,bot-BAND_TOP());
     rpgWin({x:TASK.x,y:A,w:TASK.w,h:TASK.h});
     [0,1].forEach(i=>{ const bx=TASK.x+14+i*(TASK.w/2-7);
       b.fillStyle=i===TM.ask.idx?'rgba(255,214,110,.35)':'rgba(150,180,255,.15)'; b.beginPath(); b.roundRect(bx,A+TASK.h-44,TASK.w/2-21,34,6); b.fill(); }); }
 }
 function drawTitleMenuWords(bot){
-  if(TM.mode==='main'){ const L=titleItems();
+  if(TM.mode!=='slots'){ const L=titleItems();
     L.forEach((it,i)=>{ const Y=tbtnY(bot,i,L.length);
-      TS(it.name,180,Y+23,22,i===TM.idx?WIN_TXT.gold:WIN_TXT.title,'center',true); });
-    if(TM.err) TS(TM.err,180,tbtnY(bot,0,L.length)-10,17,'#ff9a8a','center');
+      TSfit(it.name,180,Y+23+(WIDE?1.5:0),TBTN.w-14,WIDE?28:22,i===TM.idx?WIN_TXT.gold:WIN_TXT.title,'center',true); });
+    const say2=TM.err?[TM.err]:TM.note; if(say2){ const fs=WIDE?22:17, y1=tbtnY(bot,0,L.length)-12; m.save(); m.fillStyle='rgba(8,12,34,.66)'; const w=Math.min(352,Math.max(...say2.map(t=>TW(t,fs,true)))+22), h=say2.length*20+8; m.beginPath(); m.roundRect((180-w/2)*SC,(y1-h+8)*SC,w*SC,h*SC,7*SC); m.fill(); m.restore(); say2.forEach((t,i)=>TSfit(t,180,y1-(say2.length-1-i)*20,340,fs,TM.err?'#ffb0a0':'#ffe9a8','center',true)); }      /* (139-save-file.js) */
     return; }
   const Y=tslotY(bot);
   if(TM.ask){ const A=taskY(bot);
-    TS("Start over in Slot "+TM.ask.n+"?",180,A+30,22,'#f4f6ff','center',true);
-    TS("The game saved there will be erased.",180,A+52,16,'#ffb0a8','center');
-    ["Yes, start over","No"].forEach((t,i)=>TS(t,TASK.x+14+i*(TASK.w/2-7)+(TASK.w/2-21)/2,A+TASK.h-21,18,i===TM.ask.idx?'#ffe08a':'#f4f6ff','center',true));
+    const safe=TM.ask.safe, W2=safe?SVW.safe:TM.for==='file'?["Replace Slot "+TM.ask.n+"?","The game saved there will be erased.","Yes, replace it","No"]:["Start over in Slot "+TM.ask.n+"?","The game saved there will be erased.","Yes, start over","No"];
+    TSfit(W2[0],180,A+30,TASK.w-20,WIDE?26:22,'#f4f6ff','center',true);
+    TSfit(W2[1],180,A+52,TASK.w-20,WIDE?21:16,safe?'#c8d4ff':'#ffb0a8','center');
+    W2.slice(2).forEach((t,i)=>TS(t,TASK.x+14+i*(TASK.w/2-7)+(TASK.w/2-21)/2,A+TASK.h-21,18,i===TM.ask.idx?'#ffe08a':'#f4f6ff','center',true));
     return; }                               /* the slot list's words stay hidden behind it */
-  TS(TM.for==='load'?"Load which game?":TM.for==='new'?"Start a new game in…":"Put the pasted game in…",TSLOT.x+14,Y+28,22,'#f4f6ff',null,true);
+  TS(TM.for==='load'?"Load which game?":TM.for==='copy'?SFW.which2:TM.for==='new'?"Start a new game in…":TM.peek?"Put Lv."+TM.peek.lv+", "+SEASON_NAME[seasonOf(TM.peek.day)]+", Day "+TM.peek.day+" in…":"Put the game in…",TSLOT.x+14,Y+27,WIDE?27:22,'#f4f6ff',null,true);
   SLOTS.forEach((s,i)=>{ const y=Y+TSLOT.top+i*TSLOT.row;
-    TS("Slot "+(i+1),TSLOT.x+40,y+20,21,'#f4f6ff',null,i===TM.idx);
-    TS(slotText(s),TSLOT.x+40,y+38,16,s?'#c8d4ff':'#7c84b0');
-    if(s&&i+1===lastSlot) TS("last played",TSLOT.x+TSLOT.w-14,y+20,14,'#ffe08a','right'); });
-  TS("Back",TSLOT.x+40,Y+TSLOT.top+SAVE_SLOTS*TSLOT.row+28,21,'#c8d4ff',null,TM.idx===SAVE_SLOTS);
+    TS("Slot "+(i+1),TSLOT.x+40,y+19,WIDE?26:21,'#f4f6ff',null,i===TM.idx);
+    TSfit(slotText(s),TSLOT.x+40,y+37,TSLOT.w-54,WIDE?22:16,s?'#c8d4ff':'#7c84b0');
+    if(s&&i+1===lastSlot) TS("last played",TSLOT.x+TSLOT.w-14,y+19,WIDE?20:14,'#ffe08a','right'); });
+  TS("Back",TSLOT.x+40,Y+TSLOT.top+SAVE_SLOTS*TSLOT.row+28,WIDE?26:21,'#c8d4ff',null,TM.idx===SAVE_SLOTS);
   if(TM.err) TS(TM.err,180,Y-10,17,'#ff9a8a','center');
 }
 const AREA_SCENES=['world','sys','calendar','map','shop','menu','ask','fishing','story','levelup'];
@@ -443,7 +445,7 @@ function boot(){
   booted=true;
   buildWorld();
   FRESH_SAVE=saveObj();                    /* a new game starts from exactly this */
-  readSlots();
+  readSlots().then(titleHome);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(boot);

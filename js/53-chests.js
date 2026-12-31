@@ -33,7 +33,7 @@ let CHEST_ANIM=null;                              /* {id, t0} while one's openin
 const inChest=(q,x,y)=>Math.abs(x-q.x)<CHEST_R.w&&y>q.y-CHEST_R.h&&y<q.y+3;
 const chestSolid=(x,y)=>chestsHere().some(q=>inChest(q,x,y)&&!inChest(q,G.player.x,G.player.y+9));      /* (never holding her, if she's somehow in one) */
 let nearChest=(f=1)=>openingOn()||endingOn()?null:chestsHere().find(q=>!chestOpen(q.id)&&Math.hypot(G.player.x-q.x,G.player.y+9-q.y)<42*f)||null;
-const withHer=id=>id==='song'||G.party.includes(id)&&!isHurt(id);
+let withHer=id=>id==='song'||G.party.includes(id)&&!isHurt(id);
 function chestInteract(){
   const q=nearChest(); if(!q) return false; const N=q.need&&NEEDS[q.need];
   if(N&&!withHer(q.need)){ sfxAt('cant_do_that'); playStory([{say:'kaitlyn',face:'kaitlyn-questioning',text:N.aloud?N.no:"("+N.no+")"}]); return true; }

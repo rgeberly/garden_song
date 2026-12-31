@@ -46,7 +46,7 @@
   <div class="grp"><b>Editing</b>
     <button id="lProps" class="on">Props</button><button id="lWalls">Walls</button><button id="lFront">Front layer</button>
     <button id="lGroups" title="Which props are drawn together as one piece, and where each piece stands">Groups</button><button id="lWays" title="The ways in and out: doors and paths to other places">Ways in/out</button>
-    <button id="lChests" title="The treasure chests: where they stand and what's in them">Chests</button>
+    <button id="lChests" title="The treasure chests, and the pots, crates and barrels to kick: where they stand">Chests and pots</button>
     <button id="lHighlights" title="The gold outlines the game draws round what A will act on: doors, the bed, the stove...">Highlights</button>
   </div>
   <div class="grp" id="hPanel" style="display:none"><b>Highlights</b>
@@ -62,13 +62,14 @@
       <label class="fld">Note (for us; the game doesn't read it)<textarea id="hNote" maxlength="300"></textarea></label>
     </div>
     <div id="hInfo" class="keys" style="margin-top:8px"></div></div>
-  <div class="grp" id="cPanel" style="display:none"><b>Chests</b>
-    <div class="keys" style="margin-bottom:6px">Click a chest to pick it and drag it to move it (arrows nudge, with <kbd>Shift</kbd> by 10). It's shown as the game will, so one behind a tree is behind a tree. Chests are the same in every season.</div>
-    <button id="cNew">New chest</button><button id="cDel">Delete</button>
+  <div class="grp" id="cPanel" style="display:none"><b>Chests and pots</b>
+    <div class="keys" style="margin-bottom:6px">Click a chest, pot or crate to pick it and drag it to move it (arrows nudge, with <kbd>Shift</kbd> by 10). It's shown as the game will, so one behind a tree is behind a tree. They're the same in every season. The gumball machine and the soccer ball are here too.</div>
+    <button id="cNew">New chest</button><button id="pNew">New pot</button><button id="cDel">Delete</button>
     <select id="cList" style="margin-top:4px"></select>
     <div id="cForm">
       <label class="fld">Place<select id="cPlace"></select></label>
       <button id="cGo" style="margin-top:4px">Go to it</button>
+      <label class="fld" id="pKindL">What it is<select id="pKind"><option value="pot">Clay pot</option><option value="crate">Crate</option><option value="crate2">Crate, turned</option><option value="barrel">Barrel</option><option value="urn">Stone urn</option></select></label>
       <label class="fld">What's in it<select id="cKind"><option value="coins">Coins</option><option value="good">An item</option><option value="gear">Gear</option><option value="film">One of Doc's lost films</option></select></label>
       <label class="fld" id="cWhatL">Which<select id="cWhat"></select></label>
       <div id="cAbout" class="keys" style="margin-top:3px"></div>
@@ -164,7 +165,7 @@ function isDirty(l){ const o=L[l]; if(!o) return false; if(o.dirty!==undefined) 
 const anyDirty=()=>LAYERS.some(isDirty);      // (this place's maps; the chests are every place's, and stay as they are from one to the next: chDirty)
 function markDirty(){
   for(const l of ALL_LAYERS){ if(L[l]) L[l].dirty=undefined; $('l'+l[0].toUpperCase()+l.slice(1)).classList.toggle('changed',isDirty(l)); }
-  const d=LAYERS.filter(isDirty).map(l=>LAYER_NAME[l]); if(chDirty()) d.push('chests'); $('lChests').classList.toggle('changed',chDirty()); if(hlDirty()) d.push('highlights'); $('lHighlights').classList.toggle('changed',hlDirty());
+  const d=LAYERS.filter(isDirty).map(l=>LAYER_NAME[l]); if(chDirty()) d.push('chests and pots'); $('lChests').classList.toggle('changed',chDirty()); if(hlDirty()) d.push('highlights'); $('lHighlights').classList.toggle('changed',hlDirty());
   $('save').classList.toggle('dirty',d.length>0); $('save').textContent=d.length?'Save ('+d.join(', ')+')':'Save';
 }
 
@@ -807,7 +808,7 @@ $('season').onchange=e=>{ const want=e.target.value; e.target.value=season; askU
 // put the map back as it was last saved (every layer of this place and season)
 $('revert').onclick=()=>{
   if(!anyDirty()&&!chDirty()&&!hlDirty()){ setStatus('Nothing to revert: it\'s as last saved.'); return; }
-  showBox('Put this map'+(chDirty()?', and every chest,':'')+(hlDirty()?', and every highlight,':'')+' back as it was last saved? Your changes since then will be lost.',[
+  showBox('Put this map'+(chDirty()?', and every chest and pot,':'')+(hlDirty()?', and every highlight,':'')+' back as it was last saved? Your changes since then will be lost.',[
     ['Revert',async()=>{ for(const l of LAYERS) L[l].dirty=false; if(CH.was&&chDirty()){ chKeep(); CH.list=JSON.parse(CH.was); CH.sel=null; } if(hlDirty()){ hlKeep(); HLE.data=JSON.parse(HLE.was); } const k=kait&&{...kait}, view={s,ox,oy}; await openArea(key,season);
       ({s,ox,oy}=view); if(k){ kait=k; $('kait').checked=true; } need=true; setStatus('Reverted to the last save.'); }],
     ['Cancel',()=>{}]]);
@@ -834,7 +835,7 @@ addEventListener('keydown',e=>{
   else if(k==='k'&&mouse) putKait(mouse);
   else if(e.key==='Enter'){ if(shape.length) closeShape(); else if(smart) smartClose(); }
   else if(e.key==='Backspace'){ e.preventDefault(); backPoint(); }
-  else if(e.key==='Escape'){ hlOff(); if(CH.put){ CH.put=false; $('cNew').classList.remove('on'); setStatus(''); } shape=[]; smart=null; splitAt=null; need=true; }
+  else if(e.key==='Escape'){ hlOff(); if(CH.put){ CH.put=false; $('cNew').classList.remove('on'); $('pNew').classList.remove('on'); setStatus(''); } shape=[]; smart=null; splitAt=null; need=true; }
 });
 addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); held.delete(k); if(e.key===' ') spaceDown=false; need=true; });
 addEventListener('blur',()=>{ spaceDown=false; held.clear(); });
@@ -852,30 +853,43 @@ function chStep(from,to){ if(!from.length) return; to.push(JSON.stringify({l:CH.
 const chSel=()=>CH.list.find(q=>q.id===CH.sel)||null, chHere=()=>CH.list.filter(q=>q.area===key);
 const placeName=k=>{ const a=areas.find(x=>x.key===k); return a?a.name:(SOONS.find(x=>x[0]===k)||[k,k])[1]; };
 async function loadChests(){ const t=await (await fetch('/js/data/chests.js?t='+Date.now())).text();
-  CH.list=JSON.parse(t.slice(t.indexOf('const CHESTS=')+13,t.lastIndexOf(';'))); CH.was=JSON.stringify(CH.list); CH.undo=[]; CH.redo=[]; }
-async function saveChests(){ setStatus('Saving the chests...');
-  try{ const r=await fetch('/api/chests-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chests:CH.list,was:JSON.parse(CH.was)})}), j=await r.json();
-    if(!j.ok) throw new Error(/^no song called/.test(j.error)?'serve.py was started before it could save chests. Stop it and start it again (python serve.py), then Save: nothing here is lost':j.error);
-    CH.list=j.chests; CH.was=JSON.stringify(CH.list); markDirty(); chestPanel(); return true; }
-  catch(e){ setStatus('The chests were not saved: '+e.message); markDirty(); return false; } }
+  const p=await (await fetch('/js/data/pots.js?t='+Date.now())).text();
+  CH.list=JSON.parse(t.slice(t.indexOf('const CHESTS=')+13,t.lastIndexOf(';'))).concat(JSON.parse(p.slice(p.indexOf('const POT_LIST=')+15,p.lastIndexOf(';'))).map(({kind,...q})=>({...q,pot:kind,get:{}}))); CH.was=JSON.stringify(CH.list); CH.undo=[]; CH.redo=[]; }
+async function saveChests(){ setStatus('Saving the chests and pots...');
+  try{ const send=async(what,list,was)=>{ const r=await fetch('/api/'+what+'-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({[what]:list,was})}), j=await r.json();
+      if(!j.ok) throw new Error(/^no song called/.test(j.error)?'serve.py was started before it could save these. Stop it and start it again (python serve.py), then Save: nothing here is lost':j.error); return j[what]; };
+    /* (two files: the chests, and what there is to kick; each sent only if it changed) */
+    const old=JSON.parse(CH.was), C=l=>l.filter(q=>!q.pot), P=l=>l.filter(q=>q.pot).map(q=>({id:q.id,area:q.area,x:q.x,y:q.y,kind:q.pot})), S=JSON.stringify; let c=C(CH.list), p=CH.list.filter(q=>q.pot), op=old.filter(q=>q.pot);
+    if(S(c)!==S(C(old))){ c=await send('chests',c,C(old)); CH.was=S(c.concat(op)); }
+    if(S(p)!==S(op)) p=(await send('pots',P(p),P(op))).map(({kind,...q})=>({...q,pot:kind,get:{}}));
+    CH.list=c.concat(p); CH.was=S(CH.list); markDirty(); chestPanel(); return true; }
+  catch(e){ setStatus('Not saved: '+e.message); markDirty(); return false; } }
 // what the game has, read from the game (nothing's saved in ?alltest)
 function chestLists(){ if(CH.K||CH.loading) return; CH.loading=true; setStatus('Reading the game\'s items...');
   const f=document.createElement('iframe'); f.style.cssText='position:absolute;width:10px;height:10px;left:-50px;border:0;visibility:hidden'; f.src='/?alltest'; document.body.appendChild(f); const t0=performance.now();
   const iv=setInterval(()=>{ let r=null;
-    try{ r=f.contentWindow.eval(`typeof FILMS==='undefined'||typeof GOODS==='undefined'||document.readyState==='loading'?'':JSON.stringify({
+    try{ r=f.contentWindow.eval(`typeof FILMS==='undefined'||typeof PT_KIND==='undefined'||!shopCut('clay pot')&&(window.__pt=(window.__pt||0)+1)<60||typeof GOODS==='undefined'||document.readyState==='loading'?'':JSON.stringify({
       goods:Object.keys(GOODS).filter(k=>GOODS[k].name&&!['wardrobe','quest','key'].includes(GOODS[k].kind)).map(k=>[k,GOODS[k].name,GOODS[k].kind||'other']),
       gear:Object.keys(EQUIP).filter(k=>EQUIP[k].name&&String(EQUIP[k].own||'').includes('G.gear.'+k)).map(k=>[k,EQUIP[k].name,EQUIP[k].who||null,EQUIP[k].desc||'',!!EQUIP[k].cost]),
-      films:FILMS.map(F=>[F.who,F.rep]), pests:Object.keys(PESTS).filter(k=>!PESTS[k].boss).map(k=>[k,PESTS[k].name]), depth:PLACE_DEPTH, kait:PLACE_KAIT, room:ROOM_KAIT})`); }catch(e){}
+      films:FILMS.map(F=>[F.who,F.rep]), pests:Object.keys(PESTS).filter(k=>!PESTS[k].boss).map(k=>[k,PESTS[k].name]), pots:Object.fromEntries([...Object.entries(PT_KIND).map(([k,K])=>[k,K.pic]),['gum','gumball machine'],['ball','soccer ball']].map(([k,p])=>[k,shopCut(p)]).filter(e=>e[1]).map(([k,c])=>{ const o=document.createElement('canvas'); o.width=c.width; o.height=c.height; o.getContext('2d').drawImage(c,0,0); return [k,o.toDataURL()]; })), potTint:potTint.toString(), depth:PLACE_DEPTH, kait:PLACE_KAIT, room:ROOM_KAIT})`); }catch(e){}
     if(!r&&performance.now()-t0<20000) return; clearInterval(iv); f.remove(); CH.loading=false;
     if(r){ CH.K=JSON.parse(r); setStatus(''); } else setStatus('The game\'s items could not be read: reload the page to try again.');
     chestPanel(); need=true; },150); }
 const nameIn=(l,k)=>{ const a=CH.K&&CH.K[l].find(x=>x[0]===k); return a?a[1]:k; };
-function chestHas(q){ const g=q.get; return g.coins!==undefined?g.coins+' coins':g.film!==undefined?'Film '+(g.film+1)+(CH.K&&CH.K.films[g.film]?': '+CH.K.films[g.film][0].toLowerCase():''):g.gear!==undefined?nameIn('gear',g.gear):(g.n>1?g.n+' x ':'')+nameIn('goods',g.good); }
+const POT_NAME={pot:'Clay pot',crate:'Crate',crate2:'Crate, turned',barrel:'Barrel',urn:'Stone urn',gum:'Gumball machine',ball:'Soccer ball'}, POT_H={pot:25,crate:26,crate2:30,barrel:33,urn:30,gum:50,ball:11}, ONLY=q=>q.pot==='gum'||q.pot==='ball', POT_IM={};
+// (its picture, asked of the game with the rest: K.pots)
+function potIm(k){ const u=CH.K&&CH.K.pots&&CH.K.pots[k]; if(!u) return null; let im=POT_IM[k]; if(!im){ im=POT_IM[k]=new Image(); im.onload=()=>{ need=true; }; im.src=u; } return im.complete&&im.naturalWidth?im:null; }
+// its colour where it stands, by the painting round its foot, as the game gives it (potTint, potCut: js/142-kick-things.js)
+const POT_CUT={}; let potTintF=null;
+function potDyed(k,im,x,y,z){ if(k==='gum'||k==='ball'||!CH.K.potTint||!cPaint) return im; potTintF=potTintF||(0,eval)('('+CH.K.potTint+')'); const r=26*z, o=mk(8,8), t=o.getContext('2d',{willReadFrequently:true}); t.imageSmoothingQuality='high'; t.drawImage(cPaint,x-r,y-r*0.8,2*r,1.3*r,0,0,8,8); const D=t.getImageData(0,0,8,8).data, m=[0,0,0]; let n=0; for(let i=0;i<D.length;i+=4) if(D[i+3]>200){ m[0]+=D[i]; m[1]+=D[i+1]; m[2]+=D[i+2]; n++; }
+  if(!n) return im; const q=potTintF(m.map(v=>v/n)).map(v=>Math.round(v*24)/24), id=k+q; if(!POT_CUT[id]){ const c=POT_CUT[id]=mk(im.width,im.height), a=c.getContext('2d'); a.drawImage(im,0,0); if(q[3]){ a.globalCompositeOperation='saturation'; a.fillStyle='rgba(128,128,128,'+q[3]+')'; a.fillRect(0,0,c.width,c.height); } a.globalCompositeOperation='multiply'; a.fillStyle='rgb('+q.slice(0,3).map(v=>Math.round(v*255))+')'; a.fillRect(0,0,c.width,c.height); a.globalCompositeOperation='destination-in'; a.drawImage(im,0,0); } return POT_CUT[id]; }
+function drawPotE(c,k,x,y,z){ const im0=potIm(k), im=im0&&potDyed(k,im0,x,y,z), h=POT_H[k]*z, w=im?h*im.width/im.height:h*0.8; c.save(); c.globalAlpha=0.28; c.fillStyle='#161c10'; c.beginPath(); c.ellipse(x,y-1,w*0.52,w*0.17,0,0,7); c.fill(); c.globalAlpha=1; if(im){ c.imageSmoothingQuality='high'; c.drawImage(im,x-w/2,y+1-h,w,h); } else { c.fillStyle='#b0683c'; c.fillRect(x-w/2,y+1-h,w,h); } c.restore(); }
+function chestHas(q){ if(q.pot) return POT_NAME[q.pot]; const g=q.get; return g.coins!==undefined?g.coins+' coins':g.film!==undefined?'Film '+(g.film+1)+(CH.K&&CH.K.films[g.film]?': '+CH.K.films[g.film][0].toLowerCase():''):g.gear!==undefined?nameIn('gear',g.gear):(g.n>1?g.n+' x ':'')+nameIn('goods',g.good); }
 
 /* where one stands: its size there (the game's placeKait), what hides it, and whether she can get to it */
 const chK=()=>W/gameOf().w;
 function chestSize(q){ const D=CH.K&&CH.K.depth[key]; if(D) return D[1]+(D[3]-D[1])*Math.max(0,Math.min(1,(q.y-D[0])/(D[2]-D[0]))); return CH.K?CH.K.kait[key]||1:hk/chK()/69; }
-const chestBox=q=>{ const k=chK(), z=chestSize(q)*k; return {x:q.x*k-13.5*z,y:q.y*k-26*z,w:27*z,h:27*z}; };
+const chestBox=q=>{ const k=chK(), z=chestSize(q)*k; if(q.pot){ const im=potIm(q.pot), h=POT_H[q.pot]*z, w=im?h*im.width/im.height:h*0.8; return {x:q.x*k-w/2,y:q.y*k+1-h,w,h}; } return {x:q.x*k-13.5*z,y:q.y*k-26*z,w:27*z,h:27*z}; };
 function chestHidden(q){ const bx=chestBox(q), cy=q.y*chK(), m=L.props&&L.props.mask, f=L.front&&L.front.mask; let n=0, hid=0; const st=Math.max(1,bx.w/24);
   for(let y=bx.y+bx.h*0.15;y<bx.y+bx.h;y+=st) for(let x=bx.x;x<bx.x+bx.w;x+=st){ const X=x|0, Y=y|0; if(X<0||Y<0||X>=W||Y>=H) continue; const i=Y*W+X; n++;
     if(f&&f[i]) hid++; else if(m&&m[i]&&pieceLab&&pieceLab[i]){ const e=pieceInfo.get(pieceLab[i]); if(e&&e.base>cy) hid++; } }
@@ -896,9 +910,9 @@ function chestReach(q){ const r=reachable(); if(!r) return true;
     if(!(Math.abs(wx-q.x)<15&&wy>q.y-8&&wy<q.y+3)) return true; }                     // (31: 34 is the game's, nearChest; not from inside the chest)
   return false; }
 function chestWrong(q){ const out=[]; if(q.area!==key) return out;
-  if(!chestReach(q)) out.push('She can\'t get near enough to open it here.');
+  if(!chestReach(q)) out.push('She can\'t get near enough to '+(q.pot?'kick':'open')+' it here.');
   const h=chestHidden(q); if(h>0.97) out.push('Nothing of it shows here: it can\'t be found.');      // (partly hidden is wanted: the user, Dec 22)
-  if(CH.list.some(o=>o!==q&&o.area===key&&Math.hypot(o.x-q.x,o.y-q.y)<34)) out.push('It\'s very close to another chest.');
+  if(!q.pot&&CH.list.some(o=>o!==q&&!o.pot&&o.area===key&&Math.hypot(o.x-q.x,o.y-q.y)<34)) out.push('It\'s very close to another chest.');
   if(L.ways&&L.ways.mask[Math.min(H-1,Math.floor(q.y*chK()))*W+Math.min(W-1,Math.floor(q.x*chK()))]) out.push('It\'s standing in a way out.');
   return out; }
 
@@ -911,11 +925,11 @@ function drawChest(c,x,y,z){ const w=27*z, h=15*z, lw=1.3*z; c.save(); c.lineJoi
   c.lineWidth=lw*0.8; c.fillStyle='#ffe08a'; c.beginPath(); c.roundRect(x-3*z,y-h-2*z,6*z,7*z,1.2*z); c.fill(); c.stroke(); c.restore(); }
 // this place's chests with their feet from `lo` to `hi` (painting px), and the props in front of them
 function chestsAmong(lo,hi){ const k=chK(), C=chHere().map(q=>({b:q.y*k,q})).filter(e=>e.b>lo&&e.b<=hi); if(!C.length) return; const top=Math.min(...C.map(e=>e.b));
-  for(const e of C.concat((bands||[]).filter(b=>b.b>top&&b.b<=hi)).sort((a,z)=>a.b-z.b)) if(e.q) drawChest(vc,e.q.x*k,e.b,chestSize(e.q)*k); else vc.drawImage(e.c,e.x,e.y); }
+  for(const e of C.concat((bands||[]).filter(b=>b.b>top&&b.b<=hi)).sort((a,z)=>a.b-z.b)) if(e.q&&e.q.pot) drawPotE(vc,e.q.pot,e.q.x*k,e.b,chestSize(e.q)*k); else if(e.q) drawChest(vc,e.q.x*k,e.b,chestSize(e.q)*k); else vc.drawImage(e.c,e.x,e.y); }
 function chestMarks(){ vc.save(); vc.font='bold 12px Verdana,sans-serif'; vc.textAlign='center'; vc.lineJoin='round';
   for(const q of chHere()){ const bx=chestBox(q), on=q.id===CH.sel, bad=chestWrong(q).length>0, x=ox+bx.x*s-3, y=oy+bx.y*s-3, w=bx.w*s+6, h=bx.h*s+6;
     vc.setLineDash(on?[]:[5,4]); vc.lineWidth=on?4:3; vc.strokeStyle='#000a'; vc.strokeRect(x,y,w,h); vc.lineWidth=on?2.5:1.5; vc.strokeStyle=bad?'#ff6a5a':on?'#ffe060':'#ffffffc0'; vc.strokeRect(x,y,w,h); vc.setLineDash([]);
-    let t=(bad?'! ':'')+chestHas(q); if(t.length>26&&!on) t=t.slice(0,25)+'…'; if(q.need) t+=' · '+(q.need==='song'?'song':nameOfNeed(q.need)); if(q.mimic) t+=' · '+nameIn('pests',q.mimic);
+    let t=(bad?'! ':'')+chestHas(q); if(q.pot&&!on&&!bad) continue; if(t.length>26&&!on) t=t.slice(0,25)+'…'; if(q.need) t+=' · '+(q.need==='song'?'song':nameOfNeed(q.need)); if(q.mimic) t+=' · '+nameIn('pests',q.mimic);
     const tw=vc.measureText(t).width/2+4, tx=Math.max(tw,Math.min(view.width/devicePixelRatio-tw,x+w/2)), ty=y<18?y+h+15:y-6; vc.lineWidth=4; vc.strokeStyle='#000d'; vc.strokeText(t,tx,ty); vc.fillStyle=bad?'#ffb0a0':on?'#ffe060':'#fff'; vc.fillText(t,tx,ty); }
   vc.restore(); }
 const nameOfNeed=n=>(NEED_NAMES.find(x=>x[0]===n)||[n,n])[1].split(' (')[0];
@@ -925,7 +939,7 @@ function chestAt(p){ let best=null, bd=1e9; const pad=8/s;
   for(const q of chHere()){ const b=chestBox(q); if(p.x<b.x-pad||p.x>b.x+b.w+pad||p.y<b.y-pad||p.y>b.y+b.h+pad) continue; const d=Math.hypot(p.x-b.x-b.w/2,p.y-b.y-b.h/2); if(d<bd){ bd=d; best=q; } } return best; }
 function chestPut(q,x,y){ const g=gameOf(); q.x=Math.round(Math.max(0,Math.min(g.w,x))); q.y=Math.round(Math.max(0,Math.min(g.h,y))); }
 function chestPress(p){ const k=chK();
-  if(CH.put){ CH.put=false; $('cNew').classList.remove('on'); chKeep(); const q={id:key+'_'+Date.now().toString(36),area:key,x:0,y:0,get:{coins:50}}; chestPut(q,p.x/k,p.y/k); CH.list.push(q); CH.sel=q.id; markDirty(); chestPanel(); setStatus('Pick what\'s in it on the left.'); return; }
+  if(CH.put){ const pot=CH.put==='pot'; CH.put=false; $('cNew').classList.remove('on'); $('pNew').classList.remove('on'); chKeep(); const q={id:key+'_'+Date.now().toString(36),area:key,x:0,y:0,get:pot?{}:{coins:50},...(pot?{pot:'pot'}:{})}; chestPut(q,p.x/k,p.y/k); CH.list.push(q); CH.sel=q.id; markDirty(); chestPanel(); setStatus(pot?'Pick what it is on the left.':'Pick what\'s in it on the left.'); return; }
   const q=chestAt(p); CH.sel=q?q.id:null; if(q) CH.drag={q,dx:q.x-p.x/k,dy:q.y-p.y/k,sx:p.sx,sy:p.sy,moved:false}; chestPanel(); }
 function chestDrag(p){ const D=CH.drag, k=chK(); if(!D.moved){ if(Math.hypot(p.sx-D.sx,p.sy-D.sy)<4) return; chKeep(); D.moved=true; } chestPut(D.q,p.x/k+D.dx,p.y/k+D.dy); chestWhere(); }
 function chestNudge(k,d,again){ const q=chSel(); if(!q||q.area!==key) return; if(!again) chKeep(); chestPut(q,q.x+(k==='arrowright'?d:k==='arrowleft'?-d:0),q.y+(k==='arrowdown'?d:k==='arrowup'?-d:0)); markDirty(); chestWhere(); need=true; }
@@ -939,9 +953,11 @@ const byName=l=>l.slice().sort((a,z)=>a[1].localeCompare(z[1]));
 function chestWhere(){ const q=chSel(), w=q?chestWrong(q):[]; $('cWarn').innerHTML=''; for(const t of w){ const d=document.createElement('div'); d.textContent=t; $('cWarn').appendChild(d); } }
 function chestPanel(){ if(layer!=='chests') return; const q=chSel(), K=CH.K;
   const groups=areas.map(a=>[a.name,CH.list.filter(c=>c.area===a.key)]).concat(SOONS.map(([k,n])=>[n+' (to come)',CH.list.filter(c=>c.soon===k)])).filter(g=>g[1].length).map(([n,l])=>[n,l.map(c=>[c.id,chestHas(c)])]);
-  fill($('cList'),[['',[['','Every chest ('+CH.list.length+')']]]].concat(groups),q?q.id:'');
-  $('cNew').disabled=key==='house'; $('cNew').title=key==='house'?'Chests can\'t go inside the house':'Then click where it goes'; $('cDel').disabled=!q; $('cForm').style.display=q?'':'none';
-  if(q){ const g=q.get, kind=g.coins!==undefined?'coins':g.film!==undefined?'film':g.gear!==undefined?'gear':'good';
+  fill($('cList'),[['',[['','Every chest and pot ('+CH.list.length+')']]]].concat(groups),q?q.id:'');
+  $('cNew').disabled=key==='house'; $('cNew').title=key==='house'?'Chests can\'t go inside the house':'Then click where it goes'; $('cDel').disabled=!q||!!ONLY(q); $('pNew').disabled=key==='house'; $('cForm').style.display=q?'':'none';
+  for(const e of $('cForm').children) if(e.id!=='cGo') e.style.display=q&&q.pot?(e.id==='pKindL'?(ONLY(q)?'none':''):e.contains($('cPlace'))?'':'none'):e.id==='pKindL'?'none':'';
+  if(q&&q.pot){ fill($('cPlace'),[['',areas.filter(a=>a.key!=='house').map(a=>[a.key,a.name])]],q.area); $('cPlace').disabled=q.pot==='ball'; $('cGo').style.display=q.area!==key?'':'none'; $('pKind').value=q.pot; }
+  else if(q){ $('cPlace').disabled=false; const g=q.get, kind=g.coins!==undefined?'coins':g.film!==undefined?'film':g.gear!==undefined?'gear':'good';
     fill($('cPlace'),[['',areas.filter(a=>a.key!=='house').map(a=>[a.key,a.name])],['To come',SOONS]],q.area||q.soon); $('cGo').style.display=q.area&&q.area!==key?'':'none';
     $('cKind').value=kind; $('cWhatL').style.display=kind==='coins'?'none':''; $('cNumL').style.display=kind==='coins'||kind==='good'?'':'none'; $('cNumT').textContent=kind==='coins'?'How many coins':'How many'; $('cNum').max=kind==='coins'?99999:99; $('cNum').value=kind==='coins'?g.coins:g.n||1;
     const used=f=>CH.list.some(c=>c!==q&&c.get.film===f);
@@ -950,14 +966,15 @@ function chestPanel(){ if(layer!=='chests') return; const q=chSel(), K=CH.K;
     else if(kind==='good') fill($('cWhat'),K?Object.keys(KIND_NAMES).concat('other').map(k=>[KIND_NAMES[k]||'Other',byName(K.goods.filter(e=>k==='other'?!KIND_NAMES[e[2]]:e[2]===k))]).filter(x=>x[1].length):[],g.good);
     const ge=K&&kind==='gear'&&K.gear.find(e=>e[0]===g.gear); $('cAbout').textContent=kind==='film'&&K&&K.films[g.film]?K.films[g.film][1]:ge?ge[3]+(ge[2]?' ('+ge[2].map(n=>n[0].toUpperCase()+n.slice(1)).join(', ')+' only.)':''):'';
     fill($('cNeed'),[['',NEED_NAMES]],q.need||''); fill($('cMimic'),[['',[['','None']]],['',K?byName(K.pests):[]]],q.mimic||''); $('cSay').value=q.say||''; $('cSayL').style.display=q.mimic||kind==='film'?'none':''; }
-  chestWhere(); const note=['This place: '+chHere().length+'. In all: '+CH.list.filter(c=>c.area).length+' out in the world, '+CH.list.filter(c=>c.soon).length+' waiting for a place.'];
+  chestWhere(); const chs=CH.list.filter(c=>!c.pot), note=['Chests here: '+chHere().filter(c=>!c.pot).length+', things to kick: '+chHere().filter(c=>c.pot).length+'. In all: '+chs.filter(c=>c.area).length+' chests and '+(CH.list.length-chs.length)+' things to kick out in the world, '+CH.list.filter(c=>c.soon).length+' waiting for a place.'];
   if(K){ const lost=K.films.map((F,i)=>i).filter(i=>!CH.list.some(c=>c.get.film===i)), twice=K.films.map((F,i)=>i).filter(i=>CH.list.filter(c=>c.get.film===i).length>1), gears=CH.list.filter(c=>c.get.gear).map(c=>c.get.gear), gt=[...new Set(gears.filter((g,i)=>gears.indexOf(g)!==i))];
     if(lost.length) note.push('Films in no chest (Doc can\'t get all '+K.films.length+' back): '+lost.map(i=>i+1).join(', ')+'.'); if(twice.length) note.push('Films in more than one chest: '+twice.map(i=>i+1).join(', ')+'.'); if(gt.length) note.push('Gear in more than one chest (the second gives nothing new): '+gt.map(k=>nameIn('gear',k)).join(', ')+'.'); }
   $('cNote').innerHTML=''; for(const t of note){ const d=document.createElement('div'); d.textContent=t; $('cNote').appendChild(d); } need=true; }
 function chEdit(f){ const q=chSel(); if(!q) return; chKeep(); f(q); markDirty(); chestPanel(); }
 const first=(l,f)=>CH.K?byName(CH.K[l].filter(f||(()=>true)))[0][0]:'';
-$('cNew').onclick=()=>{ CH.put=!CH.put; $('cNew').classList.toggle('on',CH.put); setStatus(CH.put?'Click where the new chest stands.':''); };
-$('cDel').onclick=()=>{ const q=chSel(); if(!q) return; chKeep(); CH.list=CH.list.filter(c=>c!==q); CH.sel=null; markDirty(); chestPanel(); setStatus('Took out the chest with '+chestHas(q)+' (Undo brings it back).'); };
+const putMode=k=>{ CH.put=CH.put===k?false:k; $('cNew').classList.toggle('on',CH.put==='chest'); $('pNew').classList.toggle('on',CH.put==='pot'); setStatus(CH.put?'Click where the new '+k+' stands.':''); };
+$('cNew').onclick=()=>putMode('chest'); $('pNew').onclick=()=>putMode('pot'); $('pKind').onchange=e=>{ const v=e.target.value; e.target.blur(); chEdit(q=>{ if(q.pot) q.pot=v; }); };
+$('cDel').onclick=()=>{ const q=chSel(); if(!q||ONLY(q)) return; chKeep(); CH.list=CH.list.filter(c=>c!==q); CH.sel=null; markDirty(); chestPanel(); setStatus('Took out the '+(q.pot?chestHas(q).toLowerCase():'chest with '+chestHas(q))+' (Undo brings it back).'); };
 $('cList').onchange=e=>{ CH.sel=e.target.value||null; e.target.blur(); chestPanel(); };
 $('cGo').onclick=()=>{ const q=chSel(); if(q&&q.area) askUnsaved(()=>openArea(q.area,season),()=>{}); };
 $('cPlace').onchange=e=>{ const v=e.target.value; e.target.blur(); chEdit(q=>{ delete q.soon; delete q.area; delete q.x; delete q.y;
@@ -1068,7 +1085,7 @@ async function save(){
   const todo=LAYERS.filter(isDirty), ch=chDirty(), hl=hlDirty();
   if(ch&&!await saveChests()) return;
   if(hl&&!await saveHighlights()) return;
-  const lists=(ch?['chests']:[]).concat(hl?['highlights']:[]);
+  const lists=(ch?['chests and pots']:[]).concat(hl?['highlights']:[]);
   if(!todo.length){ setStatus(lists.length?'Saved the '+lists.join(' and ')+' (the old list is in the art folder\'s backup/). Reload the game to see it.':'Nothing has changed.'); return; }
   for(const l of todo){
     setStatus('Saving the '+LAYER_NAME[l]+'...');

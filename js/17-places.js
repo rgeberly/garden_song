@@ -288,7 +288,7 @@ const placePeople=P=>(P.people||[]).filter(p=>atNow(p.at)).concat(typeof folkHer
 /* a building's door is open: the bar after 6 PM, the shops during the day */
 const CABIN_HOURS=[6*60,22*60], cabinOpen=()=>G.clock>=CABIN_HOURS[0]&&G.clock<CABIN_HOURS[1]&&knownFolk('Gerald');      /* (Gerald's: 138-geralds-house.js) */
 const doorOpen=d=>ZONE_PATHS.includes(d.to)?true                 /* (going back outside: always) */
-  :d.to==='bar'?barOpen():d.to==='church'||d.to==='clinic'||d.to==='boutique'?true:d.to==='cabin'?cabinOpen():shopsOpen();      /* (the church and clinic: all hours; the boutique too, until Miss Ruby keeps it) */
+  :d.to==='bar'?barOpen():d.to==='church'||d.to==='clinic'||d.to==='boutique'?true:d.to==='cabin'?cabinOpen():typeof HOMES!=='undefined'&&HOMES[d.to]?homeOpen(d.to):shopsOpen();      /* (the church and clinic: all hours; the boutique too, until Miss Ruby keeps it) */
 /* a door in reach: a building's from outside, or, in a room, its way back out (a door too, so it
    takes A like going in: the user's wish, Dec 13; paths between places outdoors are walked onto) */
 function nearTownDoor(f=1){
@@ -318,7 +318,8 @@ const PLACE_DEPTH={mountain:[240,0.38,1446,1.0],
   garden:[0,0.64,864,0.98], town:[0,0.63,720,0.97], square:[0,0.63,720,0.97], beach:[0,0.65,700,0.75], forest:[0,0.62,640,0.88],
   deepwoods:[0,0.62,640,0.88], trail:[0,0.71,720,0.89], graveyard:[0,0.71,720,0.89],
   backlane:[0,0.9,700,1.3], den:[0,0.85,960,1.2], swamp:[0,0.8,700,1.1], cove:[0,0.8,700,1.1], bayside:[0,0.96,700,1.25]};
-const placeKait=y=>{ const D=PLACE_DEPTH[G.area];
+let herStairs=0;          /* (her own size while she's on the stairs indoors, else 0: 146-homes.js) */
+const placeKait=y=>{ const D=PLACE_DEPTH[G.area]; if(herStairs&&y===undefined) return herStairs;
   if(D){ const t=clamp(((y===undefined?G.player.y+9:y)-D[0])/(D[2]-D[0]),0,1); return D[1]+(D[3]-D[1])*t; }
   return PLACE_KAIT[G.area]||(curPlace()&&curPlace().room?ROOM_KAIT:1); };
 const placePace=()=>PLACE_DEPTH[G.area]?placeKait()/(PLACE_KAIT[G.area]||1):1;
@@ -934,7 +935,7 @@ const TOWN_SHOPS={
   /* Lil sells gear, buys forage, fish and what pests leave behind, and sells back
      anything she bought from you (G.pawn) for half again as much */
   junk:{title:"Raisin Brands", startTab:()=>sellGoods().length?1:0, tabs:[
-    {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['redcollar','dogdentures','charm','can','basket','apron','overalls','redflannel','sundress','coinpurse','venomcaps','hoodie','mosswrap','acorncap','thimblehelmet','fangcaps',
+    {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['redcollar','dogdentures','charm','can','basket','apron','overalls','redflannel','coinpurse','venomcaps','hoodie','mosswrap','acorncap','thimblehelmet','fangcaps',
       'kickers','scalecharm','scarf','clover','fangpolish','bell',
       'clawtips','ribbon','catnip','moonstone','dentures','mossshell','sunstone','shellpolish']).concat(goodRows(JUNK_SUPPLIES))},
     {name:"Sell", empty:"Nothing to sell — try foraging on the mountain!", items:()=>{
@@ -959,7 +960,7 @@ const TOWN_SHOPS={
   /* Scooter, about the plaza and at the Tipsy Toad: rumors for a few coins (rumorRows, 32-social.js) */
   /* Ruby's beach boutique: clothes for her wardrobe (35-boutique.js) */
   ruby:{title:"Ruby", tag:"boutique", tabs:[
-    {name:"Wardrobe", empty:"You've got everything I stock, darling. Come back next season.", items:()=>rubyRows()}]},
+    {name:"Wardrobe", empty:"You've got everything I stock, darling. Come back next season.", items:()=>rubyRows().concat(gearRows(['sundress']))}]},      /* (her Sunflower Sundress was Lil's till Dec 31, the user's) */
   rumors:{title:"Scooter", tag:"rumors", act:"Rumors", tabs:[
     {name:"Rumors", empty:"I'm all tapped out, darlin'. Ask me again when folks have done somethin' interestin'.", items:()=>rumorRows()}]},
   /* the Tipsy Toad, from 6 PM */

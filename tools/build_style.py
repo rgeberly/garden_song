@@ -774,6 +774,7 @@ def main():
     BR = js_const('BIKINI_RUN_META', 'js/data/outfits.js') or {'cw': 1, 'ch': 1}
     SI = js_const('SWIM_IN_META', 'js/data/outfits.js'); SO = js_const('SWIM_OUT_META', 'js/data/outfits.js')
     KM = js_const('KAIT_MOVES', 'js/data/moves.js')
+    MK = js_const('MAPKICK', 'js/data/mapkick.js')
     batl = [tuple(f[:4]) for r in BM['rows'] for f in r['f']]
     party, prect = party_sheet()
     outline.even_sheet(party, prect, outline.BATTLE_T, (), 1)            # (her thin black line)
@@ -784,6 +785,7 @@ def main():
             ('batl', 'battle.png', lambda H, W: batl, False, None),
             ('pose', 'pose.png', grid(PM['cw'], PM['ch']), False, None),
             ('moves', 'kaitlyn_moves.webp', grid(KM['cw'], KM['ch']), False, None),
+            ('mapkick', 'kaitlyn_mapkick.webp', grid(MK['cw'], MK['ch']), False, None),          # (her kick on the map: tools/build_mapkick.py)
             ('inbed', 'kaitlyn_in_bed.png', lambda H, W: [(0, 0, W // 2 - 2, H), (W // 2 + 2, 0, W // 2 - 2, H)], True, None),         # (asleep in her bed: tools/build_in_bed.py)
             ('ko', 'ko_kaitlyn.png', lambda H, W: [(0, 0, W, H)], False, None),
             ('kobikini', 'ko_kaitlyn_bikini.png', lambda H, W: [(0, 0, W, H)], False, None),
@@ -807,7 +809,7 @@ def main():
     # (which animation each frame's in, for looking at each with those before and after: mend.py; none for a single picture)
     by_y = lambda ch, loop: lambda R_: {'group': [r[1] // ch for r in R_], 'loop': loop}
     by_row = lambda M_: lambda R_: {'group': [k for k, r in enumerate(M_['rows']) for f in r['f']], 'names': [r['name'] for r in M_['rows']], 'loop': False, 'offs': [(int(f[4]), int(f[5])) for r in M_['rows'] for f in r['f']]}
-    MOVES = {'moves': by_y(KM['ch'], False), 'anim': by_y(AM['ch'], True), 'run': by_y(RM['ch'], True), 'batl': by_row(BM), 'pose': by_y(PM['ch'], False), 'party': lambda R_: {'group': list(range(len(R_))), 'loop': False},
+    MOVES = {'moves': by_y(KM['ch'], False), 'mapkick': by_y(MK['ch'], False), 'anim': by_y(AM['ch'], True), 'run': by_y(RM['ch'], True), 'batl': by_row(BM), 'pose': by_y(PM['ch'], False), 'party': lambda R_: {'group': list(range(len(R_))), 'loop': False},
              'swimin': lambda R_: {'group': [0] * len(R_), 'loop': False}, 'swimout': lambda R_: {'group': [0] * len(R_), 'loop': False},
              'bikini': lambda R_: dict(by_y(BK['ch'], True)(R_), pair=2), 'bikiniswim': by_y(BS['ch'], True), 'bikinirun': by_y(BR['ch'], True)}
     if BBM: MOVES['batlbikini'] = by_row(BBM)

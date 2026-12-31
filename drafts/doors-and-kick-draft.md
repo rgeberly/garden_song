@@ -1,6 +1,6 @@
 # Every door opens, where everyone lives, and a kick on the map
 
-Dec 31, 2026. **Only ideas: nothing here is in the game until you say yes.** (Gerald's house you've already asked for, so it isn't in the list of questions.)
+Dec 31, 2026. **You said yes: the homes, the kick and the player on the website are built (Dec 31). Only the Windows download for friends is left.** What follows is the draft as it was. (Gerald's house you've already asked for, so it isn't in the list of questions.)
 
 ## 1. Where everyone lives
 

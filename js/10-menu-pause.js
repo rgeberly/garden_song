@@ -130,7 +130,7 @@ function eatCrop(sp,id){
    closes the menu. */
 let sys={tab:0,idx:0,focus:'tabs',who:0,top:0};
 const SYSTABS=['Items','Skills','Equip','Status','Skill Tree','Heartwood','Party','Map','Lore','Settings','Save'];   /* (Skill Tree and Heartwood: 44-trees.js) */
-const SAVE_ACTIONS=["Copy save code","Paste a save code","Save now","Quit to title"];
+const SAVE_ACTIONS=["Save","Load","Autosave","Back up this game to local storage","Quit to title"];      /* (what they do: 143-saving.js) */
 const SYSW={page:{x:8,y:8,w:256,h:464}, tab:{x:270,y:8,w:84,h:35,step:39}, info:{x:270,y:322,w:84,h:150}};
 const sysTab=()=>SYSTABS[sys.tab];
 const onHome=()=>sys.focus==='tabs'||sys.focus==='who'||sys.focus==='sing';
@@ -1260,14 +1260,7 @@ function sysActivate(i){
   else if(t==='Lore') loreActivate(R);
   else if(t==='Equip'){ if(R.opt) optimizeGear(whoId()); else openEquipPick(whoId(),R.slot); }
   else if(t==='Save'){
-    if(i===0){ const code=G.code; G.scene='world';      /* (says so only once it has been; where it can't be, shown to copy by hand) */
-      (navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject())
-        .then(()=>say("Save code copied to clipboard."),()=>askText("Copy your save code:",code)); }
-    else if(i===1){ const s=askText("Paste your save code:");
-      if(s){ if(importCode(s)){ say("Game loaded!"); G.scene='world'; setMusic(areaMusic()); }
-             else say("That code didn't work."); } }
-    else if(i===2){ sys.slotPick={idx:(G.slot||1)-1,sure:false}; readSlots(); }
-    else { autoSave(); toTitle(); }
+    savePage(i);
   }
 }
 const pagesWho=()=>['Status','Skills','Equip','Skill Tree'].includes(sysTab());
@@ -1325,12 +1318,12 @@ const pickList=()=>sys.pick&&sys.pick.list||everyoneUp();
 /* a window over the page (who has it, or are you sure) */
 const modal=()=>sys.pick||sys.ask||sys.slotPick||sys.pack;            /* (pack: food for the picnic basket, 136-picnic-basket.js) */
 /* Save now: into this game's own slot, or a copy into another (to come back to that moment
-   later: this game goes on saving in its own slot). Another game's slot is asked about first. */
+   later: this game goes on in its own slot). Another game's slot is asked about first. */
 function slotSave(n){
   const cur=n===(G.slot||1), was=SLOTS[n-1];
   if(!cur&&was&&!sys.slotPick.sure){ sys.slotPick.sure=true; return; }
   sys.slotPick=null; const code=exportCode();
-  if(cur){ autoSave(); say("Saved in slot "+n+"."); }
+  if(cur){ saveNow(); say("Saved in slot "+n+"."); }
   else { storeSet(slotKey(n),code); say("Saved a copy in slot "+n+". You're still playing in slot "+(G.slot||1)+"."); }
   SLOTS[n-1]=peekSave(code); sfxAt('save_game')>0||sfxAt('menu_confirm');
 }
@@ -1365,11 +1358,7 @@ function sysKey(k){
     else if(isOk(k)){ if(sys.ask.idx===0) askYes(); else sys.ask=null; }
     else if(isBack(k)) sys.ask=null;
     return; }
-  if(sys.slotPick){ const SP=sys.slotPick;
-    if(isUp(k)||isDown(k)){ SP.idx=(SP.idx+(isUp(k)?SAVE_SLOTS-1:1))%SAVE_SLOTS; SP.sure=false; }
-    else if(isOk(k)) slotSave(SP.idx+1);
-    else if(isBack(k)){ if(SP.sure) SP.sure=false; else sys.slotPick=null; }
-    return; }
+  if(sys.slotPick){ slotKeyed(k); return; }
   if(sys.eq){ const E=sys.eq, m=E.list.length;
     if(isUp(k)){ E.idx=(E.idx+m-1)%m; eqSee(); }
     else if(isDown(k)){ E.idx=(E.idx+1)%m; eqSee(); }
@@ -1418,6 +1407,7 @@ function sysKey(k){
     if(isLeft(k)&&sys.idx%2===1) sys.idx--;
     else if(isRight(k)&&sys.idx%2===0&&sys.idx+1<n) sys.idx++;
     else stepCat(isLeft(k)?-1:1); }
+  else if((isLeft(k)||isRight(k))&&t==='Save'&&sys.idx===2) savePage(2);
   else if((isLeft(k)||isRight(k))&&t==='Settings'){ const R=sysRows().rows[sys.idx]; if(R&&!R.set.act&&!R.set.grip) stepSetting(R.set,isLeft(k)?-1:1); }
   else if(isOk(k)) sysActivate(sys.idx);
   else if(isBack(k)){
@@ -1439,10 +1429,7 @@ function sysTouch(x,y){
     if(x>PICK.x&&x<PICK.x+PICK.w&&j===0) askYes();
     else sys.ask=null;
     return; }
-  if(sys.slotPick){ const j=Math.floor((y-PICK.y-40)/PICK.row);
-    if(x>PICK.x&&x<PICK.x+PICK.w&&j>=0&&j<SAVE_SLOTS){ if(sys.slotPick.idx===j) slotSave(j+1); else { sys.slotPick.idx=j; sys.slotPick.sure=false; } }
-    else sys.slotPick=null;
-    return; }
+  if(sys.slotPick){ slotTouched(x,y); return; }
   { const B0=sysBackBtn(); if(B0&&!loreWide()&&inRect(B0,x,y)){ sysKey('escape'); return; } }
   /* a tab: the first tap shows the main screen with it highlighted, a second opens it */
   if(!loreWide()&&x>=T.x&&x<=T.x+T.w&&y>=T.y&&y<T.y+SYSTABS.length*T.step){ const i=Math.floor((y-T.y)/T.step);
@@ -1618,8 +1605,7 @@ function drawSysIn(){
   }
   /* a window over the page: the page dims behind it, and its words are left out below */
   if(modal()){ b.fillStyle='rgba(4,6,20,.6)'; fillAcross(BAND_TOP(),BAND_BOT()); }
-  if(sys.slotPick){ rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h:48+SAVE_SLOTS*PICK.row+22});
-    winCursor(PICK.x+6,PICK.y+40+sys.slotPick.idx*PICK.row,PICK.w-12,PICK.row-2); }
+  if(sys.slotPick) slotWindow();
   if(sys.ask){ rpgWin({x:PICK.x,y:PICK.y,w:PICK.w,h:48+2*PICK.row+22});
     winCursor(PICK.x+6,PICK.y+40+sys.ask.idx*PICK.row,PICK.w-12,PICK.row-2); }
   if(sys.pack) drawPackBack();
@@ -1681,7 +1667,7 @@ function drawSysIn(){
       TS(S.name,P.x+38,y+28,20,(S.act||S.grip)&&!S.shown?'#ffe08a':'#f4f6ff',null,sel);
       if(S.shown) TS(S.shown(),P.x+P.w-14,y+28,19,'#ffe08a','right',true);      /* (what it's bound to: 74-controls.js) */
       else if(!S.act&&!S.grip) TS("◀  "+S.label(S.get())+"  ▶",P.x+P.w-14,y+28,19,'#ffe08a','right',true); }
-    else if(t==='Save') TS(SAVE_ACTIONS[r.save],P.x+P.w/2+10,y+28,21,'#f4f6ff','center',sel);
+    else if(t==='Save') saveRowWords(r.save,P,y,sel);
   });
   cells.forEach(({r,i})=>{ const C=itemCell(i), I2=itemInfo(r), sel=sys.focus==='list'&&i===sys.idx;
     const right=r.equip?(I2.who?PARTY_INFO[I2.who].name:""):r.gear?(I2.on?"on":"off"):r.basket&&basketPicked(r.good)?basketPicked(r.good)+" of "+I2.n:I2.n!==undefined?"x"+I2.n:"", rw=right?TW(right,13,true)+4:0;
@@ -1691,7 +1677,7 @@ function drawSysIn(){
   unclip(m);
   if(t==='Lore'&&sys.loreSel) loreDetailText(P);
   if(t==='Items'&&sys.cat&&!R.rows.length) TS(catNow().none,P.x+P.w/2,P.y+pageRowsY()+42,fitSize(catNow().none,16,P.w-24,false,9),'#aab6e8','center');
-  if(t==='Save') TS("Slot "+G.slot+" · Lv."+G.player.lv+" · "+G.coins+"c · "+SEASON_NAME[season()]+" Day "+G.day,P.x+P.w/2,P.y+250,17,'#c8d4ff','center');
+  if(t==='Save') TS("Slot "+G.slot+" · Lv."+G.player.lv+" · "+G.coins+"c · "+SEASON_NAME[season()]+" Day "+G.day,P.x+P.w/2,saveFootY(P),17,'#c8d4ff','center'), saveFootWords(P);
   if(t==='Status'){ const E=statusFx(P,R);
     TS("Effects",P.x+18,E.y+16,16,'#f4f6ff',null,true);
     if(!E.L.length) TS("Nothing special from their gear yet.",P.x+18,E.y+34,13,'#8a94c4');
@@ -1718,14 +1704,7 @@ function drawSysIn(){
 /* the words of the window over the page */
 function drawModalWords(){
   if(sys.pack){ drawPackWords(); return; }
-  if(sys.slotPick){ const SP=sys.slotPick, n=SP.idx+1;
-    TS(SP.sure?"Save over slot "+n+"?":"Save in which slot?",PICK.x+PICK.w/2,PICK.y+26,20,SP.sure?'#ffe08a':'#f4f6ff','center',true);
-    for(let i=0;i<SAVE_SLOTS;i++){ const y=PICK.y+40+i*PICK.row, cur=i+1===(G.slot||1);
-      TS("Slot "+(i+1)+(cur?"  (playing)":""),PICK.x+38,y+17,18,cur?'#b8f0a0':'#f4f6ff',null,i===SP.idx);
-      TS(slotLine(SLOTS[i]),PICK.x+38,y+33,13,'#aab6e8'); }
-    const note=SP.sure?"That game's save will be replaced. J again to save over it.":n===(G.slot||1)?"This game saves here on its own as you play.":"A copy of this moment, to come back to later.";
-    TS(note,PICK.x+PICK.w/2,PICK.y+48+SAVE_SLOTS*PICK.row+8,13,SP.sure?'#ff9a8a':'#b8f0a0','center');
-    return; }
+  if(sys.slotPick){ slotWords(); return; }
   if(sys.ask){ const k=sys.ask.k, e=isGoodKey(k)?goodEffect(k.slice(2)):EAT[k];
     TS((isGoodKey(k)&&boughtGood(k.slice(2))?"Use the ":"Eat the ")+itemName(k)+"?",PICK.x+PICK.w/2,PICK.y+26,20,'#f4f6ff','center',true);
     ["Yes","No"].forEach((t,i)=>TS(t,PICK.x+48,PICK.y+40+i*PICK.row+25,21,'#f4f6ff',null,i===sys.ask.idx));

@@ -134,7 +134,7 @@ function gpDown(i){
   else if(i===3||i===9){ if(S==='calendar'||S==='map') onPress('m'); else if(S==='world'||S==='sys') onPress('m'); else if(S==='battle'&&i===3) onPress('i'); else if(S==='title'||S==='calib') onPress('enter'); }
   else if(i===8){ if(S==='world') onPress('t'); }
   else if(i===10){ if(S==='world'||S==='sys'&&sys.focus==='tabs'||S==='map') onPress('n'); }      /* (the left stick pressed in: Kaitlyn's map, 106-world-map.js) */
-  else if(i>=4&&i<=7){ if(S==='world'){ if(i===5&&G.runMode==='toggle') onPress('escape'); } else gpShoulder(i%2?1:-1,i>=6); }
+  else if(i>=4&&i<=7){ if(S==='world'){ if(i===5&&G.runMode==='toggle') runToggle(); } else gpShoulder(i%2?1:-1,i>=6); }
 }
 function gpUp(i){
   if(i===0&&G.scene==='cooking') ckRelease(); if(G.scene==='yard') yardRelease(); if(G.scene==='fest'&&i===0) fzRelease(); if(i===0) btnHeld=false; if(i===1) btnBHeld=false; if(i===6&&R_) R_.thumb=false;

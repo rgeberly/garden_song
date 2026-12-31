@@ -94,7 +94,7 @@ const ROOM_FIRE={
   cabin:{ember:[454,462,282,290], top:250, glow:[[458,280,64,0.24,'#ff9a3a'],[459,282,22,0.2,'#ffe0a0'],[432,300,130,0.12,'#ff8a3a']]},      /* (Gerald's) */
   banquet:{ember:[1046,1114,400,428], top:350, glow:[[1080,418,120,0.24,'#ff9a3a'],[1080,424,46,0.2,'#ffe0a0'],[1080,486,230,0.12,'#ff8a3a']]},      /* (the hall under the graveyard: lit, as it is in Dracula's scene; the user, Dec 30) */
   cafe:{ember:[726,758,272,284], top:254, glow:[[742,281,70,0.22,'#ff9a3a'],[742,281,26,0.2,'#ffe0a0'],[716,305,150,0.10,'#ff8a3a']]},
-  bar:{ember:[212,226,505,524], top:462, glow:[[220,515,64,0.24,'#ff9a3a'],[219,518,24,0.2,'#ffe0a0'],[292,552,150,0.13,'#ff8a3a']]}};
+  bar:{ember:[204,218,534,552], top:486, glow:[[212,545,64,0.24,'#ff9a3a'],[211,548,24,0.2,'#ffe0a0'],[284,580,150,0.13,'#ff8a3a']]}};
 const roomFire=area=>typeof FIRES!=='undefined'&&FIRES[area]&&ROOM_FIRE[area]?FIRES[area]:null;
 const OVEN_EMBERS=[], FIRE_IMGS={}; let ovenLast=0, ovenT=0, ovenIn='';
 const ovenFlick=()=>clamp(0.82+0.09*Math.sin(G.t/95)+0.07*Math.sin(G.t/41+2)+0.04*Math.sin(G.t/23+1),0,1);

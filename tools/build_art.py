@@ -103,7 +103,7 @@ SHOP_CUTOUT = set()
 # ones (eyes and letters are under 800 px, the gaps beside them far more). Seed packets are
 # photos covered in lettering: none unless listed here (their hanging holes).
 POCKET_MIN = 30
-SHOP_POCKET_MIN = {'judge card': 0, 'melon crate': 0, 'flute polish': 0, 'shell polish': 0, 'eye drops': 0, 'fang polish': 0, 'honey mead': 0,
+SHOP_POCKET_MIN = {'soccer ball': 0, 'judge card': 0, 'melon crate': 0, 'flute polish': 0, 'shell polish': 0, 'eye drops': 0, 'fang polish': 0, 'honey mead': 0,
                    'white undershirt': 0,   # (it's white all over, inside its outline: the user, Dec 20)
                    'bouncy ball': 0,        # (its eyes and teeth: the user, Dec 21)
                    'exotic bait': 0,        # (the box's white lettering: Dec 21)
@@ -265,6 +265,9 @@ PLACE_SIZE.update({k: DP.size(k) for k in DP.KEYS}); AREA_ZONE_SIZE.update({k: D
 PLACE_SIZE['bayside'] = AREA_ZONE_SIZE['bayside'] = (1244, 700); ZONE_DESTS += ('bayside',); ZONE_COLS['bayside'] = (0, 200, 160); ZONE_TOL['bayside'] = 12
 # (Gerald's house on Mount Smoky, Dec 31. A new place goes after it.)
 PLACE_SIZE['cabin'] = AREA_ZONE_SIZE['cabin'] = (600, 600); ZONE_DESTS += ('cabin',); ZONE_COLS['cabin'] = (170, 90, 40); ZONE_TOL['cabin'] = 12
+# (the seven homes, Dec 31, homes_map.py: rooms gone into by a knock, js/146-homes.js, so no ways picture has a patch to one and they aren't in ZONE_DESTS)
+HOME_KEYS = ('gingerhome', 'dochome', 'kenhome', 'kenup', 'lilhome', 'philhome', 'oldpaper', 'rubyroom', 'chasonup', 'capnup', 'philup', 'shack')
+PLACE_SIZE.update({k: (600, 600) for k in HOME_KEYS}); AREA_ZONE_SIZE.update({k: (600, 600) for k in HOME_KEYS})
 MOUNTAIN_OPEN = [(0.34, 0.90, 0.21, 0.10)]
 # Enemies (enemies/<Name>.png|jpg): their key in the game and height in battle (device px).
 # Pixel art smaller than that is enlarged with hard edges.

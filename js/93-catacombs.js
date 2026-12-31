@@ -42,7 +42,8 @@ const CATW={
     [K('concerned',"(The last one's just an L. It's ticked twice.)")]],
   namesAfter:[K('warm-smile',"(The hearts are gone. It's only their names now.)")],
   /* the gallery */
-  wall:[K('questioning',"(This bit of wall's a slightly different grey.)")],
+  wall:[K('questioning',"(This bit of wall's a slightly different grey. It sounds hollow.)")],
+  wallCracked:[K('determined',"(There's a crack in it now. That was me.)")],
   roast:[K('amazed',"There's a pot roast in the wall."),K('questioning',"It's still warm.")],
   wallAfter:K('questioning',"(I've checked the rest of the wall. No potatoes.)"),
   /* the chapel */
@@ -224,7 +225,10 @@ function catGate(){ const S=catS(); if(!S.short){ S.short=1; sfxAt('cat_bolt'); 
 function catNames(){ const S=catS(), L=S.collector?CATW.namesAfter:CATW.names[Math.min(S.names||0,CATW.names.length-1)]; S.names=(S.names||0)+1; if(S.names>=CATW.names.length) S.names=S.collector?S.names:1; playStory([{run:()=>{ G.player.dir=0; G.player.moving=false; }},...L]); }
 function catWall(){ const S=catS(), face=catFaceTo(478,200);
   if(S.wall){ playStory([face,CATW.wallAfter]); return; }
-  playStory([face,...CATW.wall,catSnd('cat_wall'),{run:()=>{ CAT.wall=G.t; S.wall=G.day; quakeMap(420); catDust(478,190,22); }},{wait:1100},{popup:"Got a Pot Roast!",item:{good:'potroast'}},{run:()=>{ G.goods.potroast=(G.goods.potroast||0)+1; (G.lore.found||(G.lore.found={})).potroast=1; }},...CATW.roast]); }
+  playStory([face,...(S.wk?CATW.wallCracked:CATW.wall)]); }
+/* (the user, Dec 31: talking to it only hints; a kick cracks it, another cracks it wider, the third brings it down: catWallKick, hung on her boot in 145-kick-fun.js) */
+function catWallKick(){ const S=catS(), face=catFaceTo(478,200); S.wk=(S.wk||0)+1; CAT.wk=G.t; if(S.wk<3){ sfxAt('cat_crack'); quakeMap(170+S.wk*70); catDust(479,170,4+S.wk*5); autoSave(); return; }
+  playStory([face,catSnd('cat_wall'),{run:()=>{ CAT.wall=G.t; S.wall=G.day; quakeMap(420); catDust(478,190,22); }},{wait:1100},{popup:"Got a Pot Roast!",item:{good:'potroast'}},{run:()=>{ G.goods.potroast=(G.goods.potroast||0)+1; (G.lore.found||(G.lore.found={})).potroast=1; }},...CATW.roast]); }
 function catWindow(){ const S=catS(); playStory([{run:()=>{ G.player.dir=0; G.player.moving=false; }},...(S.snake?CATW.windowLit:CATW.window)]); }
 function catSnake(){ playStory([{wait:500},{run:()=>{ OP.cam={x:G.player.x,y:G.player.y,tx:330,ty:200}; }},{wait:700},{run:()=>{ CAT.snake=1; sfxAt('cat_snake'); }},{wait:2200},CATW.snake,...catWho('ivy',[CATW.ivy]),{run:()=>{ if(OP.cam) OP.cam.back=true; }},{until:()=>!OP.cam},{run:()=>autoSave()}]); }
 function catOldBook(){ const S=catS(); playStory([catFaceTo(350,350),catSnd('cat_page'),...(S.book?CATW.oldbook2:CATW.oldbook),{run:()=>{ S.book=G.day; }}]); }
@@ -310,6 +314,11 @@ function catNameHearts(cam){ const S=catS(), a=catSee(0.25); if(a<=0||S.collecto
   b.save(); for(const [x,y,ph,s] of CAT_NAMES){ const q=Math.sin(G.t/900+ph); if(q<-0.35) continue; b.globalAlpha=a*(0.2+0.5*(q+0.35)/1.35); b.fillStyle='#c79aff'; heartPath(b,x-cam.x,y-cam.y,s); b.fill(); } b.restore(); }
 function heartPath(c,x,y,r){ c.beginPath(); c.moveTo(x,y+r*0.95); c.bezierCurveTo(x-r*1.5,y-r*0.1,x-r*0.85,y-r*1.15,x,y-r*0.38); c.bezierCurveTo(x+r*0.85,y-r*1.15,x+r*1.5,y-r*0.1,x,y+r*0.95); c.closePath(); }
 /* the hole in the gallery's wall */
+/* the cracks her kicks leave in it: from where her boot lands out along the stones, the second kick's longer and wider, with a chip gone */
+const WALL_CRACKS=[[[479,176],[475,165],[478,157],[472,148],[474,140]],[[479,176],[488,180],[491,190],[488,198]],[[479,176],[469,181],[466,190],[459,194]],[[475,165],[466,161],[461,164]]],
+  WALL_CRACKS2=[[[474,140],[466,131],[467,121],[458,112],[459,103]],[[478,157],[489,150],[492,138],[502,130],[505,120]],[[488,198],[496,206],[493,214],[500,221]],[[459,194],[450,199],[448,208],[440,213]],[[488,180],[501,176],[510,180],[522,173]],[[461,164],[449,167],[441,162],[431,165]],[[472,148],[462,146]],[[501,176],[506,167]]];
+function catCracks(cam,n){ const k=clamp((G.t-(CAT.wk||-1e9))/130,0,1), line=(L,w,f)=>L.forEach(p=>{ const m=Math.max(1,(p.length-1)*f), at=i=>p[i]; [[0.7,0.7,'rgba(255,250,235,.3)',w*0.8],[0,0,'#191613',w]].forEach(([ox,oy,col,lw])=>{ for(let i=0;i<m&&i<p.length-1;i++){ const u=Math.min(1,m-i), a=at(i), z=at(i+1); b.strokeStyle=col; b.lineWidth=lw*(1-0.6*i/(p.length-1)); b.beginPath(); b.moveTo(a[0]-cam.x+ox,a[1]-cam.y+oy); b.lineTo(a[0]+(z[0]-a[0])*u-cam.x+ox,a[1]+(z[1]-a[1])*u-cam.y+oy); b.stroke(); } }); });
+  b.save(); b.lineCap='round'; b.lineJoin='round'; line(WALL_CRACKS,n>1?2.1:1.5,n>1?1:k); if(n>1){ line(WALL_CRACKS2,1.7,k); b.fillStyle='#14110f'; [[[474,171],[481,169],[485,176],[480,183],[473,180]],[[487,148],[492,147],[491,153]],[[464,160],[468,163],[463,166]]].forEach(p=>{ b.beginPath(); p.forEach(([x,y],i)=>i?b.lineTo(x-cam.x,y-cam.y):b.moveTo(x-cam.x,y-cam.y)); b.closePath(); b.fill(); }); } b.restore(); }
 const WALL_HOLE=[[447,135],[465,134],[466,126],[497,127],[499,134],[517,133],[518,149],[527,150],[526,166],[516,167],[515,182],[524,183],[522,197],[441,198],[440,185],[450,184],[449,168],[437,167],[438,151],[448,150]]; let CAT_HOLE=null;
 function catHoleImg(){ if(CAT_HOLE) return CAT_HOLE; const s=4, x0=420, y0=110, w=124, h=160, c=document.createElement('canvas'), g=c.getContext('2d'); c.width=w*s; c.height=h*s; g.scale(s,s); g.translate(-x0,-y0);
   const P=k=>{ g.beginPath(); WALL_HOLE.forEach(([x,y],i)=>{ const X=481+(x-481)*k, Y=163+(y-163)*k; i?g.lineTo(X,Y):g.moveTo(X,Y); }); g.closePath(); };
@@ -377,6 +386,7 @@ function catActor(k,o,cam){ const s=placeKait(o.y)/WORLD_ZOOM, al=o.a===undefine
   if(o.fr) return {y:o.y,o:'cat'+k,f:wrap((x,y)=>drawFriendMap(b,o.fr,x,y-(o.lift||0),FRIEND_MAP*s,o.anim||(o.moving?'walk':undefined),o.mood,!!o.flip))};
   return {y:o.y,o:'cat'+k,f:wrap((x,y)=>o.f(x,y,s*WORLD_ZOOM,o))}; }
 function catUnder(cam){ const S=catS();
+  if(G.area==='gallery'&&S.wk&&!S.wall) catCracks(cam,S.wk);
   if(G.area==='gallery'&&S.wall){ const H=catHoleImg(), k=CAT.wall?clamp((G.t-CAT.wall)/260,0,1):1; b.save(); b.globalAlpha=k; b.imageSmoothingEnabled=true; b.drawImage(H.c,H.x-cam.x,H.y-cam.y,H.w,H.h); b.restore(); }
   if(G.area==='heartsdoor') drawGreatDoor(cam); }
 function catOver(cam){ for(const p of CAT.fx) if(p.dust){ const q=p.t/p.life; b.save(); b.globalAlpha=0.5*(1-q); b.fillStyle='#b8b0a8'; b.beginPath(); b.arc(p.x+p.vx*p.t-cam.x,p.y+p.vy*p.t+0.00002*p.t*p.t-cam.y,p.dust*(0.5+q),0,TAU); b.fill(); b.restore(); } }
@@ -703,6 +713,7 @@ SFX_MOMENTS.push(
   SM('cat_lantern','The catacombs','The Veil Lantern lights','The violet flame comes up in it.',[['fire_spell',0.35],['mystical_chime',0.5,120]]),
   SM('cat_lantern_out','The catacombs','A violet flame goes out','The lantern pinched out, or her own burnt down.',[['ghost_sound_exhale',0.35]]),
   SM('cat_candle','The catacombs','Lighting her candle','A at a lit candlestick, or lighting a dead one.',[['fire_spell',0.22],['magic_sparkle',0.3,60]]),
+  SM('cat_crack','The catacombs','The wall cracks','Her boot, and the gallery wall gives a little.',[['heavy_hit',0.55],['snap',0.7,40],['gravel_step',0.6,170]]),
   SM('cat_wall','The catacombs','The wall comes down','A bit of the gallery wall falls in.',[['magic_stone_slide',0.7],['heavy_hit',0.6,260],['low_boom',0.4,320]]),
   SM('cat_snake','The catacombs','The snake in the window','All the chapel\'s candles lit.',[['mystical_chime',0.6],['magic_appear',0.4,300]]),
   SM('cat_page','The catacombs','An old page turns','The old book; the Heart Collector starting to count.',[['light_swing_weapon',0.3]]),

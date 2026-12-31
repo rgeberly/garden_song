@@ -1125,7 +1125,7 @@ function anim(kind,dur,onHit,extra){ const M=B.sheetMove||{}; B.sheetMove=false;
   if(B.twin){ B.twin=false; onHit=twinHit(onHit,extra); }
   const TM=extra&&extra.slashes?{}:M.tim||{}, base=dur; if(TM.len>0) dur=TM.len;                      /* (its timing, from the effect tester: timeFor) */
   if(kind==='kick'&&!(extra&&extra.slashes)&&typeof nbBatl==='function'&&nbBatl()) dur=NB_KICK_MS[B.kickVar||'kick']||dur;       /* (quicker in Nightbloom: 73-nightbloom.js) */
-  const hit0=extra&&extra.hitK!=null?extra.hitK:0.55, bk=extra&&extra.slashes?null:kind==='kick'&&batlBikini()?BIKINI_KICK_HIT[B.kickVar||'kick']:kind==='kick'&&ownFight()?(nbBatl()?NB_KICK_HIT:SD_KICK_HIT)[B.kickVar||'kick']:null,
+  const hit0=extra&&extra.hitK!=null?extra.hitK:0.55, bk=extra&&extra.slashes?null:kind==='kick'&&batlBikini()?BIKINI_KICK_HIT[B.kickVar||'kick']:kind==='kick'&&ownFight()?fitKicks()[B.kickVar||'kick']:null,
     hitK=bk!=null?bk:TM.hit!=null?clamp(TM.hit,0.01,0.99):hit0;
   B.anim={kind,t:0,dur,base,hit0,hit:false,onHit,who:kind==='enemy'?null:actor(),noFx:!!M.key,dfx:M.D||null,dark:M.dark||null,
     snd:M.snd||null,heard:M.heard||null,...extra,hitK};
@@ -1801,7 +1801,8 @@ const CHAIN_ORDER={}, CHAIN_SOLO={}, CHAIN_LEN={}, CHAIN_PACE_OF={}, CHAIN_HOLD=
   /* (the friends' second attacks, made Dec 22: Ivy's low strike along the ground, Tituba rearing up to rake down, Tex's neck shot out low) */
   CHAIN_CUT={ivy:{attack:[2,12],attack2:[1,20]},tituba:{attack:[8,26],attack2:[1,24]},tex:{attack:[2,20],attack2:[1,24]}},
   CHAIN_LAND={ivy:{attack:0.6,attack2:0.435},tituba:{attack:0.57,attack2:0.5},tex:{attack:0.54,attack2:0.577}};
-const kickLand=k=>{ const T=batlBikini()?BIKINI_KICK_HIT:ownFight()?nbBatl()?NB_KICK_HIT:SD_KICK_HIT:null, v=T&&T[k]!=null?T[k]:(KICKS[k]||{}).hit; return v!=null?v:(T&&T.kick)||KICKS.kick.hit; };
+const fitKicks=()=>({nb:NB_KICK_HIT,sd:SD_KICK_HIT,cb:CB_KICK_HIT})[fightFit()];
+const kickLand=k=>{ const T=batlBikini()?BIKINI_KICK_HIT:ownFight()?fitKicks():null, v=T&&T[k]!=null?T[k]:(KICKS[k]||{}).hit; return v!=null?v:(T&&T.kick)||KICKS.kick.hit; };
 /* which sheets a member has to attack with, in order (her second kick only once the outfit she's in has its row) */
 function chainKeys(id,most){
   if(id==='kaitlyn'){ const a=batlRow('kick'), b=batlRow('kick2'); return a?(b&&!!b.bikini===!!a.bikini&&!!b.nb===!!a.nb?['kick','kick2']:['kick']):[]; }
@@ -2724,7 +2725,7 @@ function endBattle(){
   hurt.forEach(id=>{ const A=G.allies[id]; A.hurtUntil=G.day+HURT_DAYS+(out?1:0); A.hp=0; G.party=G.party.filter(x=>x!==id); });
   if(hurt.length) say(listAnd(hurt.map(id=>PARTY_INFO[id].name))+" got hurt and went home to rest (back in "+HURT_DAYS+" days).");
   B=null; releaseSheets(); if(out){ carriedHome(by,lost); return; }
-  G.scene='world'; setMusic(areaMusic()); autoSave();
+  G.scene='world'; setMusic(areaMusic()); autoSave(true);
 }
 /* still down when it ended, won or lost: home to bed, and up again the next morning with 1 HP (the user, Dec 20). by: who was left standing
    to take her there; lost: coins dropped, if everyone fell. What she says then: KO_TALK (wakeUp, 14-daytime.js) */
@@ -2829,7 +2830,7 @@ function drawMemberAt(c,id,x,y,k){
     if((B.over==='lose'||!standing(id))&&koDraw(c,id,x,y)) return;                /* (64-knocked-out.js) */
     if(B.over==='lose'||!standing(id)){ if(batlBikini()||ownFight()){ c.globalAlpha=.45; drawStance(c,id,x,y); c.globalAlpha=1; } else drawPose(c,1,x,y); return; }   /* (no fallen pose in her bikini yet: her stance, faint) */
     if(B.over==='win'){ const n=batlN('victory')||1, i=Math.floor((G.t-(B.wonT||0))/85), nb=ownFight(); if(!nb&&!batlBikini()&&batlN(B.winRow||WINS[0])){ const w=B.winRow||WINS[0]; drawBattleRow(c,w,Math.min(Math.max(0,Math.floor((G.t-(B.wonT||0))/WIN_FRAME_MS)),batlN(w)-1),x,y); return; }
-      drawBattleRow(c,'victory',batlBikini()?Math.min(i,Math.min(VICTORY_HOLD.bikini,n-1)):nb?Math.min(i,nbBatl()?NB_VICTORY_HOLD:SD_VICTORY_HOLD,n-1):i%n,x,y); return; }   /* (in her bikini: her V's once, then held) */
+      drawBattleRow(c,'victory',batlBikini()?Math.min(i,Math.min(VICTORY_HOLD.bikini,n-1)):nb?Math.min(i,{nb:NB_VICTORY_HOLD,sd:SD_VICTORY_HOLD,cb:CB_VICTORY_HOLD}[fightFit()],n-1):i%n,x,y); return; }   /* (in her bikini: her V's once, then held) */
     if(kind==='kick'&&B.anim.slashes){ const q=slashFrame(B.anim); if(nbBatl()){ const n=batlN(q.k)||1; nbKickDraw(c,q.k,(q.i+0.5)/n,x,y,u=>Math.min(n-1,Math.floor(u*n))); return; } drawBattleRow(c,q.k,q.i,x,y); return; }       /* (her two kicks in a row: chainAttack) */
     if(kind==='kick'){ const v=B.kickVar||'kick', n=batlN(v)||1; if(v==='hurricane'){ const q=clamp((k-0.1)/0.75,0,1); x+=Math.sin(q*Math.PI)*46; if(!batlBikini()&&!ownFight()) y-=Math.sin(q*Math.PI)*24; }      /* (up off the ground and toward them as she spins) */
       if(nbBatl()&&v!=='hurricane'){ nbKickDraw(c,v,k,x,y,u=>Math.floor(nbKickK(v,u)*n)); return; }

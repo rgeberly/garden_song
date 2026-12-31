@@ -37,7 +37,7 @@ game full screen, and stops the server when you close it (Alt+F4). `serve.py` is
 - **Ctrl+Z** undo, **Ctrl+Y** redo, **Ctrl+S** save. Reload the game to see what you saved.
 - **Revert map to last save** throws away your changes to this place and season. Switching to another place with unsaved changes asks first.
 
-### The prop editor's Chests layer
+### The prop editor's Chests and pots layer
 - Press **Chests**, or open http://localhost:8000/tools/prop-editor.html?place=town&layer=chests.
 - **Click** a chest to pick it, **drag** it to move it. The **arrows** nudge it, with **Shift** by 10. **Delete** takes it out.
 - **New chest**, then click where it goes.
@@ -46,6 +46,7 @@ game full screen, and stops the server when you close it (Alt+F4). `serve.py` is
 - Chests are drawn as the game draws them, so one behind a tree is behind a tree. A **red box** means something's wrong: she can't reach it, it's almost all hidden, it's in a way out, or it's on top of another.
 - It also says if one of Doc's films is in no chest, or in two.
 - The garden's pool, Heartwood and decorations aren't on this map, and the red box doesn't know about them. Chests can't go inside the house.
+- **Crates, pots, barrels and urns** (and the gumball machine) are there too: click, drag, nudge, Delete and New work the same, and you pick which kind it is (there's a turned crate for slanted walls and fences). They take on the colors around them, here as in the game. They're saved along with the chests.
 - A chest you've already opened in your save stays open, wherever you move it and whatever you put in it. A new chest starts shut.
 
 ### The prop editor's Highlights layer
@@ -163,6 +164,7 @@ The full details of every tool are in `CLAUDE.md`. Perchance prompts are in `too
   `festTest('fall','patch')` in the console.
 - `?alltest&well`: the second night, and down the well; `wellTest('night'|'bottom'|'crawl'|'playroom'|'doll'|'after'|'home')` in the console jumps to a step.
 - `?alltest&ship` (`&ship=boat|bells|captain|ginger|locker|greg` and so on): the Fermata; `shipTest('greg')` in the console (Greg's in Cypress Slough, by Florida Man's; `shipTest('gregfight')` the duel, `shipTest('sheet')` the locker's hint sheet).
+- `?alltest&home=<home>`: the villagers' homes (gingerhome, dochome, kenhome, lilhome, philhome (Scooter's), oldpaper, rubyroom, and since Dec 31, evening, the rooms over the shops, chasonup, capnup, philup, and the Slough Shack, shack); `homeTest('lilhome',23)` in the console for an hour.
 - `?alltest&cabin` (`&cabin=evening`): Gerald's house; `cabinTest('evening')` in the console.
 - `?alltest&cave` (`&cave=cave|behind|boat|door`): the sea cave and Panama's boat; `caveTest('behind')` in the console.
 - `?alltest&catacombs` (`&catacombs=door` and so on): the Veil Lantern and the catacombs; `catTest('lantern'|'pumpkin'|'opens'|'stair'|'gallery'|'chapel'|'library'|'door'|'dracula'|'bite'|'quiche'|'collector'|'after')` in the console.

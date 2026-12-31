@@ -77,7 +77,10 @@ FAR = {'fishshop': {(262, 760): 785}}
 
 # Ground opened by hand, in the painting's px, where her boots can be (the walls' own point): the lane between the Chumgrinder's rod rack and its big
 # tank (the user, Dec 24: "there should be enough room there"), her arm just clear of the tank's side and pump.
-LANE = {'fishshop': [[(231, 536), (240, 516), (252, 508), (262, 508), (256, 530), (246, 548), (243, 600), (243, 655), (216, 655), (220, 605), (226, 565)]]}
+# And (Dec 31, the user) the ways round behind the counters of the Bistro, the Toad and the Chumgrinder, with the floor at the foot of their stairs.
+LANE = {'cafe': [[(290, 510), (344, 510), (340, 486), (337, 440), (343, 398), (352, 394), (455, 394), (470, 412), (745, 412), (745, 378), (470, 372), (455, 363), (335, 361), (331, 368), (318, 402), (306, 446), (298, 482)]],
+        'bar': [[(252, 462), (300, 462), (326, 458), (334, 440), (352, 400), (356, 362), (420, 360), (745, 366), (745, 396), (424, 396), (398, 398), (392, 446), (400, 470), (340, 520), (285, 532), (262, 505), (251, 488)]],
+        'fishshop': [[(385, 392), (700, 384), (700, 418), (424, 420), (402, 424), (385, 424)], [(762, 531), (800, 531), (822, 590), (836, 640), (836, 690), (720, 690), (720, 560), (755, 556)], [(231, 536), (240, 516), (252, 508), (262, 508), (256, 530), (246, 548), (243, 600), (243, 655), (216, 655), (220, 605), (226, 565)]]}
 
 
 def pews(op, feet, h, W, H):

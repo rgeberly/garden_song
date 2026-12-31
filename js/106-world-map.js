@@ -38,7 +38,7 @@ const WM_AT={garden:[640,560,640,636],town:[395,524,395,606],square:[262,500,250
 const WM_LINKS=[['garden','town'],['garden','mountain'],['garden','trail'],['mountain','forest'],['forest','deepwoods'],['deepwoods','den'],['town','square'],['square','bayside'],['square','graveyard'],['graveyard','backlane'],['town','backlane'],['trail','beach'],['trail','swamp'],['swamp','cove'],['beach','cove']];
 const WM_IN={cafe:'town',music:'town',fishshop:'town',bar:'town',church:'square',clinic:'square',boutique:'beach',cabin:'mountain'};
 const WM_DUNG={well:'backlane',house:'backlane',ship:'ship',catacombs:'graveyard',roots:'garden',cave:'cove'};
-const wmOf=a=>WM_AT[a]?a:WM_IN[a]||(DUNGEON_PLACES[a]?WM_DUNG[dungOf(a)]:null), wmName=a=>a==='garden'?"The Garden":a==='ship'?"The Fermata":PLACES[a].name;
+const wmOf=a=>WM_AT[a]?a:WM_IN[a]||(typeof HOMES!=='undefined'&&HOMES[a]?wmOf(HOMES[a].out):null)||(DUNGEON_PLACES[a]?WM_DUNG[dungOf(a)]:null), wmName=a=>a==='garden'?"The Garden":a==='ship'?"The Fermata":PLACES[a].name;
 /* anything else there is to find in a place, each done or not (only what she could come upon now) */
 const WM_SECRETS={
   trail:[()=>beatN('kathmandu')>0], beach:[()=>beatN('shark')>0], den:[()=>beatN('bigfoot')>0], graveyard:[()=>!!G.gear.sunnecklace||!!G.story.neck],

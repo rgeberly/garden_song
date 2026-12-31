@@ -18,7 +18,7 @@ CONTACT = {
     ((715, 372), 408, "the bar"),
     ((656, 524), 587, "table by the billiards"),
     ((599, 567), 607, "chair left of that table"),
-    ((242, 703), 779, "front left table"),
+    ((270, 700), 790, "pool table (a deep thing goes by its front corner)"),
     ((735, 762), 807, "chair left of the front right table"),
 ],
 'music': [
@@ -38,7 +38,6 @@ CONTACT = {
     ((656, 771), 815, "coat rack"),
 ],
 'fishshop': [
-    ((694, 596), 640, "stacked crates"),
     ((321, 579), 657, "water tank (a deep thing goes by its front corner: the user, Dec 23)"),
     ((420, 541), 658, "fish tank on its cabinet, the same"),
     ((356, 651), 682, "bait bucket"),

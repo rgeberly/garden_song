@@ -5,7 +5,44 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 
 **To try something:** put the address after the game's own (`http://localhost:8000/` here, or the live site), then New Game. Nothing's saved.
 
-## Newest, pushed Dec 31 (v252): your playthrough notes
+## Newest (Dec 31, night): the stairs, and your notes on the rooms
+- [ ] **The stairs** at the Bistro, the Toad, the Chumgrinder and the HOA President's, up and down: the top steps should hold still
+- [ ] **Behind the counters** at those three shops
+- [ ] **The chum grinder** on Cap'n's counter (words: `GRINDW`, `js/147-chumgrinder.js`)
+- [ ] **The clippings** in the shack, up close (`?alltest&home=shack`; headlines: `HOMEW.wall`, `js/148-clippings.js`), and Florida Man's chest in there
+- [ ] New words in the rooms: Scooter's cards and fridge, Phil's chess board, dog bed and bowl (`HOMEW`)
+
+## Dec 31, evening: rooms over the shops, and the Slough Shack
+
+Pictures are on the Good or bad page, in "Dec 31, evening". Not pushed yet.
+
+- [ ] **Chason's, Cap'n's and Phil's rooms**, up the stairs in their shops: `?alltest&home=chasonup` (or `capnup`, `philup`). In a real game they let her up at 2 hearts. Scooter has his house to himself
+- [ ] **The Slough Shack**: `?alltest&home=shack`; its clippings, and three more headlines at the old newspaper (`?alltest&home=oldpaper`). The words are in `HOMEW` (`js/146-homes.js`)
+- [ ] **Kick** Chason's punching bag, and the pile of cans in the shack
+- [ ] **Harvest Moon in the coat**, new clip: `?alltest`, then `dcWear('coat')` in the console
+
+## Dec 31, afternoon: your changes from the page
+
+Pictures are on the Good or bad page, in "Dec 31, afternoon". Not pushed yet.
+
+- [ ] **The President's two floors**: `?alltest&home=kenhome`, then up the stairs at the back right
+- [ ] **Lil's new house, Doc's in the Back Lane, Ruby's loft**: `?alltest&home=lilhome` (or `dochome`, `rubyroom`). New words for all of them in `HOMEW` (`js/146-homes.js`)
+- [ ] **Crates and pots**: moved, blended, back every day, about half empty. Move any of them in the prop editor (reload its page first)
+- [ ] **The coat's fights**: `?alltest`, then `dcWear('coat')` in the console
+
+## Dec 31, by day: homes, the kick, saving, the coat
+
+Pictures are on the Good or bad page, in "Dec 31, by day".
+
+- [ ] **Seven homes**: `?alltest&home=gingerhome` (or `dochome`, `kenhome`, `lilhome`, `philhome`, `oldpaper`, `rubyroom`); `homeTest('lilhome',23)` in the console for an hour. A door opens while they're in, or once you're at 2 hearts (Doc: 3). The words are all mine: `HOMEW` in `js/146-homes.js`
+- [ ] **Everyone's mornings and evenings**: they come out of their own doors now; only Gerald comes down the road
+- [ ] **The kick**: tap cancel (B, H, circle); hold it to run. Weak pests, crates and pots, the gumball machine and the newspaper's stuck door in the Back Lane, Gerald's drums, the old soccer ball at the park, the wall in the catacombs, the sleeping chest in the graveyard
+- [ ] **Moving crates and pots**: the prop editor's Chests and pots layer
+- [ ] **Saving**: Load Game, six slots, Autosave on the menu's Save page, the diary by her bed, "Saving...", Backups for files
+- [ ] **Fighting in the winter coat**: `?alltest`, then `dcWear('coat')` in the console
+- [ ] **Letters from the shops**: `shopLetterTest()` in the console; the words are `SLW` in `js/140-shop-letters.js`
+
+## Pushed Dec 31 (v252): your playthrough notes
 
 Pictures are on the Good or bad page, in "Dec 31".
 

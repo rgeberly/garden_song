@@ -295,7 +295,7 @@ function importCode(s){ try{ return applySave(JSON.parse(decodeURIComponent(esca
    this browser's localStorage everywhere else (a website, or python serve.py). There are
    SAVE_SLOTS games side by side; slot 1 keeps the key the single save always had, and
    kgs7_last remembers the one played last. */
-const SAVE_SLOTS=3, slotKey=n=>n>1?'kgs7_'+n:'kgs7';
+const SAVE_SLOTS=6, slotKey=n=>n>1?'kgs7_'+n:'kgs7';
 function storeGet(k){
   try{ if(window.storage) return window.storage.get(k).then(r=>r&&r.value||null).catch(()=>null); }catch(e){}
   let v=null, at=0; try{ v=localStorage.getItem(k); at=+localStorage.getItem(k+'_at')||0; }catch(e){}
@@ -322,6 +322,7 @@ function storeSet(k,v){
   try{ localStorage.setItem(k,v); }catch(e){}
   diskCopy(k,v);
 }
+/* (when it really saves, and Autosave off: 143-saving.js) */
 function autoSave(){ storeSet(slotKey(G.slot||1),exportCode()); }
 /* load this slot's game (resolves true if there was one) */
 function autoLoad(){ return storeGet(slotKey(G.slot||1)).then(s=>!!(s&&importCode(s))); }

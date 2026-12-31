@@ -1,6 +1,6 @@
 /* ================================================================
    KAITLYN'S SUNFLOWER SUNDRESS (Dec 29, 2026; the user's pick: violet, all over sunflowers)
-   The look that comes with the Sunflower Sundress (EQUIP.sundress: Lil sells it, +3 Defense, +4 Agility, 10% more EXP for the party), as her
+   The look that comes with the Sunflower Sundress (EQUIP.sundress: Ruby sells it, +3 Defense, +4 Agility, 10% more EXP for the party), as her
    Nightbloom clothes come with theirs. The gear and the look are apart: G.style.wear.outfit is 'sundress' while she's in it.
    On the maps, in the menus and talking it's one of the outfits of 77-sunday-dress.js (DC, DC_ROWS, DC_ART.sundress), but unlike the Sunday
    Dress and the Winter Coat she fights in it too, so the rest is here: her battle rows (sdBatlRow: BATLS), her second portrait for a fight,
@@ -43,7 +43,7 @@ const SDW={
   Ginger:"I counted the sunflowers. ...Sorry. I count things.",
   Gerald:"Prettiest sunflowers I've seen all year. And I GREW some.",
   Phil:"Sunflowers. So I'll be staring at the board tonight, and losing anyway.",
-  Lil:"That's MY sundress! I sold you that! It never looked like THAT on the hanger.",
+  Lil:"Is that one of Ruby's? Okay, so it did NOT look like that on the hanger.",
   Scooter:"Whole field of sunflowers, and me without a song about one. Gimme a minute.",
   Ruby:"Violet and GOLD! Nobody's brave enough, darling. Nobody but you.",
   Chason:"Look at you, sis! You're a whole Saturday.",

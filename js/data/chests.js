@@ -31,7 +31,7 @@ const CHESTS=[
 {"id":"n1","area":"den","x":226,"y":422,"get":{"film":17}},
 {"id":"n2","area":"den","x":508,"y":749,"get":{"film":8}},
 {"id":"p1","area":"swamp","x":202,"y":212,"get":{"film":15}},
-{"id":"p2","area":"swamp","x":802,"y":316,"get":{"film":13}},
+{"id":"p2","area":"shack","x":384,"y":296,"get":{"film":13}},
 {"id":"p3","area":"swamp","x":1132,"y":592,"get":{"gear":"mossshawl"}},
 {"id":"c4","area":"cove","x":938,"y":426,"get":{"gear":"clayocarina"}},
 {"id":"c1","area":"seacave","x":562,"y":235,"get":{"film":16}},

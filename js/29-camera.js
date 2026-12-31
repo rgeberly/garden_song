@@ -55,7 +55,7 @@ const CUTIN_COL={kaitlyn:['#1e4a2a','#3f8a4a','#d8f0a0'],ivy:['#123a1a','#2f7a3a
    whether the Battle camera is on or not, as it's how you know) */
 function startCutin(id,x,kind){
   if(!x) return;
-  const face=id!=='kaitlyn'?id:suited()?'kaitlyn-bikini-battle':typeof nbOn==='function'&&nbOn()||typeof sdOn==='function'&&sdOn()?'kaitlyn-determined':x&&x.id==='karate'?'kaitlyn-battle-shout':x&&x.id==='moon'?'kaitlyn-determined':kind==='song'?'kaitlyn-incantation':'kaitlyn-determined';
+  const face=id!=='kaitlyn'?id:suited()?'kaitlyn-bikini-battle':typeof nbOn==='function'&&nbOn()||typeof sdOn==='function'&&sdOn()||typeof cbOn==='function'&&cbOn()?'kaitlyn-determined':x&&x.id==='karate'?'kaitlyn-battle-shout':x&&x.id==='moon'?'kaitlyn-determined':kind==='song'?'kaitlyn-incantation':'kaitlyn-determined';
   B.cutin={id,face,name:x.name,t:0};
 }
 /* which slice of a portrait goes in the band (fractions of the picture): a full painted
@@ -71,6 +71,7 @@ function cutinFrame(im){
   for(let y=0;y<H;y++) for(let i=0;i<W;i++) if(d[(y*W+i)*4+3]>40){ if(i<x0)x0=i; if(i>x1)x1=i; if(y<y0)y0=y; if(y>y1)y1=y; }
   const full=x1<0||(y0<=1&&y1>=H-2&&x0<=1&&x1>=W-2);
   const F=full?{top:0.12,h:0.435,cx:0.5}:{top:Math.max(0,y0/H-0.05),h:Math.max(0.2,(y1-y0+1)/H*0.8),cx:(x0+x1+1)/2/W};
+  if(im._drop) F.top+=im._drop*0.8;          /* (a Santa hat on: they're drawn that much further down, 87-hats.js) */
   CUTIN_FR.set(im,F); return F;
 }
 function drawCutin(dt){

@@ -86,7 +86,7 @@ function hatFace(im,who){
   let cv=HAT_FACES.get(im); if(cv!==undefined) return cv||im;
   const n=hatName(im), m=n&&/^portrait(.*)\.png$/.exec(n), k=m&&m[1].replace('_dizzy_collar','_dizzy'), Q=m&&(HATS.port[k]||(/^(_kaitlyn.*)?$/.test(k)?HATS.port['']:null));
   if(!Q||!im.complete||!im.naturalWidth){ if(n!==null&&im.complete) HAT_FACES.set(im,null); return im; }
-  const w=im.naturalWidth, h=im.naturalHeight; cv=document.createElement('canvas'); cv.width=w; cv.height=h; hatPut(cv.getContext('2d'),im,w,h,Q);
+  const w=im.naturalWidth, h=im.naturalHeight; cv=document.createElement('canvas'); cv.width=w; cv.height=h; hatPut(cv.getContext('2d'),im,w,h,Q); cv._drop=k==='_tex'?0:(Q[5]||0)*(/dracula/.test(k)?0.5:1);
   cv.complete=true; cv.naturalWidth=w; cv.naturalHeight=h; cv.src='hat:'+(++hatN); HAT_FACES.set(im,cv); HAT_FACES.set(cv,null); HAT_KEY.set(cv,'hat'); return cv;
 }
 const HAT_WHO=/^(kaitlyn|ivy|tiny|tituba|tex|dracula|dizzy|bella)(-|$)/;

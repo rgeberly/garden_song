@@ -18,9 +18,9 @@ const teamHead=(S,id)=>{ const A=teamNow(), s=A?teamAt(S,id,A.t):slotOf(id), z=t
 /* where her hand is in a frame of her holding something up (js/85), her feet at 0,0 */
 const teamHold=i=>{ const H=handsOf('kaitlyn'); return H?H.h[clamp(i,0,H.h.length-1)]:[14,-120]; };
 /* throwing: her turning kick's first frames are an overhand throw in every outfit, and her hand in each */
-const THROW={plain:{1:[30,-112],2:[-15,-94],3:[-26,-100],4:[57,-119]},bikini:{1:[24,-112],2:[-30,-102],3:[42,-122],4:[58,-116]},nb:{1:[36,-120],2:[-42,-97],3:[20,-125],4:[42,-128]},sd:{1:[-38,-114],2:[-22,-128],3:[26,-138],4:[47,-125]}};
+const THROW={plain:{1:[30,-112],2:[-15,-94],3:[-26,-100],4:[57,-119]},bikini:{1:[24,-112],2:[-30,-102],3:[42,-122],4:[58,-116]},nb:{1:[36,-120],2:[-42,-97],3:[20,-125],4:[42,-128]},sd:{1:[-38,-114],2:[-22,-128],3:[26,-138],4:[47,-125]},cb:{1:[-30,-61],2:[4,-67],3:[51,-127],4:[47,-130]}};
 /* (which frames those are: in her sundress it's her item move's that go over her head) */
-const THROW_ROW=()=>kLook()==='sd'?['item',[8,10,11],[12,13,14,15]]:['kick2',[1,2,3],[4,5,5,4]];
+const THROW_ROW=()=>kLook()==='sd'?['item',[8,10,11],[12,13,14,15]]:kLook()==='cb'?['item',[9,10,11],[12,13,14,15]]:['kick2',[1,2,3],[4,5,5,4]];
 
 /* (the cut-in's own sound) */
 [SM('team_up',"Menus","A team attack begins","In a fight, as their faces come across the screen.",[['sword',0.55],['whoosh',0.8,60]])].forEach(M=>{ SFX_MOMENTS.push(M); SFX_BY_ID[M.id]=M; });
@@ -58,7 +58,7 @@ TEAMS.push({id:'goodgirls',name:"Good Girls",who:['kaitlyn','dizzy'],free:true,m
 
 /* ---------- more they share ---------- */
 /* Kaitlyn in to pest f (null: before all of them) and through one of her kicks: {hit, end}, ms. q: how quick */
-function teamKick(S,t,row,f,o={}){ const K='kaitlyn', R=KICK_WAY[kLook()][row], q=o.q||1; t=S.go(K,t,f?S.front(K,f,row,R[2][0],0.46):S.group(K,o.reach||70),o.ms); t=S.mv(K,t,R[1]*q,row,R[0],{arc:o.arc||0}); const hit=t; t=S.mv(K,t,R[3]*(o.stay||1),row,R[2]); return {hit,end:S.mv(K,t,R[5],row,R[4])}; }
+function teamKick(S,t,row,f,o={}){ const K='kaitlyn', R=KICK_WAY[kLook()][row], q=o.q||1; t=S.go(K,t,f?S.front(K,f,row,R[2][0],0.46):S.group(K,o.reach||70),o.ms); t=S.mv(K,t,R[1]*q,row,R[0],{arc:kLook()==='cb'&&row==='moon'?0:o.arc||0}); const hit=t; t=S.mv(K,t,R[3]*(o.stay||1),row,R[2]); return {hit,end:S.mv(K,t,R[5],row,R[4])}; }
 /* a friend's blow in the frames and hops of their own (WAYS, 81-impact.js), from wherever they are: o: ms to the blow, to, flip, stay (how long at it), keep (don't go home) */
 function teamBlow(S,id,t,k,f,o={}){ const Y=WAYS[id][k], from={...S.pos[id]}, to=o.to||(f?S.front(id,f,Y.hit[0],Y.hit[1],o.deep):S.group(id)), at=(a,z,w)=>({x:a.x+(z.x-a.x)*w,y:a.y+(z.y-a.y)*w,up:(a.up||0)+((z.up||0)-(a.up||0))*w}); let T=t;
   const run=(L,d,a,z)=>L.forEach(([s,fr,sh,w0,w1,arc=0])=>{ S.mv(id,T,d*sh,s,fr,{to:at(a,z,w1),arc:arc>1?arc:0,ease:arc>1?'lin':'',flip:o.flip}); T+=d*sh; });

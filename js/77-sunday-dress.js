@@ -2,7 +2,7 @@
    KAITLYN'S SUNDAY DRESS, AND THE PICTURES IT SHARES WITH HER WINTER COAT (Dec 23, 2026; the user's list)
    Two whole Wardrobe outfits beside Everyday, Bikini and Nightbloom (35-boutique.js), one colour each, sold by Ruby: the Sunday Dress
    and the Winter Coat (its cold weather is in 78-winter-coat.js). Worn: G.style.wear.outfit is 'sunday' or 'coat' (saved with her
-   look, key sy); her everyday clothes and their dyes are kept under it, and are what she has on in a fight (dcOn is false in one).
+   look, key sy); her everyday clothes and their dyes are kept under it. She won't fight in the dress; in the coat she does (144-coat-fights.js).
    Their pictures (tools/build_dress_coat.py, js/data/dress_coat.js: DC_ART) are drawn in their own colours, no key colours, so the plain
    picture is always safe to show; her hair, eyes, skin and freckles take her makeover's like any set (36-style.js). Sets, for each
    outfit o: o (standing and walking), o+'run', o+'flute' (playing on a map and at the rhythm game's side), 'pt'+o (her portrait, for
@@ -62,7 +62,7 @@ const dcOwned=o=>{ const r=DC_ROWS.find(r=>r.outfit===o); return dcHas(o)&&!!G&&
 /* the one she's wearing (under her bikini too), or null; dcOn: the one to draw her in now: on the map, in the menus, talking, but never in a fight */
 function dcWorn(){ const o=G&&G.style&&G.style.wear&&G.style.wear.outfit; return DC.includes(o)&&dcHas(o)?o:null; }
 function dcOn(){ if(B||G.suit||openingOn()||endingOn()) return null; return dcWorn(); }
-const dcSets=()=>{ const o=dcWorn(); return o?[o,o+'run','pt'+o,o+'flute','batl'+o,'ko'+o,'pt'+o+'battle'].filter(k=>STYLE_SETS[k]):[]; };
+const dcSets=()=>{ const o=dcWorn(); return o?[o,o+'run','pt'+o,o+'flute','batl'+o,'ko'+o,'pt'+o+'battle','mapkick'+o].filter(k=>STYLE_SETS[k]):[]; };
 /* ---------- their pictures, fetched when first wanted, let go once she's changed out of them ---------- */
 const DC_IMG={};
 function dcBase(k){

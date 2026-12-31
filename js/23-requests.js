@@ -57,7 +57,8 @@ function plural(name){
   if(/(ch|sh|x)$/.test(name)||/(tomato|potato)$/i.test(name)||name.endsWith('Octopus')) return name+'es';      /* (Tomatoes, but Avocados) */
   return name+'s';
 }
-const aOrAn=w=>(/^([aeiou]|heir|hour|hon(?!ey))/i.test(w)?'an ':'a ')+w;
+/* (what's more than one, "Chestnuts", or has a The of its own, goes without) */
+const aOrAn=w=>/^the /i.test(w)||/[^su]s$/i.test(w)&&!/ of /i.test(w)?w:(/^([aeiou]|heir|hour|hon(?!ey))/i.test(w)?'an ':'a ')+w;
 function howMany(r,n){
   if(n===undefined) n=r.n;
   const nm=reqName(r), m=MEASURE[r.key];

@@ -488,8 +488,8 @@ function drawBattleRow(c,name,idx,cx,footY,zoom){
    karate, moon) while she wears it, once they're painted in her look (36-style.js: never their lime); else
    battle.png's. batlRow: {R: the row, img, bikini}; batlN: its frame count */
 const batlBikini=()=>!!G.suit&&typeof BATL_BIKINI_META!=='undefined'&&typeof styleMade==='function'&&styleMade('batlbikini');
-/* (in an outfit with fight rows of its own, not battle.png's nor her bikini's: Nightbloom, or her sundress) */
-const ownFight=()=>typeof nbBatl==='function'&&nbBatl()||typeof sdBatl==='function'&&sdBatl();
+/* (in an outfit with fight rows of its own, not battle.png's nor her bikini's: Nightbloom, her sundress or her winter coat) */
+const fightFit=()=>typeof nbBatl==='function'&&nbBatl()?'nb':typeof sdBatl==='function'&&sdBatl()?'sd':typeof cbBatl==='function'&&cbBatl()?'cb':null, ownFight=()=>!!fightFit();
 function batlRow(name){
   if(batlBikini()){ const R=BATL_BIKINI_META.rows.find(r=>r.name===name); if(R) return {R,img:kaitImg(IMG_BATL_BIKINI,'batlbikini'),bikini:true}; }
   if(typeof nbBatlRow==='function'){ const r=nbBatlRow(name); if(r) return r; }               /* (her Nightbloom rows: 73-nightbloom.js) */

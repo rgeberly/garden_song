@@ -25,6 +25,7 @@ for _k, (_n, _f, _p, (_w, _h), (_a, _b), _c) in DP.PLACES.items():
     _pw = 4032 if _w > _h else 3072 if _w == _h else 2592; _ph = _pw * _h / _w
     SIZE[_k] = (lambda s, a, b, H: lambda y: s * (a + (b - a) * min(1, max(0, y / H))))(69 * _pw / _w, _a, _b, _ph); FEET[_k] = round(3 * _pw / _w)
 SIZE['cabin'] = lambda y: 69 * 5.12 * (0.88 + 0.67 * min(1, max(0, y / 3072))); FEET['cabin'] = 15      # (Gerald's house: PLACE_DEPTH.cabin)
+for _k, _z in dict(gingerhome=1, dochome=1, kenhome=1, kenup=.92, lilhome=.92, philhome=1, oldpaper=1, rubyroom=.78, chasonup=.92, capnup=.92, philup=.92, shack=.92).items(): SIZE[_k] = (lambda q: lambda y: SIZE['cabin'](y) * q)(_z); FEET[_k] = 15      # (the homes: Gerald's floor; the same shares of his size in js/146-homes.js's HOMES, size)
 STEP = 4        # (spots this far apart are tried)
 FOLK = 1.12     # (the tallest of the townsfolk against her)
 

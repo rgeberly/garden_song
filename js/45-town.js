@@ -62,13 +62,13 @@ const TOWN_WALKS={'road stall':[[518,514],[554,478]],'stall bar':[[582,414],[478
   'bar road':[[422,366],[446,402],[538,546]],'road fish':[[518,514],[502,318]],'fish bar':[[426,302],[418,254]],'west bar':[[178,354],[342,282]],
   'road cafe':[[434,534],[278,426],[266,386],[190,314]],'cafe music':[[202,318],[230,330],[266,318]],'road music':[[434,534],[278,426],[266,386],[266,318]],'music bar':[[266,318],[334,290],[418,266]],'plaza bar':[[330,500],[410,480],[446,410],[418,266]],'music fish':[[330,288],[344,322],[404,324],[458,306]],'fish byStall':[[566,390]],
   'byStall bar':[[538,366],[478,310],[422,298]],'road plaza':[[434,534]],'gerald bar':[[246,548],[256,470],[262,400],[300,326]],'gerald road':[[252,594],[420,592],[500,560],[538,546]],'busk bar':[[430,438],[446,410],[418,266]],'cafe west':[[198,318],[198,338],[130,354]]};
-const RUN_LAPS=r=>{ const L=[]; for(let i=0;i<=3*16+8;i++){ const a=i/16*Math.PI*2; L.push([368+Math.cos(a)*r,407+Math.sin(a)*r*0.82]); } return L; };
+const RUN_LAPS=(r,s=0)=>{ const L=[]; for(let i=s;i<=3*16+8;i++){ const a=i/16*Math.PI*2; L.push([368+Math.cos(a)*r,407+Math.sin(a)*r*0.82]); } return L; };
 (function moveTown(){
   const done=new WeakSet();
   const pt=p=>{ if(!Array.isArray(p)||typeof p[0]!=='number'||done.has(p)) return; const [x,y]=townMovePt(p[0],p[1]); p[0]=x; p[1]=y; done.add(p); };
   const obj=o=>{ if(!o||done.has(o)) return; const [x,y]=townMovePt(o.x,o.y); o.x=x; o.y=y; done.add(o); };
   Object.values(TOWN_SPOTS).forEach(pt);
-  for(const P of FOLK_PEOPLE) for(const e of P.sched||[]) if(e.place==='town'){ (e.route||[]).forEach(pt); pt(e.at); }
+  for(const P of FOLK_PEOPLE) for(const e of P.sched||[]) if(e.place==='town'&&!e.raw){ (e.route||[]).forEach(pt); pt(e.at); }
   [TITU_TOWN,BELLA_HIDE,BOARD,FEST_BOOTH].forEach(obj);
   TITU_ALLEY.forEach(pt); BELLA_PATH.forEach(pt); DOC_TOWN.forEach(pt); TO_SQUARE.forEach(pt);
   const T=PLACES.town; T.doors.forEach(obj); Object.values(T.arrive).forEach(obj); obj(T.fountain); obj(T.plaza);
@@ -76,8 +76,9 @@ const RUN_LAPS=r=>{ const L=[]; for(let i=0;i<=3*16+8;i++){ const a=i/16*Math.PI
   /* the spots and walks of its own, over the moved ones */
   const at=Object.assign({byStall:TOWN_BY_STALL},TOWN_AT);
   const near=q=>Object.keys(at).reduce((m,k)=>Math.hypot(at[k][0]-q[0],at[k][1]-q[1])<Math.hypot(at[m][0]-q[0],at[m][1]-q[1])?k:m);
-  for(const P of FOLK_PEOPLE) for(const e of P.sched||[]) if(e.place==='town'){
-    if(e.run) e.route=P.name==='Phil'?[at.road,[518,514]].concat(RUN_LAPS(88),[[194,314],TOWN_STRETCH]):[at.road,[518,514]].concat(RUN_LAPS(104),[[266,382],[190,314],at.cafe]);
+  for(const P of FOLK_PEOPLE) for(const e of P.sched||[]) if(e.place==='town'&&!e.raw){
+    /* (from their own doors since Dec 31: Phil out of the Toad, Chason down his stairs) */
+    if(e.run) e.route=P.name==='Phil'?[at.bar,[334,290],[278,406]].concat(RUN_LAPS(88,8),[[194,314],TOWN_STRETCH]):[at.cafe,[190,314],[266,382]].concat(RUN_LAPS(104,8),[[266,382],[190,314],at.cafe]);
     else if(e.route){ const f=near(e.route[0]), t=near(e.route[e.route.length-1]), w=TOWN_WALKS[f+' '+t], v=TOWN_WALKS[t+' '+f];
       if(w||v) e.route=[at[f],...(w||v.slice().reverse()),at[t]]; }
     else if(e.stretch&&P.name==='Phil') e.at=TOWN_STRETCH;

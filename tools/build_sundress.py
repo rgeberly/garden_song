@@ -151,7 +151,7 @@ def battle_row(path, keep, still, k0, feet_y, mid_x, CW, CHh):
     """(for a worker) one of her moves: every frame kept, trimmed, with where it goes from her cell's bottom middle"""
     cv2.setNumThreads(1); X.ready = as_drawn; F = cells_of(path, 8); m = F[0][..., 3] > 90; ys = np.nonzero(m.any(1))[0]; xs = np.nonzero(m.any(0))[0]; z = TALL / (ys[-1] - ys[0] + 1)
     k = k0 / (ys[-1] - ys[0] + 1); cx, gy = (xs[0] + xs[-1] + 1) / 2, ys[-1] + 1; F = [F[i] for i in keep]; G = [on_grey(q, z, BP) for q in F]; del F
-    fr = [g for g, _ in G]; lb = [label(g, N, c, True) for g, c in G]; st = X.steady_still(fr, lb, N)[0] if still else X.steady_move(fr, lb, N, False); pad = 182; w, h = CW + 2 * pad, CHh + 2 * pad; out = []
+    fr = [g for g, _ in G]; lb = [label(g, N, c, True) for g, c in G]; st = X.steady_still(fr, lb, N)[0] if still else X.steady_move(fr, lb, N, False); pad = 270; w, h = CW + 2 * pad, CHh + 2 * pad; out = []
     for f, a, p in st:
         o, pa, bcol, pb, mx = X.shrink(f, k / z, (cx + BP) * z - (mid_x - CW / 2) / (k / z), (gy + BP) * z, w, h, round(feet_y) + pad, outline.BATTLE_T * HD, N, known=(a, p))
         ys, xs = np.nonzero(o[..., 3]); s = np.s_[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; out.append((o[s], np.dstack([mx, pb, pa])[s], bcol[s], int(xs.min()) - pad - CW // 2, int(ys.min()) - pad - CHh))

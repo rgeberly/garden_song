@@ -17,7 +17,7 @@ JUMPS=os.path.abspath(os.path.join('..','kaitlyns-garden-song-art','fishing','ju
 SAVES=os.path.abspath(os.path.join('..','kaitlyns-garden-song-art','saves' if PORT in (8000,8010) else 'saves %d'%PORT)); SAVE_LOCK=threading.Lock()      # (8010: the desktop player's own server, tools/play.pyw)
 def save_copy(k,v,win=None,first=False):
     import time, shutil
-    if not re.fullmatch(r'kgs7(_2|_3|_last)?',str(k)) or not isinstance(v,str) or len(v)>5000000 or not re.fullmatch(r'[A-Za-z0-9+/=]+',v): raise ValueError('not a save')
+    if not re.fullmatch(r'kgs7(_[2-6]|_last|_safe[1-6])?',str(k)) or not isinstance(v,str) or len(v)>5000000 or not re.fullmatch(r'[A-Za-z0-9+/=]+',v): raise ValueError('not a save')
     with SAVE_LOCK:
         os.makedirs(SAVES,exist_ok=True)
         if k!='kgs7_last':
@@ -25,7 +25,7 @@ def save_copy(k,v,win=None,first=False):
             if not first and was and was!=str(win): return False
             if was!=str(win): open(w,'w').write(str(win)[:40])
         f=os.path.join(SAVES,k+'.txt'); d=os.path.join(SAVES,k)
-        if k!='kgs7_last' and os.path.exists(f):
+        if k!='kgs7_last' and '_safe' not in k and os.path.exists(f):          # (_safe: the hidden copy kept while Autosave is off, js/143-saving.js)
             os.makedirs(d,exist_ok=True); L=sorted(os.listdir(d)); last=os.path.getmtime(os.path.join(d,L[-1])) if L else 0; t=os.path.getmtime(f)
             if t-last>300 or len(v)<os.path.getsize(f)*.8:
                 shutil.copy2(f,os.path.join(d,time.strftime('%Y-%m-%d %H.%M.%S',time.localtime(t))+'.txt'))
@@ -90,7 +90,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p=='/api/save-copy':
             if self.client_address[0] not in LOCAL: self.send_error(403); return
             k=urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get('k',[''])[0]; f=os.path.join(SAVES,k+'.txt')
-            b=open(f,'rb').read() if re.fullmatch(r'kgs7(_2|_3|_last)?',k) and os.path.exists(f) else b''
+            b=open(f,'rb').read() if re.fullmatch(r'kgs7(_[2-6]|_last|_safe[1-6])?',k) and os.path.exists(f) else b''
             self.send_response(200); self.send_header('Content-Type','text/plain'); self.send_header('X-Saved',str(int(os.path.getmtime(f)*1000)) if b else '0'); self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b); return
         if p=='/api/jumps' or p.startswith('/art/jumps/'):
             if self.client_address[0] not in LOCAL: self.send_error(403); return
@@ -185,6 +185,8 @@ class H(http.server.SimpleHTTPRequestHandler):
                 if r.returncode: raise ValueError('the build failed: '+(r.stderr or r.stdout)[-300:])
                 self.reply(200,{'ok':True,'key':key}); return
             # the prop editor's Chests layer saves every chest (js/data/chests.js)
+            if self.path=='/api/pots-save':
+                import pot_data as PD; self.reply(200,{'ok':True,'pots':PD.save(body.get('pots'),body.get('was'))}); return
             if self.path=='/api/chests-save':
                 import chest_data as CD; self.reply(200,{'ok':True,'chests':CD.save(body.get('chests'),body.get('was'))}); return
             # and its Highlights layer every gold outline (js/data/highlights.js)

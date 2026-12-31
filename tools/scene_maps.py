@@ -218,6 +218,8 @@ for _m in ('well_map', 'ship_map', 'catacombs_map', 'roots_map', 'cave_map', 'em
 
 # ---------- Gerald's house (Dec 31: its data in cabin_map.py) ----------
 import cabin_map as _cabin
+import homes_map as _homes          # (and the seven homes, the same)
+for _k, _t in _homes.MAPS.items(): S[_k] = dict(folder=_homes.HOMES[_k][1], paint=_homes.HOMES[_k][1], seasons=None, hk=MC.SIZE[_k], margin=_t.MARGIN, wired=_t, exits=_t.EXITS)
 S['cabin'] = dict(folder='cabin', paint='cabin', seasons=None, hk=MC.SIZE['cabin'], margin=_cabin.Cabin.MARGIN, wired=_cabin.Cabin, exits=_cabin.Cabin.EXITS)
 
 
@@ -575,7 +577,8 @@ def wired(key, D, ss, pic, d):
         if wr and not (D.get('one_wall') and s != ss[0]): put((key if D.get('one_wall') else tag) + '_collision.png', np.where(walk, 255, 0).astype(np.uint8))
         if '--walls-only' in sys.argv: continue
         L = wired_props(D, pic, s); whole = [m for n, f, m in L] + [poly(a, [g]) for g in getattr(D['wired'], 'LEGS', [])]; L = [(n, f, m.above(int(f) + 1)) for n, f, m in L]      # (a prop stops at its foot)
-        keep = MC.needed(L, walk, key)      # (only what she can stand behind)
+        keep = MC.needed(L, walk, key)      # (only what she can stand behind; and a KEEP, what somebody else stands behind)
+        keep = sorted(set(keep) | {i for i, q in enumerate(L) if q[0] in getattr(D['wired'], 'KEEP', ())})
         bad = MC.check(L, keep, walk, footprints(D, s), D['wired'].BACK, key); print(s, 'open %.1f%%' % (walk.mean() * 100), len(keep), 'props,', 'left out:', ', '.join(n for i, (n, f, m) in enumerate(L) if i not in keep))
         for b in bad: print('  !', b)
         L = sorted([L[i] for i in keep], key=lambda p: p[1]); grp = np.zeros(a.shape[:2], np.uint8)

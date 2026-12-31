@@ -383,7 +383,7 @@ const EQUIP={
   flannel: {name:"Evergreen Flannel",slot:'clothes',who:['kaitlyn'],desc:"Her favorite green plaid shirt. +2 Defense.",own:()=>true,stats:{def:2}},
   /* her flannel in red over a black tank top (her pictures swap to tools/build_red.py's while she wears it) */
   redflannel:{name:"Red Flannel",slot:'clothes',who:['kaitlyn'],cost:600,desc:"Her plaid in red. Looks good over a black tank top. +3 Defense, +3 Strength.",own:()=>!!G.gear.redflannel,stats:{def:3,str:3}},
-  sundress:{name:"Sunflower Sundress",slot:'clothes',who:['kaitlyn'],cost:700,desc:"Light, violet and twirly, with sunflowers all over. +3 Defense, +4 Agility, and the party gets 10% more EXP.",own:()=>!!G.gear.sundress,stats:{def:3,agi:4},perks:{xp:0.1}},
+  sundress:{name:"Sunflower Sundress",slot:'clothes',who:['kaitlyn'],cost:1000,desc:"Light, violet and twirly, with sunflowers all over. +3 Defense, +4 Agility, and the party gets 10% more EXP.",own:()=>!!G.gear.sundress,stats:{def:3,agi:4},perks:{xp:0.1}},
   saltyshirt:{name:"Fishing Shirt",pic:'reel salty shirt',slot:'clothes',who:['kaitlyn'],cost:2500,desc:"Just like Cap'n Dolph's. +2 Defense, +1 Luck, and rare fish bite twice as often (on top of live bait).",own:()=>!!G.gear.saltyshirt,stats:{def:2,luk:1},perks:{rarefish:1}},
   slicker:{name:"Rain Slicker",slot:'clothes',who:['kaitlyn'],cost:650,desc:"A bright yellow slicker with a hood. +4 Defense, +3 Luck, and she can't be Blinded.",own:()=>!!G.gear.slicker,stats:{def:4,luk:3},perks:{immune:['blind']}},
   cardigan:{name:"Cozy Cardigan",slot:'clothes',who:['kaitlyn'],cost:750,desc:"A soft knitted cardigan with wooden buttons. +3 Defense, +4 Intelligence, +10 max MP.",own:()=>!!G.gear.cardigan,stats:{def:3,int:4,mp:10}},

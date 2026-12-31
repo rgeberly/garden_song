@@ -378,6 +378,7 @@ function standChoices(){
 const askChoices=()=>ask&&ask.kind==='stand'?standChoices():ask&&ask.kind==='board'?boardChoices()
   :ask&&ask.kind==='cook'?cookChoices():ask&&ask.kind==='wardrobe'?wardrobeChoices():ask&&ask.kind==='talk'?ask.L:ask&&ask.kind==='tituFish'?tituFishChoices():ask&&ask.kind==='wait'?waitChoices():ask&&ask.kind==='folk'?folkAskChoices():ask&&ask.kind==='dock'?dockChoices():sleepChoices();   /* (the kitchen and wardrobe: 30-home.js) */
 function sleepChoices(){
+  if(saveOff()) return diaryChoices();          /* (Autosave off: her diary asks about saving too, 143-saving.js) */
   const L=[{id:'night',name:"Sleep till morning"}];
   if(G.clock<12*60-30) L.push({id:'nap',name:"Nap till noon",to:12*60});
   if(G.clock<18*60-30) L.push({id:'nap',name:"Nap till 6 PM",to:18*60});
@@ -435,6 +436,7 @@ function askAnswer(c){
   if(ask&&ask.kind==='stand'&&ask.mode&&ask.mode!=='test'&&ask.where==='ginger'&&(!c||c.id==='back')){
     ask.idx=ask.mode==='exp'?0:1; ask.mode=null; ask.top=0; return; }
   ask=null; G.scene='world';
+  if(c&&diaryDo(c)) return;
   if(c&&c.id==='test') testSong(c.key);
   else if(c&&c.id==='song') startPractice(c.song,true);
   else if(c&&c.id==='free') playForPractice(c.s);
@@ -528,7 +530,8 @@ function drawAskIn(){
     askEach(V,(c,j)=>TSfit(c.name,LW/2+12,ASK.y+ASK.top+(j-ASKF)*askRow()+23,ASK.w-60,22,WIN_TXT.title,'center',true));
     b.restore(); m.restore(); return; }
   const early=G.clock<=EARLY_BED, t=clockText();
-  TS("Time for bed?",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
+  const off=saveOff();
+  TS(off?SVW.diary:"Time for bed?",LW/2,ASK.y+32,30,WIN_TXT.title,'center',true);
   TS("It's "+t.h+":"+t.mm+" "+t.ap+".",LW/2,ASK.y+54,20,WIN_TXT.body,'center');
   TS(early?"Asleep by 10 PM: a free coffee in the morning!":"A night's sleep: she'll wake at 6 AM.",LW/2,ASK.y+73,17,early?WIN_TXT.good:WIN_TXT.note,'center');
   L.forEach((c,i)=>TS(c.name,LW/2+12,ASK.y+ASK.top+i*ASK.row+23,22,WIN_TXT.title,'center',true));
@@ -634,7 +637,7 @@ function sleepNext(){
   if(next==='night'&&!sleep.nap&&!sleep.ko&&dizzyNight()){ sleep=null; firstNight(); return; }      /* (something's out there: 50-dizzy.js) */
   if(next==='night'){ if(sleep.nap) napDone(); else wakeUp(); }    /* swap the day (or the hour) while the screen is dark */
   if(!next&&openingOn()){ sleep=null; opMorning(); return; }      /* (the opening's night: 48-opening.js) */
-  if(!next){ G.scene='world'; const talk=sleep.talk; if(talk) playStory(talk); else say(sleep.say); sleep=null; autoSave(); return; }   /* (a morning: her good morning, 'story') */
+  if(!next){ G.scene='world'; const talk=sleep.talk; if(talk) playStory(talk); else say(sleep.say); sleep=null; autoSave(true); return; }   /* (a morning: her good morning, 'story') */
   sleep.phase=next; sleep.t=0;
 }
 /* a tap or key during the yawn skips straight to bed */

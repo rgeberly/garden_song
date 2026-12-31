@@ -180,7 +180,6 @@ function pressKey(k){
   else if(mapFree()&&(k==='='||k==='+')) zoomBy(1.1);
   else if(mapFree()&&(k==='-'||k==='_')) zoomBy(1/1.1);
   else if(mapFree()&&k==='0') setZoom(1);
-  else if(G.scene==='world'&&isBack(k)&&G.runMode==='toggle'){ G.runOn=!G.runOn; say(G.runOn?"Running.":"Walking."); }
   else if(G.scene==='menu') menuKey(k);
   else if(G.scene==='shop') shopKey(k);
   else if(G.scene==='sys') sysKey(k);

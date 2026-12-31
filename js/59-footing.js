@@ -48,7 +48,7 @@ function footing(draw,o){
 /* a pest's, or a friend's: found once, from the first frame of their stance; null till that's loaded */
 function foeFooting(sp){ let g=FOOTING.get(sp); if(g) return g; const st=enemyAnim(sp,'stance'); if(st&&!enemySheet(sp)) return null;
   g=footing(c=>drawEnemyArt(c,sp,0,0,1,st?{kind:'stance',f:0}:undefined),FEET[sp]||{}); if(g) FOOTING.set(sp,g); return g; }
-function memberFooting(id){ const k=id+(id==='kaitlyn'&&batlBikini()?':bikini':id==='kaitlyn'&&ownFight()?nbBatl()?':nb':':sd':''); let g=FOOTING.get(k); if(g) return g; g=footing(c=>drawStance(c,id,0,0),FEET[id]||{}); if(g) FOOTING.set(k,g); return g; }
+function memberFooting(id){ const k=id+(id==='kaitlyn'&&batlBikini()?':bikini':id==='kaitlyn'&&ownFight()?':'+fightFit():''); let g=FOOTING.get(k); if(g) return g; g=footing(c=>drawStance(c,id,0,0),FEET[id]||{}); if(g) FOOTING.set(k,g); return g; }
 /* the shadow: its shape S (12-battle.js silhouette) laid on the ground in parts on a canvas of its own, then onto the field at
    x,y; g: its footing, s: its size */
 const FOOT_CV={cv:document.createElement('canvas'),X:160,Y:46,W:470,H:120};
