@@ -534,3 +534,4 @@ night lights only at the lamps; Bigfoot's prints on the dirt; turtle bites only 
   one size every way, her piping, neck and boots; whole strides for seven people's walks; the Doll's fight sheet twice as sharp.
 - Dec 30, night: the picnic basket's own picture, foods picked together and dropped in at once; the banquet hall and its fight's background dressed as Dracula's painting; Tex, Greg and Tituba, and Kaitlyn's skirt mended;
   the Pep bar as long as the party's window; Dracula's jabot whole.
+- Dec 30, late: pushed (v250); then the necklace painting mended from the user's marks (Kaitlyn's skirt and thigh, stray fingers gone, Sunshine's boot), and Dracula's second sword taken out of his walks and stances (v251).

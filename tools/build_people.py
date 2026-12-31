@@ -594,6 +594,7 @@ def build(pid, folder, tall_k):
     for k in [k for k in kinds if k.endswith('walk')]:
         for i in [i for i in range(8) if (k, i) in S]: S[(k, i)] = one_stride(S[(k, i)], STRIDE_AT.get((pid, FILE_DIR[i])), FILE_DIR[i] in ('left', 'right'))
     for *q, gk in RUFF.get(pid, ()): q = tuple(q); S[q], did = ruff_mended(S[q], gk); print('  jabot mended', *q, [d[0] for d in did])
+    if pid == 'dracula': import drac_sword; drac_sword.one_sword(S)      # (AutoSprite drew him two swords from the side)
     M = {key: measure(fr) for key, fr in S.items()}
     ys = rows_of(S[('idle', 4)][0])
     scale = FIG_H * tall_k * TALLER.get(pid, 1) / (ys[-1] - ys[0] + 1)

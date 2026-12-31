@@ -5,15 +5,20 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 
 **To try something:** put the address after the game's own (`http://localhost:8000/` here, or the live site), then New Game. Nothing's saved.
 
-## New tonight, not pushed yet (Dec 30: your notes on the evening's pictures)
+## Newest, pushed Dec 30 (v251)
+
+- [x] **The necklace painting** (skirt, thigh, Sunshine's boot), from your marks: `?alltest&new=neck`, or the Good or bad page
+- [ ] **Dracula's one sword** as he walks about (he had two, and they popped in and out)
+
+## Pushed Dec 30 (v250): your notes on the evening's pictures
 
 Pictures are on the Good or bad page, in "Dec 30, night".
 
 - [ ] **The picnic basket**, with the basket itself: pick foods, then Pack (F, square, or a tap), or just go back; one question, and they all drop in. Items > Picnic Basket, in your own game or `?alltest`
 - [ ] **The banquet hall** dressed as in Dracula's painting, and his fight's background with it: `?alltest&catacombs`, then `catTest('dracula')` in the console
-- [ ] **Tex, Greg and Tituba** (yours, with her ear notch) and **Kaitlyn's skirt**, mended; the **Pep bar** as long as the party's window; **Dracula's jabot** whole in every frame
+- [ ] **Tex, Greg and Tituba** (yours, with her ear notch) and the **Pep bar** as long as the party's window; **Dracula's jabot** whole in every frame
 
-## This evening, not pushed yet (Dec 30: your comments, the picnic basket)
+## This evening, pushed too (Dec 30: your comments, the picnic basket)
 
 Pictures are on the Good or bad page, in "Dec 30, evening".
 
@@ -24,7 +29,7 @@ Pictures are on the Good or bad page, in "Dec 30, evening".
 - [ ] **Whole strides** for Chason and six others in their walks facing right
 - [ ] **The Doll** is twice as sharp in her fight: `?alltest&well`, then `wellTest('doll')`
 
-## Earlier today, not pushed yet (Dec 30: your Good or bad notes)
+## Earlier today, pushed too (Dec 30: your Good or bad notes)
 
 Pictures are on the Good or bad page, in "Dec 30".
 
@@ -37,7 +42,7 @@ Pictures are on the Good or bad page, in "Dec 30".
 - [ ] **Item pictures**: stray white cleaned from the new ones and a few dozen older ones
 - [ ] **Faster**: the kitchen, Sister Colette's crafts and Cap'n's Record Wall drew the whole room behind them sixty times a second, the slowest screens in the game. They don't now
 
-## New last night, not pushed yet (Dec 29, night: your playthrough notes)
+## New last night, pushed Dec 30 (Dec 29, night: your playthrough notes)
 
 Pictures are on the Good or bad page, in "Dec 29, night".
 
@@ -53,7 +58,7 @@ Pictures are on the Good or bad page, in "Dec 29, night".
 - [ ] **Winter clothes with Santa hats**: `?alltest&xmas=carols`.
 - [ ] **The stolen necklace**: `?alltest&new=neck`
 
-## New today, not pushed yet (Dec 29: your eleven-item list)
+## New today, pushed Dec 30 (Dec 29: your eleven-item list)
 
 Pictures of most of this are on the Good or bad page, in "Dec 29, today".
 
@@ -76,7 +81,7 @@ Pictures of most of this are on the Good or bad page, in "Dec 29, today".
 - [ ] **A slip in the ending, mended**: Dizzy's one line ("Thank you.") had Sunshine's face beside it since Sunshine got her own; it's Dizzy's portrait now (`?ending=dawn`)
 - [ ] **What a new outfit needs**, every picture and animation, with what it costs: `drafts/new-outfit-checklist.md`
 
-## New, not pushed yet (Dec 28)
+## New, pushed Dec 30 (Dec 28)
 
 - [ ] **The desktop player**: the "Sunshine Song" shortcut on your desktop. Full screen with no bar (F11 leaves it, Alt+F4 quits), needs nothing else open. Your saves
       are the same ones as in the browser pane here, and are kept on the disk, with older copies, in the art folder's `saves/`
