@@ -127,7 +127,7 @@ const CAL_DAY=[
   /* where people are to be found of an evening, once she's met them */
   day=>{ const n=(day-1)%DAYS_PER_SEASON+1, w=weekdayOf(day), wet=['rain','storm','snow'].includes(wxOf(day)), T=[]; if(festOf(day)||seasonOf(day)==='winter'&&n===DAYS_PER_SEASON-1) return [];          /* (Christmas Eve: they're all at the church) */
      if(knownFolk('Doc')&&DOC_NIGHTS.includes(w)) T.push("Doc"); if(knownFolk('Gerald')&&n%2===0) T.push("Gerald"); if(knownFolk('Ruby')&&RUBY_NIGHTS.includes(w)) T.push("Ruby");
-    return (knownFolk('Scooter')&&n%2===0&&!wet?[["Scooter plays by the fountain, 4 to 6 PM.",'#f4f6ff']]:[]).concat(T.length?[[listAnd(T)+" will be at the Tipsy Toad in the evening.",'#f4f6ff']]:[]); },
+    return (knownFolk('Scooter')&&n%2===0&&!wet?[["Scooter plays by the fountain, noon to 6 PM.",'#f4f6ff']]:[]).concat(T.length?[[listAnd(T)+" will be at the Tipsy Toad in the evening.",'#f4f6ff']]:[]); },
 ];
 const calLines=day=>CAL_DAY.flatMap(f=>{ try{ return f(day)||[]; }catch(e){ return []; } });
 const inDays=n=>n===1?"tomorrow":"in "+n+" days";

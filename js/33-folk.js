@@ -125,12 +125,13 @@ const FOLK_PEOPLE=[
     {t0:17*60+30, t1:17*60+42, place:'town', route:[[566,330],[500,300],[452,232],[436,150],TOWN_SPOTS.bar]},
     {t0:17*60+42, t1:DAY_END, place:'bar', at:[352,222], dir:4, shop:'bar', reach:110}]},   /* (behind the bar, which hides him from the knees down) */
   /* Scooter (Scooter Jangles Pluckett), the busker: about the plaza from mid-morning (in the
-     bistro when it rains), playing his dobro by the fountain from 4 to 6 PM every other day
+     bistro when it rains), playing his dobro by the fountain from noon to 6 PM every other day
      (scooterBusks), then off to the Tipsy Toad */
   {name:"Scooter", art:'scooter', sched:[
     {t0:0, t1:9*60+50, place:'philhome', at:[300,250], dir:0}, ...SCOOTER_RAIN, ...SCOOTER_OUT,
     {t0:SCOOTER_RAIN.end, t1:18*60, on:()=>rainy(), place:'cafe', at:[352,410], dir:7, wander:14},
-    {t0:16*60, t1:18*60, on:()=>scooterBusks(), place:'town', at:TOWN_SPOTS.busk, dir:4, busk:true},
+    {t0:18*60-5, t1:18*60, on:()=>!scooterBusks()&&!rainy(), place:'town', route:[TOWN_SPOTS.plaza,TOWN_SPOTS.busk]},          /* (over to where his evening walk begins: he used to jump) */
+    {t0:12*60, t1:18*60, on:()=>scooterBusks(), place:'town', at:TOWN_SPOTS.busk, dir:4, busk:true, shop:'rumors'},
     {t0:SCOOTER_OUT.end, t1:18*60, place:'town', at:TOWN_SPOTS.plaza, dir:4, wander:44, shop:'rumors'},
     {t0:18*60, t1:18*60+14, place:'town', route:[TOWN_SPOTS.busk,[454,381],[452,300],[452,232],[436,150],TOWN_SPOTS.bar]},   /* (round the fountain) */
     {t0:20*60, t1:22*60+30, on:()=>scooterGig(), place:'bar', at:[300,346], dir:4, busk:true, shop:'rumors'},      /* (some evenings he plays to the room: Dec 22) */
@@ -518,7 +519,7 @@ function drawFolk(c,p,x,y,K){
     c.restore(); }
   return true;
 }
-/* Scooter busking: notes rising from his dobro and drifting off (his playing and songs are to come) */
+/* Scooter busking: notes rising from his dobro and drifting off (his songs: SCOOTER_SONGS, 80-village-life.js) */
 function drawBuskNotes(c,p,x,y,K){
   c.save(); c.textAlign='center';
   for(let j=0;j<4;j++){ const q=((G.t/2200)+j/4)%1, sway=Math.sin((q*3+j)*2.1)*5;

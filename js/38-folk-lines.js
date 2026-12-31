@@ -263,6 +263,12 @@ MORE_TALK.Ginger=[
     kaitSays("Ghin-gher. ...Wait. So the whole town's been saying it wrong?"),
     "For eleven years. It's on the sign. Then it was too late to say.",
     "You don't have to say it that way. I wanted one person to know."],hearts:3,now:true,once:'hardg'}];
+/* Ruby, at three hearts, once: whose name that is in Scooter's song "Dreaming Awake" (the user, Dec 31) */
+const BRITTANY_ANSWERS=[
+  {name:"His girlfriend",say:["A girlfriend. Well! Good for him. ...He's got one shirt, darling. Where would she hang hers?",{text:"Whoever she really is, she sounds like a lucky girl.",face:'ruby-sad'}]},
+  {name:"An ex",say:["An ex! Yes. That's very sad. For him.",{text:"...How ex, do you think? A year? Ten years?",face:'ruby-happy'}]},
+  {name:"Maybe he's singing about you",say:[{text:"Me? Darling, my name's on the SIGN.",face:'ruby-blush'},{text:"...But he could have changed it. People do that, in songs. So nobody knows.",face:'ruby-blush'},{text:"Don't look at me. Look at a scarf.",face:'ruby-blush'}]}];
+MORE_TALK.Ruby=(MORE_TALK.Ruby||[]).concat([{t:["In one of Scooter's songs, he sings about \"my Brittany.\"","Who do you think she might be?",{run:()=>askFolk(FOLK_BY_NAME.Ruby.obj,{title:"Who's Brittany?",sub:"Ruby is folding the same scarf again.",answers:BRITTANY_ANSWERS,none:{text:"Whoever she is, she sounds like a lucky girl.",face:'ruby-sad'}})}],hearts:3,once:'brittany',now:true}]);
 const HEART_TALK={
   "Lil":{
     1:["I priced a teacup for you. Two coins. For anyone else it's six. Don't make it weird.",

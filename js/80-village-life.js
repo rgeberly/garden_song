@@ -109,11 +109,15 @@ const LIFEW={ chats:[
   alone:[['k',"(It's a picture of... sticks? In a very nice frame.)",'kaitlyn-questioning']],
   aloneMet:[['k',"(It's the brambles. It's a framed picture of the brambles. ...Why is there a framed picture of the brambles?)",'kaitlyn-amazed']],
  }};
-/* Scooter's own songs, to be heard near him while he plays by the fountain (even days, 4 to 6 PM) and in the Tipsy Toad (every third
-   evening, 8 to 10:30 PM). None yet. To add one: put the recording in assets/audio/ (an .m4a, made as the other music is: ffmpeg, AAC
-   160k) and a line here, e.g. {name:"Song's Name", file:'assets/audio/scooter_song_name.m4a'}. He plays one after another in this order,
-   starting with another each day; the place's own music goes quiet as she comes near. With none here it's as before: only his notes */
+/* Scooter's own songs, heard near him while he plays: by the fountain (even days, noon to 6 PM: three minutes of real time, the user's), in the Tipsy Toad
+   (every third evening, 8 to 10:30 PM) and now and then at Bayside Park. Real songs by a friend of the user's. python tools/build_scooter.py makes the
+   recordings from the art folder's music/ ("Scooter <name>.wav"); a new one needs a line there and one here. Which one is up to chance, all of them before any
+   comes round again; a set that ends in the middle of one fades out. With none here: only his notes */
 const SCOOTER_SONGS=[
+  {name:"Dreaming Awake", file:'assets/audio/scooter_dreaming_awake.m4a'},
+  {name:"I Need My Heart", file:'assets/audio/scooter_i_need_my_heart.m4a'},
+  {name:"Leave Like the Money", file:'assets/audio/scooter_leave_like_the_money.m4a'},
+  {name:"The Fall of the Cabal", file:'assets/audio/scooter_the_fall_of_the_cabal.m4a'}
 ];
 
 /* ---------- where they potter about ---------- */
@@ -265,7 +269,7 @@ function lifeMove(F,s,dt){
   if(talkingTo(F.name)){ rt.moving=false; return; }
   const end=lifeEnd(F,s), H=rt.home, back=end-G.clock<lifeMins(rt,H)+4;
   if(back&&!rt.homing){ rt.homing=true; if(LIFE.talk&&(LIFE.talk.a===F||LIFE.talk.b===F)) lifeTalkEnd(); lifeStop(rt); if(Math.hypot(rt.x-H[0],rt.y-H[1])>1) lifeGo(F,s,H[0],H[1],s.dir??4); }
-  if(rt.come){ rt.come=false; if(!rt.homing) lifeGo(F,s,s.at[0],s.at[1],s.dir??4); }          /* (just turned to the next part of their day, here too: walking over to it) */
+  if(rt.come){ rt.come=false; if(!back){ rt.homing=false; lifeGo(F,s,s.at[0],s.at[1],s.dir??4); } }          /* (just turned to the next part of their day, here too: walking over to it) */
   if(!back) rt.homing=false;
   if(rt.path){
     const q=rt.path[0], dx=q[0]-rt.x, dy=q[1]-rt.y, d=Math.hypot(dx,dy), st=FOLK_WALK*(rt.homing&&end-G.clock<lifeMins(rt,H)?1.5:1)*dt;
@@ -313,7 +317,7 @@ function lifeTalkStart(i){
 function lifeTalkEnd(){ const K=LIFE.talk; if(!K) return; LIFE.talk=null; LIFE.gap=rnd(LIFE_GAP[0],LIFE_GAP[1]); for(const F of [K.a,K.b]){ F.obj.gest=0; if(!F.rt.path) F.rt.wait=rnd(700,3500); } }
 const lifeFace=(F,Q)=>{ F.rt.dir=dirFromVec(Q.rt.x-F.rt.x,Q.rt.y-F.rt.y); };
 function lifeTick(dt){
-  if(!LIFE.on) return; if(LIFE.area!==G.area){ lifeSettle(); if(LIFE.area!==G.area){ if(!areaReady()) return; lifeArrive(); } } scooterPlays(dt); if(tourOn()){ LIFE.talk=null; return; }
+  if(!LIFE.on) return; if(LIFE.area!==G.area){ lifeSettle(); if(LIFE.area!==G.area){ if(!areaReady()) return; lifeArrive(); } } if(tourOn()){ LIFE.talk=null; return; }
   for(const F of FOLK_PEOPLE){ const rt=F.rt; if(rt.act&&rt.actA&&rt.actA.smoke&&lifeIn(F)&&folkActs(F.art)) lifeSmoke(F,dt); }
   const K=LIFE.talk;
   if(!K){ LIFE.gap-=dt; if(LIFE.gap>0) return; LIFE.gap=2500; const i=lifeChatPick(); if(i>=0) lifeTalkStart(i); return; }
@@ -328,15 +332,22 @@ function lifeTick(dt){
 
 /* ---------- Scooter's songs, and his darts ---------- */
 const BUSK_MS=84, SCOOT={k:0,i:-1,el:null};
-/* how loud his playing is where she stands (0 to 1), and the place's own music down by as much (03-audio.js's trackVol asks scooterK) */
-const scooterK=()=>1-0.9*SCOOT.k;
-function scooterPlays(dt){ if(!SCOOTER_SONGS.length) return; const F=FOLK_BY_NAME.Scooter, s=folkSeg(F), on=!!s&&!!s.busk&&s.place===G.area&&(G.scene==='world'||G.scene==='talk'), d=on?Math.hypot(G.player.x-F.obj.x,G.player.y-F.obj.y):1e9;
-  const want=on?clamp((260-d)/190,0,1):0; SCOOT.k+=clamp(want-SCOOT.k,-dt/1200,dt/1200); let a=SCOOT.el;
+/* how loud his playing is where she stands (0 to 1), and the place's own music down for it, all the way once he's near (03-audio.js's trackVol asks scooterK) */
+const scooterK=()=>clamp(1-1.7*SCOOT.k,0,1), SCOOT_OUT=4000, SCOOT_SC=['world','talk','story','ask','shop','sys','calendar','map','levelup'];          /* (SCOOT_OUT: the last of a set fades over this long, ms) */
+/* (every frame, whatever's on the screen: 13-main.js; from the village's own tick he'd have sung on over the title, or after she'd gone by the map) */
+function scooterPlays(dt){ if(!SCOOTER_SONGS.length||!G||!G.story||SCOOT.k<=0&&!SCOOT_SC.includes(G.scene)) return; const F=FOLK_BY_NAME.Scooter, s=folkSeg(F), T=tourHides(), sc=G.scene;
+  /* (a talk, a shop or the menu over the map doesn't stop him, only quietens him a little) */
+  const on=!!s&&!!s.busk&&s.place===G.area&&!G.indoors&&!B&&SCOOT_SC.includes(sc)&&!openingOn()&&!endingOn()&&!(T&&T.has('Scooter'))&&!(typeof DATE!=='undefined'&&DATE&&DATE.on), d=on?Math.hypot(G.player.x-F.obj.x,G.player.y-F.obj.y):1e9, left=on?(s.t1-G.clock)*MS_PER_MINUTE:0;
+  const want=on?Math.max(clamp((280-d)/190,0,1),PLACES[G.area].room?0.65:0)*(sc==='world'?1:0.6)*clamp(left/SCOOT_OUT,0,1):0; SCOOT.k+=clamp(want-SCOOT.k,-dt/1200,dt/1200); let a=SCOOT.el;
   if(SCOOT.k<=0.001){ if(a&&!a.paused) a.pause(); return; }
-  if(!a){ a=SCOOT.el=new Audio(); a.preload='auto'; a.onended=()=>scooterNext(); }
-  if(SCOOT.day!==G.day){ SCOOT.day=G.day; SCOOT.i=G.day%SCOOTER_SONGS.length-1; scooterNext(); }
-  a.volume=clamp(0.75*volK('music')*SCOOT.k,0,1); if(a.paused&&a.src) a.play().catch(()=>{}); }
-function scooterNext(){ const a=SCOOT.el; SCOOT.i=(SCOOT.i+1)%SCOOTER_SONGS.length; a.src=SCOOTER_SONGS[SCOOT.i].file; }
+  if(!on){ scooterVol(a); return; }
+  if(!a){ a=SCOOT.el=new Audio(); a.preload='auto'; a.onended=()=>{ SCOOT.next=true; }; a.onerror=()=>{ if(a.getAttribute('src')){ SCOOT.next=true; SCOOT.wait=G.t+3000; } }; }
+  const set=G.day+' '+s.t0+' '+s.place; if(SCOOT.set!==set){ SCOOT.set=set; SCOOT.next=true; }          /* (a new set: another song. Gone off and come back, he's where she left him) */
+  if(SCOOT.next&&left>12000&&!(SCOOT.wait>G.t)){ SCOOT.next=false; scooterNext(); }
+  scooterVol(a); if(a.paused&&!SCOOT.next&&a.getAttribute('src')) a.play().catch(()=>{}); }
+function scooterVol(a){ if(!a) return; const v=clamp(0.75*volK('fmusic')*SCOOT.k,0,1); a.volume=v; a.muted=v<=0||!VOL_SETS&&SCOOT.k<0.35; }          /* (on a phone that can't set a volume he's heard or he isn't) */
+/* the next song: from a shuffled pile of them, never the one just played */
+function scooterNext(){ if(!SCOOT.pile||!SCOOT.pile.length){ SCOOT.pile=SCOOTER_SONGS.map((_,i)=>i).sort(()=>Math.random()-0.5); if(SCOOT.pile.length>1&&SCOOT.pile[0]===SCOOT.i) SCOOT.pile.push(SCOOT.pile.shift()); } SCOOT.i=SCOOT.pile.shift(); SCOOT.el.src=SCOOTER_SONGS[SCOOT.i].file; }
 /* the darts he throws from the left of the Tipsy Toad's floor at the board on its wall, where they stay till he's done (or someone's tidied up) */
 const DART={hit:[50,313],from:[-13,-47],go:14,ms:260,at:[]};          /* (hit: the board's middle, the room's px; from: his hand, from his feet; go: the frame he lets go on) */
 function dartSound(){ if(!AC) return; const t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain(); o.type='triangle'; o.frequency.setValueAtTime(210,t); o.frequency.exponentialRampToValueAtTime(90,t+0.06);

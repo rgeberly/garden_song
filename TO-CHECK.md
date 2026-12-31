@@ -5,7 +5,12 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 
 **To try something:** put the address after the game's own (`http://localhost:8000/` here, or the live site), then New Game. Nothing's saved.
 
-## Newest (Dec 31, night): the stairs, and your notes on the rooms
+## Newest (Dec 31, late): Scooter sings: four songs; "Alone and Forsaken" waits till you know if it's a cover
+- [ ] **Scooter by the fountain**, noon to 6 PM on even days: `?alltest&new=scooter`; at the Tipsy Toad: `?alltest&new=scootertoad`
+- [ ] **The spring garden's new mix**
+- [ ] **Ruby asks about Brittany**: `?alltest&new=brittany`, then talk to her (words: `BRITTANY_ANSWERS`, `js/38-folk-lines.js`)
+
+## Dec 31, night: the stairs, and your notes on the rooms
 - [ ] **The stairs** at the Bistro, the Toad, the Chumgrinder and the HOA President's, up and down: the top steps should hold still
 - [ ] **Behind the counters** at those three shops
 - [ ] **The chum grinder** on Cap'n's counter (words: `GRINDW`, `js/147-chumgrinder.js`)

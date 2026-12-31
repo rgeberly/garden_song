@@ -77,7 +77,7 @@ const FOLK_INFO={
     about:"Gerald Baker, Old Jerry to most folks, has been gardening since before dirt was popular. Full of advice, some of it true. Lately he's taken up the drums, and the mountain has opinions.",
     hint:"He knows every mushroom on the mountain, and how to cook it.",
     hate:"Nothing newfangled. He likes his crops the way they grew in his day."},
-  Scooter:{role:"Street musician",where:"About the plaza from 10 AM (Big Bro's when it rains); playing by the fountain 4 to 6 PM on even days; the Tipsy Toad in the evening",
+  Scooter:{role:"Street musician",where:"About the plaza from 10 AM (Big Bro's when it rains); playing by the fountain noon to 6 PM on even days; the Tipsy Toad in the evening",
     about:"Scooter Jangles Pluckett sings, plays the dobro, and breaks any rule he thinks is silly (the HOA's especially), but never one that'd hurt anybody. Friendly with everyone, a bit of a goof, and always happy to sell you a rumor.",
     hint:"A stiff drink and a plate of meat. Liquid Courage, a steak, a pot pie.",
     hate:"Anything to do with the HOA. Gavels. Citations."},

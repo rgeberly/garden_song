@@ -823,3 +823,8 @@ Live site: https://rgeberly.github.io/garden_song/ (GitHub Pages, deployed from 
   - The shack's clippings up close (`js/148-clippings.js`; the headlines are `HOMEW.wall`, their corners `CLIPS`). Florida Man's chest (p2) is in the shack.
   - The Toad's fireplace stands further south: `FIRES['bar']` in build_waters.py and `ROOM_FIRE.bar`.
   - Don't start one picture-taking script in the test tab before the last has ended: they turn the same clock.
+- Dec 31, late (Scooter sings; it changes what the notes above say of his hours by the fountain):
+  - Scooter's five songs (`SCOOTER_SONGS`, `scooterPlays`, 80-village-life.js; run every frame from 13-main.js, so he stops wherever she goes): real recordings by a friend of the user's, used with his permission, made by `python tools/build_scooter.py` from the art folder's `music/Scooter <name>.wav` ("Bent Knees", six minutes, is left out). Picked from a shuffled pile; a talk or a menu only quietens him; the place's own music goes as she nears (`scooterK`); the last 4 s of a set fade (`SCOOT_OUT`). By the fountain he plays noon to 6 PM on even days: three minutes of real time (`MS_PER_MINUTE` 500).
+  - The spring garden's theme is the user's new mix (`music/music_spring_garden2.wav`), turned up as a whole and nothing squeezed (the same tool: `build_scooter.py garden`): loudnorm would undo a mix's own dynamics.
+  - Ruby asks once, at three hearts, about "my Brittany" in "Dreaming Awake" (`BRITTANY_ANSWERS`, 38-folk-lines.js). `?alltest&new=scooter|scootertoad|brittany`.
+  - "Alone and Forsaken" is out for now (the user, Dec 31: it may be a cover of Hank Williams's song): so four of Scooter's songs. To put it back: its line in `SONGS` (build_scooter.py) and in `SCOOTER_SONGS`.

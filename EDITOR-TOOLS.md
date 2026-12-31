@@ -175,6 +175,7 @@ The full details of every tool are in `CLAUDE.md`. Perchance prompts are in `too
 - `?alltest&team=goodgirls` (any team attack's id; `teamTest()` in the console lists them, `teamTest('boot',34,3)` picks one at Lv.34 against three): straight into a fight with who it needs. Team Up is among the commands.
 - `?alltest&bigfoot` (or `bigfootTest('asleep'|'beaten'|'friend'|'hide'|'last')` in the console): Bigfoot at home, friendly, and at hide-and-seek (`hide`: his first hiding place; `last`: the one he gives a gift at). `beachTest()` goes to the beach with today's finds fresh; `junkTest('oldboot')` makes the next bite a boot (`oldcan`, `rarecan`).
 - `?alltest&new=summer|fall|winter|spring` (then New Game): the Deep Forest in that season (the Deeper Woods up its right trail; the Back Lane from the village).
+- `?alltest&new=scooter|scootertoad|brittany` (then New Game; works on a phone): Scooter playing by the fountain, at the Tipsy Toad, and Ruby asking about his song.
 - `?alltest&new=night1` (then New Game; works on a phone): the first night, Dizzy's fall and the morning after, all the way through.
 - `?alltest&win=vtoss|vbow|vthumb`: every won fight ends with that one of Kaitlyn's three poses.
 - `?alltest&new=mary|eureka|sick|checkup|memories` (then New Game; works on a phone): Dec 25's new things: the Bloody Mary at Raisin Hell, Kaitlyn's

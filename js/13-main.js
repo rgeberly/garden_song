@@ -377,6 +377,7 @@ function frame(now){
   if(G.scene==='world'&&LV_UPS.length&&!endLvWait()){ G.scene='levelup'; lvT=0; padVec={x:0,y:0}; padId=null; sfxAt('level_up'); }
   padRepeat(dt); keyRepeat(dt);
   /* out and about (and in the menus over it), the music follows the place and season */
+  if(musicOn&&typeof scooterPlays==='function') scooterPlays(dt);          /* (Scooter's songs, near him: 80-village-life.js) */
   if(musicOn&&AREA_SCENES.includes(G.scene)){ setMusic(areaMusic()); updateNightMusic(); }   /* (fading out late at night outdoors) */
   /* the garden scenes use the whole screen; the others sit centred in it */
   const off=sceneOff(); zoomTick(now); lookTick(now);
