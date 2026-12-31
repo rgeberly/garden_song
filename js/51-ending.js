@@ -11,7 +11,8 @@
            dawn   the garden at sunrise: what the light's waiting for
            town   the next day: everyone, and the sunflowers
    ================================================================ */
-const GHOSTS={Sunshine:{name:"Sunshine",ghost:'#ffe9a8'},Din:{name:"Din",ghost:'#a8d8ff'},Crystal:{name:"Crystal",ghost:'#ffc8e8'},Little:{name:"Sunshine",ghost:'#ffe9a8'}};
+const GHOSTS={Sunshine:{name:"Sunshine",ghost:'#ffe9a8'},Din:{name:"Din",ghost:'#a8d8ff'},Crystal:{name:"Crystal",ghost:'#ffc8e8'},Little:{name:"Sunshine",ghost:'#ffe9a8'},
+  Dizzy:{name:"Dizzy",ghost:'#ffe9a8'}};        /* (her one line, by her own portrait: she's old till she's said it, then young. It had been beside Sunshine's face: Dec 29) */
 const GS=(n,text,more)=>({say:'npc',who:GHOSTS[n],text,...more});
 /* their faces in the talk box (Dec 27): a line's face, or their gentle one; Sunshine's -sad, -scolding and -six too; Din's and Crystal's -sorry: tools/build_light_faces.py */
 ['sunshine','sunshine-sad','sunshine-scolding','sunshine-six','din','din-sorry','crystal','crystal-sorry'].forEach(k=>{ ASSET_PORTRAITS[k]='assets/sprites/portrait_'+k+'.webp'; });
@@ -198,10 +199,12 @@ function endRoots(){
      /* it hums it back: one head, then two, then two children (the notes are its own now, then each child's) */
      endPlay('onighee_hum',0),endHum({O:1}),endAt(12),{run:()=>{ END.oni.splitTo=1; }},endHum({O2:1}),endAt(20),endPut('Din',{x:56,y:4,dir:6,a:0}),endPut('Crystal',{x:86,y:6,dir:6,a:0}),{run:()=>{ END.oni.aTo=0; }},endHum({O:0,O2:0,Din:1,Crystal:1}),endAt(29.5),endHum({Din:0,Crystal:0}),
      /* and the tune as it was by her grave carries on under what they say, till they've all gone (the user, Dec 22) */
-     {run:()=>{ END.oni=null; endHumLoop(true); const a=trackFor('sunshine_hum'); if(a) try{ a.loop=true; a.currentTime=0; }catch(e){} OP.mus=0; OP.musMs=4000; OP.musTo=1; END.mus='sunshine_hum'; }},{wait:1400}],ENDW.who,[{wait:500}],ENDW.sorry,
+     {run:()=>{ END.oni=null; endHumLoop(true); const a=trackFor('sunshine_hum'); if(a) try{ a.loop=true; a.currentTime=0; }catch(e){} OP.mus=0; OP.musMs=4000; OP.musTo=1; END.mus='sunshine_hum'; }},{wait:1400}],ENDW.who,[{wait:500}],neckEnd(ENDW.sorry),
     [endPut('Din',{tx:20,ty:-60,sp:0.05}),endPut('Crystal',{tx:36,ty:-64,sp:0.05}),{wait:1500},endPut('Din',{tx:14,ty:-VIEW_H*1.4,sp:0.09}),endPut('Crystal',{tx:26,ty:-VIEW_H*1.4,sp:0.09}),{run:()=>{ END.lookTo=1; }},{wait:3600},endGone('Din'),endGone('Crystal'),{run:()=>{ END.lookTo=0; }},{wait:2600},{run:()=>{ END.g.K.dir=6; END.g.K.hold=-1; }},{wait:900}],ENDW.goodbye,
     /* nobody speaks; they let go at the same time, and the hand that comes away is a little girl's */
-    [{wait:2600},{run:()=>{ END.g.K.hold=0; }},endPut('Sunshine',{kidTo:1,dir:2}),{wait:2400},endPut('Sunshine',{tx:-20,ty:-50,sp:0.09}),{wait:1600},{run:()=>{ END.g.K.dir=0; }},endPut('Sunshine',{tx:12,ty:-VIEW_H*1.4,sp:0.12}),{run:()=>{ END.lookTo=1; }},{wait:4200},endGone('Sunshine'),{run:()=>{ END.lamp=1; OP.musMs=4500; OP.musTo=0; }},{wait:1800},{fade:'out',ms:3200},{wait:1500},{run:endDawn}]));
+    [{wait:2600},{run:()=>{ END.g.K.hold=0; }},endPut('Sunshine',{kidTo:1,dir:2}),{wait:2400},endPut('Sunshine',{tx:-20,ty:-50,sp:0.09}),{wait:1600},{run:()=>{ END.g.K.dir=0; }},endPut('Sunshine',{tx:12,ty:-VIEW_H*1.4,sp:0.12}),{run:()=>{ END.lookTo=1; }},{wait:3000},
+     /* she's caught the others up, and turns round to wave (a painting: 128-story-scenes.js) */
+     {fade:'out',ms:1300},endGone('Sunshine'),{art:'st_light'},{until:()=>!!meetPic('st_light')||story.t>12000},{fade:'in',ms:2400},{wait:6800},{run:()=>{ END.lamp=1; OP.musMs=4500; OP.musTo=0; }},{wait:2600},{fade:'out',ms:3200},{wait:1500},{run:endDawn}]));
 }
 
 /* ---------- the garden at sunrise ---------- */
@@ -218,7 +221,7 @@ function endDawn(){
     [opDogStill,opToDizzy([[516,330]]),opClose(1.6),opDone('K'),opKneel,{wait:1900},opWoof('whine'),{wait:900}],ENDW.dizzy,
     /* the view comes closer; she closes her eyes, and Kaitlyn's hand stops; a few seconds of nothing; then her spirit stands up beside her, still old;
        then a puppy, and off to the little girl at the tree */
-    [{wait:1500},opLook(fx-12,fy-20),opClose(4.5),{wait:3800},{run:()=>{ DIZ.shutT=G.t; }},{wait:DIZ_SHUT+500},{run:()=>{ if(KACT) KACT.rest=G.t; }},{wait:END_AFTER},opLookBack,opClose(1.6),{wait:1500},endPup({x:fx-4,y:fy+20,face:false,aTo:0.95}),{run:()=>sfxAt('end_pup')},{wait:2600},{say:'npc',who:GHOSTS.Sunshine,label:ENDW.thanks.label,text:ENDW.thanks.text,dog:true},{wait:500},
+    [{wait:1500},opLook(fx-12,fy-20),opClose(4.5),{wait:3800},{run:()=>{ DIZ.shutT=G.t; }},{wait:DIZ_SHUT+500},{run:()=>{ if(KACT) KACT.rest=G.t; }},{wait:END_AFTER},opLookBack,opClose(1.6),{wait:1500},endPup({x:fx-4,y:fy+20,face:false,aTo:0.95}),{run:()=>sfxAt('end_pup')},{wait:2600},{say:'npc',who:GHOSTS.Dizzy,label:ENDW.thanks.label,text:ENDW.thanks.text,dog:true},{wait:500},
      {run:()=>{ END.pup.sTo=0.64; END.pup.young=true; dizzyVoice('yelp'); }},{wait:1900},opClose(1),{run:()=>{ END.pup.path=[[512,330],[505,298],[foot[0]-17,foot[1]+5]]; END.pup.sp=0.11; END.pup.pose='walk'; dizzyVoice('yelp'); kaitRise(); }},{until:()=>!END.pup.path},{wait:900},
      {run:()=>{ END.spark.tx=H.x+10; END.spark.ty=H.y+4; END.spark.aTo=0; END.pup.path=[[H.x+6,H.y+6]]; END.pup.pose='walk'; END.pup.aTo=0; }},{wait:2600},{run:()=>{ END.spark=null; END.pup=null; END.treeTo=1; sfxAt('end_tree'); }},opFace(7),{wait:END_GROW_MS+2400},{fade:'out',ms:4200},{wait:2200},{run:endTown}]));
 }

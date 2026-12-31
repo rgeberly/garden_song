@@ -35,7 +35,7 @@ const HAT_STYLED={party:'kaitlyn_party.webp',ko:'ko_kaitlyn.png'};
 /* the picture's name: its file's, or for a copy made in her outfit (STYLED, 36-style.js) its set's */
 function hatName(im){ let n=HAT_KEY.get(im); if(n!==undefined) return n; n=null;
   if(im.src&&typeof im.src==='string') n=decodeURIComponent(im.src.split(/[?#]/)[0].split('/').pop());
-  else for(const k in STYLED) if(STYLED[k].cv===im){ n=/^(face:|pt)/.test(k)?'portrait'+({pt:'',ptsunday:'_sunday',ptcoat:'_coat',ptnb:'_nb',ptnbbattle:'_nb_battle'}[k]??'_'+k.replace('face:',''))+'.png':HAT_STYLED[k]||HATS.sets[k]&&HATS.sets[k].img||null; break; }
+  else for(const k in STYLED) if(STYLED[k].cv===im){ n=/^(face:|pt)/.test(k)?'portrait'+({pt:'',ptsunday:'_sunday',ptcoat:'_coat',ptnb:'_nb',ptnbbattle:'_nb_battle',ptsundress:'_sundress',ptsundressbattle:'_sundress_battle'}[k]??'_'+k.replace('face:',''))+'.png':HAT_STYLED[k]||HATS.sets[k]&&HATS.sets[k].img||null; break; }
   if(n!==null) HAT_KEY.set(im,n); return n; }
 /* ---------- drawn ---------- */
 let hatTop=null;               /* (how high the last one came, px of the canvas: a mood over a friend's head goes above it) */
@@ -84,7 +84,7 @@ function hatPut(g,im,w,h,Q,card){ const [x,y,bw,turn,way,drop,cut]=Q; if(cut===2
 function hatFace(im,who){
   if(!im||!hatsOut()||!hatWorn(who)||!imgOk(IMG_HATS_BIG)) return im;
   let cv=HAT_FACES.get(im); if(cv!==undefined) return cv||im;
-  const n=hatName(im), m=n&&/^portrait(.*)\.png$/.exec(n), k=m&&m[1], Q=m&&(HATS.port[k]||(/^(_kaitlyn.*)?$/.test(k)?HATS.port['']:null));
+  const n=hatName(im), m=n&&/^portrait(.*)\.png$/.exec(n), k=m&&m[1].replace('_dizzy_collar','_dizzy'), Q=m&&(HATS.port[k]||(/^(_kaitlyn.*)?$/.test(k)?HATS.port['']:null));
   if(!Q||!im.complete||!im.naturalWidth){ if(n!==null&&im.complete) HAT_FACES.set(im,null); return im; }
   const w=im.naturalWidth, h=im.naturalHeight; cv=document.createElement('canvas'); cv.width=w; cv.height=h; hatPut(cv.getContext('2d'),im,w,h,Q);
   cv.complete=true; cv.naturalWidth=w; cv.naturalHeight=h; cv.src='hat:'+(++hatN); HAT_FACES.set(im,cv); HAT_FACES.set(cv,null); HAT_KEY.set(cv,'hat'); return cv;

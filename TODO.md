@@ -1,6 +1,6 @@
 # Sunshine Song to-do list
 
-What's still to make, as of Dec 26, 2026. **(you)** is yours, **(me)** is mine. Rewritten short on Dec 25: finished things are in
+What's still to make, as of Dec 29, 2026. **(you)** is yours, **(me)** is mine. Rewritten short on Dec 25: finished things are in
 `docs/todo-done.md`, and the old long list is kept whole in `docs/old-lists/`.
 
 - What's built and waiting for you to try or decide: `TO-CHECK.md`
@@ -10,8 +10,6 @@ What's still to make, as of Dec 26, 2026. **(you)** is yours, **(me)** is mine. 
 
 ## Next
 
-- [ ] Later: animate the redrawn stills at top quality and recut "Meeting Ivy" (set aside Dec 26; its last still is `shot 5 (D, on the steps).png`, the user's pick)
-- [ ] (you) Say which team attacks you like (Good or bad page); then (me) build them, Kaitlyn and Ivy's and Fetch! first
 - [ ] (you) A playthrough from the start, on the phone or the TV: the best test there is now that the whole story is in
 
 ## The story
@@ -26,6 +24,7 @@ What's still to make, as of Dec 26, 2026. **(you)** is yours, **(me)** is mine. 
 - [ ] (you) Record Kaitlyn's 17 shouts (anyone's voice; a pitch can be set in the file's name): the list is in the sound effects editor, "Kaitlyn's shouts"
 - [ ] (you) Some real songs for Scooter's busking (`SCOOTER_SONGS`), then (me) a tip jar and louder as she nears
 - [ ] Another church outfit, less girlish: one design picture first
+- [ ] (you) Should Tiny One and Tex be able to turn up sooner for a fast player? (He comes in fall, day 21; Tex in winter, day 31)
 - [ ] (you) More for Dracula to say at each heart: `drafts/dracula-hearts-draft.md` is ready to read
 
 ## The beach and the wild places
@@ -35,7 +34,9 @@ What's still to make, as of Dec 26, 2026. **(you)** is yours, **(me)** is mine. 
 
 ## Music
 
+- [ ] (you) A song for under the Heartwood, and one for the Fermata if you'd like (it borrows the graveyard's)
 - [ ] (you) Listen to the graveyard's two new tracks where they loop (http://localhost:8000/tools/loop-test.html)
+- [ ] (you, on hold till the AutoSprite credits renew) Santa hats drawn into real animations: about 465 credits, 550 with some for retakes
 - [ ] (you) Silent Night and Deck the Halls (flute and backing), and Christmas music, or say the stand-ins will do
 - [ ] The beach, the forests, the slough, the den and the Back Lane borrow other places' music (the first village theme,
       `spring_village_old`, isn't used anywhere: it might suit the Back Lane)
@@ -65,7 +66,7 @@ a number ("bite 2") is another take. Until they exist the game plays something e
 ## Pictures and animation
 
 - [ ] Dracula's sheathed sword is on the wrong hip when he faces left on the map (credits)
-- [ ] The Winter Coat's diagonal walks (credits), Ivy's victory
+- [ ] The Winter Coat's diagonal walks (credits), Ivy's victory. A fit check pose of its own for Nightbloom, the Sunday Dress and the Winter Coat (now they turn all the way round)
 - [ ] (you) The friends' walks around the map (Tituba and Bella have theirs)
 - [ ] (you) Kaitlyn's stocking vanishes for four frames in her back kick (fashion editor, set `batl`, row `kick2`, frames 14 to 17)
 - [ ] The doll's halves' attacks, and the Onighee's slam, run off their pictures

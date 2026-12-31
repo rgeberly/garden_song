@@ -111,7 +111,7 @@ const FLORW={
 const florBeaten=()=>beatN('florida')>(G.story.florBeat||0);
 const florHere=()=>G.area==='swamp'&&!openingOn()&&(FLOR.off||!(G.story.flor&&G.day-G.story.flor<FLOR_AWAY)&&(/[?&]florida\b/.test(WILD_Q)||FLOR.test||gregWaits()||dayRoll(2)<1/FLOR_DAYS)&&G.clock>=9*60&&G.clock<20*60&&!wx().storm&&wxOf(G.day)!=='storm'&&season()!=='winter');
 const florSolid=(x,y)=>florHere()&&!FLOR.off&&Math.hypot(x-FLOR.x,y-FLOR.y)<18;     /* (he stands on the only steps up to his porch and its chest) */
-const nearFlor=(f=1)=>florHere()&&!FLOR.off&&Math.hypot(G.player.x-FLOR.x,G.player.y+9-FLOR.y)<44*f;
+let nearFlor=(f=1)=>florHere()&&!FLOR.off&&Math.hypot(G.player.x-FLOR.x,G.player.y+9-FLOR.y)<44*f;
 /* each frame in the slough (updateMountainPests) */
 function florTick(dt){
   if(florBeaten()){ G.story.florBeat=beatN('florida'); G.story.flor=G.day; FLOR.test=false; FLOR.off=1; FLOR.face=G.player.x>FLOR.x;

@@ -59,7 +59,7 @@ function houseSolid(x,y){
 function nearBed(){ const P=G.player, [x0,y0,x1,y1]=HOUSE_BED;
   return Math.hypot(P.x-clamp(P.x,x0,x1),P.y-clamp(P.y,y0,y1))<28; }
 /* by the way out: the house's entry/exit map (maps/house_transitions), or near the doorway */
-const nearHouseDoor=()=>AREA_ZONE.house?areaZoneAt('house',G.player.x,G.player.y,12)==='garden'
+let nearHouseDoor=()=>AREA_ZONE.house?areaZoneAt('house',G.player.x,G.player.y,12)==='garden'
   :G.player.y>510&&Math.abs(G.player.x-HOUSE.door.x)<44;
 
 function enterHouse(){
@@ -73,13 +73,13 @@ function leaveHouse(){
   const P=G.player, z=zoneArrival('garden','house'), p=z?{x:z.x,y:z.y-9}:doorstep();
   G.indoors=false; P.x=p.x; P.y=p.y; P.dir=4; P.moving=false; P.walkT=0;
 }
-const nearStand=()=>Math.hypot(G.player.x-HOUSE_STAND.x,G.player.y-HOUSE_STAND.y-14)<46;
+let nearStand=()=>Math.hypot(G.player.x-HOUSE_STAND.x,G.player.y-HOUSE_STAND.y-14)<46;
 /* Ginger's music stand (the user, Dec 20): the one painted in at home, cut out of the house's painting (tools/cut_music_stand.py:
    assets/sprites/music_stand.webp, in the painting's own px, MUSIC_STAND_FOOT where its feet meet the floor), standing where the
    user marked in Ginger's shop, beside the guitars (its px, its foot), as big against Kaitlyn as it is at home. Playing for EXP is
    done here, for Ginger (her face on the score, "Ginger approves!": 11-rhythm.js); the one at home is for practice. */
 const SHOP_STAND={x:150,y:268}, MUSIC_STAND_FOOT=[48,159], HOUSE_PAINT=864/512;
-const nearShopStand=()=>G.area==='music'&&Math.hypot(G.player.x-SHOP_STAND.x,G.player.y+9-SHOP_STAND.y)<40;
+let nearShopStand=()=>G.area==='music'&&Math.hypot(G.player.x-SHOP_STAND.x,G.player.y+9-SHOP_STAND.y)<40;
 const shopStandSolid=(x,y)=>G.area==='music'&&Math.abs(x-SHOP_STAND.x)<13&&y>SHOP_STAND.y-7&&y<SHOP_STAND.y+4;
 let IMG_STAND=null;
 const standImg=()=>{ if(!IMG_STAND){ IMG_STAND=new Image(); IMG_STAND.onerror=()=>{ IMG_STAND.failed=true; }; IMG_STAND.src='assets/sprites/music_stand.webp'; } return imgOk(IMG_STAND)?IMG_STAND:null; };
@@ -216,8 +216,8 @@ function houseInteract(){
   if(nearStand()){ askStand(); return; }
   if(nearKitchen()){ askCook(); return; }                  /* (30-home.js) */
   if(nearWardrobe()){ askWardrobe(); return; }
-  if(nearBed()){ askSleep(); return; }
   if(nearHouseDoor()){ travel(leaveHouse,true); return; }
+  if(nearBed()){ askSleep(); return; }                    /* (to bed is by the diary on her bedside table now: 133-facing.js; the bed itself, when there's nothing else by it to look at) */
   say("Home sweet home.");
 }
 function updateHouse(dt){
@@ -231,10 +231,15 @@ function updateHouse(dt){
 /* the slice of the painting in view: top is the gap above it when the view is taller */
 function houseCam(){
   /* (zoomed in, everything's drawn as at the usual zoom but enlarged, b.scale(z), from x on: the house fills the width at 1) */
-  const z=viewZ=zoomView(zoomCur), k=houseK(), vh=VIEW_H/k/z, vw=SCR_W/z;
+  const z=viewZ=zoomView(zoomCur)*(NIGHT1.on?OP.z:1), k=houseK(), vh=VIEW_H/k/z, vw=SCR_W/z;
   const y0=clamp(G.player.y-vh/2-10,0,Math.max(0,HOUSE.h-vh)); const x0=camAlong(G.player.x*k-vw/2,LW,vw); lookHer((G.player.x*k-x0)*z,(G.player.y-y0)*k*z,76*WORLD_ZOOM*houseKait()*z);
   return {z, x:lookAlong('x',x0,LW-vw,z), y:lookAlong('y',y0,HOUSE.h-vh,k*z), top:Math.max(0,(VIEW_H/z-HOUSE.h*k)/2)};
 }
+/* the night in the windows (tools/build_night_panes.py; Dec 29: they'd had daylight in them at one in the morning), as the sun goes down and till it's up */
+const NIGHT_PANES=[40,160,330,560]; let IMG_NIGHT_PANES=null;
+function nightPanesK(){ const h=G.clock/60, s=sunsetHour(); return h<6?clamp((6-h)/0.8,0,1):clamp((h-s+0.4)/1.3,0,1); }
+function drawNightPanes(cam,k){ const a=nightPanesK(); if(a<=0) return; const im=IMG_NIGHT_PANES||(IMG_NIGHT_PANES=fetchImg('assets/sprites/house_night_panes.webp')); if(!imgOk(im)) return; const z=HOUSE.w/HOUSE_PAINT_W*k, [x,y,w,h]=NIGHT_PANES;
+  b.save(); b.globalAlpha*=a; b.imageSmoothingEnabled=true; b.drawImage(im,x*z,cam.top-cam.y*k+y*z,w*z,h*z); b.restore(); }
 function drawHouse(){
   const k=houseK(), cam=houseCam(), P=G.player, im=houseImg();
   b.save(); b.beginPath(); b.rect(0,0,SCR_W,VIEW_H); b.clip();
@@ -243,6 +248,7 @@ function drawHouse(){
   if(im.complete&&im.naturalWidth){ b.imageSmoothingEnabled=true;
     b.drawImage(im,0,cam.top-cam.y*k,LW,HOUSE.h*k);
     if(cam.x<-0.5) for(const r of [false,true]) b.drawImage(im,r?im.naturalWidth-2:0,0,2,im.naturalHeight,r?LW-0.5:cam.x,cam.top-cam.y*k,0.5-cam.x,HOUSE.h*k); }         /* (its dark surround carried on, on a wide screen) */
+  drawNightPanes(cam,k);
   const sx=P.x*k, sy=cam.top+(P.y-cam.y)*k;              /* her feet on screen */
   const kait=()=>{ const cl=typeof changeClip==='function'?changeClip():null;      /* (behind her wardrobe while she changes: only right of its edge) */
     if(cl!==null){ b.save(); b.beginPath(); b.rect(cl*k,sy-400,800,800); b.clip(); }
@@ -257,7 +263,7 @@ function drawHouse(){
   /* the music stand, Ivy when she's in, and Kaitlyn, back to front */
   const at=(x,y)=>[x*k,cam.top+(y-cam.y)*k], pk=HOUSE.w/HOUSE_PAINT_W;
   drawFiresUnder(at,k,pk);                       /* the hearth, stove, lamps and candles, when lit (34-hearth.js) */
-  const ents=[{y:P.y,f:kait,sh:c=>{ { const hk=houseKait(); c.translate(sx,sy); c.scale(hk,hk); c.translate(-sx,-sy); } drawKaitlynShadow(c,sx,sy,P.dir,P.animT||0,P.moving,true); }}];      /* (the music stand is in the painting) */
+  const ents=NIGHT1.bed?inBedEnts(at):[{y:P.y,f:kait,sh:c=>{ { const hk=houseKait(); c.translate(sx,sy); c.scale(hk,hk); c.translate(-sx,-sy); } drawKaitlynShadow(c,sx,sy,P.dir,P.animT||0,P.moving,true); }}];      /* (the music stand is in the painting) */
   const bl=ivyHere();
   if(bl&&bl.inside) ents.push({y:bl.y,o:'ivy',f:()=>drawIvyMap(b,bl.x*k,cam.top+(bl.y-cam.y)*k,IVY_W*houseKait(bl.y),bl.mood,false,false)});
   const tn=tinyHouseEnt(k,cam); if(tn) ents.push(tn);

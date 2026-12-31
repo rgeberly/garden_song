@@ -25,19 +25,19 @@ const NEEDS={
   song:{no:"It's asleep.",yes:"(It's a chest, and it's asleep. She plays it something gentle. The lid comes up with a yawn.)"}};
 /* a chest that's someone's, shut till she's beaten them (the user, Dec 21: Florida Man's on the fish camp's porch could be had on a day he
    wasn't there, or by walking past him; he stands on the only steps up now: florSolid, 65-wild-bosses.js) */
-const CHEST_BEAT={p2:{who:'florida',no:"A padlock the size of my fist. Florida Man's, I'd bet. He'll have the key on him."}};
+const CHEST_BEAT={p2:{who:'florida',known:()=>!!G.story.florMet,no:"A padlock the size of my fist. Florida Man's, I'd bet. He'll have the key on him.",before:"A padlock the size of my fist. Somebody really likes whatever's in there."}};
 const CHEST_R={w:15,h:8};                        /* px either side of its foot, and up from it, that's solid */
 const chestOpen=id=>!!(G.lore.chests&&G.lore.chests[id]), chestsHere=()=>G.area==='garden'&&G.indoors||openingOn()?[]:CHESTS.filter(q=>q.area===G.area);
 const chestsOpened=()=>Object.keys(G.lore.chests||{}).length, chestsLeft=()=>chestsHere().filter(q=>!chestOpen(q.id)).length;
 let CHEST_ANIM=null;                              /* {id, t0} while one's opening */
 const inChest=(q,x,y)=>Math.abs(x-q.x)<CHEST_R.w&&y>q.y-CHEST_R.h&&y<q.y+3;
 const chestSolid=(x,y)=>chestsHere().some(q=>inChest(q,x,y)&&!inChest(q,G.player.x,G.player.y+9));      /* (never holding her, if she's somehow in one) */
-const nearChest=(f=1)=>openingOn()||endingOn()?null:chestsHere().find(q=>!chestOpen(q.id)&&Math.hypot(G.player.x-q.x,G.player.y+9-q.y)<42*f)||null;
+let nearChest=(f=1)=>openingOn()||endingOn()?null:chestsHere().find(q=>!chestOpen(q.id)&&Math.hypot(G.player.x-q.x,G.player.y+9-q.y)<42*f)||null;
 const withHer=id=>id==='song'||G.party.includes(id)&&!isHurt(id);
 function chestInteract(){
   const q=nearChest(); if(!q) return false; const N=q.need&&NEEDS[q.need];
   if(N&&!withHer(q.need)){ sfxAt('cant_do_that'); playStory([{say:'kaitlyn',face:'kaitlyn-questioning',text:N.aloud?N.no:"("+N.no+")"}]); return true; }
-  const L=CHEST_BEAT[q.id]; if(L&&!(beatN(L.who)>0)){ sfxAt('cant_do_that'); playStory([{say:'kaitlyn',face:'kaitlyn-questioning',text:"("+L.no+")"}]); return true; }
+  const L=CHEST_BEAT[q.id]; if(L&&!(beatN(L.who)>0)){ sfxAt('cant_do_that'); playStory([{say:'kaitlyn',face:'kaitlyn-questioning',text:"("+(L.known&&!L.known()?L.before:L.no)+")"}]); return true; }
   if(q.need==='tituba'&&typeof titubaChest==='function') return titubaChest(q);       /* (a scene of its own: 82-tituba-chest.js) */
   const go=[{run:()=>{ G.player.dir=dirFromVec(q.x-G.player.x,q.y-G.player.y-9); G.player.moving=false; CHEST_SEE={q,t0:G.t,t1:0}; }}];
   if(N) go.push({say:'kaitlyn',face:'kaitlyn-grin',text:N.yes});

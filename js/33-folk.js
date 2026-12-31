@@ -43,7 +43,7 @@ function trip(t0,legs,extra){
 }
 const DOC_BAR=[[381,381]], DOC_DESK=[358,352], DOC_TOWN=[TOWN_SPOTS.west,[40,236],[62,272],[210,305],[300,268],[452,232],[436,150],TOWN_SPOTS.bar];   /* (below Big Bro's terrace) */
 const DOC_TO_BAR=trip(18*60,[['clinic',[DOC_DESK,ROOM_DOOR]],['square',back(SQ_TO_CLINIC)],['town',DOC_TOWN],['bar',BAR_OUT.slice().reverse().concat(DOC_BAR)]],{on:()=>docOut()});
-const DOC_HOME=trip(21*60,[['bar',DOC_BAR.concat(BAR_OUT)],['town',back(DOC_TOWN)],['square',SQ_TO_CLINIC],['clinic',[ROOM_DOOR,DOC_DESK]]],{on:()=>docOut()});
+const DOC_HOME=trip(21*60,[['bar',DOC_BAR.concat(BAR_OUT)],['town',back(DOC_TOWN)],['square',SQ_TO_CLINIC],['clinic',[ROOM_DOOR,DOC_DESK]]],{on:()=>docOut()&&!docStay()});
 const COL_TABLE=[428,404];
 const COL_TO_LUNCH=trip(12*60,[['church',[COL_TABLE,ROOM_DOOR]],['square',back(SQ_TO_CHURCH)],['town',FROM_SQUARE],['cafe',[ROOM_DOOR,[363,340]]]]);
 const COL_FROM_LUNCH=trip(13*60+15,[['cafe',[[363,340],ROOM_DOOR]],['town',TO_SQUARE],['square',SQ_TO_CHURCH],['church',[ROOM_DOOR,COL_TABLE]]]);
@@ -90,7 +90,7 @@ const FOLK_PEOPLE=[
      2 AM, nodding off by day; a night or two a week (docOut) he strolls over to the Tipsy Toad
      at 6 PM, through the square and town, and back to work at 9 */
   {name:"Doc", art:'doc', sched:[
-    ...DOC_TO_BAR, {t0:DOC_TO_BAR.end, t1:21*60, on:()=>docOut(), place:'bar', at:[381,381], dir:1},
+    ...DOC_TO_BAR, {t0:DOC_TO_BAR.end, t1:26*60, on:()=>docStay(), place:'bar', at:[381,381], dir:1}, {t0:DOC_TO_BAR.end, t1:21*60, on:()=>docOut()&&!docStay(), place:'bar', at:[381,381], dir:1},
     ...DOC_HOME,
     {t0:7*60, t1:DAY_END, place:'clinic', at:[358,352], dir:7, wander:12, sleepy:true}]},     /* (by the X-ray table) */
   /* Phil (Phillip Stein), the bartender: by day he does the rounds of the shops, looking about
@@ -172,7 +172,10 @@ const isFolk=n=>!!FOLK_BY_NAME[n];
 const folkSeg=F=>F.sched.find(s=>G.clock>=s.t0&&G.clock<s.t1&&(!s.on||s.on()))||null;   /* (on: only some days) */
 /* Doc's nights out: Thursdays and Saturdays */
 const DOC_NIGHTS=['Thursday','Saturday'];
-const docOut=()=>DOC_NIGHTS.includes(weekdayOf(G.day));
+/* (and every night from when she first meets Tituba till he's told what he knows of her, that evening too: she's off to the Toad to ask him, and he was in his
+   clinic. The user, Dec 29) */
+const docStay=()=>!!G.story&&(G.story.titu==='aloof'&&!G.story.tituDoc||G.story.tituDocDay===G.day);      /* (Kaitlyn's looking for him about the stray cat: at the Toad till it shuts, however late she goes in) */
+const docOut=()=>DOC_NIGHTS.includes(weekdayOf(G.day))||docStay();
 /* a route's length, and the point d along it with the way it heads there */
 function segLen(R,i){ return R.hop&&R.hop.includes(i)?HOP_LEN:Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]); }     /* (a hop past a counter: its own length; hoisted, as trips are measured as the file loads) */
 function routeLen(R){ if(R.len==null){ R.len=0; for(let i=1;i<R.length;i++) R.len+=segLen(R,i); } return R.len; }
@@ -543,7 +546,7 @@ const FOLK_TALK={
       {t:"Rain's great for the garden and terrible for cardboard boxes. Guess which one I have more of.",if:rainy},
       {t:"Chason tried to give me a honey bun. Way too sweet. My teeth hurt just looking at it.",hearts:1},
       {t:["Wait. You fought a little white dog? Curly fur, fancy collar, very naughty?","Bella's been right here with me all day. Haven't you, Bella? ...Why are your paws so muddy today?"],if:()=>knowBeast('woo')&&bellaBy()},
-      {t:"Doc's out tonight! Took me three weeks to get him away from his X-rays. Be nice to him. He's weird and probably autistic.",if:()=>atBar()&&docOut()&&G.clock<21*60},
+      {t:"Doc's out tonight! Took me three weeks to get him away from his X-rays. Be nice to him. He's weird and probably autistic.",if:()=>atBar()&&docOut()&&(docStay()||G.clock<21*60)},
       {t:["Raisin Hell's coming up this fall! My party at the Tipsy Toad. Five free drinks each.","You're coming. That wasn't a question."],if:()=>season()==='fall'||season()==='summer'},
       {t:"Phillip makes the best toddy in Sweetbay. And he has such... strong forearms. For pouring. Never mind.",hearts:2},
       {t:["Don't tell Phillip I'm here for the company.","I'm here for the drinks. Mostly. ...Is my hair okay?"],if:atBar,now:true},

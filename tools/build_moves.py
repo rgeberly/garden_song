@@ -12,6 +12,22 @@ SRC = 'C:/kaitlyns-garden-song-art/party/Kaitlyn/opening/'
 ROWS = [('kneel', 'Kaitlyn-kneel right.png', 2), ('plant', 'Kaitlyn-kneel up.png', 0), ('wind', 'Kaitlyn-wind nw.png', 7)]
 
 
+HOLD = (8, 16)           # (KACT_HOLD in js/66-kait-moves.js: the frames she goes to and fro over while she's down)
+
+
+def hold_still(sheet, cw):
+    """while she's down only her arms move: everything else is her first frame's, or her thin line came out a little different each frame and
+    pulsed at her soles and the back of her hair (the user, Dec 29)"""
+    for r in (0, 1):
+        c = lambda j: sheet[r * K.CH:(r + 1) * K.CH, j * cw:(j + 1) * cw]; a = c(HOLD[0]).copy(); pa = a.astype(np.float32); pa[..., :3] *= pa[..., 3:] / 255
+        for j in range(HOLD[0] + 1, HOLD[1] + 1):
+            b = c(j); pb = b.astype(np.float32); pb[..., :3] *= pb[..., 3:] / 255; d = (np.abs(pa - pb).max(2) > 26).astype(np.uint8); d = cv2.morphologyEx(d, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+            n, lb, st, _ = cv2.connectedComponentsWithStats(d, connectivity=8); m = np.zeros_like(d)
+            for q in range(1, n):
+                if st[q, 4] > 60: m |= (lb == q).astype(np.uint8)          # (an arm: anything smaller is only the line)
+            m = cv2.dilate(m, np.ones((5, 5), np.uint8)) > 0; b[~m] = a[~m]
+
+
 def main():
     f0 = K.frames('idle', 4)[0]; ys = K.rows_of(f0); scale = K.FIG_H / (ys[-1] - ys[0] + 1); S = []
     for key, name, d in ROWS:
@@ -25,7 +41,7 @@ def main():
             sx0, sy0, sx1, sy1 = max(0, -x0), max(0, -y0), min(w, cw - x0), min(h, K.CH - y0); lost = int((s[..., 3] > K.ALPHA).sum() - (s[sy0:sy1, sx0:sx1, 3] > K.ALPHA).sum())
             if lost: print('  cut off:', key, j, lost)
             sheet[r * K.CH + y0 + sy0:r * K.CH + y0 + sy1, j * cw + x0 + sx0:j * cw + x0 + sx1] = s[sy0:sy1, sx0:sx1]
-    outline.even_sheet(sheet, outline.cells(sheet, cw, K.CH), outline.MAP_T)
+    outline.even_sheet(sheet, outline.cells(sheet, cw, K.CH), outline.MAP_T); hold_still(sheet, cw)
     cv2.imwrite(os.path.join(K.OUT_SPR, 'kaitlyn_moves.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, K.WEBP_Q])
     meta = {'img': 'assets/sprites/kaitlyn_moves.webp', 'cw': cw, 'ch': K.CH, 'foot': K.FOOT, 'rows': [{'k': s[0], 'dir': s[4], 'n': len(s[1])} for s in S]}
     with open(os.path.join(K.ROOT, 'js', 'data', 'moves.js'), 'w', encoding='utf-8', newline='\n') as fh: fh.write('/* made by tools/build_moves.py: Kaitlyn kneeling, planting, and the wind in her hair */\nconst KAIT_MOVES=' + json.dumps(meta, separators=(',', ':')) + ';\n')

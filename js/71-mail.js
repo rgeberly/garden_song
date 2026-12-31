@@ -16,6 +16,23 @@
 const MAILW={
   box:"Mailbox", empty:"The mailbox is empty.", flag:"The mailbox's flag is up.", more:"There's another letter in the box.",
   letters:{
+    /* Miss Ruby's, on the 4th of fall, if she has no winter coat (the user, Dec 29: somebody has to warn her). The second is for when they've never met */
+    rubycoat:{from:"Ruby",title:"Miss Ruby: SWEATER WEATHER",text:[
+      "Kaitlyn, darling!",
+      "It is SWEATER WEATHER. I had a pumpkin spice latte for breakfast, and then I had another one about it. My candle smells like pie. I'm wearing a scarf indoors. This is my season and nobody can stop me.",
+      "Now. Serious face. (It's still a cute face.)",
+      "Winter here is no joke, honey. That wind goes right through a flannel, and every minute you're out in it takes a little more out of you. Last year I walked to my mailbox in a cardigan and had to lie down after.",
+      "You need a real coat. And wouldn't you know it, I've got one: warm wool, with a scarf, mittens and the sweetest hat. It'll keep you well. It'll also make those eyes of yours POP.",
+      "Come see me before the snow does.",
+      "Kisses, Miss Ruby"]},
+    rubycoat2:{from:"Ruby",title:"Miss Ruby: SWEATER WEATHER",text:[
+      "Hi, darling!",
+      "We haven't met. I'm Miss Ruby, I have the boutique in the house on the beach, and I've heard ALL about that hair.",
+      "It is SWEATER WEATHER. I had a pumpkin spice latte for breakfast, and then I had another one about it. This is my season and nobody can stop me.",
+      "But serious face. Winter here is no joke, honey. That wind goes right through a flannel, and every minute you're out in it takes a little more out of you. Last year I walked to my mailbox in a cardigan and had to lie down after.",
+      "You need a real coat. And wouldn't you know it, I've got one: warm wool, with a scarf, mittens and the sweetest hat. It'll keep you well. It'll also make your eyes POP. Lil says they're lovely.",
+      "Come see me before the snow does.",
+      "Kisses, Miss Ruby"]},
     yard0:{from:"Chason",title:"Chason: a new challenger!",text:[
       "Sis!",
       "A NEW CHALLENGER HAS ARRIVED!",
@@ -65,6 +82,7 @@ const mailUnread=()=>mailState().L.filter(l=>!l.read&&MAIL[l.id]);
 /* a letter comes (once each); true if it did */
 function mailSend(id){ const M=mailState(); if(!MAIL[id]||M.L.some(l=>l.id===id)) return false; M.L.push({id,day:G.day,read:0}); M.told=0; return true; }
 function mailMorning(){ MAIL_CHECKS.forEach(f=>{ try{ f(); }catch(e){} }); }
+MAIL_CHECKS.push(()=>{ if(season()!=='fall'||dayOfSeason()<4||dcOwned('coat')||mailState().L.some(l=>/^rubycoat/.test(l.id)&&l.day>G.day-40)) return; const id=knownFolk('Ruby')?'rubycoat':'rubycoat2', M=mailState(); M.L=M.L.filter(l=>!/^rubycoat/.test(l.id)); mailSend(id); });      /* (another fall and still no coat: again) */
 function mailTest(id){ const M=mailState(); M.L=M.L.filter(l=>l.id!==id); return mailSend(id); }
 /* Chason's: the first tier of his that's open and not written about yet, one a morning */
 MAIL_CHECKS.push(()=>{ if(typeof yardTierOpen!=='function'||!knownFolk('Chason')||!(G.lore.yard&&G.lore.yard.n>0)) return;

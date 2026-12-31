@@ -38,7 +38,7 @@ const tinyHungry=()=>tinyStage()==='baby'&&!G.story.tinyFull;
 const have=k=>G.goods[k]||0;
 
 /* ---------- the egg on the mountain ---------- */
-const nearTinyEgg=(f=1)=>G.area==='mountain'&&tinyStage()==='lost'&&Math.hypot(G.player.x-TINY_EGG.x,G.player.y+9-TINY_EGG.y)<28*f;
+let nearTinyEgg=(f=1)=>G.area==='mountain'&&tinyStage()==='lost'&&Math.hypot(G.player.x-TINY_EGG.x,G.player.y+9-TINY_EGG.y)<28*f;
 function drawTinyEgg(c,x,y){
   c.fillStyle='rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x,y,6,2,0,0,7); c.fill();
   if(!drawShopPic('tiny egg',x,y-4,8,10)){ c.fillStyle='#efe6d6'; c.beginPath(); c.ellipse(x,y-5,4,5,0,0,7); c.fill(); }
@@ -46,8 +46,10 @@ function drawTinyEgg(c,x,y){
   c.globalAlpha=tw*0.9; c.fillStyle='#ffffff'; c.fillRect(x+4,y-12,2,2); c.fillRect(x+3,y-11,4,0.8); c.globalAlpha=1;
 }
 const tinyEggFound=()=>[
+  ...meetIn('tiny_egg'),
   {say:'kaitlyn',face:'kaitlyn-concerned',text:"Oh no! This egg must have fallen out of its nest. I can't believe it didn't break."},
   {say:'kaitlyn',face:'kaitlyn-determined',text:"Maybe I need to...rehabilitate it. I'll need to build a nest."},
+  ...meetOut(),
   {run:()=>{ G.story.tiny='egg'; addGood('egg');
     say("Got the Tiny Egg! Gather "+TINY_NEED+" Twigs and "+TINY_NEED+" Pinestraw on the trail."); sfxAt('found_popup'); }},
 ];
@@ -98,8 +100,12 @@ const tinyBuildsNest=()=>[
   {fade:'out'},
   {run:()=>{ ['twig','pinestraw'].forEach(k=>{ G.goods[k]-=TINY_NEED; if(G.goods[k]<=0) delete G.goods[k]; });
     delete G.goods.egg; G.story.tiny='nest'; G.story.tinyNest=G.day; }},
-  {fade:'in'},
+  {art:'tiny_nest'},
+  {until:()=>!!meetPic('tiny_nest')||story.t>12000,pics:1},
+  {fade:'in',ms:1500},
+  {wait:1600},
   {say:'kaitlyn',face:'kaitlyn-warm-smile',text:"There. A cozy nest, nice and warm by the fire. Sleep tight, little egg."},
+  ...meetOut(),
 ];
 /* the egg hatches in the nest (its animation, once through, holding on the last frame), then the picture */
 const TINY_HATCH_MS=60;                       /* per frame */
@@ -108,22 +114,23 @@ const tinyHatches=()=>[
   {run:()=>{ TINY_ANIM.hatch=G.t; }},
   {wait:((PARTY_ART.tiny&&PARTY_ART.tiny.hatch?PARTY_ART.tiny.hatch.f.length:0)*TINY_HATCH_MS)+900},
   {fade:'out',ms:900},
-  {pic:'hatch_tiny_one'},
+  {art:'tiny_hello'},
+  {until:()=>!!meetPic('tiny_hello')||story.t>12000,pics:1},
   {fade:'in',ms:2400},
   {say:'kaitlyn',face:'kaitlyn-in-love',text:"Oh! Hello, tiny one. Sorry you had to come out of that cozy egg...but I'll take care of you now, okay?"},
   {say:'tiny',face:'tiny-baby',text:"Peep...?"},
-  {fade:'out',ms:900},
-  {pic:null},
-  {run:()=>{ G.story.tiny='baby'; G.story.tinyFed=0; TINY_ANIM.hatch=0; }},
-  {fade:'in',ms:700},
+  ...meetOut({run:()=>{ G.story.tiny='baby'; G.story.tinyFed=0; TINY_ANIM.hatch=0; }}),
   {run:()=>say("He's hungry already! Baby birds need worms.")},
 ];
 const tinyJoins=()=>[
+  ...meetIn('tiny_grown'),
   {say:'tiny',text:"Tweet! Tweet tweet!"},
   {say:'kaitlyn',face:'kaitlyn-big-smile',text:"Look at you, all grown up! Want to come along with me?"},
+  {art:'tiny_talks'},
+  {wait:900},
   {say:'tiny',text:"Feed the babies! Hey baby! Whatcha doin'?"},
   {say:'kaitlyn',face:'kaitlyn-side-eye',text:"...I guess it's not as weird if a bird talks."},
-  {run:()=>{ G.story.tiny='joined'; joinParty('tiny'); delete G.goods.worm; }},
+  ...meetOut({run:()=>{ G.story.tiny='joined'; joinParty('tiny'); delete G.goods.worm; }}),
   {popup:"Tiny One the little brown bird joins the party!",who:'tiny'},
 ];
 /* a little hop when he eats */
@@ -251,7 +258,7 @@ function tinyTest(step,lv){
   ['tiny','tinyNest','tinyFed','tinyFull','peteHint'].forEach(k=>delete S[k]);
   ['egg','twig','pinestraw','worm'].forEach(k=>delete G.goods[k]);
   const inside=(x,y)=>{ G.area='garden'; G.indoors=true; houseImg(); place(x,y,0); };
-  if(step==='egg'){ G.area='mountain'; G.indoors=false; placeImg('mountain'); place(TINY_EGG.x+16,TINY_EGG.y+24,6); gatherToday(); }
+  if(step==='egg'){ G.area='mountain'; G.indoors=false; placeImg('mountain'); place(TINY_EGG.x-14,TINY_EGG.y-6,2); gatherToday(); }
   else if(step==='nest'){ S.tiny='egg'; G.goods.egg=1; G.goods.twig=TINY_NEED; G.goods.pinestraw=TINY_NEED; inside(TINY_NEST.x,TINY_NEST.y+30); }
   else if(step==='hatch'){ S.tiny='nest'; S.tinyNest=G.day-1; inside(TINY_NEST.x,TINY_NEST.y+30); }
   else if(step==='worms'){ S.tiny='baby'; S.tinyFed=0; G.daily.wormDay=0;

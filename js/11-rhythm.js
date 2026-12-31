@@ -157,6 +157,8 @@ function songSection(D,sec){
 }
 function startRhythm(plot,bc,waited){
   initAudio();
+  /* (a crop's song still loading while she's gone off, opened something, or lost the crop: it isn't begun) */
+  if(waited&&plot&&!bc&&(G.scene!=='world'||G.indoors||!SPECIES[plot.sp]||Math.hypot(G.player.x-plot.x,G.player.y-plot.y)>90)) return;
   let D=songData(songKey(plot,bc)); const SB=D&&loadSong(songKey(plot,bc));
   if(D&&bc&&bc.section) D=songSection(D,bc.section);
   if(D&&SB&&!SB.ready&&!SB.failed&&(waited||0)<STEM_WAIT){
@@ -346,8 +348,7 @@ function updateRhythm(dt){
   if(R_.done&&!R_.stamped&&R_.time-R_.doneAt>=STAMP_MS){ R_.stamped=true; stampThump(); if(accRank(rhythmAcc())==='S'&&!(R_.battle&&R_.battle.ginger)) sfxAt('frogs_approve'); }
   if(!R_.done&&R_.time>R_.chart.end&&R_.battle&&(R_.battle.lesson||R_.battle.noScore)){ finishRhythm(); return; }      /* (a lesson isn't scored, nor the Christmas carols: 86-christmas.js) */
   if(!R_.done&&R_.time>R_.chart.end){ R_.done=true; R_.doneAt=R_.time;
-    if(rhythmAcc()>0.93){ R_.frogT=4000; if(AC){flute(21,AC.currentTime,.4,.7);
-      flute(26,AC.currentTime+.14,.5,.7); flute(30,AC.currentTime+.28,.8,.7);} } }
+    if(rhythmAcc()>0.93) R_.frogT=4000; }      /* (no made-up notes here any more: the frogs' own sound comes with the stamp. The user, Dec 28) */
 }
 /* the rating: blank for STAMP_MS after the song, then stamped on */
 const STAMP_MS=1000, STAMP_IN=170;
@@ -558,6 +559,8 @@ function rhythmBack(ownBg,art,T0,T1){
   b.save(); b.imageSmoothingEnabled=!!(R_.rx&&R_.rx.in); b.drawImage(RHY_BACK,0,0,RHY_BACK.width,RHY_BACK.height,X0,T0,RHY_BACK.width/SC,RHY_BACK.height/SC); b.restore();
   if(ownBg) rxMist(T0,TH);
 }
+/* a frog, its feet at x, y, k times its size in the garden (06-overworld.js: the garden's own; the old drawn one till its sheet's loaded) */
+function standFrog(c,x,y,k,f){ if(!frogArt()){ c.save(); c.translate(x,y); c.scale(k,k); drawFrog(c,-11,-24,G.t,f.k||0); c.restore(); return; } const [mv,i]=frogFrame(f); frogPic(c,f,mv,i,x,y,k); }
 /* On a wide screen she stands in the meadow at the left, playing, and the friends who are with her listen at the right, swaying
    to the beat (a frog when she's on her own); at Sunshine's grave she plays alone. */
 const RHY_KAIT=2.1, RHY_LISTEN=[[0,0],[-62,-26],[62,-26],[0,-50]];
@@ -570,7 +573,7 @@ function rhythmSides(alone){
   if(!R_.done&&R_.time>0&&R_.combo>0&&Math.random()<0.02) glow({x:lx+rnd(20,50)*k,y:gy-rnd(90,130)*k,vx:rnd(0.004,0.02),vy:-rnd(0.02,0.04),size:rnd(2.5,4),life:1400,col:'#ffe08a',fin:true});
   if(alone||rxSides(lx,rx,gy,k)) return;
   const L=(G.party||[]).filter(id=>id!=='kaitlyn'&&member(id)&&member(id).hp>0).slice(0,4);
-  if(!L.length){ shade(rx,gy+2,22*k); b.save(); b.translate(rx,gy-Math.abs(Math.sin(q*Math.PI))*5); b.scale(k*2,k*2); drawFrog(b,0,0,G.t,2); b.restore(); return; }
+  if(!L.length){ shade(rx,gy,27*k); standFrog(b,rx,gy-Math.abs(Math.sin(q*Math.PI))*5,k*2.3,{k:0,face:-1}); return; }
   L.map((id,i)=>[id,rx+RHY_LISTEN[i][0]*k,gy+RHY_LISTEN[i][1]*k]).sort((a,z)=>a[2]-z[2]).forEach(([id,x,y],i)=>{ const z=k*0.86*(MEMBER_SIZE[id]||1)*(0.9+0.1*(y-gy+60)/60);
     shade(x,y+2,34*z); b.save(); b.translate(x,y); b.rotate(Math.sin(q*Math.PI+i*0.4)*0.03); b.scale(-z,z*(1+0.025*Math.abs(Math.sin(q*Math.PI)))); drawReady(b,id,0,0,G.t+i*400);   /* (mirrored: they face her, not away as in a fight; the user, Dec 22) */ b.restore(); });
 }
@@ -641,7 +644,7 @@ function drawRhythm(){
     if(R_.frogT>0){ const bo=Math.abs(Math.sin(G.t/220))*6, gi=R_.battle&&R_.battle.ginger&&portraitImg('ginger');
       if(gi){ const h=70, w=h*gi.naturalWidth/gi.naturalHeight; b.save(); b.imageSmoothingEnabled=true; b.beginPath(); b.roundRect(46,250-bo,56,62,8); b.clip(); b.drawImage(gi,74-w/2,250-bo,w,h); b.restore();
         b.strokeStyle='#e6eaf6'; b.lineWidth=2; b.beginPath(); b.roundRect(46,250-bo,56,62,8); b.stroke(); frogNotes(74,292-bo); }      /* (Ginger's, when it's for her: 15-house.js) */
-      else { drawFrog(b,74,292-bo,G.t,2);                        /* (to the side of the stamp) */
+      else { standFrog(b,84,316,1.7,{k:0,happy:true});           /* (to the side of the stamp) */
       frogNotes(74,292-bo); } }
     const acc=rhythmAcc(); drawStamp(accRank(acc),180,284);
     drawSceneGlow(16);

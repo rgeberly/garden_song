@@ -20,12 +20,14 @@
    ================================================================ */
 const FESTW={
   spring:{open:["Welcome to the Blossom Festival! Everything that can bloom is showing off, so you may as well.","Three contests, any order. Do try the flower one. I'm judging it, and I've been looking forward to it since the last one."],back:"What'll it be, Kaitlyn?",
-    night:"The contests are done for the day. There are lanterns by the fountain at seven. You should come."},
+    night:"The contests are done for the day. There are lanterns by the fountain at seven. You should come.",
+    eveNow:"Everyone's setting their lanterns on the water. There's one left, if you'd like it. There's always one left.",eveDid:"Yours is still going around. I've been watching it for you."},
   summer:{open:["Ahoy! Welcome to the Fishin' Derby! Three contests, one ocean, no lifeguard.","Do 'em in any order you like. Biggest talker wins nothin'. I've checked."],back:"What'll it be, googan?",
-    night:"Contests are done. Stick around for the fireworks at seven. I'm not allowed to light 'em anymore."},
+    night:"Contests are done. Stick around for the fireworks at seven. I'm not allowed to light 'em anymore.",
+    eveNow:"They're about to go up! Find yourself a blanket, googan. Up's that way.",eveDid:"Best seat on the coast, wadn't it? I counted the bangs. They're all accounted for."},
   fall:{open:["Welcome to the Harvest Fair, sis! Three contests. Any order. Hydrate.","Most ribbons takes the cup. The cup does NOT hold a protein shake. I asked."],back:"What are we doing, sis?",
     night:"Contests are done for the day. Lil's throwing Raisin Hell at the Toad tonight. Eat something first."},
-  early:"We're still setting up! Come back at nine.", over:"That's the fair for this year. Go get some rest.",
+  early:"We're still setting up! Come back at nine.", empty:"(Nobody's here yet. The sign says nine o'clock.)", over:"That's the fair for this year. Go get some rest.",
   cupWin:["And with the most ribbons, this year's cup goes to...","...Kaitlyn! Come up here!"], cupLose:"And with the most ribbons, this year's cup goes to... {who}!", cupKait:["I won the CUP?!","It has handles!"], cupNot:"Next year, that cup is coming home with me.",
   colette:{gone:"She's gone. She does that. Ribbon goes to the next in line.",next:"(Sister Colette left before the ribbons.)"},
   fun:"Just for fun this time. The ribbons are pinned.",
@@ -158,24 +160,30 @@ const stallAt=(X,Y,[px,py])=>{ const s=placeKait(Y)*ST_K; return [X+(px-ST_MID[0
 const stallLine=(X,Y,L,x)=>{ const P=L.map(q=>stallAt(X,Y,ST_FOOT[q])).sort((a,z)=>a[0]-z[0]); x=clamp(x,P[0][0],P[P.length-1][0]); for(let i=1;i<P.length;i++) if(x<=P[i][0]){ const [a,z]=[P[i-1],P[i]]; return a[1]+(z[1]-a[1])*(x-a[0])/Math.max(0.01,z[0]-a[0]); } return P[P.length-1][1]; };
 const stallFront=(X,Y,x)=>stallLine(X,Y,['lb','fl','fr'],x), stallBack=(X,Y,x)=>stallLine(X,Y,['lb','br','fr'],x);
 function drawStallPart(c,x,y,kind,part){ const im=stallPic(kind,part); if(!im) return; const s=placeKait(drawStallPart.y||y)*ST_K, w=952*s, h=984*s; c.save(); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(im,x-ST_MID[0]*s,y-8-ST_MID[1]*s,w,h); c.restore(); }
-drawBooth=function(c,x,y,t){ const Y=FEST_BOOTH.y, s=placeKait(Y); drawStallPart.y=Y; drawStallPart(c,x,y,'booth','front'); drawStallPart.y=0; if(!hlDrawing&&festOpen()&&!fzAll()) newsMark(c,x+8*s,y-130*s,s,nearK(FEST_BOOTH.x,Y)); };
+drawBooth=function(c,x,y,t){ const K=stallsK(); if(K<=0) return; c.save(); c.globalAlpha*=K; const Y=FEST_BOOTH.y, s=placeKait(Y); drawStallPart.y=Y; drawStallPart(c,x,y,'booth','front'); drawStallPart.y=0; if(!hlDrawing&&festOpen()&&!fzAll()) newsMark(c,x+8*s,y-130*s,s,nearK(FEST_BOOTH.x,Y)); c.restore(); };
 /* their shade on the ground: all of the foot's shape, and a longer one falling to the west as the village's painted ones do (the user, Dec 26) */
 function stallShade(c,X,Y,ox,oy){ const F=['lb','fl','fr','br'].map(k=>stallAt(X,Y,ST_FOOT[k])), s=placeKait(Y), [dx,dy]=[-30*s,14*s], out=F.map(([x,y])=>[x-ox,y-oy]), far=out.map(([x,y])=>[x+dx,y+dy]), poly=P=>{ c.beginPath(); P.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q)); c.closePath(); c.fill(); };
   c.fillStyle='#000'; c.globalAlpha*=0.9; poly(hull([...out,...far])); }
 /* the outline round a handful of points */
 const hull=P=>{ P=P.slice().sort((a,z)=>a[0]-z[0]||a[1]-z[1]); const half=Q=>{ const H=[]; for(const p of Q){ while(H.length>1){ const [a,z]=H.slice(-2); if((z[0]-a[0])*(p[1]-a[1])-(z[1]-a[1])*(p[0]-a[0])<=0) H.pop(); else break; } H.push(p); } H.pop(); return H; }; return half(P).concat(half(P.slice().reverse())); };
 const stallY=(X,Y)=>Math.max(Y-7.5,stallFront(X,Y,G.player.x)-3), boothY=()=>stallY(FEST_BOOTH.x,FEST_BOOTH.y);          /* (17-places.js draws the booth's front there) */
-friendPlaceEnts=(was=>function(cam){ const E=was(cam); if(!festHere()) return E; const A=FEST_AT[G.area], [bx,by]=A.booth, [sx,sy]=A.stall, x=G.player.x, part=(X,Y,k,p)=>()=>{ const x=X-cam.x, y=Y-cam.y; b.save(); if(stallFlip(X)<0){ b.translate(2*x,0); b.scale(-1,1); } drawStallPart.y=Y; drawStallPart(b,x,y,k,p); drawStallPart.y=0; b.restore(); };
+friendPlaceEnts=(was=>function(cam){ const E=was(cam), SK=stallsK(); if(!festHere()) return E; if(SK<=0) return E; const A=FEST_AT[G.area], [bx,by]=A.booth, [sx,sy]=A.stall, x=G.player.x, part=(X,Y,k,p)=>()=>{ const x=X-cam.x, y=Y-cam.y; b.save(); b.globalAlpha*=SK; if(stallFlip(X)<0){ b.translate(2*x,0); b.scale(-1,1); } drawStallPart.y=Y; drawStallPart(b,x,y,k,p); drawStallPart.y=0; b.restore(); };
   const f=stallY, k=(X,Y)=>Math.min(Y-8.5,stallBack(X,Y,x)-3);
   E.push({y:k(bx,by),sh:c=>stallShade(c,bx,by,cam.x,cam.y),f:part(bx,by,'booth','back')},{y:k(sx,sy),sh:c=>stallShade(c,sx,sy,cam.x,cam.y),f:part(sx,sy,'stall','back')},{y:f(sx,sy),o:'fairstall',f:part(sx,sy,'stall','front')});
   E.push(...fzThings(cam)); return E; })(friendPlaceEnts);
 /* solid: the ground they stand on, with room for her feet round it */
 const inStall=(X,Y,x,y)=>{ const E=[stallAt(X,Y,ST_FOOT.lb)[0],stallAt(X,Y,ST_FOOT.fr)[0]], L=Math.min(...E)-5, R=Math.max(...E)+5; return x>L&&x<R&&y>stallBack(X,Y,x)-4&&y<stallFront(X,Y,x)+4; };
-const stallSolid=(x,y)=>{ if(!festHere()) return false; const A=FEST_AT[G.area]; return [A.booth,A.stall].some(([X,Y])=>inStall(X,Y,x,y))||fzThingSolid(x,y); };
+const stallSolid=(x,y)=>{ if(!festHere()) return false; const A=FEST_AT[G.area]; return stallsK()>0&&[A.booth,A.stall].some(([X,Y])=>inStall(X,Y,x,y))||stallsK()>0&&fzThingSolid(x,y); };
 placeSolid=(was=>function(x,y,alone){ return stallSolid(x,y)||was(x,y,alone); })(placeSolid);
 /* at its counter: before its long side, wherever along the slant */
+/* the two stalls are set up from the morning, and come down as the fair ends; each answers only while whoever keeps it is at it (the user, Dec 28: they
+   stood there after Ruby and Ginger had gone, and talked) */
+const festShut=()=>season()==='fall'?18*60+20:FEST_NIGHT, stallsK=()=>festHere()?clamp((festShut()-G.clock)/3,0,1):0;
+const keeping=n=>festAbout()&&festList().some(q=>q[0]===n&&q[4]&&q[4].booth), hostIn=()=>keeping(festNow().host);
 const byStall=(X,Y,f=1)=>{ const P=G.player, x=(P.x-X)*stallFlip(X), d=P.y+9-stallFront(X,Y,P.x); return x>-46*f&&x<56*f&&d>-2&&d<36*f; };
-const nearStallF=(f=1)=>festHere()&&byStall(...FEST_AT[G.area].stall,f);
+const nearStallF=(f=1)=>stallsK()>0&&byStall(...FEST_AT[G.area].stall,f);
+const stallTalks=n=>keeping(n)||G.clock<FEST_OPEN-20;                          /* (before they've come: a word of Kaitlyn's) */
+const stallEarly=()=>playStory([{say:'kaitlyn',text:FESTW.empty}]);
 /* (chatting with, or giving something to, whoever keeps it) */
 const fzChat=n=>{ const p=FOLK_BY_NAME[n]&&FOLK_BY_NAME[n].obj; return p?folkOptions(p).filter(o=>o.id==='chat'||o.id==='gift'):[]; };
 /* what's set out by whoever runs a contest: a heap of pumpkins, a stack of boards ([pictures of], x, y) */
@@ -190,19 +198,19 @@ function drawPlank(c,x,y,wd,ht,i){ c.save(); c.translate(x,y); c.lineJoin='round
 /* ---------- at the booth, at the stall, and talking to whoever runs a contest ---------- */
 const fzRunOpt=id=>{ const d=fzDone(id); return {id:'fest',name:FZG[id].name+(d?"  ·  "+(RIBBON[d.p]?RIBBON[d.p].name:"done"):""),mark:!d,run:()=>fzOpen(id)}; };
 function festAsk(name,L){ ask={idx:0,top:0,kind:'talk',who:{name},L}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask'; }
-boothTalk=function(){ const F=festNow(), W=FESTW[season()], H=personNamed(F.host), line=t=>({say:'npc',who:H,text:t}), S=G.story;
+boothTalk=function(){ if(!hostIn()){ if(G.clock<FEST_OPEN-20) stallEarly(); return; } const F=festNow(), W=FESTW[season()], H=personNamed(F.host), line=t=>({say:'npc',who:H,text:t}), S=G.story;
   if(G.clock<FEST_OPEN){ playStory([line(FESTW.early)]); return; } if(fzCupTime()) return;
-  if(!festOpen()){ playStory([line(G.clock<FEST_NIGHT?W.night:FESTW.over)]); return; }
+  if(!festOpen()){ const E=FZ_EVE[F.id]; playStory([line(E&&E.did&&E.did()?W.eveDid:E&&G.clock>=FEST_EVE?W.eveNow:W.night)]); return; }
   const go=()=>{ G.scene='world'; festAsk(F.name,FZ_ORDER[F.id].map(fzRunOpt).concat(fzChat(F.host),[{id:'no',name:"Not now"}])); };
   if(S.festHi!==festKey()){ S.festHi=festKey(); playStory(W.open.map(line).concat([{run:go}])); } else { sfxAt('menu_confirm'); go(); } };
 folkOptions=(was=>function(who){ const L=was(who); if(!festDay()||!festOpen()) return L; for(const id of FZ_ORDER[festNow().id]) if(FZG[id].host===who.name) L.splice(1,0,fzRunOpt(id)); return L; })(folkOptions);
 /* the stall: what's on it only that day (fairRows) */
 TOWN_SHOPS.fair={title:"The Fair Stall",tag:"",act:"Shop",tabs:[{name:"Today only",items:()=>fairRows()}]};
 /* A here, and its gold outline */
-placeInteract=(was=>function(){ if(festHere()&&!nearPlaceExit()&&!G.changing){ if(nearStallF()&&!nearBooth()){ const h=FESTW.stall[season()]; if(!festAbout()){ playStory([{say:'npc',who:personNamed('Ruby'),text:FESTW.over}]); return; }
+placeInteract=(was=>function(){ if(festHere()&&!nearPlaceExit()&&!G.changing){ if(nearStallF()&&!nearBooth()&&stallTalks('Ruby')){ const h=FESTW.stall[season()]; if(!keeping('Ruby')){ stallEarly(); return; }
       if(G.story.fairHi!==festKey()){ G.story.fairHi=festKey(); playStory([{say:'npc',who:personNamed('Ruby'),text:h},{run:()=>{ G.scene='world'; openTownShop('fair',personNamed('Ruby')); }}]); } else { sfxAt('menu_confirm'); festAsk("The Fair Stall",[{id:'shop',name:"Shop",run:()=>openTownShop('fair',personNamed('Ruby'))}].concat(fzChat('Ruby'),[{id:'no',name:"Never mind"}])); } return; }
     if(nearBooth()&&!nearTownDoor()){ boothTalk(); return; } if(fzEveUse()){ fzEveGo(); return; } } was(); })(placeInteract);
-placeTarget=(was=>function(){ if(festHere()&&!nearPlaceExit()){ if(nearStallF()&&!nearBooth()) return sizeT('fairstall',...FEST_AT[G.area].stall,170,170); if(nearBooth()&&!nearTownDoor()) return sizeT('booth',FEST_BOOTH.x,FEST_BOOTH.y,170,170); const e=fzEveUse(); if(e) return e===true?null:e; } return was(); })(placeTarget);
+placeTarget=(was=>function(){ if(festHere()&&!nearPlaceExit()){ if(nearStallF()&&!nearBooth()&&stallTalks('Ruby')) return sizeT('fairstall',...FEST_AT[G.area].stall,170,170); if(nearBooth()&&!nearTownDoor()) return sizeT('booth',FEST_BOOTH.x,FEST_BOOTH.y,170,170); const e=fzEveUse(); if(e) return e===true?null:e; } return was(); })(placeTarget);
 
 /* ---------- the fair stall's things ---------- */
 Object.assign(GOODS,{
@@ -250,14 +258,16 @@ function fzStart(id,fun){ const C=FZG[id], done=!!fzDone(id)&&!C.night, RV=fzRiv
   if(C.start) C.start(FZ);
   if(fun){ FZ.board.forEach(r=>{ if(!r.live) r.show=r.sc; }); fzTalk([[FESTW.fun,C.hostArt]],fzGo); } else fzTalk(C.intro.map(t=>Array.isArray(t)?t:[t,C.hostArt]),()=>fzTurn(0)); }
 function fzTalk(pages,after){ const Z=FZ; Z.st='talk'; Z.t=0; Z.pages=pages; Z.page=0; Z.after=after; fzSay(pages[0][0],9e9,pages[0][1]); }
-function fzSay(t,ms,face){ FZ.say=t; FZ.sayT=ms||2200; FZ.face=face||FZ.C.hostArt; }
+function fzSay(t,ms,face){ FZ.say=t; FZ.sayT=Math.max(ms||2200,fzRead(t)); FZ.face=face||FZ.C.hostArt; }
 function fzPop(text,x,y,col,size,ms){ FZ.pops.push({text,x,y,col:col||'#ffe08a',size:size||26,t:0,ms:ms||900}); }
+/* (a press goes on to the next judge) */
+const fzNextCard=S=>{ if(S.t>(S.seen-1)*JUDGE_MS+450&&S.seen) S.t=S.seen<3?S.seen*JUDGE_MS:1e9; };
 const fzMe=()=>FZ.board.find(r=>r.me), fzRow=w=>FZ.board.find(r=>r.who===w);
 /* the townsfolk, one after another */
 function fzTurn(i){ const Z=FZ, L=Z.board.filter(r=>!r.me&&!r.live); if(i>=L.length&&Z.C.noTurn){ fzGo(); return; } if(i>=L.length){ fzTalk([[Z.C.turn||"Your turn, Kaitlyn!",Z.C.hostArt]],fzGo); return; }
-  const r=L[i]; Z.st='rival'; Z.t=0; Z.turn=i; Z.riv={r,R:r.R,t:0,ms:r.R.ms||Z.C.ms||4200,over:0,seed:i*7+G.day}; fzSay(r.R.say,9e9,r.R.face||r.art); if(Z.C.rivalStart) Z.C.rivalStart(Z,Z.riv); }
+  const r=L[i]; Z.st='rival'; Z.t=0; Z.turn=i; Z.riv={r,R:r.R,t:0,ms:r.R.ms||Z.C.ms||4200,over:0,hold:true,seed:i*7+G.day}; fzSay(r.R.say,9e9,r.R.face||r.art); if(Z.C.rivalStart) Z.C.rivalStart(Z,Z.riv); }
 const CURVE={even:u=>u,falls:u=>u<0.45?u/0.45*0.88:0.88+0.12*(u-0.45)/0.55,late:u=>u*u,steady:u=>Math.floor(u*8)/8};
-function fzRivalTick(dt){ const Z=FZ, q=Z.riv; q.t+=dt; if(!q.over){ const u=clamp((q.t-700)/(q.ms-900),0,1); if(!Z.C.ownCount&&!q.r.col) q.r.show=q.r.sc*(CURVE[q.R.curve]||CURVE.even)(u); if(q.t>=q.ms) fzRivalOver(); } else if(q.t>q.over+(q.r.col?3600:2600)) fzTurn(Z.turn+1); }
+function fzRivalTick(dt){ const Z=FZ, q=Z.riv; if(q.hold) return; q.t+=dt; if(!q.over){ const u=clamp((q.t-700)/(q.ms-900),0,1); if(!Z.C.ownCount&&!q.r.col) q.r.show=q.r.sc*(CURVE[q.R.curve]||CURVE.even)(u); if(q.t>=q.ms) fzRivalOver(); } }          /* (they say their piece, a press starts them off, and what they say after stays up till it's read: nothing goes by itself) */
 function fzRivalOver(){ const Z=FZ, q=Z.riv; q.t=Math.max(q.t,q.ms); q.over=q.t; q.r.show=q.r.sc; q.done=true; fzSay(q.R.done,9e9,q.R.doneFace||q.R.face||q.r.art); sfxAt('fest_card'); if(!q.r.col&&!Z.C.noPop) fzPop(Z.C.unit(q.r.sc),LW/2,fzL().T0+fzL().H*0.42,'#ffe08a',30,1500); }
 function fzGo(){ const Z=FZ; Z.st='go'; Z.t=0; Z.riv=null; Z.sayT=0; sfxAt('fest_go'); if(Z.C.go) Z.C.go(Z); }
 /* done: her score in, the places worked out, her ribbon if it's the one that counts */
@@ -271,7 +281,7 @@ const fzPaper=()=>({x:FX0()+Math.random()*SCR_W,y:BAND_TOP()-20-Math.random()*22
 /* ---------- pressing ---------- */
 const fzLate=()=>{ const e=window.event; return e&&e.isTrusted&&e.timeStamp>0?clamp(performance.now()-e.timeStamp,0,80):0; };
 function fzPress(){ const Z=FZ; if(!Z||Z.leaving) return; if(Z.st==='talk'){ if(Z.t<160) return; if(Z.page<Z.pages.length-1){ Z.page++; Z.t=0; const p=Z.pages[Z.page]; fzSay(p[0],9e9,p[1]); sfxAt('talk_advance'); return; } const go=Z.after; Z.after=null; Z.sayT=0; if(go) go(); return; }
-  if(Z.st==='rival'){ if(Z.riv.over){ if(Z.riv.t>Z.riv.over+300) fzTurn(Z.turn+1); } else if(Z.riv.t>300){ if(Z.C.rivalSkip) Z.C.rivalSkip(Z,Z.riv); fzRivalOver(); } return; }
+  if(Z.st==='rival'){ if(Z.riv.hold){ if(Z.t>350){ Z.riv.hold=false; sfxAt('talk_advance'); } return; } if(Z.riv.over){ if(Z.riv.t>Z.riv.over+300) fzTurn(Z.turn+1); } else if(Z.riv.t>700){ if(Z.C.rivalSkip) Z.C.rivalSkip(Z,Z.riv); fzRivalOver(); } return; }
   if(Z.st==='end'){ if(Z.t<900) return; if(Z.sel===0){ fzLeave(); return; } if(G.clock>=FEST_CLOSE&&!Z.C.night){ fzLeave(); return; } sfxAt('menu_confirm'); fzStart(Z.id,true); return; }
   if(Z.st==='go'&&Z.C.press){ Z.held=true; Z.C.press(Z); } }
 function fzRelease(){ const Z=FZ; if(!Z||!Z.held) return; Z.held=false; if(Z.st==='go'&&Z.C.release) Z.C.release(Z); }
@@ -299,6 +309,8 @@ function fzFolk(id,x,y,z,row,o){ o=o||{}; const A=FOLK_ART[id], im=A&&folkSheet(
   b.save(); if(o.alpha!==undefined) b.globalAlpha*=o.alpha; if(!o.noShadow) yardShadow(x,y-2,36*z); b.translate(x,y); if(o.rot) b.rotate(o.rot); b.scale(s*(1-(o.sq||0)*0.5),s*(1+(o.sq||0))); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; if(q) b.drawImage(q[0],q[1],0,w,h,ox,oy,w,h); else b.drawImage(im,sx,sy,w,h,ox,oy,w,h); b.restore(); }
 /* one of them kicking (the pads' pictures): k 'body' or 'low'; null when there's none. Gives where the boot is */
 function fzFolkKick(id,x,y,z,k){ const A=yardRivalImg()&&YARD_RIVAL_ART[id], F=A&&(A[k]||A.body||A.low); if(!F) return null; const s=FZ_TALL*z/178; yardShadow(x,y-2,38*z); b.save(); b.translate(x,y); b.scale(s,s); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(YARD_RIVAL_IMG,F[0],F[1],F[2],F[3],F[4],F[5],F[2],F[3]); b.restore(); return [x+F[6]*s,y+(F[7]||-60)*s]; }
+/* (between kicks, those with clothes of their own to kick in stand in them: Doc went in and out of his (the user, Dec 28)) */
+function fzFolkReady(id,x,y,z,o){ const A=yardRivalImg()&&typeof YARD_RIVAL_ART!=='undefined'&&YARD_RIVAL_ART[id], N=A&&A.anim&&A.anim.ready; if(!A||!A.ready||A.col) return fzFolk(id,x,y,z,'idle_east',o); const F=N?N[Math.floor(G.t/115)%N.length]:A.ready, s=FZ_TALL*z/178; yardShadow(x,y-2,38*z); b.save(); b.translate(x,y); if(o&&o.rot) b.rotate(o.rot); b.scale(s,s); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(YARD_RIVAL_IMG,F[0],F[1],F[2],F[3],F[4],F[5],F[2],F[3]); b.restore(); }
 const fzBoot=(id,x,y,z,k)=>{ const A=typeof YARD_RIVAL_ART!=='undefined'&&YARD_RIVAL_ART[id], F=A&&(A[k]||A.body||A.low), s=FZ_TALL*z/178; return F?[x+F[6]*s,y+(F[7]||-60)*s]:[x+50*z,y-70*z]; };
 /* Kaitlyn: standing (dir as on the maps), or a battle row's frame */
 function fzKait(x,y,z,dir,moving){ yardShadow(x,y-2,32*z); b.save(); b.translate(x,y); const k=2.45*z; b.scale(k,k); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; drawKaitlyn(b,0,0,dir??4,G.t,false,!!moving); b.restore(); }
@@ -306,19 +318,24 @@ function fzKaitRow(x,y,z,row,f){ yardShadow(x,y-2,40*z); b.save(); b.translate(x
 function fzFace(face,x,y,h,r){ const f=portraitImg(face)||portraitImg(String(face).split('-')[0]); if(!f) return; const w=h*f.naturalWidth/f.naturalHeight; b.save(); b.beginPath(); b.roundRect(x,y,h,h,r===undefined?6:r); b.clip(); b.fillStyle='rgba(10,15,42,.35)'; b.fillRect(x,y,h,h); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(f,x+h/2-w/2,y,w,h); b.restore(); }
 const fzStop=()=>{ const L=fzL(); return {x:(WIDE?L.X1:LW)-68,y:L.T0+8,w:60,h:26}; };
 const fzTitleBox=()=>{ const L=fzL(); return WIDE?{x:L.X0+12,y:L.T0+8,w:176,h:48}:{x:8,y:L.T0+8,w:LW-84,h:26}; };
-const fzTalkBox=()=>{ const L=fzL(); const x=Math.max(LW/2-230,L.X0+196); return WIDE?{x,y:L.T0+8,w:Math.min(LW/2+230,L.X1-76)-x,h:62}:{x:8,y:L.T0+38,w:LW-16,h:62}; };
-const fzBoardBox=()=>{ const L=fzL(), n=FZ.board.length, at=FZ.boardAt; return at?WIDE?{x:at.x,y:at.y,w:168,h:14+n*31}:{x:at.x,y:at.y,w:LW-16,h:42}:WIDE?{x:L.X1-182,y:L.T0+78,w:174,h:14+n*31}:{x:8,y:L.T0+104,w:LW-16,h:42}; };
-function fzTalkWin(){ const Z=FZ; if(!(Z.sayT>0)||!Z.say) return; const r=fzTalkBox(); rpgWin(r); fzFace(Z.face,r.x+5,r.y+5,52); say_(()=>{ const F0=WIDE?18.5:17, L=wrapLines(Z.say,F0,r.w-74), fs=L.length>3?14.5:F0, LL=L.length>3?wrapLines(Z.say,fs,r.w-74):L, n=Math.min(4,LL.length), gap=n>3?13.4:n>2?17:21; LL.slice(0,4).forEach((l,i)=>TS(l,r.x+66,r.y+r.h/2+5-(n-1)*gap/2+i*gap,fs,WIN_TXT.title)); if(Z.st==='talk'&&Math.floor(G.t/420)%2) TS("▼",r.x+r.w-13,r.y+r.h-7,12,WIN_TXT.note,'center'); }); }
+/* (what's said: as big as the talk box's own words, and up as long as it takes to read: the user, Dec 28) */
+const FZ_SAY_H=86, fzRead=t=>1500+String(t).length*62, JUDGE_MS=3000;
+const fzTalkBox=()=>{ const L=fzL(); const x=Math.max(LW/2-230,L.X0+196); return WIDE?{x,y:L.T0+8,w:Math.min(LW/2+230,L.X1-76)-x,h:FZ_SAY_H}:{x:8,y:L.T0+38,w:LW-16,h:FZ_SAY_H}; };
+const fzBoardBox=()=>{ const L=fzL(), n=FZ.board.length, at=FZ.boardAt; return at?WIDE?{x:at.x,y:at.y,w:168,h:12+n*27}:{x:at.x,y:at.y,w:LW-16,h:42}:WIDE?{x:L.X1-182,y:L.T0+102,w:174,h:12+n*27}:{x:8,y:L.T0+128,w:LW-16,h:42}; };
+function fzTalkWin(){ const Z=FZ; if(!(Z.sayT>0)||!Z.say) return; const r=fzTalkBox(), f=WIDE?r.h-10:64; rpgWin(r); fzFace(Z.face,r.x+5,r.y+(r.h-f)/2,f); say_(()=>{ const w=r.w-f-26, S=WIDE?[[wpx(15),24,3],[wpx(13.2),20,4],[wpx(11.6),16.5,5]]:[[21,24,3],[18.5,20,4],[16,16.5,5]]; let k=0, L; while((L=wrapLines(Z.say,S[k][0],w)).length>S[k][2]&&k<S.length-1) k++;
+  const [fs,gap]=S[k]; L.forEach((l,i)=>TS(l,r.x+f+15,r.y+r.h/2+gap*0.24-(L.length-1)*gap/2+i*gap,fs,WIN_TXT.title)); if(fzWaits()&&Math.floor(G.t/420)%2) TS("▼",r.x+r.w-13,r.y+r.h-7,13,WIN_TXT.note,'center'); }); }
+/* it's waiting for a press: words to turn, a townsperson about to go or done, the judges' cards */
+const fzWaits=()=>{ const Z=FZ; return Z.st==='talk'||Z.st==='rival'&&(Z.riv.hold||Z.riv.over)||Z.st==='go'&&(Z.S.ph==='judge'&&Z.S.t>0||Z.S.ph==='last'||Z.S.ph==='taste'&&!!Z.S.said); };
 /* the scoreboard: everybody's face and score, the leader first, sliding past each other as it changes */
 function fzBoard(){ const Z=FZ, r=fzBoardBox(), L=Z.board.slice().sort((a,z)=>z.show-a.show||a.slot-z.slot); rpgWin(r); const n=L.length;
   L.forEach((q,i)=>{ q.at=q.at===undefined?i:q.at+(i-q.at)*Math.min(1,Z.dt/110); }); const now=Z.boardAt?null:Z.st==='rival'?Z.riv.r:Z.st==='go'?fzMe():null;
   Z.board.forEach(q=>{ const col=q.me?WIN_TXT.gold:WIN_TXT.title, sc=q.col?(q.show?"—":""):q.show||q.turned||Z.st==='end'||Z.fun&&!q.me?Z.C.unit(fzRound(Z.C,q.show),true):"", on=q===now||q.live&&Z.st==='go';
-    if(WIDE){ const y=r.y+7+q.at*31; if(on){ b.fillStyle='rgba(150,180,255,.26)'; b.beginPath(); b.roundRect(r.x+4,y,r.w-8,30,5); b.fill(); } fzFace(q.art,r.x+7,y+1.5,27,5); say_(()=>{ TSfit(q.who,r.x+40,y+20,82,16,col,'left',q.me,0.66); TS(sc,r.x+r.w-9,y+20,17,col,'right',true); }); }
+    if(WIDE){ const y=r.y+6+q.at*27; if(on){ b.fillStyle='rgba(150,180,255,.26)'; b.beginPath(); b.roundRect(r.x+4,y,r.w-8,26,5); b.fill(); } fzFace(q.art,r.x+7,y+1,24,5); say_(()=>{ TSfit(q.who,r.x+38,y+18.5,84,16.5,col,'left',q.me,0.66); TS(sc,r.x+r.w-9,y+18.5,17,col,'right',true); }); }
     else { const w=(r.w-6)/n, x=r.x+3+q.at*w; if(on){ b.fillStyle='rgba(150,180,255,.26)'; b.beginPath(); b.roundRect(x+1,r.y+3,w-2,r.h-6,5); b.fill(); } fzFace(q.art,x+4,r.y+7,28,5); say_(()=>{ TSfit(sc,x+35,r.y+27,w-37,17,col,'left',true,0.6); }); } }); }
 /* the bar for a held press: its gold stretch from a to z, v how full */
 function fzGauge(x,y,w,v,a,z,label){ rpgWin({x:x-w/2-10,y:y-12,w:w+20,h:36}); const X=x-w/2; b.fillStyle='#10163c'; b.beginPath(); b.roundRect(X,y-2,w,16,8); b.fill(); b.save(); b.beginPath(); b.roundRect(X,y-2,w,16,8); b.clip(); b.fillStyle='rgba(255,216,74,.55)'; b.fillRect(X+w*a,y-2,w*(z-a),16);
   const g=b.createLinearGradient(X,0,X+w,0); g.addColorStop(0,'#5ad0ff'); g.addColorStop(Math.min(0.98,a),'#ffd24a'); g.addColorStop(1,'#ff5a3a'); b.fillStyle=g; b.fillRect(X,y+1.5,w*clamp(v,0,1),9); b.fillStyle='#ffffff'; b.fillRect(X+w*clamp(v,0,1)-1.4,y-2,2.4,16); b.restore(); if(label) say_(()=>TO(label,x,y-20,19,'#ffe08a','center',true)); }
-const fzCard=()=>{ const L=fzL(), n=FZ.board.length, h=48+n*30+56, w=Math.min(340,LW-16); return {x:LW/2-w/2,y:WIDE?L.T0+78:Math.max(L.T0+110,L.T0+(L.H-h)/2),w,h}; };
+const fzCard=()=>{ const L=fzL(), n=FZ.board.length, h=48+n*30+56, w=Math.min(340,LW-16); return {x:LW/2-w/2,y:WIDE?L.T0+102:Math.max(L.T0+134,L.T0+(L.H-h)/2),w,h}; };
 const fzEndBtns=()=>{ const C=fzCard(); return [LW/2-134,LW/2+6].map(x=>({x,y:C.y+C.h-44,w:128,h:34})); };
 function fzEnd(){ const Z=FZ, L=fzL(), C=fzCard(), k=clamp(Z.t/260,0,1); b.globalAlpha=0.52*k; px(b,L.X0-10,L.T0-10,SCR_W+20,L.H+20,'#0c1022'); b.globalAlpha=1; panel(C.x,C.y,C.w,C.h);
   const R=!Z.fun&&Z.place<4?RIBBON[Z.place]:null, S=fzPlaces(Z.board);
@@ -327,7 +344,7 @@ function fzEnd(){ const Z=FZ, L=fzL(), C=fzCard(), k=clamp(Z.t/260,0,1); b.globa
   fzEndBtns().forEach((r,i)=>winButton(r.x,r.y,r.w,r.h,Z.sel===i));
   say_(()=>{ TS(Z.C.title?Z.C.title(Z):R?R.name+"!":Z.fun?Z.C.name:Z.place>3?"No ribbon this time":Z.C.name,LW/2,C.y+30,25,R?R.col:WIN_TXT.title,'center',true); fzEndBtns().forEach((r,i)=>TS(i?"Again, for fun":"Done",r.x+r.w/2,r.y+22,18,WIN_TXT.title,'center',true)); if(Z.coins&&Z.t>1200) TS("+"+Z.coins+"c",C.x+C.w-14,C.y+30,18,WIN_TXT.gold,'right',true); }); }
 function drawFest(dt){ const Z=FZ; if(!Z){ G.scene='world'; return; } Z.dt=dt; Z.t+=dt; Z.sayT-=dt; Z.shake=Math.max(0,Z.shake-dt); const C=Z.C, L=fzL();
-  if(Z.st==='rival') fzRivalTick(dt); if(FZ!==Z) return; if(C.tick&&Z.st!=='end') C.tick(Z,dt); if(FZ!==Z) return; FZT=[];
+  if(Z.st==='rival') fzRivalTick(dt); if(FZ!==Z) return; if(C.tick&&Z.st!=='end'&&!(Z.st==='rival'&&Z.riv.hold)) C.tick(Z,dt); if(FZ!==Z) return; FZT=[];
   viewOn(); const sh=Z.shake>0?Math.sin(Z.shake/14)*Z.shake*0.012:0; b.save(); b.translate(sh,sh*0.6); C.draw(Z,dt,L); drawSceneGlow(dt); b.restore();
   if(Z.conf.length){ for(const p of Z.conf){ p.t+=dt; p.x+=p.vx*dt+Math.sin(p.t/300+p.r)*0.35; p.y+=p.vy*dt; } Z.conf=Z.conf.filter(p=>p.y<L.T1+12); }
   if(C.over) C.over(Z,L); const under=Z.st==='end'?FZT.length:0;
@@ -342,7 +359,7 @@ function drawFest(dt){ const Z=FZ; if(!Z){ G.scene='world'; return; } Z.dt=dt; Z
    Something comes up green, ripens (gold), goes over. Ripe is worth most; a rat isn't a carrot; once a round a giant pumpkin comes
    up and it's a tug of war with Gerald, who picks his own side all the while, slowly, and never makes a mistake.
    ================================================================ */
-const PATCH_LEN=45000, PATCH_K=['carrot','radish','beet','squash','tomato','strawberry'], PATCH_RUN=[8,20], PATCH_HIS=[1750,1150], PATCH_ROW=()=>fzL().T0+(WIDE?96:172);
+const PATCH_LEN=45000, PATCH_K=['carrot','radish','beet','squash','tomato','strawberry'], PATCH_RUN=[8,20], PATCH_HIS=[1750,1150], PATCH_ROW=()=>fzL().T0+(WIDE?120:196);
 function patchAt(i){ const L=fzL(), a=i%3-1, q=Math.floor(i/3)-1; if(WIDE) return {x:L.cx+a*(112+q*14),y:L.T1-176+q*72,k:0.92*(1+q*0.13)}; const gap=Math.min(94,L.H*0.125), m=L.T0+L.H-gap-72-Math.max(0,L.H-480)*0.35;      /* (low enough that the scoreboard leaves their heads clear) */ return {x:L.cx+a*(108+q*6),y:m+q*gap,k:0.86*(1+q*0.1)}; }
 const patchFolk=()=>{ const L=fzL(), t=patchAt(1); return WIDE?{me:[L.cx-292,L.T1-52,1],him:[L.cx+292,L.T1-52,1]}:{me:[48,t.y-34,0.72],him:[LW-48,t.y-34,0.72]}; };
 const patchStage=m=>m.t<m.grow?'green':m.t<m.grow+m.ripe?'ripe':'over';
@@ -423,7 +440,7 @@ function puntPath(R,a){ const h=R*Math.tan(a*Math.PI/180)/4, L=[]; let x=0, r=R,
 /* (a townsperson's: the carry that ends up at d feet) */
 function puntTo(d,a){ let lo=1, hi=d; for(let i=0;i<24;i++){ const m=(lo+hi)/2; puntPath(m,a).end<d?lo=m:hi=m; } return puntPath((lo+hi)/2,a); }
 const puntPos=(P,t)=>{ let s=t; for(let i=0;i<P.L.length;i++){ const [a,z,h,T]=P.L[i]; if(s<T){ const u=s/T; return {x:a+(z-a)*u,y:4*h*u*(1-u),i}; } s-=T; } return {x:P.end,y:0,i:P.L.length,done:true}; };
-const puntPlace=()=>{ const L=fzL(); return {gy:WIDE?L.T1-74:L.T0+L.H*0.77,x:WIDE?L.cx-150:78,z:WIDE?1.08:0.98}; };
+const puntPlace=()=>{ const L=fzL(); return {gy:WIDE?L.T1-74:Math.max(L.T0+L.H*0.77,L.T0+424),x:WIDE?L.cx-150:78,z:WIDE?1.08:0.98}; };
 FZG.punt={name:"Pumpkin Punt",host:'Chason',hostArt:'chason',back:'backdrop_fall',music:'battle',kicks:true,ownCount:true,noPop:true,unit:(v,s)=>Math.round(v)+(s?"'":" feet"),ms:5200,
   intro:[["Pumpkin Punt! One pumpkin. One kick. Furthest one wins.",'chason-pumped'],["You get one to practice on. The second one counts. Hips, sis. It's all hips.",'chason-grin']],turn:"You're up, sis! First one's just for practice.",
   rivals:[{who:"Cap'n",art:"cap'n",base:78,spread:6,a:33,say:"We measurin' from where I'm standin', or from where I started walkin'?",done:"I'm countin' the part where it rolled into the road.",face:'capn-grin',doneFace:'capn-chuckle'},
@@ -454,7 +471,7 @@ FZG.punt={name:"Pumpkin Punt",host:'Chason',hostArt:'chason',back:'backdrop_fall
     S.bits=S.bits.filter(q=>{ q.t+=dt; const s=dt/1000; q.x+=q.vx*s; q.y+=q.vy*s; q.vy-=PUNT_G*1.4*s; if(q.y<0){ q.y=0; q.vx*=0.4; q.vy=0; } return !q.g||q.t<500; });
     /* the view goes with it */
     const ppf=PUNT_PPF(), pl=puntPlace(), at=p?(p.splat?p.P.end:puntPos(p.P,p.t).x):0, want=p&&!(Z.st==='rival'&&Z.riv.r.col)?Math.max(0,at*ppf-(WIDE?230:90)):0; S.cam+=(want-S.cam)*Math.min(1,dt/(S.p?90:260)); },
-  draw(Z,dt,L){ const S=Z.S, p=puntPlace(), ppf=PUNT_PPF(), cam=S.cam, X=ft=>p.x+46*p.z+ft*ppf-cam, gy=p.gy; let vy=0; { const q=S.p&&!S.p.splat?puntPos(S.p.P,S.p.t):null; if(q){ const top=gy-60*p.z-q.y*ppf, lim=L.T0+(WIDE?130:200); if(top<lim&&!(Z.st==='rival'&&Z.riv.r.col)) vy=Math.min(lim-top,170); } S.vy=(S.vy||0)+(vy-(S.vy||0))*Math.min(1,dt/120); } b.save(); b.translate(0,S.vy);
+  draw(Z,dt,L){ const S=Z.S, p=puntPlace(), ppf=PUNT_PPF(), cam=S.cam, X=ft=>p.x+46*p.z+ft*ppf-cam, gy=p.gy; let vy=0; { const q=S.p&&!S.p.splat?puntPos(S.p.P,S.p.t):null; if(q){ const top=gy-60*p.z-q.y*ppf, lim=L.T0+(WIDE?154:224); if(top<lim&&!(Z.st==='rival'&&Z.riv.r.col)) vy=Math.min(lim-top,170); } S.vy=(S.vy||0)+(vy-(S.vy||0))*Math.min(1,dt/120); } b.save(); b.translate(0,S.vy);
     fzBg(fzBackOf(this),gy-44,WIDE?0.62:0.6,cam*0.22,1.12); if(S.vy>1){ b.fillStyle='#8fb6d8'; }
     /* the mown field going by, a flag every 25 feet */
     { const W=25*ppf, i0=Math.floor((L.X0-X(0))/W)-1; for(let i=i0;X(i*25)<L.X1+W;i++){ if(i%2===0){ b.fillStyle='rgba(255,246,190,.13)'; b.beginPath(); b.moveTo(X(i*25)+16,gy-40); b.lineTo(X(i*25)+W+16,gy-40); b.lineTo(X(i*25)+W-34,L.T1+20); b.lineTo(X(i*25)-34,L.T1+20); b.closePath(); b.fill(); }
@@ -463,7 +480,7 @@ FZG.punt={name:"Pumpkin Punt",host:'Chason',hostArt:'chason',back:'backdrop_fall
     Z.board.forEach(r=>{ if(r.col||!(r.done||Z.riv&&Z.riv.r!==r&&r.show>0||Z.st==='go'&&!r.me)) return; const x=X(r.sc); if(x<L.X0-20||x>L.X1+20) return; b.fillStyle='#5a3a22'; b.fillRect(x-1.2,gy+2,2.4,12); fzFace(r.art,x-9,gy+12,18,9); });
     /* who's about */
     const col=Z.st==='rival'&&Z.riv.r.col; if(X(0)>L.X0-160){ const hx=p.x+(WIDE?168:150)-cam; fzFolk('chason',hx,gy-46,p.z*0.78,'idle_west'); for(let i=0;i<4;i++) drawCropIcon(b,'pumpkin',hx+32*p.z+[0,17,8,25][i]*p.z,gy-50-[0,1,11,3][i]*p.z,18*p.z);
-      const kx=p.x-cam; if(Z.st==='rival'){ const k=S.kick, up=k&&k.t<520; if(up){ if(!fzFolkKick(Z.riv.r.art,kx,gy,p.z,'body')) fzFolk(Z.riv.r.art,kx,gy,p.z,'idle_east'); } else fzFolk(Z.riv.r.art,kx,gy,p.z,'idle_east',{rot:!S.fly&&Z.riv.t>900?-0.05*Math.sin(clamp((Z.riv.t-900)/600,0,1)*Math.PI):0}); if(!S.fly) { const [bx,by]=fzBoot(Z.riv.r.art,kx,gy,p.z,'body'); const u=clamp((Z.riv.t-600)/900,0,1); this.lob(hx,gy-30,bx,by,u,p.z); } }
+      const kx=p.x-cam; if(Z.st==='rival'){ const k=S.kick, up=k&&k.t<520; if(up){ if(!fzFolkKick(Z.riv.r.art,kx,gy,p.z,'body')) fzFolkReady(Z.riv.r.art,kx,gy,p.z); } else fzFolkReady(Z.riv.r.art,kx,gy,p.z,{rot:!S.fly&&Z.riv.t>900?-0.05*Math.sin(clamp((Z.riv.t-900)/600,0,1)*Math.PI):0}); if(!S.fly) { const [bx,by]=fzBoot(Z.riv.r.art,kx,gy,p.z,'body'); const u=clamp((Z.riv.t-600)/900,0,1); this.lob(hx,gy-30,bx,by,u,p.z); } }
       else if(Z.st==='go'){ const k=S.kick, hit=YARD_KICK.body.hit, n=batlN('kick'); let f=0; if(k) f=k.t<30?hit-1:k.t<230?hit:Math.min(n-1,hit+1+(k.t-230)/330*(n-2-hit)); else if(S.down) f=0; b.save(); if(S.down) b.translate(-6*S.v*p.z+Math.sin(G.t/22)*S.v*1.2,0); fzKaitRow(kx,gy,p.z,'kick',f); b.restore();
         if(S.ph==='lob'){ const [bx,by]=this.bootAt(Z), u=clamp((S.t-S.lob0)/PUNT_LOB,0,1.25), near=Math.abs(S.t-S.at)<45, r=(13+Math.max(0,1-u)*60)*p.z, a=clamp(u*4,0,1); this.lob(hx,gy-30,bx,by,u,p.z); if(u>0){ b.globalAlpha=a; b.lineWidth=5; b.strokeStyle='rgba(20,16,36,.55)'; b.beginPath(); b.arc(bx,by,r,0,TAU); b.stroke(); b.lineWidth=3.2; b.strokeStyle=near?'#ffffff':'#ffd24a'; b.beginPath(); b.arc(bx,by,r,0,TAU); b.stroke(); b.lineWidth=1.8; b.strokeStyle='rgba(255,255,255,.85)'; b.beginPath(); b.arc(bx,by,13*p.z,0,TAU); b.stroke(); b.globalAlpha=1; } } }
       else fzKait(kx,gy,p.z,2,false); }
@@ -471,7 +488,7 @@ FZG.punt={name:"Pumpkin Punt",host:'Chason',hostArt:'chason',back:'backdrop_fall
     S.bits.forEach(q=>{ b.save(); b.translate(X(q.x),gy-q.y*ppf); b.rotate(q.r+q.t/200*(q.y>0?1:0)); if(q.g){ b.globalAlpha=1-q.t/500; b.fillStyle='#b8a05a'; b.fillRect(-q.s/2,-q.s/2,q.s,q.s); } else if(q.k){ b.fillStyle='#fff0c0'; b.beginPath(); b.ellipse(0,0,2.6,1.5,0,0,TAU); b.fill(); } else { b.fillStyle='#e8762a'; b.strokeStyle='#5a2a10'; b.lineWidth=0.9; b.beginPath(); b.moveTo(-q.s,q.s*0.3); b.quadraticCurveTo(0,-q.s*1.1,q.s,q.s*0.3); b.quadraticCurveTo(0,q.s*0.1,-q.s,q.s*0.3); b.closePath(); b.fill(); b.stroke(); b.fillStyle='#ffc46a'; b.fillRect(-q.s*0.5,q.s*0.02,q.s,q.s*0.16); } b.restore(); });
     b.restore(); fzTint(); },
   lob(hx,hy,bx,by,u,z){ if(u<=0){ drawCropIcon(b,'pumpkin',hx-16*z,hy-70*z,30*z); return; } const k=Math.min(1,u), x=hx-16*z+(bx+8*z-hx+16*z)*k+(u>1?-10*(u-1)*4:0), y=hy-70*z+(by-hy+70*z)*k-Math.sin(k*Math.PI)*62*z+(u>1?(u-1)*4*70*z:0); b.save(); b.translate(x,y); b.rotate(-u*4); drawCropIcon(b,'pumpkin',0,0,30*z); b.restore(); },
-  over(Z,L){ const S=Z.S, p=puntPlace(); if(Z.st==='go'&&S.ph==='power') fzGauge(WIDE?p.x+70:LW/2,p.gy-(WIDE?212:214)*p.z,190,S.v,0.8,0.97,S.down?"":HT("Hold, then let go",keyWords("Hold "+(padOn()?PADCH.cross:"J")+", then let go"))); else if(Z.st==='go'&&S.ph==='lob'&&S.n<2) say_(()=>TO("Kick as the ring closes!",WIDE?p.x+70:LW/2,p.gy-226*p.z,20,'#ffe08a','center',true)); if(Z.st==='go'&&S.p) say_(()=>TO(Math.round(fzMe().show)+"'",LW/2,L.T0+(WIDE?108:180),30,'#ffffff','center',true)); if(Z.st==='rival'&&S.p&&!Z.riv.r.col) say_(()=>TO(Math.round(Z.riv.r.show)+"'",LW/2,L.T0+(WIDE?108:180),30,'#ffffff','center',true)); }};
+  over(Z,L){ const S=Z.S, p=puntPlace(); if(Z.st==='go'&&S.ph==='power') fzGauge(WIDE?p.x+70:LW/2,p.gy-(WIDE?212:214)*p.z,190,S.v,0.8,0.97,S.down?"":HT("Hold, then let go",keyWords("Hold "+(padOn()?PADCH.cross:"J")+", then let go"))); else if(Z.st==='go'&&S.ph==='lob'&&S.n<2) say_(()=>TO("Kick as the ring closes!",WIDE?p.x+70:LW/2,p.gy-226*p.z,20,'#ffe08a','center',true)); if(Z.st==='go'&&S.p) say_(()=>TO(Math.round(fzMe().show)+"'",LW/2,L.T0+(WIDE?132:204),30,'#ffffff','center',true)); if(Z.st==='rival'&&S.p&&!Z.riv.r.col) say_(()=>TO(Math.round(Z.riv.r.show)+"'",LW/2,L.T0+(WIDE?132:204),30,'#ffffff','center',true)); }};
 
 /* ================================================================
    FALL: BEST IN SHOW. Pick a crop (or borrow Ginger's carrot), polish it in three strokes, each let go in the gold, and three judges
@@ -493,24 +510,24 @@ FZG.show={name:"Best in Show",host:'Ginger',hostArt:'ginger',back:'backdrop_fall
   status:Z=>Z.st==='go'&&Z.S.ph==='polish'?"Polish "+Math.min(3,Z.S.i+1)+" of 3":"Out of 30",
   split:(sc,mix)=>{ const a=clamp(Math.round(sc*mix[0]),1,10), z=clamp(Math.round(sc*mix[1]),1,10); return [a,z,clamp(sc-a-z,0,10)]; },
   rivalStart(Z,q){ const c=this.split(q.r.sc,q.R.mix); q.cards=c; q.r.sc=c[0]+c[1]+c[2]; q.seen=0; }, rivalSkip(Z,q){ q.seen=3; },
-  grid(Z){ const L=fzL(), n=Z.S.L.length, cols=WIDE?Math.min(8,Math.floor((SCR_W-214)/70)):4, w=WIDE?70:82, h=WIDE?66:72, rows=Math.ceil(n/cols), W=cols*w+16, H=rows*h+88, CX=WIDE?(L.X0+L.X1-186)/2:LW/2, x=CX-W/2, y=WIDE?L.T0+84:L.T0+Math.max(156,(L.H-H)/2+40); return {x,y,w:W,h:H,cols,cw:w,ch:h,at:i=>({x:x+8+(i%cols)*w,y:y+10+Math.floor(i/cols)*h,w:w-2,h:h-2}),btn:{x:CX-70,y:y+H-40,w:140,h:32}}; },
+  grid(Z){ const L=fzL(), n=Z.S.L.length, cols=WIDE?Math.min(8,Math.floor((SCR_W-214)/70)):4, w=WIDE?70:82, rows=Math.ceil(n/cols), h=WIDE?66:clamp((L.H-284)/rows,42,72), W=cols*w+16, H=rows*h+88, CX=WIDE?(L.X0+L.X1-186)/2:LW/2, x=CX-W/2, y=WIDE?L.T0+108:L.T0+Math.max(180,(L.H-H)/2+40); return {x,y,w:W,h:H,cols,cw:w,ch:h,at:i=>({x:x+8+(i%cols)*w,y:y+10+Math.floor(i/cols)*h,w:w-2,h:h-2}),btn:{x:CX-70,y:y+H-40,w:140,h:32}}; },
   key(Z,k){ const S=Z.S; if(S.ph!=='pick') return false; const G0=this.grid(Z), n=S.L.length; let i=S.sel; if(isLeft(k)) i--; else if(isRight(k)) i++; else if(isUp(k)) i-=G0.cols; else if(isDown(k)) i=Math.floor(i/G0.cols)<Math.floor((n-1)/G0.cols)?Math.min(n-1,i+G0.cols):i; else return false; if(i>=0&&i<n&&i!==S.sel){ S.sel=i; sfxAt('menu_move'); } return true; },
   touch(Z,x,y){ const S=Z.S; if(S.ph!=='pick') return false; const G0=this.grid(Z), i=S.L.findIndex((_,j)=>fzIn(G0.at(j),x,y,0)); if(i>=0){ if(S.sel===i) this.press(Z); else { S.sel=i; sfxAt('menu_move'); } } else if(fzIn(G0.btn,x,y)) this.press(Z); return true; },
-  press(Z){ const S=Z.S; if(S.ph==='pick'){ const e=S.L[S.sel]; S.it=e; S.ph='polish'; S.t=0; S.i=0; S.q=[]; S.v=0; S.down=false; sfxAt('menu_confirm'); if(!Z.fun&&!e.lent){ G.crops[e.k]--; if(G.crops[e.k]<=0) delete G.crops[e.k]; } if(e.lent) fzSay("That one's mine. It's a carrot, but it tries.",2600,'ginger'); return; }
+  press(Z){ const S=Z.S; if(S.ph==='judge'){ fzNextCard(S); return; } if(S.ph==='pick'){ const e=S.L[S.sel]; S.it=e; S.ph='polish'; S.t=0; S.i=0; S.q=[]; S.v=0; S.down=false; sfxAt('menu_confirm'); if(!Z.fun&&!e.lent){ G.crops[e.k]--; if(G.crops[e.k]<=0) delete G.crops[e.k]; } if(e.lent) fzSay("That one's mine. It's a carrot, but it tries.",2600,'ginger'); return; }
     if(S.ph==='polish'&&S.i<3&&S.t>250){ S.down=true; } },
   release(Z){ const S=Z.S; if(S.ph!=='polish'||!S.down) return; S.down=false; const [,a,z]=SHOW_STROKES[S.i], v=S.v, mid=(a+z)/2, q=v>z?Math.max(1,6-(v-z)*70):v>=a?10-Math.round(Math.abs(v-mid)/(z-a)*2):Math.max(1,9-(a-v)*16), p=this.spot(); S.q.push(q); S.i++; S.t=0; S.v=0; S.shine=(S.shine||0)+q/30; const w=v>z?["Too much!",'#ff9a8a']:v>=a?["Shining!",'#ffe08a']:q>5?["Nearly",'#b8f0a0']:["A little more",'#c8d4ff']; fzPop(w[0],p.x,p.y-84*p.z,w[1],27); sfxAt(v>=a&&v<=z?'fest_shine':'fest_miss');
     if(v>=a&&v<=z) for(let i=0;i<10;i++) glow({x:p.x+rnd(-34,34),y:p.y-rnd(10,70),vy:-0.03,size:rnd(3,7),life:rnd(400,800),col:'#fff2b8'}); if(S.i>=3){ S.ph='judge'; S.t=-500; S.seen=0; const sh=Math.round(S.q.reduce((x,y)=>x+y,0)/3); S.cards=[showSize(S.it.k),showSeason(S.it.k),clamp(sh,1,10)]; } },
   tick(Z,dt){ const S=Z.S; S.t+=dt; if(S.ph==='polish'&&S.down){ S.v=Math.min(1.05,S.v+dt/SHOW_STROKES[S.i][0]); if(S.v>=1.05) this.release(Z); }
-    const flip=(q,t,row,talk)=>{ const n=clamp(Math.floor(t/1050)+1,0,3); if(t<0) return; q.seen=q.seen||0; while(q.seen<n){ row.show+=q.cards[q.seen]; const j=SHOW_J[q.seen]; if(talk) fzSay(showSaid(j[0],q.cards[q.seen]),1500,j[1]); q.seen++; sfxAt('fest_card'); } };
+    const flip=(q,t,row,talk)=>{ const n=clamp(Math.floor(t/(talk?JUDGE_MS:1050))+1,0,3); if(t<0) return; q.seen=q.seen||0; while(q.seen<n){ row.show+=q.cards[q.seen]; const j=SHOW_J[q.seen]; if(talk) fzSay(showSaid(j[0],q.cards[q.seen]),1500,j[1]); q.seen++; sfxAt('fest_card'); } };
     if(Z.st==='rival'&&!Z.riv.over) flip(Z.riv,Z.riv.t-1700,Z.riv.r,false);
-    if(Z.st==='go'&&S.ph==='judge'){ flip(S,S.t,fzMe(),true); if(S.t>4300) fzFinish(S.cards[0]+S.cards[1]+S.cards[2]); } },
+    if(Z.st==='go'&&S.ph==='judge'){ flip(S,S.t,fzMe(),true); if(S.t>JUDGE_MS*3+1200) fzFinish(S.cards[0]+S.cards[1]+S.cards[2]); } },
   spot(){ const L=fzL(); return {x:L.cx,y:WIDE?L.T1-104:L.T0+L.H*0.7,z:WIDE?1.05:0.95}; },
   draw(Z,dt,L){ const S=Z.S, p=this.spot(), z=p.z, ty=p.y+18*z, X=WIDE?210:158; fzBg(fzBackOf(this),ty-92*z,WIDE?0.62:0.6); fzTint();
     /* the three judges behind a long table */
-    SHOW_J.forEach(([,id],i)=>fzFolk(id,p.x+(i-1)*(WIDE?128:104),ty+4*z,z*0.94,'idle_down',{noShadow:true}));
+    SHOW_J.forEach(([,id],i)=>fzFolk(id,p.x+(i-1)*(WIDE?112:104),ty+4*z,z*0.94,'idle_down',{noShadow:true}));
     drawCloth(p.x-X,ty-52*z,X*2,24*z,60*z);
     const q=Z.st==='rival'?Z.riv:null, cards=q?q.cards:S.cards, seen=q?(q.over?3:q.seen):S.seen||0;
-    SHOW_J.forEach((j,i)=>{ const cx=p.x+(i-1)*(WIDE?128:104), cy=ty-60*z; if(Z.st!=='talk'&&!(Z.st==='go'&&S.ph==='pick')) say_(()=>TO(SHOW_L[i],cx,ty-(i===1?140:165)*z,16,'#ffe9b8','center',true)); if(cards&&i<seen) judgeCard(cx+(WIDE?36:27)*z,cy-20*z,cards[i],z); });
+    SHOW_J.forEach((j,i)=>{ const cx=p.x+(i-1)*(WIDE?112:104), cy=ty-60*z; if(Z.st!=='talk'&&!(Z.st==='go'&&(S.ph==='pick'||!WIDE&&S.ph==='polish'))) say_(()=>TO(SHOW_L[i],cx,ty-(i===1?140:165)*z,16,'#ffe9b8','center',true)); if(cards&&i<seen) judgeCard(cx+(WIDE?36:27)*z,cy-20*z,cards[i],z); });
     /* what's being shown, on a cushion before them */
     const it=q?q.R:S.it||(Z.st==='go'&&S.ph==='pick'?S.L[S.sel]:null), up=q?clamp((q.t-500)/420,0,1):1;
     yardShadow(p.x,ty+44*z,54*z); drawCushion(p.x,ty+40*z,z);
@@ -518,8 +535,8 @@ FZG.show={name:"Best in Show",host:'Ginger',hostArt:'ginger',back:'backdrop_fall
       if(sh>0.3&&Math.random()<sh*0.05) glow({x:p.x+rnd(-0.4,0.4)*sz,y:y+rnd(-0.4,0.3)*sz,size:rnd(5,9),life:420,col:'#ffffff'});
       if(S.ph==='polish'&&Z.st==='go'){ const k=S.down?Math.sin(S.v*30)*24*z:30*z; drawShopPic('cleaning cloth',p.x+k,y+(S.down?Math.cos(S.v*15)*9*z:8*z),34*z,34*z); } }
     if(WIDE||q){ const x=p.x-(WIDE?272:138)*(WIDE?1:0.98); if(q) fzFolk(q.r.art,x,ty+62*z,z*(WIDE?1:0.8),'idle_southeast'); else fzKait(x,ty+62*z,z*(WIDE?1:0.8),3,false); } else fzKait(LW*0.12,ty+66*z,z*0.8,3,false); },
-  over(Z,L){ const S=Z.S; if(Z.st!=='go') return; const p=this.spot(); if(S.ph==='polish'&&S.i<3){ const s=SHOW_STROKES[S.i]; fzGauge(p.x,L.T0+(WIDE?118:190),200,S.v,s[1],s[2],S.i===0&&!S.down?HT("Hold to polish, let go when it shines",keyWords("Hold "+(padOn()?PADCH.cross:"J")+" to polish, let go when it shines")):""); }
-    if(S.ph==='pick'){ const G0=this.grid(Z); rpgWin(G0); S.L.forEach((e,i)=>{ const r=G0.at(i), on=i===S.sel; if(on){ b.fillStyle='rgba(255,214,110,.3)'; b.beginPath(); b.roundRect(r.x,r.y,r.w,r.h,6); b.fill(); b.strokeStyle='#ffe08a'; b.lineWidth=1.4; b.stroke(); } drawCropIcon(b,e.k,r.x+r.w/2,r.y+r.h*0.4,38); say_(()=>TSfit(e.lent?"Ginger's":SPECIES[e.k].name,r.x+r.w/2,r.y+r.h-7,r.w-6,13,on?WIN_TXT.gold:WIN_TXT.body,'center',false,0.7)); });
+  over(Z,L){ const S=Z.S; if(Z.st!=='go') return; const p=this.spot(); if(S.ph==='polish'&&S.i<3){ const s=SHOW_STROKES[S.i]; fzGauge(p.x,L.T0+(WIDE?142:214),200,S.v,s[1],s[2],S.i===0&&!S.down?HT("Hold to polish, let go when it shines",keyWords("Hold "+(padOn()?PADCH.cross:"J")+" to polish, let go when it shines")):""); }
+    if(S.ph==='pick'){ const G0=this.grid(Z); rpgWin(G0); S.L.forEach((e,i)=>{ const r=G0.at(i), on=i===S.sel; if(on){ b.fillStyle='rgba(255,214,110,.3)'; b.beginPath(); b.roundRect(r.x,r.y,r.w,r.h,6); b.fill(); b.strokeStyle='#ffe08a'; b.lineWidth=1.4; b.stroke(); } drawCropIcon(b,e.k,r.x+r.w/2,r.y+r.h*0.4,Math.min(38,r.h*0.66)); say_(()=>TSfit(e.lent?"Ginger's":SPECIES[e.k].name,r.x+r.w/2,r.y+r.h-7,r.w-6,13,on?WIN_TXT.gold:WIN_TXT.body,'center',false,0.7)); });
       const e=S.L[S.sel]; winButton(G0.btn.x,G0.btn.y,G0.btn.w,G0.btn.h,true); say_(()=>{ TSfit(e.lent?"A carrot, on loan from Ginger":SPECIES[e.k].name+"  ·  you have "+G.crops[e.k],G0.btn.x+70,G0.btn.y-9,G0.w-20,16,WIN_TXT.title,'center',true); TS("Show this one",G0.btn.x+70,G0.btn.y+21,17,WIN_TXT.title,'center',true); }); } }};
 /* a table with a cloth hanging down its front (x, y its top's back edge; d how deep the top looks, h how far the cloth hangs) */
 function drawCloth(x,y,w,d,h){ const ink='#3b2a20', c1='#f1e6cc', c2=season()==='spring'?'#dd93a9':season()==='summer'?'#6aa2c4':'#c56a35'; b.save(); b.lineJoin='round'; yardShadow(x+w/2,y+d+h,w*0.52); const n=Math.round(w/26);
@@ -557,11 +574,11 @@ FZG.last={name:"Last One Standing",title:Z=>Z.S.won?"Second place!":"Down she go
     if(S.ph==='toast'&&S.t>1100){ S.ph='tap'; }
     if(S.ph==='tap'){ const bt=LAST_BEAT[S.r], k=Math.floor((S.t-LAST_LEAD)/bt); if(k>=0&&k!==S.beat&&S.t<S.end-500){ S.beat=k; blip(k%2?98:73.4,0.11,0.13,'triangle'); }
       for(const n of S.L){ if(!n.tap){ if(!n.hit&&S.t>=n.t){ n.hit=G.t; blip(293.66*Math.pow(2,n.n/12),0.18,0.06,'triangle'); } } else if(!n.hit&&!n.miss&&S.t>n.t+LAST_HIT+30){ n.miss=true; this.hic(Z); if(S.ph!=='tap') return; } }
-      if(S.t>S.end){ S.beat=-1; Z.board.forEach(r=>{ if(!r.fell) r.show=r.col?1e8+S.r:S.r+1; }); if(S.r===5){ this.down(Z,true); return; } const o=LAST_OUT[S.r]; if(o){ S.ph='gag'; S.t=0; const r=fzRow(o.who); r.fell=G.t; r.show=r.sc=S.r+1; S.outN=(S.outN||0)+1; sfxAt('fest_out'); fzSay(o.t,2700,o.face); } else { S.ph='gag'; S.t=700; fzSay("Everybody's fine. Everybody's always fine after the first one.",2300,'phil-grin'); } } }
-    else if(S.ph==='gag'&&S.t>2800) this.round(Z);
-    else if(S.ph==='down'&&S.t>3600){ const col=fzRow('Sister Colette'); col.show=col.sc=1e9; if(!S.won) Z.board.forEach(r=>{ if(!r.fell&&!r.col&&!r.me){ r.sc=r.R.base; r.show=r.sc; } }); this.done(Z); } },
+      if(S.t>S.end){ S.beat=-1; Z.board.forEach(r=>{ if(!r.fell) r.show=r.col?1e8+S.r:S.r+1; }); if(S.r===5){ this.down(Z,true); return; } const o=LAST_OUT[S.r]; if(o){ S.ph='gag'; S.t=0; const r=fzRow(o.who); r.fell=G.t; r.show=r.sc=S.r+1; S.outN=(S.outN||0)+1; sfxAt('fest_out'); S.hold=Math.max(2800,fzRead(o.t)); fzSay(o.t,S.hold,o.face); } else { const w="Everybody's fine. Everybody's always fine after the first one."; S.ph='gag'; S.t=0; S.hold=fzRead(w); fzSay(w,S.hold,'phil-grin'); } } }
+    else if(S.ph==='gag'&&S.t>S.hold) this.round(Z);
+    else if(S.ph==='down'&&S.t>fzRead(Z.say)){ const col=fzRow('Sister Colette'); col.show=col.sc=1e9; if(!S.won) Z.board.forEach(r=>{ if(!r.fell&&!r.col&&!r.me){ r.sc=r.R.base; r.show=r.sc; } }); this.done(Z); } },
   done(Z){ const S=Z.S, R=fzRec(), first=!R.toad; Z.fun=true; fzFinish(fzMe().sc); Z.t=0; Z.place=S.won?2:9; if(S.won&&first){ R.toad=1; G.coins+=600; Z.coins=600; for(let i=0;i<60;i++) Z.conf.push(fzPaper()); befriend('Phil',3,'fest'); } fzSay(S.won?this.win:this.lose,9e9,S.won?'phil-grin':'phil'); sfxAt(S.won?'festival_win':'festival_place'); passTime(20); autoSave(); },
-  lay(){ const L=fzL(); const x=WIDE?Math.max(L.X0+50,L.cx-230):64; return {x,y:WIDE?L.T0+124:L.T0+L.H*0.37,w:WIDE?Math.min(470,L.X1-214-x):LW-84,v:WIDE?0.2:0.15}; },
+  lay(){ const L=fzL(); const x=WIDE?Math.max(L.X0+50,L.cx-230):64; return {x,y:WIDE?L.T0+138:L.T0+L.H*0.37,w:WIDE?Math.min(470,L.X1-214-x):LW-84,v:WIDE?0.2:0.15}; },
   draw(Z,dt,L){ const S=Z.S, sw=S.sway, im=barWall(), a=Math.sin(G.t/900)*sw*0.045+Math.sin(G.t/530)*sw*0.018, cy=L.T0+L.H/2; b.save(); b.translate(L.cx+Math.sin(G.t/1150)*sw*16+(S.jolt>0?Math.sin(S.jolt*30)*7*S.jolt:0),cy+Math.sin(G.t/700)*sw*7-(S.jolt>0?S.jolt*8:0)); b.rotate(a); const z0=1.07+sw*0.05; b.scale(z0,z0); b.translate(-L.cx,-cy);
     px(b,L.X0-60,L.T0-60,SCR_W+120,L.H+120,'#1d120c'); const cnt=WIDE?L.T1-104:L.T0+L.H*0.72;
     if(im){ const h=Math.max(cnt-L.T0+66,(SCR_W+90)/im.width*im.height), w=h*im.width/im.height; b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(im,L.cx-w/2,cnt+6-h,w,h); if(sw>0.15){ b.globalAlpha=Math.min(0.42,sw*0.42); b.drawImage(im,L.cx-w/2+Math.sin(G.t/800)*sw*15,cnt+6-h+Math.cos(G.t/640)*sw*4,w,h); b.globalAlpha=1; } }
@@ -620,7 +637,7 @@ startGame=(was=>function(){ const r=was.apply(this,arguments); if(FEST_STEP&&(PA
    three the same).
    ================================================================ */
 const BLOOMS={ /* family of color, rarity out of ten, the picture (or one of the lent ones', repainted: like, to) */
-  daisy:{c:'white',r:5},violet:{c:'purple',r:5},snowdrop:{c:'white',r:7},mtnlily:{c:'pink',r:10},edelweiss:{c:'white',r:10},gentian:{c:'blue',r:10},frostrose:{c:'blue',r:10},sunflower:{c:'yellow',r:6,crop:true,name:"Sunflower"}};
+  daisy:{c:'white',r:5},violet:{c:'purple',r:5},snowdrop:{c:'white',r:7},mtnlily:{c:'pink',r:10},edelweiss:{c:'white',r:10},gentian:{c:'blue',r:10},frostrose:{c:'blue',r:10},sunflower:{c:'yellow',r:6,crop:true,name:"Sunflower"},magnolia:{c:'white',r:8},camellia:{c:'pink',r:8},spiderlily:{c:'red',r:8},ghostpipe:{c:'white',r:9}};
 const BLOOM_LENT=[{n:"Red Rose",c:'red',like:'frost rose',to:'#d8303c'},{n:"Pink Rose",c:'pink',like:'frost rose',to:'#ee86a8'},{n:"Yellow Rose",c:'yellow',like:'frost rose',to:'#f2c23a'},{n:"Orange Lily",c:'orange',like:'alpine lily',to:'#f0842c'},{n:"Daisies",c:'white',pic:'wild daisy'},{n:"Violets",c:'purple',pic:'wood violet'},{n:"Blue Violets",c:'blue',like:'wood violet',to:'#4a78e0'}];
 const BLOOM_THEME=[{n:"Sunrise",say:"This year's vase is \"Sunrise.\" Reds and pinks, oranges, golds. Everything that says good morning.",ok:['red','pink','orange','yellow']},{n:"Moonlight",say:"This year's vase is \"Moonlight.\" White, blue and purple. Quiet colors. The ones that whisper.",ok:['white','blue','purple']},
   {n:"First Day of Spring",say:"This year's vase is \"First Day of Spring.\" One warm, one cool, one white. Like the weather, before lunch.",one:[['red','pink','orange','yellow'],['blue','purple'],['white']]},{n:"Somebody's Blushing",say:"This year's vase is \"Somebody's Blushing.\" Reds, pinks and white. It isn't about anybody.",ok:['red','pink','white']}];
@@ -653,22 +670,22 @@ FZG.flowers={name:"Flower Show",host:'Ginger',hostArt:'ginger',back:'backdrop_sp
   left:(S,e)=>e.lent?9:e.have-S.set.filter(q=>q.k===e.k).length,
   split:FZG.show.split, rivalStart(Z,q){ const c=this.split(q.r.sc,q.R.mix); q.cards=c; q.r.sc=c[0]+c[1]+c[2]; q.seen=0; }, rivalSkip(Z,q){ q.seen=3; },
   color(L){ const T=bloomTheme(); if(T.ok) return Math.round(L.filter(e=>T.ok.includes(e.c)).length/3*10); const free=L.slice(); let n=0; T.one.forEach(g=>{ const i=free.findIndex(e=>g.includes(e.c)); if(i>=0){ free.splice(i,1); n++; } }); return Math.round(n/3*10); },
-  grid(Z){ const L=fzL(), n=Z.S.L.length, cols=WIDE?4:5, w=WIDE?64:66, h=WIDE?58:58, rows=Math.ceil(n/cols), W=cols*w+16, H=rows*h+44, x=WIDE?L.X0+12:LW/2-W/2, y=WIDE?L.T0+84:L.T0+154; return {x,y,w:W,h:H,cols,at:i=>({x:x+8+(i%cols)*w,y:y+8+Math.floor(i/cols)*h,w:w-2,h:h-2})}; },
+  grid(Z){ const L=fzL(), n=Z.S.L.length, cols=WIDE?4:5, w=WIDE?64:66, h=WIDE?58:58, rows=Math.ceil(n/cols), W=cols*w+16, H=rows*h+44, x=WIDE?L.X0+12:LW/2-W/2, y=WIDE?L.T0+108:L.T0+178; return {x,y,w:W,h:H,cols,at:i=>({x:x+8+(i%cols)*w,y:y+8+Math.floor(i/cols)*h,w:w-2,h:h-2})}; },
   key(Z,k){ const S=Z.S; if(S.ph!=='pick') return false; const G0=this.grid(Z), n=S.L.length; let i=S.sel; if(isLeft(k)) i--; else if(isRight(k)) i++; else if(isUp(k)) i-=G0.cols; else if(isDown(k)) i=Math.floor(i/G0.cols)<Math.floor((n-1)/G0.cols)?Math.min(n-1,i+G0.cols):i; else return false; if(i>=0&&i<n&&i!==S.sel){ S.sel=i; sfxAt('menu_move'); } return true; },
   touch(Z,x,y){ const S=Z.S; if(S.ph!=='pick') return false; const G0=this.grid(Z), i=S.L.findIndex((_,j)=>fzIn(G0.at(j),x,y,0)); if(i>=0){ if(S.sel===i) this.press(Z); else { S.sel=i; sfxAt('menu_move'); } } return true; },
-  press(Z){ const S=Z.S; if(S.ph==='pick'){ if(S.t<220) return; const e=S.L[S.sel]; if(this.left(S,e)<1){ sfxAt('cant_do_that'); return; } S.it=e; S.ph='set'; S.t=0; S.ph0=Math.random()<0.5?0:0.5; sfxAt('menu_confirm'); return; }
+  press(Z){ const S=Z.S; if(S.ph==='judge'){ fzNextCard(S); return; } if(S.ph==='pick'){ if(S.t<220) return; const e=S.L[S.sel]; if(this.left(S,e)<1){ sfxAt('cant_do_that'); return; } S.it=e; S.ph='set'; S.t=0; S.ph0=Math.random()<0.5?0:0.5; sfxAt('menu_confirm'); return; }
     if(S.ph==='set'&&S.t>200){ const y=this.lift(S,S.t-fzLate()), e=Math.abs(y-BLOOM_AT[S.i]), q=clamp(11-e*30,1,10), P=this.head(S.i,y); S.set.push({...S.it,y}); S.q.push(q); fzPop(q>8.6?"Just right!":q>6?"Lovely":y>BLOOM_AT[S.i]?"A bit tall":"A bit low",P.x,P.y-26,q>8.6?'#ffe08a':q>6?'#b8f0a0':'#c8d4ff',25); sfxAt(q>8.6?'fest_shine':'fest_point'); if(q>8.6) for(let i=0;i<9;i++) glow({x:P.x+rnd(-20,20),y:P.y+rnd(-20,20),vy:-0.03,size:rnd(3,6),life:rnd(400,800),col:'#fff2b8'});
       S.i++; S.t=0; if(S.i<3) S.ph='pick'; else { S.ph='judge'; S.t=-900; S.seen=0; const same=S.set.every(e=>bloomName(e)===bloomName(S.set[0])); S.cards=[this.color(S.set),Math.round(S.set.reduce((a,e)=>a+e.r,0)/3),clamp(Math.round(S.q.reduce((a,v)=>a+v,0)/3)-(same?3:0),1,10)];
         if(!Z.fun) S.set.forEach(e=>{ if(e.lent) return; const B=e.crop?G.crops:G.goods; B[e.k]--; if(!(B[e.k]>0)) delete B[e.k]; }); } } },
   lift:(S,t)=>0.6-0.55*Math.cos((Math.max(0,t)/BLOOM_MS[Math.min(2,S.i)]+S.ph0)*TAU),
   head(i,y){ const p=this.spot(), a=[-0.5,0,0.5][i], r=(30+44*y)*p.z, x0=p.x+(i-1)*4*p.z, y0=p.y-43*p.z; return {x:x0+Math.sin(a)*r,y:y0-Math.cos(a)*r,a,x0,y0,r}; },
-  tick(Z,dt){ const S=Z.S; S.t+=dt; const flip=(q,t,row,talk)=>{ const n=clamp(Math.floor(t/1050)+1,0,3); if(t<0) return; q.seen=q.seen||0; while(q.seen<n){ row.show+=q.cards[q.seen]; const j=BLOOM_J[q.seen]; if(talk) fzSay(bloomSaid(j[0],q.cards[q.seen]),1500,j[1]); q.seen++; sfxAt('fest_card'); } };
-    if(Z.st==='rival'&&!Z.riv.over) flip(Z.riv,Z.riv.t-1700,Z.riv.r,false); if(Z.st==='go'&&S.ph==='judge'){ flip(S,S.t,fzMe(),true); if(S.t>4300) fzFinish(S.cards[0]+S.cards[1]+S.cards[2]); } },
+  tick(Z,dt){ const S=Z.S; S.t+=dt; const flip=(q,t,row,talk)=>{ const n=clamp(Math.floor(t/(talk?JUDGE_MS:1050))+1,0,3); if(t<0) return; q.seen=q.seen||0; while(q.seen<n){ row.show+=q.cards[q.seen]; const j=BLOOM_J[q.seen]; if(talk) fzSay(bloomSaid(j[0],q.cards[q.seen]),1500,j[1]); q.seen++; sfxAt('fest_card'); } };
+    if(Z.st==='rival'&&!Z.riv.over) flip(Z.riv,Z.riv.t-1700,Z.riv.r,false); if(Z.st==='go'&&S.ph==='judge'){ flip(S,S.t,fzMe(),true); if(S.t>JUDGE_MS*3+1200) fzFinish(S.cards[0]+S.cards[1]+S.cards[2]); } },
   spot(){ const L=fzL(), pick=0; return {x:L.cx+(WIDE?clamp((800-SCR_W)/160,0,1)*47:0),y:WIDE?L.T1-62:L.T0+L.H*0.86,z:WIDE?1.05:0.95}; },
   draw(Z,dt,L){ const S=Z.S, p=this.spot(), z=p.z, ty=p.y-22*z, X=WIDE?210:158; fzBg(fzBackOf(this),ty-92*z,WIDE?0.62:0.6); fzTint();
     BLOOM_J.forEach(([,id],i)=>fzFolk(id,p.x+(i-1)*(WIDE?128:104),ty+4*z,z*0.94,'idle_down',{noShadow:true})); drawCloth(p.x-X,ty-52*z,X*2,24*z,60*z);
     const q=Z.st==='rival'?Z.riv:null, cards=q?q.cards:S.cards, seen=q?(q.over?3:q.seen):S.seen||0, judged=Z.st!=='talk'&&!(Z.st==='go'&&S.ph!=='judge');
-    BLOOM_J.forEach((j,i)=>{ const cx=p.x+(i-1)*(WIDE?128:104), cy=ty-60*z; if(judged) say_(()=>TO(j[2],cx,ty-(i===1?166:150)*z,16,'#ffe9b8','center',true)); if(cards&&i<seen) judgeCard(cx+(i===1?WIDE?56:44:WIDE?36:27)*z,cy-(i===1?62:20)*z,cards[i],z,i===1); });
+    BLOOM_J.forEach((j,i)=>{ const cx=p.x+(i-1)*(WIDE?128:104), cy=ty-60*z; if(judged) say_(()=>TO(j[2],cx,ty-(i===1?166:i&&WIDE?143:150)*z,16,'#ffe9b8','center',true)); if(cards&&i<seen) judgeCard(cx+(i===1?WIDE?56:44:WIDE?36:27)*z,cy-(i===1?62:20)*z,cards[i],z,i===1); });
     /* the vase and what's in it */
     yardShadow(p.x,p.y+3*z,42*z); drawVase(p.x,p.y,z,'in'); const up=q?clamp((q.t-450)/900,0,1):1, set=q?q.R.set.map((e,i)=>e&&{...e,y:BLOOM_AT[i]*(q.R.who==='Lil'?1:0.86)}):S.set;
     [0,2,1].forEach(i=>{ const e=set[i], live=Z.st==='go'&&S.ph==='set'&&S.i===i; if(!e&&!live) return; const u=q?clamp(up*3-i,0,1):1; if(u<=0) return; const y=live?this.lift(S,S.t):e.y, P=this.head(i,y); this.stem(live?S.it:e,i,P,z,(1-u)*70,live); });
@@ -679,7 +696,7 @@ FZG.flowers={name:"Flower Show",host:'Ginger',hostArt:'ginger',back:'backdrop_sp
   stem(e,i,P,z,off,live){ const h=(e.like==='frost rose'||e.k==='frostrose'?57:e.pic==='wood violet'||e.like==='wood violet'||e.k==='violet'||e.k==='snowdrop'?49:e.crop?40:58)*z, sw=live?Math.sin(G.t/260)*0.02:Math.sin(G.t/900+i*2)*0.01; b.save(); if(off){ b.globalAlpha=clamp(1.4-off/50,0,1); b.translate(0,-off); }
     b.translate(P.x0,P.y0); b.rotate(P.a+sw); b.translate(0,-P.r);      /* (turned about the vase's mouth, so whatever stem its picture has runs straight down into it) */
     b.strokeStyle='#2c4a22'; b.lineWidth=3.6*z; b.lineCap='round'; b.beginPath(); b.moveTo(0,P.r+4*z); b.lineTo(0,0); b.stroke(); b.strokeStyle='#5f9a48'; b.lineWidth=2*z; b.stroke(); if(e.fish) { glowAt(0,0,34*z,'#fff6d8',0.5); drawGoodIcon(b,e.fish,0,4*z,42*z); } else { b.beginPath(); b.rect(-80,-120,160,120+P.r+3*z); b.clip(); drawBloom(e,0,h*0.3,h); } b.restore(); },
-  over(Z,L){ const S=Z.S; if(Z.st!=='go') return; const p=this.spot(); if(S.ph==='set'&&S.i===0) say_(()=>TO(HT("Tap when it meets the line",keyWords("Press "+(padOn()?PADCH.cross:"J")+" when it meets the line")),p.x,WIDE?L.T0+106:L.T0+178,18,'#ffe08a','center',true));
+  over(Z,L){ const S=Z.S; if(Z.st!=='go') return; const p=this.spot(); if(S.ph==='set'&&S.i===0) say_(()=>TO(HT("Tap when it meets the line",keyWords("Press "+(padOn()?PADCH.cross:"J")+" when it meets the line")),p.x,WIDE?L.T0+130:L.T0+202,18,'#ffe08a','center',true));
     if(S.ph==='pick'){ const G0=this.grid(Z), T=bloomTheme(), fits=e=>T.ok?T.ok.includes(e.c):true; rpgWin(G0); S.L.forEach((e,i)=>{ const r=G0.at(i), on=i===S.sel, n=this.left(S,e); if(on){ b.fillStyle='rgba(255,214,110,.3)'; b.beginPath(); b.roundRect(r.x,r.y,r.w,r.h,6); b.fill(); b.strokeStyle='#ffe08a'; b.lineWidth=1.4; b.stroke(); } b.save(); if(n<1) b.globalAlpha=0.3; drawBloom(e,r.x+r.w/2,r.y+r.h*0.5,r.h-10); b.restore(); if(!e.lent) say_(()=>TO("x"+Math.max(0,n),r.x+r.w-4,r.y+r.h-5,14,'#ffe08a','right',true)); });
       const e=S.L[S.sel]; say_(()=>{ TSfit(bloomName(e)+(e.lent?", on loan":""),G0.x+12,G0.y+G0.h-13,G0.w*0.62,16,WIN_TXT.title,'left',true); TS((S.i+1)+" of 3",G0.x+G0.w-12,G0.y+G0.h-13,16,WIN_TXT.gold,'right',true); }); } }};
 
@@ -693,9 +710,9 @@ const cookTaste=v=>v>=92?"I need to sit down. No, I need to STAND UP.":v>=84?"SI
 const cookOff=o=>({ready:()=>!!cookImg(),hostArt:'chason',host:'Chason',back:'backdrop_spring',unit:v=>String(Math.round(v)),ms:5200,fixed:false,sub:"Out of 100",turn:"Apron on, sis! You're up.",
   win:"Blue ribbon! I'm going to be thinking about that bite all week.",lose:"That was GOOD, sis. Judges are full. Judges is me.",
   start(Z){ Z.S={ph:'wait',t:0,R:null}; }, go(Z){ const S=Z.S; S.ph='hat'; S.t=0; S.id=this.dish(Z); S.R=RECIPES.find(r=>r.id===S.id); },
-  status:Z=>"Out of 100", press(Z){ const S=Z.S; if(S.ph==='hat'&&S.t>900) this.cook(Z); else if(S.ph==='taste'&&S.t>1500) S.t=9999; },
+  status:Z=>"Out of 100", press(Z){ const S=Z.S; if(S.ph==='hat'&&S.t>900) this.cook(Z); else if(S.ph==='taste'&&S.said&&S.t>2600) S.t=1e9; },
   cook(Z){ const S=Z.S; S.ph='cook'; S.t=0; sfxAt('menu_confirm'); startCooking(S.R); CKG.fest=true; CKG.ings=S.R.needs.map(([k])=>typeof k==='object'?'redfish':k); },
-  tick(Z,dt){ const S=Z.S; S.t+=dt; if(Z.st!=='go') return; if(S.ph==='hat'&&S.t>3400) this.cook(Z); if(S.ph==='taste'){ fzMe().show=S.sc*clamp((S.t-700)/1300,0,1); if(!S.said&&S.t>2000){ S.said=true; fzSay(cookTaste(S.sc),9e9,S.sc>=70?'chason-pumped':S.sc>=50?'chason-grin':'chason-sad'); fzPop(Math.round(S.sc),fzL().cx,fzL().T0+fzL().H*0.4,'#ffe08a',38,1700); sfxAt('fest_card'); } if(S.t>5200) fzFinish(Math.round(S.sc)); } },
+  tick(Z,dt){ const S=Z.S; S.t+=dt; if(Z.st!=='go') return; if(S.ph==='hat'&&S.t>3400) this.cook(Z); if(S.ph==='taste'){ fzMe().show=S.sc*clamp((S.t-700)/1300,0,1); if(!S.said&&S.t>2000){ S.said=true; fzSay(cookTaste(S.sc),9e9,S.sc>=70?'chason-pumped':S.sc>=50?'chason-grin':'chason-sad'); fzPop(Math.round(S.sc),fzL().cx,fzL().T0+fzL().H*0.4,'#ffe08a',38,1700); sfxAt('fest_card'); } if(S.t>2000+fzRead(cookTaste(S.sc))+800) fzFinish(Math.round(S.sc)); } },
   spot(){ const L=fzL(); return {x:L.cx,y:WIDE?L.T1-60:L.T0+L.H*0.82,z:WIDE?1.1:1}; },
   draw(Z,dt,L){ const S=Z.S, p=this.spot(), z=p.z, ty=p.y-20*z, X=WIDE?220:160, q=Z.st==='rival'?Z.riv:null; fzBg(fzBackOf(this),ty-96*z,WIDE?0.62:0.6); fzTint();
     const who=q?q.r.art:null; fzFolk('chason',p.x+(WIDE?150:112),ty+2*z,z*0.96,'idle_down',{noShadow:true}); if(who) fzFolk(who,p.x-(WIDE?96:60),ty+2*z,z*0.96,'idle_down',{noShadow:true}); else fzKait(p.x-(WIDE?96:60),ty+2*z,z*0.96,4,false);
@@ -736,7 +753,7 @@ FZG.boards={name:"Board Breaking",host:'Chason',hostArt:'chason',back:'backdrop_
   rivalStart(Z,q){ const S=Z.S; q.k=0; S.stack=q.r.col?BRK_MAX:1; S.gone=false; S.kick=null; S.bits=[]; q.ms=q.r.col?5200:1500+620*(q.r.sc+1)+500; }, rivalSkip(Z,q){ Z.S.gone=true; Z.S.kick=null; Z.S.bits=[]; },
   spot(){ const L=fzL(); return {x:L.cx-(WIDE?58:62),y:WIDE?L.T1-66:L.T0+L.H*0.8,z:WIDE?1.16:1}; },
   bootAt(Z){ const p=this.spot(); if(Z.st==='rival') return Z.riv.r.col?[p.x+44*p.z,p.y-84*p.z]:fzBoot(Z.riv.r.art,p.x,p.y,p.z,'body'); const R=batlRow('kick'), F=R&&R.R.f[YARD_KICK.body.hit]; return F?[p.x+(F[4]+F[2])*2*p.z/SC/(R.hd||1)-5*p.z,p.y-52*p.z]:[p.x+60*p.z,p.y-52*p.z]; },
-  press(Z){ const S=Z.S; if(S.ph==='power'&&S.t>150){ S.down=true; sfxAt('yard_hold'); } },
+  press(Z){ const S=Z.S; if(S.ph==='last'){ if(S.t>300) fzFinish(S.best); return; } if(S.ph==='power'&&S.t>150){ S.down=true; sfxAt('yard_hold'); } },
   release(Z){ const S=Z.S; if(S.ph!=='power'||!S.down) return; S.down=false; S.v=clamp(S.v-fzLate()/brkMs(S.n),0,1.03); const [a,z]=brkZone(S.n), ok=S.v>=a&&S.v<=z, near=!ok&&Math.min(Math.abs(S.v-a),Math.abs(S.v-z))<0.05; S.ph='kick'; S.t=0; S.kick={t:0}; S.ok=ok; this.hit(Z,ok,S.n); const [x,y]=this.bootAt(Z);
     if(ok){ S.best=S.n; fzMe().show=S.n; fzPop(S.n===BRK_MAX?"TEN!":S.n===1?"One!":S.n+" boards!",x+20,y-70,'#ffe08a',30,1100); } else { S.miss++; fzPop(S.v>z?(near?"A hair too much":"Too much"):near?"So close!":"Not enough",x+10,y-70,'#c8d4ff',26,1100); fzSay(S.miss<2?["Shake it out. One more go.","Board one, sis zero. ONE more."][S.n%2]:"And that's the board's round. Good fight!",2600,S.miss<2?'chason-just-do-it':'chason-grin'); } },
   hit(Z,ok,n){ const S=Z.S, [x,y]=this.bootAt(Z), z=this.spot().z; S.rock=ok?1:0.5; if(ok){ S.gone=true; Z.shake=140+n*22; sfxAt('fest_break'); for(let i=0;i<Math.min(10,n);i++) for(const s of [-1,1]) S.bits.push({x:x+4+i*BRK_W*z,y:y+s*17*z,vx:rnd(0.02,0.16)+i*0.006,vy:s<0?-rnd(0.12,0.34):-rnd(0.02,0.18),r:Math.PI/2+rnd(-0.1,0.1),w:rnd(-0.012,0.012),h:32*z,wd:BRK_W*z,i,t:0}); for(let i=0;i<8+n*2;i++) S.bits.push({x:x+rnd(0,20),y:y+rnd(-26,26)*z,vx:rnd(-0.12,0.26),vy:-rnd(0.05,0.36),r:0,w:rnd(-0.02,0.02),h:rnd(4,9),wd:rnd(1.4,2.6),i:i,t:0}); if(FX2) blowFx(x,y,2,1,['#ffffff','#ffe08a','#d8a860']); }
@@ -744,18 +761,18 @@ FZG.boards={name:"Board Breaking",host:'Chason',hostArt:'chason',back:'backdrop_
   tick(Z,dt){ const S=Z.S; S.t+=dt; S.rock=Math.max(0,S.rock-dt/420); if(S.kick) S.kick.t+=dt; const gy=this.spot().y;
     S.bits=S.bits.filter(q=>{ q.t+=dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.vy+=0.0011*dt; q.r+=q.w*dt; if(q.y>gy-2){ q.y=gy-2; q.vy*=-0.25; q.vx*=0.55; q.w*=0.3; } return q.t<1500; });
     if(Z.st==='rival'&&!Z.riv.over){ const q=Z.riv; if(q.r.col){ if(!q.k&&q.t>2700){ q.k=1; S.kick={t:0}; this.hit(Z,true,BRK_MAX); } return; } const k=Math.floor((q.t-1100)/620)+1; if(q.t>1100&&k>q.k&&q.k<=q.r.sc){ q.k=k; const ok=k<=q.r.sc; S.stack=k; S.kick={t:0}; this.hit(Z,ok,k); if(ok) q.r.show=k; } else if(S.gone&&S.kick&&S.kick.t>380&&q.k<=q.r.sc){ S.gone=false; S.stack=q.k+1; } }
-    if(Z.st==='go'){ if(S.ph==='power'&&S.down){ S.v+=dt/brkMs(S.n); if(S.v>=1.03) this.release(Z); } if(S.ph==='kick'&&S.t>(S.ok?880:1350)){ if(S.ok){ if(S.n>=BRK_MAX){ fzFinish(S.best); return; } S.n++; } else if(S.miss>=2){ fzFinish(S.best); return; } this.next(Z); } } },
+    if(Z.st==='go'){ if(S.ph==='power'&&S.down){ S.v+=dt/brkMs(S.n); if(S.v>=1.03) this.release(Z); } if(S.ph==='kick'&&S.t>(S.ok?880:1350)){ if(S.ok){ if(S.n>=BRK_MAX){ fzFinish(S.best); return; } S.n++; } else if(S.miss>=2){ S.ph='last'; S.t=0; return; } this.next(Z); } if(S.ph==='last'&&S.t>fzRead(Z.say)) fzFinish(S.best); } },
   draw(Z,dt,L){ const S=Z.S, p=this.spot(), z=p.z, q=Z.st==='rival'?Z.riv:null; fzBg(fzBackOf(this),p.y-46*z,WIDE?0.62:0.6); fzTint(); const n=S.stack, [bx,by]=this.bootAt(Z), w=BRK_W*z;
     /* him, behind however many boards there are, rocked back as they go */
     const A=YARD_ART.shield, im=yardChason(), k=FZ_TALL*1.02*z/YARD_TALL, hx=bx+4*z+n*w+(A[4]-51)*k+S.rock*10*z, sq=S.rock*0.04; yardShadow(hx,p.y-2,44*z); if(im){ b.save(); b.translate(hx,p.y); b.rotate(S.rock*0.05); b.scale(1-sq,1+sq*0.4); b.imageSmoothingEnabled=true; b.imageSmoothingQuality='high'; b.drawImage(im,A[0],A[1],A[2],A[3],-A[4]*k,-A[3]*k,A[2]*k,A[3]*k); b.restore(); }
     if(!S.gone) for(let i=n-1;i>=0;i--){ b.save(); b.translate(bx+4*z+(i+0.5)*w+S.rock*4*z,by+(i%2)*0.8*z); b.rotate(Math.PI/2+S.rock*0.02); drawPlank(b,0,0,66*z,w,i); b.restore(); }
     /* the pile that's waiting */
     for(let i=0;i<Math.max(0,BRK_MAX-n);i++) drawPlank(b,p.x+(WIDE?240:178)*z+(i%3-1)*2*z,p.y-(6+i*6.6)*z,58*z,6.4*z,i);
-    const kk=S.kick; if(q){ if(q.r.col) fzFolk(q.r.art,p.x+(q.t>2400&&q.t<3300?6*z:0),p.y,z,'idle_east'); else if(kk&&kk.t<330) fzFolkKick(q.r.art,p.x,p.y,z,'body')||fzFolk(q.r.art,p.x,p.y,z,'idle_east'); else fzFolk(q.r.art,p.x,p.y,z,'idle_east'); }
+    const kk=S.kick; if(q){ if(q.r.col) fzFolk(q.r.art,p.x+(q.t>2400&&q.t<3300?6*z:0),p.y,z,'idle_east'); else if(kk&&kk.t<330) fzFolkKick(q.r.art,p.x,p.y,z,'body')||fzFolkReady(q.r.art,p.x,p.y,z); else fzFolkReady(q.r.art,p.x,p.y,z); }
     else if(Z.st==='go'){ const hit=YARD_KICK.body.hit, N=batlN('kick'); let f=0; if(kk) f=kk.t<30?hit-1:kk.t<260?hit:Math.min(N-1,hit+1+(kk.t-260)/330*(N-2-hit)); b.save(); if(S.down) b.translate(-6*S.v*z+Math.sin(G.t/22)*S.v*1.2,0); fzKaitRow(p.x,p.y,z,'kick',f); b.restore(); } else fzKait(p.x,p.y,z,2,false);
     S.bits.forEach(o=>{ b.save(); b.globalAlpha=clamp((1500-o.t)/300,0,1); b.translate(o.x,o.y); b.rotate(o.r); drawPlank(b,0,0,o.h,o.wd,o.i); b.restore(); }); b.globalAlpha=1; },
-  over(Z,L){ const S=Z.S, p=this.spot(); if(Z.st==='go'&&S.ph!=='wait'){ const [a,z]=brkZone(S.n), y=WIDE?L.T0+126:L.T0+192; fzGauge(LW/2-(WIDE?20:0),y,210,S.v,a,z,S.ph==='power'&&S.n===1&&!S.down?HT("Hold, then let go",keyWords("Hold "+(padOn()?PADCH.cross:"J")+", then let go")):S.n+(S.n===1?" board":" boards")); }
-    if(Z.st==='rival'&&Z.riv.k&&!Z.riv.r.col) say_(()=>TO(Math.max(1,Math.round(Z.riv.r.show)),LW/2,L.T0+(WIDE?112:184),32,'#ffffff','center',true)); }};
+  over(Z,L){ const S=Z.S, p=this.spot(); if(Z.st==='go'&&S.ph!=='wait'&&S.ph!=='last'){ const [a,z]=brkZone(S.n), y=WIDE?L.T0+150:L.T0+216; fzGauge(LW/2-(WIDE?20:0),y,210,S.v,a,z,S.ph==='power'&&S.n===1&&!S.down?HT("Hold, then let go",keyWords("Hold "+(padOn()?PADCH.cross:"J")+", then let go")):S.n+(S.n===1?" board":" boards")); }
+    if(Z.st==='rival'&&Z.riv.k&&!Z.riv.r.col) say_(()=>TO(Math.max(1,Math.round(Z.riv.r.show)),LW/2,L.T0+(WIDE?136:208),32,'#ffffff','center',true)); }};
 
 /* ================================================================
    SPRING'S EVENING: LANTERNS ON THE FOUNTAIN. From seven everyone's gathered round it with a paper lantern each on the water. She
@@ -787,7 +804,7 @@ friendPlaceEnts=(was=>function(cam){ const E=was(cam); if(!lanOn()) return E; co
 
 placeSolid=(was=>function(x,y,alone){ return lanOn()&&Math.hypot(x-LAN.x,(y-LAN.y+2)*1.8)<12||was(x,y,alone); })(placeSolid);
 lightsHere=(was=>function(area){ const L=was(area); if(area==='town'&&lanOn()){ const K=clamp((G.clock-(FEST_EVE-15))/12,0,1); lanList().forEach(l=>L.push({x:l.x,y:l.y-4,r:l.me?13:10,col:l.me?'#ffe49a':'#ffb870',a:(l.me?0.5:0.34)*K,core:0.2})); L.push({x:359,y:404,r:110,col:'#ffb060',a:0.2*K,fl:1}); } return L; })(lightsHere);
-FZ_EVE.blossom={ use:()=>{ const P=G.player; return (Math.abs(P.x-LAN.x)<46&&P.y+9>444&&P.y+9<484||Math.abs(P.x-359)<34&&P.y+9>444&&P.y+9<470)?sizeT('lantern',LAN.x,LAN.y,120,120):null; },
+FZ_EVE.blossom={ did:()=>!!lanMine(), use:()=>{ const P=G.player; return (Math.abs(P.x-LAN.x)<46&&P.y+9>444&&P.y+9<484||Math.abs(P.x-359)<34&&P.y+9>444&&P.y+9<470)?sizeT('lantern',LAN.x,LAN.y,120,120):null; },
   go(){ const W=LAN_WORDS, K=t=>({say:'kaitlyn',text:t,face:'kaitlyn-warm-smile'}); if(lanMine()){ playStory([K(W.again)]); return; } sfxAt('menu_confirm'); const near=FEST_SPOTS.lantern.map(q=>q[0]).filter(n=>n!=='Bella'&&knownFolk(n)&&heartsOf(n)>=3);
     playStory([{say:'npc',who:personNamed('Ginger'),text:W.hello},{run:()=>{ G.scene='world'; festAsk(W.ask,near.map(n=>({id:'by',name:"With "+n,run:()=>lanSet(n)})).concat([{id:'by',name:W.alone,run:()=>lanSet(null)},{id:'no',name:"Not yet"}])); }}]); }};
 function lanSet(n){ const W=LAN_WORDS, S=G.story, who=n&&personNamed(n), L=n?W.by[n]||[]:[], K=t=>({say:'kaitlyn',text:t,face:'kaitlyn-warm-smile'});
@@ -829,7 +846,7 @@ function derbyTick(dt){ const Z=FZ, S=Z.S; S.t+=dt; Z.dt=dt; Z.t+=dt; Z.board.fo
 drawFishing=(was=>function(dt){ was(dt); if(!derbyOn()||!FS) return; derbyTick(dt); if(!derbyOn()||!FS) return; const Z=FZ, S=Z.S, T0=BAND_TOP(), left=Math.max(0,DERBY_MS-S.t), hide=!WIDE&&(FS.phase==='caught'||FS.phase==='lost'); FZT=[]; viewOn();
   const tb=WIDE?{x:FX0()+12,y:T0+8,w:112,h:34}:{x:8,y:T0+10,w:92,h:28}; rpgWin(tb); say_(()=>TS(left>0?Math.floor(left/60000)+":"+String(Math.floor(left/1000)%60).padStart(2,'0'):"Last one!",tb.x+tb.w/2,tb.y+tb.h/2+7,left>0?22:17,left<30000?'#ff9a8a':WIN_TXT.gold,'center',true));
   if(!hide){ derbyBoard(T0); const C=S.call; if(C&&!(FS.phase==='reel'&&(FS.over||FS.under))){ const r=WIDE?{x:FX0()+12,y:T0+48,w:clamp(SCR_W*0.5-150,196,262),h:50}:{x:LW/2-142,y:T0+164,w:300,h:44}, k=clamp(C.t/160,0,1); b.globalAlpha=k; rpgWin(r); fzFace(C.r.lets||C.r.col?'colette':C.r.art+(C.r.who==="Cap'n"?'':''),r.x+5,r.y+5,r.h-10); b.globalAlpha=1; say_(()=>{ const x=r.x+r.h+4, w=r.w-r.h-12; TSfit(C.r.lets?GOODS[C.k].name:GOODS[C.k].name+", "+inchText(C.len,C.k)+(C.p&&!C.r.col?"  +"+C.p:""),x,r.y+(C.say?18:r.h/2+6),w,15,WIN_TXT.gold,'left',true,0.6); if(C.say){ const Q=wrapLines(C.say,13.5,w).slice(0,2); Q.forEach((l,i)=>TS(l,x,r.y+(Q.length>1?31:35)+i*12.5,Q.length>1?12.5:13.5,WIN_TXT.body)); } }); } }
-  blit(); FZT.forEach(f=>f()); FZT=[]; if(S.pop&&(S.pop.t+=dt)<1300){ const u=S.pop.t/1300; m.globalAlpha=clamp((1-u)*3,0,1); TO("+"+S.pop.p,LW/2,T0+(WIDE?98:226)-u*18,44,'#ffe08a','center',true); m.globalAlpha=1; } })(drawFishing);
+  blit(); FZT.forEach(f=>f()); FZT=[]; if(S.pop&&(S.pop.t+=dt)<1300){ const u=S.pop.t/1300; m.globalAlpha=clamp((1-u)*3,0,1); TO("+"+S.pop.p,LW/2,T0+(WIDE?122:250)-u*18,44,'#ffe08a','center',true); m.globalAlpha=1; } })(drawFishing);
 function derbyBoard(T0){ const Z=FZ, was=fzBoardBox, st=Z.st; Z.boardAt=WIDE?{x:FX1()-176,y:T0+46}:{x:8,y:T0+116}; fzBoard(); Z.boardAt=null; }
 
 /* ================================================================
@@ -880,9 +897,9 @@ FZG.spit={name:"Seed Spitting",host:'Phil',hostArt:'phil',back:'backdrop_beach_s
     drawWedge(p.x-31*z,gy+3*z,z); },
   over(Z,L){ const S=Z.S; if(Z.st!=='go') return; const p=this.spot(), [mx,my]=this.mouth(), z=p.z;
     /* the breeze */
-    { const y=WIDE?L.T0+92:L.T0+170, x=WIDE?p.x+24:LW/2, n=Math.abs(S.w)<4?1:Math.abs(S.w)<8?2:3, s=S.w>0?-1:1; rpgWin({x:x-54,y:y-14,w:108,h:26}); say_(()=>TS("Breeze",x-46,y+5,15,WIN_TXT.title)); b.strokeStyle='#a8e0ff'; b.lineWidth=2.4; b.lineCap='round'; for(let i=0;i<n;i++){ const cx=x+16+i*13+Math.sin(G.t/200+i)*1.4; b.beginPath(); b.moveTo(cx-s*4,y-6); b.lineTo(cx+s*3,y); b.lineTo(cx-s*4,y+6); b.stroke(); } }
+    { const y=WIDE?L.T0+116:L.T0+194, x=WIDE?p.x+24:LW/2, n=Math.abs(S.w)<4?1:Math.abs(S.w)<8?2:3, s=S.w>0?-1:1; rpgWin({x:x-54,y:y-14,w:108,h:26}); say_(()=>TS("Breeze",x-46,y+5,15,WIN_TXT.title)); b.strokeStyle='#a8e0ff'; b.lineWidth=2.4; b.lineCap='round'; for(let i=0;i<n;i++){ const cx=x+16+i*13+Math.sin(G.t/200+i)*1.4; b.beginPath(); b.moveTo(cx-s*4,y-6); b.lineTo(cx+s*3,y); b.lineTo(cx-s*4,y+6); b.stroke(); } }
     if(S.ph==='angle'||S.ph==='power'){ const a=S.ph==='angle'?this.angleAt(S,S.t):S.a, R=62*z; b.save(); b.translate(mx,my); b.beginPath(); b.moveTo(0,0); b.arc(0,0,R,-84*Math.PI/180,-6*Math.PI/180); b.closePath(); b.fillStyle='rgba(16,22,60,.45)'; b.fill(); b.strokeStyle='rgba(220,230,255,.7)'; b.lineWidth=1.4; b.stroke(); b.beginPath(); b.moveTo(0,0); b.arc(0,0,R,-(45+S.w+7)*Math.PI/180,-(45+S.w-7)*Math.PI/180); b.closePath(); b.fillStyle='rgba(255,216,74,.42)'; b.fill(); b.strokeStyle='#fff'; b.lineWidth=3; b.lineCap='round'; b.beginPath(); b.moveTo(0,0); b.lineTo(Math.cos(a*Math.PI/180)*R,-Math.sin(a*Math.PI/180)*R); b.stroke(); b.restore(); }
-    const gx=WIDE?LW/2-20:LW/2, y=WIDE?L.T0+128:L.T0+222; if(S.ph==='power') fzGauge(gx,y,200,this.powAt(S,S.t),0.84,0.965,"Now the puff"); else if(S.ph==='angle') say_(()=>TO(S.n===1?HT("Tap to set the angle",keyWords("Press "+(padOn()?PADCH.cross:"J")+" to set the angle")):"Set the angle",gx,y-12,19,'#ffe08a','center',true)); }};
+    const gx=WIDE?LW/2-20:LW/2, y=WIDE?L.T0+152:L.T0+246; if(S.ph==='power') fzGauge(gx,y,200,this.powAt(S,S.t),0.84,0.965,"Now the puff"); else if(S.ph==='angle') say_(()=>TO(S.n===1?HT("Tap to set the angle",keyWords("Press "+(padOn()?PADCH.cross:"J")+" to set the angle")):"Set the angle",gx,y-12,19,'#ffe08a','center',true)); }};
 
 /* a slice of watermelon on a crate */
 function drawWedge(x,y,z){ const cr=shopCut('melon crate'); if(cr){ yardShadow(x,y+1*z,20*z); drawPic(b,cr,x,y-24*z,50*z); return; } const im=shopCut('watermelon wedge'); if(im){ b.save(); b.translate(x,y); b.scale(z,z); for(let i=0;i<2;i++) drawPlank(b,0,-4-i*7,30,6.6,i); b.restore(); drawPic(b,im,x,y-29*z,30*z); return; }
@@ -936,7 +953,7 @@ FZG.fireworks={name:"Fireworks",night:true,noTurn:true,ready(){ if(!FW_ALL.every
 /* somebody from behind, dark against the water (twice the sheet's size; lit: with a firework's light on them, laid over by how much there is) */
 function fwBack(id,lit){ const k='bk'+id+(lit?1:0); if(FZ_PIC[k]) return FZ_PIC[k]; const c=document.createElement('canvas'); let g; if(id==='ME'){ c.width=260; c.height=400; g=c.getContext('2d'); g.translate(130,392); const s=2*178/FZ_TALL*2.45; g.scale(s,s); g.imageSmoothingEnabled=true; drawKaitlyn(g,0,0,0,0,false,false); } else { const A=FOLK_ART[id], im=A&&folkSheet(id); if(!im) return null; const R=A.rows.idle_up||A.rows.idle_down, [sx,sy,w,h]=R[0]; c.width=w*2; c.height=h*2; g=c.getContext('2d'); g.imageSmoothingEnabled=true; g.drawImage(im,sx,sy,w,h,0,0,w*2,h*2); }
   g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-atop'; g.fillStyle=lit?'rgba(20,20,58,.5)':'rgba(8,12,34,.72)'; g.fillRect(0,0,c.width,c.height); if(lit){ const q=g.createLinearGradient(0,0,0,c.height*0.6); q.addColorStop(0,'rgba(190,190,255,.16)'); q.addColorStop(1,'rgba(190,190,255,0)'); g.fillStyle=q; g.fillRect(0,0,c.width,c.height); } return FZ_PIC[k]=c; }
-FZ_EVE.derby={ use:()=>{ const P=G.player; return Math.abs(P.x-SHORE.x)<38&&Math.abs(P.y+9-SHORE.y-4)<26?sizeT('blanket',SHORE.x,SHORE.y,150,90):null; }, go(){ sfxAt('menu_confirm'); FW_ALL.forEach(a=>{ if(FOLK_ART[a]) folkSheet(a); }); for(const k in FZ_PIC) if(k.startsWith('bk')) delete FZ_PIC[k]; fzScene(()=>fzStart('fireworks'),FZG.fireworks); }};
+FZ_EVE.derby={ did:()=>G.story.fireworks===festKey(), use:()=>{ const P=G.player; return Math.abs(P.x-SHORE.x)<38&&Math.abs(P.y+9-SHORE.y-4)<26?sizeT('blanket',SHORE.x,SHORE.y,150,90):null; }, go(){ sfxAt('menu_confirm'); FW_ALL.forEach(a=>{ if(FOLK_ART[a]) folkSheet(a); }); for(const k in FZ_PIC) if(k.startsWith('bk')) delete FZ_PIC[k]; fzScene(()=>fzStart('fireworks'),FZG.fireworks); }};
 /* a blanket on the sand to sit on for them */
 const shoreOn=()=>festHere()&&festNow().id==='derby'&&G.clock>=FEST_EVE-15&&G.clock<FEST_NIGHT&&!openingOn();
 function drawBlanket(c,x,y,s){ c.save(); c.translate(x,y); c.scale(s,s); c.lineJoin='round'; const P=()=>{ c.beginPath(); c.moveTo(-28,-9); c.lineTo(20,-13); c.lineTo(31,5); c.lineTo(-20,10); c.closePath(); }; P(); c.fillStyle='#f3ead4'; c.fill(); c.save(); c.clip(); c.fillStyle='rgba(196,72,62,.62)'; for(let i=0;i<5;i++){ const u=i/5, v=u+0.1, p=(t,q)=>[-28+48*t+(8+3*t)*q,-9-4*t+(19-1*t)*q]; c.beginPath(); c.moveTo(...p(u,0)); c.lineTo(...p(v,0)); c.lineTo(...p(v,1)); c.lineTo(...p(u,1)); c.fill(); c.beginPath(); c.moveTo(...p(0,u)); c.lineTo(...p(1,u)); c.lineTo(...p(1,v)); c.lineTo(...p(0,v)); c.fill(); } c.restore(); P(); c.strokeStyle='#4a2a22'; c.lineWidth=1.2; c.stroke(); c.restore(); }

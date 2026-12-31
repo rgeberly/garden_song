@@ -291,17 +291,24 @@ function rainOver(cam,masks,path){
     const qx=sw/mw, qy=sh/mh; g.drawImage(im,sx+(x0-x)*qx,sy+(y0-y)*qy,(x1-x0)*qx,(y1-y0)*qy,x0,y0,x1-x0,y1-y0); g.restore();
     b.save(); b.setTransform(1,0,0,1,0,0); b.globalAlpha=0.55+0.45*Math.min(1,rain); b.drawImage(RAIN_CV,rx,ry,rw,rh,rx,ry,rw,rh); b.restore(); }
 }
-/* the same over a fishing picture's open water (18-fishing.js): in bands, the rings bigger the nearer they are */
+/* the same over a fishing picture's water (18-fishing.js), all of it that shows, not just where a line can land (the user, Dec 28): in
+   bands from the horizon in, the rings bigger the nearer they are, cut to the water by its mask (tools/build_rain_water.py) */
+const RAIN_POND={}, RAIN_FROM={fishing_gulf_wide:434,fishing_gulf:722,fishing_bay_wide:460,fishing_bay:612,fishing_pond_wide:718,fishing_pond:956};      /* (where each picture's water begins, its px) */
+function rainMask(){ const k=/_(gulf|bay)/.test(pondName())?pondName().replace('_night',''):'fishing_pond'+(fishWide()?'_wide':''); return [RAIN_POND[k]||(RAIN_POND[k]=fetchImg('assets/scenes/rain_'+k+'.webp')),RAIN_FROM[k]]; }
 function rainOnPond(){
-  const rain=wx().rain; if(!rain) return; const F=rainTiles(), {w,k,n,s}=RAIN_TILE, t=G.t/1000/s, N=5;
-  b.save(); b.globalAlpha=0.6+0.4*Math.min(1,rain); b.imageSmoothingEnabled=true;
-  for(let j=0;j<N;j++){ const p0=waterPt(j/N,-1), p1=waterPt(j/N,1), q0=waterPt((j+1)/N,-1), q1=waterPt((j+1)/N,1), z=0.45+1.3*(j+0.5)/N;
-    b.save(); b.beginPath(); b.moveTo(p0.x,p0.y); b.lineTo(p1.x,p1.y); b.lineTo(q1.x,q1.y); b.lineTo(q0.x,q0.y); b.closePath(); b.clip();
-    for(const i of [0,1]){ const u=t+i*0.5+j*0.13, c=Math.floor(u), h=m0=>Math.abs(Math.sin(c*91.7+i*37.3+j*11+m0)*43758.5)%1*w, q=b.createPattern(F[Math.floor((u-c)*n)%n],'repeat');
-      q.setTransform(new DOMMatrix([z/k,0,0,z/k,h(1),h(2)])); b.fillStyle=q; b.fillRect(q0.x,p0.y,q1.x-q0.x,q0.y-p0.y); }
-    b.restore(); }
-  b.restore();
+  const rain=wx().rain; if(!rain||!fishImg()) return; const [im,from]=rainMask(); if(!imgOk(im)) return;
+  const F=rainTiles(), {w,k,n,s}=RAIN_TILE, t=G.t/1000/s, N=8, P=fishPic(), T=b.getTransform(), W=b.canvas.width, H=b.canvas.height, y0=P.y+from*P.s, y1=BAND_BOT(), x0=FX0(); if(y1<=y0) return;
+  if(RAIN_CV.width!==W||RAIN_CV.height!==H){ RAIN_CV.width=W; RAIN_CV.height=H; }
+  const g=RAIN_CV.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-over'; g.clearRect(0,0,W,H); g.setTransform(T); g.imageSmoothingEnabled=true;
+  for(let j=0;j<N;j++){ const a=y0+(y1-y0)*(j/N)**1.5, e=y0+(y1-y0)*((j+1)/N)**1.5, z=0.3+1.5*(j+0.5)/N;
+    for(const i of [0,1]){ const u=t+i*0.5+j*0.13, c=Math.floor(u), h=m0=>Math.abs(Math.sin(c*91.7+i*37.3+j*11+m0)*43758.5)%1*w, q=g.createPattern(F[Math.floor((u-c)*n)%n],'repeat');
+      q.setTransform(new DOMMatrix([z/k,0,0,z/k,h(1),h(2)])); g.fillStyle=q; g.fillRect(x0,a,SCR_W,e-a); } }
+  g.globalCompositeOperation='destination-in'; const M=RAIN_CV2.getContext('2d'); if(RAIN_CV2.width!==W||RAIN_CV2.height!==H){ RAIN_CV2.width=W; RAIN_CV2.height=H; RAIN_CV2.k=''; }
+  const key=[im.src,P.x,P.y,P.s,y1,T.a,T.e].join(); if(RAIN_CV2.k!==key){ RAIN_CV2.k=key; M.setTransform(1,0,0,1,0,0); M.clearRect(0,0,W,H); M.setTransform(T); drawBackPic(M,im,P.x,P.y,P.w,P.h,y1); }      /* (the mask as the picture lies, mirrored foot and all) */
+  g.setTransform(1,0,0,1,0,0); g.drawImage(RAIN_CV2,0,0);
+  b.save(); b.setTransform(1,0,0,1,0,0); b.globalAlpha=0.6+0.4*Math.min(1,rain); b.drawImage(RAIN_CV,0,0); b.restore();
 }
+const RAIN_CV2=document.createElement('canvas');
 /* (the withered garden's pool is dried up: none of this there) */
 const dryPool=area=>area==='garden'&&gardenLook()==='withered';
 function rainOnWater(cam,area){

@@ -34,7 +34,7 @@ function styleBase(k){
   if(k==='batlbikini'&&!IMG_BATL_BIKINI.src&&typeof BATL_BIKINI_META!=='undefined') IMG_BATL_BIKINI.src='assets/sprites/battle_bikini.png';
   if(k==='ptbikinibattle'&&!IMG_PT_BIKINI_BATTLE.src) IMG_PT_BIKINI_BATTLE.src='assets/sprites/portrait_bikini_battle.png';
   const own={anim:IMG_ANIM,run:IMG_RUN,batl:IMG_BATL,pose:IMG_POSE,pt:IMG_PT,bikini:IMG_BIKINI,bikiniswim:IMG_BIKINI_SWIM,bikinirun:IMG_BIKINI_RUN,ptbikini:IMG_PT_BIKINI,ptbikinibattle:IMG_PT_BIKINI_BATTLE,batlbikini:IMG_BATL_BIKINI,
-    moves:kaitMovesImg(),swimin:SWIM_IMG.in&&SWIM_IMG.in.img,swimout:SWIM_IMG.out&&SWIM_IMG.out.img,party:kaitPartyImg(),ko:koKait(),kobikini:k==='kobikini'?koBikini():null}[k];
+    moves:kaitMovesImg(),swimin:SWIM_IMG.in&&SWIM_IMG.in.img,swimout:SWIM_IMG.out&&SWIM_IMG.out.img,party:kaitPartyImg(),ko:koKait(),inbed:k==='inbed'?inBedImg():null,kobikini:k==='kobikini'?koBikini():null}[k];
   return kaitRed()&&typeof redOk==='function'&&redOk(k)?RED_IMG[k]:own;
 }
 /* the recoloured set for k (from base), or base until it's made */

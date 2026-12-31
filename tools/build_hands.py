@@ -11,9 +11,11 @@ furthest right. BY names frames found another way."""
 import os, re, sys, json
 import cv2, numpy as np
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SPR = os.path.join(HERE, 'assets', 'sprites'); SC = 3
-HOW = {'kaitlyn': (4, 12, 'top', 0.03), 'kaitlyn_bikini': (4, 12, 'top', 0.17), 'kaitlyn_nb': (4, 12, 'top', 0.08), 'ivy': (4, 11, 'top', 0.2),
+HOW = {'kaitlyn': (4, 12, 'top', 0.03), 'kaitlyn_bikini': (4, 12, 'top', 0.17), 'kaitlyn_nb': (4, 12, 'top', 0.08), 'kaitlyn_sundress': (4, 12, 'top', 0.08), 'ivy': (4, 11, 'top', 0.2),
        'tiny': (5, 13, 'top', 0.1), 'tituba': (4, 10, 'top', 0.2), 'tex': (4, 9, 'nose', 0), 'dracula': (3, 8, 'top', 0.1)}
 BY = {'tiny': {5: 'right', 6: 'right', 3: 'right', 4: 'right'}, 'tituba': {4: 'right', 3: 'right'}, 'dracula': {2: 'right'}}
+# read by eye: her sundress's arm goes back and over (frame: x, y, in the game's px from her feet)
+PTS = {'kaitlyn_sundress': {3: (-17, -61), 4: (-39, -62), 5: (-49, -73), 6: (-52, -86), 7: (-47, -104), 8: (-38, -114), 9: (-28, -119), 10: (-22, -128), 11: (26, -138), 12: (47, -125), 13: (47, -118), 14: (41, -117)}}
 LIFT = {'ivy': -3, 'tex': 0}                                    # (px of the sheet: Ivy's ring holds it a little inside)
 
 
@@ -24,8 +26,8 @@ def js(p, n):
 def rows():
     """by sheet: [(the frame's picture, its left and top from the feet, in the sheet's px)], and the game's px a sheet px"""
     im = lambda f: cv2.imread(os.path.join(SPR, f), cv2.IMREAD_UNCHANGED); D = {}
-    for k, p, n, f in (('kaitlyn', 'js/assets.js', 'BATL_META', 'battle.png'), ('kaitlyn_bikini', 'js/data/battle_bikini.js', 'BATL_BIKINI_META', 'battle_bikini.png'), ('kaitlyn_nb', 'js/data/nightbloom.js', 'NB_BATL_META', 'battle_nb.png')):
-        M = js(p, n); r = next((r for r in M['rows'] if r['name'] == 'item'), None)
+    for k, p, n, f in (('kaitlyn', 'js/assets.js', 'BATL_META', 'battle.png'), ('kaitlyn_bikini', 'js/data/battle_bikini.js', 'BATL_BIKINI_META', 'battle_bikini.png'), ('kaitlyn_nb', 'js/data/nightbloom.js', 'NB_BATL_META', 'battle_nb.png'), ('kaitlyn_sundress', 'js/data/sundress.js', 'SD_ART', 'battle_sundress.png')):
+        M = js(p, n); M = M.get('battle', M); r = next((r for r in M['rows'] if r['name'] == 'item'), None)
         if r: s, hd = im(f), M.get('hd', 1); D[k] = ([(s[y:y + h, x:x + w], ox, 3 * hd + oy) for x, y, w, h, ox, oy in r['f']], 2 / SC / hd)
     PS = js('js/data/specials.js', 'PARTY_SPECIAL'); s = im('specials.webp')
     for k in ('ivy', 'tiny', 'tituba', 'tex'): a = PS[k]['item']; D[k] = ([(s[f[1]:f[1] + f[3], f[0]:f[0] + f[2]], -a['ax'] + (f[5] if len(f) > 5 else 0), -a['ay'] + (f[6] if len(f) > 6 else 0)) for f in a['f']], 2 / SC)
@@ -48,6 +50,7 @@ if __name__ == '__main__':
         o, u, how, fr = HOW[k]; p, ox, oy = F[0]; mid = ox + p.shape[1] / 2 if k != 'dracula' else 0; x0 = mid + fr * p.shape[0]; H = []
         for i, (pic, a, b) in enumerate(F):
             h = hand(pic, a, b, BY.get(k, {}).get(i, how), x0); H.append([round(h[0] * z, 1), round((h[1] - LIFT.get(k, 0)) * z, 1)] if h else (H[-1] if H else [0, -40]))
+            if i in PTS.get(k, {}): H[-1] = list(PTS[k][i])
             if '--check' in sys.argv:
                 c = np.full((250, 200, 3), (150, 180, 150), np.uint8); t = cv2.resize(pic, None, fx=z * 1.35, fy=z * 1.35, interpolation=cv2.INTER_AREA); X, Y = round(80 + a * z * 1.35), round(235 + b * z * 1.35); y0, x1 = max(0, Y), max(0, X); t = t[y0 - Y:, x1 - X:][:250 - y0, :200 - x1]; al = t[..., 3:] / 255.
                 c[y0:y0 + t.shape[0], x1:x1 + t.shape[1]] = t[..., :3] * al + c[y0:y0 + t.shape[0], x1:x1 + t.shape[1]] * (1 - al)

@@ -474,8 +474,8 @@ function opLetter(){
 function opRunOut(){
   opClear(); FOLK_PEOPLE.forEach(F=>folkSheet(F.art));            /* (everyone's, ready for the square) */
   G.area='garden'; leaveHouse(); exitArmed=false; enemySheet('woo'); const [fx,fy]=DIZ_STEPS.foot;
-  playStory([{fade:'out',ms:1},opDog({x:fx,y:fy,face:false,pose:'lie',sprawl:true,wet:false}),opReady,{run:()=>sfxAt('door_close')},{fade:'in',ms:700},
-    opGo('K',[DIZ_STEPS.top,[619,308],[616,326],[596,338],[520,346],[300,348],[30,342]],{run:true})      /* (down the steps' near side and round her) */,opNear('K',300),opWoof('whine'),opNear('K',110),{fade:'out',ms:800},
+  playStory([{fade:'out',ms:1},opDog({x:fx,y:fy,face:false,pose:'lie',wet:false}),opReady,{run:()=>sfxAt('door_close')},{fade:'in',ms:700},
+    opGo('K',[DIZ_STEPS.top,[619,308],[616,326],[596,338],[520,346],[300,348],[30,342]],{run:true})      /* (down the steps' near side and round her; she's only lying there by now, quiet: crying as Kaitlyn ran by was too mean, the user, Dec 28) */,opNear('K',110),{fade:'out',ms:800},
     {run:()=>{ dizzyGone(); OP.mv=[]; opAt('town','garden'); exitArmed=false; }},opReady,{fade:'in',ms:800},{wait:500},opThunder,{wait:1500},{run:()=>{ OP.rain=true; OP.wet=0; }}]); story.fade=1;
 }
 function opSquare(){
@@ -553,8 +553,9 @@ function opHome(){
     opGo('K',[[300,348],[470,352]],{sp:OP_STROLL}),{fade:'in',ms:2200},opNear('K',60),opWoof('whine'),opDone('K'),{wait:600}].concat(OPW.soaked,
     [opClose(1.6),opToDizzy(),opDone('K'),opKneel,{wait:1700}],OPW.soaked2,[opWoof('whine'),{wait:1300}],OPW.sorry,
     [{fade:'out',ms:1500},opClose(1,true),{run:()=>{ sfxAt('door_open'); G.area='garden'; enterHouse(); place(334,340,6); OP.fire=true; dizzySet({x:250,y:404,face:true,pose:'stand',wet:true}); }},opReady,{wait:600},{run:()=>sfxAt('door_close')},{fade:'in',ms:1500},
-      {run:()=>{ dizzyGo([[268,340],[DIZ_RUG.x,DIZ_RUG.y]],0.03); DIZ.then='lie'; }},{until:()=>!DIZ.path},{wait:900}],OPW.rug,
-    [opToDizzy(),opDone('K'),{run:()=>kaitAct('kneel',DIZ.face)},{wait:1100}],OPW.biscuit,[opBiscuit,{wait:2300}],OPW.biscuit2,[{wait:500}],opRise,OPW.back,letterBack(OPW.letter2,OPW.letter3),OPW.nowYouTell,
+      {run:()=>{ dizzyGo([[268,340],[DIZ_RUG.x,DIZ_RUG.y]],0.03); DIZ.then='lie'; }},{until:()=>!DIZ.path},{wait:900}],
+    /* told over a painting (128-story-scenes.js); on her knees by her when it's gone */
+    meetIn('st_fire',1300),OPW.rug,[{wait:3600}],meetOut(opToDizzy(),opDone('K'),{run:()=>kaitAct('kneel',DIZ.face)}),[{wait:700}],OPW.biscuit,[opBiscuit,{wait:2300}],OPW.biscuit2,[{wait:500}],opRise,OPW.back,letterBack(OPW.letter2,OPW.letter3),OPW.nowYouTell,
     [{fade:'out',ms:1100},{run:()=>{ sfxAt('door_open'); dizzyGone(); G.area='garden'; leaveHouse(); place(H.x+70,H.y+70,7); }},opReady,{fade:'in',ms:1300},opGo('K',[[H.x+4,H.y+44],[H.x,H.y+PLANT_AT-9]],{sp:OP_STROLL,dir:0}),opDone('K'),{wait:500}],OPW.plant,
     plantGrow(),OPW.planted,[{wait:1500},{fade:'out',ms:1500},
       {run:()=>{ sfxAt('door_open'); G.area='garden'; enterHouse(); place(244,356,0); OP.fire=true; dizzySet({...{x:DIZ_RUG.x,y:DIZ_RUG.y},face:true,pose:'lie',wet:false}); }},opReady,{fade:'in',ms:1500},
@@ -590,11 +591,11 @@ function openingEnd(){ opClear(); G.story.mourned=1; OP.musTo=1; G.story.op=null
   G.frogT=0; exitArmed=false; say("Plant several beds — songs carry across the garden."); }
 
 /* ---------- the grave, after ---------- */
-const nearGrave=(f=1)=>G.area==='graveyard'&&!openingOn()&&Math.hypot(G.player.x-GRAVE.x-14,G.player.y+9-GRAVE.y-34)<44*f;
+let nearGrave=(f=1)=>G.area==='graveyard'&&!openingOn()&&Math.hypot(G.player.x-GRAVE.x-14,G.player.y+9-GRAVE.y-34)<44*f;
 function graveInteract(){
   if(!nearGrave()) return false;
   const L=GRAVE_LINES.filter(e=>!e.if||e.if()), e=L[(G.day*7+(G.graveN=(G.graveN||0)+1))%L.length];
   playStory([{say:'kaitlyn',face:'kaitlyn-'+(e.face||'warm-smile'),text:e.t},{run:()=>askFolk(null,{title:"Sunshine's Song",sub:"Play it for her?",
-    answers:[{name:"Play it",say:{run:()=>playSunshine(acc=>{ const L2=[K('warm-smile',"...I hope you heard that.")]; playStory(songWon(acc)&&!G.gear.sunnecklace?L2.concat(opNecklace()):L2); })}},{name:"Not today",say:{run:()=>{}}}],none:{run:()=>{}}})}]);
+    answers:[{name:"Play it",say:{run:()=>playSunshine(acc=>{ const L2=[K('warm-smile',"...I hope you heard that.")]; const won=songWon(acc), gust=!won&&neckGust(); playStory((won||gust)&&!G.gear.sunnecklace&&!neckGone()?L2.concat(gust?neckWind():[],opNecklace()):L2);      /* (131-stolen-necklace.js) */ })}},{name:"Not today",say:{run:()=>{}}}],none:{run:()=>{}}})}]);
   return true;
 }

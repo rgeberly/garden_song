@@ -225,7 +225,7 @@ function drawStatusPanel(){
     const v=statOf(id,r.stat), eb=equipBonus(id,r.stat);
     WS(STAT_NAME[r.stat],P.x+20,y,13,'#e4e8ff','left',sel);
     WS(r.stat==='hp'?M.hp+"/"+v:r.stat==='mp'?M.mp+"/"+v:String(v),vx,y,13.5,'#ffffff','right',true);
-    if(eb) WS("+"+eb,P.x+CW-2,y,12,'#b8f0a0','right',true); });
+    if(eb) WS(signed(eb),P.x+CW-2,y,12,eb<0?'#f0a08a':'#b8f0a0','right',true); });
   /* Effects */
   WS("Effects",Ly.ex+12,Ly.ey+20,15,'#f4f6ff','left',true);
   /* (all one size; a long one wraps onto more lines; when they're more than the panel holds, the whole list scrolls up

@@ -128,7 +128,7 @@ function gpDown(i){
   if(i>=12) return;                                        /* (the d-pad: gpPoll) */
   if(i===0){ if(S==='world') btnHeld=true; onPress('enter'); }
   else if(i===1){ if(S==='world') btnBHeld=true; onPress('escape'); }
-  else if(i===2){ if(S==='battle') onPress('f'); else if(S==='boutique') onPress('r'); else if(S==='sys') onPress('o'); else if(S==='calib') onPress('enter'); }
+  else if(i===2){ if(S==='battle') onPress('g'); else if(S==='boutique') onPress('r'); else if(S==='sys') onPress('o'); else if(S==='calib') onPress('enter'); }
   else if(i===9&&WIDE&&(S==='world'||S==='sys'&&onHome()&&sys.focus==='tabs')) onPress('c');   /* (Options: the calendar, 42-wide-menus.js) */
   else if(i===3||i===9){ if(S==='calendar'||S==='map') onPress('m'); else if(S==='world'||S==='sys') onPress('m'); else if(S==='battle'&&i===3) onPress('i'); else if(S==='title'||S==='calib') onPress('enter'); }
   else if(i===8){ if(S==='world') onPress('t'); }
@@ -144,6 +144,7 @@ function gpShoulder(d,big){
   const S=G.scene;
   if(S==='shop'&&WIDE){ if(!shop.confirm){ if(big) menuClick(null,()=>shelfPage(d)); else onPress(d<0?'q':'e'); } }
   else if(S==='shop'){ if(!shop.confirm) onPress(big?(d<0?'q':'e'):(d<0?'arrowleft':'arrowright')); }
+  else if(S==='map') menuClick(null,()=>mapTab(d));
   else if(S==='sys') menuClick(null,()=>sysShoulder(d,big));
   else if(S==='battle'&&B&&big) stepPace(d);                                       /* (L2 slower, R2 quicker: the user, Dec 22) */
   else if(S==='battle'&&B&&B.turn==='player'&&!B.over&&['skills','items','pep'].includes(B.menu)) menuClick(null,()=>{ const n=subList().length; if(n) setSub(clamp(B.sub+d*SUB_ROWS,0,n-1)); });
@@ -159,7 +160,7 @@ function sysShoulder(d,big){
   const list=sys.focus==='list', t=sysTab();
   if(!big||!list){                                         /* (from inside a page, straight into the next tab's) */
     const who=sys.who; sysSetTab(sys.tab+d);
-    if(list){ if(pagesWho()) sysOpenWho(who); else sysOpenTab(); } else sys.focus='tabs';
+    if(list){ if(pagesWho()) sysOpenWho(who); else sysOpenTab(); if(typeof WM!=='undefined'&&WM) WM.deep=true; } else sys.focus='tabs';      /* (the Map's a screen of its own: it remembers to open the next one's page too) */
     return; }
   if(pagesWho()){ stepWho(d); return; }
   if(t==='Party') return;

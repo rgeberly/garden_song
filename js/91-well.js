@@ -59,7 +59,7 @@ const WELLW={
   notches:[[K('questioning',"(Boarded up. Nobody's lived here in a long, long time.)"),K('questioning',"(There are lines scratched in the stone by the door. Two rows of them, going up.)"),K('warm-smile',"(Oh! It's how tall they were. One for every birthday.)")],
     [K('questioning',"(One row goes up to seven. The other one stops at five.)"),K('concerned',"(And then they just...stop.)")],[K('questioning',"(There's a letter over each row. One's a C. The other one's a D.)")]],
   notches2:[[K('questioning',"(There's a letter over each row. One's a C. The other one's a D.)"),K('concerned',"(...Like on the doll.)")],[K('sad',"(Seven, and five.)")]],
-  hole:[[K('questioning',"(There's air coming through. Cold air.)"),K('concerned',"(I'd have to be about six.)")],[K('concerned',"(The brambles won't budge. I've still got a thorn from the last time.)")]],
+  hole:[[K('questioning',"(There's air coming through. Cold air.)"),K('concerned',"(I'd have to be about six years old to fit in there.)")],[K('concerned',"(The brambles won't budge. I've still got a thorn from the last time.)")]],
   chair:[[K('sad',"(It's quiet, without her.)")]],
   /* ---------- the Doll ---------- */
   sit:{title:"Tea for three",sub:"There's one place left at the table.",yes:"Sit down",no:"Not yet"},
@@ -357,7 +357,6 @@ function dollSewn(){ const D=B.doll, f=D.sew, me=B; D.sew=null; D.alone=0; B.tur
   /* the halves: side by side, coming apart from where she stood, and a little nearer each other with every hand held out */
   const spot=foeSpot; foeSpot=function(f){ const D=B&&B.doll; if(!D||!f.half) return spot(f); const q=spot(D.f), p={...q}, k=clamp((G.t-(D.split||0))/800,0,1), e=1-(1-k)*(1-k), w=(WIDE?92:58)-(D.near||0)*(WIDE?11:7);
     p.x=q.x+f.half*w*e; p.y=q.y+f.half*(WIDE?16:13)*e; p.s=foeSize(f.sp,p.y); return p; };
-  const bars=foeBarAt; foeBarAt=function(){ const D=B.doll; if(D&&D.torn&&!D.sewn){ const k=(D.near||0)+':'+(G.t-D.split<900?G.t|0:0); if(D.barK!==k){ D.barK=k; B.barAt=null; } } return bars(); };
   /* counted once, as the Doll; what she's worth however she was beaten */
   const win=winRewards; winRewards=function(){ const D=B.doll; if(!D) return win(); const W=D.f, foes=B.foes; W.fled=false; B.foes=[W]; try{ return win(); } finally{ B.foes=foes; } };
   const end=endBattle; endBattle=function(){ const D=B&&B.doll; if(!D) return end(); const over=B.over;
@@ -376,7 +375,7 @@ const tornEnts=cam=>TORN.k&&G.area==='playroom'?[{y:TORN.y,f:()=>{ const x=TORN.
 function dollBeaten(){ const S=wellS(), P=G.player; S.doll=G.day; WD.st=''; boxStop(); G.area='playroom'; dungWas='playroom'; holeLoose=0; TORN.k='torn'; TORN.x=DOLL_AT.x-30; TORN.y=DOLL_AT.y+34; littleDoll(); roamList().length=0;
   if(Math.hypot(P.x-TORN.x,P.y+9-TORN.y)<40||placeSolid(P.x,P.y+9)) place(TORN.x-62,TORN.y-3,2);
   playStory([{run:()=>{ NIGHT1.on=true; NIGHT1.shade=null; P.dir=dirFromVec(TORN.x-P.x,TORN.y-P.y-9); }},{wait:900}].concat(WELLW.small,[wGo([[TORN.x-30,TORN.y+4]],{dir:2}),opDone('K'),opKneel,{wait:500}],WELLW.torn,
-    [{fade:'out',ms:700},{run:()=>stitchSound(4)},{wait:1500},{run:()=>stitchSound(4)},{wait:1500},{run:()=>{ TORN.k='mended'; }},{fade:'in',ms:900},{wait:500}],WELLW.hem,WELLW.home,
+    meetIn('st_doll',900),[{run:()=>stitchSound(4)},{wait:1500},{run:()=>stitchSound(4)},{wait:1500},{run:()=>{ TORN.k='mended'; }}],WELLW.hem,WELLW.home,meetOut(),[{wait:300}],
     [{run:()=>{ TORN.k=null; }},{popup:WELLW.gotDoll,item:{coins:1,wdoll:true}},...opRise,{wait:700},
       /* cold air; a laugh; and off it goes */
       {run:()=>{ sfxAt('well_cold'); opGust.run&&opGust.run(); }},{wait:1200},opFace(2),{wait:500},opLook(700,290),{wait:900},wGig(HOLE.x,HOLE.y,0.8),{wait:1300},{run:()=>{ scratchSound(12); setTimeout(()=>scratchSound(9),900); }},{wait:900},wGig(HOLE.x+400,HOLE.y,0.4),{wait:1500},opLookBack,{until:()=>!OP.cam},{run:()=>{ NIGHT1.on=false; S.doll=G.day; autoSave(); }}])); }
@@ -388,7 +387,7 @@ const dollHome=()=>wellBeaten()&&!openingOn()&&!endingOn();
 dizzyHouseEnts=(was=>function(at){ const L=was(at); if(!dollHome()||!littleDoll()) return L; const [x,y]=at(HUTCH_DOLL.x,HUTCH_DOLL.y), [x1]=at(HUTCH_DOLL.x+1,HUTCH_DOLL.y), k=x1-x; return [...L,{y:HUTCH_DOLL.base*HOUSE.w/864+0.2,o:'littledoll',f:()=>drawLittleDoll(b,'mended',x,y,HUTCH_DOLL.h*k)}]; })(dizzyHouseEnts);
 
 /* (A by the shelf, when there's nothing else to do there) */
-const nearHutchDoll=()=>dollHome()&&!!littleDoll()&&Math.hypot((G.player.x-HUTCH_DOLL.stand[0])/22,(G.player.y+9-HUTCH_DOLL.stand[1])/9)<1;
+let nearHutchDoll=()=>dollHome()&&!!littleDoll()&&Math.hypot((G.player.x-HUTCH_DOLL.stand[0])/22,(G.player.y+9-HUTCH_DOLL.stand[1])/9)<1;
 { const was=houseTarget, act=houseInteract; const by=()=>{ if(!nearHutchDoll()) return false; const t=was(); return !t||!t.o; };      /* (up by the pillow, before the bed itself: not before a friend) */
   houseTarget=function(){ return !by()?was():(sizeT('littledoll',HUTCH_DOLL.x,HUTCH_DOLL.y,60,50)); };
   houseInteract=function(){ if(by()){ const S=wellS(), n=S.shelf||0, L=WELLW.shelf; S.shelf=n+1; G.player.dir=dirFromVec(HUTCH_DOLL.x-G.player.x,HUTCH_DOLL.y-20-G.player.y-9); G.player.moving=false; playStory(L[n%L.length].slice()); return; } return act(); }; }

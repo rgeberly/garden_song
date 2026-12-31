@@ -56,13 +56,27 @@ const deepAt=i=>{ const S=G.daily.dwspots; return S&&S[i]&&GOODS[S[i][2]]&&!deep
 const WILD_FINDS={
   swamp:{n:4,ok:(x,y)=>x<176&&y<344||x>1044&&y>600,one:['turtlescute','heronplume'],finds:[['blackberry',4,['summer','fall']],['violet',3,['spring']],['mint',3,['spring','summer']],['driftwood',3],['turkeytail',2.5,['fall','winter']],['shellshard',2],['heronplume',1.2],['turtlescute',0.6]]},
   backlane:{n:5,ok:()=>true,paved:(x,y)=>((x-620)/240)**2+((y-440)/152)**2<1||x>845&&!(y>495&&x<985),one:['seaglass','bottlecap'],finds:[['daisy',4,['spring']],['violet',3,['spring']],['wildberry',2,['spring']],['raspberry',3,['summer']],['blackberry',3,['summer']],['mint',2,['summer']],['chestnut',4,['fall']],['pinecone',3,['fall','winter']],['winterberry',3,['winter']],['button',2],['bottlecap',0.7],['seaglass',0.6]]}};
+/* Bayside Park and the graveyard (the user, Dec 28: more of a reason to go): things found nowhere else, by season. `fits`: shells on the sand, and what grows on the grass */
+Object.assign(GOODS,{
+  spanishmoss:{name:"Spanish Moss",value:12,kind:'forage',where:'bayside',col:'#9aa890',flavor:"It isn't Spanish, and it isn't moss. It's doing very well anyway."},
+  magnolia:{name:"Magnolia Blossom",value:30,kind:'forage',where:'bayside',season:'spring',col:'#f6eed8',flavor:"As big as a dinner plate, and it knows it."},
+  pecans:{name:"Pecans",value:26,kind:'forage',where:'bayside',season:'fall',col:'#9a5a30',eat:{hp:20},flavor:"There are two ways to say it. Families have split up over less."},
+  ghostpipe:{name:"Ghost Pipes",value:38,kind:'forage',where:'graveyard',season:'summer',col:'#dce4f4',flavor:"There's no green in it anywhere. Whatever it's living on, it isn't sunlight."},
+  spiderlily:{name:"Red Spider Lily",value:34,kind:'forage',where:'graveyard',season:'fall',col:'#d82a30',flavor:"Comes up overnight, where there was nothing yesterday. Nobody ever sees it arrive."},
+  camellia:{name:"Camellia",value:32,kind:'forage',where:'graveyard',season:'winter',col:'#f0607a',flavor:"Everything else has gone to bed. It's just getting started."}});
+['magnolia','spiderlily','camellia'].forEach(k=>{ GOODS[k].one=true; });
+for(const [n,...k] of [['Ruby','magnolia'],['Gerald','pecans','camellia'],['Sister Colette','ghostpipe'],['Dracula','spiderlily'],['Ginger','camellia']]) if(LOVES[n]) LOVES[n].push(...k.filter(q=>!LOVES[n].includes(q)));
+WILD_FINDS.bayside={n:6,gap:85,ok:(x,y)=>!onPlanks(x,y)&&!(typeof PARK_ROOF!=='undefined'&&x>PARK_ROOF.under[0]&&x<PARK_ROOF.under[2]&&y>PARK_ROOF.under[1]&&y<PARK_ROOF.under[3]),fits:(k,x,y)=>(GOODS[k].kind==='forage'||k==='heronplume')!==onBaySand(x,y),one:['heronplume','seaglass','conch'],
+  finds:[['spanishmoss',4],['magnolia',5,['spring','summer']],['pecans',5,['fall','winter']],['daisy',2,['spring']],['heronplume',0.8],['scallop',3],['driftwood',3],['shellshard',2],['conch',1],['seaglass',1]]};
+WILD_FINDS.graveyard={n:5,gap:95,ok:(x,y)=>!(typeof SUN_GRAVE!=='undefined'&&Math.hypot(x-SUN_GRAVE[0],y-SUN_GRAVE[1])<44),one:['blackfeather','button'],
+  finds:[['violet',5,['spring']],['daisy',2,['spring']],['ghostpipe',5,['summer']],['mint',2,['summer']],['spiderlily',5,['fall']],['chestnut',2,['fall']],['camellia',5,['winter']],['pinecone',2,['winter']],['blackfeather',1.2],['button',0.8]]};
 const wildDay=k=>{ const D=G.daily, W=D.wild&&D.wild.day===G.day?D.wild:(D.wild={day:G.day}); return W[k]||(W[k]={s:null,p:[]}); };
 function wildSpots(k=G.area){ const Q=WILD_FINDS[k], D=wildDay(k); if(D.s) return D.s; if(!placeCol(k)||(typeof PROPS!=='undefined'&&!PROPS[propKey(k)])) return null;
   let s=(G.day*44017+(G.wxSeed||0)%8191+k.length*977)%2147483647; const rr=()=>{ s=(s*16807)%2147483647; return s/2147483647; }; rr();
   const S=beachGround(k).filter(([x,y])=>Q.ok(x,y)), F=Q.finds.filter(f=>!f[2]||f[2].includes(season())), out=[], ways=Object.values(PLACES[k].arrive||{}); if(!S.length) return D.s=out;
   for(let i=0;i<2000&&out.length<Q.n;i++){ const [x,y]=S[Math.floor(rr()*S.length)];
-    if(beachHid(x,y,k)||ways.some(w=>Math.hypot(w.x-x,w.y-y)<48)||[[-10,0],[10,0],[0,-8]].some(([u,v])=>placeSolidIn(k,x+u,y+v))||out.some(o=>Math.hypot(o[0]-x,o[1]-y)<(k==='swamp'?56:120))||CHESTS.some(c=>c.area===k&&Math.hypot(c.x-x,c.y-y)<36)) continue;
-    const pv=Q.paved&&Q.paved(x,y), L=F.filter(f=>!(Q.one.includes(f[0])&&out.some(o=>o[2]===f[0]))&&!(pv&&GOODS[f[0]].kind==='forage')); if(pv&&out.some(o=>Q.paved(o[0],o[1]))) continue;         /* (nothing grows out of the paving: at most one lost thing lies on it) */
+    if(beachHid(x,y,k)||ways.some(w=>Math.hypot(w.x-x,w.y-y)<48)||[[-10,0],[10,0],[0,-8]].some(([u,v])=>placeSolidIn(k,x+u,y+v))||out.some(o=>Math.hypot(o[0]-x,o[1]-y)<(Q.gap||(k==='swamp'?56:120)))||CHESTS.some(c=>c.area===k&&Math.hypot(c.x-x,c.y-y)<36)) continue;
+    const pv=Q.paved&&Q.paved(x,y), L=F.filter(f=>!(Q.one.includes(f[0])&&out.some(o=>o[2]===f[0]))&&!(pv&&GOODS[f[0]].kind==='forage')&&(!Q.fits||Q.fits(f[0],x,y))); if(!L.length) continue; if(pv&&out.some(o=>Q.paved(o[0],o[1]))) continue;         /* (nothing grows out of the paving: at most one lost thing lies on it) */
     let t=L.reduce((a,f)=>a+f[1],0)*rr(), g=L[0][0]; for(const f of L){ t-=f[1]; if(t<=0){ g=f[0]; break; } } out.push([x,y,g]); }
   return D.s=out; }
 const wildPicked=()=>wildDay(G.area).p;

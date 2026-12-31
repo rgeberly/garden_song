@@ -12,6 +12,31 @@ PORT=int(os.environ.get('PORT') or 8000)      # (a second one beside the first: 
 LOCAL=('127.0.0.1','::1','::ffff:127.0.0.1')
 # the fish jump sheets being tried out, in the art folder (tools/fish-jump-test.html)
 JUMPS=os.path.abspath(os.path.join('..','kaitlyns-garden-song-art','fishing','jumps'))
+# a copy of each saved game, as the browser's own storage can go in a crash (js/04-state.js's diskCopy): the newest as <key>.txt, older ones in
+# <key>/ by date and time: one every five minutes of play, and the one before whenever a much shorter one (a new game) takes its place
+SAVES=os.path.abspath(os.path.join('..','kaitlyns-garden-song-art','saves' if PORT in (8000,8010) else 'saves %d'%PORT)); SAVE_LOCK=threading.Lock()      # (8010: the desktop player's own server, tools/play.pyw)
+def save_copy(k,v,win=None,first=False):
+    import time, shutil
+    if not re.fullmatch(r'kgs7(_2|_3|_last)?',str(k)) or not isinstance(v,str) or len(v)>5000000 or not re.fullmatch(r'[A-Za-z0-9+/=]+',v): raise ValueError('not a save')
+    with SAVE_LOCK:
+        os.makedirs(SAVES,exist_ok=True)
+        if k!='kgs7_last':
+            w=os.path.join(SAVES,k+'.win'); was=open(w).read() if os.path.exists(w) else ''      # (the window this game's being played in, whichever server that's on)
+            if not first and was and was!=str(win): return False
+            if was!=str(win): open(w,'w').write(str(win)[:40])
+        f=os.path.join(SAVES,k+'.txt'); d=os.path.join(SAVES,k)
+        if k!='kgs7_last' and os.path.exists(f):
+            os.makedirs(d,exist_ok=True); L=sorted(os.listdir(d)); last=os.path.getmtime(os.path.join(d,L[-1])) if L else 0; t=os.path.getmtime(f)
+            if t-last>300 or len(v)<os.path.getsize(f)*.8:
+                shutil.copy2(f,os.path.join(d,time.strftime('%Y-%m-%d %H.%M.%S',time.localtime(t))+'.txt'))
+                for q in L[:-150]: os.remove(os.path.join(d,q))
+        with open(f+'.new','w') as h: h.write(v); h.flush(); os.fsync(h.fileno())
+        for i in range(20):          # (Windows won't put it in place while something, a virus check or a backup, has the old one open for a moment)
+            try: os.replace(f+'.new',f); break
+            except PermissionError:
+                if i==19: raise
+                time.sleep(.05)
+        return True
 # the prop editor (tools/prop-editor.html): every place's painting, walls, front layer and props
 # in the art folder (tools/map_edit.py knows where)
 def map_edit():
@@ -62,6 +87,11 @@ class H(http.server.SimpleHTTPRequestHandler):
     # the fish jump tester's list of sheets and the sheets themselves (only from this computer)
     def do_GET(self):
         p=urllib.parse.unquote(self.path.split('?')[0])
+        if p=='/api/save-copy':
+            if self.client_address[0] not in LOCAL: self.send_error(403); return
+            k=urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get('k',[''])[0]; f=os.path.join(SAVES,k+'.txt')
+            b=open(f,'rb').read() if re.fullmatch(r'kgs7(_2|_3|_last)?',k) and os.path.exists(f) else b''
+            self.send_response(200); self.send_header('Content-Type','text/plain'); self.send_header('X-Saved',str(int(os.path.getmtime(f)*1000)) if b else '0'); self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b); return
         if p=='/api/jumps' or p.startswith('/art/jumps/'):
             if self.client_address[0] not in LOCAL: self.send_error(403); return
             if p=='/api/jumps':
@@ -115,6 +145,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         try:
             body=json.loads(self.rfile.read(int(self.headers.get('Content-Length') or 0)) or b'{}')
             # the effect tester (?fxtest) saves which effect each move plays
+            if self.path=='/api/save-copy': ok=save_copy(body.get('k'),body.get('v'),body.get('win'),bool(body.get('first'))); self.reply(200 if ok else 409,{'ok':ok}); return
             if self.path=='/api/fx-save':
                 text=str(body.get('text',''))
                 if not text.startswith('/* made by the effect tester') or 'const FX_USE={' not in text or len(text)>200000:

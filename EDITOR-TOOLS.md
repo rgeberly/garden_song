@@ -6,6 +6,9 @@ All the tools you can use while making Sunshine Song. Start the local server fir
 python serve.py
 ```
 
+**Just playing:** double-click "Sunshine Song" on the desktop (`python tools/make_shortcut.py` puts it there again). It starts its own server, opens the
+game full screen, and stops the server when you close it (Alt+F4). `serve.py` is only needed for the editors and testers below.
+
 ## Editors and testers (open in a browser)
 
 | Tool | Address | What it's for |
@@ -127,6 +130,7 @@ In Settings, **Rhythm timing** calibrates the sound delay of the device you're p
 | `python tools/build_sfx.py` | Sound effects from the art folder's `sfx/`. |
 | `python tools/build_ambience.py [keys]` | The ambience editor's own sounds, again from the art folder (the editor does this by itself when you add one). |
 | `python tools/build_songs.py [names]` | Rhythm-game songs and their notes. |
+| `python tools/build_meet.py [names]` | The paintings of meeting Ivy, Tiny One, Tituba and Tex (`assets/scenes/meet_*.jpg`), from the art folder's `cutscenes/meeting <friend>/`. |
 | `python tools/find_loops.py [tracks]` | Where each music track loops. |
 | `python tools/build_world_map.py` | Kaitlyn's map, cut into its places (from `menus/world map/world map.png`). |
 | `python tools/build_park_roof.py`, `build_park_lantern.py` | What's behind the shelter's roof at Bayside Park as it fades; Cap'n's lantern and the painting of his evening. |
@@ -165,8 +169,11 @@ The full details of every tool are in `CLAUDE.md`. Perchance prompts are in `too
 - `?alltest&without`: the chapter without Kaitlyn; `withoutTest('garden')` and so on in the console (in order: `door`, `village`, `garden`, `porch`, `go`, `nerve`, `basket`, `fetch`, `seeds`, `plant`, `oven`, `quiche`, `stairs`, `down`).
 - `mailTest('yard0')`..`mailTest('yard4')`: one of Chason's letters into the mailbox.
 - `?alltest&emptyhouse` (`&emptyhouse=door|mirror`): the empty house in the Back Lane, inside; `emptyHouseTest('door')` in the console.
+- `?alltest&team=goodgirls` (any team attack's id; `teamTest()` in the console lists them, `teamTest('boot',34,3)` picks one at Lv.34 against three): straight into a fight with who it needs. Team Up is among the commands.
 - `?alltest&bigfoot` (or `bigfootTest('asleep'|'beaten'|'friend'|'hide'|'last')` in the console): Bigfoot at home, friendly, and at hide-and-seek (`hide`: his first hiding place; `last`: the one he gives a gift at). `beachTest()` goes to the beach with today's finds fresh; `junkTest('oldboot')` makes the next bite a boot (`oldcan`, `rarecan`).
 - `?alltest&new=summer|fall|winter|spring` (then New Game): the Deep Forest in that season (the Deeper Woods up its right trail; the Back Lane from the village).
+- `?alltest&new=night1` (then New Game; works on a phone): the first night, Dizzy's fall and the morning after, all the way through.
+- `?alltest&win=vtoss|vbow|vthumb`: every won fight ends with that one of Kaitlyn's three poses.
 - `?alltest&new=mary|eureka|sick|checkup|memories` (then New Game; works on a phone): Dec 25's new things: the Bloody Mary at Raisin Hell, Kaitlyn's
   finger going up, the Heartwood off its color, Doc's check-ups, and every memory in Lore. `newTest('sick')` in the console does the same.
 - `?foelist` (with `?alltest` or on its own; a wide screen): a draft, the enemies listed at the top left of a fight in place of a bar on each.

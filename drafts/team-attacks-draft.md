@@ -1,6 +1,19 @@
 # Team attacks (a draft, Dec 27, 2026)
 
-Nothing here is in the game. The user's idea: two combos for each friend with Kaitlyn, one for each pair of friends. The same list is on the Good or bad page, a tap each.
+**Built overnight, Dec 27-28, all of it** (`js/123-team-attacks.js`, `js/124-team-moves.js`; try one with `?alltest&team=<id>`). What changed from the plan below, by the user's answers:
+
+- **Focus** adds a share for each one who's focused: 50% each of two, a third each of three, a fifth each of five.
+- **Fetch!** is **Good Girls**, with the good stick. **Creatures of the Night** is **Night Creatures**. **Cat on a Hot Tin Shell** is **Let Her Cook**. **Snake in the Boot** is **Snake in My Boot**.
+- **Moves they need as well as the fights:** Snake in My Boot: Harvest Moon and Venom Burst. Every Bird in Sweetbay: Thorn Nocturne and Disarming Trill (and the bluebird and kestrel are in it). Two Moons: Harvest Moon and Moonlight Slash. High Stakes: Hurricane Kick. Slow Dance (my pick): Bramble Waltz and Slow and Steady.
+- **Morning Duet** heals 50%. **Five Hearts** is any five.
+- **Three of them** (new, 20 fights together, so everybody's in two of the big ones):
+  - **Fangs for the Memories** (Kaitlyn, Ivy, Dracula; Karate Kick and Venom Burst): bitten from both sides, then her kick. Venom for certain, and 12% HP back for all three.
+  - **Sleight of Paw** (Kaitlyn, Ivy, Tituba; Hypnosis and Cat Burglar): everyone watches the snake while the cat comes up behind. Always critical, and the pest's rare find every time.
+  - **Unnatural Disaster** (Dracula, Tiny One, Tex; Wake-Up Call and Shell Slam): the sun, the dark, and what the world stands on. Every foe, and 70% are Blind after (a boss 35%).
+
+The plan as it was:
+
+The user's idea: two combos for each friend with Kaitlyn, one for each pair of friends. The same list is on the Good or bad page, a tap each.
 
 ## How they'd work
 
@@ -132,7 +145,7 @@ A cat on a tortoise, a bird on the cat, and everybody singing at once, badly, li
 *Every foe is hit and scared, and Kaitlyn's woken up by the noise with a third of her HP.*
 
 **Five Hearts** (a full party of five, once a fight)  
-After the door that opens for five hearts. When the Pep meter's full, it's offered beside the Pep Rallies: each of the five lands one hit, quickest first, each louder than the one before, and Kaitlyn lands the last.  
+After the door that opens for five hearts. (Dec 28, the user: it no longer uses the Pep meter. It's under Team Up, once a fight, about twice what five turns would do.) Each of the five lands one hit, quickest first, each louder than the one before, and Kaitlyn lands the last.  
 *Uses the whole meter and everybody's turn. The hardest thing the party can do.*
 
 ## Art

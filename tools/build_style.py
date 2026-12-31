@@ -784,6 +784,7 @@ def main():
             ('batl', 'battle.png', lambda H, W: batl, False, None),
             ('pose', 'pose.png', grid(PM['cw'], PM['ch']), False, None),
             ('moves', 'kaitlyn_moves.webp', grid(KM['cw'], KM['ch']), False, None),
+            ('inbed', 'kaitlyn_in_bed.png', lambda H, W: [(0, 0, W // 2 - 2, H), (W // 2 + 2, 0, W // 2 - 2, H)], True, None),         # (asleep in her bed: tools/build_in_bed.py)
             ('ko', 'ko_kaitlyn.png', lambda H, W: [(0, 0, W, H)], False, None),
             ('kobikini', 'ko_kaitlyn_bikini.png', lambda H, W: [(0, 0, W, H)], False, None),
             ('party', 'kaitlyn_party.webp', lambda H, W: prect, False, None),
@@ -836,6 +837,8 @@ def main():
             for x, y, w, h in regions(*im.shape[:2]): P[y:y + h, x:x + w][outline.on_line(im[y:y + h, x:x + w])] = 0
             for x, y, w, h in regions(*im.shape[:2]): to_edge(P[y:y + h, x:x + w], im[y:y + h, x:x + w], painting[y:y + h, x:x + w] if painting is not None else None)
         if key in ('ko', 'kobikini'): P = np.rot90(P, -1).copy(); im = np.rot90(im, -1).copy(); ko_fix(key, P, im)
+        if key == 'inbed':        # (her lips and blush are only found with her eyes open; the same places asleep)
+            w = im.shape[1] // 2 - 2; A, B = P[:, :w], P[:, -w:]; q = np.isin(B[..., 2], [STYLE_PARTS.index(n) + 1 for n in ('lips', 'blush')]) & (A[..., 2] == STYLE_PARTS.index('skin') + 1); A[q] = B[q]
         if autos is not None:     # (the build's own sock ends, for the legs editor to show)
             os.makedirs(os.path.join(LEGS_EDITS, 'auto'), exist_ok=True)
             with open(os.path.join(LEGS_EDITS, 'auto', key + '.json'), 'w', encoding='utf-8') as fh: json.dump({'lines': autos}, fh, separators=(',', ':'))

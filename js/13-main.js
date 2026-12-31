@@ -287,6 +287,15 @@ function drawMelt(now){
 const SIDE_SCENES=['title','fishing'], MENU_SCENES_BACK=['sys','calendar','map','shop','menu','boutique','calib'];
 const SIDE_CV=document.createElement('canvas'), SIDE_G=SIDE_CV.getContext('2d'), GLOW_CV=document.createElement('canvas'), GLOW_G=GLOW_CV.getContext('2d');
 let sideWas=null, sideMap=false;
+/* the map behind a window that covers most of it (the kitchen, the craft shelf, Cap'n's wall, Greg's locker): drawn afresh a dozen times
+   a second and laid on as it was between (Dec 30: all the room's light and blur, sixty times a second behind a still window, was the
+   game's slowest screen). Let go once she's back on the map */
+const HELD_MS=80; let HELD=null;
+function heldWorld(){ const H=HELD, sig=[cv.width,cv.height,SC,ZV,WIDE,VIEW_H,G.area,G.indoors,G.scene].join(), t=performance.now();
+  if(H&&H.sig===sig&&t-H.t<HELD_MS){ m.save(); m.setTransform(1,0,0,1,0,0); m.globalAlpha=1; m.globalCompositeOperation='source-over'; m.filter='none'; m.drawImage(H.cv,0,0); m.restore(); return; }
+  drawWorld(); const K=H&&H.cv||document.createElement('canvas'); if(K.width!==cv.width||K.height!==cv.height){ K.width=cv.width; K.height=cv.height; }
+  const x=K.getContext('2d'); x.globalCompositeOperation='copy'; x.drawImage(cv,0,0); HELD={cv:K,sig,t}; }
+function heldFree(){ if(HELD){ HELD.cv.width=HELD.cv.height=0; HELD=null; } }
 function sidesKeep(){
   if(WIDE&&sideWas==='world'&&G.scene!=='world'){ const w=Math.round(SCR_W), h=SCREEN_H; SIDE_CV.width=w; SIDE_CV.height=h;
     SIDE_G.imageSmoothingEnabled=true; SIDE_G.imageSmoothingQuality='high';
@@ -377,7 +386,7 @@ function frame(now){
   wipeBuf();
   if(WIDE&&MENU_SCENES_BACK.includes(G.scene)) drawMenuBack();
   if(G.scene==='title') drawTitle();
-  else if(G.scene==='world'){ drawWorld(); drawAreaTag(); wmTick(); }   /* (a place's name and its pests' level, arriving: 17-places.js) */
+  else if(G.scene==='world'){ if(HELD) heldFree(); drawWorld(); drawAreaTag(); wmTick(); }   /* (a place's name and its pests' level, arriving: 17-places.js) */
   else if(G.scene==='menu') drawMenu();
   else if(G.scene==='shop') drawShop();
   else if(G.scene==='sys'){ drawSys(); cardsAfter(); }        /* (the cards' moves over it: 43-cards.js) */

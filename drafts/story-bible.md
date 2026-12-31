@@ -264,7 +264,7 @@ Its name is the **Fermata**: the mark that means hold this note until you're tol
   writes "Arrived", **in ink**. Then she holds it out. "It was ordered for whoever would play it."
 - It's a letter that got here in the end, in a game that begins with one that came too late.
 - Dracula, when he sees it: "FOUR NOTES! The whole way across! I nearly staked MYSELF."
-- In the game: the best flute, and it teaches the Grand Finale, as now. Ginger stops selling it. A save that's already bought it keeps it.
+- In the game: the best flute, and it teaches Fermata (Dec 28; it was the Grand Finale, whose song and notes it keeps): she plays the ship's four notes, its bells answer, and out on the Gulf the Fermata fires on the pests. Ginger stops selling it. A save that's already bought it keeps it.
 
 ### The brambles
 **Decided**

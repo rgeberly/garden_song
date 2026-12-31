@@ -5,15 +5,108 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 
 **To try something:** put the address after the game's own (`http://localhost:8000/` here, or the live site), then New Game. Nothing's saved.
 
-## New, not pushed yet (Dec 27, night)
+## New tonight, not pushed yet (Dec 30: your notes on the evening's pictures)
 
-- [ ] **Fish at the fishing spots**: four dark fish always circling at Mount Smoky's pond, the gulf dock and Bayside Park's dock, with the gold ring round them when you're near.
-- [ ] **Battle backdrops in layers**: a fight in the garden (the pergola and cottage stay whole as the camera pushes in), Mount Smoky (its fence), the Fermata (its mast); and that a fight is still smooth on your phone and the TV.
-- [ ] **Team attacks** (ideas only, nothing built): the Good or bad page, "Team attacks: which ones do you like?", or `drafts/team-attacks-draft.md`.
+Pictures are on the Good or bad page, in "Dec 30, night".
+
+- [ ] **The picnic basket**, with the basket itself: pick foods, then Pack (F, square, or a tap), or just go back; one question, and they all drop in. Items > Picnic Basket, in your own game or `?alltest`
+- [ ] **The banquet hall** dressed as in Dracula's painting, and his fight's background with it: `?alltest&catacombs`, then `catTest('dracula')` in the console
+- [ ] **Tex, Greg and Tituba** (yours, with her ear notch) and **Kaitlyn's skirt**, mended; the **Pep bar** as long as the party's window; **Dracula's jabot** whole in every frame
+
+## This evening, not pushed yet (Dec 30: your comments, the picnic basket)
+
+Pictures are on the Good or bad page, in "Dec 30, evening".
+
+- [ ] **The fight windows** as in your mockup: party left, commands middle with Auto and Speed in the corner, enemies right
+- [ ] **L and R go on past the Map** in the menu (Q and E too)
+- [ ] **No chest count as you arrive** somewhere; Kaitlyn's map still has it
+- [ ] **Nightbloom** walking and standing: one size every way she faces, whole piping, no black by her neck
+- [ ] **Whole strides** for Chason and six others in their walks facing right
+- [ ] **The Doll** is twice as sharp in her fight: `?alltest&well`, then `wellTest('doll')`
+
+## Earlier today, not pushed yet (Dec 30: your Good or bad notes)
+
+Pictures are on the Good or bad page, in "Dec 30".
+
+- [ ] **Dracula sits** in his chair as Kaitlyn finds him, legs crossed, chin on his hand: `?alltest&catacombs`, then `catTest('dracula')` in the console
+- [ ] **The paintings you marked**, mended: Greg and Tituba, both of Tex's, both of the necklace's, and Ivy's (hers by season)
+- [ ] **Nightbloom's own pose** after the petals, by the pool, at the armoire and in the boutique; her walk and idle steadier
+- [ ] **Status icons** only by the party's names in a fight; the Zs and other looks stay. Pests keep theirs beside them, as their names aren't on the screen
+- [ ] **Cap'n and Chason in their winter clothes**: walk through the village any winter morning before 8, or at 6 PM
+- [ ] **Santa hats** set again on Lil, Phil, Cap'n and Chason, and in Kaitlyn's bow and thumbs-up
+- [ ] **Item pictures**: stray white cleaned from the new ones and a few dozen older ones
+- [ ] **Faster**: the kitchen, Sister Colette's crafts and Cap'n's Record Wall drew the whole room behind them sixty times a second, the slowest screens in the game. They don't now
+
+## New last night, not pushed yet (Dec 29, night: your playthrough notes)
+
+Pictures are on the Good or bad page, in "Dec 29, night".
+
+- [ ] **Facing things**: only what Kaitlyn faces is outlined and picked. Try the Tipsy Toad's door with Tituba outside it, and villagers standing together
+- [ ] **Going to bed** is by the diary on her bedside table now, in the house
+- [ ] **Cancer waits for Ivy or Tituba, the HOA President for both.** Skills come further apart; a game from before keeps every move it knew
+- [ ] **What finds are for**: dozens of new loves and dislikes, three dishes (Pecan Pie, Fiddlehead Skillet, Seaweed Salad), two crafts of Sister Colette's (Sea Glass Chime,
+      Graveyard Posy). Words and lists: `js/134-homes-for-finds.js`
+- [ ] **Asleep in a fight**: Kaitlyn nods off on her feet in all four fighting outfits, the others each in their own way, with Zs
+- [ ] Attack stays put; Deathroll's instant defeat has no number
+- [ ] **Doc at the Tipsy Toad** any night Kaitlyn's looking for him about Tituba, however late
+- [ ] **The Sunflower Sundress**: `?alltest`, then `dcWear('sundress')` in the console, or buy it at Lil's
+- [ ] **Winter clothes with Santa hats**: `?alltest&xmas=carols`.
+- [ ] **The stolen necklace**: `?alltest&new=neck`
+
+## New today, not pushed yet (Dec 29: your eleven-item list)
+
+Pictures of most of this are on the Good or bad page, in "Dec 29, today".
+
+- [ ] **The first night again, with your changes** (Dec 29, evening): http://localhost:8000/?alltest&new=night1 , then New Game (the live site has it too, once this is pushed:
+      https://rgeberly.github.io/garden_song/?alltest&new=night1). New: the creature slips out by the gap in the fence and west behind the mossy tree; Kaitlyn brings Dizzy in to her bed,
+      goes to her own and talks to herself (the lines about Panama's cat man only if she's heard his; the link has them on); "Goodnight, Dizzy."; the coffee line in the morning, and a gentle
+      shake. Dizzy's chin stays on her bed's side, she's one size lying and standing, and neither she nor Kaitlyn's outline wobbles. The house's windows are dark at night now, every night.
+      Words: `DIZW`, `js/50-dizzy.js`
+- [ ] **Dizzy's gear**: Secondhand Dentures (160c, +4 Strength, her Gum becomes Chomp) and a Red Collar (140c, +3 Defense, +6 HP) that shows on her everywhere. Lil sells both
+      while Dizzy's along. When she stops coming along the collar stays on her and the dentures go back in the bag
+- [ ] **Dizzy walks up to bite**, slowly, and walks back
+- [ ] **Dizzy's sounds**: five little huffs cut from her crying, one at random, and a yelp, in place of the made-up sound
+- [ ] **Fish not caught yet** say when they bite and where, in Lore > Fish (only waters that are open yet)
+- [ ] **Three new wins for Kaitlyn**, one at random: `?alltest&win=vtoss`, `vbow` or `vthumb`, then win any fight. Her bikini and Nightbloom keep their own
+- [ ] **Nightbloom's dyes**, cleaned up again: whole flowers, unbroken piping, clean soles. My advice is to keep all the colors
+- [ ] **Changing by the pool in Nightbloom, the Sunday Dress or the Winter Coat**: a puff of petals, then she shows off what she's in (a turn all the way round; also by the
+      Wardrobe). Your line about the coat is said before she changes out of it for a swim, once a day. `js/129-fit-check.js`
+- [ ] **Ruby's letter** about sweater weather and a coat, on Fall 4, if she hasn't one (`mailTest('rubycoat')` in the console, then the mailbox). Two versions, one for if they've
+      never met. Words: `js/71-mail.js`. The cold does work: about 1% of her HP every 2.5 seconds outdoors in winter, never below a tenth
+- [ ] **A slip in the ending, mended**: Dizzy's one line ("Thank you.") had Sunshine's face beside it since Sunshine got her own; it's Dizzy's portrait now (`?ending=dawn`)
+- [ ] **What a new outfit needs**, every picture and animation, with what it costs: `drafts/new-outfit-checklist.md`
+
+## New, not pushed yet (Dec 28)
+
+- [ ] **The desktop player**: the "Sunshine Song" shortcut on your desktop. Full screen with no bar (F11 leaves it, Alt+F4 quits), needs nothing else open. Your saves
+      are the same ones as in the browser pane here, and are kept on the disk, with older copies, in the art folder's `saves/`
+
+- [ ] **Slot 3** is a game set back to where yours was: Summer 1, Lv.10, both trees bare, no chests opened
+- [ ] **Dizzy**: as big when she falls as when she walks, and lying quietly as Kaitlyn runs past her. In the ending her eye closes softly now
+- [ ] **The boutique's top clothes rack**: walk behind it; she shows through the wheel and between the clothes
+- [ ] **Six more scenes told over paintings** (Dizzy by the fire, mending the doll, Dracula's long table, the Captain at dawn, Greg's Excalipaw, into the light), and the meetings by season,
+      in her Winter Coat when it snows. Ivy's HISS was mended again on Dec 29 (her tongue whole, Kaitlyn slimmer). One line of Kaitlyn's to Dizzy had to change: "You can't get up, can you?" is "That's as far as you can get, isn't it?" now (`DIZW`)
+- [ ] **Your 19 notes from playing**, all done. The ones worth a look:
+      - **Auto battle**: square in a fight (or G, or tap "Auto"). It goes off as each new fight starts; Pep Rallies are saved for you
+      - **Dizzy's scare**: `?alltest`, then `dizzyTest('night')` in the console, or your next new game. Kaitlyn's new lines: `DIZW` in `js/50-dizzy.js`
+      - **Festivals**: `?alltest&fest=spring`. What people say waits for a press, bigger; the stalls open at nine and are gone once the fair's over
+      - **Music**: the boutique is off the beach, so it has the garden's now; the ship has the graveyard's for the moment; nothing under the Heartwood until your song
+      - **Finds at Bayside Park and the graveyard**, some for each season (`js/103-beach-finds.js`), and catfish at the park's dock, summer and fall nights
+
+- [ ] **Meeting Ivy, Tiny One, Tituba and Tex over paintings**, in the opening's style: every line as it was. Quickest to see in Lore > Memories with `?alltest`, or on the
+      Good or bad page. Which part of a painting shows as someone speaks: `MEET_AT`, `js/126-meetings.js`
+- [ ] **Fermata**, Kaitlyn's last Pep Rally (it was Grand Finale; the rhythm game's the same). Eight balls, each a bit under a third of a Rally Cry, on one enemy at random: 2.5 Rally Cries on
+      one enemy alone, about the same as one on three, less on four or five (`pow:0.5, balls:8`, `js/01-content.js`): `?alltest`, fill the Pep meter, pick it. A save that has the flute gets a word about it
+- [ ] **The twelve team attacks you asked for changes to**, and **Five Hearts** (under Team Up now, once a fight, off the Pep meter, about twice five turns): strong enough?
+- [ ] **Team attacks, all of them** (26): "Team Up" among the commands in a fight. Kaitlyn and Dizzy have Good Girls from the start (an older save too). To see any one of them
+      straight away: `?alltest&team=goodgirls`, or one of these after `team=`: `charmer boot duet birds delivery moons bowling slowdance macabre stakes` (Kaitlyn's), `lullaby kitty reach
+      fangs behavior porch nightday cook night myday` (the friends' own), `memories sleight eclipse` (three of them), `musicians` (Kaitlyn has to be down), `fivehearts` (any
+      five standing). What to judge: do they feel strong enough, or too strong? Each is about a third more than both turns apart (`pow` beside each, `js/124-team-moves.js`)
 
 ## Live since Dec 27 (evening: your second list)
 
-The newest pictures are on the Good or bad page, in "Dec 27: the train in stills, the park, and the shelf".
+- [ ] **Fish at the fishing spots**: four dark fish always circling at Mount Smoky's pond, the gulf dock and Bayside Park's dock, with the gold ring round them when you're near.
+- [ ] **Battle backdrops in layers**: a fight in the garden (the pergola and cottage stay whole as the camera pushes in), Mount Smoky (its fence), the Fermata (its mast); and that a fight is still smooth on your phone and the TV.
 
 - [ ] **Looking around**: the right stick alone moves the view off Kaitlyn and lets it come back; L1 + the stick zooms, pressed in is 100%. On a phone, drag one finger
       across the map (two still zoom). How far it goes: `LOOK_FAR` in `js/06-overworld.js`

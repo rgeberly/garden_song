@@ -82,8 +82,9 @@ def clips():
     for o in ('sunday','coat'):
         grid(o,D[o]['map']); grid(o+'run',D[o]['run']); F=D[o]['flute']
         C[o+'flute/flute']=dict(set=o+'flute',img=F['img'],loop=False,dir=6,f=[(i%F['per']*F['cw'],i//F['per']*F['ch'],F['cw'],F['ch'],0,0) for i in range(F['n'])])
+    SD=js('sundress','SD_ART'); grid('sundress',SD['map']); grid('sundressrun',SD['run'])
     grid('nb',js('nightbloom','NB_META')); grid('nbrun',js('nightbloom','NB_RUN_META')); grid('moves',js('moves','KAIT_MOVES'))
-    for st,M,im in (('batl',js('js/assets.js','BATL_META'),'battle.png'),('batlnb',js('nightbloom','NB_BATL_META'),'battle_nb.png')):
+    for st,M,im in (('batl',js('js/assets.js','BATL_META'),'battle.png'),('batlnb',js('nightbloom','NB_BATL_META'),'battle_nb.png'),('batlsundress',SD['battle'],'battle_sundress.png')):
         for r in M['rows']: C['%s/%s'%(st,r['name'])]=dict(set=st,img=SP+im,loop=r['name'] in('stance','focus'),dir=2,f=[tuple(f) for f in r['f']])
     C['pose/stance']=dict(set='pose',img=SP+'pose.png',loop=False,dir=2,f=[(0,0,130,196,0,0)])
     def anim(n,a,ax,ay,rs,loop):
@@ -104,18 +105,21 @@ def clips():
     for k,v in js('ko','KO_ART').items():
         if k!='bikini': anim('ko',k,v['ax'],v['ay'],[v['r']],False)
     v=js('nightbloom','NB_KO'); C['ko/nb']=dict(set='konb',img=SP+'ko_kaitlyn_nb.png',loop=False,dir=2,f=[(v['r'][0],v['r'][1],v['r'][2],v['r'][3],-v['ax'],-v['ay'])])
+    v=SD['ko']; C['ko/sundress']=dict(set='kosundress',img=SP+'ko_kaitlyn_sundress.png',loop=False,dir=2,f=[(v['r'][0],v['r'][1],v['r'][2],v['r'][3],-v['ax'],-v['ay'])])
     s=cv2.imread(G+SP+'tituba_sleeping.png',-1).shape; C['tituba/curl']=dict(set='curl',img=SP+'tituba_sleeping.png',loop=False,dir=2,f=[(0,0,s[1],s[0],-s[1]//2,-s[0])])
     D=js('dizzy','DIZZY_MAP')
     for k,v in D['rows'].items(): C['dizzy/'+k]=dict(set='dizzy',img=D['img'],loop=k!='tumble',dir=DIRS.index(k.split('_')[1]) if '_' in k else 2,f=[tuple(r[:6]) for r in v])
     for id,A in js('folk','FOLK_ART').items():
-        if id in NOT_FOLK: continue
+        if id in NOT_FOLK or id.endswith('w') and id[:-1] in NOT_FOLK: continue      # ('w': in their winter clothes)
         for k,v in A['rows'].items():
             if not k.startswith('umb'): C['folk_%s/%s'%(id,k)]=dict(set='folk_'+id,img=A['img'],loop=True,dir=DIRS.index(k.split('_')[1]),f=[tuple(r[:6]) for r in v])
     for id,A in js('folkacts','FOLK_ACTS').items():
-        if id in NOT_FOLK: continue
+        if id in NOT_FOLK or id.endswith('w') and id[:-1] in NOT_FOLK: continue      # ('w': in their winter clothes)
         for k,v in A['rows'].items(): C['folk_%s/act_%s'%(id,k)]=dict(set='acts_'+id,img=A['img'],loop=False,dir=DIRS.index(k.split('_')[1]),f=[tuple(r[:6]) for r in v])
     for k,v in js('art','ENEMY_ANIM')['woo'].items():
         if isinstance(v,dict) and 'f' in v: C['bella/'+k]=dict(set='woo',img=SP+'enemy_woo.webp',loop=k!='attack',dir=6,f=[(r[0],r[1],r[2],r[3],-v['ax'],-v['ay']) for r in v['f']])
+    D=js('bella_winter','BELLA_WINTER')
+    for k,v in D['rows'].items(): C['bella/mapw_'+k]=dict(set='bellamapw',img=D['img'],loop=True,dir=DIRS.index(k.split('_')[1]),f=[tuple(r[:6]) for r in v])
     D=js('bella','BELLA_MAP')          # (Bella on the map, eight ways: build_bella_walk.py)
     for k,v in D['rows'].items(): C['bella/map_'+k]=dict(set='bellamap',img=D['img'],loop=True,dir=DIRS.index(k.split('_')[1]),f=[tuple(r[:6]) for r in v])
     return C
@@ -236,14 +240,23 @@ def carried(F,c,at,o):
         t=np.radians(a); dx,dy=at[0]-c[0],at[1]-c[1]; out.append((x+dx*np.cos(t)-dy*np.sin(t)-o[0],y+dx*np.sin(t)+dy*np.cos(t)-o[1],at[2]+a,sc))
     return out
 # ------------------------------------------------------------------ who wears it, and how
+SD_HD=1.3
 # the friends: the hat on their stance (x,y,turn), the head's box there, the brim's width, how far off to look when lost
 FRIEND={'ivy':((12,-35,16),(3,-40,22,-25),14,70),'tiny':((19,-63,-8),(8,-68,37,-45),20,70),'tituba':((33,-73,-6),(16,-84,49,-50),19,70),
         'tex':((61,-79,2),(48,-84,76,-64),24,0),'dracula':((-6,-234,-3),(-25,-245,13,-207),38,70)}
-R_={'anim':17,'run':17,'sunday':17,'sundayrun':17,'sundayflute':17,'moves':17,'coat':17,'coatrun':17,'coatflute':17,'nb':16,'nbrun':16,'batl':19,'pose':19,'kaitlyn':19,'batlnb':22}
+R_={'anim':17,'run':17,'sunday':17,'sundayrun':17,'sundayflute':17,'moves':17,'coat':17,'coatrun':17,'coatflute':17,'nb':16,'nbrun':16,'batl':19,'pose':19,'kaitlyn':19,'batlnb':22,'sundress':16,'sundressrun':16,'batlsundress':19*SD_HD}
 WK,UP=2.2,0.3               # the brim's width and how high it sits over the head's middle, in head radiuses
-FOLK={"cap'n":(12.5,1),'chason':(13,1),'doc':(15,0),'dracula':(15,0),'ginger':(15,0),'lil':(13.5,1),'phil':(12.5,0),'ruby':(14,0),'scooter':(14,0)}    # (their head's radius, a cap to take off)
+FOLK={"cap'n":(12.5,1),'chason':(13,1),'doc':(15,0),'dracula':(15,0),'ginger':(15,0),'docw':(15,0),'gingerw':(15,0),'lil':(13.5,1),'phil':(12.5,0),'ruby':(14,0),'scooter':(14,0),'lilw':(13.5,1),'philw':(13.5,1),'rubyw':(14.5,1),'scooterw':(14,1),"cap'nw":(13,1),'chasonw':(15,1)}    # (their head's radius, a cap to take off)
 # what's cut away above the brim's line as they're drawn (a hat or a bun of their own): [behind, before], in brim widths
 CUT={'coat':(0.8,1.2,0.12,0.07),'coatrun':(0.8,1.2,0.12,0.03),'coatflute':(0.8,1.2,0.12),'nb':(0.8,0.8),'nbrun':(0.8,0.8),'batlnb':(0.8,0.4)}
+LILS=('folk_lil','folk_lilw')          # (in winter her cap has a warm band under it, which stays: only the cap goes, billless)
+WCUT={'folk_philw':(0.55,1.1,0.12)}
+# (the winter caps, a beret, a flat cap and a beanie, go whole under it: how much further down it comes for that, by row)
+WCAP={'folk_philw':{'down':0.5,'northeast':9,'northwest':9,'up':6,'all':4.5},'folk_rubyw':{'down':-0.5,'southeast':1.5,'southwest':1.5,'east':3,'west':3,'northeast':6.5,'northwest':8,'all':4.5},
+    'folk_scooterw':{'down':-0.5,'southeast':2.5,'southwest':2.5,'east':3,'west':3,'northeast':7,'northwest':7,'all':5.5},'folk_lilw':{'down':1.5,'southeast':4,'southwest':4,'east':3.5,'west':3.5,'all':7,'walk_down':-2.5,'walk_southeast':0.5,'walk_southwest':0.5,'walk_east':1.5,'walk_west':1.5}}
+# (Dec 30: and over the crown of a baseball cap, only its bill left showing: it perched on top of it. A row's own name, 'walk_down', comes before its way)
+for _w,_u in (('folk_chason',0),("folk_cap'n",0),("folk_cap'nw",0)): WCAP[_w]={'down':1.5+_u,'southeast':4+_u,'southwest':4+_u,'east':4.5+_u,'west':4.5+_u,'northeast':8+_u,'northwest':8+_u,'up':8+_u,'all':4}
+WCAP['folk_chason'].update({'northeast':10,'northwest':10}); WCAP['folk_philw'].update({'down':-1,'idle_down':-1.5})
 CAP_CUT=(0.55,1.1)          # (Lil's comes off whole: capless)
 # how much further down hers comes (px), over the cap to just above her eyes, by row; the middle's the rest's
 CAP_DOWN={'idle_down':2.2,'act_crouch_down':2.2,'act_pet_down':3.5,'act_sort_down':4,'walk_down':7.5,'walk_east':6.5,'walk_west':6,'walk_southeast':7.5,'walk_southwest':7.5,'walk_northeast':7,'walk_northwest':7,'idle_east':4.5,'idle_west':4.5,'idle_northeast':7,'idle_northwest':7}
@@ -319,13 +332,13 @@ def place(name,C):
                 s0,o=canvas(C[who+'/stance']); tk=Track(s0[0],[box[0]+o[0],box[1]+o[1],box[2]+o[0],box[3]+o[1]],far); fr,o2=canvas(c); start=(tk.c[0]-o[0]+o2[0],tk.c[1]-o[1]+o2[1],0)
                 F=follow(tk,fr,start,not c['loop']); S=[(x,y,a,fl,sc) for x,y,a,sc in carried(F,start[:2],(at[0]+o2[0],at[1]+o2[1],at[2]),o2)]
         elif who=='dizzy': w=DIZZY_W; fl=side>=0
-        elif 'bella/map_' in name: w=BELLA_MAP_W; fl=side>=0
+        elif 'bella/map' in name: w=BELLA_MAP_W; fl=side>=0
         elif who=='bella': w=BELLA_W; fl=False
         else: w=KO_W[name.split('/')[1]]; fl=True
         if name=='tituba/curl': w=CURL_W
         sd=SEED.get(name,[])
-        if who=='dizzy' and name[6:] in DIZ or 'bella/map_' in name:
-            d=DIZ[name[6:]] if who=='dizzy' else BEL[name[10:]]; fr,o=canvas(c); y=d[2] if len(d)>2 else int(np.where(fr[0][:,d[0]+o[0],3]>120)[0].min())-o[1]+5; sd=[(0,(d[0],y,d[1]),0,n-1)]
+        if who=='dizzy' and name[6:] in DIZ or 'bella/map' in name:
+            d=DIZ[name[6:]] if who=='dizzy' else BEL[name.split('_',1)[1]]; fr,o=canvas(c); y=d[2] if len(d)>2 else int(np.where(fr[0][:,d[0]+o[0],3]>120)[0].min())-o[1]+5; sd=[(0,(d[0],y,d[1]),0,n-1)]
         if sd:
             fr,o=canvas(c)
             for i,at,a,b in sd:
@@ -345,14 +358,20 @@ def place(name,C):
             else: i+=1
         S=[s and s[:4] for s in S]
     elif who.startswith('folk_'):
-        r,cap=FOLK[who[5:]]; w=WK*r; F=fit(c,r,'line',8); cut=CAP_CUT if cap else None
-        S=[f and (f[0]+side*(0 if cap else 1),f[1]-(0.1 if cap else 0.32)*r+(CAP_DOWN.get(name.split('/')[1],5.5)+LIL_DN.get(name.split('/')[1],0) if who=='folk_lil' else 0),-7*side if side else -4 if c['dir']==4 else 4,side>0 or c['dir']==4) for f in F]; low=[i for i,f in enumerate(F) if not f or f[2]<1.0]
+        r,cap=FOLK[who[5:]]; w=WK*r; F=fit(c,r,'line',8); cut=WCUT.get(who,CAP_CUT) if cap else None
+        S=[f and (f[0]+side*(0 if cap else 1),f[1]-(0.1 if cap else 0.32)*r+(CAP_DOWN.get(name.split('/')[1],5.5)+LIL_DN.get(name.split('/')[1],0) if who in LILS else wcap(who,name)),-7*side if side else -4 if c['dir']==4 else 4,side>0 or c['dir']==4) for f in F]; low=[i for i,f in enumerate(F) if not f or f[2]<1.0]
+        if who=='folk_lilw' and not name.endswith('_up'):          # (as low as her cap came in that frame, over her eyes as she walks)
+            fr,(ox,oy)=canvas(c,60)
+            for i,s in enumerate(S):
+                if not s: continue
+                cx=int(s[0]+ox); top=int(np.where(fr[i][:,max(0,cx-4):cx+5,3].max(1)>90)[0].min()); q=camo_of(fr[i],cx,top)
+                if q: S[i]=(s[0],q[5]-oy-0.085*w+{0:3,1:4.2,7:4.2,3:3.6,5:3.6}.get(side and c['dir'],3.2),s[2],s[3])
     elif who.startswith('coat'):
         w=WK*R_[who]; F=capfit(c); fx,dy=(0,1) if who=='coatrun' and sl==2 else COAT[sl]; ang=np.median([f[2] for f in F if f])*(0.85 if who=='coatflute' else 0.62) if side else 4
         S=[f and (f[0]+side*fx,f[1]+dy,ang+((f[2]*0.62-ang)*0.5 if side and who!='coatflute' else 0),side>0) for f in F]; low=[i for i,f in enumerate(F) if not f]
     else:
         r=R_[who]; w=WK*r; F=fit(c,r,'bun' if who in('nb','nbrun','batlnb') else 'hair'); cur=side
-        turns=who in('batl','batlnb','pose','kaitlyn','moves') or who.endswith('flute'); off=NB[sl] if who in('nb','nbrun') else (0,3) if who=='sundayflute' else (0,0)
+        turns=who in('batl','batlnb','batlsundress','pose','kaitlyn','moves') or who.endswith('flute'); off=NB[sl] if who in('nb','nbrun') else (0,3) if who=='sundayflute' else (0,0)
         for i,f in enumerate(F):
             if not f: continue
             if turns and f[4]>60: cur=1 if f[3]>3 else -1 if f[3]<-3 else cur
@@ -378,6 +397,30 @@ def cutpoly(x,y,a,fl,w,cut):
     return np.array([(x+u*np.cos(t)-v*np.sin(t),y+u*np.sin(t)+v*np.cos(t)) for u,v in [(-s*0.5*w,-1),(-s*0.5*w,e),(-s*0.38*w,e),(-s*0.38*w,-1),(s*0.38*w,-1),(s*0.38*w,e),(s*0.5*w,e),(s*0.5*w,-1),(s*min(0.58,f)*w,-1),(s*min(0.58,f)*w,lo),(s*f*w,lo),(s*f*w,-1.35*w),(-s*b*w,-1.35*w),(-s*b*w,-0.3*w),(-s*0.5*w,-0.3*w)]])
 # Lil's cap comes off under it (the user, Dec 24: with its bill showing it looked off): how much further down the hat comes then (px), by row
 LIL_DN={'walk_southeast':3.5,'walk_southwest':4,'walk_northeast':1.5,'walk_northwest':1.5,'walk_down':1,'walk_east':1,'walk_west':1.5,'idle_northeast':1,'idle_northwest':1,'act_sort_down':1.5}
+def camo_of(im,cx,top):
+    """Lil's winter cap in a frame: its pixels, and how low it comes over the middle of her head. cx, top: about her head's middle, and its top"""
+    H,S,V=hsv(im); A=im[...,3]>60; h,w=A.shape; yy,xx=np.mgrid[:h,:w]; box=(abs(xx-cx)<32)&(yy>top-6)&(yy<top+30)
+    hair=((H<=14)|(H>=175))&(S>125)&(V>70); skin=(H>=4)&(H<=17)&(S>62)&(S<=150)&(V>150); white=(V>212)&(S<40); blue=(H>95)&(H<125)&(S>110)
+    c=(A&box&~hair&~skin&~white&~blue&(V>58)&(S<115)).astype('u1'); o=cv2.morphologyEx(c,cv2.MORPH_OPEN,np.ones((3,3),'u1')); n,l,st,_=cv2.connectedComponentsWithStats(o,connectivity=8)
+    if n<2: return None
+    m=l==1+int(np.argmax(st[1:,4])); m=(cv2.dilate(m.astype('u1'),np.ones((3,3),'u1'))&c)>0
+    low=[np.where(m[:,x])[0].max() for x in range(max(0,cx-7),min(w,cx+8)) if m[:,x].any()]
+    return m,hair,skin,white,blue,(int(np.percentile(low,70)) if low else top+16)
+def billless(im,cx,cy,face):
+    """Lil's winter frame without her cap: it goes, bill and all, and the dark line round it; her hair, face and white band stay"""
+    top=int(np.where(im[:,max(0,cx-4):cx+5,3].max(1)>90)[0].min()); q=camo_of(im,cx,top)
+    if q is None: return im
+    m,hair,skin,white,blue,low=q; V=hsv(im)[2]; h,w=m.shape; yy=np.arange(h)[:,None]; keep=hair|skin|white|blue
+    out=im.copy(); line=(im[...,3]>0)&~keep&(V<110); g=m.copy()
+    for _ in range(3): g=g|((cv2.dilate(g.astype('u1'),np.ones((3,3),'u1'))>0)&line&(yy<low+4))
+    out[g]=0
+    for x in range(max(0,cx-17),min(w,cx+18)):          # (her brow and her band carried up under the hat, where there's any of her just below)
+        r=np.where(g[:,x])[0]
+        if not len(r): continue
+        y=r.max(); u=next((v for v in range(y+1,min(h,y+4)) if (skin|white)[v,x] and out[v,x,3]>90),None)
+        if u is not None and u>low-5: out[max(0,low-6):u,x]=out[u,x]
+    a=(out[...,3]>40).astype('u1'); n,l,st,_=cv2.connectedComponentsWithStats(a,connectivity=8); out[np.isin(l,[i for i in range(1,n) if st[i,4]<60])]=0
+    return out
 def capless(im,cx,cy,face):
     """Lil's frame without her cap: where it was over her head, her hair carried up; its bill past her brow gone. cx,cy: about her head's middle; face: -1 left, 1 right, 0 toward or away"""
     H,S,V=hsv(im); A=im[...,3]>90; h,w=A.shape; e=np.ones((3,3),'u1'); yy,xx=np.mgrid[:h,:w]; box=(abs(xx-cx)<30)&(yy>cy-26)&(yy<cy+15)
@@ -419,6 +462,8 @@ def capless(im,cx,cy,face):
     return out
 _S={}
 LINE={'dcombo':1,'dcombo2':1,'dracula':1,'dposes':1,'party':1,'special':1,'curl':1}      # the outline's width, 1.25 for the rest
+def wcap(who,name):
+    Q=WCAP.get(who,{}); r=name.split('/')[1]; return Q.get(r,Q.get(r.split('_')[-1],Q.get('all',0)))
 def spr1(w,a,fl,t):
     k=(round(w,1),a,fl,t)
     if k not in _S: _S[k]=spr(w,a,fl,t)
@@ -433,7 +478,8 @@ def look(name,C,z,ruler=False,sel=None):
     if P: g=w*1.7; x0,x1=[int(np.clip(v,0,x1)) for v in (min(p[0] for p in P)+ox-g,max(p[0] for p in P)+ox+g)]; y0,y1=[int(np.clip(v,0,y1)) for v in (min(p[1] for p in P)+oy-g,max(p[1] for p in P)+oy+g*1.1)]
     for i in sel or range(len(fr)):
         im=fr[i]; s=S[i]
-        if s and cut: im=im.copy(); cv2.fillPoly(im,[np.round(cutpoly(s[0]+ox,s[1]+oy,s[2],s[3],w,cut)).astype(int)],(0,0,0,0))
+        if s and name.split('/')[0] in LILS: im=(billless if name.startswith('folk_lilw') else capless)(im,int(s[0]+ox),int(s[1]+oy)+4,SIDE.get(c['dir'],0))
+        if s and cut and not name.startswith('folk_lilw'): im=im.copy(); cv2.fillPoly(im,[np.round(cutpoly(s[0]+ox,s[1]+oy,s[2],s[3],w,cut)).astype(int)],(0,0,0,0))
         im=on(im)
         if s: p,(ax,ay)=spr1(w,s[2],s[3],LINE.get(c['set'],1.25)); put(im,p,int(round(s[0]+ox-ax)),int(round(s[1]+oy-ay)))
         im=cv2.resize(im[y0:y1,x0:x1],None,fx=z,fy=z,interpolation=cv2.INTER_NEAREST)
@@ -460,16 +506,16 @@ if __name__=='__main__':
                 L.append(look(n,C,z,A[0]=='--ruler',sel)); print(n,L[-1].shape[:2],flush=True)
         W=max(l.shape[1] for l in L); cv2.imwrite(d+'/'+fn,np.vstack([cv2.copyMakeBorder(l,0,3,0,W-l.shape[1],cv2.BORDER_CONSTANT) for l in L])); sys.exit()
     # everything: each hat needed, once (its size, line, turn and way), packed; and for every frame which one and where, from the frame's own top left
-    SETS={}; SP=[]; ID={}; bad=0; FOLK_NAME={"cap'n":"Cap'n",'chason':'Chason','doc':'Doc','ginger':'Ginger','lil':'Lil','phil':'Phil','ruby':'Ruby','scooter':'Scooter','dracula':'dracula'}
+    SETS={}; SP=[]; ID={}; bad=0; FOLK_NAME={"cap'n":"Cap'n",'chason':'Chason','doc':'Doc','docw':'Doc','ginger':'Ginger','gingerw':'Ginger','lil':'Lil','phil':'Phil','ruby':'Ruby','scooter':'Scooter','lilw':'Lil','philw':'Phil','rubyw':'Ruby','scooterw':'Scooter',"cap'nw":"Cap'n",'chasonw':'Chason','dracula':'dracula'}
     for name in sorted(C,key=lambda n:C[n]['img']):
-        c=C[name]; S,w,cut,low=place(name,C); t=LINE.get(c['set'],1.25); who=name.split('/')[0]; own={'ko':name.split('/')[1],'folk_dracula':'dracula'}.get(who) or (who if who in FRIEND or who in('dizzy','bella') else FOLK_NAME[who[5:]] if who.startswith('folk_') else 'kaitlyn'); own='kaitlyn' if own=='nb' else own
+        c=C[name]; S,w,cut,low=place(name,C); t=LINE.get(c['set'],1.25); who=name.split('/')[0]; own={'ko':name.split('/')[1],'folk_dracula':'dracula'}.get(who) or (who if who in FRIEND or who in('dizzy','bella') else FOLK_NAME[who[5:]] if who.startswith('folk_') else 'kaitlyn'); own='kaitlyn' if own in('nb','sundress') else own
         Q=SETS.setdefault(c['set']+('' if c['set'] not in('party','special','ko') else ':'+own),{'img':c['img'].split('/')[-1],'who':own,'w':round(w,1),'f':{}})
         if cut: Q['cut']=[round(v*w,1) for v in (*cut[:2],0.58)]+[round((cut[2] if len(cut)>2 else 0)*w-1,1)]+[round(v*w,1) for v in cut[3:]]
-        if who=='folk_lil':              # (each frame a patch of its own: her head without her cap, the hat on it: 87-hats.js draws it in place of what's there)
+        if who in LILS:              # (each frame a patch of its own: her head without her cap, the hat on it: 87-hats.js draws it in place of what's there)
             Q.pop('cut',None); fr,(ox,oy)=canvas(c,60)
             for r,s,im in zip(c['f'],S,fr):
                 if not s or (r[0],r[1]) in Q['f']: continue
-                X,Y=int(s[0]+ox),int(s[1]+oy); o=capless(im,X,Y+4,SIDE.get(c['dir'],0)); chg=(o!=im).any(2); cv2.fillPoly(o,[np.round(cutpoly(s[0]+ox,s[1]+oy,s[2],s[3],w,cut)).astype(int)],(0,0,0,0)); chg|=(o!=im).any(2)
+                X,Y=int(s[0]+ox),int(s[1]+oy); o=(billless if who=='folk_lilw' else capless)(im,X,Y+4,SIDE.get(c['dir'],0)); chg=(o!=im).any(2); who=='folk_lilw' or cv2.fillPoly(o,[np.round(cutpoly(s[0]+ox,s[1]+oy,s[2],s[3],w,cut)).astype(int)],(0,0,0,0)); chg|=(o!=im).any(2)
                 p,(ax,ay)=spr1(w,s[2],s[3],t); hx,hy=int(round(s[0]+ox-ax)),int(round(s[1]+oy-ay)); ph,pw=p.shape[:2]; z=o[hy:hy+ph,hx:hx+pw].astype('float32'); a=p[...,3:]/255.; b=z[...,3:]/255.; al=a+b*(1-a)
                 o[hy:hy+ph,hx:hx+pw]=np.dstack([(p[...,:3]*a+z[...,:3]*b*(1-a))/np.maximum(al,1e-4),al*255]).round().clip(0,255).astype('uint8')
                 ys,xs=np.where(chg); hs=np.where(p[...,3]>0); x0,x1,y0,y1=min(xs.min(),hx+hs[1].min())-2,max(xs.max(),hx+hs[1].max())+3,min(ys.min(),hy+hs[0].min())-2,max(ys.max(),hy+hs[0].max())+3

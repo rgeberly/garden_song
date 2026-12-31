@@ -129,7 +129,7 @@ function rxHush(){ const X=R_&&R_.rx; if(!X||!AC) return; if(X.echo){ try{ X.ech
 stopStemPlayback=(was=>function(){ rxHush(); was(); })(stopStemPlayback);
 
 /* ---------- a Pep Rally's flourishes, on the pests there and then ---------- */
-const rallyHit=(s,f,acc,n)=>soften(rallyPower()*s.pow*spreadMul(n)*(0.35+acc*1.1)*songWeak(f)*rxMul(),foeDef(f),true);
+const rallyHit=(s,f,acc,n)=>soften(rallyPower()*(s.balls?s.pow*s.balls/Math.max(1,n):s.pow*spreadMul(n))*(0.35+acc*1.1)*songWeak(f)*rxMul(),foeDef(f),true);
 function rxStrike(){
   const X0=R_.rx.struck||0; rxStrikes(); R_.rx.hitNow=(R_.rx.struck||0)-X0; }
 function rxStrikes(){
@@ -223,26 +223,25 @@ const blitPic=(p,x,y,k,a)=>{ b.globalAlpha=a==null?1:a; b.drawImage(p,x-p.w*k/2,
 const RXC={}; function rxSlow(name,x,y,w,h,ms,fresh,draw){ let c=RXC[name]; if(!c) c=RXC[name]=document.createElement('canvas'); const W=Math.ceil(w*SC), H=Math.ceil(h*SC), k=[R_.rx.id,x,y,W,H].join();
   if(c.k!==k||fresh||Math.abs(G.t-c.t)>=ms){ if(c.width!==W||c.height!==H){ c.width=W; c.height=H; } c.k=k; c.t=G.t; const keep=b; b=c.getContext('2d'); b.setTransform(1,0,0,1,0,0); b.clearRect(0,0,W,H); b.setTransform(SC,0,0,SC,-x*SC,-y*SC); try{ draw(); } finally{ b=keep; } }
   b.drawImage(c,x,y,W/SC,H/SC); }
-/* flowers in the grass at the foot: buds till the music opens them */
+/* flowers at the foot, whole plants (tools/build_rhythm_bits.py: BLOOM_H, how tall each kind grows): low and dim till the music brings them up */
+const BLOOM_H=[1,0.66,1,0.94,0.6,0.92,0.9], BLOOM_C=168;
 let FLOWER_IMG=null; const flowerImg=()=>{ if(!FLOWER_IMG) FLOWER_IMG=fetchImg('assets/sprites/rhythm_flowers.webp'); if(!imgOk(FLOWER_IMG)) return null;
-  if(!WIDE) return FLOWER_IMG; if(!FLOWER_IMG.dim){ const c=FLOWER_IMG.dim=document.createElement('canvas'); c.width=c.height=384; const g=c.getContext('2d'); g.drawImage(FLOWER_IMG,0,0); g.globalCompositeOperation='source-atop'; g.fillStyle='rgba(14,34,62,.34)'; g.fillRect(0,0,384,384); } return FLOWER_IMG.dim; };      /* (the wide painting's night is darker) */
+  if(!FLOWER_IMG.dim){ const W=FLOWER_IMG.naturalWidth, H=FLOWER_IMG.naturalHeight; [['dim',0.3],['asleep',0.62]].forEach(([k,a])=>{ const c=FLOWER_IMG[k]=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'); g.drawImage(FLOWER_IMG,0,0); g.globalCompositeOperation='source-atop'; g.fillStyle='rgba(14,34,52,'+a+')'; g.fillRect(0,0,W,H); }); }
+  return WIDE?FLOWER_IMG.dim:FLOWER_IMG; };      /* (the wide painting's night is darker) */
 function rxFlowerBed(T1){
-  const X=R_.rx, fr=!WIDE&&T1-HITLINE>150&&X.friends.length, key=[WIDE,SCR_W,T1,SC,fr].join(); if(X.bedK===key) return; X.bedK=key; let s=7; const r=(a,z)=>{ s=(s*48271)%2147483647; return a+(z-a)*(s/2147483647); }, L=[], tall=T1-HITLINE;
-  const row=(x0,x1,n,h0,h1,base)=>{ for(let i=0;i<n;i++) L.push({x:x0+(x1-x0)*(i+0.5+r(-0.32,0.32))/n,y:base,h:r(h0,h1),z:r(17,25),lean:r(-9,9),c:Math.floor(r(0,4)),r:Math.floor(r(0,3.4)),on:0,o:r(0,1)}); };
+  const X=R_.rx, fr=!WIDE&&T1-HITLINE>150&&X.friends.length, key=[WIDE,SCR_W,T1,SC,fr].join(); if(X.bedK===key) return; X.bedK=key; let s=7; const r=(a,z)=>{ s=(s*48271)%2147483647; return a+(z-a)*(s/2147483647); }, L=[], tall=T1-HITLINE; let kind=0;
+  const row=(x0,x1,n,h0,h1,base)=>{ for(let i=0;i<n;i++){ const c=(kind+=2+(r(0,1)<0.4?1:0))%BLOOM_H.length; L.push({x:x0+(x1-x0)*(i+0.5+r(-0.3,0.3))/n,y:base+r(0,4),h:r(h0,h1)*(0.35+0.65*BLOOM_H[c]),c,flip:r(0,1)<0.5?-1:1,on:0,o:r(0,1)}); } };
   /* (in a tall window the friends sit there: the flowers grow between them) */
-  if(!R_.plot){ if(fr){ const st=Math.min(74,260/fr), xs=[]; for(let i=0;i<=fr;i++) xs.push(clamp(LW/2+(i-fr/2)*st,26,LW-26)); xs.forEach((x,i)=>row(x-(i&&i<fr?15:30),x+(i&&i<fr?15:30),2,i&&i<fr?20:26,i&&i<fr?46:58,T1+2)); }
-    else row(26,LW-26,9,20,Math.min(64,tall-62),T1+2); }
-  if(WIDE&&sideX()>90){ const q=sideX(); row(-q+8,-14,7,12,40,T1+3); row(LW+14,LW+q-8,7,12,40,T1+3); }
-  X.flowers=L.slice().sort((a,z)=>a.o-z.o); X.bed=L; X.open=Math.min(X.open,99);
-  /* their stems and leaves, once */
-  const w=SCR_W, h=80, c=X.stems=X.stems||document.createElement('canvas'); c.width=Math.ceil(w*SC); c.height=h*SC; const g=c.getContext('2d'); g.setTransform(SC,0,0,SC,-FX0()*SC,-(T1-h)*SC); g.lineCap='round';
-  L.forEach(f=>{ const x1=f.x+f.lean, y1=f.y-f.h, mx=f.x+f.lean*0.15, my=f.y-f.h*0.55; for(const [lw,col] of [[3.2,'#0c2a22'],[1.7,'#3f8a46']]){ g.strokeStyle=col; g.lineWidth=lw; g.beginPath(); g.moveTo(f.x,f.y); g.quadraticCurveTo(mx,my,x1,y1); g.stroke(); }
-    const d=f.lean>0?-1:1; g.save(); g.translate(f.x+f.lean*0.12,f.y-f.h*0.38); g.rotate(-0.6*d); for(const [k,col] of [[1,'#0c2a22'],[0.76,'#4d9a4a']]){ g.fillStyle=col; g.beginPath(); g.ellipse(d*6.5,0,7*k,3.1*k,0,0,TAU); g.fill(); } g.restore(); }); }
+  if(!R_.plot){ if(fr){ const st=Math.min(74,260/fr), xs=[]; for(let i=0;i<=fr;i++) xs.push(clamp(LW/2+(i-fr/2)*st,26,LW-26)); xs.forEach((x,i)=>row(x-(i&&i<fr?13:26),x+(i&&i<fr?13:26),i&&i<fr?1:2,i&&i<fr?40:48,i&&i<fr?56:68,T1+2)); }
+    else row(26,LW-26,8,44,Math.min(74,tall-52),T1+2); }
+  if(WIDE&&sideX()>90){ const q=sideX(); row(-q+6,-12,7,34,58,T1+3); row(LW+12,LW+q-6,7,34,58,T1+3); }
+  X.flowers=L.slice().sort((a,z)=>a.o-z.o); X.bed=L.slice().sort((a,z)=>a.y-z.y); X.open=Math.min(X.open,99); }
 function rxFlowers(T1){
-  const X=R_.rx, im=flowerImg(); if(!im) return; rxFlowerBed(T1); if(!X.bed.length) return; const h=80;
-  b.drawImage(X.stems,FX0(),T1-h,SCR_W,h); const beat=X.beatAt!=null?Math.max(0,1-(G.t-X.beatAt)/260):0; b.save(); b.imageSmoothingEnabled=true;
-  X.flowers.forEach((f,i)=>{ const want=i<X.open?1:0; f.on+=(want-f.on)*(want?0.3:0.17); if(want&&f.on>0.5&&!f.lit){ f.lit=true; f.pop=1; const x=f.x+f.lean, y=f.y-f.h; for(let j=0;j<4;j++) glow({x,y,vx:rnd(-0.03,0.03),vy:-rnd(0.02,0.06),size:rnd(1.8,3),life:rnd(500,900),col:'#fff0b0',fin:true}); } if(!want&&f.on<0.35) f.lit=false; if(f.pop>0) f.pop=Math.max(0,f.pop-0.14);
-    const k=0.3+0.7*f.on+Math.sin((f.pop||0)*Math.PI)*0.2+beat*0.05*f.on, z=f.z*k, sway=Math.sin(G.t/900+f.o*9)*0.09; b.save(); b.translate(f.x+f.lean,f.y-f.h); b.rotate(sway+(1-f.on)*0.5); b.scale(1,0.62+0.38*f.on); b.globalAlpha=0.72+0.28*f.on; b.drawImage(im,f.c*96,f.r*96,96,96,-z/2,-z/2,z,z); b.restore(); });
+  const X=R_.rx, im=flowerImg(); if(!im) return; rxFlowerBed(T1); if(!X.bed.length) return; const C=BLOOM_C, beat=X.beatAt!=null?Math.max(0,1-(G.t-X.beatAt)/260):0;
+  X.flowers.forEach((f,i)=>{ const want=i<X.open?1:0; f.on+=(want-f.on)*(want?0.3:0.17); if(want&&f.on>0.5&&!f.lit){ f.lit=true; f.pop=1; const x=f.x, y=f.y-f.h*0.8; for(let j=0;j<4;j++) glow({x,y,vx:rnd(-0.03,0.03),vy:-rnd(0.02,0.06),size:rnd(1.8,3),life:rnd(500,900),col:'#fff0b0',fin:true}); } if(!want&&f.on<0.35) f.lit=false; if(f.pop>0) f.pop=Math.max(0,f.pop-0.14); });
+  b.save(); b.imageSmoothingEnabled=true;
+  X.bed.forEach(f=>{ const z=f.h*(0.5+0.5*f.on+Math.sin((f.pop||0)*Math.PI)*0.12+beat*0.04*f.on), sway=(Math.sin(G.t/900+f.o*9)*0.05+Math.sin(G.t/1500+f.x)*0.03)*(0.4+0.6*f.on); b.save(); b.translate(f.x,f.y); b.rotate(sway); b.scale(f.flip,1);
+    if(f.on<0.98) b.drawImage(FLOWER_IMG.asleep,f.c*C,0,C,C,-z/2,-z,z,z); if(f.on>0.02){ b.globalAlpha=f.on; b.drawImage(im,f.c*C,0,C,C,-z/2,-z,z,z); } b.restore(); });
   b.restore(); }
 /* one friend, listening: swaying, hopping, wincing, dancing once they're playing */
 function rxFriend(f,x,y,z,flip){

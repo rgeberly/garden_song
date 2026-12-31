@@ -557,7 +557,7 @@ const catFight=(sp,lv)=>({run:()=>{ G.scene='world'; enterBattle({species:sp,lv,
 /* ---------- the first time in his hall ---------- */
 function catMeet(){ const S=catS(); catBegin(); catArt(); G.player.moving=false; CAT.fromFade=true;
   drac({x:480,y:236,dir:0}); catStand(HALL.map(([x,y])=>[x,y+70]));
-  playStory([catReady(),{wait:300},catGoes('K',[[480,330]],{dir:0}),...catFriends().map((id,i)=>catGoes(id,[HALL[i%5]])),catDone('K'),WIDE?catLook(480,288,1.25):catLook(480,278,0.74),{wait:900},...catLines(CATW.meet,{turn:[{wait:500},dracFace(4),{wait:700}]}),
+  playStory([catReady(),{wait:300},catGoes('K',[[480,330]],{dir:0}),...catFriends().map((id,i)=>catGoes(id,[HALL[i%5]])),catDone('K'),WIDE?catLook(480,288,1.25):catLook(480,278,0.74),{wait:900},...catLines(CATW.meet,{turn:[{wait:500},dracFace(4),{wait:600},...meetIn('st_drac',1300)]}),...meetOut(),{wait:300},
     {run:()=>{ sfxAt('cat_enough'); quakeMap(700); }},{wait:700},{run:()=>{ OP.zTo=1; }},catFight('dracboss',Math.max(40,Math.round(partyLevel())+2))]); }
 /* ---------- he has won ---------- */
 function catBite(){ const S=catS(); catBegin(); catMove('banquet',470,342,2); G.scene='world'; setMusic(null);

@@ -277,6 +277,11 @@ function lifeMove(F,s,dt){
   if(!s.life.counter&&Math.hypot(P.x-rt.x,P.y+9-rt.y)<42){ rt.wait=900; return; }              /* (not walking off as she comes up to them) */
   const q=lifePick(F,s); if(!q||end-G.clock<lifeMins(rt,q)+Math.hypot(q[0]-H[0],q[1]-H[1])/FOLK_WALK/MS_PER_MINUTE+14||!lifeGo(F,s,q[0],q[1],q[2],q[3])) rt.wait=3000; }
 /* coming in: they're already about the place, not all where their stay began */
+/* is he here now, not just the last we knew of him: gone for the day, what he was last doing stays noted, and Panama's cigar went on smoking where he'd
+   stood (the user, Dec 28) */
+const lifeIn=F=>{ const s=F.rt.seg; return !!s&&s===folkSeg(F)&&s.place===G.area; };
+/* everyone at what they're up to before she first sees the place (drawPlace, 17-places.js): it came a frame or two late, and they jumped to it */
+function lifeSettle(){ if(!LIFE.on||LIFE.area===G.area||openingOn()||endingOn()||!placeCol(G.area)) return; folkHere(G.area); lifeArrive(); }
 function lifeArrive(){ LIFE.area=G.area; for(const F of FOLK_PEOPLE){ const s=folkSeg(F); if(s&&s.place===G.area) folkActs(F.art); else delete ACT_SHEET[F.art]; }
   LIFE_PUFF.length=0; LIFE.away=G.t; LIFE.talk=null; LIFE.gap=rnd(3500,9000);
   for(const F of FOLK_PEOPLE){ const s=F.rt.seg; if(!s||s!==folkSeg(F)||s.place!==G.area||!s.life) continue; lifeStop(F.rt); F.rt.homing=false; F.rt.wait=rnd(800,6000);
@@ -300,8 +305,8 @@ function lifeTalkStart(i){
 function lifeTalkEnd(){ const K=LIFE.talk; if(!K) return; LIFE.talk=null; LIFE.gap=rnd(LIFE_GAP[0],LIFE_GAP[1]); for(const F of [K.a,K.b]){ F.obj.gest=0; if(!F.rt.path) F.rt.wait=rnd(700,3500); } }
 const lifeFace=(F,Q)=>{ F.rt.dir=dirFromVec(Q.rt.x-F.rt.x,Q.rt.y-F.rt.y); };
 function lifeTick(dt){
-  if(!LIFE.on) return; if(LIFE.area!==G.area) lifeArrive(); scooterPlays(dt); if(tourOn()){ LIFE.talk=null; return; }
-  for(const F of FOLK_PEOPLE){ const rt=F.rt; if(rt.act&&rt.actA&&rt.actA.smoke&&rt.seg&&rt.seg.place===G.area&&folkActs(F.art)) lifeSmoke(F,dt); }
+  if(!LIFE.on) return; if(LIFE.area!==G.area){ lifeSettle(); if(LIFE.area!==G.area){ if(!areaReady()) return; lifeArrive(); } } scooterPlays(dt); if(tourOn()){ LIFE.talk=null; return; }
+  for(const F of FOLK_PEOPLE){ const rt=F.rt; if(rt.act&&rt.actA&&rt.actA.smoke&&lifeIn(F)&&folkActs(F.art)) lifeSmoke(F,dt); }
   const K=LIFE.talk;
   if(!K){ LIFE.gap-=dt; if(LIFE.gap>0) return; LIFE.gap=2500; const i=lifeChatPick(); if(i>=0) lifeTalkStart(i); return; }
   const ok=F=>{ const s=F.rt.seg; return s&&s===folkSeg(F)&&s.place===G.area&&!F.rt.homing&&!talkingTo(F.name); };
@@ -368,7 +373,7 @@ const lifeSay=k=>{ const L=LIFEW.acts[k]||[k]; return L[Math.floor(Math.random()
 const lifeHears=(x,y)=>Math.hypot(G.player.x-x,G.player.y+9-y)<LIFE_EAR;
 function lifeBubbles(cam){ if(LIFE_PUFF.length) drawPuffs(cam);
   const K=LIFE.talk; if(K&&K.n>=0&&K.who&&K.t>120&&!K.a.rt.path) lifeBubble(cam,K.who.obj,K,lifeHears((K.a.rt.x+K.b.rt.x)/2,(K.a.rt.y+K.b.rt.y)/2),K.c.d);
-  for(const F of FOLK_PEOPLE){ const rt=F.rt; if(rt.act&&rt.actA&&rt.actA.say&&rt.seg&&rt.seg.place===G.area&&G.t-rt.actT>(rt.actA.sayAt||0)){ if(!rt.sayK||rt.sayK.t0!==rt.actT) rt.sayK={t0:rt.actT,text:lifeSay(rt.actA.say),rows:null}; lifeBubble(cam,F.obj,rt.sayK,lifeHears(rt.x,rt.y),'...'); } } }
+  for(const F of FOLK_PEOPLE){ const rt=F.rt; if(rt.act&&rt.actA&&rt.actA.say&&lifeIn(F)&&G.t-rt.actT>(rt.actA.sayAt||0)){ if(!rt.sayK||rt.sayK.t0!==rt.actT) rt.sayK={t0:rt.actT,text:lifeSay(rt.actA.say),rows:null}; lifeBubble(cam,F.obj,rt.sayK,lifeHears(rt.x,rt.y),'...'); } } }
 function lifeBubble(cam,p,K,hear,d){
   const k=placeKait(p.y)/WORLD_ZOOM, up=bubbleOver(p)?22*k:0, x=(p.x-cam.x)*ZV, y=(p.y-cam.y-folkTall(p)*k-7-up)*ZV; if(x<-20||x>SCR_W+20||y<-10||y>VIEW_H+40) return;
   const q=clamp((G.t-K.t0)/150,0,1), fs=WIDE?wpx(8.6):21;

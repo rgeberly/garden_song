@@ -23,7 +23,7 @@ const festOpen=()=>G.clock>=FEST_OPEN&&G.clock<FEST_CLOSE;
 const festOf=day=>festOn(day)?FESTIVALS[seasonOf(day)]:null;
 /* the booth's up (not at Christmas); the bunting's up (Christmas Eve too) */
 const festBooth=()=>{ const F=festNow(); return F&&!F.xmas?F:null; }, festBunting=()=>festNow()||(season()==='winter'&&weekdayOf(G.day+1)==='Holiday'?FESTIVALS.winter:null);
-const nearBooth=(f=1)=>festHere()&&byStall(FEST_BOOTH.x,FEST_BOOTH.y,f);      /* (97-festivals.js: where it is, and its counter's walls) */
+let nearBooth=(f=1)=>stallsK()>0&&stallTalks(festNow().host)&&byStall(FEST_BOOTH.x,FEST_BOOTH.y,f);      /* (97-festivals.js: where it is, and its counter's walls) */
 const boothSolid=()=>false;                             /* (its counter: stallSolid in 97-festivals.js) */
 
 /* the morning's news: a festival today, or tomorrow */

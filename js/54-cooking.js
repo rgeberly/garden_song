@@ -39,17 +39,23 @@ Object.assign(GOODS,{
   muscadinejelly: {name:"Muscadine Jelly",     value:0, kind:'food', cooked:true, col:'#5a2a7a', use:{mpAll:50,hpAll:10}, flavor:"Dark, sweet and a little wild, like the vine it came off."},
   sunbread:       {name:"Sunflower Seed Bread",value:0, kind:'food', cooked:true, col:'#c8924a', use:{hpAll:35,coffee:180000}, flavor:"A warm, nutty loaf that puts a spring in your step."},
   cobbler:        {name:"Blackberry Cobbler",  value:0, kind:'food', cooked:true, col:'#5a2a6a', use:{hpAll:45,mpAll:45}, flavor:"Bubbling purple under a biscuit top. Worth every thorn."},
-  honeycake:      {name:"Royal Honey Cake",    value:0, kind:'food', cooked:true, col:'#f0b040', use:{revive:70,hpAll:30,mpAll:30}, flavor:"Three golden layers, and a queen's ransom of honey."}});
+  honeycake:      {name:"Royal Honey Cake",    value:0, kind:'food', cooked:true, col:'#f0b040', use:{revive:70,hpAll:30,mpAll:30}, flavor:"Three golden layers, and a queen's ransom of honey."},
+  /* (Dec 29, the user: something to do with the newer finds) */
+  pecanpie:       {name:"Pecan Pie",           value:0, kind:'food', cooked:true, col:'#9a5a24', use:{hpAll:55,mpAll:25}, flavor:"However you say it, there's never a second slice left."},
+  fernskillet:    {name:"Fiddlehead Skillet",  value:0, kind:'food', cooked:true, col:'#5a9a3a', use:{hpAll:40,mpAll:30}, flavor:"Ramps, ferns and two eggs. Two weeks a year. You can smell it from the road."},
+  seaweedsalad:   {name:"Seaweed Salad",       value:0, kind:'food', cooked:true, col:'#2a7a4a', use:{mpAll:40,hpAll:20}, flavor:"Cold, green and slippery. It squeaks a little."}});
 RECIPES.push({id:'squashcasserole',needs:[['squash',2],['tomato',1]]},{id:'crabboil',needs:[['crab',1],['lemongrass',1],['tomato',1]]},{id:'muscadinejelly',needs:[['muscadine',2],['honeycomb',1]]},
-  {id:'sunbread',needs:[['sunflower',2],['hazelnut',1]]},{id:'cobbler',needs:[['blackberry',2],['honeycomb',1]]},{id:'honeycake',needs:[['royaljelly',1],['honeycomb',1],['hazelnut',1]]});
+  {id:'sunbread',needs:[['sunflower',2],['hazelnut',1]]},{id:'cobbler',needs:[['blackberry',2],['honeycomb',1]]},{id:'honeycake',needs:[['royaljelly',1],['honeycomb',1],['hazelnut',1]]},
+  {id:'fernskillet',needs:[['ramps',1],['fiddlehead',1]]},{id:'seaweedsalad',needs:[['seaweed',2],['radish',1]]},{id:'pecanpie',needs:[['pecans',2],['honeycomb',1]]});
 /* (Phil and fish: a crab boil's the worst of it, 32-social.js) */
 if(typeof FISH_DISHES!=='undefined'){ FISH_DISHES.push('crabboil'); DISLIKES.Phil.push('crabboil'); HATE_MOST.Phil.keys.push('crabboil'); }
 const COOK_STEPS={squashcasserole:['chop','stir','bake'],crabboil:['chop','stir','season'],muscadinejelly:['mash','stir','season'],sunbread:['chop','mash','bake'],cobbler:['mash','stir','bake'],honeycake:['mash','stir','bake'],
+  pecanpie:['chop','mash','bake'],fernskillet:['chop','flip','season'],seaweedsalad:['chop','stir','season'],
   gardensalad:['chop','stir','season'],berryjam:['mash','stir','season'],pumpkinsoup:['chop','stir','season'],grilledfish:['chop','flip','season'],risotto:['chop','stir','season'],
   sorbet:['mash','stir','season'],avotoast:['mash','flip','season'],greensstew:['chop','stir','season'],satsumatart:['chop','mash','bake']};
-const COOK_COLD=['gardensalad','sorbet'];      /* (no fire under these) */
+const COOK_COLD=['gardensalad','sorbet','seaweedsalad'];      /* (no fire under these) */
 const COOK_SWEET=['berryjam','sorbet','muscadinejelly'];        /* (their shaker is sugar) */
-const COOK_BAKED=['satsumatart','avotoast','squashcasserole','sunbread','cobbler','honeycake'];
+const COOK_BAKED=['satsumatart','avotoast','squashcasserole','sunbread','cobbler','honeycake','pecanpie'];
 /* a hint's words for what's in her hands: a finger, the keys, a controller, or a phone that feels being moved */
 const ckHint=(touch,key,pad,motion)=>padOn()?pad:IS_TOUCH?(motion&&MOT.live?motion:touch):keyWords(key);
 const ckDust=()=>COOK_SWEET.includes(CKG.R.id)?"sugar":"salt";
@@ -102,7 +108,10 @@ const FLAWS_OF={
   muscadinejelly:{stir:["It hasn't set.","It's caught on the bottom."],season_over:["Sickly sweet."],season_under:["A bit sharp."],mash:["Lumpy.","Full of skins."]},
   sunbread:{mash:["Underproved.","Overworked dough.","Dense as a brick."],bake_under:["Underbaked.","Underproved.","Raw in the middle."]},
   cobbler:{mash:["It's lost some definition."],stir:["The filling's too runny.","It's caught on the bottom."]},
-  honeycake:{mash:["Lumpy batter."],stir:["Overmixed.","It's split."],bake_under:["Underbaked.","It's sunk in the middle.","Raw in the middle."]}};
+  honeycake:{mash:["Lumpy batter."],stir:["Overmixed.","It's split."],bake_under:["Underbaked.","It's sunk in the middle.","Raw in the middle."]},
+  pecanpie:{mash:["The filling hasn't set.","It's weeping."],chop:["The nuts are all sizes."],bake_under:["Soggy bottom.","The filling hasn't set."]},
+  fernskillet:{flip:["Burnt edges.","Rubbery eggs."],chop:["The ferns are all sizes."]},
+  seaweedsalad:{stir:["It's been overworked.","It's lost some definition."],season_over:["As salty as the sea it came out of."],season_under:["It tastes of low tide."]}};
 const ckAny=L=>L[Math.floor(Math.random()*L.length)];
 function ckFlaw(C){ let w=0; C.S.forEach((v,i)=>{ if(v<C.S[w]) w=i; }); const s=C.steps[w], k=C.F[w]?s+'_'+C.F[w]:s, own=FLAWS_OF[C.R.id]||{}; return ckAny(own[k]||own[s]||FLAWS[k]||FLAWS[s]||["It's lost some definition."]); }
 /* {v: the verdict, note: a smaller word under it} */
@@ -426,7 +435,7 @@ const ckBox=()=>{ const h=CK_H, w=Math.min(LW-24,336), H=ckRoom(); return {x:(LW
 function drawCooking(dt){ try{ drawCookingIn(dt); } finally{ bigOff(); } }
 function drawCookingIn(dt){
   updateCooking(dt); if(!CKG&&!KIT&&!CRF){ G.scene='world'; drawWorld(); return; }
-  drawWorld(); wipeBuf(); ckDim(); colOn(); if(CRF){ drawCrafts(dt); return; } if(!CKG){ drawKitchen(dt); return; }
+  heldWorld(); wipeBuf(); ckDim(); colOn(); if(CRF){ drawCrafts(dt); return; } if(!CKG){ drawKitchen(dt); return; }
   const C=CKG, X=ckBox(), cx=LW/2, g=GOODS[C.R.id], s=C.st==='end'?null:ckStep(), by=X.y+X.h-54, live=C.st==='go'||C.st==='ready';
   panel(X.x,X.y,X.w,X.h); C.steps.forEach((q,i)=>{ const on=i<C.S.length, x=cx+(i-1)*26; b.fillStyle=on?['#ff9a8a','#b8f0a0','#ffe08a'][cookStars(C.S[i])-1]:i===C.i&&s?'rgba(255,255,255,.75)':'rgba(255,255,255,.22)'; b.beginPath(); b.arc(x,X.y+X.h-16,i===C.i&&s?5.5:4.5,0,TAU); b.fill(); });
   const mx=cx, my=X.y+CK_MY;

@@ -38,21 +38,31 @@ const DRESSW={
   coming:d=>"Sister Colette needs music at the church "+d+".", sunday:"Sister Colette needs music at the church."
 };
 /* ---------- the two outfits ---------- */
-const DC=['sunday','coat'];
+const DC=['sunday','coat','sundress'];            /* (the third: her Sunflower Sundress, which she can fight in and dye: 132-sundress.js) */
+if(typeof DC_ART!=='undefined'&&typeof SD_ART!=='undefined'&&SD_ART.map) DC_ART.sundress={map:SD_ART.map,run:SD_ART.run,face:SD_ART.faces&&SD_ART.faces.ptsundress};
+const CHURCH_WEAR=['sunday','coat'];
 const DC_ROWS=[          /* (one: just the one of it, so the Wardrobe's Outfit row says it all) */
   {k:'sundaydress',name:"Dress",outfit:'sunday',one:true,base:'sunday dress',opts:[{id:'blue',name:"Sunday Dress",v:null,price:800,pic:'sunday dress',flavor:"Cornflower blue, with a white collar. Dressy enough for church."}]},
-  {k:'wintercoat',name:"Coat",outfit:'coat',one:true,base:'winter coat',opts:[{id:'teal',name:"Winter Coat",v:null,price:600,pic:'winter coat',flavor:"A warm wool coat, with a scarf, mittens and a hat. Keeps the cold out."}]}];
+  {k:'wintercoat',name:"Coat",outfit:'coat',one:true,base:'winter coat',opts:[{id:'teal',name:"Winter Coat",v:null,price:600,pic:'winter coat',flavor:"A warm wool coat, with a scarf, mittens and a hat. Keeps the cold out."}]},
+  {k:'sundress',name:"Sundress",outfit:'sundress',base:'sunflower sundress',opts:[
+    {id:'violet',name:"Sunflower Sundress",v:null,from:'sundress',pic:'sunflower sundress',flavor:"Violet, with sunflowers all over the skirt."},
+    {id:'cornflower',name:"Sky Blue Sundress",v:[74,112,196],price:300,flavor:"The same sunflowers, on a clear blue sky."},
+    {id:'leaf',name:"Green Sundress",v:[56,112,62],price:300,flavor:"The same sunflowers, still in the field."},
+    {id:'crimson',name:"Crimson Sundress",v:[168,44,52],price:300,flavor:"The same sunflowers, at sunset."},
+    {id:'rose',name:"Rose Sundress",v:[214,122,146],price:300,flavor:"The same sunflowers, on rose pink."},
+    {id:'night',name:"Midnight Sundress",v:[34,34,46],price:300,flavor:"The same sunflowers, up long past bedtime."},
+    {id:'cream',name:"Cream Sundress",v:[238,226,200],price:300,flavor:"The same sunflowers, on cream. Mind the coffee."}]}];
 const dcHas=o=>typeof DC_ART!=='undefined'&&!!(DC_ART[o]&&DC_ART[o].map);
 if(typeof DC_ART!=='undefined'){
   DC_ROWS.forEach(r=>{ if(!dcHas(r.outfit)) return; WARDROBE_ROWS.push(r); STYLE_ROWS.push(r);
-    r.opts.forEach(o=>{ GOODS[wardKey(r,o)]={name:o.name,value:0,kind:'wardrobe',col:'#8aa0d8',flavor:o.flavor,pic:o.pic,tint:null,ward:{row:r.k,id:o.id}}; }); });
+    r.opts.forEach(o=>{ GOODS[wardKey(r,o)]={name:o.name,value:0,kind:'wardrobe',col:o.v?'rgb('+o.v.join(',')+')':'#8aa0d8',flavor:o.flavor,pic:o.pic||r.base,tint:o.v||null,ward:{row:r.k,id:o.id}}; }); });
   DC.forEach(o=>[o,o+'run',o+'flute','pt'+o].forEach(k=>{ STYLE_ONLY[k]=['skin','freckles','hair','eyes','lips','blush']; }));
 }
 const dcOwned=o=>{ const r=DC_ROWS.find(r=>r.outfit===o); return dcHas(o)&&!!G&&wardOwned(r,r.opts[0]); };
 /* the one she's wearing (under her bikini too), or null; dcOn: the one to draw her in now: on the map, in the menus, talking, but never in a fight */
 function dcWorn(){ const o=G&&G.style&&G.style.wear&&G.style.wear.outfit; return DC.includes(o)&&dcHas(o)?o:null; }
 function dcOn(){ if(B||G.suit||openingOn()||endingOn()) return null; return dcWorn(); }
-const dcSets=()=>{ const o=dcWorn(); return o?[o,o+'run','pt'+o,o+'flute']:[]; };
+const dcSets=()=>{ const o=dcWorn(); return o?[o,o+'run','pt'+o,o+'flute','batl'+o,'ko'+o,'pt'+o+'battle'].filter(k=>STYLE_SETS[k]):[]; };
 /* ---------- their pictures, fetched when first wanted, let go once she's changed out of them ---------- */
 const DC_IMG={};
 function dcBase(k){
@@ -115,7 +125,7 @@ const churchPay=acc=>Math.round((CHURCH_PAY[0]+CHURCH_PAY[1]*acc*acc)/10)*10;   
 const CHURCH_SONGS=[{key:'practice_Marry a Gentleman',name:"Marry a Gentleman",word:DRESSW.gentleman},{key:'practice_Home Sweet Home',name:"Home Sweet Home"},{key:'sunshine',name:"Sunshine's Song"}];
 const colette=text=>({say:'npc',who:FOLK_BY_NAME[CHURCH].obj,text});
 function churchAsk(who){
-  if(!dcOn()){ playStory((DC.some(dcOwned)?DRESSW.hasDress:DRESSW.noDress).map(colette)); return; }
+  if(!CHURCH_WEAR.includes(dcOn())){ playStory((CHURCH_WEAR.some(dcOwned)?DRESSW.hasDress:DRESSW.noDress).map(colette)); return; }
   placeImg('church'); loadSong(CHURCH_SONGS[0].key);
   askFolk(who,{title:DRESSW.title,sub:DRESSW.sub,answers:CHURCH_SONGS.filter(s=>typeof SONG_DATA!=='undefined'&&SONG_DATA[s.key]).map(s=>({name:s.name,say:churchStart(s)})),none:DRESSW.notYet});
 }

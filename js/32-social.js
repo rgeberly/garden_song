@@ -144,6 +144,7 @@ function giveGift(name,x){
   giftCard={name,w,n,from,to:heartPts(name),t:0,pop:heartsOf(name)>heartsAt(from),
     head:pet?{love:name+" goes wild for it!",like:name+" wolfs it down!",fine:name+" wags politely.",hate:name+" backs away. Not for dogs!"}[w]
             :GIFT_HEAD[name]&&GIFT_HEAD[name][k]&&w!=='hate'?GIFT_HEAD[name][k]
+            :w==='hate'&&GIFT_HEAD[name]&&GIFT_HEAD[name]['no_'+k]?GIFT_HEAD[name]['no_'+k]      /* (their own words for one they can't stand) */
             :w==='hate'&&HATE_MOST[name]&&HATE_MOST[name].keys.includes(k)?HATE_MOST[name].head
             :{love:name+" loves it!",like:name+" is delighted!",fine:name+" thanks you.",hate:"Not a favorite..."}[w]};
   sfxAt(w==='love'?'gift_love':w==='hate'?'gift_hate':'gift_ok'); if(name==='Panama'&&k==='blurryphoto') panamaPhoto(); autoSave(); return true;

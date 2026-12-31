@@ -91,6 +91,7 @@ function drawFiresIn(at,k,pk,x,y,w,h){
    the painting's own colours (tools/build_waters.py: fire_<room>.webp, FIRES), laid in the mouth under everyone, with embers; then its light, flickering
    on the bricks and the floor before it, over everyone (ROOM_FIRE: where embers rise from, and the glows: middle, reach, strength, colour). at(x,y): a painting px on screen; s: screen px each */
 const ROOM_FIRE={
+  banquet:{ember:[1046,1114,400,428], top:350, glow:[[1080,418,120,0.24,'#ff9a3a'],[1080,424,46,0.2,'#ffe0a0'],[1080,486,230,0.12,'#ff8a3a']]},      /* (the hall under the graveyard: lit, as it is in Dracula's scene; the user, Dec 30) */
   cafe:{ember:[726,758,272,284], top:254, glow:[[742,281,70,0.22,'#ff9a3a'],[742,281,26,0.2,'#ffe0a0'],[716,305,150,0.10,'#ff8a3a']]},
   bar:{ember:[212,226,505,524], top:462, glow:[[220,515,64,0.24,'#ff9a3a'],[219,518,24,0.2,'#ffe0a0'],[292,552,150,0.13,'#ff8a3a']]}};
 const roomFire=area=>typeof FIRES!=='undefined'&&FIRES[area]&&ROOM_FIRE[area]?FIRES[area]:null;
@@ -106,8 +107,10 @@ function drawRoomFire(area,at,s){
     const [ex,ey]=at(e.x,e.y); glowAt(ex,ey,3.2*s,'#ffb050',0.5*(1-q)); b.globalAlpha=0.9*(1-q); b.fillStyle=q<0.4?'#fff0b0':'#ff9040'; b.fillRect(ex-0.45*s,ey-0.45*s,0.9*s,0.9*s); b.globalAlpha=1; }
   b.restore();
 }
+/* how much of the hall's hearth shows while Dracula stands right before it (its bright heart shone through his coat) */
+function hearthHid(){ if(G.area!=='banquet') return 1; const D=typeof CAT!=='undefined'&&CAT.A&&CAT.A.D, by=o=>o&&o.y>205&&o.y<255?0.8*clamp((44-Math.abs(o.x-480))/24,0,1):0; return 1-Math.max(by(D),by(G.player)*1.15); }        /* (or Kaitlyn) */
 function drawRoomGlow(area,at,s){
-  const a=ovenFlick(), eve=0.7+0.5*(1-daylight());
+  const a=ovenFlick()*(area==='banquet'?hearthHid():1), eve=0.7+0.5*(1-daylight());
   ROOM_FIRE[area].glow.forEach(([gx,gy,r,k,col])=>{ const [x,y]=at(gx,gy); glowAt(x,y,r*s*(0.96+0.08*a),col,k*a*eve); });
 }
 /* the evening's dimming, cut away round each lit fire, then their glow laid on as light, over everyone */

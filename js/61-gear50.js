@@ -92,6 +92,7 @@ CRAFTS.push(...CRAFTS_50);
 const CRAFT_GEAR=[
   ['buttonbracelet',"Button Bracelet",'acc',null,"Every button somebody's lost, on one string. +2 to everything.",{str:2,int:2,def:2,agi:2,luk:2},null,60,'#e85a5a',"No two alike. The rats had quite a collection.",0,60,[['button',8]]],
   ['sanddollarpendant',"Sand Dollar Pendant",'acc',null,"It hums like a shell does, if you hold it close. +15 max MP.",{mp:15},null,120,'#f4f0e4',"A whole one. They never wash up whole.",1,150,[['sanddollar',5],['shellshard',4]]],
+  ['seaglasschime',"Sea Glass Chime",'acc','kaitlyn',"It plays whatever the wind does. +8 max MP, and her songs hit 8% harder.",{mp:8},{song:0.08},150,'#6ac0b0',"Hang it anywhere and the weather joins in.",1,180,[['seaglass',3],['scallop',3],['driftwood',2]]],
   ['heronshawl',"Heron Feather Shawl",'clothes','kaitlyn',"Blue-grey, and still as water. +4 Defense, +3 Agility, +2 Intelligence.",{def:4,agi:3,int:2},null,160,'#8a9ab8',"It sheds the rain the way the bird did.",1,200,[['heronplume',5],['gullfeather',4]]],
   ['legwarmers',"Wool Leg Warmers",'acc','kaitlyn',"Goat's wool, knitted tight. Warm legs kick higher. +4 Agility, and her kicks hit 15% harder.",{agi:4},{kick:0.15},180,'#e8dcc0',"Scratchy for a day, and then you never take them off.",2,250,[['goathair',6],['honeycomb',2]]],
   ['tuskcaps',"Tusk Fang Caps",'weapon','ivy',"Boar's ivory, hollowed to fit. +6 Strength, +1 Defense.",{str:6,def:1},null,180,'#f0e8d0',"She keeps opening her mouth to show people.",2,250,[['tusk',4],['goathair',3]]],
@@ -100,6 +101,7 @@ const CRAFT_GEAR=[
   ['tuskclaws',"Tusk-Tip Claws",'weapon','tituba',"Four ivory points to a paw. +7 Strength, +2 Luck.",{str:7,luk:2},null,180,'#f0e8d0',"She's tried them on the sofa already.",2,250,[['tusk',3],['trinket',4]]],
   ['shellplates',"Horseshoe Shell Plates",'clothes','tex',"A shell for his shell. +5 Defense, +14 max HP.",{def:5,hp:14},null,180,'#8a6a48',"Older than turtles, the horseshoe crab. He respects that.",2,250,[['moltedshell',6],['shellshard',4]]],
   ['owlcloak',"Owl-Down Cloak",'clothes','kaitlyn',"You can't hear her coming in it. +8 Defense, +6 Intelligence, +10 max MP.",{def:8,int:6,mp:10},null,380,'#b89a70',"Soft as a held breath.",3,700,[['owlfeather',6],['wolffur',4],['cocoon',1]]],
+  ['graveposy',"Graveyard Posy",'acc',null,"Nothing that's dead will bother you while it's on. +8 Luck, and whoever wears it can't be Scared or Hushed.",{luk:8},{immune:['scared','hush']},340,'#c83a4a',"A year of flowers from one small yard. They haven't wilted.",3,650,[['spiderlily',2],['camellia',2],['ghostpipe',2]]],
   ['fireflylantern',"Firefly Lantern",'acc','kaitlyn',"They blink in time, if she plays. Her songs hit 18% harder.",{},{song:0.18},400,'#b8e860',"Nobody's in there who doesn't want to be. Sister Colette asked.",3,800,[['wisplight',4],['featherjar',2]]],
   ['badgerfangs',"Badger-Claw Fangs",'weapon','ivy',"A digger's claws, turned to biting. +12 Strength, +3 Agility.",{str:12,agi:3},null,380,'#4a4048',"Brass at the root, black at the point.",3,700,[['badgerbristle',6],['pantherwhisker',3]]],
   ['owlmantle',"Owl-Feather Mantle",'clothes','tiny',"He looks twice his size in it. He knows. +8 Defense, +4 Intelligence.",{def:8,int:4},null,360,'#b89a70',"Two owl faces on the collar. Nobody stitched those.",3,600,[['owlfeather',5],['turkeyfeather',5]]],
@@ -134,3 +136,6 @@ Object.assign(FXW,{songHeal:v=>"Song hits heal the party "+P100(v),songBlind:v=>
 { const w=FXW.venomTurns; FXW.venomTurns=v=>v>=90?"Venom never wears off":w(v); }
 OWN_FX.push('songHeal','songBlind','thorns','poison','first','firstOnce','startle','advice','thrice','again','drain');
 const partyImmuneTo=s=>(B&&G.scene==='battle'?B.party.filter(standing):G.party).some(id=>EQUIP_SLOTS.some(([sl])=>{ const it=EQUIP[(G.equip[id]||{})[sl]]; return !!(it&&it.perks&&it.perks.partyImmune&&it.perks.partyImmune.includes(s)); }));
+
+/* (the moves' levels, Dec 29: whoever knew one before keeps it: movesKept, 04-state.js) */
+applySave=(was=>function(){ const r=was.apply(this,arguments); movesKept(); return r; })(applySave);

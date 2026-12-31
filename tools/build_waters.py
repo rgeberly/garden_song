@@ -137,6 +137,9 @@ W['bayside'] = dict(water=_p(2160 / 4032, [
 FIRES = {
  'cafe': dict(box=(706, 246, 772, 310), mouth=[(713,286),(714,272),(722,257),(735,252),(747,255),(758,266),(763,281),(764,303),(740,295)], logs=(721, 271, 766, 299),
     base=([716, 724, 740, 752, 764], [291, 290, 289, 291, 293]), tall=([716, 722, 730, 739, 747, 754, 760, 764], [4, 11, 17, 22, 30, 27, 19, 9])),
+ 'banquet': dict(z=2, warm=0.07, hid=0.97, across=(1020, 1134), box=(1000, 338, 1158, 460), mouth=[(1005,452),(1004,378),(1008,368),(1018,360),(1050,349),(1080,342),(1110,349),(1142,361),(1152,371),(1154,383),(1154,446),(1147,448),(1140,452),(1080,456),(1014,454)], lit=[(1000,338),(1001,338),(1001,339)], logs=(1010, 414, 1145, 456), dark=75,          # (the hall's was cold; the user, Dec 30: lit, as in Dracula's scene)
+    wood=[[(1015,441),(1030,430),(1049,419),(1060,423),(1070,419),(1087,415),(1100,424),(1111,419),(1122,429),(1132,440),(1128,447),(1110,449),(1096,455),(1060,441),(1030,447)]],
+    base=([1020, 1030, 1050, 1080, 1100, 1120, 1130], [437, 434, 428, 424, 427, 432, 437]), tall=([1018, 1026, 1040, 1055, 1068, 1080, 1092, 1106, 1120, 1130, 1136], [.3, 10, 28, 44, 60, 68, 62, 48, 28, 8, .3])),
  'bar': dict(box=(204, 446, 246, 560), mouth=[(222,452),(226,454),(228,470),(230,490),(232,505),(236,509),(241,513),(240,522),(237,532),(231,548),(221,555),(215,551),(212,534),(211,515),(210,495),(213,472)], lit=[(204,446),(232,446),(232,512),(222,534),(204,536)], logs=(211, 506, 242, 554),
     wood=[[(220,519),(236,511),(240,513),(240,518),(224,527),(220,524)], [(225,510),(227,505),(231,504),(234,507),(234,512),(229,516),(226,515)], [(221,529),(233,524),(238,528),(237,533),(230,536),(222,533)], [(218,531),(223,533),(231,546),(228,552),(221,549),(216,537)], [(212,533),(217,532),(221,546),(221,554),(216,554),(212,540)]],
     base=([209, 215, 222, 230, 234], [529, 533, 528, 520, 514]), tall=([208, 212, 216, 220, 225, 229, 233], [20, 34, 43, 45, 34, 19, 5])),
@@ -221,25 +224,26 @@ def still(key, check):
 def fire(key, check):
     """a fire's mouth, 3 px a painting px: the fire taken out of the painting, then flames of its own colours rising
     from behind and among its logs; a seamless loop like the cascades"""
-    D = FIRES[key]; a = cv2.imread(os.path.join(ROOT, 'assets', 'places', key + '.jpg')); x0, y0, x1, y1 = D['box']; z = 3; o = np.array([x0, y0]) * z
+    D = FIRES[key]; a = cv2.imread(os.path.join(ROOT, 'assets', 'places', key + '.jpg')); x0, y0, x1, y1 = D['box']; z = D.get('z', 3); o = np.array([x0, y0]) * z
     P = cv2.resize(a[y0:y1, x0:x1], None, fx=z, fy=z, interpolation=cv2.INTER_CUBIC).astype(np.float32); sh = P.shape[:2]; yy, xx = np.mgrid[:sh[0], :sh[1]].astype(float); X, Yp = xx / z + x0, yy / z + y0
     mouth = poly(sh, D['mouth'], z, o); mouth = cv2.GaussianBlur(mouth, (0, 0), 2)
     L = lum(P); hsv = cv2.cvtColor(P.astype(np.uint8), cv2.COLOR_BGR2HSV); fire = ((hsv[..., 2] > 205) & (mouth > 0.5) & (poly(sh, D['lit'], z, o) > 0.5 if 'lit' in D else True)).astype(np.uint8); lx0, ly0, lx1, ly1 = D['logs']
     logs = ((L < 108) & (Yp > ly0) & (Yp < ly1) & (X > lx0) & (X < lx1)).astype(np.float32); logs = cv2.GaussianBlur(cv2.morphologyEx(logs, cv2.MORPH_OPEN, np.ones((3, 3))), (0, 0), 1)
-    if 'wood' in D: logs = cv2.GaussianBlur(np.max([poly(sh, q, z, o) for q in D['wood']], 0), (0, 0), 1)
+    if 'wood' in D: logs = cv2.GaussianBlur(np.max([poly(sh, q, z, o) for q in D['wood']], 0) * (L < D.get('dark', 999)), (0, 0), 1)
     back = cv2.inpaint(P.astype(np.uint8), cv2.dilate(fire, np.ones((9, 9), np.uint8)) * 255, 5, cv2.INPAINT_TELEA).astype(np.float32); g = cv2.GaussianBlur(cv2.dilate(fire, np.ones((15, 15), np.uint8)).astype(np.float32), (0, 0), 6)[..., None]; back = back * (1 - g) + cv2.GaussianBlur(back, (0, 0), 5) * np.array([0.72, 0.74, 0.84]) * g; back = back * (1 - logs[..., None]) + P * logs[..., None]
     rng = np.random.default_rng(3); N, LOOP = 30, 1.6; T = 240; U = sh[1] + 60; n1 = 0                                      # (noise by x, and height: rising, T px a loop)
     for sx, sy, w in [(5, 10, 1.0), (2.6, 5, 0.6), (10, 18, 0.6)]:
         q = gaussian_filter(rng.standard_normal((T, U)), (sy, sx), mode='wrap'); n1 = n1 + w * q / q.std()
     n1 /= n1.std(); sway = gaussian_filter(rng.standard_normal((T, 1)), (14, 0), mode='wrap'); sway /= sway.std()
     base = np.interp(X, *D['base']); tall = np.interp(X, *D['tall'])
+    ax = D.get('across', (0, 9999)); across = sm(ax[0], ax[0] + 5, X) * sm(ax[1], ax[1] - 5, X)
     ramp = np.array([[30, 60, 200], [40, 120, 240], [70, 185, 252], [165, 235, 255]], np.float32); fr = []
     for f in range(N):
         t = f / N; h = np.clip((base - Yp) / tall, -0.3, 2); sw = map_coordinates(sway, [(yy + t * T) % T, np.zeros_like(yy)], order=1, mode='grid-wrap') * 3.5 * np.clip(h, 0, 1.4)
         n = map_coordinates(n1, [yy + t * T, xx + 30 + sw], order=1, mode='grid-wrap'); m = map_coordinates(n1, [yy * 0.8 + t * 2 * T + 60, xx + 12 + sw], order=1, mode='grid-wrap')
-        heat = 1.05 - h * 1.02 + (0.34 * n + 0.16 * m) * (0.35 + 0.9 * np.clip(h, 0, 1)); heat *= sm(-0.28, -0.02, h) * sm(1.5, 1.05, h); al = sm(0.16, 0.42, heat) * mouth * (1 - 0.8 * logs)
+        heat = 1.05 - h * 1.02 + (0.34 * n + 0.16 * m) * (0.35 + 0.9 * np.clip(h, 0, 1)); heat *= sm(-0.28, -0.02, h) * sm(1.5, 1.05, h); al = sm(0.16, 0.42, heat) * mouth * (1 - D.get('hid', 0.8) * logs) * across
         c = np.stack([np.interp(heat, [0.15, 0.42, 0.72, 1.05], ramp[:, i]) for i in range(3)], -1); pulse = 1 + 0.035 * np.sin(2 * np.pi * t * 2) + 0.025 * np.sin(2 * np.pi * t * 5 + 1)
-        C = back * pulse + (c - back * pulse) * (al * 0.94)[..., None]; e = np.clip(heat, 0, 1) * logs * 0.22; C = C + np.array([10, 50, 120]) * e[..., None]; fr.append(np.clip(C, 0, 255))
+        C = back * pulse + (c - back * pulse) * (al * 0.94)[..., None]; e = np.clip(heat, 0, 1) * logs * D.get('warm', 0.22); C = C + np.array([10, 50, 120]) * e[..., None]; fr.append(np.clip(C, 0, 255))
     cols = 6; sheet = np.zeros((sh[0] * 5, sh[1] * cols, 4), np.uint8); A = (mouth * 255).astype(np.uint8)
     for i, c in enumerate(fr): sheet[(i // cols) * sh[0]:(i // cols + 1) * sh[0], (i % cols) * sh[1]:(i % cols + 1) * sh[1]] = np.dstack([c.astype(np.uint8), A])
     cv2.imwrite(os.path.join(S, 'fire_%s.webp' % key), sheet, [cv2.IMWRITE_WEBP_QUALITY, 88]); d = [np.abs(fr[i] - fr[(i + 1) % N]).mean() for i in range(N)]; print('fire', key, sheet.shape, 'steps %.1f-%.1f, last to first %.1f' % (min(d[:-1]), max(d[:-1]), d[-1]))
@@ -256,6 +260,8 @@ def basin():
 
 def main():
     check = sys.argv[sys.argv.index('--check') + 1] if '--check' in sys.argv else None; names = [k for i, k in enumerate(sys.argv) if i and not k.startswith('--') and sys.argv[i - 1] != '--check']; want = [k for k in W if k in names] or list(W); bad = [k for k in names if k not in W]; assert not bad, 'no such water: %s' % bad; p = os.path.join(ROOT, 'js', 'data', 'waters.js')
+    if '--fires' in sys.argv:                                # (just the fires)
+        t = open(p, encoding='utf8', newline='').read(); a, b = t.index('const FIRES='), t.index('const BASIN='); open(p, 'w', encoding='utf8', newline='').write(t[:a] + 'const FIRES=%s;\n' % json.dumps({k: fire(k, check) for k in FIRES}, separators=(',', ':')) + t[b:]); return
     cur = json.loads(open(p, encoding='utf8').read().split('STILLS=', 1)[1].split(';\n')[0]) if os.path.exists(p) else {}
     with Pool(min(3, len(want))) as pool: cur.update(dict(pool.starmap(still, [(k, check) for k in want])))
     with open(p, 'w', encoding='utf8', newline='\n') as f:

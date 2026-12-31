@@ -39,7 +39,10 @@ KEEP_OLD = ['flute', 'victory']
 NEW_ROWS = [('kick', 'kaitlyn - kick.png'), ('karate', 'kaitlyn - karate kick.png'), ('moon', 'kaitlyn - harvest moon.png'),
             ('low', 'kaitlyn - low kick.png', 3, 18), ('hurricane', 'kaitlyn - hurricane kick.png', 1, 20),
             ('kick2', 'kaitlyn - kick 2.png', 0, 23),
-            ('focus', 'kaitlyn - focus.png', 0, 15), ('item', 'kaitlyn - item.png', 0, 18)]             # (Dec 22: her second plain attack, a turning back kick; new rows go last, so the others keep their places)      # (Dec 21: Big Bro's Backyard's low kick; Hurricane Kick. The frames kept, from and up to)
+            ('focus', 'kaitlyn - focus.png', 0, 15), ('item', 'kaitlyn - item.png', 0, 18),
+            ('vtoss', 'kaitlyn - victory toss.png', 3, 25), ('vbow', 'kaitlyn - victory bow.png', 1, 25), ('vthumb', 'kaitlyn - victory thumbs up.png', 1, 20),
+            ('nod', 'kaitlyn - nods off.png', 1, 21)]          # (asleep on her feet: js/135-asleep.js)          # (Dec 29: three ways she can take a win, one at random: 12-battle.js's WINS)
+#             # (Dec 22: her second plain attack, a turning back kick; new rows go last, so the others keep their places)      # (Dec 21: Big Bro's Backyard's low kick; Hurricane Kick. The frames kept, from and up to)
 NEW_CELL, NEW_COLS = 512, 5
 CW, CH = 234, 224                  # the old cells: frames are placed from their bottom centre
 VICTORY_SCALE = 1.15

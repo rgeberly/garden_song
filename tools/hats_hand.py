@@ -6,12 +6,15 @@ SEED_ONLY={'tiny/beg','tiny/fallasleep','tiny/asleep','tituba/curl','tex/fumble'
 DIZZY_W,BELLA_W,BELLA_MAP_W=20,38,19
 # Bella's first frames on the map, the same way
 BEL={'idle_up':(0,0),'walk_up':(0,0),'idle_northeast':(12,-6),'walk_northeast':(12,-6),'idle_east':(20,4),'walk_east':(20,4),'idle_southeast':(12,4),'walk_southeast':(12,4),'idle_down':(0,4),'walk_down':(0,4,-60),'idle_southwest':(-12,-4),'walk_southwest':(-12,-4),'idle_west':(-20,-4),'walk_west':(-20,-4),'idle_northwest':(-12,6),'walk_northwest':(-12,6)}
-KO_W={'kaitlyn':42,'ivy':14,'tiny':20,'tituba':19,'tex':24,'dracula':38,'dizzy':24,'nb':48}
+KO_W={'kaitlyn':42,'ivy':14,'tiny':20,'tituba':19,'tex':24,'dracula':38,'dizzy':24,'nb':48,'sundress':42}
 CURL_W=62
 HAND.update({
  # her cartwheels: it holds on, whichever way up she is
  'batl/victory':[{0:(-2,-187,-4)}],
  'batl/moon':[{7:(-7,-168,-48),8:(-30,-158,-84),9:(68,-126,145),10:(84,-154,116),11:(75,-194,60),12:(30,-174,14)}],
+ # (Dec 30: her thumbs-up, where it had jumped to her fist, and her deep bow, where it stayed on her neck)
+ 'batl/vthumb':[{2:(-5,-230,-3),3:(-5,-241,-3),4:(-8,-243,-3),5:(-5,-229,-3)}],
+ 'batl/vbow':[{8:(42,-159,50),9:(43,-128,115),10:(41,-110,150),11:(38,-101,158),12:(40,-100,155),13:(38,-98,155),14:(39,-100,152),15:(45,-129,110),16:(44,-146,80),17:(32,-172,34)}],
  'batlnb/moon':[{5:(68,-261,50),6:(38,-173,163),7:(12,-155,-160),8:(-3,-157,-164),9:(-54,-207,-132),10:(-62,-250,-90),11:(-37,-273,-56),12:(-20,-264,-40)}],
  'batlnb/karate':[{3:(10,-249,4,'l'),4:(5,-246,4,'l'),5:(1,-250,4,'l')}],
  # knocked out, it's fallen off beside them (on Dracula, laid out as he is, it's come to rest on his chest)
@@ -65,7 +68,7 @@ KAIT.update({
 # The portraits (assets/sprites/portrait<key>.png): the brim's middle (shares of the picture's width and height), the brim's width (of its
 # height), the turn, 'l' or 'r', how far the figure's moved down to make room for the hat (of the height), and whether what's over the brim is cut.
 PORT={'':(0.495,0.27,0.52,4,'l',0.13,0),'_overwhelmed':(0.49,0.27,0.52,4,'l',0.13,0),'_sunday':(0.485,0.255,0.52,-4,'r',0.14,0),'_coat':(0.475,0.325,0.55,4,'l',0.08,2),
- '_nb':(0.485,0.285,0.52,4,'l',0.12,1),'_nb_battle':(0.485,0.285,0.52,4,'l',0.12,1),
+ '_nb':(0.485,0.285,0.52,4,'l',0.12,1),'_nb_battle':(0.485,0.285,0.52,4,'l',0.12,1),'_sundress':(0.495,0.27,0.52,4,'l',0.13,0),'_sundress_battle':(0.495,0.27,0.52,4,'l',0.13,0),
  '_ivy':(0.485,0.565,0.24,-12,'r',0,0),'_tiny':(0.45,0.625,0.28,-14,'r',0,0),'_tiny-baby':(0.47,0.625,0.19,-12,'r',0,0),'_tituba':(0.52,0.445,0.30,6,'l',0,0),
  '_tex':(0.43,0.065,0.41,-12,'r',0.29,0),'_dizzy':(0.46,0.09,0.36,-8,'r',0.16,0),
  '_dracula':(0.53,0.115,0.46,-4,'r',0.19,0),'_dracula-card':(0.53,0.115,0.46,-4,'r',0.19,0),'_dracula-amazed':(0.50,0.12,0.46,4,'l',0.19,0),'_dracula-grin':(0.53,0.115,0.46,2,'r',0.19,0),

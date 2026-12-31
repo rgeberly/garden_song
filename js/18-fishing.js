@@ -118,7 +118,7 @@ const SEA_TOO=['shad','mullet','flounder','speckled','croaker','crab','octopus',
 const atSea=()=>!!(PLACES[G.area]&&PLACES[G.area].sea);
 /* Bayside Park's dock (PLACES.bayside.bay): what lives in Mobile Bay's brackish water (the user's list, Dec 26; red drum and sheepshead added so the
    colder months have more than shad). Now and then, BAY_BIG_P of the bites whatever the bait, something from the gulf has wandered in. */
-const BAY_FISH=['croaker','shad','mullet','flounder','speckled','crab','reddrum','sheepshead'], BAY_BIG=['tarpon','dolphin','tigershark'], BAY_BIG_P=0.007;
+const BAY_FISH=['catfish','croaker','shad','mullet','flounder','speckled','crab','reddrum','sheepshead'], BAY_BIG=['tarpon','dolphin','tigershark'], BAY_BIG_P=0.007;
 const atBay=()=>!!(PLACES[G.area]&&PLACES[G.area].bay);
 const fishHere=k=>atBay()?BAY_FISH.includes(k):atSea()?GOODS[k].where==='sea'||SEA_TOO.includes(k):GOODS[k].where!=='sea';
 function pickFish(){

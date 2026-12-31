@@ -41,7 +41,7 @@ const WM_DUNG={well:'backlane',house:'backlane',ship:'ship',catacombs:'graveyard
 const wmOf=a=>WM_AT[a]?a:WM_IN[a]||(DUNGEON_PLACES[a]?WM_DUNG[dungOf(a)]:null), wmName=a=>a==='garden'?"The Garden":a==='ship'?"The Fermata":PLACES[a].name;
 /* anything else there is to find in a place, each done or not (only what she could come upon now) */
 const WM_SECRETS={
-  trail:[()=>beatN('kathmandu')>0], beach:[()=>beatN('shark')>0], den:[()=>beatN('bigfoot')>0], graveyard:[()=>!!G.gear.sunnecklace],
+  trail:[()=>beatN('kathmandu')>0], beach:[()=>beatN('shark')>0], den:[()=>beatN('bigfoot')>0], graveyard:[()=>!!G.gear.sunnecklace||!!G.story.neck],
   swamp:[()=>beatN('florida')>0,()=>!shipS().note||!!shipS().greg], ship:[()=>!!shipS().note], cove:[()=>wmKnows('seacave')&&!!dungS('cave').coin], backlane:[()=>!wellBeaten()||wmKnows('emptyhouse')]};
 /* what's waiting in a place: each gives its words or nothing */
 const WM_NOTES=[
@@ -104,7 +104,11 @@ function mapGo(t){ const out=t.here&&wmInRoom(), last=t.W[t.W.length-2]||WM_LINK
   if(t.to==='garden'){ placeImg('garden'); if(G.area!=='garden') dungCall('leave','garden'); travel(()=>{ const was=G.area; G.area='garden'; G.swim=false; leaveHouse(); exitArmed=false; placeRelease(was); said(); },out); return; }
   if(!out) TRAVEL_FROM=last; goTo(t.to); setTimeout(said,900); }
 function mapPick(a){ if(a&&a!==WM.sel){ WM.sel=a; sfxAt('menu_move'); } }
+/* opened from the menu, it's one of its tabs: L and R (Q and E) go on to the next one's page as they do between the others (the user, Dec 30: one could tab to it, then no further) */
+const mapFromMenu=()=>!!(WM&&WM.from==='sys'&&typeof sys!=='undefined'&&sys&&sysTab()==='Map');
+function mapTab(d){ if(!mapFromMenu()||WM.ask) return; const deep=WM.deep; mapClose(); sysSetTab(sys.tab+d); if(deep) sysOpenTab(); else sys.focus='tabs'; }
 function mapKey(k){ if(!WM) return; if(WM.ask){ if(isBack(k)||k==='n'||k==='m'){ WM.ask=null; sfxAt('menu_cancel'); } else if(isOk(k)||k==='e'){ const a=WM.ask; WM.ask=null; if(a.i){ sfxAt('menu_cancel'); return; } mapGo(a); } else if(isUp(k)||isDown(k)||isLeft(k)||isRight(k)){ WM.ask.i=1-WM.ask.i; sfxAt('menu_move'); } return; }
+  if((k==='q'||k==='e')&&mapFromMenu()){ mapTab(k==='q'?-1:1); return; }
   if(isBack(k)||k==='n'||k==='m'){ mapClose(); return; } if(isOk(k)||k==='e'){ mapAsk(WM.sel); return; }
   const d=isLeft(k)?[-1,0]:isRight(k)?[1,0]:isUp(k)?[0,-1]:isDown(k)?[0,1]:null; if(!d) return; const [x,y]=WM_AT[WM.sel]; let best=null, bs=1e9;
   for(const a of wmPlaces()){ if(a===WM.sel) continue; const u=WM_AT[a][0]-x, v=WM_AT[a][1]-y, f=u*d[0]+v*d[1], s=Math.abs(u*d[1])+Math.abs(v*d[0]); if(f<=8||s>f*2.4) continue; const q=f+s*1.5; if(q<bs){ bs=q; best=a; } }

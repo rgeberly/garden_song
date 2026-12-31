@@ -31,7 +31,7 @@ ROWS = [('stance', 'Kaitlyn-Ready battle stance.png', 256), ('flute', 'Kaitlyn-P
         ('karate', 'Kaitlyn-karate_kick-trimmed.png', 512), ('moon', 'Kaitlyn-Harvest Moon.png', 256),
         ('hurricane', 'Kaitlyn-Hurricane Kick.png', 512, 1, 21),
         ('kick2', 'Kaitlyn-Kick 2.png', 512, 0, 25),
-        ('focus', 'Kaitlyn-Focus.png', 512, 0, 15), ('item', 'Kaitlyn-Item.png', 512, 0, 18)]              # (Dec 22: her second plain attack, a turning back kick)
+        ('focus', 'Kaitlyn-Focus.png', 512, 0, 15), ('item', 'Kaitlyn-Item.png', 512, 0, 18), ('nod', 'Kaitlyn-Nods off.png', 512, 1, 21)]              # (Dec 22: her second plain attack, a turning back kick)
 COLS = 5
 
 

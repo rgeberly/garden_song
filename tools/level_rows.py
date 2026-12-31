@@ -51,14 +51,18 @@ def heads(M, img, Q, img2, dirs):
 A, R, D = load('kaitlyn.js', 'ANIM_META'), load('kaitlyn.js', 'RUN_META'), load('dress_coat.js', 'DC_ART'); R.setdefault('dirs', A['dirs'])
 P = 'assets/sprites/kaitlyn_%s.webp'
 own = {(a, d): h for a, d, h, x in list(rows(A, P % 'walk').values()) + list(rows(R, P % 'run').values())}; own_hd = heads(A, P % 'walk', R, P % 'run', A['dirs'])
-S = {'sunday': [D['sunday']['map'], D['sunday']['run']], 'coat': [D['coat']['map'], D['coat']['run']], 'nb': [load('nightbloom.js', 'NB_META'), load('nightbloom.js', 'NB_RUN_META')]}; out = {}
+S = {'sunday': [D['sunday']['map'], D['sunday']['run']], 'coat': [D['coat']['map'], D['coat']['run']], 'nb': [load('nightbloom.js', 'NB_META'), load('nightbloom.js', 'NB_RUN_META')], 'sundress': [load('sundress.js', 'SD_ART')[k] for k in ('map', 'run')]}; out = {}
+# Nightbloom, by which way she faces (Dec 30; the user: she felt bigger on the diagonals than going north or south, though as tall. She is: AutoSprite drew
+# her head there 4 to 14% bigger against standing, and her stride broader): (size, how wide) on top of what's worked out here
+HAND = {'nb': {('walk', 'up'): (1.01, 1), ('walk', 'down'): (1.01, 1), ('walk', 'northeast'): (.985, .955), ('walk', 'northwest'): (.985, .96), ('walk', 'east'): (.975, .95), ('walk', 'west'): (.98, .955),
+    ('walk', 'southeast'): (.98, .955), ('walk', 'southwest'): (.985, .965), ('idle', 'northeast'): (.985, .97), ('idle', 'northwest'): (.99, .98), ('idle', 'southeast'): (.99, .975), ('idle', 'southwest'): (1, .98), ('idle', 'east'): (1, .98)}}
 for key, (M, Q) in S.items():
     Q.setdefault('dirs', A['dirs']); a = rows(M, P % key); b = rows(Q, P % (key + '_run')); base = [h for k, d, h, x in a.values() if (k, d) == ('idle', 'down')][0] / own['idle', 'down']; hd = heads(M, P % key, Q, P % (key + '_run'), A['dirs'])
     stand = {d: own['idle', d] * base / h for k, d, h, x in a.values() if k == 'idle'}
     for name, q in ((key, a), (key + 'run', b)):
         L = []
         for i in sorted(q):
-            k, d, h, x = q[i]; tall = own[k, d] * base / h; z = stand[d] if k == 'idle' else tall if d in ('up', 'down') else (stand[d] * own_hd[k, d] / hd[k, d] * tall) ** 0.5; L.append([round(-x * z, 1), round(z, 3)])
+            k, d, h, x = q[i]; tall = own[k, d] * base / h; z = stand[d] if k == 'idle' else tall if d in ('up', 'down') else (stand[d] * own_hd[k, d] / hd[k, d] * tall) ** 0.5; hz, hw = HAND.get(key, {}).get((k, d), (1, 1)); z *= hz; L.append([round(-x * z * hw, 1), round(z, 3)] + ([hw] if hw != 1 else []))
             if k != 'idle': print(name, k, d, 'head %.2f (everyday %.2f)' % (hd[k, d], own_hd[k, d]), 'size', L[-1][1], 'height against everyday %.2f' % (h * z / base / own[k, d]))
         out[name] = L
 open(HERE + '/js/data/level.js', 'w', encoding='utf-8', newline='\n').write('/* made by tools/level_rows.py: by outfit sheet, each row\'s [px to move it, how much bigger to draw it], so she stands level however she turns */\nconst KAIT_LEVEL=' + json.dumps(out, separators=(',', ':')) + ';\n')

@@ -48,6 +48,12 @@ FOLK = {
 # moves some have besides idle and walk: id: {kind in the game: the AutoSprite move's name}
 # (Chason's high-stepping run, for his morning run: iso_custom_high_steps_<dir>)
 EXTRA = {'chason': {'run': 'high_steps'}}
+# their winter clothes (Dec 29, the user's yes to each design): standing and walking, all eight ways, from their folder's winter/ (idle_<dir>.png, walk_<dir>.png:
+# AutoSprite's packs, every frame, eight across); in the game a person of their own, '<id>w' (js/130-winter-clothes.js swaps them in out of doors). TALLER: how much
+# a winter hat adds to them, so that they themselves are as tall as ever.
+WINTER = ['doc', 'chason', "cap'n", 'phil', 'lil', 'scooter', 'colette', 'ginger', 'gerald', 'ruby', 'panama']
+TALLER = {}
+FOLK.update({p + 'w': (FOLK[p][0] + '/winter', FOLK[p][1]) for p in WINTER})
 # the funeral's (the opening): each holding a black umbrella, standing and walking, in their darker clothes, from sheets named
 # iso_custom_umbrella_idle_<dir> and iso_custom_umbrella_walk_<dir>: only the few directions the scene needs (tools/perchance-prompts.md);
 # the game turns to the nearest one there is (folkFrame: 33-folk.js). UMB_SCALE: a person drawn smaller in those sheets (1: the same)
@@ -67,6 +73,8 @@ def sheet_of(folder, kind, d):
     # (AutoSprite's names: iso_walk_down.png, iso_walk_down-v1.png, or a custom move such as
     # iso_custom_walk1_down-trimmed.png; a browser's copy, "... (1).png", only if it's all there is)
     pat = re.compile(r'.*iso_(custom_)?%s\d*_%s(-v\d+)?(-trimmed)?( \(\d+\))?\.png$' % (kind, d), re.I)
+    winter = folder.replace('\\', '/').endswith('/winter')
+    if winter: pat = re.compile(r'%s_%s\.png$' % (kind, d))
     # (the newest, when an older version sits beside it: Chason's sheets next to Jason's)
     L = sorted((f for f in os.listdir(folder) if pat.match(f)), key=lambda f: (' (' in f, -os.path.getmtime(os.path.join(folder, f))))
     if not L:
@@ -74,7 +82,7 @@ def sheet_of(folder, kind, d):
     im = cv2.imread(os.path.join(folder, L[0]), cv2.IMREAD_UNCHANGED)
     if im.shape[2] == 3: im = cv2.cvtColor(im, cv2.COLOR_BGR2BGRA)
     # five frames across: 256 px cells, or bigger ones (Chason's idle facing down: 512) made 256
-    cell = im.shape[1] // 5
+    cell = 256 if winter else im.shape[1] // 5              # (AutoSprite's packs: 256 px cells, six to eight across)
     out = []
     for r in range(im.shape[0] // cell):
         for k in range(im.shape[1] // cell):
@@ -161,10 +169,18 @@ def measure(fr):
 
 
 # a walk whose strides one_stride can't count by itself: {(id, AutoSprite's direction): (first frame, frames)}
-STRIDE_AT = {('duffel', 'southwest'): (1, 12)}
+STRIDE_AT = {('duffel', 'southwest'): (1, 12), ('colettew', 'up'): (0, 42), ('colettew', 'northeast'): (0, 42), ('colettew', 'northwest'): (0, 42)}
 
 
-def one_stride(fr, at=None):
+def steps_in(fr):
+    """how many steps a side-on walk takes: the times its feet are far apart, going round"""
+    s = []
+    for f in fr:
+        ys, xs = np.where(f[..., 3] > ALPHA); z = xs[ys > ys.min() + (ys.max() - ys.min()) * 0.8]; s.append(float(z.max() - z.min()) if len(z) else 0.)
+    s = np.array(s); u = s > (np.percentile(s, 10) + np.percentile(s, 90)) / 2; return sum(1 for i in range(len(u)) if u[i] and not u[i - 1])
+
+
+def one_stride(fr, at=None, side=False):
     """a walk sheet cut to one whole stride (two steps). AutoSprite's sheets hold one stride in some directions and two in
     others, and the game plays a row as one stride, so those with two had their feet going twice as fast (the user, Dec 19).
     Two strides show as the pose coming back about halfway through; of the places to cut, the one where the end runs most
@@ -180,7 +196,7 @@ def one_stride(fr, at=None):
     two = [k for k in range(int(n * 0.36), int(n * 0.6)) if n >= 18 and d[k] < d[k - 1] and d[k] <= d[k + 1] and d[k] < 0.52 * usual]
     if two:
         p = min(two, key=lambda k: d[k]); a, q = min(((i, p + e) for e in (0, 1) for i in range(n - p - e)), key=lambda o: apart(o[0], o[0] + o[1]))
-        return fr[a:a + q]
+        if not side or steps_in(fr[a:a + q]) != 1: return fr[a:a + q]          # (side on, one step is no stride: two alike steps had been cut to one, feet going twice as fast and changing legs with a jump. Dec 30)
     return fr[:-1] if apart(0, n - 1) < 0.6 * step else fr
 
 
@@ -536,6 +552,35 @@ def faces_of(pid, folder, D):
     return face, por, stand
 
 
+def ruff_mended(fr, good_k=0.955, y0=26, y1=62):
+    """Dracula seen from the side (the user, Dec 30: a flickery spot in his jabot that turned black): the cut took bites out of its white in
+    some frames, and his outline was then drawn round inside them. Each such frame is given the jabot of the nearest whole one, laid where
+    his collar and coat match. (y0, y1: where the jabot is, px below the top of his head)"""
+    def white(f):
+        h = cv2.cvtColor(f[:, :, :3], cv2.COLOR_BGR2HSV); m = ((f[:, :, 3] > 128) & (h[:, :, 1] < 60) & (h[:, :, 2] > 95)).astype(np.uint8)
+        t = np.where(f[:, :, 3].max(1) > 128)[0][0]; m[:t + y0] = 0; m[t + y1:] = 0
+        n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+        return (lab == 1 + st[1:, 4].argmax()) if n > 1 else m > 0
+    W = [white(f) for f in fr]; A = np.array([w.sum() for w in W]); whole = np.percentile(A, 75); out, done = list(fr), []
+    good = list(good_k) if isinstance(good_k, tuple) else [i for i in range(len(fr)) if A[i] >= whole * good_k]      # (or the whole ones by number)
+    for i in range(len(fr)):
+        if i in good: continue
+        j = min(good, key=lambda g: min(abs(g - i), len(fr) - abs(g - i))); w = W[j]; ys, xs = np.where(w)
+        box = np.s_[ys.min() - 14:ys.max() + 8, xs.min() - 14:xs.max() + 14]; best = None
+        a = fr[j][box].astype(np.int32); ok = (a[:, :, 3] > 200) & ~cv2.dilate(w[box].astype(np.uint8), np.ones((3, 3))).astype(bool)
+        for dy in range(-5, 6):
+            for dx in range(-5, 6):
+                b = np.roll(fr[i], (-dy, -dx), (0, 1))[box].astype(np.int32); e = np.minimum(np.abs(a - b).sum(2)[ok], 160).mean()
+                if best is None or e < best[0]: best = (e, dy, dx)
+        k = cv2.morphologyEx(w.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5))); k = cv2.dilate(k, np.ones((3, 3))) > 0
+        k &= fr[j][:, :, 3] > 0; f = fr[i].copy(); src = np.roll(fr[j], best[1:], (0, 1)); kk = np.roll(k, best[1:], (0, 1)); f[kk] = src[kk]
+        out[i] = f; done.append((i, j, best))
+    return out, done
+
+
+RUFF = {'dracula': [('walk', 2, 0.955), ('walk', 6, 0.955), ('idle', 2, (0, 16)), ('idle', 6, 0.955)]}
+
+
 def build(pid, folder, tall_k):
     D = os.path.join(SRC, folder)
     extra = dict(EXTRA.get(pid, {}))
@@ -547,10 +592,12 @@ def build(pid, folder, tall_k):
                 if (k, i) not in S and any(re.match(r'.*iso_(custom_)?%s\d*_%s(-v\d+)?(-trimmed)?( \(\d+\))?\.png$' % (UMBRELLA[k], FILE_DIR[i]), f, re.I) for f in os.listdir(U)): S[(k, i)] = sheet_of(U, UMBRELLA[k], FILE_DIR[i])
     kinds += tuple(k for k in UMBRELLA if any(q[0] == k for q in S))
     for k in [k for k in kinds if k.endswith('walk')]:
-        for i in [i for i in range(8) if (k, i) in S]: S[(k, i)] = one_stride(S[(k, i)], STRIDE_AT.get((pid, FILE_DIR[i])))
+        for i in [i for i in range(8) if (k, i) in S]: S[(k, i)] = one_stride(S[(k, i)], STRIDE_AT.get((pid, FILE_DIR[i])), FILE_DIR[i] in ('left', 'right'))
+    for *q, gk in RUFF.get(pid, ()): q = tuple(q); S[q], did = ruff_mended(S[q], gk); print('  jabot mended', *q, [d[0] for d in did])
     M = {key: measure(fr) for key, fr in S.items()}
     ys = rows_of(S[('idle', 4)][0])
-    scale = FIG_H * tall_k / (ys[-1] - ys[0] + 1)
+    scale = FIG_H * tall_k * TALLER.get(pid, 1) / (ys[-1] - ys[0] + 1)
+    winter = pid[:-1] in WINTER and pid.endswith('w'); every = 4 if winter else STEP
     ground = {('idle', i): M[('idle', i)]['bot'] for i in range(8)}
     tall = np.mean([(M[('walk', i)]['botmax'] - M[('walk', i)]['top']) / (M[('idle', i)]['bot'] - M[('idle', i)]['top']) for i in (2, 6)])
     for k in [k for k in UMBRELLA if k in kinds]:              # (an umbrella over their head: from their feet)
@@ -568,7 +615,7 @@ def build(pid, folder, tall_k):
         for i in [i for i in range(8) if (k, i) in S]:
             key = k + '_' + DIRS[i]; rows[key] = []
             mid, g = M[(k, i)]['mid'], ground[(k, i)]
-            for f in S[(k, i)][:1] if k == 'umbidle' else S[(k, i)][::STEP if not k.endswith('walk') or len(S[(k, i)]) >= 20 else 1]:       # (about 12 frames a stride; standing under an umbrella, one: the game holds it still)
+            for f in S[(k, i)][:1] if k == 'umbidle' else S[(k, i)][::every if k == 'idle' else 3 if k == 'walk' and len(S[(k, i)]) >= 40 else STEP if not k.endswith('walk') or len(S[(k, i)]) >= 20 else 1]:       # (about 12 frames a stride; standing under an umbrella, one: the game holds it still)
                 ys_, xs_ = np.where(f[:, :, 3] > ALPHA)
                 y0, y1, x0, x1 = ys_.min(), ys_.max() + 1, xs_.min(), xs_.max() + 1
                 s = cv2.resize(f[y0:y1, x0:x1], None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA)
@@ -591,6 +638,8 @@ def build(pid, folder, tall_k):
     cv2.imwrite(os.path.join(OUT_SPR, name), sheet, [cv2.IMWRITE_WEBP_QUALITY, WEBP_Q])
     meta = {'img': 'assets/sprites/' + name, 'h': round(FIG_H * tall_k),
             'rows': {k: [[*place[j], frames[j][0].shape[1], frames[j][0].shape[0], frames[j][1], frames[j][2]] for j in v] for k, v in rows.items()}}
+    if winter:
+        print('%-9s %d frames, sheet %dx%d (%d KB), scale %.3f, walk/stand %.3f' % (pid, len(frames), SHEET_W, H, os.path.getsize(os.path.join(OUT_SPR, name)) // 1024, scale, tall)); return meta, None
     face, por, stand = faces_of(pid, folder, D)
     print('%-6s %d frames, sheet %dx%d (%d KB), scale %.3f, walk/stand %.3f, portrait %s, standing %s' % (
         pid, len(frames), SHEET_W, H, os.path.getsize(os.path.join(OUT_SPR, name)) // 1024, scale, tall, por, stand))
@@ -624,8 +673,10 @@ def main():
         t = open(OUT_JS, encoding='utf-8').read(); art, faces = (json.loads(re.search(r'const %s=(.*);' % k, t).group(1)) for k in ('FOLK_ART', 'FOLK_FACES'))
     for pid, (folder, k) in FOLK.items():
         if only and pid not in only: continue
+        if '--faces' in ARGV and pid[:-1] in WINTER and pid.endswith('w'): continue
         if '--faces' in ARGV: faces[pid] = faces_of(pid, folder, os.path.join(SRC, folder))[0]; continue          # (just their faces: seconds)
-        art[pid], faces[pid] = build(pid, folder, k)
+        art[pid], fc = build(pid, folder, k)
+        if fc: faces[pid] = fc
     if not only or 'chason' in only: hoops(OUT_SPR)
     for pid, (path, fx, fy, side) in PET_FACES.items():
         if only and pid not in only: continue

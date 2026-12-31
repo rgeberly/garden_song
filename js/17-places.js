@@ -40,8 +40,8 @@ const GOODS={
   croaker:    {name:"Croaker",          value:22, kind:'fish', col:'#c8b48a', power:0.8, w:3, seasons:['summer','fall'], flavor:"Grunts and croaks when you pull it in. Rude, but delicious."},
   crab:       {name:"Crab",             value:40, kind:'fish', col:'#5a7ab8', power:1.0, w:2, seasons:['summer','fall'], flavor:"Walks sideways, pinches forwards. Handle with care."},
   octopus:    {name:"Octopus",          value:75, kind:'fish', col:'#c86a8a', power:1.5, w:1.5, seasons:['spring','summer'], flavor:"Eight arms, three hearts, and zero intention of letting go."},
-  tarpon:     {name:"Tarpon",           value:240,kind:'fish', col:'#d8e0e8', power:2.4, w:1.15, seasons:['summer'], flavor:"The silver king. Leaps like it's showing off, because it is."},
-  dolphin:    {name:"Dolphin",          value:320,kind:'fish', col:'#8aa8c8', power:2.8, w:0.36, flavor:"...you're actually keeping this?"},
+  tarpon:     {name:"Tarpon",           value:240,kind:'fish', where:'sea', col:'#d8e0e8', power:2.4, w:1.15, seasons:['summer'], flavor:"The silver king. Leaps like it's showing off, because it is."},
+  dolphin:    {name:"Dolphin",          value:320,kind:'fish', where:'sea', col:'#8aa8c8', power:2.8, w:0.36, flavor:"...you're actually keeping this?"},
   /* the sea's own, caught off the end of the beach's dock (where:'sea'; SEA_TOO are the pond's
      that swim there too: 18-fishing.js). Pictures from real photos, Dec 12, 2026 */
   reddrum:    {name:"Red Drum",         value:65, kind:'fish', where:'sea', col:'#c8783a', power:1.6, w:2.4, seasons:['spring','summer','fall'], flavor:"A copper bruiser with a false eye on its tail to fool whatever's chasing it. It didn't fool you."},
@@ -433,7 +433,7 @@ function drawAreaTag(){ if(typeof SHIP!=='undefined'&&SHIP.boat) return;       /
   if(areaTag.t0===undefined) areaTag.t0=G.t;      /* (going by a path, the map shows only once the fade's done) */
   const t=G.t-areaTag.t0, a=Math.min(t/AREA_TAG_IN,1,(AREA_TAG_MS-t)/AREA_TAG_OUT);
   if(t>=AREA_TAG_MS){ areaTag=null; return; } if(a<=0) return;
-  const x=8, y=20, name=areaTag.name, left=G.gear.lightbox?chestsLeft():0, lv=[areaTag.lv?"Lv "+areaTag.lv:"",left?left+" chest"+(left>1?"s":""):""].filter(Boolean).join("   ");      /* (chests: once Doc's worked out where they came down, 53-chests.js) */
+  const x=8, y=20, name=areaTag.name, lv=areaTag.lv?"Lv "+areaTag.lv:"";      /* (no count of chests here: that's only on her map, for whoever goes hunting; the user, Dec 30) */
   const sz=26, lz=20, gap=12, nw=TW(name,sz,true), w=nw+(lv?gap+TW(lv,lz,true):0);
   if(WIDE){ m.save(); m.scale(AREA_TAG_TV,AREA_TAG_TV); }          /* (a wide screen: all of it bigger, from the corner) */
   m.save(); m.globalAlpha=a; m.scale(SC,SC);
@@ -612,7 +612,7 @@ function summitBloom(){
   let s=(G.day*92821+17)%2147483647; s=(s*16807)%2147483647; s=(s*16807)%2147483647;
   return (s%1000)/1000<SUMMIT_P?SUMMIT_FLOWER[season()]:null;
 }
-const nearSummit=(f=1)=>!!summitBloom()&&Math.hypot(G.player.x-SUMMIT.x,G.player.y+8-SUMMIT.y)<28*f;
+let nearSummit=(f=1)=>!!summitBloom()&&Math.hypot(G.player.x-SUMMIT.x,G.player.y+8-SUMMIT.y)<28*f;
 function nearGather(f=1){
   const S=gatherSpots(); if(!S) return -1;
   return S.findIndex(([x,y],i)=>gatherAt(i)&&Math.hypot(G.player.x-x,G.player.y+8-y)<26*f);
@@ -659,7 +659,7 @@ function talkPerson(who,chat){
   playStory(lines);
 }
 /* the boutique's mirror and changing curtain: trying on outfits (35-boutique.js) */
-const nearDress=(f=1)=>{ const d=curPlace().dress; return !!d&&Math.hypot(G.player.x-d.x,G.player.y-d.y)<d.r*f; };
+let nearDress=(f=1)=>{ const d=curPlace().dress; return !!d&&Math.hypot(G.player.x-d.x,G.player.y-d.y)<d.r*f; };
 function placeInteract(){
   if(G.changing) return;
   if(graveInteract()) return;                        /* (Sunshine's grave: 48-opening.js) */
@@ -790,7 +790,7 @@ function drawGatherSpot(c,x,y,k){
   /* its own picture (shop items/<name>) when there is one, with a glint so it stands out */
   if(c===b&&typeof SHOP_ART!=='undefined'&&SHOP_ART[g.name.toLowerCase()]){
     c.fillStyle='rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x,y,8,2.6,0,0,7); c.fill();
-    const bx=g.kind==='quest'?24:18;                          /* twigs and pinestraw are thin: a little bigger */
+    const bx=k==='spanishmoss'?30:k==='spiderlily'||k==='ghostpipe'?23:g.kind==='quest'?24:18;                          /* twigs and pinestraw are thin: a little bigger */
     drawShopPic(g.name.toLowerCase(),x,y-bx/2,bx,bx);
     c.globalAlpha=tw*0.9; c.fillStyle='#ffffff'; c.fillRect(x+6,y-19,2,2); c.fillRect(x+5,y-18,4,0.8); c.globalAlpha=1;
     return; }
@@ -810,7 +810,7 @@ function drawPlaceEdges(pim,cam,P){
 }
 let placeLoading=false;
 function drawPlace(){
-  const cam=camera(), P=curPlace(); placeLoading=false;
+  const cam=camera(), P=curPlace(); placeLoading=false; if(typeof lifeSettle==='function') lifeSettle();
   b.save(); b.beginPath(); b.rect(0,0,SCR_W,VIEW_H); b.clip();
   b.save(); b.scale(ZV,ZV);
   /* the painting (black while it loads) */
@@ -929,7 +929,7 @@ const TOWN_SHOPS={
   /* Lil sells gear, buys forage, fish and what pests leave behind, and sells back
      anything she bought from you (G.pawn) for half again as much */
   junk:{title:"Raisin Brands", startTab:()=>sellGoods().length?1:0, tabs:[
-    {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['charm','can','basket','apron','overalls','redflannel','sundress','coinpurse','venomcaps','hoodie','mosswrap','acorncap','thimblehelmet','fangcaps',
+    {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['redcollar','dogdentures','charm','can','basket','apron','overalls','redflannel','sundress','coinpurse','venomcaps','hoodie','mosswrap','acorncap','thimblehelmet','fangcaps',
       'kickers','scalecharm','scarf','clover','fangpolish','bell',
       'clawtips','ribbon','catnip','moonstone','dentures','mossshell','sunstone','shellpolish']).concat(goodRows(JUNK_SUPPLIES))},
     {name:"Sell", empty:"Nothing to sell — try foraging on the mountain!", items:()=>{
@@ -967,7 +967,7 @@ function gearRows(keys){
   const here=k=>!EQUIP[k]||!EQUIP[k].who||EQUIP[k].who.some(id=>member(id));
   /* in order (the user, Dec 21): garden gear, then whose (Kaitlyn first, then the party's usual order; for anyone last), weapon, clothes,
      accessory, then by price */
-  const WHO=['kaitlyn','ivy','tiny','tituba','tex','dracula'], SLOT={weapon:0,clothes:1,acc:2};
+  const WHO=['kaitlyn','dizzy','ivy','tiny','tituba','tex','dracula'], SLOT={weapon:0,clothes:1,acc:2};
   const rank=k=>{ const E=EQUIP[k]; if(!E) return [-1,0,0]; const w=E.who&&E.who.length===1?WHO.indexOf(E.who[0]):E.who?WHO.length:WHO.length+1;
     return [w<0?WHO.length:w,SLOT[E.slot]??3,0]; };
   const cost=k=>(EQUIP[k]||GEAR.find(x=>x.id===k)||{}).cost||0;

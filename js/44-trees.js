@@ -28,7 +28,7 @@ const FXW={hp:v=>"+"+v+" max HP",mp:v=>"+"+v+" max MP",str:v=>"+"+v+" Strength",
   day:v=>"+"+P100(v)+" damage by day",gnaw:v=>"Ignores "+P100(v)+" of a pest's defense",inspire:v=>"Inspired "+P100(v)+" more often",songCost:v=>"Songs cost "+P100(v)+" less MP",songFirst:()=>"Songs go first in the round",
   mpRegen:v=>"+"+v+" MP each turn",rest:v=>"Focus and Meditate heal "+P100(v)+" HP",shake:()=>"Troubles wear off in half the time",fourth:()=>"First, and critical, every 4th round",
   coin:v=>"+"+P100(v)+" coins",xp:v=>"+"+P100(v)+" EXP",rare:v=>"+"+P100(v)+" rare drop rate",
-  immune:v=>"Can't be "+v.map(s=>STATUS[s].name).join(" or "),
+  immune:v=>"Can't be "+v.map(troubleBe).join(" or "),
   hpPct:v=>"+"+P100(v)+" max HP for all",mpPct:v=>"+"+P100(v)+" max MP for all",grow:v=>"+"+P100(v)+" crop growth from songs",
   hearts:v=>"+"+P100(v)+" friendship gain",gather:v=>"+"+P100(v)+" chance a gathering spot gives two",bite:v=>"Fish bite "+P100(v)+" sooner",sprout:v=>"+"+v+" Sprout"+(v>1?"s":"")+" for every friend"};
 /* (what two effects share, said once: "+6% max HP/MP for all", "+8% EXP and coins") */

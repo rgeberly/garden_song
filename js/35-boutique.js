@@ -296,7 +296,7 @@ function wardIcon(k){
   const [sx,sy,w,h]=r, cv=document.createElement('canvas'); cv.width=w; cv.height=h; const c=cv.getContext('2d');
   c.drawImage(img,sx,sy,w,h,0,0,w,h); const D=c.getImageData(0,0,w,h), d=D.data, L=[]; let sL=0,sa=0,sb=0;
   for(let i=0;i<w*h;i++){ if(d[i*4+3]<20) continue; const l=toLab(d[i*4],d[i*4+1],d[i*4+2]); if(Math.hypot(l[1],l[2])<12&&g.pic!=='white undershirt'&&g.pic!=='white sunglasses') continue;
-    if(l[0]<14) continue; L.push(i,l); sL+=l[0]; sa+=l[1]; sb+=l[2]; }      /* (its coloured part: not its outline, nor white bits unless it's white) */
+    if(l[0]<14||g.pic==='sunflower sundress'&&l[2]>-3) continue; L.push(i,l); sL+=l[0]; sa+=l[1]; sb+=l[2]; }      /* (its coloured part: not its outline, nor white bits unless it's white) */
   const n=L.length/2;
   if(n){ const m=[sL/n,sa/n,sb/n], t=toLab(...g.tint);
     for(let j=0;j<L.length;j+=2){ const i=L[j], p=L[j+1], q=fromLab(t[0]+(p[0]-m[0]),t[1]+(p[1]-m[1])*0.25,t[2]+(p[2]-m[2])*0.25); d[i*4]=q[0]; d[i*4+1]=q[1]; d[i*4+2]=q[2]; } }
@@ -316,7 +316,7 @@ function drawWardIcon(k,cx,cy,bw,bh){
 /* ---------- the doll screens ---------- */
 let boutique=null;
 const DOLL_OUTFITS=[{k:'everyday',name:"Everyday",pic:'body'},{k:'nightbloom',name:"Nightbloom",pic:'nb',shown:()=>typeof nbOwned==='function'&&nbOwned()},
-  {k:'sunday',name:"Sunday Dress",pic:'sunday',shown:()=>dcOwned('sunday')},{k:'coat',name:"Winter Coat",pic:'coat',shown:()=>dcOwned('coat')},{k:'bikini',name:"Bikini",pic:'bikini',shown:()=>BIKINI_LOOKS()&&boutique&&boutique.where==='boutique'}];
+  {k:'sunday',name:"Sunday Dress",pic:'sunday',shown:()=>dcOwned('sunday')},{k:'coat',name:"Winter Coat",pic:'coat',shown:()=>dcOwned('coat')},{k:'sundress',name:"Sundress",pic:'sundress',shown:()=>dcOwned('sundress')},{k:'bikini',name:"Bikini",pic:'bikini',shown:()=>BIKINI_LOOKS()&&boutique&&boutique.where==='boutique'}];
 const dollOutfits=()=>DOLL_OUTFITS.filter(o=>!o.shown||o.shown());
 const dollOutfit=()=>{ const L=dollOutfits(); return L[Math.min(boutique&&boutique.outfit||0,L.length-1)]; };
 /* the doll's in her bikini: the outfit picked in the Wardrobe; in the Makeover, the one she has on */
@@ -458,7 +458,7 @@ function drawBoutique(dt){
 const CHANGE_MIN=1200, CHANGE_MAX=20000, FADE_MS=450, POSE_FRAME_MS=64;
 const CHANGE_SETS=()=>typeof STYLE_MAP!=='undefined'?STYLE_MAP.concat(STYLE_REST,['bikinirun'],Object.keys(STYLE_SETS).filter(k=>/^face:/.test(k)),G.suit?['batlbikini','kobikini','ptbikinibattle']:[],typeof nbWorn==='function'&&nbWorn()?nbSets():[],dcSets()):[];   /* (everything, her faces and bikini run too: nothing plain after) */
 const CHANGE_SPOTS={boutique:{out:{x:190,y:252},door:{x:190,y:232},hide:{x:132,y:232},clipX:170,front:250},
-  home:{out:{x:214,y:352},hide:{x:150,y:384},clipX:null,face:6,direct:true}};   /* (at home: straight to the armoire, all the way behind the hutch, so none of her shows; its doors open, she changes, they shut, out she walks: the user, Dec 21) */
+  home:{out:{x:246,y:350},hide:{x:150,y:384},clipX:null,face:6,direct:true}};   /* (at home: straight to the armoire, all the way behind the hutch, so none of her shows; its doors open, she changes, they shut, out she walks: the user, Dec 21) */
 /* her pose as she comes out: in her bikini her getting-ready frames 34-64, else her done-swimming 50-64 */
 const POSE={bikini:{way:'in',from:33,to:63},everyday:{way:'out',from:49,to:63}};
 const BOOTH=CHANGE_SPOTS.boutique;
@@ -501,7 +501,9 @@ function updateChanging(dt){
   if(C.phase==='closing'){ P.idleT=(P.idleT||0)+dt; P.animT=P.idleT; if(ARMOIRE.k>0) return true; C.phase='out'; }
   if(C.phase==='out'){ if(mk?(C.t+=dt)<FADE_MS:boothWalk(dt,C.path)) return true; C.phase='pose'; C.t=0; P.dir=4; P.moving=false; }
   if(C.phase==='pose'){ const Q=POSE[G.suit?'bikini':'everyday']; C.t+=dt;
-    if(!(typeof nbOn==='function'&&nbOn())&&!dcOn()&&C.t<(Q.to-Q.from+1)*POSE_FRAME_MS) return true; }      /* (no pose in her Nightbloom outfit: those frames are her everyday clothes) */
+    const fit=!G.suit&&fitOutfit();                                /* (in any outfit but her everyday clothes: a turn all the way round, 129-fit-check.js) */
+    if(fit&&!FIT_POSE[fit]) P.dir=fitTurn(C.t); if(fit&&!C.lit&&C.t>=FIT.TURN){ C.lit=true; if(!G.indoors) fitSparkle(); }
+    if(C.t<(fit?fitLen():(Q.to-Q.from+1)*POSE_FRAME_MS)){ P.idleT=(P.idleT||0)+dt; P.animT=P.idleT; return true; } }
   G.changing=null; P.dir=4; P.moving=false; return false;
 }
 /* ---- the armoire at home (the user, Dec 21) ----
@@ -613,7 +615,8 @@ const kaitInBooth=()=>!!G.changing&&G.changing.kind==='makeover'&&G.changing.pha
 function drawBoothCurtain(){}
 /* her pose as she comes out (drawn in place of her, round her feet): true if drawn */
 function drawChangePose(c,sx,sy){
-  const C=G.changing; if(!C||C.phase!=='pose'||typeof nbOn==='function'&&nbOn()||dcOn()) return false;
+  const C=G.changing; if(!C||C.phase!=='pose') return false;
+  { const f=!G.suit&&fitOutfit(); if(f) return FIT_POSE[f]?FIT_POSE[f](c,C.t,sx,sy):false; }
   const Q=POSE[G.suit?'bikini':'everyday'], i=Math.min(Q.to,Q.from+Math.floor(C.t/POSE_FRAME_MS));
   return typeof drawChangeFrame==='function'&&drawChangeFrame(c,Q.way,i,sx,sy);
 }
@@ -651,10 +654,10 @@ const RUBY_LINES=["New stock every season. Well. Some seasons.","That outfit? Cu
 /* her shop: what she sells that Kaitlyn hasn't got, straight into her wardrobe */
 function rubyRows(){
   wardrobeSync();
-  return WARDROBE_ROWS.filter(r=>!r.free&&(r.outfit!=='bikini'||BIKINI_LOOKS())&&(r.outfit!=='nightbloom'||typeof nbOwned==='function'&&nbOwned())).flatMap(r=>r.opts.filter(o=>o.price&&!wardOwned(r,o)).map(o=>{ const k=wardKey(r,o);
+  return WARDROBE_ROWS.filter(r=>!r.free&&(r.outfit!=='bikini'||BIKINI_LOOKS())&&(r.outfit!=='nightbloom'||typeof nbOwned==='function'&&nbOwned())&&(r.outfit!=='sundress'||dcOwned('sundress'))).flatMap(r=>r.opts.filter(o=>o.price&&!wardOwned(r,o)).map(o=>{ const k=wardKey(r,o);
     return {name:o.name,cost:o.price,desc:o.flavor+" Goes in your Wardrobe.",art:{good:k},
       buy:()=>{ G.goods[k]=1; say("The "+o.name+" is in your wardrobe now."); return true; }}; }));
 }
 /* the boutique's vanity, bottom left: makeovers */
 const VANITY={x:118,y:410,r:40};
-const nearVanity=(f=1)=>G.area==='boutique'&&!G.indoors&&Math.hypot(G.player.x-VANITY.x,G.player.y-VANITY.y)<VANITY.r*f;
+let nearVanity=(f=1)=>G.area==='boutique'&&!G.indoors&&Math.hypot(G.player.x-VANITY.x,G.player.y-VANITY.y)<VANITY.r*f;

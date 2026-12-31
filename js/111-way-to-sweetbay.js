@@ -72,8 +72,9 @@ function wayFirst(then){ if(G.story.way){ then(); return; } wayPlay(()=>{ G.stor
 opTick=(was=>function(dt){ was(dt); if(!WAY) return; if(story!==WAY.story){ wayOver(); return; } if(WAY.a) WAY.a.t+=dt; if(WAY.b){ WAY.b.t+=dt; if(WAY.a.t>WAY_MELT) WAY.b=null; } if(musicOn) setMusic(WAY.mus); })(opTick);
 areaMusic=(was=>function(){ return WAY&&story===WAY.story?WAY.mus:was(); })(areaMusic);
 /* one painting, as WAY_AT says, its middle at x,y of it: never past its own edges */
-function drawWayPic(P,al){ const im=sceneImg(WAY_PIC(P.k)); if(!im) return; const H=storyArea(), W=SCR_W, tall=H>W, A=WAY_AT[P.k][tall?'t':'w'], q=clamp(P.t/A[6],0,1), e=q*q*(3-2*q), v=i=>A[i]+(A[i+3]-A[i])*e, S=Math.max(W,H)*v(2), x=clamp(W/2-S*v(0),W-S,0), y=clamp(H/2-S*v(1),H-S,0);
-  m.save(); m.scale(SC,SC); m.beginPath(); m.rect(0,0,W,H); m.clip(); m.globalAlpha=al; m.imageSmoothingEnabled=true; m.imageSmoothingQuality='high'; m.drawImage(im,x,y,S,S); m.restore(); }
+const drawWayPic=(P,al)=>drawStill(sceneImg(WAY_PIC(P.k)),WAY_AT[P.k],P.t,al);
+function drawStill(im,at,t,al){ if(!im) return; const H=storyArea(), W=SCR_W, tall=H>W, A=at[tall?'t':'w'], q=clamp(t/A[6],0,1), e=q*q*(3-2*q), v=i=>A[i]+(A[i+3]-A[i])*e, wide=im.naturalWidth/im.naturalHeight, S=Math.max(W/wide,H)*v(2), SW=S*wide, x=clamp(W/2-SW*v(0),W-SW,0), y=clamp(H/2-S*v(1),H-S,0);      /* (S: how high it's drawn; a painting may be wider than it's high) */
+  m.save(); m.scale(SC,SC); m.beginPath(); m.rect(0,0,W,H); m.clip(); m.globalAlpha=al; m.imageSmoothingEnabled=true; m.imageSmoothingQuality='high'; m.drawImage(im,x,y,SW,S); m.restore(); }
 drawStory=(was=>function(){ if(!WAY||story!==WAY.story) return was(); const H=storyArea(); m.save(); m.setTransform(1,0,0,1,0,0); m.fillStyle='#0d1410'; m.fillRect(0,0,SCR_W*SC,SCREEN_H*SC); m.restore();
   if(WAY.b&&WAY.b.k) drawWayPic(WAY.b,1); if(WAY.a) drawWayPic(WAY.a,WAY.b?clamp(WAY.a.t/WAY_MELT,0,1):1);
   colOn(); const s=story.steps[story.i]; if(s&&s.say) drawTalk(s,H);

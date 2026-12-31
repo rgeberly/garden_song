@@ -522,3 +522,15 @@ Dracula, Panama), each with a painting.
 Dec 27, afternoon: the ten evenings repainted, with hearts on the answers, a card at the end and a page each in the Lore; Lil's labels lettered; chests hidden harder; the shelf on
 the east wall with a painted close-up; Dizzy's portrait, stance, bite and victory; the settings page for a new game; the song editor's line smooth; the opening's brambles and mailbox;
 night lights only at the lamps; Bigfoot's prints on the dirt; turtle bites only for turtles.
+- Dec 29: six cutscenes picked from the ideas of Dec 28 and built (`js/128-story-scenes.js`), the meetings in every season, the 19 notes from the user's playthrough, saves kept on the disk, the desktop player.
+- Dec 29, by day: Dizzy's collar, dentures, walk-up bite and own sounds; where uncaught fish are; Ruby's letter about a coat; Kaitlyn's three wins; Nightbloom's dyes cleaned up again;
+  the puff of petals and the fit check; Ivy's HISS mended; designs for the sundress and everyone's winter clothes; the new outfit checklist; negative stats no longer say "+-1".
+- [x] (Dec 29) The first night's bedtime scene: Dizzy brought in to her bed, Kaitlyn in hers, the creature's way out west, her chin on the bed's side, steady outlines, dark windows at night
+- Dec 29, evening and night: the sunflower sundress (fights too), winter clothes for ten villagers and Bella with Santa hats over them, the stolen necklace, twenty cutscene paintings mended; and the playthrough
+  notes: facing, the bedside diary, friends before bosses, skills further apart, homes for the new finds with three dishes and two crafts, everyone asleep in a fight, icons by the names, Doc at the Toad.
+- Dec 30: Dracula in his chair and the other marked paintings mended; Nightbloom's pose after the petals, her walk steadier; Cap'n and Chason in winter; round icons off the party;
+  Santa hats set again; stray white off dozens of item pictures; the kitchen, crafts and Record Wall drawn far cheaper; a crop's song no longer starts once she's gone off.
+- Dec 30, evening: the picnic basket; the fight windows from the user's mockup; tabbing on past the Map; no chest count on arriving; Tex, Dracula's table and three more paintings mended; the banquet hall lit; Nightbloom
+  one size every way, her piping, neck and boots; whole strides for seven people's walks; the Doll's fight sheet twice as sharp.
+- Dec 30, night: the picnic basket's own picture, foods picked together and dropped in at once; the banquet hall and its fight's background dressed as Dracula's painting; Tex, Greg and Tituba, and Kaitlyn's skirt mended;
+  the Pep bar as long as the party's window; Dracula's jabot whole.

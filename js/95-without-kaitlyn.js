@@ -139,7 +139,7 @@ function wkParty(){
   const S=(W.slots||[]).map(id=>L.includes(id)?id:null); while(S.length<PARTY_MAX) S.push(null);
   if(L.includes('dizzy')){ const k=(W.slots||[]).indexOf('kaitlyn'); if(k>=0) S[k]='dizzy'; }
   G.party=L; G.slots=S; partySlots(); if(typeof hwTabs==='function') hwTabs(); }
-function wkNoDizzy(){ const A=G.allies.dizzy; if(!A) return; G.story.dizLv={lv:A.lv,xp:A.xp}; delete G.allies.dizzy; G.party=G.party.filter(x=>x!=='dizzy'); if(G.equip) delete G.equip.dizzy; }
+function wkNoDizzy(){ const A=G.allies.dizzy; if(!A) return; G.story.dizLv={lv:A.lv,xp:A.xp}; delete G.allies.dizzy; G.party=G.party.filter(x=>x!=='dizzy'); dizzyUngear(); }
 /* she's back: everyone as they were, and what she'd have learned meanwhile is hers */
 function kaitlynBack(){
   const C=dungS('catacombs'), W=C.without; if(!C.back) C.back=G.day; if(!W||W.over) return; W.over=true; WK.song=false; WK.lead=null; WK.A={}; WK.bub=null; WK.row=null; OP.actors={};

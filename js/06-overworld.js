@@ -62,10 +62,10 @@ function nearestPlot(f=1){
     if(s<bd){ bd=s; best=p; } }
   return best;
 }
-const nearestFrog=(f=1)=>FROGS.find(fr=>(!fr.st||fr.st==='home')&&Math.hypot(fr.x-G.player.x,fr.y-G.player.y)<32*f);
+let nearestFrog=(f=1)=>FROGS.find(fr=>(!fr.st||fr.st==='home')&&Math.hypot(fr.x-G.player.x,fr.y-G.player.y)<32*f);
 const nearestPest=()=>G.pests.find(p=>Math.hypot(p.x-G.player.x,p.y-G.player.y)<26);
 /* by the house's door, on its porch: the garden's ways in and out (AREA_ZONE.garden, 17-places.js) */
-const nearDoor=(f=1)=>AREA_ZONE.garden?areaZoneAt('garden',G.player.x,G.player.y+9,Math.round(8*f))==='house'
+let nearDoor=(f=1)=>AREA_ZONE.garden?areaZoneAt('garden',G.player.x,G.player.y+9,Math.round(8*f))==='house'
                           :Math.hypot(HOUSE_DOOR.x-G.player.x,HOUSE_DOOR.y-G.player.y)<46*f;
 function interact(){
   if(G.cast) return;                       /* mid-song */
@@ -123,8 +123,7 @@ function harvest(plot){
   G.player.mp=Math.min(maxMp(),G.player.mp+2*n);
   say((n>1?"Harvested "+n+" crops!":"Harvested "+aOrAn(name)+"!")+"  "+xpEach(xp));
   sfxAt('harvest');
-  if(AC){flute(6,AC.currentTime,.3,.6);flute(11,AC.currentTime+.1,.35,.6);flute(14,AC.currentTime+.2,.5,.6);}
-  autoSave();
+  autoSave();      /* (just the sound picked for it, the moment 'harvest': its three made-up notes are gone. The user, Dec 28) */
 }
 /* the pests that can turn up now (ghosts only come out after dark) */
 const pestPool=()=>G.area==='mountain'?mtnPool():G.area==='forest'?Object.keys(PESTS).filter(k=>PESTS[k].where==='forest'&&!PESTS[k].boss):ROAM_KEY[G.area]?areaPool():
@@ -437,7 +436,7 @@ function drawWorld(){
   b.save(); b.beginPath(); b.rect(0,0,SCR_W,VIEW_H); b.clip();
   b.save(); b.scale(ZV,ZV);           /* the zoomed-out garden */
   drawMap(cam);
-  b.save(); b.translate(-cam.x,-cam.y); poolClip(b); b.translate(cam.x,cam.y); drawPoolRipples(cam); b.restore();                               /* rings and glints on the water (not on ice) */
+  if(!dryPool('garden')){ b.save(); b.translate(-cam.x,-cam.y); poolClip(b); b.translate(cam.x,cam.y); drawPoolRipples(cam); b.restore(); }                               /* rings and glints on the water (not on ice) */
   b.save(); b.scale(1/ZV,1/ZV); drawRainGround(b,0,VIEW_H,cam.x*ZV,cam.y*ZV,viewZ); b.restore();   /* (under everyone) */
   const ents=[];
   const tgt=G.scene==='world'&&!openingOn()?plotTarget():null;      /* (the plot A would act on: outlined, plotHighlight) */

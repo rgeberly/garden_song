@@ -58,7 +58,8 @@ BATTLE = [('stance', 'Kaitlyn-Ready battle stance.png'), ('flute', 'Kaitlyn-Play
           ('moon', 'Kaitlyn-Harvest Moon.png', E2(4, 40)), ('low', 'Kaitlyn-Low Kick.png', [6, 8, 9, 10, 11, 12, 13, 14, 15] + E2(16, 32)),
           ('hurricane', 'Kaitlyn-Hurricane Kick.png', E2(6, 44)),
           ('kick2', 'Kaitlyn-Kick 2.png', [0, 6, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 22, 26, 28, 29, 30, 31, 33, 35, 39, 44, 55]),
-          ('focus', 'Kaitlyn-Focus.png', list(range(15))), ('item', 'Kaitlyn-Item.png', list(range(18)))]       # (her second plain attack, a turning back kick: her leg out on its frame 10)
+          ('focus', 'Kaitlyn-Focus.png', list(range(15))), ('item', 'Kaitlyn-Item.png', list(range(18))),
+          ('nod', 'Kaitlyn-Nods off.png', [4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16] + list(range(24, 51, 3)))]       # (her second plain attack, a turning back kick: her leg out on its frame 10)
 
 # ---- finding her parts ----
 KEYS = {'dress': (19, 33), 'stockings': (34, 50), 'sash': (80, 101), 'nbboots': (103, 122), 'flower': (123, 146), 'gloves': (147, 172)}     # (OpenCV hue)
@@ -372,7 +373,7 @@ def build_map(chk):
     cw, rw = room(('idle', 'walk')), room(('run',)); cw += cw % 2; rw += rw % 2; steps = {d: max(2, round(M[(d, 'walk')][0] / STEP)) for d in DIRS}
     def sheet(order, w, file):
         pick = [thin(list(range(1 if o[1] == 'idle' else 0, M[o][0])), min(IDLE_N if o[1] == 'idle' else 999, MAX_W // w)) for o in order]; W = w * max(map(len, pick)); im = np.zeros((CH * len(order), W, 4), np.uint8); P = np.zeros(im.shape[:2] + (3,), np.uint8); P[..., 0] = 255; B = np.zeros(im.shape[:2] + (3,), np.uint8)
-        job = [pool.submit(X.row, src(o[1], o[0]), pk, scale, mid, M[o][1] + 1 + outline.MAP_T / scale, w, CH, FOOT + 1, outline.MAP_T, N) for o, pk in zip(order, pick)]
+        job = [pool.submit(X.row, src(o[1], o[0]), pk, M[o][0], o[1] == 'idle', scale, mid, M[o][1] + 1 + outline.MAP_T / scale, w, CH, FOOT + 1, outline.MAP_T, N) for o, pk in zip(order, pick)]
         for i, r in enumerate(job):
             for j, (out, pa, bcol, pb, m) in enumerate(r.result()):
                 s = np.s_[i * CH:(i + 1) * CH, j * w:(j + 1) * w]; im[s] = out; P[s] = np.dstack([m, pb, pa]); B[s] = bcol
@@ -384,6 +385,26 @@ def build_map(chk):
     n1 = sheet(order, cw, 'kaitlyn_nb.webp'); n2 = sheet([(d, 'run') for d in DIRS], rw, 'kaitlyn_nb_run.webp'); pool.shutdown()
     return {'NB_META': {'img': 'assets/sprites/kaitlyn_nb.webp', 'cw': cw, 'ch': CH, 'foot': FOOT, 'dirs': DIRS, 'rows': [dict({'dir': d, 'anim': k, 'n': n1[i]}, **({'steps': steps[d]} if k == 'walk' else {})) for i, (d, k) in enumerate(order)]},
             'NB_RUN_META': {'img': 'assets/sprites/kaitlyn_nb_run.webp', 'cw': rw, 'ch': CH, 'foot': FOOT, 'dirs': DIRS, 'rows': [{'dir': d, 'n': n2[i]} for i, d in enumerate(DIRS)]}}
+
+
+POSE_KEEP = 42                  # the pose's frames kept (it's still after that)
+def build_pose(chk):
+    """her fit check in it (Dec 30: js/129-fit-check.js): a little hop into a pose, hand on her hip. The art folder's 'Kaitlyn-Fit check.png', at the video's
+    own size on AutoSprite's grey, her bun put back where her hop took it off the top of the picture (mend_top)"""
+    import nb_hires as X
+    f = os.path.join(ART, 'full size', 'fit check.png'); al0 = X.frames(os.path.join(ART, 'full size', 'idle_down.png'))[0]; fr = X.frames(f)[:POSE_KEEP]
+    span = lambda g: np.nonzero((X.cut(g)[..., 3] > 0).any(1))[0][[0, -1]]
+    a, b = span(al0); scale = (FIG_H - 2 * outline.MAP_T) / (b - a + 1); a2, b2 = span(fr[0]); scale *= (b - a) / (b2 - a2)
+    fr = X.mend_top(fr, PAD := 40); xs = [np.nonzero((X.cut(g)[..., 3] > 0).any(0))[0][[0, -1]] for g in fr]; mid = X.CELL / 2
+    cw = int(np.ceil((max(np.abs(x - mid).max() for x in xs) + 2 + outline.MAP_T / scale) * scale * 2)) + 2; cw += cw % 2; gy = b2 + PAD + 1 + outline.MAP_T / scale; ch, foot = CH + 14, FOOT + 14
+    lb = [X.label(g, N) for g in fr]; st = X.settled(fr, lb, N, False); per = MAX_W // cw; rows = -(-len(fr) // per); im = np.zeros((ch * rows, cw * min(per, len(fr)), 4), np.uint8)
+    P = np.zeros(im.shape[:2] + (3,), np.uint8); P[..., 0] = 255; B = np.zeros(im.shape[:2] + (3,), np.uint8)
+    for i, (c, body, p) in enumerate(st):
+        out, pa, bcol, pb, m = X.shrink(c, scale, mid, gy, cw, ch, foot + 1, outline.MAP_T, N, known=(body, p), gaps=True); s = np.s_[i // per * ch:(i // per + 1) * ch, i % per * cw:(i % per + 1) * cw]; im[s] = out; P[s] = np.dstack([m, pb, pa]); B[s] = bcol
+    q = B[P[..., 0] < 255]; w = im.shape[1]; h = -(-len(q) // w); X2 = np.zeros((h * w, 3), np.uint8); X2[:len(q)] = q
+    cv2.imwrite(os.path.join(SPR, 'kaitlyn_nb_pose.webp'), im, [cv2.IMWRITE_WEBP_QUALITY, 101]); cv2.imwrite(os.path.join(SPR, 'kaitlyn_nb_pose_parts.png'), P, [cv2.IMWRITE_PNG_COMPRESSION, 9]); cv2.imwrite(os.path.join(SPR, 'kaitlyn_nb_pose_mix.png'), X2.reshape(h, w, 3), [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    check('pose', im, P, chk); print('kaitlyn_nb_pose.webp', im.shape[1], 'x', im.shape[0], 'cells', cw, 'x', ch, len(fr), 'frames')
+    return {'NB_POSE': {'img': 'assets/sprites/kaitlyn_nb_pose.webp', 'cw': cw, 'ch': ch, 'foot': foot, 'n': len(fr), 'per': per}}
 
 
 def build_map_small(chk):
@@ -427,11 +448,11 @@ def build_battle(chk):
         if k is None: k = (py1 - py0) * (FIG_H / 165.0) / (fy1 - fy0) * HD
         ox0, oy0 = round(mid_x - (fx0 + fx1) / 2 * k), round(feet_y - fy1 * k)
         if keep: cells = [cells[i] for i in keep[0]]
-        if not rows: z = 485.0 / (fy1 - fy0); pool = ProcessPoolExecutor(max(1, min(5, (os.cpu_count() or 4) - 2)))          # (485: how tall she is in the map's full-size frames, which the finders' sizes are for)
+        if not rows: z = 485.0 / (fy1 - fy0); pool = ProcessPoolExecutor(max(1, min(int(os.environ.get('NB_WORKERS', 5)), (os.cpu_count() or 4) - 2)))          # (485: how tall she is in the map's full-size frames, which the finders' sizes are for)
         pad, w, h, sc = 182, CW + 364, CHh + 364, k / z          # (a canvas with room for a kick past her cell)
         how = dict(scale=sc, cx=(w / 2 + X.BP * k - ox0 - pad) / sc, gy=(X.BP * k - oy0 - pad) / sc, cw=w, ch=h, foot=0, line=outline.BATTLE_T * HD, N=N, flute=name == 'flute', fight=True)
-        rows.append((name, [pool.submit(X.battle, c, z, how) for c in cells], pad)); del cells, im
-    rows = [(name, [(t, P_, B_, x - pad - CW // 2, y - pad - CHh) for t, P_, B_, x, y in (j.result() for j in jobs)]) for name, jobs, pad in rows]; pool.shutdown()
+        rows.append((name, pool.submit(X.battle_row, cells, z, how, name == 'stance'), pad)); del cells, im
+    rows = [(name, [(t, P_, B_, x - pad - CW // 2, y - pad - CHh) for t, P_, B_, x, y in job.result()]) for name, job, pad in rows]; pool.shutdown()
     place, x, y, shelf = [], 0, 0, 0
     for name, frames in rows:
         for t, _, _, ox, oy in frames:
@@ -506,15 +527,15 @@ def build_doll(chk):
 
 def main():
     chk = sys.argv[sys.argv.index('--check') + 1] if '--check' in sys.argv else None
-    want = [a for a in sys.argv[1:] if not a.startswith('-') and a != chk] or ['map', 'battle', 'ko', 'faces', 'doll']
+    want = [a for a in sys.argv[1:] if not a.startswith('-') and a != chk] or ['map', 'pose', 'battle', 'ko', 'faces', 'doll']
     data = {}
     if os.path.exists(OUT_JS):          # (what was made before, kept for the parts not made now)
         for line in open(OUT_JS, encoding='utf-8'):
             m = BB.re.match(r'const (NB_[A-Z_]+)=(.*);\s*$', line)
             if m and m.group(1) not in ('NB_PARTS', 'NB_SETS', 'NB_MIX'): data[m.group(1)] = json.loads(m.group(2))
-    for k, fn in (('map', build_map), ('battle', build_battle), ('ko', build_ko), ('faces', build_faces), ('doll', build_doll)):
+    for k, fn in (('map', build_map), ('pose', build_pose), ('battle', build_battle), ('ko', build_ko), ('faces', build_faces), ('doll', build_doll)):
         if k in want: data.update(fn(chk))
-    sets = {'nb': 'kaitlyn_nb_parts.png', 'nbrun': 'kaitlyn_nb_run_parts.png', 'batlnb': 'battle_nb_parts.png', 'konb': 'ko_kaitlyn_nb_parts.png'}
+    sets = {'nb': 'kaitlyn_nb_parts.png', 'nbpose': 'kaitlyn_nb_pose_parts.png', 'nbrun': 'kaitlyn_nb_run_parts.png', 'batlnb': 'battle_nb_parts.png', 'konb': 'ko_kaitlyn_nb_parts.png'}
     for k, f in data.get('NB_FACES', {}).items(): sets[k] = f[:-4] + '_parts.png'
     real = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'sprites')          # (a trial build, NB_OUT, of some of them still lists the rest: once it didn't, and her battle dress lost its dye)
     sets = {k: f for k, f in sets.items() if os.path.exists(os.path.join(SPR, f)) or os.path.exists(os.path.join(real, f))}
@@ -526,6 +547,8 @@ def main():
         for k, v in data.items(): fh.write('const %s=%s;\n' % (k, json.dumps(v, separators=(',', ':'))))
         fh.write("if(typeof STYLE_PARTS!=='undefined'){ NB_PARTS.forEach(p=>{ if(!STYLE_PARTS.includes(p)) STYLE_PARTS.push(p); }); Object.assign(STYLE_SETS,NB_SETS); }\n")
     print('wrote', OUT_JS)
+    if 'battle' in want and not os.environ.get('NB_OUT'):
+        import nb_fingers; nb_fingers.main()          # (the orange fringe where a glove lies against the dress)
 
 
 if __name__ == '__main__':

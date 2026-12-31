@@ -13,7 +13,7 @@
    - a lamp or flame: x, y, radius, colour, strength (a), flicker (fl), how bright its middle is (core, 1 by default), and
      its glow drawn gy above where it lights the ground (a lamp up on a post: lampPost gives both, the lamp and the pool of
      light at its foot)
-     its foot (foot), when she can stand right before it: its glow isn't laid over her then (lightHid)
+     its foot (foot), when she can stand right before it: its glow isn't laid over her then (lightHid; hid: a light's own say of how much shows)
    - a window: p, its panes' corners, lit from inside (lit(...)): the panes themselves, and a little of their light round them
    Windows whose rooms would be dark (attics, the empty houses of the Back Lane) aren't listed. */
 const PANE='#ffcf7a';
@@ -52,7 +52,7 @@ const LIGHTS={
   chapel:[lit([[292,197],[292,107],[298,79],[317,52],[328,48],[342,56],[359,79],[364,107],[364,198]],0.42,'#c0b4ff'),{x:328,y:236,r:74,col:'#b0a4f4',a:0.4,core:0.1},lit([[550,205],[567,193],[567,300],[550,310]],0.3,'#a890e8'),...[[302,225,40],[356,223,40],[267,198,42],[390,197,42],[397,348,54]].map(([x,y,r=40])=>({x,y,r,col:'#ffc070',a:0.85,fl:1,core:1.1}))],
   library:[...[[295,90,60],[480,90,60],[664,90,60],[171,260],[390,219],[568,219],[788,257],[449,195,24],[511,195,24],[336,316,46,0.65],[309,368,46,0.65]].map(([x,y,r=36,a=0.85])=>({x,y,r,col:'#ffc070',a,fl:1,core:1.1}))],
   heartsdoor:[...[[87,214],[13,321],[154,176],[466,176],[573,254]].map(([x,y,r=38])=>({x,y,r,col:'#ffc070',a:0.85,fl:1,core:1.1}))],
-  banquet:[...[[179,140],[400,140],[560,140],[781,140],[90,195,50],[867,194,50],[396,202,32],[593,199,32]].map(([x,y,r=46])=>({x,y,r,col:'#ffc070',a:0.85,fl:1,core:1.1}))],
+  banquet:[{x:480,y:186,r:92,col:'#ff9a48',a:0.9,fl:1,hid:()=>hearthHid()},...[[179,140],[400,140],[560,140],[781,140],[90,195,50],[867,194,50],[396,202,32],[593,199,32],[435,104,30],[524,104,30]].map(([x,y,r=46])=>({x,y,r,col:'#ffc070',a:0.85,fl:1,core:1.1}))],
   /* the Fermata: her ghost lanterns, and in the galley its two (one still burns yellow), the stove's fire; the candle by the log */
   shipdeck:[[362,75],[719,123],[113,277],[683,419]].map(([x,y])=>({x,y,r:62,col:'#a8ffcc',a:0.85,core:0.7,fl:1})),
   gundeck:[[319,96],[657,156],[113,281],[609,402]].map(([x,y])=>({x,y,r:62,col:'#a8ffcc',a:0.85,core:0.7,fl:1})).concat([{x:65,y:40,r:34,col:'#a8ffcc',a:0.6,core:0.5,fl:1}]),
@@ -129,7 +129,7 @@ function nightView(c,cam,area){
   if(G1){ c.save(); c.globalCompositeOperation='lighter'; c.globalAlpha=k*(0.62+0.05*Math.sin(G.t/900)); c.drawImage(G1.img,gx,gy,G1.w*z,G1.h*z); c.restore(); }
   if(g2){ c.save(); c.globalCompositeOperation='lighter'; c.globalAlpha=Math.min(1,k)*(0.07+0.2*G2.a); g2(c,1); c.restore(); }
   /* the lights' own colour, laid on as light */
-  L.forEach(l=>{ if(l.off) return; const [x,y]=toS(l.x,l.y+(l.gy||0)), hid=l.foot?1-0.85*lightHid(l):1;
+  L.forEach(l=>{ if(l.off) return; const [x,y]=toS(l.x,l.y+(l.gy||0)), hid=(l.foot?1-0.85*lightHid(l):1)*(l.hid?l.hid():1);
     if(l.p){ c.save(); c.globalAlpha=Math.min(0.8,0.5*l.a*k); c.fillStyle=l.col; panes(c,l,1); c.restore();          /* (the panes lit up, their bars still showing) */
       glowAt(x,y,l.r*z*1.5,l.col,Math.min(0.6,0.3*l.a*k)); glowAt(x,y,l.r*z*0.6,'#fff0c8',Math.min(0.5,0.26*l.a*k)); return; }
     if(l.soft){ const R=l.r*z*0.95, g=c.createRadialGradient(x,y,0,x,y,R), q=a=>hexA(l.col,a*Math.min(1,l.a*k)); g.addColorStop(0,q(0.17)); g.addColorStop(0.25,q(0.14)); g.addColorStop(0.55,q(0.055)); g.addColorStop(1,q(0));      /* (her light in the dark, 89-dungeons.js: a true gradient, as the little glow picture blown up this big showed its squares) */

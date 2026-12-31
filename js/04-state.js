@@ -56,7 +56,8 @@ const gearOn=id=>!!G.gear[id]&&!G.gearOff[id];
 /* a yard upgrade works when it's built and not switched off (Items > Garden Gear) */
 const yardOn=id=>!!G.yard[id]&&!G.gearOff[id];
 /* a move, song or skill they can use: by their level, or (Kaitlyn's) one she knew before Dec 20's new order put it later (G.story.knew) */
-const knowsSkill=(id,s)=>member(id).lv>=s.lv||id==='kaitlyn'&&!!(G.story&&G.story.knew&&G.story.knew.includes(s.id));
+const knewSkill=(id,k)=>{ const S=G.story; return !!S&&(id==='kaitlyn'&&!!S.knew&&S.knew.includes(k)||!!(S.knewAll&&S.knewAll[id]&&S.knewAll[id].includes(k))); };
+const knowsSkill=(id,s)=>member(id).lv>=s.lv||knewSkill(id,s.id);
 const moveList=()=>MOVES.filter(mv=>knowsSkill('kaitlyn',mv));
 const fieldList=()=>FIELD.filter(f=>knowsSkill('kaitlyn',f));
 const growingCount=()=>plots.filter(p=>active(p)&&p.sp&&p.stage<3).length;
@@ -170,9 +171,13 @@ function xpRecurve(xv){
     const k=clamp((M.xp||0)/(xv===2?xpNeed2:xpNeedOld)(M.lv),0,0.999), hp=clamp((M.hp||0)/Math.max(1,statOf(id,'hp')),0,1), mp=clamp((M.mp||0)/Math.max(1,statOf(id,'mp')),0,1);
     M.lv=liftLv(M.lv); M.next=xpNeed(M.lv); M.xp=Math.floor(k*M.next); M.maxhp=statOf(id,'hp'); M.hp=Math.round(hp*M.maxhp); M.mp=Math.round(mp*statOf(id,'mp')); }
   const D=G.story.dizLv; if(D){ const k=clamp((D.xp||0)/xpNeed2(D.lv),0,0.999); D.lv=liftLv(D.lv); D.xp=Math.floor(k*xpNeed(D.lv)); } }
+/* Dec 29 (the user: "moves are being learned a little too quickly"): the moves spread out evenly from Lv.1 to 44, where there had been one every
+   other level to Lv.22 and then few. A game from before keeps every one already known (G.story.knewAll by member; G.story.mv 2: done). SKILL_WAS: the levels till then */
+const SKILL_WAS={waltz:5,karate:8,req:10,moon:14,thorn:16,hymn:22,hurricane:26,moonflower:34,sss:5,shed:6,spit:12,hypno:16,burst:18,deathroll:22,coillash:26,neurotoxin:34,clear:4,chorus:6,trill:10,nest:14,wake:18,lark:26,mock:34,hiss:3,swipes:6,ninelives:12,moonslash:16,burglar:18,zoomies:26,prowl:34,steady:6,sage:10,slam:12,graze:16,vitashell:18,cooker:26,shock:34};
+function movesKept(){ const S=G.story; if(!S||S.mv===2) return; const K={}; for(const id of ['kaitlyn'].concat(Object.keys(G.allies||{}))){ const M=member(id); if(!M) continue; const L=(id==='kaitlyn'?MOVES:ALLY_SKILLS[id]||[]).filter(s=>SKILL_WAS[s.id]<=M.lv&&s.lv>M.lv).map(s=>s.id); if(L.length) K[id]=L; } if(Object.keys(K).length) S.knewAll=K; S.mv=2; }
 /* what a member learns on reaching a level (names) */
 function learnedAt(id,lv){
-  return skillBook(id).filter(s=>s.lv===lv&&!(id==='kaitlyn'&&G.story.knew&&G.story.knew.includes(s.id))).map(s=>s.name);
+  return skillBook(id).filter(s=>s.lv===lv&&!knewSkill(id,s.id)).map(s=>s.name);
 }
 /* every skill a member has or will have, in order: {name,lv,mp,desc,field?} */
 function skillBook(id){
@@ -293,17 +298,29 @@ function importCode(s){ try{ return applySave(JSON.parse(decodeURIComponent(esca
 const SAVE_SLOTS=3, slotKey=n=>n>1?'kgs7_'+n:'kgs7';
 function storeGet(k){
   try{ if(window.storage) return window.storage.get(k).then(r=>r&&r.value||null).catch(()=>null); }catch(e){}
-  try{ return Promise.resolve(localStorage.getItem(k)); }catch(e){ return Promise.resolve(null); }
+  let v=null, at=0; try{ v=localStorage.getItem(k); at=+localStorage.getItem(k+'_at')||0; }catch(e){}
+  return !DISK?Promise.resolve(v):fetch('api/save-copy?k='+k,{cache:'no-store'}).then(r=>r.ok?r.text().then(s=>[s,+r.headers.get('X-Saved')||0]):['',0]).then(([s,t])=>{
+    if(!s||v!==null&&at>t) return v; if(!NO_SAVE&&s!==v) try{ localStorage.setItem(k,s); localStorage.setItem(k+'_at',String(t)); }catch(e){} return s; }).catch(()=>v);
 }
+/* On this computer (serve.py) every save is written to the disk as well, and the newer of that and the browser's own is the one opened: the
+   app's browser pane keeps its storage in memory only, and a crash took two games (Dec 28, 2026); and so the same games are there in the
+   desktop player (tools/play.pyw), the pane or any browser here. Only what really went into the browser's storage is sent, so a test with
+   that stubbed out never touches the copies. A game going in two windows at once: the one started last keeps it, and the other says so and
+   stops saving (OTHER_WIN). serve.py keeps older copies too (saves/ in the art folder). */
+const DISK=/^(localhost|127\.0\.0\.1)$/.test(location.hostname), DISK_LAST={}, DISK_MINE={}, WIN_ID=Math.random().toString(36).slice(2); let OTHER_WIN=false;
+function diskCopy(k,v){ try{ if(!DISK||DISK_LAST[k]===v||localStorage.getItem(k)!==v) return; DISK_LAST[k]=v; const again=()=>{ if(DISK_LAST[k]===v) DISK_LAST[k]=null; };
+  localStorage.setItem(k+'_at',String(Date.now()));
+  fetch('api/save-copy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k,v,win:WIN_ID,first:!DISK_MINE[k]})}).then(r=>{ if(r.ok) DISK_MINE[k]=1; else if(r.status===409){ OTHER_WIN=true; say("This game's open in another window now. This one has stopped saving."); } else again(); }).catch(again); }catch(e){} }
 /* the party test (?partytest, see 12-battle.js) never saves anything */
 const NO_SAVE=/[?&](partytest|alltest|fxtest|opening|ending)\b/.test(location.search);
 /* ?alltest: the same, and any game started or loaded has everyone at Lv.14 and every item
    (everythingTest, 12-battle.js); the effect tester (?fxtest) too */
 const ALL_TEST=/[?&](alltest|fxtest)\b/.test(location.search);
 function storeSet(k,v){
-  if(NO_SAVE) return;
+  if(NO_SAVE||OTHER_WIN) return;
   try{ if(window.storage){ window.storage.set(k,v).catch(()=>{}); return; } }catch(e){}
   try{ localStorage.setItem(k,v); }catch(e){}
+  diskCopy(k,v);
 }
 function autoSave(){ storeSet(slotKey(G.slot||1),exportCode()); }
 /* load this slot's game (resolves true if there was one) */

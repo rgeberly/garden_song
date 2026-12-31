@@ -176,7 +176,7 @@ def friends():
 
 
 def dracula():
-    R = SRC + 'Dracula/'; D = {}; K = {k: cells(R + 'Dracula-%s-spritesheet.png' % k) for k in ('stance', 'ready', 'attack', 'attack2', 'spell', 'bats', 'focus', 'item', 'victory') + tuple(q for q in COMBO if os.path.exists(R + 'Dracula-%s-spritesheet.png' % q))}; f = bbox(K['stance'][0]); k = TALL * HD / (f[3] - f[1])
+    R = SRC + 'Dracula/'; D = {}; K = {k: cells(R + 'Dracula-%s-spritesheet.png' % k) for k in ('stance', 'ready', 'attack', 'attack2', 'spell', 'bats', 'focus', 'item', 'nod', 'victory') + tuple(q for q in COMBO if os.path.exists(R + 'Dracula-%s-spritesheet.png' % q))}; f = bbox(K['stance'][0]); k = TALL * HD / (f[3] - f[1])
     # (his two slashes are the user's own cuts, Dec 22: every frame kept, one played at random, both in turn with the Crissaegrim or the Genji Gloves)
     ys, xs = np.nonzero(K['stance'][0][..., 3] > A0); low = xs[ys > f[3] - 0.05 * (f[3] - f[1])]; off = (low.min() + low.max()) / 2 - (f[0] + f[2]) / 2     # (his middle is between his boots, not the middle of him and his sword held out: Dec 22)
     vic = K.pop('victory'); K['victory'] = K['ready'] + vic; hold = len(K['ready']) + 14           # (a win: his sword raised, then his bow, held: the user, Dec 22)
@@ -187,13 +187,14 @@ def dracula():
     D['ready'] = pose(K['stance'], k, (f[0] + f[2]) / 2 + off, f[3], 1, t=HD)                 # (just breathing on guard: the user, Dec 22; his salute is his victory's)
     C2 = {q: D.pop(q) for q in COMBO2 if q in D}               # (the four only the Genji Gloves bring: fifth number 10)
     C = {q: D.pop(q) for q in COMBO if q in D}                 # (the combo's two in a sheet of their own, fifth number 7, fetched only when he could play them: 14 MB unpacked)
-    P = {q: D.pop(q) for q in ('focus', 'item') if q in D}      # (gathering himself, and holding up an item: fifth number 9, fetched as a fight with him starts: js/85-battle-poses.js. In dracula.webp they'd make it too tall for a phone)
+    P = {q: D.pop(q) for q in ('focus', 'item', 'nod') if q in D}      # (gathering himself, and holding up an item: fifth number 9, fetched as a fight with him starts: js/85-battle-poses.js. In dracula.webp they'd make it too tall for a phone)
     S, M = pack(D, 1); cv2.imwrite(os.path.join(SPR, 'dracula.webp'), S, [cv2.IMWRITE_WEBP_QUALITY, 90]); s = M.pop('stance'); r = M.pop('ready')
     if C: S2, M2 = pack(C, 7); cv2.imwrite(os.path.join(SPR, 'dracula_combo.webp'), S2, [cv2.IMWRITE_WEBP_QUALITY, 90]); M.update(M2); print('dracula_combo.webp', S2.shape); S = np.vstack([S, S2])
     if C2: S4, M4 = pack(C2, 10, same=True); cv2.imwrite(os.path.join(SPR, 'dracula_combo2.webp'), S4, [cv2.IMWRITE_WEBP_QUALITY, 90]); M.update(M4); print('dracula_combo2.webp', S4.shape); S = np.vstack([S, S4])
     if P: S3, M3 = pack(P, 9, same=True); cv2.imwrite(os.path.join(SPR, 'dracula_poses.webp'), S3, [cv2.IMWRITE_WEBP_QUALITY, 90]); M.update(M3); print('dracula_poses.webp', S3.shape); S = np.vstack([S, S3])
     art = {'hd': HD, 'ax': r['ax'], 'ay': r['ay'], 'stance': {'bw': round((f[2] - f[0]) * k), 'ax': s['ax'], 'ay': s['ay'], 'r': s['f'][0]}, **M, 'ready': r['f'], 'vhold': hold,
            'slash': {q: round(COMBO.get(q, slash_at(K[q])) / len(K[q]), 3) for q in SLASHES if q in K}}
+    art['nod']['into'] = 11                    # (asleep upright: how many of its frames are him dropping off: js/135-asleep.js)
     with open(os.path.join(HERE, 'js/data/dracula.js'), 'w', encoding='utf8', newline='\n') as fh: fh.write('/* made by tools/build_specials.py: Dracula in a fight */\nconst DRACULA_ART=' + json.dumps(art, separators=(',', ':')) + ';\n')
     print('dracula.webp', S.shape, {k: len(m['f']) for k, m in M.items()}, 'ready', len(r['f'])); return S
 

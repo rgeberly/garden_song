@@ -3,10 +3,14 @@ AutoSprite's packs on the character "Tricky Woo" (56 frames of 512 px a way, in 
 views, free to set again, in people/Bella/references/):
     python tools/build_bella_walk.py [--check FILE]
 writes assets/sprites/bella_map.webp and js/data/bella.js: BELLA_MAP, laid out as TITUBA_MAP ([x,y,w,h, its top left from her feet]), one stride a walking row.
-Run tools/build_hats.py after it (her Santa hat goes by these frames)."""
+Run tools/build_hats.py after it (her Santa hat goes by these frames).
+    python tools/build_bella_walk.py --winter [--check FILE]
+the same in her winter sweater (people/Bella/winter/idle_<dir>.png, walk_<dir>.png: 256 px cells, eight across): bella_winter.webp and js/data/bella_winter.js
+(BELLA_WINTER: js/130-winter-clothes.js)."""
 import json, os, sys
 import cv2, numpy as np
 CHECK = os.path.abspath(sys.argv[sys.argv.index('--check') + 1]) if '--check' in sys.argv else None      # (before the others, which change folder)
+WINTER = '--winter' in sys.argv
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_people as BP, build_dizzy as BD, build_tituba_walk as TW
 ART = 'C:/kaitlyns-garden-song-art/people/Bella/'; HERE = TW.HERE
@@ -17,6 +21,12 @@ IDLE_FROM = {'down': 7}         # (facing us she begins with a paw up, and comes
 SIZE = {'northeast': 0.87, 'northwest': 0.87, 'southeast': 0.90, 'southwest': 0.90, 'up': 0.95}      # (by the user, Dec 25: she was larger on her diagonals: by her head's size against side on)
 STRIDES = (18, 19, 20)          # (measured: her poses come back every 18 to 20 frames, by which way she goes)
 TW.ART = ART
+NAME, CONST, FILE = ('bella_winter', 'BELLA_WINTER', 'bella_winter.js') if WINTER else ('bella_map', 'BELLA_MAP', 'bella.js')
+if WINTER:
+    IDLE_FROM = {}; LINE = {'idle': 0.9, 'walk': 1.1}; WALK_K = {'southeast': 0.91, 'southwest': 0.91}      # (her sweater's packs: standing they have a heavy line of their own, and going down a diagonal she's drawn bigger)
+    def _frames(kind, d):
+        a = cv2.imread(ART + 'winter/%s_%s.png' % (kind, d), cv2.IMREAD_UNCHANGED); return [cv2.resize(a[i // 8 * 256:i // 8 * 256 + 256, i % 8 * 256:i % 8 * 256 + 256], (512, 512), interpolation=cv2.INTER_CUBIC) for i in range(56)]
+    TW.frames = _frames
 
 
 def stride(F):
@@ -45,14 +55,14 @@ def main():
     P, rows, info = [], {}, []
     F0 = TW.frames('idle', 'right'); m = BP.measure(F0[:1]); k = MAP_H / (m['bot'] - m['top'])
     for i, d in enumerate(BP.FILE_DIR):
-        I, W = TW.frames('idle', d), TW.frames('walk', d); W = TW.recolour(W, TW.stats(I)); r, s = TW.head_scale(I[0], W, d); big = SIZE.get(d, 1); err, a, n = stride(W); info.append((d, round(r, 2), round(float(s), 2), a, n, round(err, 2)))
-        L = [far_paws(f) for f in I + W]; I, W = [q[0] for q in L[:len(I)]], [q[0] for q in L[len(I):]]; info[-1] += (sum(q[1] for q in L),)
+        I, W = TW.frames('idle', d), TW.frames('walk', d); W = TW.recolour(W, TW.stats(I)); r, s = TW.head_scale(I[0], W, d); s *= WALK_K.get(d, 1) if WINTER else 1; big = SIZE.get(d, 1); err, a, n = stride(W); info.append((d, round(r, 2), round(float(s), 2), a, n, round(err, 2)))
+        L = [(f, 0) if WINTER else far_paws(f) for f in I + W]; I, W = [q[0] for q in L[:len(I)]], [q[0] for q in L[len(I):]]; info[-1] += (sum(q[1] for q in L),)
         for kind, F, z in (('idle', I[IDLE_FROM.get(d, 0)::IDLE_EVERY], 1), ('walk', W[a:a + n], s)):
             M = BP.measure(F); key = kind + '_' + BP.DIRS[i]; rows[key] = []
             for f in F: p, ox, oy = BD.cut(f, k * z * big, M['mid'], M['bot'] if kind == 'idle' else M['botmax'], LINE[kind]); rows[key].append((len(P), ox, oy)); P.append(p)
-    sheet, at = BD.pack(P, 1536); cv2.imwrite(os.path.join(HERE, 'assets', 'sprites', 'bella_map.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, 88])
-    MAP = {'img': 'assets/sprites/bella_map.webp', 'h': MAP_H, 'rows': {q: [[*at[j], P[j].shape[1], P[j].shape[0], ox, oy] for j, ox, oy in L] for q, L in rows.items()}}
-    with open(os.path.join(HERE, 'js', 'data', 'bella.js'), 'w', encoding='utf8', newline='\n') as f: f.write('/* made by tools/build_bella_walk.py: Bella on the map, eight ways */\nconst BELLA_MAP=' + json.dumps(MAP, separators=(',', ':')) + ';\n')
+    sheet, at = BD.pack(P, 1536); cv2.imwrite(os.path.join(HERE, 'assets', 'sprites', NAME + '.webp'), sheet, [cv2.IMWRITE_WEBP_QUALITY, 88])
+    MAP = {'img': 'assets/sprites/' + NAME + '.webp', 'h': MAP_H, 'rows': {q: [[*at[j], P[j].shape[1], P[j].shape[0], ox, oy] for j, ox, oy in L] for q, L in rows.items()}}
+    with open(os.path.join(HERE, 'js', 'data', FILE), 'w', encoding='utf8', newline='\n') as f: f.write('/* made by tools/build_bella_walk.py: Bella on the map, eight ways' + (', in her winter sweater' if WINTER else '') + ' */\nconst ' + CONST + '=' + json.dumps(MAP, separators=(',', ':')) + ';\n')
     print(sheet.shape); [print(*x) for x in info]
     if CHECK:
         out = []

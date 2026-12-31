@@ -199,7 +199,7 @@ function drawKaitlynShadow(c,cxL,footL,dir,frameT,moving,indoors,alpha){
     c.globalAlpha=Math.min(1,0.36*s.strength*wxShade()*A*L); c.imageSmoothingEnabled=true;
     c.translate(fx,fy);
     c.transform(gy,-gx*GROUND_TILT,-len*gx,-len*gy*GROUND_TILT,0,0);
-    { const [lx,lk]=f.lv||NO_LEVEL; c.drawImage(SOFT,0,0,sw,sh,(lx-f.cw/2)*lk,-f.foot*lk,f.cw*lk,f.ch*lk); }
+    { const [lx,lk,ls=1]=f.lv||NO_LEVEL; c.drawImage(SOFT,0,0,sw,sh,(lx-f.cw/2*ls)*lk,-f.foot*lk,f.cw*lk*ls,f.ch*lk); }
     c.imageSmoothingEnabled=false;
   }
   c.restore();

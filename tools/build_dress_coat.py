@@ -35,7 +35,7 @@ def label(f, N, flute=False, fight=False, clear=None):
     else: her = X.figure(f)[0]
     full = f.shape[:2]; ys, xs = np.nonzero(her)
     box = np.s_[max(0, ys.min() - 16):ys.max() + 17, max(0, xs.min() - 16):xs.max() + 17]; f = np.ascontiguousarray(f[box]); her = np.ascontiguousarray(her[box])
-    a = X.body_of(f, her, X.line_depth(f, her)); g = cv2.bilateralFilter(f, 5, 22, 2.2)
+    a = X.body_of(f, her, X.line_depth(f, her), True); g = cv2.bilateralFilter(f, 5, 22, 2.2)
     H, S, V = [c.astype(np.int32) for c in cv2.split(cv2.cvtColor(g, cv2.COLOR_BGR2HSV))]
     lab = cv2.cvtColor(g, cv2.COLOR_BGR2LAB).astype(np.float32); L = lab[..., 0] / 2.55; A, B = lab[..., 1] - 128, lab[..., 2] - 128; C = np.hypot(A, B); h = np.degrees(np.arctan2(B, A))
     feet = np.nonzero(a.any(1))[0]; top, tall = feet[0], feet[-1] - feet[0] + 1; Y = np.arange(a.shape[0])[:, None]; k = tall / 485.0        # (485: how tall she is in a pack's full-size frame, which the sizes here are for)

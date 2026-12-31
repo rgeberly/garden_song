@@ -16,7 +16,7 @@ let SCREEN_H=LH, EXTRA=0, VIEW_H=HUD_Y;
    what's being drawn now: SCR_W for the map, LW in the column. In portrait SCR_W and DRAW_W are just LW. Full-screen scenes (fullScene)
    draw the map first, then go into the column for their window (colOn). New map or whole-screen drawing: DRAW_W or SCR_W, never LW. */
 const WIDE_HUD=26, WIDE_AT=1.2, WIDE_MIN=640, WIDE_MAX=1060;
-let SCREEN_MODE=(()=>{ try{ const v=localStorage.getItem('kgs-screen'); return ['landscape','auto'].includes(v)?v:'portrait'; }catch(e){ return 'portrait'; } })();
+let SCREEN_MODE=(()=>{ try{ const v=localStorage.getItem('kgs-screen'); return ['landscape','auto','portrait'].includes(v)?v:/[?&]player\b/.test(location.search)?'auto':'portrait'; }catch(e){ return 'portrait'; } })();
 let WIDE=false, SCR_W=LW, DRAW_W=LW;
 const sideX=()=>(SCR_W-LW)/2, sceneX=()=>fullScene()?0:sideX();
 function setScreenMode(v){ SCREEN_MODE=v; try{ localStorage.setItem('kgs-screen',v); }catch(e){}
@@ -207,11 +207,11 @@ const BRN=BATL_META.rows.map(r=>r.n);
 const BTC=ASSET_META.bt, ENC=ASSET_META.en;
 /* Draw an atlas cell at its native device resolution, anchored bottom-centre
    on a logical coordinate. zoom 1 = one source pixel per screen pixel. */
-function drawDev(c,img,sx,sy,sw,sh,cxL,footL,zoom,padBottom,flip){
-  const z=zoom||1;
-  c.save(); c.scale(z/SC,z/SC);
+function drawDev(c,img,sx,sy,sw,sh,cxL,footL,zoom,padBottom,flip,slim){              /* (slim: how wide, 1 as drawn) */
+  const z=zoom||1, zx=z*(slim||1);
+  c.save(); c.scale(zx/SC,z/SC);
   if(flip) c.scale(-1,1);
-  const dx=(flip? -cxL*SC/z-sw/2 : cxL*SC/z-sw/2);
+  const dx=(flip? -cxL*SC/zx-sw/2 : cxL*SC/zx-sw/2);
   const dy=footL*SC/z-sh+(padBottom||0);
   c.drawImage(img,sx,sy,sw,sh,Math.round(dx),Math.round(dy),sw,sh);
   c.restore();
@@ -463,11 +463,11 @@ function drawKaitlyn(c,cx,footY,dir,frameT,swim,moving){
   if(!animReady) return;
   const f=kaitlynFrame(dir,frameT,moving);
   // cell row f.foot is her ground point; the rows below leave room for the back boot
-  const [lx,lk]=f.lv||NO_LEVEL;
-  drawDev(c,f.img,f.sx,f.sy,f.cw,f.ch,cx+lx/SC,footY,lk,f.ch-f.foot,f.flip);
+  const [lx,lk,ls]=f.lv||NO_LEVEL;
+  drawDev(c,f.img,f.sx,f.sy,f.cw,f.ch,cx+lx/SC,footY,lk,f.ch-f.foot,f.flip,ls);
 }
 /* an outfit's sheet that came as a pack of its own: each row moved and sized a little, so she doesn't jump as she turns (f.lv: [sheet px
-   across, size]; KAIT_LEVEL, js/data/level.js, tools/level_rows.py) */
+   across, size, and how much slimmer if at all]; KAIT_LEVEL, js/data/level.js, tools/level_rows.py) */
 const NO_LEVEL=[0,1], kaitLevel=(k,row)=>typeof KAIT_LEVEL!=='undefined'&&KAIT_LEVEL[k]&&KAIT_LEVEL[k][row]||NO_LEVEL;
 /* pose 0 = battle stance, pose 1 = defeated */
 function drawPose(c,i,cx,footY){
@@ -488,6 +488,8 @@ function drawBattleRow(c,name,idx,cx,footY,zoom){
    karate, moon) while she wears it, once they're painted in her look (36-style.js: never their lime); else
    battle.png's. batlRow: {R: the row, img, bikini}; batlN: its frame count */
 const batlBikini=()=>!!G.suit&&typeof BATL_BIKINI_META!=='undefined'&&typeof styleMade==='function'&&styleMade('batlbikini');
+/* (in an outfit with fight rows of its own, not battle.png's nor her bikini's: Nightbloom, or her sundress) */
+const ownFight=()=>typeof nbBatl==='function'&&nbBatl()||typeof sdBatl==='function'&&sdBatl();
 function batlRow(name){
   if(batlBikini()){ const R=BATL_BIKINI_META.rows.find(r=>r.name===name); if(R) return {R,img:kaitImg(IMG_BATL_BIKINI,'batlbikini'),bikini:true}; }
   if(typeof nbBatlRow==='function'){ const r=nbBatlRow(name); if(r) return r; }               /* (her Nightbloom rows: 73-nightbloom.js) */

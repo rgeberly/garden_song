@@ -17,7 +17,9 @@ function koOf(id){
 }
 /* draws them lying there; false if there's no picture (yet) */
 function koDraw(c,id,x,y){
-  const A=koOf(id); return !!A&&partyFrame(c,A.r,A.ax,A.ay,x,y);
+  const A=koOf(id), on=!!A&&partyFrame(c,A.r,A.ax,A.ay,x,y);
+  if(on&&id==='dizzy'&&dizzyCollar()){ const im=DIZ_COLLAR.ko||(DIZ_COLLAR.ko=fetchImg('assets/sprites/ko_dizzy_collar.png')); if(imgOk(im)){ const k=2/SC; c.save(); c.translate(x,y); c.scale(k,k); c.drawImage(im,-A.ax,-A.ay); c.restore(); } }      /* (her red collar: 50-dizzy.js) */
+  return on;
 }
 /* their shadow: lying flat, just their shape a little below and to the right of them */
 const koLying=id=>!!B&&(!standing(id)||id==='kaitlyn'&&B.over==='lose')&&!!koOf(id);

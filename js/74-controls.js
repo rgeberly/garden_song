@@ -37,6 +37,7 @@ const KEY_ACTS=[
   ['pgup',"Page up",'pageup',"A page up a list. In a fight, slower."],
   ['pgdn',"Page down",'pagedown',"A page down a list. In a fight, quicker."],
   ['speed',"Fight speed · favorite",'f',"A fight's speed, round and round. In the Items list, a favorite."],
+  ['auto',"Auto battle",'g',"In a fight, everyone does the last thing they were told to, round after round, till it's pressed again."],
   ['look',"Look",'i',"In a fight, anyone's info."],
   ['opt',"Optimize · radar",'o',"Optimize on the Equip page, the radar on Status, the other tree while pruning."],
   ['dflt',"Default look",'r',"The Wardrobe's Default look."]];
@@ -45,7 +46,7 @@ const PAD_ACTS=[
   [1,"Back · run","Goes back. Out on the map it's the running button."],
   [3,"Menu · look","The menu. In a fight, anyone's info."],
   [9,"Menu · calendar","The menu. On a wide screen, the calendar."],
-  [2,"Fight speed · Optimize","A fight's speed, Optimize, Status's radar, the Wardrobe's Default look."],
+  [2,"Auto battle · Optimize","A fight's Auto, Optimize, Status's radar, the Wardrobe's Default look."],
   [10,"Map","Your map. A PlayStation controller's touchpad always opens it too."],
   [8,"Wait","Lets an hour or a few go by."],
   [4,"Previous tab · zoom","The tab before. Out on the map, hold it and push the right stick up or down to zoom."],
@@ -60,7 +61,8 @@ const KEY_NEVER=['escape','meta','os','alt','altgraph','control','tab','contextm
 const keyOk=k=>typeof k==='string'&&k.length>0&&!KEY_NEVER.includes(k);
 let KEYMAP=(()=>{ const M=KEYMAP_DEF();
   try{ const S=JSON.parse(localStorage.getItem('kgs-keys')||'null');
-    if(S&&typeof S==='object'){ const N={...M}; for(const id in M) if(keyOk(S[id])) N[id]=S[id];
+    if(S&&typeof S==='object'){ const N={...M}; for(const id in M) if(keyOk(S[id])) N[id]=S[id]; const free='gvbxzyku'.split('');
+      for(const id in M) if(!keyOk(S[id])&&Object.entries(N).some(([o,k])=>o!==id&&k===N[id])) N[id]=free.find(k=>!Object.values(N).includes(k))||N[id];      /* (a job that's new since they were kept, its key given to another: a free one) */
       if(new Set(Object.values(N)).size===KEY_ACTS.length) return N; } }catch(e){}       /* (two jobs on a key: not a list of ours) */
   return M; })();
 let KEY_BY={}, KEYS_MOVED=false;

@@ -74,7 +74,8 @@ const HOA_LV=18, HOA_DOOR={x:80,y:552,r:30}, HOA_SPOTS=[[352,470],[352,560],[372
 const hoaAt=()=>G.story&&G.story.hoa;
 /* each morning (wakeUp, 14-daytime.js) */
 function saplingMorning(){ const S=G.story; if(beatN('hoa')>0&&S.hoa!=='done'&&S.hoa!=='inspect') S.hoa='done';
-  if(!S.hoa&&crabBeaten()) S.hoa='letter'; if(S.hoa==='due'){ S.hoa='inspect'; S.hoaDay=G.day; S.hoaBeat=beatN('hoa'); } }
+  if(!S.hoa&&crabBeaten()&&friendsIn(2)) S.hoa='letter';      /* (Ivy and Tituba both with her first: the user, Dec 29) */
+  if(S.hoa==='due'){ S.hoa='inspect'; S.hoaDay=G.day; S.hoaBeat=beatN('hoa'); } }
 /* (where he comes round by luck: only once this part of the story's behind her) */
 const hoaByLuck=()=>hoaAt()==='done';
 /* the letter: the first moment she's outside */

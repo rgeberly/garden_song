@@ -278,6 +278,8 @@ function drawMap(cam){
 const RING_IMG={};
 const ringCoverImg=()=>{ const look=placeMapKey('garden'); if(!look||typeof RING_COVER==='undefined') return null; const k=look.replace('garden_',''); return RING_COVER[k]?RING_IMG[k]||(RING_IMG[k]=Object.assign(new Image(),{onerror(){ this.failed=true; },src:'assets/sprites/ringcover_'+k+'.webp'})):null; };
 const ringsReady=()=>{ if(G.yard&&G.yard.rings2) return true; const im=ringCoverImg(); return !im||imgOk(im)||im.failed; };
+/* (and walked over while they're only grass, their walls being painted for the rings: the user, Dec 28) */
+const ringGrass=(x,y)=>{ if(G.yard&&G.yard.rings2||typeof RING_COVER==='undefined') return false; const C=RING_COVER[(placeMapKey('garden')||'').replace('garden_','')]; return !!C&&C.boxes.some(([bx,by,w,h])=>((x-bx-w/2)/(w*0.56))**2+((y-by-h/2)/(h*0.62))**2<1); };
 function drawRingCovers(cam){
   if(G.yard&&G.yard.rings2||typeof RING_COVER==='undefined') return;
   const im=ringCoverImg(); if(!im||!imgOk(im)) return; const C=RING_COVER[placeMapKey('garden').replace('garden_','')];
@@ -297,5 +299,6 @@ function solidAt(x,y){
   if(typeof heartwoodSolid==='function'&&heartwoodSolid(x,y)) return true;
   if(typeof chestSolid==='function'&&chestSolid(x,y)||typeof gateSolid==='function'&&gateSolid(x,y)) return true;          /* (53-chests.js, 62-gates.js) */
   if(gardenLook()==='withered'&&inPoly(FALLEN_BIRDHOUSE,x,y)) return true;
+  if(ringGrass(x,y)) return false;
   return placeSolidIn('garden',x,y);
 }

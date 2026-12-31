@@ -46,8 +46,8 @@ function houseTarget(){
   if(nearTinyNest()) return tinyStage()==='egg'?{oval:[TINY_NEST.x,TINY_NEST.y,20,8]}:sizeT('nest',TINY_NEST.x,TINY_NEST.y,90,90);
   const fr=nearFriend(); if(fr) return sizeT('fr:'+fr.id,fr.x,fr.y,150,120);
   if(nearDizzy()){ const d=dizzyHere(); return sizeT('dizzy',d.x,d.y,110,80); }
-  { const w=nearStand()?'stand':nearKitchen()?'stove':nearWardrobe()?'wardrobe':nearBed()?'bed':''; if(w==='wardrobe') return shapeT('house','wardrobe',{over:true}); }   /* (the armoire's whole outline over the hutch, its hidden foot implied: the user, Dec 21) */
-  return shapeT('house',nearStand()?'stand':nearKitchen()?'stove':nearWardrobe()?'wardrobe':nearBed()?'bed':'')||(nearHouseDoor()?shapeT('house','out',{over:true}):null);
+  { const w=nearStand()?'stand':nearKitchen()?'stove':nearWardrobe()?'wardrobe':''; if(w==='wardrobe') return shapeT('house','wardrobe',{over:true}); }   /* (the armoire's whole outline over the hutch, its hidden foot implied: the user, Dec 21) */
+  return shapeT('house',nearStand()?'stand':nearKitchen()?'stove':nearWardrobe()?'wardrobe':'')||(nearHouseDoor()?shapeT('house','out',{over:true}):null);
 }
 function placeTarget(){
   if(nearGrave()) return shapeT('graveyard','grave');

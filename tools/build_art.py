@@ -121,10 +121,15 @@ SHOP_FLOOR = {'music stand': 0.65}
 # seed packets whose white body touches the white background: filled back in (fill_packet)
 SHOP_PACKETS = {'squash seed', 'lemongrass seed'}
 # white all over, inside an outline that the background's white seeps through: cut along the outline instead (closed_cut)
-SHOP_CLOSED = {'white undershirt', 'moonwhisker choker'}      # (the choker's thin white whiskers went with the background: Dec 22)
+SHOP_CLOSED = {'white undershirt', 'moonwhisker choker', 'ghost pipes', 'magnolia blossom'}      # (the choker's thin white whiskers went with the background: Dec 22)
 # ...and what's still background inside such an outline, cleared from points (the choker's ring, its clasp's loop)
 SHOP_CLOSED_HOLES = {'moonwhisker choker': [(512, 395), (512, 315), (508, 310), (516, 320), (505, 316), (520, 314)]}
-SHOP_HOLES = {'flower arch': 12,         # (the white between its slats and vines: the user, Dec 22; its white flowers aren't pure white)
+# pixel art whose own white is never the background's pure white: cleared exactly, wherever it is (pure_cut; Dec 30: the posy's bells had been bitten into)
+SHOP_PURE = {'graveyard posy': (245, 30), 'sea glass chime': (243, 30), 'pecan pie': (243, 1e9), 'fiddlehead skillet': (243, 1500), 'seaweed salad': (243, 1e9)}      # (from how white; and how big a patch of it inside the outline is a gap, not a shine)
+# thin white things with dark marks of their own at the edge: no fleck clean-up (defleck)
+SHOP_PALE_EDGE = {'moonwhisker choker', 'panther whisker', 'heron plume', 'moonlit feather', 'edelweiss', 'spanish moss', 'sprout',
+                  'ghostly locket', 'silver flute', 'hot toddy', 'pale root', 'stethoscope'}      # (their own thin silver and glass)
+SHOP_HOLES = {'spanish moss': 5, 'red spider lily': 5, 'flower arch': 12,         # (the white between its slats and vines: the user, Dec 22; its white flowers aren't pure white)
               'harvest basket': 2000, 'coffee': 2000, 'watering can': 2000, 'seed apron': 2000, 'moonstone collar': 2000,
     'lavender latte': 2000, 'chamomile tea': 2000, 'soft pretzel': 2000, 'brass whistle': 2000,   # (handles, a pretzel's holes, a whistle's cord)
     'claw charm': 5000, 'reed whistle': 5000, 'bandit mask': 5000, 'fancy collar': 5000, 'lost ring': 5000,   # (cords, eye holes, rings)
@@ -177,7 +182,7 @@ ENEMY_HOLES['deadgull'] = [(838, 216), (756, 323), (687, 387), (903, 188), (888,
 # still pictures with nothing pure white of their own (or only bits smaller than this many px): every patch of pure white at
 # least that big is background, wherever it is (white_gaps: between a bramble's stems, the coils of a jack-in-the-box, Dec 24)
 ENEMY_GAPS = {'gnome': 24, 'brambleknot': 3, 'weevils': 60, 'molecricket': 16, 'mourner': 8, 'pumpkin': 8, 'cicada': 16, 'jackbox': 20, 'tindrummer': 400, 'deckhand': 12, 'mudpuppy': 24, 'scarecrow': 6}
-SHOP_POINT_HOLES = {'shiny button': [(443, 443), (592, 443), (592, 595), (443, 595)],   # (its four holes)
+SHOP_POINT_HOLES = {'sea glass chime': [(512, 165)], 'shiny button': [(443, 443), (592, 443), (592, 595), (443, 595)],   # (its four holes)
     # (the loops of their ties and bows, and between the top's strings: the user, Dec 20)
     'red bikini': [(434, 119), (585, 119), (511, 350), (230, 648), (793, 648), (260, 695), (763, 695), (291, 730), (732, 730)],
     'jaguar bikini': [(430, 75), (591, 75), (511, 349), (190, 633), (831, 633), (752, 725), (271, 727)],
@@ -189,7 +194,8 @@ SHOP_POINT_HOLES = {'shiny button': [(443, 443), (592, 443), (592, 595), (443, 5
     'hot toddy': [(817, 507)], 'muscadine sapling': [(512, 879), (497, 864)], 'satsuma sapling': [(451, 735), (412, 753), (459, 838), (497, 868)]}
 # Kaitlyn's expressions share one body: white slivers between her hair and her outline there
 PORTRAIT_HOLES = {'kaitlyn': [(100, 798), (881, 764)]}
-PORTRAIT_HOLES_OF = {'kaitlyn-overwhelmed': [(195, 574), (804, 538), (815, 560), (881, 724), (137, 772), (880, 771)]}      # (and one expression's own)
+PORTRAIT_HOLES_OF = {'kaitlyn-overwhelmed': [(195, 574), (804, 538), (815, 560), (881, 724), (137, 772), (880, 771)],
+                     'kaitlyn-happy-tears': [(860, 729), (141, 769)]}      # (and one expression's own)
 # Animated enemies (AutoSprite sheets, 256 px cells): enemies/<name>/<name>-<kind>-spritesheet.png
 # for these kinds (attack2: a second attack, played instead of the first half the time). Kept at their own size and enlarged in the game (hard-edged pixel art), all
 # kinds at the scale that makes the battle stance's first frame the enemy's battle height. They
@@ -494,6 +500,28 @@ def closed_cut(im, src, thr=215, d=2):
     bg = cv2.dilate((ff == 2).astype(np.uint8), np.ones((2 * d + 1, 2 * d + 1), np.uint8)).astype(bool) & (c.min(axis=2) >= thr)
     out = im.copy(); out[..., :3] = c; out[..., 3] = np.where(bg, 0, 255).astype(np.uint8)
     return out
+
+
+def pure_cut(src, thr, least):
+    """a picture whose background is pure white and nothing of its own is: cleared exactly (SHOP_PURE)"""
+    bg = src[..., :3].min(axis=2) >= thr; n, lab, st, _ = cv2.connectedComponentsWithStats(bg.astype(np.uint8), connectivity=4)
+    bg = np.isin(lab, [i for i in range(1, n) if st[i, 4] >= least or st[i, 0] == 0 or st[i, 1] == 0 or st[i, 0] + st[i, 2] == bg.shape[1] or st[i, 1] + st[i, 3] == bg.shape[0]]); out = src.copy(); out[..., 3] = np.where(bg, 0, 255).astype(np.uint8)
+    return out
+
+
+def defleck(im, src, wide=9, tint=42):
+    """the half-white pixels left just outside a dark outline (the user, Dec 30: white bits, seen on a dark ground): pale and colourless, in a
+    strip no wider than `wide`, the cut on one side and the outline on the other. Each is as much of the outline as it's dark, and black"""
+    c = src[..., :3].astype(np.float32); lo, hi = c.min(axis=2), c.max(axis=2); a = im[..., 3]
+    k = np.ones((wide, wide), np.uint8); out = a < 40; dark = (hi < 75) & (a > 200)
+    pale = (lo > 95) & (hi - lo < tint) & (a > 40)
+    near = lambda m, r: cv2.dilate(m.astype(np.uint8), np.ones((2 * r + 1, 2 * r + 1), np.uint8)) > 0
+    f = pale & ~(cv2.dilate(cv2.erode(pale.astype(np.uint8), k), k) > 0)           # (not a white thing of its own)
+    n, lab = cv2.connectedComponents(f.astype(np.uint8), connectivity=4); keep = np.zeros(n, bool)
+    size = np.bincount(lab.ravel(), minlength=n).astype(float); by = lambda m: np.bincount(lab[m & f], minlength=n) / np.maximum(size, 1)
+    keep = (by(near(out, 2)) > .12) & (by(near(dark, 2)) > .12) & (by(near(out, wide)) > .8); keep[0] = False; f = keep[lab]
+    if not f.any(): return im
+    r = im.copy(); r[f, :3] = 18; r[f, 3] = np.clip((255 - lo[f]) / 235. * 255, 0, 255) * (lo[f] < 215); return r
 
 
 def fill_packet(im, src, least=0.01):
@@ -1187,6 +1215,8 @@ def build_items():
             hsv = cv2.cvtColor(np.ascontiguousarray(im[..., :3]), cv2.COLOR_BGR2HSV)
             floor = (hsv[..., 2] > 140) & (hsv[..., 1] < 85); floor[:int(im.shape[0] * SHOP_FLOOR[name])] = False
             im[floor, 3] = 0
+        if name in SHOP_PURE: im = pure_cut(src, *SHOP_PURE[name])
+        if name not in SHOP_PALE_EDGE and name not in SHOP_PHOTOS: im = defleck(im, src, 13, 78) if name in SHOP_PURE else defleck(im, src)
         im = trim(im)
         im = shrink(im, SHOP_BOX / max(im.shape[:2]))
         shop.append((name, im))

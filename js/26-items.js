@@ -246,7 +246,7 @@ function memberEffects(id){
   if(perkOf(id,'twin')>0) add("Physical attacks land twice, at 80%");
   words(own);
   if(worn.includes('dentures')) add("Pests go for him more");
-  Object.keys(STATUS).filter(s=>immuneTo(id,s)).forEach(s=>add("Can't be "+STATUS[s].name));
+  Object.keys(STATUS).filter(s=>immuneTo(id,s)).forEach(s=>add("Can't be "+troubleBe(s)));
   if(typeof hwPerk==='function'&&typeof hwRootNodes==='function') hwRootNodes().filter(x=>hwRoots()[x.id]).forEach(x=>{ for(const k in x.fx) if(!PARTY_FX.includes(k)) all[k]=(all[k]||0)+x.fx[k]; });
   PARTY_FX.forEach(k=>{ const v=partyPerk(k); if(v) all[k]=v; });
   words(all,true);

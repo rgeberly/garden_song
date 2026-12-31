@@ -66,7 +66,7 @@ const NB_ROWS=[
     {id:'brown',name:"Brown Ankle Boots",v:[112,72,44],price:450,flavor:"Brown ankle boots, like her old ones' little sisters."}]}];
 /* the parts its sets have (36-style.js's STYLE_ONLY: no flannel or skirt in them to dye) */
 const NB_USE=['skin','freckles','hair','eyes','lips','blush'].concat(NB_ROWS.map(r=>r.part));
-const NB_KEYS=['nb','nbrun','batlnb','konb','ptnb','ptnbbattle'];
+const NB_KEYS=['nb','nbrun','batlnb','konb','ptnb','ptnbbattle','nbpose'];
 if(typeof NB_PARTS!=='undefined'){
   NB_PARTS.forEach(p=>{ if(!DOLL_PARTS.includes(p)) DOLL_PARTS.push(p); });
   NB_ROWS.forEach(r=>{ WARDROBE_ROWS.push(r); STYLE_ROWS.push(r);
@@ -76,10 +76,10 @@ if(typeof NB_PARTS!=='undefined'){
 }
 const nbSet=k=>NB_KEYS.includes(k)&&nbHas()&&!!NB_SETS[k];
 /* her sets while she wears it (what a saved game and her changing wait for) */
-const nbSets=()=>nbHas()?NB_KEYS.filter(k=>NB_SETS[k]):[];
+const nbSets=()=>nbHas()?NB_KEYS.filter(k=>NB_SETS[k]&&(k!=='nbpose'||typeof G!=='undefined'&&!!(G.changing||G.poolSeq))):[];       /* (her pose after changing is only fetched as she changes) */
 /* ---- its pictures, fetched when first wanted ---- */
 const NB_IMG={};
-const NB_FILE=()=>({nb:NB_META.img,nbrun:NB_RUN_META.img,batlnb:'assets/sprites/battle_nb.png',konb:'assets/sprites/ko_kaitlyn_nb.png',
+const NB_FILE=()=>({nbpose:typeof NB_POSE!=='undefined'&&NB_POSE.img,nb:NB_META.img,nbrun:NB_RUN_META.img,batlnb:'assets/sprites/battle_nb.png',konb:'assets/sprites/ko_kaitlyn_nb.png',
   ptnb:typeof NB_FACES!=='undefined'&&NB_FACES.ptnb&&'assets/sprites/'+NB_FACES.ptnb,ptnbbattle:typeof NB_FACES!=='undefined'&&NB_FACES.ptnbbattle&&'assets/sprites/'+NB_FACES.ptnbbattle});
 function nbBase(k){
   if(!NB_KEYS.includes(k)||!nbHas()) return null;

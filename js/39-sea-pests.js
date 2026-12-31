@@ -82,11 +82,15 @@ const crabBeaten=()=>!!(G.lore.beat&&G.lore.beat.cancer>0);
 /* the next pest to turn up on the beach is him: a summer night, once he's been beaten, one at a time (spawnMtnPest) */
 const crabNight=()=>G.area==='beach'&&season()==='summer'&&isNight()&&crabBeaten()&&!roamList().some(p=>p.species==='cancer')&&Math.random()<CANCER_P;
 const atDockEnd=()=>{ const D=PLACES.beach.pond; return Math.hypot((G.player.x-D.x)/(D.rx+30),(G.player.y+9-D.y)/(D.ry+30))<1; };
+/* the two who can join by now (the user, Dec 29): one of them with her before Cancer can be fought, both before the HOA President calls (63-sapling.js) */
+const friendsIn=n=>(ALL_TEST||PARTY_TEST?9:(ivyStage()==='joined'?1:0)+(tituStage()==='joined'?1:0))>=n;
+const CANCER_ALONE=[['amazed',"Whoa! The whole dock just moved."],['concerned',"(Something's under there. Something BIG.)"],['determined',"(...I'm not stomping on that by myself. I'd want a friend with me.)"]];
 function dockTick(){
   const L=roamList(), i=isNight()?-1:L.findIndex(p=>p.species==='cancer'); if(i>=0) L.splice(i,1);      /* (gone by morning) */
   const at=!G.swim&&atDockEnd(); if(!at){ dockArmed=true; return false; }
   if(!dockArmed) return false; dockArmed=false;
   if(crabBeaten()||G.daily.dock===G.day||partyLevel()<CANCER_READY||G.poolSeq||G.cast) return false;
+  if(!friendsIn(1)){ G.daily.dock=G.day; sfxAt('cancer_appears'); playStory(CANCER_ALONE.map(q=>({say:'kaitlyn',face:'kaitlyn-'+q[0],text:q[1]}))); return true; }      /* (not on her own: the user, Dec 29) */
   G.daily.dock=G.day; enemySheet('cancer'); sfxAt('cancer_appears');
   playStory([{say:'kaitlyn',face:'kaitlyn-concerned',text:"Whoa! The whole dock just moved."},
     {say:'kaitlyn',face:'kaitlyn-concerned',text:"There's something under there. Something big. Is it... wearing armor?"},{run:askDock}]);

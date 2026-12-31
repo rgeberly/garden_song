@@ -10,7 +10,7 @@
    ================================================================ */
 const STUDYW=(()=>{ const K=(text,face)=>({say:'kaitlyn',face:'kaitlyn-'+(face||'grin'),text}); return {
   pests:{
-    raccoon:"I took Advanced Raccoons 303 in college. It was mostly locks.",
+    raccoon:"I took Advanced Raccoons 303 in college. It was mostly picking locks and looting dumpsters.",
     possum:"My final in Marsupial Medicine 210 was on possums. You just had to lie there.",
     turkey:"We took the Wild Turkeys 220 final outdoors. The turkeys were in charge.",
     crow:"In Corvid Studies 240, a crow graded my midterm. I got a B, and a button.",

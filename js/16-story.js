@@ -12,7 +12,7 @@ const TALK_MS=28;                 /* typing speed: ms per letter */
 let story=null;
 function playStory(steps){
   const s0=steps[0], dark=s0&&s0.fade==='out'&&s0.ms===1?1:story&&G.scene==='story'?story.fade:0;          /* (a scene started from another's step, in the dark, starts in the dark; or one that begins black: {fade:'out',ms:1}) */
-  story={steps:talkPages(steps),i:-1,t:0,fade:dark,from:0,to:0,pic:null,wide:WIDE};
+  story={steps:talkPages(steps),i:-1,t:0,fade:dark,from:0,to:0,wide:WIDE};
   storyFaces(steps);
   padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='story';
   nextStep();
@@ -26,7 +26,7 @@ function nextStep(){
     if(G.scene==='story') G.scene='world'; autoSave(); return; }   /* unless a step opened something */
   if(s.run){ const was=story; s.run(); if(story!==was) return;      /* (it started another scene, which has begun already: stepping on here skipped its first step) */
     if(G.scene!=='story'&&story.i>=story.steps.length-1){ story=null; return; } nextStep(); return; }
-  if(s.pic!==undefined){ story.pic=s.pic; if(s.pic) sceneImg(s.pic); nextStep(); return; }
+  if(s.art!==undefined){ storyArt(s.art); nextStep(); return; }          /* (a painting: 126-meetings.js) */
   if(s.fade){ story.from=story.fade; story.to=s.fade==='out'?1:0; }
   if(s.popup&&!sfxAt('found_popup')&&AC){ flute(9,AC.currentTime,.3,.6); flute(13,AC.currentTime+.12,.3,.6); flute(16,AC.currentTime+.24,.6,.6); }
   if(s.say){ storyVoice(s); story.blipN=0; }
@@ -81,25 +81,22 @@ function sceneImg(name){
   if(!SCENE_IMG[name])SCENE_IMG[name]=fetchImg(ASSET_SCENES[name]||'assets/scenes/'+name+'.jpg');
   const im=SCENE_IMG[name]; return im.complete&&im.naturalWidth?im:null;
 }
-const SCENE_WHOLE=['meet_tituba','meet_tex']; let TALK_ROOM=128;     /* TALK_ROOM: the talk box and its margin (a wide screen's is taller: placeMenus) */
+let TALK_ROOM=128;     /* TALK_ROOM: the talk box and its margin (a wide screen's is taller: placeMenus) */
 /* the screen above the deck (all of it without one) */
 const storyArea=()=>deckShown()?SCREEN_H-DECK_H:SCREEN_H;
 function drawStory(){
   let bottom=VIEW_H;
-  const pic=story.pic||(story.memory&&story.memory.bg);    /* a memory's talk shows over its picture, dimmed */
+  const pic=story.memory&&story.memory.bg;    /* a memory's talk shows over its picture, dimmed */
   if(pic){
     /* the picture fills the screen above the deck, trimmed at the edges to fit */
     bottom=storyArea();
     fillScreen(b,'#0d1410'); colOn();
     const im=sceneImg(pic);
     if(im){
-      /* SCENE_WHOLE pictures (their friend is down by the bottom edge) are shown whole above the
-         talk box when the screen is tall enough; the others fill it */
-      const room=bottom-TALK_ROOM, whole=SCENE_WHOLE.includes(pic)&&LW*im.naturalHeight/im.naturalWidth<=room;
-      const s=whole?LW/im.naturalWidth:Math.max(LW/im.naturalWidth,bottom/im.naturalHeight), w=im.naturalWidth*s, h=im.naturalHeight*s;
+      const s=Math.max(LW/im.naturalWidth,bottom/im.naturalHeight), w=im.naturalWidth*s, h=im.naturalHeight*s;
       b.save(); b.beginPath(); b.rect(0,0,LW,bottom); b.clip(); b.imageSmoothingEnabled=true;
-      b.drawImage(im,(LW-w)/2,whole?(room-h)/2:(bottom-h)/2,w,h); b.restore(); }
-    if(!story.pic){ b.fillStyle='rgba(20,14,30,.62)'; b.fillRect(0,0,LW,bottom); }
+      b.drawImage(im,(LW-w)/2,(bottom-h)/2,w,h); b.restore(); }
+    b.fillStyle='rgba(20,14,30,.62)'; b.fillRect(0,0,LW,bottom);
     blit(); drawSides();
   } else { drawWorld(); drawShock(); colOn(); }          /* (the opening's blur: 48-opening.js) */
   const s=story.steps[story.i];
@@ -214,7 +211,7 @@ function place(x,y,dir){ const P=G.player; P.x=x; P.y=y; P.dir=dir; P.moving=fal
    'joined' (unset before), G.story.ivyDay: the day she was taken in. */
 const IVY_DAY=5, IVY_SLEEPS=20*60, IVY_W=20;
 const IVY_HURT=GARDEN.ivy.hurt, IVY_FREE=GARDEN.ivy.free;      /* garden px */
-const IVY_RUG={x:261,y:284}, IVY_BED={x:234,y:314};         /* house px: on the round rug; at the foot of the bed */
+const IVY_RUG={x:229,y:291}, IVY_BED={x:234,y:314};         /* house px: on the round rug, well clear of Dizzy's bed (the user, Dec 28); at the foot of the bed */
 /* where she wanders after being let go (not saved: she starts at IVY_FREE) */
 const BL={x:IVY_FREE.x,y:IVY_FREE.y,tx:0,ty:0,wait:1200,flip:false,moving:false};
 function ivyStage(){ return G.story.ivy||((G.story.dizFell||G.day>=IVY_DAY)&&friendsMay(IVY_AFTER)?'hurt':null); }      /* (friendsMay: 63-sapling.js) */
@@ -251,41 +248,49 @@ function talkIvy(){
                                                                     :"Ssss! (Add "+PARTY_INFO.ivy.name+" to your party from the menu.)"}]);
 }
 const ivyMeets=()=>[
+  ...meetIn('ivy_hurt',1900),
   {say:'kaitlyn',face:'kaitlyn-concerned',text:"Oh no! This poor snake looks hurt..."},
   {say:'kaitlyn',face:'kaitlyn-determined',text:"...but maybe I can rehabilitate her. Let's get you inside, poor baby."},
   {fade:'out'},
   {run:()=>{ G.story.ivy='recover'; G.story.ivyDay=G.day; G.indoors=true; houseImg(); place(318,412,6); }},
-  {fade:'in'},
+  {art:'ivy_table'},
+  {fade:'in',ms:1500},
+  {wait:600},
   {say:'kaitlyn',face:'kaitlyn-in-love',text:"You're so pretty, with your little ring around your neck. It's like a little golden necklace."},
   {say:'kaitlyn',face:'kaitlyn-big-smile',text:"...you're so fancy, I think I'll call you Bling!"},   /* (she hates it) */
+  {art:'ivy_hiss'},
   {say:'ivy',label:"Snake",text:"HISSS!"},
   {say:'kaitlyn',face:'kaitlyn-bashful',text:"Umm, then how about Ivy? Since you're a poisonous little creeper."},
+  {art:'ivy_table'},
   {say:'ivy',text:"...venomousss."},
   {say:'kaitlyn',face:'kaitlyn-side-eye',text:"(...huh? Am I hearing things?)"},
+  ...meetOut(),
 ];
 const ivyLetGo=()=>[
+  ...meetIn('ivy_better'),
   {say:'ivy',text:"Ssss!"},
   {say:'kaitlyn',face:'kaitlyn-warm-smile',text:"Wow Ivy, you're looking much better! I'll miss you, but I think it's time to let you go."},
   {fade:'out'},
   {run:()=>{ G.story.ivy='released'; G.indoors=false; place(IVY_FREE.x+30,IVY_FREE.y-8,6);
     Object.assign(BL,{x:IVY_FREE.x,y:IVY_FREE.y,tx:0,ty:0,wait:1400}); }},
-  {fade:'in'},
+  {art:'ivy_free'},
+  {fade:'in',ms:1500},
+  {wait:900},
   {say:'kaitlyn',face:'kaitlyn-warm-smile',text:"Go on, Ivy! You're free now."},
+  ...meetOut(),
 ];
 const ivyJoins=()=>[
+  ...meetIn('ivy_back',1500),
   {say:'ivy',text:"Ssss! Sssss! ...sssss?"},
   {say:'kaitlyn',face:'kaitlyn-questioning',text:"Huh? Are you saying...you want to stay with me?"},
   {fade:'out',ms:900},
-  {pic:'join_ivy'},
+  {art:'ivy_steps'},
   {fade:'in',ms:2400},
   {say:'kaitlyn',face:'kaitlyn-big-smile',text:"Well, I could certainly use a helper! Let's look after each other from here on out, okay?"},
   {say:'ivy',text:"Yesssss!"},
   {say:'kaitlyn',face:'kaitlyn-amazed',text:"What?! You can...talk?"},
   {say:'ivy',text:"Ssss...?"},
-  {fade:'out',ms:900},
-  {pic:null},
-  {run:()=>{ G.story.ivy='joined'; joinParty('ivy'); }},
-  {fade:'in',ms:700},
+  ...meetOut({run:()=>{ G.story.ivy='joined'; joinParty('ivy'); }}),
   {popup:"Ivy the ring-necked snake joins the party!",who:'ivy'},
 ];
 /* let go, she ambles around near where she was set down */
@@ -313,7 +318,7 @@ function ivyTest(step){
   const S=G.story; G.scene='world'; story=null; G.clock=9*60; G.day=Math.max(G.day,IVY_DAY);
   delete S.ivy; delete S.ivyDay; G.party=G.party.filter(id=>id!=='ivy');
   const garden=(x,y,dir)=>{ G.area='garden'; G.indoors=false; placeImg('garden'); place(x,y,dir); };
-  const inside=()=>{ G.area='garden'; G.indoors=true; houseImg(); place(IVY_RUG.x+60,IVY_RUG.y+10,6); };
+  const inside=()=>{ G.area='garden'; G.indoors=true; houseImg(); place(321,294,6); };
   if(step==='hurt') garden(IVY_HURT.x-30,IVY_HURT.y-6,2);
   else if(step==='recover'){ S.ivy='recover'; S.ivyDay=G.day; inside(); }
   else if(step==='better'){ S.ivy='recover'; S.ivyDay=G.day-2; inside(); }
@@ -368,19 +373,19 @@ function drawMood(c,x,y,mood){
    did at the time (no run steps, nothing waiting on an animation). Each opens once its
    moment has happened; the talk shows over the memory's picture (bg), dimmed. */
 const MEMORIES=[
-  {id:'ivy1', name:"A Snake in the Garden", about:"Finding Ivy hurt by the house", bg:'join_ivy', seen:()=>!!G.story.ivy, steps:()=>ivyMeets()},
-  {id:'ivy2', name:"Ivy Stays", about:"Letting her go, and her coming back", bg:'join_ivy', seen:()=>G.story.ivy==='joined', steps:()=>ivyLetGo().concat(ivyJoins())},
-  {id:'tiny1',name:"The Fallen Egg", about:"An egg under the pine, and a nest by the fire", bg:'hatch_tiny_one', seen:()=>!!G.story.tiny, steps:()=>tinyEggFound().concat(G.story.tiny!=='egg'?tinyBuildsNest():[])},
-  {id:'tiny2',name:"Hatching Day", about:"Tiny One comes out of his shell", bg:'hatch_tiny_one', seen:()=>['baby','grown','joined'].includes(G.story.tiny), steps:()=>tinyHatches()},
-  {id:'tiny3',name:"All Grown Up", about:"Tiny One joins the party", bg:'hatch_tiny_one', seen:()=>G.story.tiny==='joined', steps:()=>tinyJoins()},
-  {id:'titu1',name:"Outside the Tipsy Toad", about:"A Siamese cat with no time for anyone", bg:'meet_tituba', seen:()=>!!G.story.titu, steps:()=>tituMeets()},
-  {id:'titu2',name:"A Fish for Tituba", about:"The way to a cat's heart", bg:'meet_tituba', seen:()=>G.story.titu==='joined', steps:()=>tituFed('catfish')},
-  {id:'tex1', name:"A Tortoise on the Ice", about:"Tex, stuck on his back on the frozen pool", bg:'meet_tex', seen:()=>!!G.story.tex, steps:()=>texMeets()},
+  {id:'ivy1', name:"A Snake in the Garden", about:"Finding Ivy hurt by the house", bg:'meet_ivy_hurt', seen:()=>!!G.story.ivy, steps:()=>ivyMeets()},
+  {id:'ivy2', name:"Ivy Stays", about:"Letting her go, and her coming back", bg:'meet_ivy_better', seen:()=>G.story.ivy==='joined', steps:()=>ivyLetGo().concat(ivyJoins())},
+  {id:'tiny1',name:"The Fallen Egg", about:"An egg under the pine, and a nest by the fire", bg:'meet_tiny_egg', seen:()=>!!G.story.tiny, steps:()=>tinyEggFound().concat(G.story.tiny!=='egg'?tinyBuildsNest():[])},
+  {id:'tiny2',name:"Hatching Day", about:"Tiny One comes out of his shell", bg:'meet_tiny_hello', seen:()=>['baby','grown','joined'].includes(G.story.tiny), steps:()=>[...meetIn('tiny_nest'),...tinyHatches()]},
+  {id:'tiny3',name:"All Grown Up", about:"Tiny One joins the party", bg:'meet_tiny_grown', seen:()=>G.story.tiny==='joined', steps:()=>tinyJoins()},
+  {id:'titu1',name:"Outside the Tipsy Toad", about:"A Siamese cat with no time for anyone", bg:'meet_titu_hello', seen:()=>!!G.story.titu, steps:()=>tituMeets()},
+  {id:'titu2',name:"A Fish for Tituba", about:"The way to a cat's heart", bg:'meet_titu_fish', seen:()=>G.story.titu==='joined', steps:()=>tituFed('catfish')},
+  {id:'tex1', name:"A Tortoise on the Ice", about:"Tex, stuck on his back on the frozen pool", bg:'meet_tex_ice', seen:()=>!!G.story.tex, steps:()=>texMeets()},
 ];
 function playMemory(M){
-  const steps=M.steps().filter(s=>s&&!s.run&&!s.wait&&!s.until);
+  const steps=M.steps().filter(s=>s&&!s.run&&!s.wait&&(!s.until||s.pics)&&!s.out);        /* (pics: waiting for its paintings; out: back to the map, 126-meetings.js) */
   sceneImg(M.bg); stopSfx&&stopSfx();
-  playStory([{fade:'in',ms:900}].concat(steps,[{fade:'out',ms:700}]));
+  playStory((steps[0]&&steps[0].fade==='out'?[]:[{fade:'in',ms:900}]).concat(steps,[{fade:'out',ms:700}]));
   story.memory=M; story.fade=story.from=1;
 }
 /* Back while a memory plays asks whether to stop it (the user, Dec 27); it waits meanwhile (story.quit {i}: 0 Yes, 1 No) */

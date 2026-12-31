@@ -31,6 +31,9 @@ function fishLike(k){ const L=FISH_LIKES[k]; if(!L) return 1; const w=fishWxNow(
 function fishFloor(W,fl=FISH_FLOOR){ const ks=Object.keys(W); if(ks.length<3) return W; const tot=ks.reduce((a,k)=>a+W[k],0);
   const low=ks.filter(k=>W[k]<fl*tot); if(!low.length) return W; const rest=ks.filter(k=>!low.includes(k)).reduce((a,k)=>a+W[k],0), f=fl/(1-fl*low.length);
   low.forEach(k=>{ W[k]=Math.max(W[k],f*rest); }); return W; }
+/* where it lives, of the waters she can get to (the user, Dec 28) */
+function fishWhereText(k){ const g=GOODS[k], L=[], on=a=>PLACES[a]&&placeOpen(a); if(on('mountain')&&g.where!=='sea') L.push("Mount Smoky"); if(on('bayside')&&BAY_FISH.includes(k)) L.push("Bayside Park"); if(on('beach')&&(g.where==='sea'||SEA_TOO.includes(k))) L.push("the Gulf dock");
+  if(on('bayside')&&BAY_BIG.includes(k)) L.push("once in a long while, Bayside Park"); return L.length?"Found at: "+(L.length>1?L.slice(0,-1).join(", ")+(L.length>2?",":"")+" and "+L[L.length-1]:L[0]):null; }
 function fishBestText(k){ const L=FISH_LIKES[k]; if(!L) return null; const j=a=>a.length>1?a.slice(0,-1).join(", ")+" or "+a[a.length-1]:a[0];
   return "Bites best: "+j(L.t.map(t=>TIME_WORDS[t]))+", "+j(L.wx.map(w=>WX_WORDS[w])); }
 
@@ -45,7 +48,7 @@ const CAPW={
 const FISH_WALL={x:200,y:243,area:'fishshop'};
 const capnMark=k=>{ const [ , hi, rec]=FISH_SIZE[k]||[6,12,20]; return Math.round((hi+(rec-hi)*0.55)*2)/2; };
 const wallBounty=k=>Math.max(30,Math.round((GOODS[k].value*2.5+20)/5)*5);
-const nearFishWall=()=>G.area===FISH_WALL.area&&Math.abs(G.player.x-FISH_WALL.x)<44&&Math.abs(G.player.y+9-FISH_WALL.y)<22;
+let nearFishWall=()=>G.area===FISH_WALL.area&&Math.abs(G.player.x-FISH_WALL.x)<44&&Math.abs(G.player.y+9-FISH_WALL.y)<22;
 /* (its outline: js/data/highlights.js, fishshop's "records") */
 /* what's waiting to be pinned up: her best of a kind beats Cap'n's mark, and is bigger than what's up already */
 const wallDue=()=>Object.keys(G.lore.fish||{}).filter(k=>GOODS[k]&&FISH_SIZE[k]&&G.lore.fish[k].best>capnMark(k)&&G.lore.fish[k].best>(G.lore.fish[k].wall||0));
@@ -71,7 +74,7 @@ function fishWallTouch(x,y){ if(!FW) return; const X=fwBox(), L=fwLeave(); if(x>
   const n=wallKeys().length, r=fwRows(); if(y<X.y+X.h/2) FW.sel=clamp(FW.top-1,0,n-1); else FW.sel=clamp(FW.top+r,0,n-1); sfxAt('menu_move'); }
 function drawFishWall(dt){ try{ drawFishWallIn(dt); } finally{ bigOff(); } }
 function drawFishWallIn(dt){ if(!FW){ drawWorld(); return; } FW.t+=dt;
-  drawWorld(); wipeBuf(); scrim(0.6); colOn(); const X=fwBox(), K=wallKeys(), r=fwRows(), INK='#3a2614', FW_ROW=fwRow(), big=WIDE?1:0, tw=big?300:220;
+  heldWorld(); wipeBuf(); scrim(0.6); colOn(); const X=fwBox(), K=wallKeys(), r=fwRows(), INK='#3a2614', FW_ROW=fwRow(), big=WIDE?1:0, tw=big?300:220;
   if(FW.sel<FW.top) FW.top=FW.sel; if(FW.sel>=FW.top+r) FW.top=FW.sel-r+1;
   /* the wall: boards, and a plaque for each kind */
   b.fillStyle='rgba(0,0,0,.4)'; b.beginPath(); b.roundRect(X.x+4,X.y+6,X.w,X.h,8); b.fill();

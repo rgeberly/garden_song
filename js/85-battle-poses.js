@@ -25,7 +25,7 @@ const ITEM_MS=1150, ITEM_LAND=0.72, TOSS={out:0.2,up:0.62,box:27,rise:30};
 /* ---------- the poses ---------- */
 /* {n, draw(c,i,x,y)} of their pose ('focus', 'item'), or null */
 function battlePose(id,name){
-  if(id==='kaitlyn'){ const r=batlRow(name); if(!r||r.R.name!==name||!!r.bikini!==!!batlBikini()||!!r.nb!==!!(typeof nbBatl==='function'&&nbBatl())) return null;
+  if(id==='kaitlyn'){ const r=batlRow(name); if(!r||r.R.name!==name||!!r.bikini!==!!batlBikini()||!!r.nb!==!!ownFight()) return null;
     return {n:r.R.n,draw:(c,i,x,y)=>{ drawBattleRow(c,name,i,x,y); return true; }}; }
   if(id==='dizzy'&&name==='focus'&&B&&B.anim&&B.anim.kind==='meditate') return dizzyNap();
   const a=PARTY_ART[id]&&PARTY_ART[id][name]; if(!a||!a.f||!poseReady(a)) return null;
@@ -38,7 +38,7 @@ function dizzyNap(){ const a=PARTY_ART.dizzy.rest, S=PARTY_ART.dizzy.stance; if(
     c.save(); c.globalAlpha*=Math.min(1,2*k); partyFrame(c,a.f[q],a.ax,a.ay,x,y); c.restore();
     if(!hlDrawing&&c===b&&t>300) for(let j=0;j<3;j++){ const u=((t-300)/1500+j/3)%1; if((t-300)/1500+j/3<1&&j) continue; c.save(); c.globalAlpha*=Math.sin(u*Math.PI)*k; c.font='bold '+(7+u*6)+'px '+FONT; c.textAlign='center'; c.lineWidth=2.5; c.strokeStyle='rgba(16,22,48,.8)'; const zx=x+27+u*9+Math.sin(u*5+j)*2, zy=y-20-u*24;
       c.strokeText(j%2?'Z':'z',zx,zy); c.fillStyle='#eef4ff'; c.fillText(j%2?'Z':'z',zx,zy); c.restore(); } return true; }}; }
-const handsOf=id=>typeof BATTLE_HANDS==='undefined'?null:BATTLE_HANDS[id!=='kaitlyn'?id:batlBikini()?'kaitlyn_bikini':typeof nbBatl==='function'&&nbBatl()?'kaitlyn_nb':'kaitlyn'];
+const handsOf=id=>typeof BATTLE_HANDS==='undefined'?null:BATTLE_HANDS[id!=='kaitlyn'?id:batlBikini()?'kaitlyn_bikini':ownFight()?nbBatl()?'kaitlyn_nb':'kaitlyn_sundress':'kaitlyn'];
 /* Focus and Meditate: each one's best frames, a to z, go slowly from i to o of the way through (the user, Dec 24: "most members could hold
    their best "meditate" frame for longer"), and the whole pose lasts FOCUS_MS, so it fills the move and what shines round them; it takes up
    most of the pause that came after, so the fight's no slower. Dracula's takes his time over his glass. When they land hasn't changed */

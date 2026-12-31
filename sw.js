@@ -1,4 +1,4 @@
-const CACHE='kgs-v249';
+const CACHE='kgs-v250';
 const FILES=[
  "./",
  "assets/audio/music_battle.m4a",
@@ -46,10 +46,6 @@ const FILES=[
  "assets/sprites/portrait_milo.png",
  "assets/sprites/portrait_old-pete.png",
  "assets/sprites/portrait_rosa.png",
- "assets/scenes/join_ivy.jpg",
- "assets/scenes/hatch_tiny_one.jpg",
- "assets/scenes/meet_tituba.jpg",
- "assets/scenes/meet_tex.jpg",
  "assets/places/garden_spring.webp",
  "assets/sprites/heartwood.webp",
  "assets/sprites/portrait.png",
@@ -133,7 +129,7 @@ const FILES=[
  "js/73-nightbloom.js",
  "js/74-controls.js",
  "js/75-folk-page.js","js/76-pest-paths.js","js/77-sunday-dress.js","js/78-winter-coat.js","js/81-impact.js","js/82-tituba-chest.js","js/83-studies.js","js/84-feel.js","js/85-battle-poses.js","js/86-tree-leaves.js",
- "js/79-panama.js","js/80-village-life.js","js/86-christmas.js","js/87-hats.js","js/88-panama-jr.js","js/89-dungeons.js","js/90-dungeon-pests.js","js/91-well.js","js/data/panboat.js","js/92-fermata.js","js/93-catacombs.js","js/94-roots.js","js/95-without-kaitlyn.js","js/96-rhythm-extras.js","js/97-festivals.js","js/98-sea-cave.js","js/99-eureka.js","js/100-sick-tree.js","js/101-memories.js","js/102-checkups.js","js/103-beach-finds.js","js/data/bigfoot.js","js/104-bigfoot.js","js/105-empty-house.js","js/106-world-map.js","js/107-bayside.js","js/108-park-dates.js","js/109-doc-evening.js","js/110-bella-evening.js","js/111-way-to-sweetbay.js","js/112-park-evenings.js","js/113-ginger-gerald.js","js/114-phil-lil.js","js/115-scooter-ruby.js","js/116-chason-colette.js","js/117-dracula-panama.js","js/118-new-game-setup.js","js/119-evening-hearts.js","js/120-keepsake-shelf.js","js/121-fish-shadows.js","js/data/backlayers.js","js/122-back-layers.js","js/data/lillabels.js","js/data/dirt.js","js/data/worldmap.js","js/data/pelican.js",
+ "js/79-panama.js","js/80-village-life.js","js/86-christmas.js","js/87-hats.js","js/88-panama-jr.js","js/89-dungeons.js","js/90-dungeon-pests.js","js/91-well.js","js/data/panboat.js","js/92-fermata.js","js/93-catacombs.js","js/94-roots.js","js/95-without-kaitlyn.js","js/96-rhythm-extras.js","js/97-festivals.js","js/98-sea-cave.js","js/99-eureka.js","js/100-sick-tree.js","js/101-memories.js","js/102-checkups.js","js/103-beach-finds.js","js/data/bigfoot.js","js/104-bigfoot.js","js/105-empty-house.js","js/106-world-map.js","js/107-bayside.js","js/108-park-dates.js","js/109-doc-evening.js","js/110-bella-evening.js","js/111-way-to-sweetbay.js","js/112-park-evenings.js","js/113-ginger-gerald.js","js/114-phil-lil.js","js/115-scooter-ruby.js","js/116-chason-colette.js","js/117-dracula-panama.js","js/118-new-game-setup.js","js/119-evening-hearts.js","js/120-keepsake-shelf.js","js/121-fish-shadows.js","js/data/backlayers.js","js/122-back-layers.js","js/123-team-attacks.js","js/124-team-moves.js","js/125-fermata-rally.js","js/126-meetings.js","js/127-auto-battle.js","js/128-story-scenes.js","js/129-fit-check.js","js/data/sundress.js","js/data/bella_winter.js","js/130-winter-clothes.js","js/131-stolen-necklace.js","js/132-sundress.js","js/133-facing.js","js/134-homes-for-finds.js","js/135-asleep.js","js/136-picnic-basket.js","js/data/lillabels.js","js/data/dirt.js","js/data/worldmap.js","js/data/pelican.js",
  "js/assets.js",
  "js/data/phrases.js",
  "js/data/art.js",
@@ -148,7 +144,7 @@ const FILES=[
  "js/data/bella.js",
  "js/data/sunshine.js",
  "js/data/mouths.js","js/data/lisa.js",
- "js/data/moves.js",
+ "js/data/moves.js","js/data/inbed.js",
  "js/data/backyard.js",
  "js/data/specials.js",
  "js/data/ringstones.js", "js/data/shade.js", "js/data/treeleaves.js",

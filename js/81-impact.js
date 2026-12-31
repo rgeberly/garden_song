@@ -18,7 +18,7 @@ const HEFT={kaitlyn:1.15,ivy:0.85,tiny:0.75,tituba:1.05,tex:1.5,dracula:1.15,diz
 /* (by skill id; anything else of theirs is as heavy as their plain attack) */
 const BLOW_HEFT={karate:1.7,moon:1.55,hurricane:1.35,low:1.15,slam:2.1,shock:1.9,deathroll:1.75,constrict:1.2,coillash:1.3,pounce:1.4,catastrophe:1.8,moonslash:1.5,behind:1.6,inferno:1.7,hellfire:1.2,cooker:1.4};
 const WARP=1.45;
-const isBlow=A=>!!A&&A.who&&A.kind!=='enemy'&&!A.blink&&!A.loopMs&&(A.kind==='lunge'||A.kind==='kick'||!!A.sk&&physical(A.sk)&&!A.sk.song);
+const isBlow=A=>!!A&&!!A.team?!!A.blow:!!A&&A.who&&A.kind!=='enemy'&&!A.blink&&!A.loopMs&&(A.kind==='lunge'||A.kind==='kick'||!!A.sk&&physical(A.sk)&&!A.sk.song);
 const nbKicks=A=>A.who==='kaitlyn'&&A.kind==='kick'&&typeof nbBatl==='function'&&nbBatl();      /* (hers in Nightbloom dash by themselves) */
 /* ---------- how they get there ----------
    A step: [sheet, its frames in turn, share of its part's time, w0, w1, arc, h0, h1]: w how much of the way they are as it starts and ends
@@ -37,6 +37,7 @@ function coatSweep(k=1,ac=AC,out=null){ if(!ac) return; const t=ac.currentTime, 
 /* Dracula goes home in two quick backdashes along the ground, as Alucard does (the user, Dec 26; for a moment it was a hop): off hard and slowing at once,
    his front foot up and his coat flared (frames of his second slash), a breath, and again. An arc of DASH is that: no height, all its speed at the start; OFF: his push into it, at one speed */
 const DASH=-1, OFF=1e-4, dracDash=k=>[['attack2',[2],0.07*k,1,0.85,OFF],['attack2',[10],0.32*k,0.85,0.5,DASH],['attack2',[11],0.07*k,0.5,0.5],['attack2',[2],0.07*k,0.5,0.35,OFF],['attack2',[10],0.32*k,0.35,0,DASH],['attack2',[11,12,13],0.15*k,0,0]], DRAC_DASH=520, DRAC_DONE={attack:13,attack2:12,attack3:19,attack4:27};
+const TALL_DIZ=73;              /* (how tall she is in her fight's sheet: TALL in tools/build_dizzy.py) */
 const WAYS={
   tituba:{
     attack:{hit:['attack',17],in:[...catIn,['attack2',[15],0.08,1,1],['attack',[13,14,15,16],0.22,1,1]],again:[['attack',[12,14,16],1,0,1]],after:[['attack',[17,18,19,20,21],1,1,1]],afterMs:190,out:catBack,outMs:300},
@@ -62,7 +63,8 @@ const WAYS={
     attack:{own:true,rush:170}, attack2:{own:true,rush:170},
     spell:{hit:['spell',7],in:[['spell',[1,2,3],0.4,0,0],['spell',[4,5],0.4,0,1],['spell',[6],0.2,1,1]],after:[['spell',[7,8,9,10,11,12],1,1,1]],afterMs:330,out:[['spell',[13,14,15,16,17,18],0.34,1,1],...dracDash(0.66)],outMs:790},
     bats:{hit:['bats',10],in:[['bats',[2,4],0.3,0,0],['bats',[5,6,7,8,9],0.7,0,1]],after:[['bats',[10,11,12,13,14],1,1,1]],loop:80,afterMs:200,out:[['bats',[15,16,17,18],0.8,1,0],['bats',[19,20],0.2,0,0]],outMs:420}},
-  dizzy:{attack:{far:34,hit:['attack',4],in:[['attack',[0,1,2],0.7,0,0.2],['attack',[3],0.3,0.2,1]],again:[['attack',[2,3],1,0,1]],after:[['attack',[4,5],1,1,1]],afterMs:190,out:[['attack',[6,7,8,9,10,11],1,1,0]],outMs:420}}};
+  /* (the user, Dec 29: she goes up to them like everyone else, but walks: her own limp there, a bite, round, and her limp home. walk: ms a stride) */
+  dizzy:{attack:{walk:400,hit:['attack',4],bite:[['attack',[1,2,3],1,1,1]],biteMs:250,after:[['attack',[4,5,6,7],1,1,1]],afterMs:330}}};
 /* the skills that go (by id): which way, if not the sheet they play; 'group' before all of them */
 const WAY_SKILL={snitch:{},pounce:{},swipes:{to:'group'},moonslash:{to:'group'},burglar:{to:'group'},catastrophe:{to:'group'},zoomies:{},
   constrict:{},deathroll:{},coillash:{to:'group'},peck:{to:'group'},slam:{},cooker:{to:'none'},shock:{},snack:{},bats:{to:'group'}};
@@ -70,7 +72,8 @@ const WAY_SKILL={snitch:{},pounce:{},swipes:{to:'group'},moonslash:{to:'group'},
 const HOP={
   plain:{ms:[220,0.2,340],in:[['moon',[3],0.2,0,0.03],['kick2',[4,5],0.6,0.03,1,1],['moon',[13],0.2,1,1]],out:[['moon',[13],0.2,1,0.97],['hurricane',[15],0.55,0.97,0,1],['hurricane',[16,17],0.25,0,0]]},
   bikini:{ms:[220,0.2,340],in:[['hurricane',[2],0.2,0,0.03],['moon',[9],0.6,0.03,1,1],['moon',[17],0.2,1,1]],out:[['moon',[17],0.2,1,0.97],['hurricane',[16],0.55,0.97,0,1],['hurricane',[17,18],0.25,0,0]]},
-  nb:{ms:[165,0.15,260],in:[['moon',[2],0.18,0,0.03],['kick2',[4,5],0.62,0.03,1,1],['moon',[15],0.2,1,1]],out:[['moon',[15],0.2,1,0.97],['hurricane',[17],0.55,0.97,0,1],['moon',[16,17],0.25,0,0]]}};
+  nb:{ms:[165,0.15,260],in:[['moon',[2],0.18,0,0.03],['kick2',[4,5],0.62,0.03,1,1],['moon',[15],0.2,1,1]],out:[['moon',[15],0.2,1,0.97],['hurricane',[17],0.55,0.97,0,1],['moon',[16,17],0.25,0,0]]},
+  sd:{ms:[220,0.2,340],in:[['karate',[4],0.2,0,0.03],['karate',[8,9],0.6,0.03,1,1],['karate',[21],0.2,1,1]],out:[['karate',[4],0.2,1,0.97],['karate',[19],0.55,0.97,0,1],['karate',[21],0.25,0,0]]}};      /* (sd: her sundress, 132-sundress.js) */
 /* her kicks once she's there: [frames before, ms], [frames from the blow on, ms], [frames back to her stance, ms]. The time each blow
    lands is about what it was: the hop goes where the row's first frames, her just standing there, were */
 const KICK_WAY={
@@ -79,8 +82,10 @@ const KICK_WAY={
   bikini:{kick:[[8,9,10,11],220,[12],150,[13,14,15,16],170],karate:[[3,4,5,6,7,8,9,10,11,12],560,[13,14,15,16],250,[17,18,19],160],moon:[[7,8,9,10,11],430,[12,13,14,15,16],280,[17],90],kick2:[[3,4,5,6,7,8,9,10],330,[11,12,13,14,15],210,[16,17,18,19,20,21,22],220],
     hurricane:{rise:[1,2,3],ground:0.3,spin:[4,5,7,8,10],hit:11,round:[11,13,14,8,10],end:[12,13,14,7,8,10,11,13,14,15],land:[16,17,18],ms:440,h:0}},
   nb:{kick:[[3,4,5,6,7,8],180,[9,10],110,[11,12,13,14],110],karate:[[1,2,3,4,5,6,7,8,9,10],340,[11,12,13,14],170,[15,16,17],110],moon:[[3,4,5,6,7,8],350,[9,10,11,12,13],230,[14],70],low:[[3,4,5,6,7],170,[8,9],110,[10,11,12,13],110],kick2:[[3,4,5,6,7,8,9],220,[10,11,12,13],140,[14,15,16,17,18],130],
-    hurricane:{rise:[0,1,2],ground:0.26,spin:[3,4,6,7,9],hit:10,round:[10,11,12,14],end:[15,16,8,9,10,11,12,14,16],land:[17,18],ms:330,h:12}}};
-const kLook=()=>batlBikini()?'bikini':typeof nbBatl==='function'&&nbBatl()?'nb':'plain';
+    hurricane:{rise:[0,1,2],ground:0.26,spin:[3,4,6,7,9],hit:10,round:[10,11,12,14],end:[15,16,8,9,10,11,12,14,16],land:[17,18],ms:330,h:12}},
+  sd:{kick:[[4,5,6,7,8],200,[9,10,11],150,[12,13,14,15,16,17],170],karate:[[3,4,5,6,7,8,9,10],430,[11,12,13,14,15,16],250,[17,18,19,20,21],180],moon:[[2,3,4,5,6,7,8],480,[9,10,11,12,13,14,15,16],320,[17,18,19],120],low:[[3,4,5,6,7],190,[8,9,10],150,[11,12,13,14,15,16],160],kick2:[[3,4,5,6,7,8],310,[9,10,11,12,13],200,[14,15,16,17,18,19,20],210],
+    hurricane:{rise:[1,2,3],ground:0.28,spin:[4,5,6,7],hit:8,round:[8,9,10,12,13,14,15],end:[15,5,6,7,8,9,10,12,13,14,15,16],land:[17,18,19],ms:440,h:14}}};
+const kLook=()=>batlBikini()?'bikini':ownFight()?nbBatl()?'nb':'sd':'plain';
 /* how far past their feet's middle a picture reaches, at size 1 */
 function reachOf(id,sheet,i){
   if(id==='kaitlyn'){ const r=batlRow(sheet), F=r&&r.R.f[clamp(i,0,r.R.n-1)]; return F?(F[4]+F[2])*2/SC/(r.hd||1):40; }
@@ -131,6 +136,12 @@ function wayMake(A){
   W.far=Y.far||0; const hitOf=i=>{ const w=S?WAYS[id][S[i].k]||Y:Y; return w.own?[S?S[i].k:name,Math.round(chainLand(id,S?S[i].k:name)*chainN(id,S?S[i].k:name))]:w.hit; };
   const spotOf=i=>{ const q=hitOf(i); W.reach=Y.own?72:reachOf(id,q[0],q[1])*(q[0]==='spell'&&id==='dracula'?0.35:q[0]==='bats'?0.3:q[0]==='whirl'?0.5:1); return waySpot(W,S&&i?A.next&&A.next[i]||f:mode); };
   W.spots=[spotOf(0)]; W.spotOf=spotOf; W.jab=Y.jab&&n>1?{at:h,till:last,by:Y.jab}:null;
+  if(Y.walk){                                     /* (as far as it is, at one easy pace: her feet keep to the ground; frames of the row carry on from leg to leg) */
+    const a=PARTY_ART[id], R=a.walk, st=TALL_DIZ*2/SC*home.s*0.95, per=R.f.length/3; let k=0;
+    const leg=(row,d,from,to,w0,w1,quick=1)=>{ const n=Math.max(2,Math.round(Math.abs(d)/st*per)), f=Array.from({length:n},(_,i)=>(k+i)%R.f.length); k+=n; add([[row,f,1,w0,w1,1e-5]],Math.min(1700,n/per*Y.walk)*quick,from,to); };
+    const N=S?S.length:1; let last0=0;
+    for(let i=0;i<N;i++){ const T0=t; if(i) W.spots[i]=null; const p=W.spots[0]; leg('walk',i?st*0.4:Math.hypot(p.x,p.y),i?i-1:-1,i,0,1); add(Y.bite,Y.biteMs,-1,i); if(S){ S[i].t0=T0; S[i].hit=t; } if(!i) last0=t; add(Y.after,i<N-1?Y.afterMs*0.7:Math.max(Y.afterMs,(n-1)*FLURRY_GAP+(A.twin?TWIN_GAP:0)+90),-1,i); if(S) S[i].t1=t; }
+    leg('back',Math.hypot(W.spots[0].x,W.spots[0].y),-1,N-1,1,0,0.92); A.dur=t; A.hitK=last0/t; W.slow=true; A.way=W; return; }
   if(Y.own&&!S) return;                                                    /* (his chain's sheets not in yet: struck from where he stands) */
   if(Y.own){ const M=(ms,w0,w1,i)=>add([[null,null,1,w0,w1]],ms,-1,i); M(Math.max(1,h-Y.rush),0,0,0); M(h-t,0,1,0);
     for(let i=1;i<S.length;i++){ const q=S[i].hit; M(Math.max(1,q-t-130),1,1,i-1); add([[null,null,1,0,1]],q-t,i-1,i); }
@@ -155,7 +166,7 @@ function wayAt(A,t){
    each as they were then), and dust where they push off and come down */
 function dashParty(L){
   const A=B.anim, W=A&&A.way; if(!FX2||!W||A.t<0) return; const p=L.find(q=>q.id===A.who); if(!p||p.flip) return;
-  const s=wayAt(A,A.t), g=[]; for(const [d,a] of [[96,0.12],[62,0.2],[30,0.32]]){ if(A.t<d) continue; const q=wayAt(A,A.t-d); if(Math.hypot(q.x-s.x,q.y-s.y)>9) g.push({x:p.x+q.x,y:p.y+q.y-q.up,a,t:A.t-d}); }
+  const s=wayAt(A,A.t), g=[]; for(const [d,a] of [[96,0.12],[62,0.2],[30,0.32]]){ if(A.t<d||W.slow) continue; const q=wayAt(A,A.t-d); if(Math.hypot(q.x-s.x,q.y-s.y)>9) g.push({x:p.x+q.x,y:p.y+q.y-q.up,a,t:A.t-d}); }
   if(s.g!==W.last){ const was=W.last; W.last=s.g; if(s.g&&s.g.arc===OFF){ wayDust(p.x+s.x+10,p.y+s.y,0.6); if(!(sfxAt('drac_dash')>0)) coatSweep(s.g.w0>0.7?1:1.14); } if(was&&was.arc>14||s.g&&s.g.arc>14) wayDust(p.x+s.x,p.y+s.y,A.who==='kaitlyn'?1:0.6); }
   p.ghosts=g; p.among=s.x>30&&(A.who==='kaitlyn'||A.who==='dracula');            /* (a small one behind a nearer pest would be lost: they're drawn over it) */
    p.x+=s.x; p.y+=s.y; p.lift=s.up; W.dy=s.y; }
@@ -194,7 +205,7 @@ function hurtFx(id,w,braced,more){ const s=slotOf(id), k=more?0.6:1;
   B.stopT=Math.max(B.stopT||0,more?Math.min(66,30+22*w):34+42*w); quake((0.9+1.35*w)*k*(braced?0.7:1),150+85*w);
   if(w>0.7) blowFx(s.x+8*s.s,(s.y+headOf(id))/2,Math.min(2,w)*k,-1,braced?['#e8f6ff','#9ad4ff','#6aa8e8']:HURT_COL); if(w>1.25&&!more) punchCam(w*0.8); }
 /* how heavy this move's blows are, and whether this is its last */
-const heftOfMove=A=>A?(A.sk&&BLOW_HEFT[A.sk.id])||(A.who==='kaitlyn'&&A.kind==='kick'&&BLOW_HEFT[A.kickVar])||HEFT[A.who]||1:1;
+const heftOfMove=A=>A&&A.team?A.heft||1.2:A?(A.sk&&BLOW_HEFT[A.sk.id])||(A.who==='kaitlyn'&&A.kind==='kick'&&BLOW_HEFT[A.kickVar])||HEFT[A.who]||1:1;
 { const a0=anim; anim=function(kind,dur,onHit,extra){ const tw=!!B.twin, r=a0(kind,dur,onHit,extra), A=B.anim; if(A){ A.sk=B.nowSk||null; A.kickVar=kind==='kick'?B.kickVar||'kick':null; A.twin=tw; if(FX2) wayMake(A); } B.nowSk=null; return r; };
   const u0=useSkill; useSkill=function(sk,f,to){ B.nowSk=sk; const r=u0(sk,f,to); if(B) B.nowSk=null; return r; };
   const h0=hitFoe; hitFoe=function(f,dmg,label){

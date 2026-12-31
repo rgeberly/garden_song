@@ -107,7 +107,7 @@ function boardMore(){ const S=reqState(); let n=boardPost(); if(S.list.length||S
 /* opening it: a first look, or someone new met since this morning */
 function boardFill(){ const S=reqState(); if(S.today!==G.day) boardMorning(); else { S.list=S.list.filter(r=>r.until>G.day&&knownFolk(r.who)); boardPost(); } }
 const boardNew=()=>{ const S=reqState(); return !S.seen||S.list.some(r=>r.posted>S.seen); };   /* (never read yet counts too) */
-const nearBoard=(f=1)=>G.area==='town'&&Math.hypot(Math.max(0,Math.abs(G.player.x-BOARD.x)-9),G.player.y-BOARD.y-14)<26*f;
+let nearBoard=(f=1)=>G.area==='town'&&Math.hypot(Math.max(0,Math.abs(G.player.x-BOARD.x)-9),G.player.y-BOARD.y-14)<26*f;
 const boardSolid=(x,y)=>G.area==='town'&&Math.abs(x-BOARD.x)<29&&y>BOARD.y-12&&y<BOARD.y+4;   /* (back to the low wall behind it: no slipping in between) */
 
 /* reading it: the ask window, one row a request */
