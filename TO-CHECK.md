@@ -6,6 +6,7 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 **To try something:** put the address after the game's own (`http://localhost:8000/` here, or the live site), then New Game. Nothing's saved.
 
 ## Newest (Dec 31, last thing): your playthrough notes, and the Windows download
+- [ ] **Leaving rooms**: right up against the door, it can still be picked
 - [ ] **Sunshine Song for Windows**: `https://rgeberly.github.io/garden_song/download/` (try it on another computer if you can)
 - [ ] **The rooms after your comments** (on the Good or bad page, "Dec 31, late"): Cap'n's, Chason's, the President's, Phil's chess board, the shack's chest
 - [ ] **Bayside Park**: down the stepping stones to the beach, right to the wet sand; the new way at the bottom right, to and from the church square's near corner

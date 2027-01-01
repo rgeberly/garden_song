@@ -18,6 +18,8 @@ function faceTo(x,y){ const [px,py]=faceFeet(), dx=x-px, dy=(y-py)*FACE_FLAT, d=
 const faceOff=()=>openingOn()||withoutKait();
 /* a door: the foot of its outline (its middle, if she's inside and it's below her); without one, just ahead of where she stands */
 function doorPoint(area,name){ const S=HL_SHAPES[area]&&HL_SHAPES[area][name]; if(!S) return [faceFeet()[0],faceFeet()[1]-14]; const X=S.map(p=>p[0]), Y=S.map(p=>p[1]), x0=Math.min(...X), x1=Math.max(...X), y0=Math.min(...Y), y1=Math.max(...Y), py=faceFeet()[1]; return [(x0+x1)/2,py<y0+8?(y0+y1)/2:y1-(y1-y0)*0.3]; }
+/* a room's way out is at the foot of the picture: always below her, however close she's come, so she's facing it unless she's turned her back on it */
+function wayOutPoint(area){ if(!HL_SHAPES[area]||!HL_SHAPES[area].out) return doorPoint(area,'out'); const [x,y]=doorPoint(area,'out'), [px,py]=faceFeet(); return [x+(px-x)*0.6,Math.max(y,py+12)]; }
 /* ---------- her diary: to bed ---------- */
 const DIARY={x:241,y:216,stand:[238,246],rx:24,ry:17};
 let nearDiary=()=>G.indoors&&G.area==='garden'&&Math.hypot((G.player.x-DIARY.stand[0])/DIARY.rx,(G.player.y-DIARY.stand[1])/DIARY.ry)<1;
@@ -37,12 +39,12 @@ const NEARS=[
   ['nearWardrobe',()=>nearRaw.nearWardrobe(),()=>behindHutch()?faceFeet():[WARDROBE.x-16,WARDROBE.y],100],
   ['nearHutchDoll',()=>nearRaw.nearHutchDoll(),()=>[HUTCH_DOLL.x+14,HUTCH_DOLL.y+16],50],
   ['nearDiary',()=>nearRaw.nearDiary(),()=>[DIARY.x,DIARY.y],62],
-  ['nearHouseDoor',()=>G.indoors&&nearRaw.nearHouseDoor(),()=>doorPoint('house','out'),88],
+  ['nearHouseDoor',()=>G.indoors&&nearRaw.nearHouseDoor(),()=>wayOutPoint('house'),100],
   ['nearDoor',()=>G.area==='garden'&&!G.indoors&&nearRaw.nearDoor(),()=>doorPoint('garden','house'),100],
   ['nearestFrog',()=>G.area==='garden'&&!G.indoors&&FROGS.filter(fr=>(!fr.st||fr.st==='home')&&Math.hypot(fr.x-G.player.x,fr.y-G.player.y)<32),f=>[f.x,f.y+9]],
   ['nearChest',()=>chestFacing(),q=>[q.x,q.y],100],
   ['nearPerson',()=>G.area!=='garden'&&facePeople(),p=>[p.x,p.y+9],85],
-  ['nearTownDoor',()=>G.area!=='garden'&&nearRaw.nearTownDoor(),d=>doorPoint(G.area,curPlace().room?'out':d.to),88],
+  ['nearTownDoor',()=>G.area!=='garden'&&nearRaw.nearTownDoor(),d=>curPlace().room?wayOutPoint(G.area):doorPoint(G.area,d.to),100],
   ['nearGrave',()=>nearRaw.nearGrave(),()=>[GRAVE.x,GRAVE.y+9],100],
   ['nearFlor',()=>nearRaw.nearFlor(),()=>[FLOR.x,FLOR.y],88],
   ['nearTinyEgg',()=>nearRaw.nearTinyEgg(),()=>[TINY_EGG.x,TINY_EGG.y],100],
@@ -76,7 +78,8 @@ nearSummit=nearOnly('nearSummit',nearSummit,false); nearGather=nearOnly('nearGat
 houseTarget=(was=>function(){ return nearDiary()?shapeT('house','diary'):was(); })(houseTarget);
 houseInteract=(was=>function(){ if(nearDiary()){ askSleep(); return; } was(); })(houseInteract);
 /* ---------- anything else with an outline: she must be facing some of it ---------- */
-function faces(t){ if(!t||t.bubble) return true; let L=[]; const box=(x0,y0,x1,y1)=>{ for(let i=0;i<=2;i++) for(let j=0;j<=2;j++) L.push([x0+(x1-x0)*i/2,y0+(y1-y0)*j/2]); };
+function faces(t){ if(!t||t.bubble||G.indoors&&nearHouseDoor()||!G.indoors&&curPlace()&&curPlace().room&&nearTownDoor()) return true;      /* (a room's door has been judged already: wayOutPoint) */
+  let L=[]; const box=(x0,y0,x1,y1)=>{ for(let i=0;i<=2;i++) for(let j=0;j<=2;j++) L.push([x0+(x1-x0)*i/2,y0+(y1-y0)*j/2]); };
   if(t.poly){ L=t.poly.slice(); const n=L.length; L.push([L.reduce((a,p)=>a+p[0],0)/n,L.reduce((a,p)=>a+p[1],0)/n]); }
   else if(t.oval){ const [x,y,rx,ry]=t.oval, [px,py]=faceFeet(); if(Math.hypot((px-x)/(rx+6),(py-y)/(ry+6))<1) return true; L=[[x,y],[x-rx,y],[x+rx,y],[x,y-ry],[x,y+ry]]; }
   else if(t.box) box(...t.box); else if(t.x!==undefined) box(t.x-(t.w||20)*0.3,t.y-(t.h||20)*0.3,t.x+(t.w||20)*0.3,t.y); else return true;

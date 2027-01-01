@@ -59,7 +59,7 @@ function houseSolid(x,y){
 function nearBed(){ const P=G.player, [x0,y0,x1,y1]=HOUSE_BED;
   return Math.hypot(P.x-clamp(P.x,x0,x1),P.y-clamp(P.y,y0,y1))<28; }
 /* by the way out: the house's entry/exit map (maps/house_transitions), or near the doorway */
-let nearHouseDoor=()=>AREA_ZONE.house?areaZoneAt('house',G.player.x,G.player.y,12)==='garden'
+let nearHouseDoor=()=>AREA_ZONE.house?roomWayOut('house',G.player.x,G.player.y,12)==='garden'
   :G.player.y>510&&Math.abs(G.player.x-HOUSE.door.x)<44;
 
 function enterHouse(){

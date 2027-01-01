@@ -1,4 +1,4 @@
-const CACHE='kgs-v255';
+const CACHE='kgs-v256';
 const FILES=[
  "./",
  "assets/audio/music_battle.m4a",

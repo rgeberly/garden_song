@@ -291,8 +291,10 @@ const doorOpen=d=>ZONE_PATHS.includes(d.to)?true                 /* (going back 
   :d.to==='bar'?barOpen():d.to==='church'||d.to==='clinic'||d.to==='boutique'?true:d.to==='cabin'?cabinOpen():typeof HOMES!=='undefined'&&HOMES[d.to]?homeOpen(d.to):shopsOpen();      /* (the church and clinic: all hours; the boutique too, until Miss Ruby keeps it) */
 /* a door in reach: a building's from outside, or, in a room, its way back out (a door too, so it
    takes A like going in: the user's wish, Dec 13; paths between places outdoors are walked onto) */
+/* a room's way out reaches on down past its patch: right up against the door (or in its doorway) her feet can be below it (the user, Dec 31) */
+function roomWayOut(area,x,y,r){ const S=HL_SHAPES[area]&&HL_SHAPES[area].out, low=S&&y>Math.min(...S.map(p=>p[1]))-12; for(let u=0;u<=(low?60:0);u+=12){ const d=areaZoneAt(area,x,y-u,r); if(d) return d; } return null; }
 function nearTownDoor(f=1){
-  if(AREA_ZONE[G.area]){ const d=areaZoneAt(G.area,G.player.x,G.player.y+9,Math.round(8*f));
+  if(AREA_ZONE[G.area]){ const d=(curPlace().room?roomWayOut:areaZoneAt)(G.area,G.player.x,G.player.y+9,Math.round(8*f));
     return d&&(curPlace().room||!ZONE_PATHS.includes(d))?{to:d}:null; }
   return (curPlace().doors||[]).find(d=>Math.hypot(G.player.x-d.x,G.player.y-d.y)<24*f); }
 /* how big Kaitlyn is drawn in each place, next to its painting (1 = as in the garden) */
