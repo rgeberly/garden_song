@@ -9,7 +9,7 @@
 { const add=(M,L)=>{ for(const n in L) if(M[n]) L[n].forEach(k=>{ if((GOODS[k]||SPECIES[k])&&!M[n].includes(k)) M[n].push(k); }); };
   add(LOVES,{
     /* (the user's own: Doc's piña colada and glazed salmon; the shake's Cap'n's, Chason's and Phil's; Lil's espresso and lavender latte) */
-    Doc:['colada','glazedsalmon','satsumatart','eyedrops'], "Cap'n":['shake','crabboil','pieceofeight','tricorn'], Chason:['shake','omelette','ramps','seaweed','pecanpie','squashcasserole','pepper'], Phil:['shake','pretzel','scratchoff'],
+    Doc:['colada','glazedsalmon','satsumatart','eyedrops'], "Cap'n":['shake','crabboil','pieceofeight','tricorn','halfhotdog'], Chason:['shake','omelette','ramps','seaweed','pecanpie','squashcasserole','pepper'], Phil:['shake','pretzel','scratchoff'],
     Lil:['espresso','latte','muscadinejelly','marble','windupkey','loosescrew'],
     Ginger:['tea','sunbread','tinyfiddle','lozenge'], Gerald:['fiddlehead','turkeytail','fernskillet','pecanpie','berryjam','citronella','honeycake'], Ruby:['gardensalad','avotoast','cavepearl','glowdust','seaweedsalad'],
     Scooter:['cobbler','jarhum','scratchoff','pecans'], 'Sister Colette':['spanishmoss','umbrella','violetwax','sevcandles','brassheart'], Panama:['amberglass','goldtooth','pieceofeight'],
@@ -22,6 +22,7 @@
   for(const n in LOVES) if(DISLIKES[n]) LOVES[n]=LOVES[n].filter(k=>!DISLIKES[n].includes(k)); }
 const FIND_WORDS={Doc:{colada:"\"There's a little umbrella. ...I'm keeping the umbrella.\""},Lil:{latte:"\"LAVENDER. In my COFFEE. Who thought of this? I want to hire them.\""},
   Phil:{shake:"He drinks it at the bar, in front of everyone, without blinking."},Bella:{oldboot:"She carries it off by the tongue. You won't be seeing it again."},Gerald:{fiddlehead:"\"Two weeks a year, those. You spent one on me.\""},
+  "Cap'n":{halfhotdog:"He eats it in one bite. \"...Where's the other half?\""},
   Dracula:{no_mirror:"He looks into it for a long time. \"It is broken.\""}};      /* (no_<good>: for one they can't stand) */
 for(const n in FIND_WORDS) GIFT_HEAD[n]={...FIND_WORDS[n],...(GIFT_HEAD[n]||{})};
 const LATE_FINDS=['pieceofeight','tricorn','marble','windupkey','cavepearl','glowdust','jarhum','violetwax','sevcandles','brassheart','goldtooth','ledgerpage','ghostpipe','spiderlily'];

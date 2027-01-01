@@ -61,6 +61,22 @@ function blDraw(S,C){
   const z=1+12/SCR_W;
   for(const L of S){ b.save(); camApply(b,C,L.f); b.translate(LW/2,HORIZON); b.scale(z,z); b.translate(-LW/2,-HORIZON); b.imageSmoothingEnabled=true; b.drawImage(L.cv,L.x,L.y,L.w,L.h); b.restore(); }
 }
+/* what stands at the very front of it, over everyone there (Dec 31, 2026, the user's: the log and its twig in the forests' bottom right corner; BACKFRONT,
+   js/data/backfront.js, from tools/build_backfront.py): its shape cut out of the backdrop just as it's drawn, so its light and blur are the same. Drawn
+   from drawBattleScene, after the pests and the party, with the ground's share of the camera (already on) */
+const BFRONT_IMG={};
+function blFront(){
+  const im=backdropImg(), n=im&&im.naturalWidth?blName(im):null, D=n&&typeof BACKFRONT!=='undefined'&&BACKFRONT[n]; if(!D) return;
+  const sh=BFRONT_IMG[n]||(BFRONT_IMG[n]=fetchImg('assets/scenes/front_'+n+'.webp')); if(!sh.complete||!sh.naturalWidth) return;
+  const T0=BAND_TOP(), T1=BAND_BOT(), [x,y,w,h]=backPlace(im,backdropKey(),T0,T1), L=B.bl&&B.camNow&&B.camNow.on?B.bl[B.bl.length-1]:null;
+  const src=L?L.cv:GFX.dof||GFX.bloom?hdBackdrop(im,x,y,w,h,T0,T1):im, at=L?[L.x,L.y,L.w,L.h]:src===im?[x,y,w,h]:[FX0(),T0,SCR_W,T1-T0], key=[n,x,y,w,h,SC].join();
+  let F=B.bfront;
+  if(!F||F.src!==src||F.key!==key){
+    const q=[x+w*D[0],y+h*D[1],w*D[2],h*D[3]], c=hdCanvas(Math.ceil(q[2]*SC),Math.ceil(q[3]*SC)), g=c.getContext('2d'), kx=c.width/q[2], ky=c.height/q[3]; g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high';
+    g.drawImage(src,(at[0]-q[0])*kx,(at[1]-q[1])*ky,at[2]*kx,at[3]*ky); g.globalCompositeOperation='destination-in'; g.drawImage(sh,0,0,c.width,c.height); F=B.bfront={src,key,c,q};
+  }
+  const z=1+12/SCR_W; b.save(); b.translate(LW/2,HORIZON); b.scale(z,z); b.translate(-LW/2,-HORIZON); b.imageSmoothingEnabled=true; b.drawImage(F.c,...F.q); b.restore();
+}
 /* the layers to draw now, or null (the flat one, then): in a fight they come in only while the view's at rest, so nothing's seen to move */
 function blNow(C){
   const im=backdropImg(); if(!im) return null;

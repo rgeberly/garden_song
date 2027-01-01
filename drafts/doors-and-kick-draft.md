@@ -1,6 +1,6 @@
 # Every door opens, where everyone lives, and a kick on the map
 
-Dec 31, 2026. **You said yes: the homes, the kick and the player on the website are built (Dec 31). Only the Windows download for friends is left.** What follows is the draft as it was. (Gerald's house you've already asked for, so it isn't in the list of questions.)
+Dec 31, 2026. **You said yes: the homes, the kick and the player on the website are built (Dec 31). The Windows download for friends was built that night too, smaller than planned here: a small program that fetches the game and keeps it up to date (tools/player/SunshineSong.cs).** What follows is the draft as it was. (Gerald's house you've already asked for, so it isn't in the list of questions.)
 
 ## 1. Where everyone lives
 

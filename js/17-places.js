@@ -220,7 +220,7 @@ const PLACES={
     paths:[], trees:[], exits:[], arrive:{mountain:{x:278,y:606,dir:0},garden:{x:278,y:606,dir:0},deepwoods:{x:289,y:250,dir:4}}, people:[]},
   /* the Deeper Woods (maps/deepwoods/, Dec 14), past the Deep Forest: the trail over the creek's
      stepping stones up to the den in the rocks (Bigfoot's, to come); its pests are still to make */
-  deepwoods:{name:"Deeper Woods", ground:'#2a4a2a', path:'#b89868', w:640, h:640,
+  deepwoods:{name:"Deeper Forest", ground:'#2a4a2a', path:'#b89868', w:640, h:640,
     paths:[], trees:[], exits:[], arrive:{forest:{x:283,y:600,dir:0}}, people:[]},
   /* the dune trail (maps/dune trail/, Dec 14), between the garden and the beach: pines and
      palmettos, the boardwalk past the lake, then the dunes (the trail's pests, to come) */
@@ -245,7 +245,7 @@ const PLACES={
      its dock going out to a shelter, where she can fish (the user). No pests. One painting, tinted for the seasons (TINTED) */
   bayside:{name:"Bayside Park", ground:'#7aa85a', path:'#dcc79c', w:1244, h:700,
     pond:{x:104,y:412,rx:56,ry:26,oval:[43,453,34,15]}, sea:true, bay:true,             /* (off the shelter at the dock's end: the bay's own fish, 18-fishing.js) */
-    paths:[], trees:[], exits:[], arrive:{square:{x:1196,y:362,dir:6}}, people:[]},
+    paths:[], trees:[], exits:[], arrive:{square:{x:1176,y:370,dir:6,by:[{at:424,x:1176,y:370,dir:6,fixed:true},{at:690,x:1172,y:682,dir:6,fixed:true}]}}, people:[]},
   /* Bottlenose Cove (maps/cove/, Dec 18), east of the slough: its trail forks to the sea cave and round to the beach. One
      painting, tinted for each season (tools/cove_seasons.py); its walls and props tools/cove_map.py's, its water 28-water.js's */
   cove:{name:"Bottlenose Cove", ground:'#7a9a4a', path:'#f0d8a0', w:1244, h:700,
@@ -262,7 +262,7 @@ const PLACES={
   /* the church square (maps/church square/), off the town's west edge: the church and Doc's
      clinic face it; the path at the top goes on into the woods (to the graveyard, to come) */
   square:{name:"Church Square", ground:'#7aa85a', path:'#c8b48a', w:720, h:720, paths:[], trees:[], exits:[],
-    arrive:{town:{x:660,y:672,dir:7},garden:{x:660,y:672,dir:7},graveyard:{x:338,y:180,dir:4},bayside:{x:34,y:424,dir:2}}, people:[]},
+    arrive:{town:{x:660,y:672,dir:7},garden:{x:660,y:672,dir:7},graveyard:{x:338,y:180,dir:4},bayside:{x:62,y:426,dir:2,by:[{at:369,x:62,y:426,dir:2,fixed:true},{at:640,x:58,y:684,dir:2,fixed:true}]}}, people:[]},
   /* the beach (maps/beach/), southeast of the garden: the sand, the dock out over the water,
      the boardwalk over the dunes, the changing cabana and the house on its deck (the boutique,
      to come); the path back to the garden at the top left */
@@ -310,7 +310,7 @@ const PLACE_DEPTH={mountain:[240,0.38,1446,1.0],
      floor's middle; the music shop's two sizes up (the user, Dec 23 and 24: its counter looked six feet tall): its
      counter comes to her waist now, and the cello and guitars are as big beside her as they should be */
   cafe:[233,1.02,482,1.28], bar:[202,1.01,482,1.29], fishshop:[226,0.96,482,1.34], boutique:[249,0.98,482,1.32],
-  music:[217,1.38,482,1.63], clinic:[234,0.96,482,1.34], cabin:[0,0.88,600,1.55], church:[245,0.90,482,1.10],
+  music:[217,1.38,482,1.63], clinic:[234,0.96,482,1.34], cabin:[0,1.01,600,1.78], church:[245,0.90,482,1.10],
   /* out of doors (Dec 18, the user: the town's road behind the Tipsy Toad against the one to the garden, both forests,
      a bit on the dune trail and in the graveyard, very little at the beach; judged by eye, each its old size half way
      down). The garden by the user's own marks: two trees and two fence posts that should be the same size, front
@@ -399,7 +399,7 @@ function arriveAt(Z,k,blocked,cx0,cy0,inset){
 function zoneArrival(area,from){
   const k=ZONE_DESTS.indexOf(from)+1; if(!k) return null;
   /* (a spot of its own: the beach has two ways to the cove, either side of its dune pond, and their middle is in the pond) */
-  const own=PLACES[area]&&PLACES[area].arrive&&PLACES[area].arrive[from]; if(own&&own.fixed) return {x:own.x,y:own.y,dir:own.dir};
+  let own=PLACES[area]&&PLACES[area].arrive&&PLACES[area].arrive[from]; if(own&&own.by) own=arriveBy(own,from); if(own&&own.fixed) return {x:own.x,y:own.y,dir:own.dir};
   const inset=ZONE_PATHS.includes(from)?PATH_INSET:0;
   const Z=AREA_ZONE[area]; if(!Z) return null;
   if(area==='garden') return arriveAt(Z,from==='beach'?ZONE_DESTS.indexOf('trail')+1:k,(x,y)=>x<23||x>GARDEN.w-23||y<35||y>GARDEN.h-23||solidAt(x,y)||poolWall(x,y),GARDEN.w/2,GARDEN.h/2,from==='beach'?PATH_INSET:inset);   /* (the beach's way: the dune trail's patch) */
@@ -455,9 +455,14 @@ function drawAreaTag(){ if(typeof SHIP!=='undefined'&&SHIP.boat) return;       /
   m.restore();
   if(WIDE) m.restore();
 }
+/* two ways between the same two places (the user, Dec 31: the park's far corner and the church square's near one, as in the opening): she comes out by the
+   one she went in at. An arrive's `by`: [{at:the y she left from there, feet, x, y, dir}], the nearest one's; coming any other way (the map, a story), the
+   first. LEFT_AT: where she walked out of a place, till she's arrived */
+let LEFT_AT=null;
+function arriveBy(own,from){ const L=own.by, q=LEFT_AT&&LEFT_AT.area===from?LEFT_AT.y:L[0].at; return L.reduce((a,z)=>Math.abs(z.at-q)<Math.abs(a.at-q)?z:a); }
 let TRAVEL_FROM=null;                               /* (set by the map's travel, 106-world-map.js: the place she'd have walked in from) */
 function goTo(area){
-  const by=TRAVEL_FROM; TRAVEL_FROM=null;
+  const by=TRAVEL_FROM; TRAVEL_FROM=null; LEFT_AT=by?null:{area:G.area,y:G.player.y+9};
   if(openingOn()&&opExit(area)) return;             /* (in the opening, only where it goes: 48-opening.js) */
   placeImg(area); folkReady(area);              /* start loading its painting, and whoever's there, during the fade */
   placeExtras(area);                            /* (and its props, front layer and water, so they don't arrive after it) */
@@ -466,7 +471,7 @@ function goTo(area){
     const was=G.area, from=by||was; G.area=area; G.indoors=false; G.swim=false; placeRelease(was); placeRelease(area);
     const z=zoneArrival(area,from);         /* from the entry/exit maps, feet; else the old spots */
     const a=z?{x:z.x,y:z.y-9,dir:z.dir}:PLACES[area].arrive[from]||PLACES[area].arrive.garden||Object.values(PLACES[area].arrive)[0];
-    G.player.x=a.x; G.player.y=a.y; G.player.dir=a.dir; G.player.moving=false; exitArmed=false;
+    G.player.x=a.x; G.player.y=a.y; G.player.dir=a.dir; G.player.moving=false; exitArmed=false; LEFT_AT=null;
     if(area==='mountain') gatherToday(); if(area==='forest') forestGatherToday();
   },PLACES[area]&&PLACES[area].room&&area!=='bar'&&!PLACES[area].quiet?'enter_shop'   /* into a shop: its bell (not the church or clinic) */
     :!!(PLACES[area]&&PLACES[area].room||PLACES[G.area]&&PLACES[G.area].room));     /* a shop's door */
@@ -584,12 +589,12 @@ function gatherToday(){
   if(G.daily.gatherDay===G.day&&G.daily.spots) return;
   if(G.daily.gatherDay!==G.day) G.daily.picked=[];
   G.daily.gatherDay=G.day; G.daily.spots=null;
-  const M=PLACES.mountain; if(!PLACE_COL.mountain) return;
+  const M=PLACES.mountain; if(!PLACE_COL.mountain||!AREA_ZONE.mountain) return;
   let s=G.day*48271+7; const rr=()=>{ s=(s*16807)%2147483647; return s/2147483647; };
   const L=[];
   for(let i=0;i<4000&&L.length<GATHER_N;i++){ const x=Math.round(30+rr()*(placeW(M)-60)), y=Math.round(150+rr()*(placeH(M)-200));
     const open=!placeSolidIn('mountain',x,y)&&!placeSolidIn('mountain',x-10,y)&&!placeSolidIn('mountain',x+10,y)&&!placeSolidIn('mountain',x,y-10);
-    if(open&&L.every(([a,b])=>Math.hypot(a-x,b-y)>70)) L.push([x,y]); }
+    if(open&&L.every(([a,b])=>Math.hypot(a-x,b-y)>70)&&findOk('mountain',x,y)) L.push([x,y]); }
   G.daily.spots=L;
 }
 /* today's gathering spots where she is */

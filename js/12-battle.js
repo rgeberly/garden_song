@@ -1264,7 +1264,7 @@ function askInput(){ B.act=B.party.indexOf(B.inputs[B.inputAt]); startTurn(); B.
    on to the next, then maybe a Pep Rally, then the actions */
 /* (Zoomies: she picks two moves more, one after the other, and does both in her turn: P.then, B.zoom while they're picked) */
 function plan(P){
-  if(P.kind==='skill'&&P.x&&P.x.zoom){ B.zoom={P,got:[]}; startTurn(); B.log="Zoomies! What first?"; return; }
+  if(P.kind==='skill'&&P.x&&P.x.zoom){ B.zoom={P,got:[]}; startTurn(); B.log="Wildcat! What first?"; return; }
   if(B.zoom){ B.zoom.got.push(P); if(B.zoom.got.length<2){ startTurn(); B.log="And then?"; return; }
     P={...B.zoom.P,then:B.zoom.got}; B.zoom=null; }
   B.plan[actor()]=P; B.tgt=null; B.inputAt++; while(B.inputAt<B.inputs.length&&(B.plan[B.inputs[B.inputAt]]||{}).kind==='with') B.inputAt++;      /* (whoever's in a friend's team attack is passed over: 123-team-attacks.js) */
@@ -1275,7 +1275,7 @@ function plan(P){
 }
 /* Back: the one before picks again (false if this is the first) */
 function unplan(){
-  if(B.zoom){ if(B.zoom.got.length){ B.zoom.got.pop(); startTurn(); B.log="Zoomies! What first?"; } else { B.zoom=null; startTurn(); B.log=PARTY_INFO[actor()].name+"'s move?"; } sfxAt('menu_cancel'); return true; }
+  if(B.zoom){ if(B.zoom.got.length){ B.zoom.got.pop(); startTurn(); B.log="Wildcat! What first?"; } else { B.zoom=null; startTurn(); B.log=PARTY_INFO[actor()].name+"'s move?"; } sfxAt('menu_cancel'); return true; }
   if(!B.inputAt) return false;
   B.inputAt--; while(B.inputAt>0&&(B.plan[B.inputs[B.inputAt]]||{}).kind==='with') B.inputAt--; teamUndo(B.plan[B.inputs[B.inputAt]]); delete B.plan[B.inputs[B.inputAt]]; askInput(); sfxAt('menu_cancel'); return true;
 }
@@ -2234,6 +2234,7 @@ function doTweet(onFoes){
 }
 /* a friend's skill (ALLY_SKILLS); f is the foe it's aimed at, to the friend it's for */
 function useSkill(sk,f,to){
+  if(sk.hitsBy) sk={...sk,pecks:ri(...sk.hitsBy),hitsBy:null};      /* (Fury Swipes: three to five) */
   const id=actor(), M=member(id), name=PARTY_INFO[id].name;
   const sings=sk.song?" sings ":" uses ", st=sk.stat||'int', magic=!sk.stat;   /* power from Intelligence is magic */
   if(sk.hpCost) M.hp-=hpCostOf(sk,id); else M.mp-=mpCost(sk,id); B.turn='busy'; B.menu='cmd';
@@ -2256,7 +2257,7 @@ function useSkill(sk,f,to){
     if(sheet&&!sk.pecks) playMoveSheet(sheet,skillTargets(sk,f,to,id),id);
     /* Zoomies: her two moves come straight after (nextActor, B.again) */
     if(sk.zoom){ const L=B.then||[]; B.then=null; if(L.length){ B.again={id,L:L.slice()}; B.order.unshift(...L.map(()=>id)); }
-      const s=slotOf(id); burst(s.x,s.y-10*s.s,'#fff0b0',12,0.16); B.log="Zoomies!"; return; }
+      const s=slotOf(id); burst(s.x,s.y-10*s.s,'#fff0b0',12,0.16); B.log="Wildcat!"; return; }
     if(sk.ouro){ (B.ouro||(B.ouro={}))[id]=sk.ouro; const s=slotOf(id); if(FX2) glow({x:s.x,y:(s.y+headOf(id))/2,ring:true,r0:44,r1:18,w:3,life:700,col:'#a88af0'}); else burst(s.x,headOf(id)+14*s.s,'#c8b0ff',8,0.06);
       B.log=name+" bites her own tail."; return; }
     if(sk.prowl){ (B.prowl||(B.prowl={}))[id]=true; (B.sure||(B.sure={}))[id]=1; const s=slotOf(id); burst(s.x,s.y-18*s.s,'#6a6aa8',12,0.08); B.log=name+" slips out of sight."; return; }
@@ -3537,6 +3538,7 @@ function drawBattleScene(dt){
     if(p.among) B.foes.filter(f=>f.fade<1&&f.again&&foeSpot(f).y>p.y+3).sort((a,z)=>foeSpot(a).y-foeSpot(z).y).forEach(f=>{ b.save(); f.again(b); b.restore(); });      /* (over among the pests: those nearer than them are in front) */
     const r=mrc(p.id); if(r>0.3) flashOver(c=>drawMember(c,p.id,0,0,k),p.x,p.y,(r-0.3)/0.7);
   });
+  if(typeof blFront==='function') blFront();           /* (the log in the forests' corner, over whoever's there: 122-back-layers.js) */
   across(()=>tintBand(b,BAND_TOP(),BAND_BOT()));       /* the hour's light over the field and everyone on it (the effects shine on top) */
   across(()=>{ if(!(PLACES[G.area]&&PLACES[G.area].cave)) drawWeather(b,BAND_TOP(),BAND_BOT()); if(HD()) hdLight(dt,1-ultA); });
   if(B.ult&&ultA>0) drawUltFront(dt,ultA);

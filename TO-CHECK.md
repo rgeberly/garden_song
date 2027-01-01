@@ -5,7 +5,23 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 
 **To try something:** put the address after the game's own (`http://localhost:8000/` here, or the live site), then New Game. Nothing's saved.
 
-## Newest (Dec 31, late): Scooter sings: four songs; "Alone and Forsaken" waits till you know if it's a cover
+## Newest (Dec 31, last thing): your playthrough notes, and the Windows download
+- [ ] **Sunshine Song for Windows**: `https://rgeberly.github.io/garden_song/download/` (try it on another computer if you can)
+- [ ] **The rooms after your comments** (on the Good or bad page, "Dec 31, late"): Cap'n's, Chason's, the President's, Phil's chess board, the shack's chest
+- [ ] **Bayside Park**: down the stepping stones to the beach, right to the wet sand; the new way at the bottom right, to and from the church square's near corner
+- [ ] **Scooter's requests** while he plays (words: `SCOOTW`, `js/80-village-life.js`)
+- [ ] **Keepers walking round their counters** and home at 6 PM
+- [ ] **Chason's knives and punching bag** (`?alltest&home=chasonup`), and the other new rooms' cut-outs
+- [ ] **The log in front** in the Deep Forest's and Deeper Forest's fights, on a wide screen
+- [ ] **The Items page**: one window at the foot says what the picked kind holds
+- [ ] Cap'n on half a hot dog (words: `FIND_WORDS`, `js/134-homes-for-finds.js`)
+
+## Dec 31, evening: bugs, and her size in the homes
+- [ ] **Changing at the armoire**: pressing things meanwhile does nothing
+- [ ] **Her size in everyone's homes and Gerald's house**, the walls refitted to it
+- [ ] **Music**: if it ever stops for more than a few seconds, tell Claude (the game keeps a note of why)
+
+## Before that (Dec 31, late): Scooter sings: four songs; "Alone and Forsaken" waits till you know if it's a cover
 - [ ] **Scooter by the fountain**, noon to 6 PM on even days: `?alltest&new=scooter`; at the Tipsy Toad: `?alltest&new=scootertoad`
 - [ ] **The spring garden's new mix**
 - [ ] **Ruby asks about Brittany**: `?alltest&new=brittany`, then talk to her (words: `BRITTANY_ANSWERS`, `js/38-folk-lines.js`)

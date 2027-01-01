@@ -57,7 +57,7 @@ function deckTouch(x,hy,id){
   if(Math.hypot(x-PAD.cx,hy-PAD.cy)<PAD.r+26){ padId=id; setPad(x,hy); return true; }
   if(Math.hypot(x-BTNB.cx,hy-BTNB.cy)<BTNB.r+8){ btnBHeld=true; onPress('escape'); return true; }
   if(Math.hypot(x-BTN.cx,hy-BTN.cy)<BTN.r+18){ btnHeld=true;
-    if(G.scene==='world') interact(); else onPress('enter'); return true; }
+    if(G.scene==='world'){ if(!midChange()) interact(); } else onPress('enter'); return true; }
   return !WIDE&&G.scene!=='world'&&hy>LH-DECK_H;
 }
 /* outside the garden, a held pad direction presses that arrow, then repeats */
@@ -111,8 +111,11 @@ function menuClick(k,run){
   else if(b.depth<a.depth) sfxAt('menu_cancel');
   else if(a.cur!==b.cur) sfxAt('menu_move');
 }
-const onPress=k=>menuClick(k,()=>pressKey(k));
-const onTouch=(x,y,id,hy)=>menuClick(null,()=>touchAt(x,y,id,hy));
+/* while she's changing (35-boutique.js) nothing opens over her: a press on A in front of the armoire opened the Wardrobe again, the change under it waiting
+   for it to shut (the user, Dec 31) */
+const midChange=()=>G.scene==='world'&&!!G.changing&&changingHere();
+const onPress=k=>{ if(!midChange()) menuClick(k,()=>pressKey(k)); };
+const onTouch=(x,y,id,hy)=>{ if(!midChange()) menuClick(null,()=>touchAt(x,y,id,hy)); };
 function touchAt(x,y,id,hy){
   if(G.scene==='title'){ if(!titleWoken){ titleMusic(); return; } titleTouch(x,y); return; }
   if(G.scene==='rhythm'){ rhythmTouch(x,y,id); return; }

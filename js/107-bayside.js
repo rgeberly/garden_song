@@ -29,17 +29,17 @@ const PARK_SPOTS=(()=>{ const rail=[400,342,0], rail2=[318,342,0], shelter=[252,
   const dry=()=>!['rain','storm','snow'].includes(wxOf(G.day))&&!festOf(G.day), day=(...D)=>()=>D.includes(dayOfSeason())&&dry();
   /* days: which of the season; legs: how they get as far as the church square's way in; till: when they leave; home: the way after, if not the Tipsy Toad's */
   const VISITS=[
-    {n:'Lil',on:day(2),t0:18*60,legs:[['town',TOWN.Lil],['square',SQW]],till:20*60+30},
-    {n:'Chason',on:day(3),t0:18*60,legs:[['town',TOWN.Chason],['square',SQW]],till:20*60},
-    {n:'Ginger',on:day(4),t0:18*60,legs:[['town',TOWN.Ginger],['square',SQW]],till:20*60+15},
+    {n:'Lil',on:day(2),t0:18*60,legs:[['town',TOWN.Lil],['square',SQW]],till:20*60+30,bar:[311,309]},
+    {n:'Chason',on:day(3),t0:18*60,bar:[228,410],legs:[['cafe',CHASON_TO_BAR[0].route],['town',TOWN.Chason],['square',SQW]],till:20*60},
+    {n:'Ginger',on:day(4),t0:18*60,bar:[398,412],legs:[['music',GINGER_TO_BAR[0].route],['town',TOWN.Ginger],['square',SQW]],till:20*60+15},
     {n:'Gerald',on:day(5),t0:18*60,legs:[['town',TOWN.Gerald],['square',SQW]],till:20*60+15,home:[['town',back(TOWN.road)],['mountain',back(CABIN_TRAIL)]]},
     {n:'Sister Colette',on:day(6),t0:19*60,legs:[['church',COL_OUT[0].route],['square',SQC]],till:21*60+30,home:[]},
-    {n:"Cap'n",on:day(7),t0:18*60,legs:[['town',TOWN["Cap'n"]],['square',SQW]],till:20*60+45},
+    {n:"Cap'n",on:day(7),t0:18*60,bar:[242,309],legs:[['fishshop',CAPN_TO_BAR[0].route],['town',TOWN["Cap'n"]],['square',SQW]],till:20*60+45},
     {n:'Ruby',on:()=>day(8)()&&!rubyOut(),t0:18*60,legs:[...RUBY_TO_BAR.slice(0,3).map(s=>[s.place,s.route]),['town',TOWN.road],['square',SQW]],till:21*60+15,home:[['town',back(TOWN.road)],...RUBY_TO_BAR.slice(0,3).reverse().map(s=>[s.place,back(s.route)])]},
     {n:'Doc',on:()=>day(9)()&&!docOut(),t0:20*60+30,legs:[['clinic',DOC_TO_BAR[0].route],['square',SQD]],till:23*60+15,home:[['clinic',back(DOC_TO_BAR[0].route)]]},
     {n:'Scooter',on:()=>day(1)()&&!scooterBusks(),t0:11*60,legs:[['town',[TOWN_AT.plaza,W]],['square',SQW]],till:15*60,busk:[600,287,4],home:[['town',[W,TOWN_AT.plaza]]]}];
-  VISITS.forEach(V=>{ const F=FOLK_BY_NAME[V.n], S=V.busk?[V.busk]:PARK_SPOTS[V.n], at=S[0], way=to(at), sq=V.legs[V.legs.length-1][1], plain=R=>{ const r=R.map(p=>p.slice()); if(R.hop) r.hop=R.hop.slice(); return r; };
-    const go=trip(V.t0,[...V.legs.map(([p,R])=>[p,plain(R)]),['bayside',way.map(p=>p.slice())]],{on:V.on}), ret=trip(V.till,[['bayside',back(way)],['square',back(sq)],...(V.home||[['town',back(TOWN.bar)]]).map(([p,R])=>[p,plain(R)])],{on:V.on});
+  VISITS.forEach(V=>{ const F=FOLK_BY_NAME[V.n], S=V.busk?[V.busk]:PARK_SPOTS[V.n], at=S[0], way=to(at), sq=V.legs[V.legs.length-1][1], plain=R=>{ const r=R.map(p=>p.slice()); if(R.hop) r.hop=R.hop.slice(); if(R.round) r.round=true; return r; };
+    const go=trip(V.t0,[...V.legs.map(([p,R])=>[p,plain(R)]),['bayside',way.map(p=>p.slice())]],{on:V.on}), ret=trip(V.till,[['bayside',back(way)],['square',back(sq)],...(V.home||[['town',back(TOWN.bar)],...(V.bar?[['bar',barIn(...V.bar)]]:[])]).map(([p,R])=>[p,plain(R)])],{on:V.on});
     V.at=go.end; const stay={t0:go.end,t1:V.till,place:'bayside',at:at.slice(0,2),dir:at[2],reach:30,on:V.on,life:{spots:S,counter:null}}; if(V.busk) stay.busk=true;
     F.sched.unshift(...go,stay,...ret); (FOLK_TALK[V.n].lines).unshift(...PARKW[V.n].map((t,i)=>({t,now:true,if:()=>G.area==='bayside'&&Math.floor((G.day-1)/DAYS_PER_SEASON)%2===i}))); });
   /* (Sister Colette folds her umbrella under the shelter's roof) */

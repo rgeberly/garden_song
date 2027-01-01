@@ -1213,7 +1213,7 @@ function sysRows(){
   if(t==='Skill Tree'||t==='Heartwood') return {h:20,rows:[]};             /* (their pages are drawn as trees: 44-trees.js) */
   if(t==='Status') return {h:STATUS_ROW,rows:STATS.map(k=>({stat:k})).concat(RATE_KEYS.map(k=>({rate:k})),[{rename:true}])};
   if(t==='Skills') return {h:typeof cardMode==='function'&&cardMode()?29:24,rows:skillBook(whoId()).concat(teamBook(whoId())).map(s=>({skill:s}))};
-  if(t==='Items') return sys.cat?{h:22,rows:itemRows(sys.cat)}:{h:clamp(Math.floor((SYSW.page.h-pageRowsY()-24)/ITEM_CATS.length),30,44),rows:ITEM_CATS.map(c=>({cat:c}))};
+  if(t==='Items') return sys.cat?{h:22,rows:itemRows(sys.cat)}:{h:clamp(Math.floor((SYSW.page.h-pageRowsY()-footH()-12)/ITEM_CATS.length),26,44),rows:ITEM_CATS.map(c=>({cat:c}))};
   if(t==='Equip') return {h:EQP.slotH,rows:EQUIP_SLOTS.map(([slot])=>({slot})).concat([{opt:true}])};
   if(t==='Settings') return {h:44,rows:(sys.gfx==='gfx'?gfxRows():sys.gfx==='sound'?soundRows():sys.gfx==='controls'?ctlRows():SETTINGS).map(S=>({set:S}))};
   if(t==='Lore') return loreRows();
@@ -1231,7 +1231,7 @@ function statusFx(P,R){ const L=memberEffects(whoId()), y=P.y+pageRowsY()+R.rows
   const lh=15, h=Math.max(46,30+Math.ceil(L.length/2)*lh+4);
   return {L,y,h:Math.min(h,P.y+P.h-footH()-8-y),lh,cw:(P.w-36)/2}; }
 const footH=()=>{ const t=sysTab();
-  if(t==='Items') return sys.cat?96:0;
+  if(t==='Items') return sys.cat?96:WIDE?40:36;      /* (the kinds: a line on the one picked, in place of one under each: the user, Dec 31) */
   return ['Status','Skills','Settings'].includes(t)||(t==='Lore'&&sys.lore&&!sys.loreSel)?78:0; };
 const rowsFit=()=>{ const R=sysRows(); return Math.max(1,Math.floor((SYSW.page.h-pageRowsY()-footH()-8)/R.h)-(twoCol()?1:0)); };   /* (two columns: a line kept for the message) */
 function sysSee(i){ const n=rowsFit(); if(twoCol()) i=Math.floor(i/2); if(i<sys.top) sys.top=i; if(i>=sys.top+n) sys.top=i-n+1; }
@@ -1597,7 +1597,7 @@ function drawSysIn(){
       gauge(P.x+88,P.y+57,P.w-102,5,M.xp,M.next,'#f0c84a','#fff0b0');            /* (EXP, under her level) */
       b.fillStyle='rgba(10,15,42,.35)'; b.beginPath(); b.roundRect(P.x+10,E.y,P.w-20,E.h,6); b.fill(); }
     if(t==='Lore'&&sys.loreSel) loreDetailBack(P);
-    if(footH()) rpgWin({x:P.x+6,y:P.y+P.h-footH()-4,w:P.w-12,h:footH()});
+    if(footH()&&!(t==='Items'&&!sys.cat&&sys.focus!=='list')) rpgWin({x:P.x+6,y:P.y+P.h-footH()-4,w:P.w-12,h:footH()});
     /* Items: the highlighted thing's picture in the footer (the only one shown) */
     if(t==='Items'&&sys.cat&&sys.focus==='list'){ const r=R.rows[sys.idx];
       if(r){ const fy=P.y+P.h-footH()-4; b.fillStyle='rgba(10,15,42,.4)'; b.beginPath(); b.roundRect(P.x+14,fy+10,60,60,6); b.fill();
@@ -1657,10 +1657,9 @@ function drawSysIn(){
       if(!known) TS("Lv."+s.lv,P.x+P.w-12,y+R.h*0.68,ez(14,12.5),'#8a94c4','right');
       else if(s.mp||s.hpCost) TS(costText(s,whoId()),P.x+P.w-12,y+R.h*0.68,ez(15,13),'#a8d8ff','right'); }
     else if(t==='Items'&&r.cat){ const c=catCount(r.cat.id);
-      const q=R.h<40?R.h/44:1;      /* (closer together, so every kind shows) */
-      TS(r.cat.name,P.x+44,y+19*q,20-(q<1?2:0),c?'#f4f6ff':'#8a94c4',null,sel); { const fs=wideUp(13)-(q<1?1:0); TS(r.cat.about,P.x+44,y+(35+wideUp(0,1))*q+(q<1?1:0),fitSize(r.cat.about,fs,P.w-84,false,9),'#aab6e8'); }
+      TS(r.cat.name,P.x+44,y+R.h/2+6,R.h<34?18:20,c?'#f4f6ff':'#8a94c4',null,sel);
       if(r.cat.id==='picnic'){ const K=basket(); TS("HP "+Math.round(K.hp)+"%",P.x+P.w-14,y+R.h*0.42,13,'#ffb0a8','right',true); TS("MP "+Math.round(K.mp)+"%",P.x+P.w-14,y+R.h*0.84,13,'#a8d8ff','right',true); }
-      else TS(c?String(c):"—",P.x+P.w-14,y+R.h*0.6,16,c?'#ffe08a':'#7c84b0','right',true); }
+      else TS(c?String(c):"—",P.x+P.w-14,y+R.h/2+6,16,c?'#ffe08a':'#7c84b0','right',true); }
 
     else if(t==='Lore') loreRowText(r,P,y,R.h,sel);
     else if(t==='Settings'){ const S=r.set;
@@ -1691,7 +1690,8 @@ function drawSysIn(){
   if(t!=='Party'&&t!=='Equip'&&sys.top+fit<(two?Math.ceil(R.rows.length/2):R.rows.length)) TS("▼",P.x+P.w-20,P.y+P.h-footH()-10,14,'#c8d4ff','center');
   if(footH()){ const fy=P.y+P.h-footH()-4;
     if(t==='Items'){ const r=sys.focus==='list'&&R.rows[sys.idx];
-      if(r){ const I2=itemInfo(r); TS(I2.name+(I2.n?"  x"+I2.n:""),P.x+84,fy+22,17,'#f4f6ff',null,true);
+      if(r&&r.cat){ const w=r.cat.about; TS(w,P.x+P.w/2,fy+footH()/2+5,fitSize(w,wideUp(15,2),P.w-32,false,11),'#c8d4ff','center'); }
+      else if(r){ const I2=itemInfo(r); TS(I2.name+(I2.n?"  x"+I2.n:""),P.x+84,fy+22,17,'#f4f6ff',null,true);
         if(favKey(r)&&!r.basket){ favStar(m,(P.x+65)*SC,(fy+19)*SC,5.5*SC,isFav(r));
           TS(padOn()||!IS_TOUCH?sideBtn('square','speed')+(isFav(r)?"Unfavorite":"Favorite"):"Tap the picture: favorite",P.x+P.w-16,fy+22,13,'#ffe08a','right'); }
         wrapLines(I2.desc,wideUp(13,4),P.w-100).slice(0,WIDE?3:5).forEach((ln,i)=>TS(ln,P.x+84,fy+38+wideUp(0,4)+i*(WIDE?18:13),wideUp(13,4),'#c8d4ff')); } }

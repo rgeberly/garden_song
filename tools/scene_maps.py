@@ -8,7 +8,7 @@ S has each place, in painting px:
             solid   traced round, then settled onto its own dark outline (GrabCut in a thin band)
             leaves  how far out it could reach and what's inside it for sure, told apart by colour
             strip   a long wall or log on a slant: traced once, cut into lengths each with its own foot
-  exits   the ways out, in their colours (new_places.COL)
+  exits   the ways out, in their colours (new_places.COL); a second way to the same place is '<place>#2'
 A place painted by season is traced once (its paintings line up); leaves are cut again for each season.
 A file saved from the prop editor since is kept (trail_map.write), unless --force-edited."""
 import json, os, sys
@@ -502,6 +502,13 @@ def wired_props(D, pic, season):
     for n, (f, cut_) in getattr(W, 'CUTS', {}).items():          # (cut by a function of its own: name: (foot, the painting -> its Cut))
         if n not in done: done[n] = cut_(a)
         L[n] = (f, done[n])
+    for n, k in {**dict.fromkeys(getattr(W, 'CLEAN', {})), **dict.fromkeys(getattr(W, 'TRIM', {}))}.items():     # (by hand, exactly: TRIM name: (what's taken out, what's put in); CLEAN name: nubs thinner than so many px gone)
+        if n not in L: continue
+        if (n, 'trim') not in done:
+            off, add = getattr(W, 'TRIM', {}).get(n, ((), ())); m = L[n][1].full(a.shape[:2]); m = m & ~poly(a, off) if off else m; m = m | poly(a, add) if add else m; q = getattr(W, 'CLEAN', {}).get(n)
+            if q: m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (q, q))) > 0
+            done[(n, 'trim')] = LW.Cut(m)
+        L[n] = (L[n][0], done[(n, 'trim')])
     if season == 'winter':
         for n in W.BARE:         # (BARE_CUT: what's seen between its twigs that isn't it; TRUNK: surely it)
             c = bare(a, L[n][1], [L[k][1] for k in W.BARE_OFF.get(n, ())], getattr(W, 'BARE_LEAST', {}).get(n, 0), getattr(W, 'BARE_DARK', {}).get(n, 0)); no, yes = getattr(W, 'BARE_CUT', {}).get(n), getattr(W, 'TRUNK', {}).get(n)
@@ -570,7 +577,7 @@ def wired(key, D, ss, pic, d):
     import map_check as MC, new_places as NP, map_edit as ME
     chk = sys.argv[sys.argv.index('--check') + 1] if '--check' in sys.argv else None; wr = '--write' in sys.argv; put = lambda n, im: TM.write(os.path.join(d, n), im, '(before scene_maps)')
     COL = dict(NP.COL, town=(237, 28, 36), church=(200, 191, 231), clinic=(181, 230, 29)); t = pic((D['seasons'] or (None,))[0]).copy()
-    for dest, p in D['exits'].items(): r, g, b = COL[dest]; cv2.fillPoly(t, [np.array(p, np.int32)], (b, g, r))
+    for dest, p in D['exits'].items(): r, g, b = COL[dest.split('#')[0]]; cv2.fillPoly(t, [np.array(p, np.int32)], (b, g, r))
     if wr: put(key + '_transitions.png', t)
     for s in ss:
         a = pic(s); walk = wired_walls(D, a.shape[:2], s); tag = '%s_%s' % (key, s) if s else key        # (a place with one painting: no season in its files' names)
@@ -604,7 +611,7 @@ def build(key):
     walk = walls(a, D); still = rigid(a, D); chk = sys.argv[sys.argv.index('--check') + 1] if '--check' in sys.argv else None
     t = a.copy()
     COL = dict(NP.COL, town=(237, 28, 36), church=(200, 191, 231), clinic=(181, 230, 29))
-    for dest, p in D['exits'].items(): r, g, b = COL[dest]; cv2.fillPoly(t, [np.array(p, np.int32)], (b, g, r))
+    for dest, p in D['exits'].items(): r, g, b = COL[dest.split('#')[0]]; cv2.fillPoly(t, [np.array(p, np.int32)], (b, g, r))
     if chk:
         o = a.copy(); o[~walk] = (o[~walk] * 0.55 + np.array((0, 0, 255)) * 0.45).astype(np.uint8)
         for p in D['exits'].values(): cv2.polylines(o, [np.array(p, np.int32)], True, (0, 255, 255), 2)
@@ -638,4 +645,5 @@ if __name__ == '__main__':
         import settle_feet
         for k in names:
             for q in (sys.argv[sys.argv.index('--season') + 1].split(',') if '--season' in sys.argv else None) or settle_feet.ME.AREAS[k]['seasons'] or [None]: settle_feet.settle(k, q, True)
-        import clearance; clearance.run(k, None, True)          # (and room between her and things: the user, Dec 23)
+        import clearance
+        for k in names: clearance.run(k, None, True)          # (and room between her and things: the user, Dec 23)

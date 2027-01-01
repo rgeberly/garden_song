@@ -698,8 +698,8 @@ const ALLY_SKILLS={
      desc:"Wiggle, wiggle... leap! One foe, power x1.2 from Strength, with a big chance of a critical hit."},
     {id:'hiss',    name:"Hiss",           lv:4, mp:3, weakAll:0.5, scareAll:0.5,
      desc:"Ears back, fur up, very rude noise. Each foe may be scared (50%) and weakened (50%)."},
-    {id:'swipes',  name:"Fury Swipes",    lv:9, mp:5, pecks:4, pow:0.5, stat:'str', full:true,
-     desc:"A blur of claws. Four slashes at random foes, power x0.5 each from Strength."},
+    {id:'swipes',  name:"Fury Swipes",    lv:9, mp:5, pecks:4, hitsBy:[3,5], pow:0.5, stat:'str', full:true,      /* (hitsBy: that many hits, at random, each time; pecks is what it comes to: the user, Dec 31) */
+     desc:"A blur of claws. Three to five slashes at random foes, power x0.5 each from Strength."},
     {id:'ninelives',name:"Nine Lives",    lv:14,mp:6, heal:0.35, cure:true, pose:'victory', poseFrames:[17,32], poseMs:80,
      desc:"A cat always lands on her feet. Heals 35% of her HP and shakes off poison, blindness and weakness."},
     {id:'moonslash',name:"Moonlight Slash",lv:19,mp:9, pow:1.0, all:true, stat:'str', crit:0.15, night:1.25,
@@ -708,7 +708,7 @@ const ALLY_SKILLS={
      desc:"In, out, and nobody saw a thing. Three hits at random foes, power x0.75 each from Strength, each trying to steal."},
     /* (zoom: she picks two moves, and does both; prowl: nothing can hit her until her next turn, and her next blow is
        sure to be critical; critX: that many times as likely to be critical) */
-    {id:'zoomies', name:"Zoomies",        lv:30,mp:12, zoom:true,
+    {id:'zoomies', name:"Wildcat",        lv:30,mp:12, zoom:true,
      desc:"It's three in the morning somewhere. She does two things this round, one straight after the other, each hitting a little softer."},
     {id:'prowl',   name:"Midnight Prowl", lv:37,mp:10, prowl:true,
      desc:"There was a cat here a second ago. Nothing can hit her until her next turn, and her next blow is sure to be a critical hit."},

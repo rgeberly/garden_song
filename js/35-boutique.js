@@ -349,6 +349,7 @@ function bqLay(){
 function bqTop(L){ const B=boutique, N=styleRows().length, r=Math.min(B.row,N-1); if(B.row<N){ if(r<B.top) B.top=r; if(r>=B.top+L.rows.n) B.top=r-L.rows.n+1; } return B.top=clamp(B.top||0,0,Math.max(0,N-L.rows.n)); }
 /* open a screen: mode 'wardrobe' or 'makeover', where 'boutique' or 'home' */
 function openBoutique(mode,where){
+  if(G.changing&&changingHere()) return;                      /* (she's in the middle of it) */
   wardrobeSync();
   mode=mode||'wardrobe'; where=where||(G.indoors?'home':'boutique');
   boutique={mode,where,row:0,sel:Object.assign({},styleWear()),msg:"",msgT:0,outfit:0,top:0};

@@ -272,11 +272,11 @@ function forestGatherToday(){
   if(G.daily.fday===G.day&&G.daily.fspots) return;
   if(G.daily.fday!==G.day) G.daily.fpicked=[];
   G.daily.fday=G.day; G.daily.fspots=null;
-  const M=PLACES.forest; if(!placeCol('forest')) return;
+  const M=PLACES.forest; if(!placeCol('forest')||!AREA_ZONE.forest) return;
   let s=G.day*69621+11; const rr=()=>{ s=(s*16807)%2147483647; return s/2147483647; };
   const L=[];
   for(let i=0;i<4000&&L.length<FOREST_GATHER_N;i++){ const x=Math.round(40+rr()*(M.w-80)), y=Math.round(60+rr()*(M.h-120));
     const open=!placeSolidIn('forest',x,y)&&!placeSolidIn('forest',x-10,y)&&!placeSolidIn('forest',x+10,y)&&!placeSolidIn('forest',x,y-10);
-    if(open&&L.every(([a,b])=>Math.hypot(a-x,b-y)>80)) L.push([x,y]); }
+    if(open&&L.every(([a,b])=>Math.hypot(a-x,b-y)>80)&&findOk('forest',x,y)) L.push([x,y]); }
   G.daily.fspots=L;
 }

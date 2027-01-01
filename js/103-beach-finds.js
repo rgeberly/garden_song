@@ -20,16 +20,23 @@ const BEACH_FINDS=[['scallop',4],['conch',3],['sanddollar',4,['spring','summer']
 const BEACH_ONE=['fossiltooth','bottlenote','amberglass'];
 /* (hidden under something that stands in front of it: a palm's leaves, a roof) */
 function beachHid(x,y,area='beach'){ const P=typeof PROPS!=='undefined'&&PROPS[propKey(area)]; if(!P) return false; const k=P.w/placeW(PLACES[area]), X=x*k, Y=(y-8)*k; return P.list.some(l=>l[6]>y*k&&X>l[4]-6*k&&X<l[4]+l[2]+6*k&&Y>l[5]-6*k&&Y<l[5]+l[3]+4*k); }
-/* the sand she can get to, on a grid of 8 px, from where she comes in */
-function beachGround(area='beach'){ const M=PLACES[area], g=8, W=Math.ceil(placeW(M)/g), H=Math.ceil(placeH(M)/g), seen=new Uint8Array(W*H), a=Object.values(M.arrive||{}).find(p=>!placeSolidIn(area,p.x,p.y+9))||{x:200,y:200}, open=(i,j)=>i>=0&&j>=0&&i<W&&j<H&&!placeSolidIn(area,i*g,j*g);
-  const Q=[[Math.round(a.x/g),Math.round((a.y+9)/g)]]; seen[Q[0][1]*W+Q[0][0]]=1; for(let q=0;q<Q.length;q++){ const [i,j]=Q[q]; for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x=i+u, y=j+v; if(open(x,y)&&!seen[y*W+x]){ seen[y*W+x]=1; Q.push([x,y]); } } } return Q.map(([i,j])=>[i*g,j*g]); }
+/* the ground she can get to, on a grid of 8 px, from where she comes in, without going over a way out (the user, Dec 31: things lay on the graveyard's ways
+   out, or past them, where going for one took her off the map); findOk: nothing's put within FIND_OUT px of one either (every place's finds ask it, the
+   mountain's and the forest's in 17-places.js and 26-items.js too) */
+const FIND_OUT=32, findsReady=area=>!!placeCol(area)&&!!AREA_ZONE[area];
+let REACH_KEY='', REACH=null;
+function findOk(area,x,y){ const k=area+G.day; if(REACH_KEY!==k){ REACH_KEY=k; REACH=new Set(beachGround(area).map(([a,b])=>a/8*1e4+b/8)); } return REACH.has(Math.round(x/8)*1e4+Math.round(y/8))&&!areaZoneAt(area,x,y,FIND_OUT); }
+function beachGround(area='beach'){ const M=PLACES[area], g=8, W=Math.ceil(placeW(M)/g), H=Math.ceil(placeH(M)/g), seen=new Uint8Array(W*H), a=Object.values(M.arrive||{}).find(p=>!placeSolidIn(area,p.x,p.y+9))||{x:200,y:200}, open=(i,j)=>i>=0&&j>=0&&i<W&&j<H&&!placeSolidIn(area,i*g,j*g)&&!areaZoneAt(area,i*g,j*g,0);
+  const Q=[], put=(i,j)=>{ if(open(i,j)&&!seen[j*W+i]){ seen[j*W+i]=1; Q.push([i,j]); } }; put(Math.round(a.x/g),Math.round((a.y+9)/g));
+  for(let j=0;j<H;j++) for(let i=0;i<W;i++) if(areaZoneAt(area,i*g,j*g,0)){ put(i+1,j); put(i-1,j); put(i,j+1); put(i,j-1); }        /* (in from every way in) */
+  for(let q=0;q<Q.length;q++){ const [i,j]=Q[q]; for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x=i+u, y=j+v; if(open(x,y)&&!seen[y*W+x]){ seen[y*W+x]=1; Q.push([x,y]); } } } return Q.map(([i,j])=>[i*g,j*g]); }
 function beachSpots(){
-  const D=G.daily; if(D.bday===G.day&&D.bspots) return D.bspots; if(!placeCol('beach')||(typeof PROPS!=='undefined'&&!PROPS[propKey('beach')])) return null;
+  const D=G.daily; if(D.bday===G.day&&D.bspots) return D.bspots; if(!findsReady('beach')||(typeof PROPS!=='undefined'&&!PROPS[propKey('beach')])) return null;
   if(D.bday!==G.day) D.bpicked=[]; D.bday=G.day;
   let s=(G.day*52711+(G.wxSeed||0)%9973+19)%2147483647; const rr=()=>{ s=(s*16807)%2147483647; return s/2147483647; }; rr();
   const storm=G.day>1&&['rain','storm'].includes(wxOf(G.day-1)), F=BEACH_FINDS.filter(f=>!f[2]||f[2].includes(season())), had=[], S=beachGround(), out=[], ways=Object.values(PLACES.beach.arrive||{});
   const area=G.area; G.area='beach';                              /* (onPlanks goes by where she is) */
-  try{ for(let i=0;i<3000&&out.length<BEACH_N+(storm?BEACH_STORM:0);i++){ const [x,y]=S[Math.floor(rr()*S.length)]; if(onPlanks(x,y)||beachHid(x,y)||ways.some(w=>Math.hypot(w.x-x,w.y-y)<46)||(typeof CABANA!=='undefined'&&Math.hypot(CABANA.x-x,CABANA.y-y)<40)) continue;
+  try{ for(let i=0;i<3000&&out.length<BEACH_N+(storm?BEACH_STORM:0);i++){ const [x,y]=S[Math.floor(rr()*S.length)]; if(onPlanks(x,y)||beachHid(x,y)||areaZoneAt('beach',x,y,FIND_OUT)||ways.some(w=>Math.hypot(w.x-x,w.y-y)<46)||(typeof CABANA!=='undefined'&&Math.hypot(CABANA.x-x,CABANA.y-y)<40)) continue;
       if([[-10,0],[10,0],[0,-8]].some(([u,v])=>placeSolidIn('beach',x+u,y+v))||out.some(o=>Math.hypot(o[0]-x,o[1]-y)<85)) continue;
       const L=F.filter(f=>!had.includes(f[0])), w=f=>f[1]*(storm&&f[0]==='driftwood'?2.5:1); let t=L.reduce((a,f)=>a+w(f),0)*rr(), k=L[0][0]; for(const f of L){ t-=w(f); if(t<=0){ k=f[0]; break; } }
       if(BEACH_ONE.includes(k)) had.push(k); out.push([x,y,k]); } } finally{ G.area=area; }
@@ -41,10 +48,10 @@ function beachTest(){ G.daily.bday=0; G.daily.bspots=null; G.indoors=false; G.sc
 /* ---------- the Deeper Woods ---------- */
 /* a few finds a day where she can walk: the Deep Forest's own forage for the season, now and then an owl's feather, and rarely a truffle */
 const DEEP_N=5, DEEP_FINDS=()=>Object.keys(GOODS).filter(k=>GOODS[k].kind==='forage'&&!GOODS[k].rare&&GOODS[k].season===season()&&GOODS[k].where==='forest').map(k=>[k,4]).concat([['owlfeather',1.6],['truffle',0.7]]);
-function deepSpots(){ const D=G.daily; if(D.dwday===G.day&&D.dwspots) return D.dwspots; if(!placeCol('deepwoods')||(typeof PROPS!=='undefined'&&!PROPS[propKey('deepwoods')])) return null;
+function deepSpots(){ const D=G.daily; if(D.dwday===G.day&&D.dwspots) return D.dwspots; if(!findsReady('deepwoods')||(typeof PROPS!=='undefined'&&!PROPS[propKey('deepwoods')])) return null;
   if(D.dwday!==G.day) D.dwpicked=[]; D.dwday=G.day; let s=(G.day*39119+(G.wxSeed||0)%7919+53)%2147483647; const rr=()=>{ s=(s*16807)%2147483647; return s/2147483647; }; rr();
   const S=beachGround('deepwoods'), F=DEEP_FINDS(), out=[]; for(let i=0;i<3000&&out.length<DEEP_N;i++){ const [x,y]=S[Math.floor(rr()*S.length)];
-    if(y>370&&y<430||beachHid(x,y,'deepwoods')||          /* (y: not on the stream's stepping stones) */
+    if(areaZoneAt('deepwoods',x,y,FIND_OUT)||y>370&&y<430||beachHid(x,y,'deepwoods')||          /* (y: not on the stream's stepping stones) */
       [[380,196],[288,612]].some(w=>Math.hypot(w[0]-x,w[1]-y)<44)||[[-9,0],[9,0],[0,-8]].some(([u,v])=>placeSolidIn('deepwoods',x+u,y+v))||out.some(o=>Math.hypot(o[0]-x,o[1]-y)<60)||CHESTS.some(c=>c.area==='deepwoods'&&Math.hypot(c.x-x,c.y-y)<34)) continue;
     let t=F.reduce((a,f)=>a+f[1],0)*rr(), k=F[0][0]; for(const f of F){ t-=f[1]; if(t<=0){ k=f[0]; break; } } if(k==='truffle'&&out.some(o=>o[2]===k)) k=F[0][0]; out.push([x,y,k]); }
   return D.dwspots=out; }
@@ -71,11 +78,11 @@ WILD_FINDS.bayside={n:6,gap:85,ok:(x,y)=>!onPlanks(x,y)&&!(typeof PARK_ROOF!=='u
 WILD_FINDS.graveyard={n:5,gap:95,ok:(x,y)=>!(typeof SUN_GRAVE!=='undefined'&&Math.hypot(x-SUN_GRAVE[0],y-SUN_GRAVE[1])<44),one:['blackfeather','button'],
   finds:[['violet',5,['spring']],['daisy',2,['spring']],['ghostpipe',5,['summer']],['mint',2,['summer']],['spiderlily',5,['fall']],['chestnut',2,['fall']],['camellia',5,['winter']],['pinecone',2,['winter']],['blackfeather',1.2],['button',0.8]]};
 const wildDay=k=>{ const D=G.daily, W=D.wild&&D.wild.day===G.day?D.wild:(D.wild={day:G.day}); return W[k]||(W[k]={s:null,p:[]}); };
-function wildSpots(k=G.area){ const Q=WILD_FINDS[k], D=wildDay(k); if(D.s) return D.s; if(!placeCol(k)||(typeof PROPS!=='undefined'&&!PROPS[propKey(k)])) return null;
+function wildSpots(k=G.area){ const Q=WILD_FINDS[k], D=wildDay(k); if(D.s) return D.s; if(!findsReady(k)||(typeof PROPS!=='undefined'&&!PROPS[propKey(k)])) return null;
   let s=(G.day*44017+(G.wxSeed||0)%8191+k.length*977)%2147483647; const rr=()=>{ s=(s*16807)%2147483647; return s/2147483647; }; rr();
   const S=beachGround(k).filter(([x,y])=>Q.ok(x,y)), F=Q.finds.filter(f=>!f[2]||f[2].includes(season())), out=[], ways=Object.values(PLACES[k].arrive||{}); if(!S.length) return D.s=out;
   for(let i=0;i<2000&&out.length<Q.n;i++){ const [x,y]=S[Math.floor(rr()*S.length)];
-    if(beachHid(x,y,k)||ways.some(w=>Math.hypot(w.x-x,w.y-y)<48)||[[-10,0],[10,0],[0,-8]].some(([u,v])=>placeSolidIn(k,x+u,y+v))||out.some(o=>Math.hypot(o[0]-x,o[1]-y)<(Q.gap||(k==='swamp'?56:120)))||CHESTS.some(c=>c.area===k&&Math.hypot(c.x-x,c.y-y)<36)) continue;
+    if(areaZoneAt(k,x,y,FIND_OUT)||beachHid(x,y,k)||ways.some(w=>Math.hypot(w.x-x,w.y-y)<48)||[[-10,0],[10,0],[0,-8]].some(([u,v])=>placeSolidIn(k,x+u,y+v))||out.some(o=>Math.hypot(o[0]-x,o[1]-y)<(Q.gap||(k==='swamp'?56:120)))||CHESTS.some(c=>c.area===k&&Math.hypot(c.x-x,c.y-y)<36)) continue;
     const pv=Q.paved&&Q.paved(x,y), L=F.filter(f=>!(Q.one.includes(f[0])&&out.some(o=>o[2]===f[0]))&&!(pv&&GOODS[f[0]].kind==='forage')&&(!Q.fits||Q.fits(f[0],x,y))); if(!L.length) continue; if(pv&&out.some(o=>Q.paved(o[0],o[1]))) continue;         /* (nothing grows out of the paving: at most one lost thing lies on it) */
     let t=L.reduce((a,f)=>a+f[1],0)*rr(), g=L[0][0]; for(const f of L){ t-=f[1]; if(t<=0){ g=f[0]; break; } } out.push([x,y,g]); }
   return D.s=out; }

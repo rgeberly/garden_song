@@ -31,14 +31,38 @@ const ROOM_DOOR=[300,477];
 /* (from Big Bro's door down round its terrace and flower boxes, then up the lane west: not across them) */
 const TO_SQUARE=[TOWN_SPOTS.cafe,[163,258],[104,300],[42,248],[40,236],TOWN_SPOTS.west], FROM_SQUARE=TO_SQUARE.slice().reverse();
 const SQ_TO_CHURCH=[SQ.town,SQ.in,SQ.mid,SQ.churchFoot,SQ.church], SQ_TO_CLINIC=[SQ.town,SQ.in,[470,517],SQ.clinicFoot,SQ.clinic];     /* (round the lamp post) */
-const back=R=>R.slice().reverse();
+const back=R=>{ const Q=R.slice().reverse(); if(R.round) Q.round=true; return Q; };      /* (round: hopRoute has been over it) */
+/* ---- counters (the user, Dec 21: Ruby walked through hers at 6 PM) ----
+   A shopkeeper never walks through a counter: where a walk goes from behind one (box, room px) to the room, they fade out there and
+   fade in again just beside it (out), quickly, then walk on; coming to work, the other way round. Each such stretch of a route is
+   marked a hop (R.hop: the indices of the points that end one), and takes HOP_LEN px of the walk's time. */
+const COUNTER_HOP={
+  boutique:{box:[318,185,492,240], way:[[338,218],[312,222],[301,242]]},
+  cafe:    {box:[230,180,496,246], way:[[275,228],[198,226],[189,258],[186,298]]},
+  fishshop:{box:[240,190,480,252], way:[[257,236],[233,238],[233,274],[258,293]]},
+  music:   {box:[196,195,406,256], way:[[212,226],[187,236],[178,262],[186,288]]},
+  bar:     {box:[236,180,490,246], way:[[248,222],[217,226],[212,254],[218,282]]}};
+/* (way: round its open end, from behind it to the room: all of them since Dec 31, the user's; Ginger squeezes past her cello) */
+const HOP_LEN=34;
+const inBox=([x,y],B)=>x>=B[0]&&x<=B[2]&&y>=B[1]&&y<=B[3];
+/* a route through a room with a counter, with its hops put in (a new list; the old kept as it was) */
+function hopRoute(place,R){
+  const C=COUNTER_HOP[place]; if(!C||!R||R.length<2||R.round) return R;
+  const out=[R[0]], hop=[];
+  for(let i=1;i<R.length;i++){ const a=R[i-1], z=R[i], ina=inBox(a,C.box), inz=inBox(z,C.box);
+    if(C.way&&ina!==inz){ out.push(...(ina?C.way:C.way.slice().reverse()),z); continue; }
+    if(ina&&!inz){ out.push(C.out); hop.push(out.length-1); out.push(z); }                /* (leaving: from behind it straight to beside it) */
+    else if(!ina&&inz){ out.push(C.out); out.push(z); hop.push(out.length-1); }            /* (coming in: to beside it, then behind it) */
+    else out.push(z); }
+  out.round=true; if(!hop.length) return C.way?out:R;
+  out.hop=hop; return out; }
 /* A trip through several places, leg by leg ([place, route] each), from t0: each leg takes as
    long as an easy stroll along it does (FOLK_WALK, rounded up, a little to spare), so no one
    hurries; the next part of their day starts when it ends (.end). A day's parts are found in
    order (folkSeg), so a trip goes before the part it interrupts. */
 function trip(t0,legs,extra){
   const out=[]; let t=t0;
-  legs.forEach(([place,route])=>{ const d=Math.max(1,Math.ceil(routeLen(route)/FOLK_WALK/MS_PER_MINUTE*1.1)); out.push({t0:t,t1:t+d,place,route,...extra}); t+=d; });
+  legs.forEach(([place,route])=>{ route=hopRoute(place,route); const d=Math.max(1,Math.ceil(routeLen(route)/FOLK_WALK/MS_PER_MINUTE*1.1)); out.push({t0:t,t1:t+d,place,route,...extra}); t+=d; });
   out.end=t; return out;
 }
 const DOC_BAR=[[381,381]], DOC_DESK=[358,352], DOC_TOWN=[TOWN_SPOTS.west,[40,236],[62,272],[210,305],[300,268],[452,232],[436,150],TOWN_SPOTS.bar];   /* (below Big Bro's terrace) */
@@ -61,7 +85,7 @@ const GERALD_DOWN=trip(7*60,[['mountain',CABIN_TRAIL],['town',GERALD_ROAD.slice(
 const GERALD_TO_BAR=trip(18*60,[['town',[TOWN_SPOTS.gerald,TOWN_SPOTS.bar]],['bar',BAR_ENTER]],{on:()=>geraldOut()});
 const GERALD_LATE=trip(22*60,[['bar',back(BAR_ENTER)],['town',[TOWN_SPOTS.bar,TOWN_SPOTS.road]],['mountain',back(CABIN_TRAIL)]],{on:()=>geraldOut()});
 const GERALD_HOME=trip(18*60,[['town',[TOWN_SPOTS.gerald,TOWN_SPOTS.road]],['mountain',back(CABIN_TRAIL)]],{on:()=>!geraldOut()});
-const RUBY_SHOP=[[408,225],[330,236],[302,266],[310,300],[302,470]], RUBY_PORCH=[[506,266],[480,270],[460,285],[450,298],[440,315],[424,344]];   /* (from the boutique's front door, down the porch steps: Dec 21; it was the side door) */
+const RUBY_SHOP=[[408,225],[302,266],[310,300],[302,470]], RUBY_PORCH=[[506,266],[480,270],[460,285],[450,298],[440,315],[424,344]];   /* (from the boutique's front door, down the porch steps: Dec 21; it was the side door) */
 const RUBY_SAND=[392,418], RUBY_TRAIL=[[312,656],[180,496],[164,464],[168,440],[220,388],[408,276],[424,260],[416,236],[408,228],[300,152],[252,136],[116,100]];
 const RUBY_NIGHTS=['Friday','Songday','Holiday'], rubyOut=()=>RUBY_NIGHTS.includes(weekdayOf(G.day)), rubyStars=()=>!rubyOut()&&['sunny','cloudy'].includes(wxOf(G.day));
 const RUBY_TO_BAR=trip(18*60,[['boutique',RUBY_SHOP],['beach',RUBY_PORCH.concat([[288,364],[216,292],[132,228],[108,200],[88,172],[56,120]])],['trail',RUBY_TRAIL],['town',[TOWN_SPOTS.road,TOWN_SPOTS.bar]],['bar',[[300,487],[300,445],[256,366]]]],{on:()=>rubyOut()});
@@ -73,6 +97,10 @@ const RUBY_BACK=trip(22*60,[['beach',[RUBY_SAND].concat(back(RUBY_PORCH.slice(1)
 const HOME_AT={ginger:[634,602],lil:[314,98],lane:[242,58],doc:[1194,470],phil:[710,210],laneOut:[1190,524],ruby:[621,254]};
 const GINGER_WAY=[HOME_AT.ginger,[598,590],[522,518],[438,394],[418,374],[287,274]], LANE_STALL=[HOME_AT.lane,[334,158],[426,294],[434,302],[618,414],[633,415]], LANE_CAFE=[HOME_AT.lane,[334,158],[346,250],[338,258],[230,318],[160,306]],
   LANE_PLAZA=[HOME_AT.lane,[334,158],[346,250],[278,406],[309,485]], LANE_BAR=[HOME_AT.lane,[382,182],[410,198],[425,199]], DOC_LANE=[HOME_AT.doc,HOME_AT.laneOut], PHIL_LANE=[HOME_AT.phil,[694,230],[698,242],[762,302],HOME_AT.laneOut], RUBY_SIDE=[HOME_AT.ruby,[609,261],[582,277],[566,285],[546,297],[498,268],[506,266]];
+/* the keepers at six: out from behind their counters and out of the door, then to the Tipsy Toad (Dec 31: they were gone from behind them at the stroke of six) */
+const CHASON_TO_BAR=trip(18*60,[['cafe',[[445,230],[250,300],[268,400],ROOM_DOOR]],['town',[TOWN_SPOTS.cafe,[300,268],[452,232],[436,150],TOWN_SPOTS.bar]]]);
+const CAPN_TO_BAR=trip(18*60,[['fishshop',[[352,228],[292,312],[300,400],ROOM_DOOR]],['town',[TOWN_SPOTS.fish,[470,236],[436,150],TOWN_SPOTS.bar]]]);
+const GINGER_TO_BAR=trip(18*60,[['music',[[275,227],[230,330],[290,420],ROOM_DOOR]],['town',[TOWN_SPOTS.music,[452,232],TOWN_SPOTS.bar]]]);
 const rawTown=T=>{ T.forEach(s=>{ if(s.place==='town') s.raw=true; }); return T; };
 const LIL_OUT=rawTown(trip(7*60+30,[['town',[HOME_AT.lil].concat(LANE_STALL.slice(1))]])), LIL_HOME=rawTown(trip(23*60,[['bar',[[311,309]].concat(BAR_OUT)],['town',back(LANE_BAR.slice(1)).concat([HOME_AT.lil])]]));
 const GINGER_OUT=rawTown(trip(7*60+38,[['town',GINGER_WAY]])), GINGER_HOME=rawTown(trip(22*60,[['bar',[[398,412],[340,430]].concat(BAR_OUT)],['town',[[425,199],[422,282],[522,518],[598,590],HOME_AT.ginger]]]));
@@ -90,15 +118,15 @@ const FOLK_PEOPLE=[
     {t0:7*60, t1:7*60+36, place:'town', run:true, route:[TOWN_SPOTS.cafe].concat(RUN_RING(3,110),[[400,300],[250,290],TOWN_SPOTS.cafe])},      /* (from his own door: he lives upstairs) */
     {t0:7*60+36, t1:8*60, place:'town', at:TOWN_SPOTS.cafe, dir:4, stretch:true},
     {t0:8*60, t1:18*60, place:'cafe', at:[445,230], dir:4, shop:'cafe', reach:110},         /* (behind the counter, by the bread oven: its top hides his feet, so she talks to him from the stools' side) */
-    {t0:18*60, t1:18*60+15, place:'town', route:[TOWN_SPOTS.cafe,[300,268],[452,232],[436,150],TOWN_SPOTS.bar]},
-    {t0:18*60+15, t1:21*60+55, place:'bar', at:[228,410], dir:6},
+    ...CHASON_TO_BAR,
+    {t0:CHASON_TO_BAR.end, t1:21*60+55, place:'bar', at:[228,410], dir:6},
     {t0:21*60+55, t1:22*60, place:'bar', route:[[228,410]].concat(BAR_OUT)},                    /* (out of the door, and home over the bistro) */
     {t0:22*60, t1:22*60+15, place:'town', route:[TOWN_SPOTS.bar,[436,150],[452,232],[300,268],TOWN_SPOTS.cafe]}]},
   {name:"Cap'n", art:"cap'n", sched:[
     {t0:7*60+20, t1:7*60+21, place:'town', raw:true, route:[[499,300],[490,322]]}, {t0:7*60+21, t1:7*60+58, place:'town', raw:true, at:[490,322], dir:4}, {t0:7*60+58, t1:8*60, place:'town', raw:true, route:[[490,322],[499,300]]},      /* (out of his own door, he lives upstairs, for a look at the sky) */
     {t0:8*60, t1:18*60, place:'fishshop', at:[352,228], dir:4, shop:'fishing', reach:110},   /* (behind the counter, by the open book: it hides him from the knees down) */
-    {t0:18*60, t1:18*60+12, place:'town', route:[TOWN_SPOTS.fish,[470,236],[436,150],TOWN_SPOTS.bar]},
-    {t0:18*60+12, t1:DAY_END, place:'bar', at:[242,309], dir:4}]},          /* (by the bar's left end, far enough out that its top doesn't cover him) */
+    ...CAPN_TO_BAR,
+    {t0:CAPN_TO_BAR.end, t1:DAY_END, place:'bar', at:[242,309], dir:4}]},          /* (by the bar's left end, far enough out that its top doesn't cover him) */
   /* Doc works in his clinic off the church square (Sunshine Radiology), from early morning till
      2 AM, nodding off by day; a night or two a week (docOut) he strolls over to the Tipsy Toad
      at 6 PM, through the square and town, and back to work at 9 */
@@ -131,8 +159,10 @@ const FOLK_PEOPLE=[
     {t0:0, t1:9*60+50, place:'philhome', at:[300,250], dir:0}, ...SCOOTER_RAIN, ...SCOOTER_OUT,
     {t0:SCOOTER_RAIN.end, t1:18*60, on:()=>rainy(), place:'cafe', at:[352,410], dir:7, wander:14},
     {t0:18*60-5, t1:18*60, on:()=>!scooterBusks()&&!rainy(), place:'town', route:[TOWN_SPOTS.plaza,TOWN_SPOTS.busk]},          /* (over to where his evening walk begins: he used to jump) */
+    {t0:12*60-5, t1:12*60, on:()=>scooterBusks(), place:'town', route:[TOWN_SPOTS.plaza,TOWN_SPOTS.busk]},          /* (and over to the fountain to play) */
     {t0:12*60, t1:18*60, on:()=>scooterBusks(), place:'town', at:TOWN_SPOTS.busk, dir:4, busk:true, shop:'rumors'},
     {t0:SCOOTER_OUT.end, t1:18*60, place:'town', at:TOWN_SPOTS.plaza, dir:4, wander:44, shop:'rumors'},
+    {t0:18*60, t1:18*60+14, on:()=>rainy(), place:'town', route:[TOWN_SPOTS.cafe,[300,268],[452,232],[436,150],TOWN_SPOTS.bar]},      /* (out of the bistro, when it's been raining) */
     {t0:18*60, t1:18*60+14, place:'town', route:[TOWN_SPOTS.busk,[454,381],[452,300],[452,232],[436,150],TOWN_SPOTS.bar]},   /* (round the fountain) */
     {t0:20*60, t1:22*60+30, on:()=>scooterGig(), place:'bar', at:[300,346], dir:4, busk:true, shop:'rumors'},      /* (some evenings he plays to the room: Dec 22) */
     {t0:18*60+14, t1:DAY_END, place:'bar', at:[275,328], dir:2, shop:'rumors'}]},
@@ -151,8 +181,8 @@ const FOLK_PEOPLE=[
   {name:"Ginger", art:'ginger', sched:[
     {t0:0, t1:7*60+38, place:'gingerhome', at:[374,332], dir:2}, ...GINGER_OUT, ...GINGER_HOME, {t0:GINGER_HOME.end, t1:24*60, place:'gingerhome', at:[374,332], dir:2},
     {t0:GINGER_OUT.end, t1:18*60, place:'music', at:[275,227], dir:4, shop:'music', reach:125},
-    {t0:18*60, t1:18*60+12, place:'town', route:[TOWN_SPOTS.music,[452,232],TOWN_SPOTS.bar]},
-    {t0:18*60+12, t1:DAY_END, place:'bar', at:[398,412], dir:4}]},
+    ...GINGER_TO_BAR,
+    {t0:GINGER_TO_BAR.end, t1:DAY_END, place:'bar', at:[398,412], dir:4}]},
   /* Gerald (Gerald Baker, "Old Jerry"; he was Old Pete until Dec 19): the cabin on Mount Smoky is his. Early mornings in its
      yard, down the trail to his stand on the village green (shop 'market': the garden's old shop, openShop), and after six
      either the Tipsy Toad, every other night (geraldOut), at the table by Ginger's, or home to the cabin */
@@ -215,30 +245,6 @@ const segBeside=(F,s,k)=>{ const n=F.sched.find(q=>(k>0?Math.abs(q.t0-s.t1):Math
 function doorFade(F,s,L){
   if(!s.route||s.run) return 1; const ms=Math.max(0,G.clock-s.t0)*MS_PER_MINUTE, dur=(s.t1-s.t0)*MS_PER_MINUTE, left=ms-L/Math.max(FOLK_WALK,L/dur);
   return Math.min(left>0&&segBeside(F,s,1)?clamp(1-left/DOOR_FADE,0,1):1,ms<DOOR_FADE&&segBeside(F,s,-1)?clamp(ms/DOOR_FADE,0.02,1):1); }
-/* ---- counters (the user, Dec 21: Ruby walked through hers at 6 PM) ----
-   A shopkeeper never walks through a counter: where a walk goes from behind one (box, room px) to the room, they fade out there and
-   fade in again just beside it (out), quickly, then walk on; coming to work, the other way round. Each such stretch of a route is
-   marked a hop (R.hop: the indices of the points that end one), and takes HOP_LEN px of the walk's time. */
-const COUNTER_HOP={
-  boutique:{box:[318,185,492,240], out:[306,248]},
-  cafe:    {box:[230,180,496,246], way:[[275,228],[198,226],[189,258],[186,298]]},
-  fishshop:{box:[240,190,480,252], way:[[257,236],[233,238],[233,274],[258,293]]},
-  music:   {box:[196,195,406,256], out:[186,282]},
-  bar:     {box:[236,180,490,246], way:[[248,222],[217,226],[212,254],[218,282]]}};
-/* (way: a counter with an open end since Dec 31, that they walk round: from behind it to the room) */
-const HOP_LEN=34;
-const inBox=([x,y],B)=>x>=B[0]&&x<=B[2]&&y>=B[1]&&y<=B[3];
-/* a route through a room with a counter, with its hops put in (a new list; the old kept as it was) */
-function hopRoute(place,R){
-  const C=COUNTER_HOP[place]; if(!C||!R||R.length<2) return R;
-  const out=[R[0]], hop=[];
-  for(let i=1;i<R.length;i++){ const a=R[i-1], z=R[i], ina=inBox(a,C.box), inz=inBox(z,C.box);
-    if(C.way&&ina!==inz){ out.push(...(ina?C.way:C.way.slice().reverse()),z); continue; }
-    if(ina&&!inz){ out.push(C.out); hop.push(out.length-1); out.push(z); }                /* (leaving: from behind it straight to beside it) */
-    else if(!ina&&inz){ out.push(C.out); out.push(z); hop.push(out.length-1); }            /* (coming in: to beside it, then behind it) */
-    else out.push(z); }
-  if(!hop.length) return C.way?out:R;
-  out.hop=hop; return out; }
 /* where a route's point d is, if it's in a hop: the point it's fading out at or in at, and how much shows */
 function hopAt(R,d){
   for(let i=1;i<R.length;i++){ const l=R.hop.includes(i)?HOP_LEN:Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]);
@@ -246,6 +252,20 @@ function hopAt(R,d){
       const p=k<0.5?from:to, nx=R[i+1]||to; return {x:p[0],y:p[1],a:Math.abs(1-2*k),dir:k<0.5?4:dirFromVec(nx[0]-to[0],nx[1]-to[1])||4}; }
     d-=l; }
   return null; }
+/* In and out of a room by its door (the user, Dec 31: no popping in and out): a stay in one that begins with them coming from somewhere else, or ends with
+   them going, has a walk between its spot and the door put in at that end, out of its own time (the keepers' at six are trips of their own, above). None
+   where the room was shut till just then (8 AM): nobody could have seen. DOOR_VIA: a way there that isn't straight */
+const DOOR_VIA={'bar 398,412':[[340,430]],'bar 352,222':[[262,400]]}, DOOR_ROOMS=['cafe','music','fishshop','bar'];
+const segAt=(F,t)=>F.sched.find(s=>!s.door&&t>=s.t0&&t<s.t1&&(!s.on||s.on()))||null;
+FOLK_PEOPLE.forEach(F=>{ const L=[];
+  for(const s of F.sched){ if(s.at&&DOOR_ROOMS.includes(s.place)){
+      const door=s.place==='bar'?[300,487]:ROOM_DOOR, R=hopRoute(s.place,[door].concat(s.place==='bar'?[[300,445]]:[],DOOR_VIA[s.place+' '+s.at]||[],[s.at.slice()])), d=Math.max(1,Math.ceil(routeLen(R)/FOLK_WALK/MS_PER_MINUTE*1.05)), on=()=>!s.on||s.on(), away=t=>{ const n=segAt(F,t); return !!n&&n.place!==s.place; };
+      if(s.t1-s.t0>d*2+10){
+        if(s.t0>8*60) L.push({door:true,t0:s.t0,t1:s.t0+d,place:s.place,route:R,on:()=>on()&&away(s.t0-0.01)});
+        if(!(s.shop&&s.t1===18*60)&&s.t1<DAY_END) L.push({door:true,t0:s.t1-d,t1:s.t1,place:s.place,route:back(R),on:()=>on()&&away(s.t1+0.01)}); } }
+    L.push(s); }
+  F.sched=L; });
+const barIn=(x,y)=>[[300,487],[300,445]].concat(DOOR_VIA['bar '+x+','+y]||[],[[x,y]]);          /* (in at the Toad's door to a spot there: 107-bayside.js, back from the park) */
 FOLK_PEOPLE.forEach(F=>F.sched.forEach(s=>{ if(s.route) s.route=hopRoute(s.place,s.route); }));   /* (no walking through counters) */
 /* Kaitlyn close by (Bella stops to look up at her; the townsfolk go about their business) */
 const FOLK_NOTICE=48;

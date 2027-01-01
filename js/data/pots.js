@@ -130,8 +130,8 @@ const POT_LIST=[
 {"id":"library3","area":"library","x":412,"y":313,"kind":"urn"},
 {"id":"heartsdoor1","area":"heartsdoor","x":236,"y":284,"kind":"urn"},
 {"id":"heartsdoor2","area":"heartsdoor","x":384,"y":284,"kind":"urn"},
-{"id":"capnup1","area":"capnup","x":364,"y":326,"kind":"crate"},
-{"id":"capnup2","area":"capnup","x":357,"y":306,"kind":"crate2"},
+{"id":"capnup1","area":"capnup","x":462,"y":347,"kind":"crate"},
+{"id":"capnup2","area":"capnup","x":437,"y":342,"kind":"crate2"},
 {"id":"shack1","area":"shack","x":246,"y":420,"kind":"crate"},
 {"id":"gumball","area":"backlane","x":682,"y":200,"kind":"gum"},
 {"id":"ball","area":"bayside","x":780,"y":575,"kind":"ball"}

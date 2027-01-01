@@ -11,7 +11,7 @@
    the basket itself, open (`python tools/build_basket.py`), and the list of what can go in. Confirm picks a food, once for each of it
    (and once more puts them back); Pack, or going back with something picked, asks once, and they all drop in together (BASK.fly).
    ================================================================ */
-const BASKET_MAX=1000, BASKET_K=1.5, BASKET_ALL=4, BASKET_RATE=10;
+const BASKET_MAX=1000, BASKET_K=1.5, BASKET_ALL=4, BASKET_RATE=20;      /* (20 since Dec 31, the user's; it was 10) */
 const BASKW={
   pack:n=>n?"Pack "+n:"Pack", ask:n=>n===1?"Put it in the basket?":n===2?"Put both in the basket?":"Put all "+n+" in the basket?", yes:"Yes, pack ", it:"it", them:"them", no:"Not yet", back:"Put ", backEnd:" back", none:"Pick some food first.", packedAll:(n,w)=>"Packed "+n+" things: "+w+".",
   packed:(n,w)=>"Packed the "+n+": "+w+".",

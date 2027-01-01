@@ -38,7 +38,7 @@ AREAS = {
     'forest': _area(name='Deep Forest', seasons=SEASONS, paint=lambda s: 'forest_' + s, walls=lambda s: 'forest_spring_collision',
                     front=lambda s: 'forest_%s_front' % s, props=lambda s: 'forest_%s_props' % s, game=dict(w=640, h=640, grid=4, foot=-3), kait=0.75, pace=1),
     # (Dec 14: the Deeper Woods, the dune trail and the graveyard; walls for all year, front layers by season)
-    'deepwoods': _area(name='Deeper Woods', seasons=SEASONS, paint=lambda s: 'deepwoods_' + s, walls=lambda s: 'deepwoods_collision',
+    'deepwoods': _area(name='Deeper Forest', seasons=SEASONS, paint=lambda s: 'deepwoods_' + s, walls=lambda s: 'deepwoods_collision',
                        front=lambda s: 'deepwoods_%s_front' % s, props=lambda s: 'deepwoods_%s_props' % s, game=dict(w=640, h=640, grid=4, foot=-3), kait=0.75, pace=1),
     'trail': _area(name='Dune trail', seasons=None, paint=lambda s: 'dune trail', walls=lambda s: 'trail_collision',
                    front=lambda s: 'trail_front', props=lambda s: 'trail_props', game=dict(w=540, h=720, grid=4, foot=-3), kait=0.8, pace=1),
@@ -139,7 +139,7 @@ def ways_dests(key):
     import build_art as BA
     names = dict(garden='Garden', town='Town', mountain='Mount Smoky', house='House', cafe="Big Bro's Bistro", music="Rosa's music shop",
                  fishshop='The Chumgrinder', bar='Tipsy Toad', forest='Deep Forest', beach='Beach', square='Church square', church='Church',
-                 clinic='Sunshine Radiology', trail='Dune trail', deepwoods='Deeper Woods', graveyard='Graveyard', boutique="Miss Ruby's boutique", backlane='The Back Lane', den="Bigfoot's Den", swamp='Cypress Slough', cove='Bottlenose Cove', bayside='Bayside Park', cabin="Gerald's house", **{k: v[0] for k, v in HOMES.items()}, **{k: DP.name(k) for k in DP.KEYS})
+                 clinic='Sunshine Radiology', trail='Dune trail', deepwoods='Deeper Forest', graveyard='Graveyard', boutique="Miss Ruby's boutique", backlane='The Back Lane', den="Bigfoot's Den", swamp='Cypress Slough', cove='Bottlenose Cove', bayside='Bayside Park', cabin="Gerald's house", **{k: v[0] for k, v in HOMES.items()}, **{k: DP.name(k) for k in DP.KEYS})
     ds = [d for d in BA.ZONE_DESTS if d != key]
     return [[BA.ZONE_DESTS.index(d) + 1, names[d], list(BA.ZONE_COLS[d])] for d in ds]
 

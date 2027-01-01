@@ -14,19 +14,20 @@
    A home's size: how big people are drawn there against Gerald's (tools/map_check.py has the same); at: where she comes in; up: only by the stairs in it.
    To try it: ?alltest&home=<key>, or homeTest('<key>'[,hour]) in the console.
    ================================================================ */
+/* (size: how big people are there against a plain room's 1; set Dec 31 (the user: she looked too small) by the beds, chairs, desks and doors, against how she stands by those in her own house: overnight/sz) */
 const HOMES={
-  gingerhome:{name:"Ginger's House",out:'town',door:[645,588],stand:[634,602],who:['Ginger'],hearts:2,lamps:[[237,118,96],[375,117,96]]},
-  dochome:   {name:"Doc's House",out:'backlane',door:[1206,448],stand:[1194,470],who:['Doc'],hearts:3,lamps:[[491,330,120]]},
-  kenhome:   {name:"The President's House",out:'town',door:[78,545],stand:[90,558],who:[],hearts:0,lamps:[]},
-  kenup:     {name:"The President's Upstairs",out:'kenhome',up:true,door:[466,300],stand:[466,338],at:[336,233],size:0.92,who:[],hearts:0,lamps:[[280,180,100]]},
-  lilhome:   {name:"Lil's House",out:'town',door:[321,89],stand:[314,98],at:[296,394],size:0.92,who:['Lil'],hearts:2,lamps:[[237,360,116],[517,265,60]]},
-  philhome:  {name:"Scooter's House",out:'backlane',door:[711,197],stand:[710,210],who:['Scooter'],hearts:2,lamps:[]},
-  oldpaper:  {name:"The Old Newspaper",out:'backlane',door:[833,268],stand:[834,300],who:[],hearts:0,lamps:[],dim:0.3},
-  rubyroom:  {name:"Ruby's Room",out:'beach',door:[624,243],stand:[621,254],at:[300,455],size:0.78,who:['Ruby'],hearts:2,lamps:[[150,142,46],[178,140,46],[204,130,46],[227,117,46],[260,105,46],[290,113,46],[331,111,46],[354,104,46],[383,116,46],[404,129,46],[429,139,46],[457,139,46],[93,318,52]]},
-  chasonup:  {name:"Chason's Room",out:'cafe',up:true,shop:true,door:[160,160],stand:[186,300],at:[188,356],size:0.92,who:[],hearts:0,lamps:[[420,394,90]]},
-  capnup:    {name:"Cap'n's Loft",out:'fishshop',up:true,shop:true,door:[476,230],stand:[462,406],at:[340,275],size:0.92,who:[],hearts:0,lamps:[[331,219,100]]},
-  philup:    {name:"Phil's Room",out:'bar',up:true,shop:true,door:[160,180],stand:[190,300],at:[182,362],size:0.92,who:[],hearts:0,lamps:[[342,182,110]]},
-  shack:     {name:"The Slough Shack",out:'swamp',door:[786,288],stand:[786,304],at:[346,425],size:0.92,who:[],hearts:0,lamps:[[372,122,130]]}};
+  gingerhome:{name:"Ginger's House",out:'town',door:[645,588],stand:[634,602],size:1.2,who:['Ginger'],hearts:2,lamps:[[237,118,96],[375,117,96]]},
+  dochome:   {name:"Doc's House",out:'backlane',door:[1206,448],stand:[1194,470],size:1.16,who:['Doc'],hearts:3,lamps:[[491,330,120]]},
+  kenhome:   {name:"The President's House",out:'town',door:[78,545],stand:[90,558],size:1.15,who:[],hearts:0,lamps:[]},
+  kenup:     {name:"The President's Upstairs",out:'kenhome',up:true,door:[466,300],stand:[466,338],at:[336,233],size:1.1,who:[],hearts:0,lamps:[[280,180,100]]},
+  lilhome:   {name:"Lil's House",out:'town',door:[321,89],stand:[314,98],at:[296,394],size:1.1,who:['Lil'],hearts:2,lamps:[[237,360,116],[517,265,60]]},
+  philhome:  {name:"Scooter's House",out:'backlane',door:[711,197],stand:[710,210],size:1.2,who:['Scooter'],hearts:2,lamps:[]},
+  oldpaper:  {name:"The Old Newspaper",out:'backlane',door:[833,268],stand:[834,300],size:1.16,who:[],hearts:0,lamps:[],dim:0.3},
+  rubyroom:  {name:"Ruby's Room",out:'beach',door:[624,243],stand:[621,254],at:[300,455],size:1,who:['Ruby'],hearts:2,lamps:[[150,142,46],[178,140,46],[204,130,46],[227,117,46],[260,105,46],[290,113,46],[331,111,46],[354,104,46],[383,116,46],[404,129,46],[429,139,46],[457,139,46],[93,318,52]]},
+  chasonup:  {name:"Chason's Room",out:'cafe',up:true,shop:true,door:[160,160],stand:[186,300],at:[188,356],size:1.1,who:[],hearts:0,lamps:[[420,394,90]]},
+  capnup:    {name:"Cap'n's Loft",out:'fishshop',up:true,shop:true,door:[476,230],stand:[462,406],at:[340,275],size:1.1,who:[],hearts:0,lamps:[[331,219,100]]},
+  philup:    {name:"Phil's Room",out:'bar',up:true,shop:true,door:[160,180],stand:[190,300],at:[182,362],size:1.1,who:[],hearts:0,lamps:[[342,182,110]]},
+  shack:     {name:"The Slough Shack",out:'swamp',door:[786,288],stand:[786,304],at:[346,425],size:1.1,who:[],hearts:0,lamps:[[372,122,130]]}};
 const HOME_DAY=[8*60,22*60], HOME_KEYS=Object.keys(HOMES), HOME_DOORS=HOME_KEYS.filter(k=>!HOMES[k].up);
 const HOMEW={
   /* what she says to herself the first time she lets herself in */
@@ -184,9 +185,9 @@ Object.assign(LOOKS,{
   kenup:[['spyglass','spyglass',[196,388,28,40],[230,385,30,24]],['wardrobe','wardrobe',[184,325,26,34],[140,320,36,60]],['kenbed','kenbed',[272,262,24,40],[210,240,46,60]],['villagemap','villagemap',[330,242,36,22],[340,137,36,26]],['notebook','notebook',[404,372,30,38],[472,385,36,44]]],
   lilhome:[['coffee','coffee',[420,310,52,26],[418,256,58,34]],['china','china',[300,238,34,26],[300,162,34,60]],['plants','plants',[184,300,28,40],[134,300,30,60]],['trinkets','trinkets',[446,320,24,50],[500,330,36,90]],['armchair','armchair',[186,346,44,26],[180,375,56,42]],['dogbed','dogbed',[350,384,26,38],[412,382,46,36]]],
   chasonup:[['chasbag','chasbag',[200,374,40,34],[150,352,34,56]],['bench','bench',[376,350,30,30],[432,325,54,44]],['chasbooks','chasbooks',[293,248,40,22],[293,166,38,62]],['chaschair','chaschair',[392,394,26,22],[450,402,54,40]]],
-  capnup:[['hammock','hammock',[300,300,44,34],[230,208,96,60]],['capchest','capchest',[222,322,34,26],[193,268,40,36]],['boatmodel','boatmodel',[236,366,26,40],[154,370,72,50]],['boatmodel','boatmodel',[168,360,60,16],[154,370,72,50]],['pizza','pizza',[392,384,34,34],[448,394,50,46]],['flops','flops',[424,340,40,16],[459,168,24,24]]],
+  capnup:[['hammock','hammock',[300,300,44,34],[230,208,96,60]],['capchest','capchest',[222,322,34,26],[193,268,40,36]],['boatmodel','boatmodel',[236,366,26,40],[154,370,72,50]],['boatmodel','boatmodel',[168,360,60,16],[154,370,72,50]],['pizza','pizza',[392,384,34,34],[448,394,50,46]],['flops','flops',[396,346,44,22],[459,168,24,24]]],
   philup:[['bottles','bottles',[282,258,26,24],[285,190,36,54]],['specs','specs',[334,258,22,22],[340,202,20,44]],['philchess','philchess',[160,368,56,16],[136,380,44,46]],['philchess','philchess',[232,398,20,34],[136,380,44,46]],['phildogbed','phildogbed',[412,374,32,24],[410,332,26,20]],['philbowl','philbowl',[362,358,20,20],[376,344,11,9]],['records','records',[420,392,28,56],[484,364,46,74]]],
-  shack:[['clippings','clippings',[290,282,34,26],[300,130,130,66]],['cans','cans',[232,298,24,28],[205,230,60,46]],['carseat','carseat',[222,340,26,34],[166,298,46,62]],['mower','mower',[250,394,28,40],[160,384,72,56]],['mower','mower',[176,372,60,14],[160,384,72,56]],
+  shack:[['clippings','clippings',[290,282,34,26],[300,130,130,66]],['cans','cans',[232,298,24,28],[205,230,60,46]],['carseat','carseat',[222,340,26,34],[166,298,46,62]],['mower','mower',[250,394,28,40],[160,384,72,56]],
     ['shackbed','shackbed',[374,286,44,22],[375,230,72,38]],['yellowsign','yellowsign',[416,306,16,22],[484,166,14,32]],['flamingo','flamingo',[424,326,16,18],[455,234,20,44]],['mowtrophy','mowtrophy',[420,350,16,20],[510,256,34,44]],['icechest','icechest',[400,412,28,26],[480,398,34,34]]],
   philhome:[['trunk','trunk',[396,246,30,22],[404,212,28,20]],['chair','chair',[190,395,36,38],[103,420,52,60]],['chess','chess',[352,400,28,46],[438,390,42,28]],['fridge','fridge',[395,318,28,46],[470,280,44,76]],['dobro','dobro',[278,252,28,26],[278,180,18,50]],['washing','washing',[140,320,34,40],[50,310,20,36]]],
   oldpaper:[['press','press',[300,420,42,44],[375,360,66,84]],['press','press',[440,420,34,40],[375,360,66,84]],['pages','pages',[300,245,56,28],[305,130,55,40]],['type','type',[212,262,34,44],[160,210,42,70]],['stacks','stacks',[172,425,34,40],[110,415,34,56]],['typewriter','typewriter',[372,262,28,26],[404,180,46,30]]],

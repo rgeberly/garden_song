@@ -160,7 +160,7 @@ const SOUND_VOL={menu_move:0.45,menu_tab:0.5,menu_confirm:0.55,menu_cancel:0.55,
   sand_step:0.3,light_snow_step:0.3,background_birds_chirping:0.2,background_forest_ambience:0.25,background_night:0.25,
   jump_in_water:0.7,enter_shop:0.55,correct_order:0.7,fail_level:0.7,cinematic_impact:0.8,crows:1.35};
 /* a sound's key from a name, as build_sfx.py makes them ("Sprout Strike" -> sprout_strike) */
-const KEY_AS={};                    /* (a move whose name changes in play keeps its key: 52-dracula.js) */
+const KEY_AS={Wildcat:"Zoomies"};          /* (a move whose name changes in play keeps its key: 52-dracula.js) */
 const soundKey=name=>(KEY_AS[name]||name).toLowerCase().replace(/[\s\-]+/g,'_');
 /* While Kaitlyn plays one of her songs, the music steps back (to MUSIC_DUCK of its level)
    for that many seconds, then comes back. */
@@ -264,7 +264,8 @@ function nightMusicK(k){
 }
 /* (a place's own level for its music: the ambience editor's) */
 const placeMusicK=k=>typeof ambMusicVol==='function'&&typeof G!=='undefined'&&G&&G.scene!=='title'&&typeof PLACES!=='undefined'&&k===areaMusic()?ambMusicVol():1;
-const trackVol=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k))*nightMusicK(k)*placeMusicK(k)*(typeof scooterK==='function'?scooterK():1)*(typeof opMusicK==='function'?opMusicK():1)*(typeof hushK==='function'?hushK():1);
+const trackVol=k=>{ const v=trackVol0(k); return Number.isFinite(v)?v:(TRACK_VOL[k]||0.45)*volK(musicCat(k)); };          /* (one bad number in the sum mustn't silence everything) */
+const trackVol0=k=>(TRACK_VOL[k]||0.45)*volK(musicCat(k))*nightMusicK(k)*placeMusicK(k)*(typeof scooterK==='function'?scooterK():1)*(typeof opMusicK==='function'?opMusicK():1)*(typeof hushK==='function'?hushK():1);
 function updateNightMusic(){
   const a=TRACKS[curTrack]; if(!a||a._f||performance.now()<duckUntil) return;   /* (not mid-fade or turned down for a song) */
   const to=Math.min(1,trackVol(curTrack)), v=(a._v||0)+clamp(to-(a._v||0),-0.02,0.02);        /* (eased: the same tune may be softer in the next place) */
@@ -338,6 +339,28 @@ function handover(k,a,b,L){
   },15);
 }
 setInterval(musicLoopTick,40);
+/* ---- Music that's stopped by itself (the user, Dec 31: the summer garden's just stopped as she walked about) ----
+   A track can be stopped from outside the game: the sound going to another device (a TV or a controller with a speaker), a phone call, the
+   browser dropping it, a stretch of it that never arrives. So once a second the one that should be playing is looked at: paused, it's set
+   going again; standing still or broken for MUS_STILL looks running, it's thrown away and fetched afresh from where it was. Not on the title
+   (the first press starts that one), nor while the game's out of sight. What was found is kept, the last few (localStorage kgs-music), to
+   tell why next time. */
+const MUS_STILL=3; let musSeen=null, musStill=0, musTries=0;
+function musNote(why,a){ try{ const L=JSON.parse(localStorage.getItem('kgs-music')||'[]'); L.push({at:new Date().toISOString(),why,k:curTrack,t:+(a.currentTime||0).toFixed(1),err:a.error&&a.error.code+' '+a.error.message||0,ready:a.readyState,net:a.networkState,place:G&&G.area,clock:G&&Math.round(G.clock)}); localStorage.setItem('kgs-music',JSON.stringify(L.slice(-12))); }catch(e){} }
+function musicWatch(){
+  const k=curTrack, a=TRACKS[k]; if(!musicOn||!k||!a||HAND||document.hidden||typeof G==='undefined'||!G||G.scene==='title'){ musSeen=null; musStill=0; return; }
+  if(ONCE.includes(k)&&(a.ended||a.paused)) return;                         /* (played through: meant to be quiet) */
+  const t=a.currentTime, same=musSeen&&musSeen.a===a&&Math.abs(t-musSeen.t)<0.01; musSeen={a,t};
+  if(!same&&!a.error){ musStill=0; if(!a.paused) musTries=0; }
+  else musStill++;
+  if(a.error||musStill>=MUS_STILL){
+    if(musTries>=5){ if(musTries++<65) return; musTries=0; }                /* (can't be had just now, as with no network: again in a minute) */
+    musTries++; musStill=0; musSeen=null; musNote(a.error?'broken':'stuck',a);
+    unPre(a); const b=a._twin; [a,b].forEach(x=>{ if(!x) return; if(x._f){ clearInterval(x._f); x._f=null; } x._twin=null; try{ x.pause(); x.removeAttribute('src'); x.load(); }catch(e){} });
+    delete TRACKS[k]; const n=trackFor(k); if(!n) return; const at=()=>{ try{ n.currentTime=t; }catch(e){} }; if(t>0){ if(n.readyState>=1) at(); else n.addEventListener('loadedmetadata',at,{once:true}); }
+    const p=n.play(); if(p&&p.catch) p.catch(()=>{}); fadeTo(n,trackVol(k)); return; }
+  if(a.paused){ if(!same) musNote('paused',a); const p=a.play(); if(p&&p.catch) p.catch(()=>{}); if(!a._f&&a._v<=0) fadeTo(a,trackVol(k)); } }
+setInterval(musicWatch,1000);
 /* The battle and boss themes start from the top with every fight. */
 function restartTrack(k){ const a=TRACKS[k]; if(a&&curTrack!==k){ try{ a.currentTime=0; }catch(e){} } }
 /* jump a track to its starting point (once it knows its length) */
@@ -368,8 +391,8 @@ function areaMusic(){
 function fadeTo(a,target,done){
   if(!a) return;
   if(a._f) clearInterval(a._f);
-  if(a._v==null) a._v=0;
-  target=Math.max(0,Math.min(1,target)); a.muted=!!a._cat&&volK(a._cat)===0||target<=0&&a===TRACKS[curTrack];
+  if(!Number.isFinite(a._v)) a._v=0;
+  target=Number.isFinite(target)?Math.max(0,Math.min(1,target)):0; a.muted=!!a._cat&&volK(a._cat)===0||target<=0&&a===TRACKS[curTrack];
   a._f=setInterval(()=>{
     const d=target-a._v;
     if(Math.abs(d)<0.04){ a._v=target; clearInterval(a._f); a._f=null; }

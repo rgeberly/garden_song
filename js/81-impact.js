@@ -210,7 +210,7 @@ function hurtFx(id,w,braced,more){ const s=slotOf(id), k=more?0.6:1;
 /* how heavy this move's blows are, and whether this is its last */
 const heftOfMove=A=>A&&A.team?A.heft||1.2:A?(A.sk&&BLOW_HEFT[A.sk.id])||(A.who==='kaitlyn'&&A.kind==='kick'&&BLOW_HEFT[A.kickVar])||HEFT[A.who]||1:1;
 { const a0=anim; anim=function(kind,dur,onHit,extra){ const tw=!!B.twin, r=a0(kind,dur,onHit,extra), A=B.anim; if(A){ A.sk=B.nowSk||null; A.kickVar=kind==='kick'?B.kickVar||'kick':null; A.twin=tw; if(FX2) wayMake(A); } B.nowSk=null; return r; };
-  const u0=useSkill; useSkill=function(sk,f,to){ B.nowSk=sk; const r=u0(sk,f,to); if(B) B.nowSk=null; return r; };
+  const u0=useSkill; useSkill=function(sk,f,to){ if(sk.hitsBy) sk={...sk,pecks:ri(...sk.hitsBy),hitsBy:null}; B.nowSk=sk; const r=u0(sk,f,to); if(B) B.nowSk=null; return r; };
   const h0=hitFoe; hitFoe=function(f,dmg,label){
     const s0=B.stopT||0, r=h0(f,dmg,label); if(!FX2||!B||!(r>0)||B.turn==='enemy') return r;
     const A=B.anim, crit=f.hitBig, w=heftOfMove(A)*(crit?1.25:1), more=moreHits(), blow=isBlow(A), k=(more?0.55:1)*(blow?1:0.7);

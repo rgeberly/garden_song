@@ -337,17 +337,30 @@ const scooterK=()=>clamp(1-1.7*SCOOT.k,0,1), SCOOT_OUT=4000, SCOOT_SC=['world','
 /* (every frame, whatever's on the screen: 13-main.js; from the village's own tick he'd have sung on over the title, or after she'd gone by the map) */
 function scooterPlays(dt){ if(!SCOOTER_SONGS.length||!G||!G.story||SCOOT.k<=0&&!SCOOT_SC.includes(G.scene)) return; const F=FOLK_BY_NAME.Scooter, s=folkSeg(F), T=tourHides(), sc=G.scene;
   /* (a talk, a shop or the menu over the map doesn't stop him, only quietens him a little) */
-  const on=!!s&&!!s.busk&&s.place===G.area&&!G.indoors&&!B&&SCOOT_SC.includes(sc)&&!openingOn()&&!endingOn()&&!(T&&T.has('Scooter'))&&!(typeof DATE!=='undefined'&&DATE&&DATE.on), d=on?Math.hypot(G.player.x-F.obj.x,G.player.y-F.obj.y):1e9, left=on?(s.t1-G.clock)*MS_PER_MINUTE:0;
-  const want=on?Math.max(clamp((280-d)/190,0,1),PLACES[G.area].room?0.65:0)*(sc==='world'?1:0.6)*clamp(left/SCOOT_OUT,0,1):0; SCOOT.k+=clamp(want-SCOOT.k,-dt/1200,dt/1200); let a=SCOOT.el;
+  const on=!!s&&!!s.busk&&s.place===G.area&&!G.indoors&&!B&&SCOOT_SC.includes(sc)&&!openingOn()&&!endingOn()&&!(T&&T.has('Scooter'))&&!(typeof DATE!=='undefined'&&DATE&&DATE.on), d=on&&Number.isFinite(F.obj.x)?Math.hypot(G.player.x-F.obj.x,G.player.y-F.obj.y):1e9,          /* (no place yet, as she arrives: far off. Without this the sum came out as no number at all, and every song in the game went quiet till it was opened again) */
+     left=on?(s.t1-G.clock)*MS_PER_MINUTE:0;
+  const want=on?Math.max(clamp((280-d)/190,0,1),PLACES[G.area].room?0.65:0)*(sc==='world'?1:0.6)*clamp(left/SCOOT_OUT,0,1):0; SCOOT.k+=clamp(want-SCOOT.k,-dt/1200,dt/1200); if(!Number.isFinite(SCOOT.k)) SCOOT.k=0; let a=SCOOT.el;
   if(SCOOT.k<=0.001){ if(a&&!a.paused) a.pause(); return; }
   if(!on){ scooterVol(a); return; }
   if(!a){ a=SCOOT.el=new Audio(); a.preload='auto'; a.onended=()=>{ SCOOT.next=true; }; a.onerror=()=>{ if(a.getAttribute('src')){ SCOOT.next=true; SCOOT.wait=G.t+3000; } }; }
   const set=G.day+' '+s.t0+' '+s.place; if(SCOOT.set!==set){ SCOOT.set=set; SCOOT.next=true; }          /* (a new set: another song. Gone off and come back, he's where she left him) */
+  if(SCOOT.askT>0){ SCOOT.askT-=dt; if(SCOOT.askT<=0) SCOOT.next=true; }
   if(SCOOT.next&&left>12000&&!(SCOOT.wait>G.t)){ SCOOT.next=false; scooterNext(); }
   scooterVol(a); if(a.paused&&!SCOOT.next&&a.getAttribute('src')) a.play().catch(()=>{}); }
-function scooterVol(a){ if(!a) return; const v=clamp(0.75*volK('fmusic')*SCOOT.k,0,1); a.volume=v; a.muted=v<=0||!VOL_SETS&&SCOOT.k<0.35; }          /* (on a phone that can't set a volume he's heard or he isn't) */
+function scooterVol(a){ if(!a) return; const v=clamp(0.75*volK('fmusic')*SCOOT.k*(SCOOT.askT>0?SCOOT.askT/SCOOT_ASK:1),0,1); a.volume=v; a.muted=v<=0||!VOL_SETS&&SCOOT.k<0.35; }          /* (on a phone that can't set a volume he's heard or he isn't) */
 /* the next song: from a shuffled pile of them, never the one just played */
-function scooterNext(){ if(!SCOOT.pile||!SCOOT.pile.length){ SCOOT.pile=SCOOTER_SONGS.map((_,i)=>i).sort(()=>Math.random()-0.5); if(SCOOT.pile.length>1&&SCOOT.pile[0]===SCOOT.i) SCOOT.pile.push(SCOOT.pile.shift()); } SCOOT.i=SCOOT.pile.shift(); SCOOT.el.src=SCOOTER_SONGS[SCOOT.i].file; }
+function scooterNext(){ const q=SCOOT.ask; SCOOT.ask=null; if(q!=null&&SCOOTER_SONGS[q]){ if(SCOOT.pile) SCOOT.pile=SCOOT.pile.filter(i=>i!==q); SCOOT.i=q; SCOOT.el.src=SCOOTER_SONGS[q].file; return; }          /* (asked for) */
+  if(!SCOOT.pile||!SCOOT.pile.length){ SCOOT.pile=SCOOTER_SONGS.map((_,i)=>i).sort(()=>Math.random()-0.5); if(SCOOT.pile.length>1&&SCOOT.pile[0]===SCOOT.i) SCOOT.pile.push(SCOOT.pile.shift()); } SCOOT.i=SCOOT.pile.shift(); SCOOT.el.src=SCOOTER_SONGS[SCOOT.i].file; }
+/* A request (the user, Dec 31): while he's playing she can ask for one of the songs he usually plays, from the window when she talks to him. He finishes the
+   line he's on (SCOOT_ASK ms, fading) and starts it; the pile goes on as it was after it. Words: SCOOTW */
+const SCOOTW={opt:"Request a song",title:"Which one?",sub:"His fingers don't stop while he listens.",now:"  (playing)",
+  again:["\"That's the one I'm on, darlin'. Stick around, it gets better.\"","\"You're hearin' it. That's what I call service.\""],
+  yes:["\"Good ear. This one's for you.\"","\"Oh, I know that one. I know it real well.\"","*tips an imaginary hat* \"Comin' right up.\"","\"Requests cost extra. ...I'm kiddin'. Mostly.\""]};
+const SCOOT_ASK=900;
+const scooterOn=()=>{ const s=folkSeg(FOLK_BY_NAME.Scooter); return !!(s&&s.busk&&s.place===G.area&&SCOOT.el&&SCOOT.k>0); };
+function scooterAsk(who){ const say=(L,i)=>L[(G.day+i+(SCOOT.asks||0))%L.length];
+  askFolk(who,{title:SCOOTW.title,sub:SCOOTW.sub,answers:SCOOTER_SONGS.map((S,i)=>({name:S.name+(i===SCOOT.i?SCOOTW.now:""),say:[i===SCOOT.i?say(SCOOTW.again,i):say(SCOOTW.yes,i),{run:()=>{ if(i!==SCOOT.i){ SCOOT.ask=i; SCOOT.askT=SCOOT_ASK; SCOOT.asks=(SCOOT.asks||0)+1; } }}]})),none:"\"Suit yourself. I got all evenin'.\""}); }
+folkOptions=(was=>function(who){ const L=was(who); if(who.name==='Scooter'&&SCOOTER_SONGS.length>1&&scooterOn()) L.splice(1,0,{id:'song',name:SCOOTW.opt,run:()=>scooterAsk(who)}); return L; })(folkOptions);
 /* the darts he throws from the left of the Tipsy Toad's floor at the board on its wall, where they stay till he's done (or someone's tidied up) */
 const DART={hit:[50,313],from:[-13,-47],go:14,ms:260,at:[]};          /* (hit: the board's middle, the room's px; from: his hand, from his feet; go: the frame he lets go on) */
 function dartSound(){ if(!AC) return; const t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain(); o.type='triangle'; o.frequency.setValueAtTime(210,t); o.frequency.exponentialRampToValueAtTime(90,t+0.06);
