@@ -1,6 +1,9 @@
 # Ultimate gear, one quest each (Jan 1, 2027)
 
-A proposal. None of it is in the game yet. The rule is yours: the very best gear comes from a quest, a side quest or a game, never a chest or a drop.
+**Answered Jan 1, 2027, night: every "my pick" below is the one, and the Crissaegrim becomes a quest.** Not built yet: waiting for the go-ahead.
+Questions 2 to 4 at the end are still open.
+
+None of it is in the game yet. The rule is yours: the very best gear comes from a quest, a side quest or a game, never a chest or a drop.
 What's under the Heartwood becomes second best. The numbers are set to match the Excalipaw and the Muramatsu. Times are my guesses.
 
 **Done already:** Kaitlyn's Muramatsu and Nightbloom, Tituba's Excalipaw. **Yours, worked out below:** the wok, and Ginger's present for Tiny One.

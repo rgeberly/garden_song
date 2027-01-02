@@ -1,7 +1,7 @@
 /* ================================================================
    PANAMA JR. FIGHTS (Dec 23, 2026; the user's idea and their pick, both of these; the plan: the end of drafts/new-pests-draft.md)
    PANAMA JR. (panjr), three sparring matches, asked for at his father's cart ("Panama Jr." among the things to do there, once she's met him):
-     1 from Lv.JR_READY, 2 once the Heartwood's Young, 3 once it's Great; one a day at most. What he's like in each: JR_AS (PESTS.panjr reads the
+     1 from Lv.JR_READY (he's at least JR_LV[n] himself: Jan 1, 2027, as they're in their 20s or 30s by the time they meet him), 2 once the Heartwood's Young, 3 once it's Great; one a day at most. What he's like in each: JR_AS (PESTS.panjr reads the
      match being fought, B.jr.n, or the best she's had: its hp, atk, acts and skills are getters). It's sparring: whoever's hurt, down or out of MP is
      as they were before it (B.jr.snap), won, lost or walked away from, and no coins are lost. Prizes: JR_PRIZE.
    PANAMA JR. JR. (panjrjr), the same but smaller: this game's liquid metal. On the map wherever Bingbong is, one time in eight instead of him
@@ -15,10 +15,10 @@
    colour, dark] in VICTORY!'s place), shyAs, level: a number, how many levels it's worth; to a move: once (used once, under that share of its HP), kind 'express'.
    ?alltest: jrTest(1|2|3) in the console starts a match, jrTest('jr') finds the little one at the cove; ?alltest&pest=panjrjr has him in the garden.
    ================================================================ */
-const JR_READY=12, JR_AS=[null,
-  {hp:950, atk:115,acts:1,  moves:["Tiny Kick","Pit Toss","Low Bow"]},
-  {hp:1450,atk:50, acts:2,  moves:["Tiny Kick","Pit Toss","Crown Spin","Low Bow"]},
-  {hp:2200,atk:48, acts:2, fury:3, moves:["Tiny Kick","Pit Toss","Crown Spin","Sugar Rush","Pineapple Express"]}];
+const JR_READY=20, JR_BASE=12, JR_LV=[0,24,34,45], JR_AS=[null,
+  {hp:1100, atk:115,acts:1,  moves:["Tiny Kick","Pit Toss","Low Bow"]},
+  {hp:1800,atk:50, acts:2,  moves:["Tiny Kick","Pit Toss","Crown Spin","Low Bow"]},
+  {hp:2750,atk:48, acts:2, fury:3, moves:["Tiny Kick","Pit Toss","Crown Spin","Sugar Rush","Pineapple Express"]}];
 const jrStory=()=>G.story.jr||(G.story.jr={won:0,day:0});
 let JR_NEXT=null, JR_LIVE=null;               /* (the match asked for, till its fight is set up; the one being set up) */
 const jrNo=()=>JR_LIVE?JR_LIVE.n:B&&B.jr?B.jr.n:clamp((G&&G.story&&G.story.jr&&G.story.jr.won)||0,1,3), jrAs=()=>JR_AS[jrNo()];
@@ -30,7 +30,7 @@ const JR_MOVES=[
   {name:"Sugar Rush",kind:'charge',w:1.2,fx:'fade',say:"Panama Jr. is vibrating. He's powering up!"},
   {name:"Pineapple Express",kind:'express',pow:9,w:5,once:0.6,fx:'bash',atk:'attack2',ms:1250}];
 PESTS.panjr={name:"Panama Jr.",proper:true, get hp(){ return jrAs().hp; },get atk(){ return jrAs().atk; },get acts(){ return jrAs().acts; },get furyActs(){ return jrAs().fury||0; },
-  def:9,agi:15,xp:1700,coin:0,min:1,col:'#f0b830',lv:JR_READY,where:'',boss:true,few:true,canFlee:0.95,takes:['bound'],slips:2,shrugs:"He's a pineapple.",hello:'panjr_hello',
+  def:9,agi:15,xp:1700,coin:0,min:1,col:'#f0b830',lv:JR_BASE,lvs:[JR_LV[1],JR_LV[3]+5],where:'',boss:true,few:true,canFlee:0.95,takes:['bound'],slips:2,shrugs:"He's a pineapple.",hello:'panjr_hello',
   intro:"Panama Jr. climbs down off the cart.",noFlee:"",outro:"",about:"Forty rings, one smile, and no known weaknesses. He watches the shop at night.",
   get skills(){ const L=jrAs().moves; return JR_MOVES.filter(s=>L.includes(s.name)); }};
 PESTS.panjrjr={name:"Panama Jr. Jr.",proper:true, hp:20,atk:22,def:4,agi:66,xp:1,coin:4,min:1,col:'#f0b830',lv:31,where:'any',tiny:true,runs:[0.5,0.65],level:1.5,shy:true,dodge:0.45,noChamp:true,size:0.78,hello:'panjr_hello',
@@ -84,7 +84,7 @@ const JRW=(()=>{ const K=(text,f)=>({say:'kaitlyn',text,face:'kaitlyn-'+f}), P=(
 const jrDue=()=>{ const n=jrStory().won+1; return n>3?0:n; };
 /* why there's no match just now, as what Panama says; null: there can be */
 const jrWhyNot=()=>{ const n=jrDue(), S=jrStory(), st=typeof heartwoodStage==='function'?heartwoodStage():9; return partyLevel()<JR_READY?JRW.early:n>=2&&!GATES_OFF&&st<n+1?JRW.wait:S.day===G.day&&!ALL_TEST?JRW.rest:null; };
-const jrLevel=n=>Math.max(n===3?45:JR_READY,Math.round(partyLevel())+(n>1?2:0));
+const jrLevel=n=>Math.max(JR_LV[n],Math.round(partyLevel())+(n>1?2:1));
 function jrAsk(who){ const n=jrDue(), no=jrWhyNot(), lines=L=>L.map(t=>typeof t==='string'?{say:'npc',who,text:t}:t.say||t.run?t:{say:'npc',who,...t}); if(!n) return;
   talkingWith=who.name; if(no){ playStory(lines(no)); return; }
   enemySheet('panjr'); playStory(lines(JRW.ask[n]).concat([{run:()=>askFolk(who,{title:JRW.title,sub:JRW.subs[n-1],none:JRW.none,answers:[{name:JRW.yes,say:JRW.go.concat([{run:()=>jrFight(n)}])},{name:JRW.no,say:JRW.none}]})}])); }

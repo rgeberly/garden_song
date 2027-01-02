@@ -5,7 +5,19 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 
 **To try something:** put the address after the game's own (`http://localhost:8000/` here, or the live site), then New Game. Nothing's saved.
 
-## Newest (Jan 1, 2027, evening): the orchard, the quail, and your comments
+## Newest (Jan 1, 2027, night): the gear tiers (on the live site, v258)
+- **Crafts** take at most 5 of any one thing now, most 3 or less. Same materials.
+- **Kathmandu, the lawn gnome and the palmetto bug** get back up once again, as they were meant to (a bug had stopped it since December 26).
+- [ ] **Good or bad page**, "Jan 1, night": 14 pictures
+- [ ] **Leaves** in the Equip page, shops, crafts and Items: one to five, a gold flower for the very best, a clover for one of a kind
+- [ ] **Directions**: the old Clay Ocarina chest (Bottlenose Cove) and the old shawl chest (Cypress Slough) hold directions now; Sister Colette makes them. What Kaitlyn says: `say` in `js/data/chests.js`
+- [ ] **Greg's rematch** and his letter: `?alltest`, then `shipTest('gregagain')` in the console. New words to read: `gregNext`, `gregAgain`, `gregAgainAsk`, `gregAgainWon`, `gregCat`, `gregLetter` in `SHIPW`, `js/92-fermata.js`
+- [ ] **Panama Jr.** at Lv.24, 34 and 45: `jrTest(1)` (or 2, 3)
+- [ ] **New gear's own words**: `GT_NEW`, `js/157-gear-tiers.js`
+- [ ] **To decide**: the Eight-Leaf Clover (+8 Luck) is in an open chest in the same cove, and can be walked up to early too. Leave it?
+- [ ] **To read next**: `drafts/ultimate-gear-draft.md`
+
+## Jan 1, 2027, evening: the orchard, the quail, and your comments
 - [ ] **Good or bad page**, "Jan 1, evening": 17 pictures
 - [ ] **The Old Orchard**: `?alltest&orchard`, or past the clinic once the Heartwood's Young (words: `ORCHW`, `js/155-orchard.js`)
 - [ ] **The quail**: mend the quail house (boards and wire from Lil), then Chason's letter the next morning. To skip ahead: `?alltest&orchard`, then `quailTest(5)` in the console (words: `QW`, `js/156-quail.js`)
@@ -14,7 +26,7 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 - [ ] **Memories**: play "Something in the Garden", and read the seven new names
 - [ ] **The map**: the orchard, and Gerald's house on the right side
 - [ ] **Running from the HOA President** when he comes back
-- [ ] **Ideas to answer**: gear tiers and ultimate gear (the private page), `drafts/evenings-and-matchmaking-draft.md`, `drafts/photo-album-draft.md`
+- [ ] **Ideas to answer**: ultimate gear (the private page), `drafts/evenings-and-matchmaking-draft.md`, `drafts/photo-album-draft.md`
 
 ## Jan 1, 2027: your notes from that night, and the festival games
 - [ ] **The kick**: quicker, and she can walk straight out of it; circle only kicks and cancels now, R1 (or Shift) runs

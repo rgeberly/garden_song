@@ -1186,15 +1186,15 @@ function drawEquipText(P){
   const et=glide(sys,'eq',L.top,whoId()+':'+eqSlotNow()+':'+!!E), e0=Math.floor(et);
   clipTo(m,P.x,P.y+EQP.listY-1,P.w,n*EQP.row+1);
   L.list.slice(e0,e0+n+1).forEach((k,j)=>{ const i=e0+j, y=P.y+EQP.listY+(i-et)*EQP.row+EQP.row*0.68;
-    const r=k===cur?"worn":equipStats(k), rw=TW(r,ez(12,12))+8;
+    const r=k===cur?"worn":equipStats(k), th=cardMode()?11:9, lw=k?tierW(k,th)+6:0, rw=TW(r,ez(12,12))+8+lw;
     TSfit(k?EQUIP[k].name:"Nothing",P.x+48,y,P.w-62-rw,ez(15,14),!E?'#aab6e8':k?'#f4f6ff':'#aab6e8',null,E&&i===L.idx);
-    TS(r,P.x+P.w-14,y,ez(12,12),k===cur?'#b8f0a0':'#ffe08a','right'); });
+    TS(r,P.x+P.w-14,y,ez(12,12),k===cur?'#b8f0a0':'#ffe08a','right'); if(k) drawTier(m,k,P.x+P.w-14-TW(r,ez(12,12))-6,y-EQP.row*0.2,th,{right:true,a:E?1:0.75}); });
   unclip(m);
   if(L.top>0) TS("▲",P.x+P.w-20,P.y+EQP.listY-2,12,'#c8d4ff','center');
   if(L.top+n<L.list.length) TS("▼",P.x+P.w-20,P.y+EQP.listY+n*EQP.row+4,12,'#c8d4ff','center');
   const F={x:P.x+6,y:P.y+P.h-EQP.foot-4,w:P.w-12,h:EQP.foot};
   const opt=!E&&sys.focus==='list'&&sys.idx===4, k=opt?null:E?E.list[E.idx]:equipOf(id)[eqSlotNow()];
-  TS(opt?"Optimize":k?EQUIP[k].name:E?"Nothing":"Empty",F.x+64,F.y+21,ez(17,15),'#f4f6ff',null,true);
+  { const th=cardMode()?16:12, lw=k?tierW(k,th):0; TSfit(opt?"Optimize":k?EQUIP[k].name:E?"Nothing":"Empty",F.x+64,F.y+21,F.w-76-lw-(lw?6:0),ez(17,15),'#f4f6ff',null,true); if(lw) drawTier(m,k,F.x+F.w-10,F.y+16,th,{right:true}); }      /* (its tier, in leaves: 157-gear-tiers.js) */
   const desc=opt?"Puts on a good set from whatever nobody else is wearing.":k?equipDesc(k):E?"Take off what's in this slot.":"Nothing in this slot yet.";
   const hint=E?(HT("Tap again to wear it.","")):opt?HT("Tap the button to do it.",""):(HT("Tap the slot again to change it.",""));
   /* always the one size, on as many lines as it takes; what doesn't fit rolls up, by itself or by the right stick (the user, Dec 31: it used to shrink) */
@@ -1697,6 +1697,7 @@ function drawSysIn(){
       else if(r){ const I2=itemInfo(r); TS(I2.name+(I2.n?"  x"+I2.n:""),P.x+84,fy+22,17,'#f4f6ff',null,true);
         if(favKey(r)&&!r.basket){ favStar(m,(P.x+65)*SC,(fy+19)*SC,5.5*SC,isFav(r));
           TS(padOn()||!IS_TOUCH?sideBtn('square','speed')+(isFav(r)?"Unfavorite":"Favorite"):"Tap the picture: favorite",P.x+P.w-16,fy+22,13,'#ffe08a','right'); }
+        if(r.equip) drawTier(m,r.equip,P.x+P.w-16,fy+17,WIDE?15:12,{right:true});
         wrapLines(I2.desc,wideUp(13,4),P.w-100).slice(0,WIDE?3:5).forEach((ln,i)=>TS(ln,P.x+84,fy+38+wideUp(0,4)+i*(WIDE?18:13),wideUp(13,4),'#c8d4ff')); } }
     else { const f=sys.focus==='list'?sysFoot():null;
       if(f){ TSfit(f[0],P.x+16,fy+22,P.w-32,ez(18,15),'#f4f6ff',null,true);

@@ -52,7 +52,7 @@ function giveChest(q){ const g=q.get;
   if(g.film!==undefined) return [{run:()=>{ (G.lore.films||(G.lore.films={}))[g.film]=G.day; }},{film:g.film},{popup:"Found one of Doc's lost films!"}].concat(filmsFound()?[]:FILM_FIRST);
   const give=()=>{ if(g.coins) G.coins+=g.coins; else if(g.gear) G.gear[g.gear]=1; else G.goods[g.good]=(G.goods[g.good]||0)+(g.n||1); };
   if(q.mimic){ give(); return []; }
-  return [{run:give},{popup:g.coins?"Found "+g.coins+" coins!":g.gear?"Found the "+EQUIP[g.gear].name+"!":"Found "+(g.n>1?g.n+" x ":"")+GOODS[g.good].name+"!",item:g}].concat(q.say?[{say:'kaitlyn',face:'kaitlyn-warm-smile',text:"("+q.say+")"}]:[]); }
+  return [{run:give},{popup:g.coins?"Found "+g.coins+" coins!":g.gear?"Found the "+EQUIP[g.gear].name+"!":"Found "+(g.n>1?g.n+" x ":"")+(GOODS[g.good].found||GOODS[g.good].name)+"!",item:g}].concat(q.say?[{say:'kaitlyn',face:'kaitlyn-warm-smile',text:"("+q.say+")"}]:[]); }
 
 /* gear found nowhere else (until Dec 20 two of them had the keys of things the shops sell, and took their place: a save that opened those chests gets
    both) */

@@ -1,6 +1,13 @@
 # Gear tiers (Jan 1, 2027)
 
-A proposal. None of it is in the game yet. The same table, easier to look through, is on the page "Gear tiers and ultimate gear".
+**In the game since Jan 1, 2027, evening** (`js/157-gear-tiers.js`; this is the plan as it was proposed). Settled by the user's answers: the
+Clay Ocarina and Spanish Moss Shawl are made from directions found in their old chests; the Cat Burglar Hoodie fills Tituba's tier 2 (the
+Little Leather Vest was dropped); Tiny One has no tier 1 and Tex no tier 1 or 2; the Smoking Jacket stays tier 4; Panama Jr. is Lv.24, 34
+and 45; the Excalipaw waits for a second fight with Greg; the 4th of each pest under the Heartwood surely leaves its rare find; the Mystic
+Dizi is on sale from the start. The Crissaegrim becomes a quest (yes, Jan 1, night), with the
+rest of the ultimate gear.
+
+The same table, easier to look through, is on the page "Gear tiers and ultimate gear".
 Every number and place below was read from the running game, not from memory. The ultimate gear has its own draft: `ultimate-gear-draft.md`.
 
 ## What's wrong now

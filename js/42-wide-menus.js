@@ -300,6 +300,7 @@ function drawShelf(){
     if(note) WS(note,C.x+14,C.y+97,11,WIN_TXT.note,'left'); if(bag) WS(bag,C.x+C.w-14,C.y+97,11,WIN_TXT.note,'right');      /* (which of the Items menu's kinds it'll be in) */
     let l=14.5, D; do{ l-=0.5; D=wideLines(sel.desc,l,C.w-20); }while(l>8.5&&y+6+D.length*l*1.28>foot);          /* (a long one smaller, so it all shows) */
     D.forEach((ln,i)=>WS(ln,C.x+10,y+6+l*1.28*(i+0.9),l,WIN_TXT.body));
+    if(k) drawTier(m,k,C.x+14,C.y+193,15);      /* (its tier, in leaves: 157-gear-tiers.js) */
     if(W){ WS("Who can wear it",C.x+9,wy-5,11.5,WIN_TXT.note);
       W.forEach((q,i)=>{ if(q.on) WS(q.d>0?"▲":q.d<0?"▼":"=",wx_(i)+ww/2,wy+53,12,q.d>0?WIN_TXT.good:q.d<0?WIN_TXT.bad:WIN_TXT.note,'center',true); }); }
     const ok=can(sel);

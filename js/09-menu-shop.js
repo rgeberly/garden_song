@@ -327,6 +327,7 @@ function drawShop(){
     let fs=16, lh=13, y0=top, DL=wrapLines(sel.desc,fs,C.w-16);
     if(DL.length>4){ fs=15; lh=10.5; y0=top-2; DL=wrapLines(sel.desc,fs,C.w-16); if(DL.length>5){ fs=14; DL=wrapLines(sel.desc,fs,C.w-16); } }
     DL.slice(0,5).forEach((ln,i)=>TS(ln,cx,y0+i*lh,fs,WIN_TXT.body,'center'));
+    { const k=rowGear(sel); if(k) drawTier(m,k,C.x+10,C.y+87,11); }      /* (its tier, in leaves) */
     const note=sel.note||(sel.have!==undefined?"you have x"+sel.have:"");
     { const bag=bagOf(sel); if(bag) TS(bag,C.x+C.w-8,C.y+16,fitSize(bag,14,C.w-22-(note?TW(note,15):0),false,9),WIN_TXT.note,'right'); }      /* (which of the Items menu's kinds it'll be in) */
     if(note) TS(note,C.x+8,C.y+16,15,WIN_TXT.note,'left');      /* (up in the corner: long descriptions fill the bottom) */

@@ -11,7 +11,9 @@
 const RS_ST=['str','int','def','agi','luk','hp','mp'], RS_HP=10/3, RS_MP=2, RS_FEE=1/3, RS_PT=80, RS_NOT=['whittledcharm','buttonbracelet'], RS0={};
 const RSW={tabs:["Crafts","Re-set"],empty:["\"Bring me a charm that makes you stronger, or quicker, or harder to knock down.\"","\"I can teach it to do one of the others.\""],was:"As it was",want:"She'll want a rare find",
   none:"Rare finds come from pests, now and then.",free:"Free",done:k=>"Sister Colette re-set the "+EQUIP[k].name+".",back:k=>"The "+EQUIP[k].name+" is as it was.",same:"It's set that way now."};
-for(const k in EQUIP){ const E=EQUIP[k]; if(E.slot==='acc'&&E.stats&&!RS_NOT.includes(k)&&RS_ST.some(s=>E.stats[s]>0)) RS0[k]={stats:E.stats,desc:E.desc}; }
+/* (how each was made: taken again at the end of 157-gear-tiers.js, which changes them) */
+function rsTake(){ for(const k in RS0) delete RS0[k]; for(const k in EQUIP){ const E=EQUIP[k]; if(E.slot==='acc'&&E.stats&&!RS_NOT.includes(k)&&RS_ST.some(s=>E.stats[s]>0)) RS0[k]={stats:E.stats,desc:E.desc}; } }
+rsTake();
 const rsPts=k=>{ const S=RS0[k].stats; return RS_ST.reduce((a,s)=>a+Math.max(0,S[s]||0)/(s==='hp'?RS_HP:s==='mp'?RS_MP:1),0); };
 /* how it would be with its points in st (null: as it was made) */
 function rsStats(k,st){ const S=RS0[k].stats, own=RS_ST.filter(s=>S[s]>0); if(!st||own.length===1&&own[0]===st) return S; const p=rsPts(k), o={}; for(const s in S) if(S[s]<0) o[s]=S[s];

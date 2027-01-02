@@ -163,7 +163,7 @@ The full details of every tool are in `CLAUDE.md`. Perchance prompts are in `too
 - `?alltest&fest=spring|summer|fall` (and `&what=patch|punt|show|flowers|cook|boards|derby|boil|spit|evening|shelf|cup`): the festivals;
   `festTest('fall','patch')` in the console.
 - `?alltest&well`: the second night, and down the well; `wellTest('night'|'bottom'|'crawl'|'playroom'|'doll'|'after'|'home')` in the console jumps to a step.
-- `?alltest&ship` (`&ship=boat|bells|captain|ginger|locker|greg` and so on): the Fermata; `shipTest('greg')` in the console (Greg's in Cypress Slough, by Florida Man's; `shipTest('gregfight')` the duel, `shipTest('sheet')` the locker's hint sheet).
+- `?alltest&ship` (`&ship=boat|bells|captain|ginger|locker|greg` and so on): the Fermata; `shipTest('greg')` in the console (Greg's in Cypress Slough, by Florida Man's; `shipTest('gregfight')` the duel, `shipTest('gregagain')` his rematch for the Excalipaw, `shipTest('sheet')` the locker's hint sheet).
 - `?alltest&home=<home>`: the villagers' homes (gingerhome, dochome, kenhome, lilhome, philhome (Scooter's), oldpaper, rubyroom, and since Dec 31, evening, the rooms over the shops, chasonup, capnup, philup, and the Slough Shack, shack); `homeTest('lilhome',23)` in the console for an hour.
 - `?alltest&cabin` (`&cabin=evening`): Gerald's house; `cabinTest('evening')` in the console.
 - `?alltest&cave` (`&cave=cave|behind|boat|door`): the sea cave and Panama's boat; `caveTest('behind')` in the console.

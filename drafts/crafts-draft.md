@@ -1,5 +1,7 @@
 # Sister Colette's crafts, rethought (Dec 22, 2026)
 
+**Jan 1, 2027: every amount below has been cut, to 5 of one thing at most and 3 or less for nearly all.**
+
 The user: "Some of the things she can craft are just pest drops, and some are unique equipment. I'd prefer for it to mostly be unique
 equipment (can make a few more items if needed), and have different tiers of items become available with the heartwood tiers."
 

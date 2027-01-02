@@ -103,7 +103,7 @@ SHOP_CUTOUT = set()
 # ones (eyes and letters are under 800 px, the gaps beside them far more). Seed packets are
 # photos covered in lettering: none unless listed here (their hanging holes).
 POCKET_MIN = 30
-SHOP_POCKET_MIN = {'soccer ball': 0, 'judge card': 0, 'melon crate': 0, 'flute polish': 0, 'shell polish': 0, 'eye drops': 0, 'fang polish': 0, 'honey mead': 0,
+SHOP_POCKET_MIN = {'twilight coat': 0, 'soccer ball': 0, 'judge card': 0, 'melon crate': 0, 'flute polish': 0, 'shell polish': 0, 'eye drops': 0, 'fang polish': 0, 'honey mead': 0,
                    'white undershirt': 0,   # (it's white all over, inside its outline: the user, Dec 20)
                    'bouncy ball': 0,        # (its eyes and teeth: the user, Dec 21)
                    'exotic bait': 0,        # (the box's white lettering: Dec 21)
@@ -125,8 +125,9 @@ SHOP_CLOSED = {'white undershirt', 'moonwhisker choker', 'ghost pipes', 'magnoli
 # ...and what's still background inside such an outline, cleared from points (the choker's ring, its clasp's loop)
 SHOP_CLOSED_HOLES = {'moonwhisker choker': [(512, 395), (512, 315), (508, 310), (516, 320), (505, 316), (520, 314)]}
 # pixel art whose own white is never the background's pure white: cleared exactly, wherever it is (pure_cut; Dec 30: the posy's bells had been bitten into)
-SHOP_PURE = {'graveyard posy': (245, 30), 'sea glass chime': (243, 30), 'pecan pie': (243, 1e9), 'fiddlehead skillet': (243, 1500), 'seaweed salad': (243, 1e9)}      # (from how white; and how big a patch of it inside the outline is a gap, not a shine)
+SHOP_PURE = {'mourning lace': (240, 12), 'graveyard posy': (245, 30), 'sea glass chime': (243, 30), 'pecan pie': (243, 1e9), 'fiddlehead skillet': (243, 1500), 'seaweed salad': (243, 1e9)}      # (from how white; and how big a patch of it inside the outline is a gap, not a shine)
 # thin white things with dark marks of their own at the edge: no fleck clean-up (defleck)
+SHOP_CREAM = {'hollow stump', 'sailcloth poncho', 'turkey call', 'root-knit cardigan'}          # (their specks are creamier: defleck's wider range)
 SHOP_PALE_EDGE = {'moonwhisker choker', 'panther whisker', 'heron plume', 'moonlit feather', 'edelweiss', 'spanish moss', 'sprout',
                   'ghostly locket', 'silver flute', 'hot toddy', 'pale root', 'stethoscope'}      # (their own thin silver and glass)
 SHOP_HOLES = {'spanish moss': 5, 'red spider lily': 5, 'flower arch': 12,         # (the white between its slats and vines: the user, Dec 22; its white flowers aren't pure white)
@@ -891,7 +892,8 @@ def fit_to(still, frame, pad=40):
 # Kaitlyn's flutes, in the game's order (FLUTE_INFO in js/00-core.js), and the shop picture
 # each is made from (shop items/<Name>, mouthpiece at the top)
 FLUTES = [('recorder', 'wooden recorder'), ('silver', 'silver flute'), ('dizi', 'mystic dizi'),
-          ('fife', 'bamboo fife'), ('muramatsu', 'muramatsu'), ('rosewood', 'rosewood flute'), ('boneflute', 'bone flute')]
+          ('fife', 'bamboo fife'), ('muramatsu', 'muramatsu'), ('rosewood', 'rosewood flute'), ('boneflute', 'bone flute'),
+          ('driftflute', 'driftwood flute')]
 FLUTE_HAND_LEN = 60     # in her hand (flutes.png): this long laid flat, in device px
 FLUTE_BIG_LEN = 200     # the menu cursor (flutes_big.png): mouthpiece to foot, in device px
 
@@ -921,7 +923,8 @@ def build_flutes():
     for key, name in FLUTES:
         f = pics.get(name)
         if not f: continue
-        a = trim(remove_white(load(f), CROP_HOLE), 4)
+        a = load(f); cut = remove_white(a, CROP_HOLE)
+        a = trim(defleck(cut, a) if key == 'driftflute' else cut, 4)
         (mx, my), (fx, fy) = flute_axis(a)
         ang = np.degrees(np.arctan2(fy - my, fx - mx)); ln = np.hypot(fx - mx, fy - my)
         # in her hand: turned so the foot points left and the mouthpiece right
@@ -1223,7 +1226,7 @@ def build_items():
             floor = (hsv[..., 2] > 140) & (hsv[..., 1] < 85); floor[:int(im.shape[0] * SHOP_FLOOR[name])] = False
             im[floor, 3] = 0
         if name in SHOP_PURE: im = pure_cut(src, *SHOP_PURE[name])
-        if name not in SHOP_PALE_EDGE and name not in SHOP_PHOTOS: im = defleck(im, src, 13, 78) if name in SHOP_PURE else defleck(im, src)
+        if name not in SHOP_PALE_EDGE and name not in SHOP_PHOTOS: im = defleck(im, src, 13, 78) if name in SHOP_PURE else defleck(im, src, 13, 110) if name in SHOP_CREAM else defleck(im, src)
         im = trim(im)
         im = shrink(im, SHOP_BOX / max(im.shape[:2]))
         shop.append((name, im))

@@ -13,7 +13,8 @@
    - The Captain on the quarterdeck: THE CAPTAIN'S FIGHT, then capAfter.
    - The parcel, to Ginger (THE MURAMATSU).
    - Greg's locker on the gun deck (THE LOCKER), and Greg (GREG'S FIGHT), who isn't aboard: his note says "the big bridge", which is the boardwalk in Cypress Slough by
-     Florida Man's fish camp (GREG_AT). At the end of the fight he draws the blade he's been saving: the Excalipaw (gregPaw, SHIPW.paw), Tituba's. Then the Genji Gloves.
+     Florida Man's fish camp (GREG_AT). Beaten, he gives up the Genji Gloves. Once the Heartwood's Ancient he writes, and in
+     a second, harder fight (GREG_AGAIN, gregDue) he draws the blade he's been saving: the Excalipaw (gregPaw, SHIPW.paw), Tituba's.
    dungS('ship') (saved) is S here: aboard (the day she first came), rung (how many bells, in order), open (the rope's undone), recipe, captain (the day he
    was relieved), locker (she's read the door), sheet (the cheat sheet in the hold), note (she's opened it), greg (the day he was beaten), paw (the day he gave up the Excalipaw), met (she's met him), cut (cutlasses picked up).
    G.story.mura: {page (the order book shown), parcel, left (the day it was left with Ginger), letter (the day hers came), done}.
@@ -124,10 +125,16 @@ const SHIPW=(()=>{ const C=(t,f)=>({say:'npc',who:{name:"The Captain"},text:t,..
   /* the blade he's been saving (the user, Dec 24): the last thing in the fight, once he'd have gone down. Each: what he says (or what's seen), how long it stays */
   paw:[["\"WAIT! Wait. Time out.\"",1900],["\"You're GOOD. You're the best I've EVER fought.\"",2300],["\"There's one I've never drawn. I've been SAVING it.\"",2400],["\"For a truly WORTHY opponent. For YOU!\"",2300],["\"The most LEGENDARY blade of them ALL!\"",2400],
     ["\"BEHOLD! EXCALI...\"",2300],["\"...paw?\"",2000],["\"It's got little TOES.\"",2200],["\"This is for a CAT!\"",2300],["\"NINE YEARS I've been saving this!\"",2300]],
-  gregPaw:[GR("And THIS. I tried it on. It goes on my THUMB.")], pawFits:K('grin',"I know somebody it'll fit."), pawLater:K('questioning',"(...I'd have to know a cat.)"),
-  gregPawLate:[GR("KAITLYN! I forgot! I had one more! The most LEGENDARY blade of them ALL! I was SAVING it!"),GR("...It's for a cat.")],
+  /* (Jan 1, 2027, the user's: the last blade waits for a second fight, once the tree's Ancient: GREG_AGAIN) */
+  gregNext:[GR("There's ONE I didn't draw! The LAST one! I'm SAVING it!"),K('questioning',"For what?"),GR("For NEXT time! Get STRONGER! Get your TREE stronger! I'll get stronger TOO! I'll do a PUSH-UP!")],
+  gregAgain:[GR("KAITLYN! You got BIGGER! Not taller. BIGGER!"),K('side-eye',"Thanks, Greg."),GR("I did it! I did a PUSH-UP!"),K('questioning',"Just the one?"),GR("I did it REALLY WELL!"),K('questioning',"Didn't you give me your gloves?"),GR("I got OVEN MITTS! TWO pairs! I wear them on top of EACH OTHER! That's everything TWICE!")],
+  gregAgainAsk:{title:"Greg",sub:"He's wearing four oven mitts.",go:"\"Let's see it, Greg.\"",no:"Not yet"},
+  gregLetter:{from:"Greg",title:"Greg: NEXT TIME IS NOW",text:["KAITLYN!","IT'S GREG! FROM THE BRIDGE!","I can see your tree from here. It got HUGE! So I did my push-up. I did it this MORNING. I'm READY.","Remember the blade I was SAVING? I'm DONE saving it! Come back to the BRIDGE and let's DO THIS!","Bring snacks. I'm out of snacks.","GREG","P.S. Florida Man helped me with the stamp. It's a picture of him."]},
+  gregAgainWon:[GR("HA! ...Ha! I KNEW it'd be you!")],
+  gregPaw:[GR("Here. It's YOURS. I tried it on. It goes on my THUMB.")], pawFits:K('grin',"I know somebody it'll fit."), pawLater:K('questioning',"(...I'd have to know a cat.)"),
   gregSharpie:[K('questioning',"(Under GREG, in the same marker, it says KAITLYN. He's spelled it right and everything.)"),K('questioning',"Greg... why were you even on that ship?"),GR("Going home! Was that not the Pensacola ferry?"),K('concerned',"..."),GR("I THOUGHT it was taking a while!")],
-  gregAfter:[[GR("Kaitlyn! How are the gloves? Did you finish a sandwich yet? You CAN'T, can you!")],[GR("How's the cat? Is she LEGENDARY?")],[GR("The old captain never came back up. Nice fella! Never once checked my ticket!")],[K('warm-smile',"Greg, Pensacola's just down the coast. You could walk."),GR("And leave the BRIDGE?")]],
+  gregCat:[GR("How's the cat? Is she LEGENDARY?")],
+  gregAfter:[[GR("Kaitlyn! How are the gloves? Did you finish a sandwich yet? You CAN'T, can you!")],[GR("The old captain never came back up. Nice fella! Never once checked my ticket!")],[K('warm-smile',"Greg, Pensacola's just down the coast. You could walk."),GR("And leave the BRIDGE?")]],
   /* he and Florida Man, whose dock it is */
   gregFlor:met=>[FM("HEY! BIG FELLA! That there's my DOCK!"),GR("It's a BRIDGE!"),FM("It's a DOCK! I got PAPERWORK!"),GR("...Is it LAMINATED?"),FM("You BET it is."),GR("(Oh, he's GOOD.)"),K(met?'side-eye':'questioning',met?"(It's a menu.)":"(Who's THAT?)")],
   florBet:FM("FIVE BUCKS ON THE LITTLE ONE!"), florWon:FM("HA! Pay up, turtle."), florLost:FM("Turtle says that's five bucks."),
@@ -666,6 +673,8 @@ function giveParcel(){ playStory(SHIPW.give.concat([{run:()=>{ const M=muraS(); 
 const MURA_STAGE=5, muraReady=()=>{ const M=G.story.mura; return !!(M&&M.left&&M.letter); };
 MAILW.letters.ginger_flute=SHIPW.letter;
 MAIL_CHECKS.push(()=>{ const M=G.story.mura; if(!M||!M.left||M.done||M.letter||G.day<M.left+2||heartwoodStage()<MURA_STAGE) return; M.letter=G.day; mailSend('ginger_flute'); });
+MAILW.letters.greg_again=SHIPW.gregLetter;
+MAIL_CHECKS.push(()=>{ if(shipS().greg&&gregDue()) mailSend('greg_again'); });      /* (he wants a rematch) */
 function getFlute(){ const M=muraS(); if(!muraReady()){ playStory(SHIPW.notYet); return; } const drac=G.party.includes('dracula');
   playStory(SHIPW.arrived.concat(bookStep('arrived'),SHIPW.arrived2,[{run:()=>{ G.gear.muramatsu=1; M.done=G.day; if(drac) M.drac=G.day; }},{popup:SHIPW.gotFlute,item:{gear:'muramatsu'}}],fmLearn(),[{run:()=>{ G.story.fermata=G.day; }}],drac?SHIPW.dracula:[],[{run:()=>autoSave()}])); }
 { const opts=folkOptions; folkOptions=function(who){ const L=opts(who); if(who.name==='Ginger'&&G.area==='music'){ const M=G.story.mura; if(M&&M.parcel&&!M.left&&G.goods.parcel) L.unshift({id:'parcel',name:SHIPW.parcelOpt,mark:true,run:giveParcel}); else if(M&&M.left&&!M.done) L.unshift({id:'flute',name:SHIPW.fluteOpt,mark:muraReady(),run:getFlute}); } return L; }; }
@@ -711,6 +720,8 @@ function drawLocker(dt){ const Q=SHIP.lock, L=lockLay(), S=clamp((G.t-Q.shake)/3
 /* ================= GREG'S FIGHT =================
    Lv.48; everything he does lands twice (gregHits), the second at GREG_TWICE. Every other turn he draws a famous sword, announces it, and uses it; one of them,
    Excaliburt, is a fake that always does exactly 1. At half HP: BOTH hands, a turn more a round and two swords at once. Nothing's lost by losing. */
+/* (the rematch: GREG_AGAIN {hp, atk, lv}; SHIP.gregRe while it's on. The first fight is just the swords and the gloves) */
+const GREG_AGAIN={hp:17000,atk:640,lv:50}, gregDue=()=>{ const S=shipS(); return !!S.greg&&!S.paw&&S.greg!==G.day&&!G.gear.excalipaw&&(GATES_OFF||heartwoodStage()>=5); };
 const GREG_HP=17000, GREG_ATK=640, GREG_TWICE=0.8, GREG_SWORDS=[['excalibur',{pow:1.25,kind:'hit',col:'#ffe9a0',fx:'slash'}],['durandal',{pow:0.62,kind:'all',col:'#ffb070',fx:'slash'}],['masamune',{pow:0.78,kind:'hit',pierce:true,col:'#a8d8ff',fx:'slash'}],['burt',{burt:true,kind:'hit',pow:0.01,col:'#ff8ad0',fx:'bash'}],['joyeuse',{pow:0.5,kind:'all',st:'confuse',p:0.22,col:'#d0a0ff',fx:'slash'}],['tizona',{pow:0.95,kind:'hit',st:'scared',p:0.45,col:'#9affb0',fx:'slash'}]];
 const GREG_NAMES={excalibur:"Excalibur",durandal:"Durandal",masamune:"The Masamune",joyeuse:"Joyeuse",tizona:"Tizona",burt:"Excaliburt"};
 PESTS.greg={name:"Greg",proper:true,hp:GREG_HP,atk:GREG_ATK,acts:2,furyActs:3,def:26,agi:24,get xp(){ return Math.round(xpNeed(48)*0.55); },coin:2400,min:1,col:'#d83a2a',lv:48,where:'swamp',boss:true,noChamp:true,canFlee:0.95,slips:2,size:1.12,
@@ -729,9 +740,9 @@ function gregTurn(f,orig){ const O=B.gr; if(!O.both&&f.hp<f.maxhp*0.5){ O.both=t
 function gregHits(f,sk,T,ch,cv,sh,hits){ if(sk.kind!=='hit'&&sk.kind!=='all'||!T.length){ hits(f,sk,T,ch,cv,sh); return; } const O=B.gr;
   if(sk.burt){ const id=T[0], land=n=>{ if(!B||B.over||!standing(id)) return; const s=slotOf(id), M=member(id); M.hp=Math.max(1,M.hp-1); pop("-1",s.x+n*12,headOf(id)-n*6,'#ff8a8a',22); hitSound('miss'); }; B.pending=(B.pending||0)+1; land(0); bLater(()=>{ B.pending--; land(1); B.log=big(SHIPW.burt); },300); return; }
   hits(f,sk,T,ch,cv,sh); B.pending=(B.pending||0)+1; bLater(()=>{ B.pending--; if(!B||B.over||f.hp<=0) return; const L=sk.kind==='all'?B.party.filter(id=>standing(id)&&!has(id,'gulped')):T.filter(standing); if(L.length){ const was=B.log; hits(f,{...sk,pow:sk.pow*GREG_TWICE,p:(sk.p||0)*0.5},L,ch,cv,null); B.log=[was,B.log].filter(Boolean).join("  "); if(B.log.length>70) B.log=B.log.slice(was.length).trim(); } },320); }
-function gregFight(o){ o=o||{}; enemySheet('greg'); const P=G.player, snap=capSnap(); G.scene='world'; SHIP.gregNext={snap,...o}; if(o.quick) startBattle({species:'greg',lv:48,x:P.x,y:P.y},['greg']); else { enterBattle({species:'greg',lv:48,x:P.x,y:P.y,hp:1},['greg']); if(G.scene==='world') SHIP.gregNext=null; } }
-{ const st=startBattle; startBattle=function(p,...a){ const N=p&&p.species==='greg'&&SHIP.gregNext; if(p&&p.species==='greg') SHIP.gregNext=null; const r=st(p,...a); if(p&&p.species==='greg'&&B){ const f=B.foes[0]; { let hp=f.hp; Object.defineProperty(f,'hp',{enumerable:true,configurable:true,get:()=>hp,set:v=>{ if(v<=0&&B&&B.gr&&B.gr.f===f&&B.gr.paw!==3){ v=1; if(!B.gr.paw) B.gr.paw=1; } hp=v; }}); }          /* (he can't go down till he's drawn the last one: gregPaw) */
-    B.gr={f,used:[],n:0,snap:N&&N.snap||capSnap(),noEnd:N&&N.noEnd}; f.mad=true; f.madNot=true; } return r; };
+function gregFight(o){ o=o||{}; SHIP.gregRe=!!o.re; const lv=o.re?GREG_AGAIN.lv:48; enemySheet('greg'); const P=G.player, snap=capSnap(); G.scene='world'; SHIP.gregNext={snap,...o}; if(o.quick) startBattle({species:'greg',lv,x:P.x,y:P.y},['greg']); else { enterBattle({species:'greg',lv,x:P.x,y:P.y,hp:1},['greg']); if(G.scene==='world'){ SHIP.gregNext=null; SHIP.gregRe=false; } } }
+{ const st=startBattle; startBattle=function(p,...a){ const N=p&&p.species==='greg'&&SHIP.gregNext; if(p&&p.species==='greg') SHIP.gregNext=null; const r=st(p,...a); if(p&&p.species==='greg'&&B){ const f=B.foes[0], re=!!(N&&N.re); if(re){ const kh=GREG_AGAIN.hp/GREG_HP; f.maxhp=Math.round(f.maxhp*kh); f.hp=f.maxhp; f.atk*=GREG_AGAIN.atk/GREG_ATK; } { let hp=f.hp; Object.defineProperty(f,'hp',{enumerable:true,configurable:true,get:()=>hp,set:v=>{ if(v<=0&&B&&B.gr&&B.gr.re&&B.gr.f===f&&B.gr.paw!==3){ v=1; if(!B.gr.paw) B.gr.paw=1; } hp=v; }}); }          /* (the second time, he can't go down till he's drawn the last one: gregPaw) */
+    B.gr={f,used:[],n:0,snap:N&&N.snap||capSnap(),noEnd:N&&N.noEnd,re}; f.mad=true; f.madNot=true; } return r; };
   const fa=foeActs; if(typeof foeActs==='function') try{ foeActs=function(f){ return fa(f); }; }catch(e){}          /* (a const there: his extra turn is newRound's, below) */
   const nr=newRound; newRound=function(){ const O=gregOn()&&B.gr; if(O) O.f.mad=!!O.both; nr(); if(O) O.f.mad=true; };
   const next=nextActor; nextActor=function(){ if(gregOn()&&!B.over&&(B.gr.paw===1||B.gr.paw===2)){ gregPaw(); return; } return next(); };
@@ -766,7 +777,7 @@ function gregSword(c){ const Q=B.gr.show, t=G.t-Q.t; if(t>1900){ B.gr.show=null;
 /* Where he is (the user, Dec 24): "the big bridge" is the boardwalk in Cypress Slough, by Florida Man's fish camp, from when she's read his note; he stays on after.
    Florida Man is on his dock every fair day till they've fought, and has things to say about whose bridge it is. */
 const GREG_AT={x:492,y:381}, GREG_R=62;
-const gregHere=()=>G.area==='swamp'&&!openingOn()&&!!shipS().note, gregWaits=()=>!!shipS().note&&(!shipS().greg||shipS().greg===G.day), gregFlor=()=>gregHere()&&florHere()&&!FLOR.off;
+const gregHere=()=>G.area==='swamp'&&!openingOn()&&!!shipS().note, gregWaits=()=>!!shipS().note&&(!shipS().greg||shipS().greg===G.day||gregDue()), gregFlor=()=>gregHere()&&florHere()&&!FLOR.off;
 const gregSolid=(x,y)=>{ if(!gregHere()) return false; const d=(px,py)=>Math.hypot((px-GREG_AT.x)/2.4,py-GREG_AT.y); return d(x,y)<11&&d(G.player.x,G.player.y+9)>=11; };
 const nearGreg=()=>gregHere()&&Math.hypot(G.player.x-GREG_AT.x,G.player.y+9-GREG_AT.y)<GREG_R;
 const gregTarget=()=>nearGreg()?{o:'greg',x:GREG_AT.x,y:GREG_AT.y,w:150,h:150,bubble:true}:null;
@@ -782,14 +793,14 @@ camera=(was=>function(){ const c=was(); if(G.area!=='swamp'){ SHIP.gregCam=0; re
   if(SHIP.gregCam>0.005){ const w=SCR_W/ZV, want=clamp((GREG_AT.x+FLOR.x)/2+(w<290?(290-w)/2:0)-w/2,0,placeW(PLACES.swamp)-w); c.x+=(want-c.x)*SHIP.gregCam; } return c; })(camera);      /* (the view goes over to take them both in, or on a tall screen, him) */
 const florGregSays=()=>gregHere()&&!shipS().met?SHIPW.florGreg[0]:null;      /* (Florida Man, asked before she's been to see him: florInteract) */
 function talkGreg(){ const S=shipS(), W=SHIPW.gregAsk, day=G.clock>=6*60&&G.clock<19*60;
-  if(S.greg&&!S.paw){ playStory(SHIPW.gregPawLate.concat(pawGiven())); return; }
-  if(S.greg){ const F=gregFlor(), L=F?SHIPW.gregAfter.concat(SHIPW.gregBoth.map(florTurns)):SHIPW.gregAfter; playStory(shipOne('greg',L)); return; }
+  if(gregDue()){ const A=SHIPW.gregAgainAsk; playStory((S.again?SHIPW.gregBack:SHIPW.gregAgain).concat([{run:()=>{ S.again=S.again||G.day; askFolk({name:"Greg"},{title:A.title,sub:A.sub,none:W.not,answers:[{name:A.go,say:(gregFlor()?florTurns([SHIPW.florBet]):[]).concat([{run:()=>gregFight({re:true})}])},{name:A.no,say:W.not}]}); }}])); return; }
+  if(S.greg){ const F=gregFlor(), L0=S.paw?SHIPW.gregAfter.concat([SHIPW.gregCat]):SHIPW.gregAfter, L=F?L0.concat(SHIPW.gregBoth.map(florTurns)):L0; playStory(shipOne('greg',L)); return; }
   const flor=gregFlor()&&!S.flor; if(flor) S.flor=G.day; const two=flor?florTurns(SHIPW.gregFlor(!!G.story.florMet)):[];
   const L=S.met?SHIPW.gregBack.concat(two):SHIPW.gregHello.concat(day?SHIPW.gregDay:[],two,SHIPW.gregDuel); S.met=S.met||G.day;
   playStory(L.concat([{run:()=>askFolk({name:"Greg"},{title:W.title,sub:W.sub,none:W.not,answers:[{name:W.go,say:(gregFlor()?florTurns([SHIPW.florBet]):[]).concat([{run:()=>gregFight()}])},{name:W.no,say:W.not}]})}])); }
 const pawGiven=()=>[{run:()=>{ shipS().paw=G.day; G.gear.excalipaw=Math.max(1,G.gear.excalipaw||0); }},{popup:"Got the Excalipaw!",item:{gear:'excalipaw'}},G.allies&&G.allies.tituba?SHIPW.pawFits:SHIPW.pawLater,{run:()=>autoSave()}];
-function gregAfter(over){ const S=shipS(); if(over!=='win'){ playStory([{wait:350}].concat(SHIPW.gregLost,gregFlor()?florTurns([SHIPW.florLost]):[])); return; } const F=gregFlor()?florTurns([SHIPW.florWon]):[]; S.greg=G.day;
-  playStory([{wait:350}].concat(SHIPW.gregWon,[{run:()=>{ G.gear.twincharm=Math.max(1,G.gear.twincharm||0); }},{popup:"Got the Genji Gloves!",item:{gear:'twincharm'}}],SHIPW.gregSharpie,SHIPW.gregPaw,pawGiven(),F,[{run:()=>autoSave()}])); }
+function gregAfter(over){ const S=shipS(); if(over!=='win'){ playStory([{wait:350}].concat(SHIPW.gregLost,gregFlor()?florTurns([SHIPW.florLost]):[])); return; } const F=gregFlor()?florTurns([SHIPW.florWon]):[], re=SHIP.gregRe; SHIP.gregRe=false; S.greg=G.day; if(re){ playStory([{wait:350}].concat(SHIPW.gregAgainWon,SHIPW.gregPaw,pawGiven(),F)); return; }
+  playStory([{wait:350}].concat(SHIPW.gregWon,[{run:()=>{ G.gear.twincharm=Math.max(1,G.gear.twincharm||0); }},{popup:"Got the Genji Gloves!",item:{gear:'twincharm'}}],SHIPW.gregSharpie,G.gear.excalipaw?[]:SHIPW.gregNext,F,[{run:()=>autoSave()}])); }
 FOLK_TALK["Cap'n"].lines.push({t:SHIPW.capnBridge,once:'bigbridge',now:true,w:4,if:()=>!!shipS().note&&!shipS().met});
 TALK_VOICE['the captain']=[210,'triangle']; TALK_VOICE.deckhand=[300,'sine']; TALK_VOICE['the cook']=[250,'sine']; TALK_VOICE.greg=[170,'square'];
 
@@ -810,6 +821,7 @@ function shipTest(what){ if(!ALL_TEST&&!PARTY_TEST) return "Open the game with ?
   if(what==='sheet'){ delete S.sheet; go('hold',312,187); return "The cheat sheet's on the box."; }
   if(what==='locker'){ delete S.note; go('gundeck',LOCKER.at[0],LOCKER.at[1]-9); return "The locker."; }
   if(what==='greg'){ S.note=G.day; delete S.greg; delete S.met; delete S.flor; G.clock=11*60; go('swamp',390,390); return "On the big bridge."; }
+  if(what==='gregagain'){ S.note=G.day; S.greg=Math.max(0,G.day-1)||0.5; delete S.paw; delete S.again; delete G.gear.excalipaw; G.clock=11*60; go('swamp',425,390); return "He's been training."; }
   if(what==='gregfight'){ S.note=G.day; delete S.greg; go('swamp',425,390); gregFight(); return "Greg."; }
-  return "boat, deck, bells, open, gundeck, galley, hold, captain, fight, relieve, after, ginger, flute, page, sheet, locker, greg, gregfight"; }
+  return "boat, deck, bells, open, gundeck, galley, hold, captain, fight, relieve, after, ginger, flute, page, sheet, locker, greg, gregfight, gregagain"; }
 if(SHIP_URL){ const iv=setInterval(()=>{ try{ if(typeof G!=='undefined'&&G&&G.scene==='world'&&!B&&assetsReady>=5&&areaReady()&&!openingOn()){ clearInterval(iv); shipTest(SHIP_URL[1]||'boat'); } }catch(e){} },500); }

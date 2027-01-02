@@ -261,7 +261,7 @@ def main():
         fh.write("/* made by tools/build_sundress.py: Kaitlyn in her sunflower sundress (js/132-sundress.js): her map sheets, fights, knocked out, faces and doll, their\n   parts maps (STYLE_SETS), mixed pixels (NB_MIX) and the part of its own the cloth is (after Nightbloom's in STYLE_PARTS) */\n")
         fh.write("const SD_ART=%s;\nif(typeof STYLE_PARTS!=='undefined'&&typeof NB_MIX!=='undefined'){ if(!STYLE_PARTS.includes('%s')) STYLE_PARTS.push('%s'); Object.assign(STYLE_SETS,%s); Object.assign(NB_MIX,%s); }\n" % (J(data), PART, PART, J(has('_parts.png')), J(has('_mix.png'))))
     print('wrote', OUT_JS)
-    if 'map' in want: import steady_eyes; steady_eyes.steady('sundress')
+    if 'map' in want: import steady_eyes; steady_eyes.steady('sundress'); import hair_specks; hair_specks.run()
 
 
 if __name__ == '__main__': main()

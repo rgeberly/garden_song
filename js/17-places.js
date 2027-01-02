@@ -931,7 +931,7 @@ const TOWN_SHOPS={
   /* Ginger's music shop: flutes and things for them, and sheet music for new songs to
      practice at the music stand */
   music:{title:"Ginger's Music Shop", tabs:[
-    {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi',...(heartwoodStage()>=3?['rosewood']:[]),'reedwhistle','brasswhistle','tinwhistle','polish','cloth','metronome','cardigan']).concat(goodRows(MUSIC_SUPPLIES))},
+    {name:"Instruments", empty:"You have everything I sell!", items:()=>gearRows(['fife','silver','dizi',...(heartwoodStage()>=3?['rosewood']:[]),'tinwhistle','polish','cloth','metronome','cardigan']).concat(goodRows(MUSIC_SUPPLIES))},
     {name:"Sheet music", empty:"Nothing new in yet. Check back soon!", items:()=>
       PRACTICE_SONGS.filter(s=>!songKnown(s)).map(s=>({name:s.name,cost:s.cost,art:{shop:'sheet music'},
         desc:"A new song to practice at home: up to "+practiceXp(1,s)+" EXP a day.",buy:()=>{ G.sheets.push(s.id); }}))}]},
@@ -942,9 +942,9 @@ const TOWN_SHOPS={
   /* Lil sells gear, buys forage, fish and what pests leave behind, and sells back
      anything she bought from you (G.pawn) for half again as much */
   junk:{title:"Raisin Brands", startTab:()=>sellGoods().length?1:0, tabs:[
-    {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['redcollar','dogdentures','charm','can','basket','apron','overalls','redflannel','coinpurse','venomcaps','hoodie','mosswrap','acorncap','thimblehelmet','fangcaps',
+    {name:"Buy", empty:"Sold out — you have it all!", items:()=>gearRows(['redcollar','dogdentures','charm','can','basket','apron','overalls','redflannel','coinpurse','venomcaps','hoodie','mosswrap','thimblehelmet','fangcaps',
       'kickers','scalecharm','scarf','clover','fangpolish','bell',
-      'clawtips','ribbon','catnip','moonstone','dentures','mossshell','sunstone','shellpolish']).concat(goodRows(JUNK_SUPPLIES))},
+      'clawtips','ribbon','catnip','moonstone','dentures','sunstone','shellpolish']).concat(goodRows(JUNK_SUPPLIES))},
     {name:"Sell", empty:"Nothing to sell — try foraging on the mountain!", items:()=>{
       const L=sellGoods().map(k=>({sell:true,name:GOODS[k].name,count:G.goods[k],cost:starLot(k,1,goodsPrice),art:{good:k},
         note:catName(goodCat(k))+(spareGear(k)&&goodCat(k)==='equip'?" (a spare)":""),desc:(hasStars(k)?starCount(k)+".  ":"")+(GOODS[k].flavor?GOODS[k].flavor+" ":"")+"You can buy it back later for "+buyBackPrice(k)+"c.",btn:"Sell 1  ·  "+starLot(k,1,goodsPrice)+"c",

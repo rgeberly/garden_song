@@ -212,7 +212,7 @@ function shelfBack(o,L,LG,n,cell){ const Q=L.list, pulse=0.65+0.35*Math.sin(G.t/
     b.fillStyle=sel?'rgba(150,180,255,.30)':'rgba(10,15,42,.36)'; b.beginPath(); b.roundRect(c.x+2,c.y+2,c.w-4,c.h-4,6); b.fill();
     if(sel){ b.strokeStyle='rgba(255,224,138,'+(on?pulse:0.4)+')'; b.lineWidth=on?1.8:1.2; b.stroke(); }
     if(D){ b.globalAlpha=D.ok?1:0.34; if(L.wide) shelfIcon(D,c.x+c.w/2,c.y+c.h/2-12,Math.min(c.w-14,c.h-38)); else shelfIcon(D,c.x+4+(c.h-8)/2,c.y+c.h/2,c.h-10); b.globalAlpha=1; } }); }
-const shelfIcon=(D,cx,cy,box)=>{ if(!(D.pic&&drawShopPic(D.pic,cx,cy,box,box))) drawGoodIcon(b,D.id,cx,cy,box); };          /* (pic: a picture that isn't the good's own) */
+const shelfIcon=(D,cx,cy,box)=>{ if(!(D.pic&&drawShopPic(D.pic,cx,cy,box,box))&&GOODS[D.id]) drawGoodIcon(b,D.id,cx,cy,box); };          /* (pic: a picture that isn't the good's own) */
 function shelfWords(o,L,LG,n,cell,title){ const Q=L.list;
   TSfit(title,L.grid.x+L.grid.w/2,L.grid.y+(L.wide?28:21),L.wide?L.grid.w-20:L.grid.w-190,L.wide?28:24,WIN_TXT.title,'center',true,0.6);
   clipTo(m,Q.x,Q.y,Q.w,Q.h);
@@ -310,7 +310,7 @@ function drawCrafts(dt){ const K=CRF, n=K.L.length, L=kitLay(K.top,n), st=glide(
   if(!C){ wrapLines(TOWN_SHOPS.craft.tabs[0].empty,16,L.card.w-40).forEach((l,i)=>TS(l,L.card.x+L.card.w/2,L.card.y+L.card.h/2-12+i*14,16,WIN_TXT.body,'center')); return; }
   { const x=D.tx, w=D.tw, wd=L.wide, y=D.ty, bag=G.goods[C.make]||0, lh=wd?13:12, had=gear||(craftGear(C)===C.make?C.make:null), words=had?equipDesc(had):[g.flavor,g.use||g.eat?cap(effText(goodEffect(C.make)))+".":""].filter(Boolean).join(" ");
     TSfit(crfName(C),x,y,w,wd?27:24,craftOk(C)?WIN_TXT.title:WIN_TXT.dim,'left',true);
-    if(had) TS(gear?"Yours to wear":"One's yours already",x,y+(wd?21:18),14,gear?WIN_TXT.gold:WIN_TXT.dim,'left'); if(bag&&!crfAs(C)) TS(bag+" in your bag",x+w,y+(wd?21:18),14,WIN_TXT.mp,'right');
+    if(had) TS(gear?"Yours to wear":"One's yours already",x,y+(wd?21:18),14,gear?WIN_TXT.gold:WIN_TXT.dim,'left'); if(had) drawTier(m,had,x+w,y+(wd?16:14),wd?15:12,{right:true}); if(bag&&!crfAs(C)&&!had) TS(bag+" in your bag",x+w,y+(wd?21:18),14,WIN_TXT.mp,'right');
     wrapLines(words,14.5,w).slice(0,D.lines).forEach((l,i)=>TS(l,x,y+(wd?41:35)+i*lh,14.5,had?WIN_TXT.good:WIN_TXT.note,'left'));
     if(W) W.forEach((q,i)=>{ if(q.on&&q.d) TS(q.d>0?"▲":"▼",x+i*(D.fs+5)+D.fs-1,D.faceY+D.fs+1,12,q.d>0?WIN_TXT.good:WIN_TXT.bad,'center',true); }); }
   D.chips.forEach((c,i)=>{ const q=N[i], has=q.have>=q.n, col=has?WIN_TXT.good:WIN_TXT.bad, cnt="Have "+q.have+" · need "+q.n;

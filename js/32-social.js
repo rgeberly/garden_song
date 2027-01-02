@@ -218,8 +218,8 @@ const giftEmpty=(name,thanks)=>giftedToday(name)?thanks||name+" already got a gi
    still shows only once she's come across all it takes (seenGood). The gear itself, and most recipes, are in 61-gear50.js (CRAFT_GEAR, CRAFTS_NEW). */
 const CRAFTS_WAS=['silverfang','clawcharm','wishbone','moonfeather','mask','collar','stickypaws','lostring','pearl','spoon','velvetantler'];
 const CRAFTS=[
-  {make:'cocoon',      fee:60, needs:[['bristle',8]],stage:0},              /* (silk: what the sewn things take; the first is Tiny One's Silk Cape, as ever) */
-  {make:'jaguarbikini',fee:250,needs:[['jaguarpelt',6],['cocoon',2]],stage:3},     /* (the only way to have it, sewn with silk: the user, Dec 15) */
+  {make:'cocoon',      fee:60, needs:[['bristle',5]],stage:0},              /* (silk: what the sewn things take; the first is Tiny One's Silk Cape, as ever) */
+  {make:'jaguarbikini',fee:250,needs:[['jaguarpelt',3],['cocoon',2]],stage:3},     /* (the only way to have it, sewn with silk: the user, Dec 15) */
 ];
 const craftOk=C=>C.needs.every(([k,n])=>(G.goods[k]||0)>=n);
 /* (a recipe shows once she's come across everything it takes: no spoilers) */

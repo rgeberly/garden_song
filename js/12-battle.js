@@ -2677,8 +2677,8 @@ function winRewards(){
   const all=B.party.concat(everyone().filter(id=>!B.party.includes(id))), from={}; all.forEach(id=>{ const M=member(id); from[id]={lv:M.lv,xp:M.xp,next:M.next}; });
   /* drops: each pest may leave an ordinary thing, or (rarely) a special one */
   const drops=B.stolen.slice();            /* what Tituba snitched is already in the basket */
-  beaten.forEach(f=>{ const D=PEST_DROPS[f.sp]; if(!D) return;
-    const k=PESTS[f.sp].trophy||Math.random()<RARE_P*(f.champ?CHAMP_RARE:1)*(1+partyPerk('rare'))?D[1]:f.champ||Math.random()<DROP_P?D[0]:null;
+  beaten.forEach((f,i)=>{ const D=PEST_DROPS[f.sp]; if(!D) return;
+    const k=PESTS[f.sp].trophy||certainFind(f,i,beaten)||Math.random()<RARE_P*(f.champ?CHAMP_RARE:1)*(1+partyPerk('rare'))?D[1]:f.champ||Math.random()<DROP_P?D[0]:null;
     if(k){ gainDrop(k); drops.push(k); } });   /* (gear: the first one found is kept to wear) */
   B.win={xp,coins,bonus,seed,from,who:all,t:0,drops,tick:0};
   G.coins+=coins; if(seed) G.seeds[seed]=(G.seeds[seed]||0)+1;
@@ -3507,7 +3507,7 @@ function drawBattleScene(dt){
     const sq=rc*rc*(f.hitBig?0.18:0.12)*Math.cos((1-rc)*9);                /* a squash that springs back */
     if(sq){ b.save(); b.translate(x,y); b.scale(1+sq,1-sq); b.translate(-x,-y); }
     drawEnemyArt(b,f.sp,x,y,p.s,pose);
-    { const al=b.globalAlpha, bx=foeBox(f); occ.push(occOf(f.again=c=>{ c.globalAlpha=al; if(sq){ c.translate(x,y); c.scale(1+sq,1-sq); c.translate(-x,-y); } drawEnemyArt(c,f.sp,x,y,p.s,pose); },p.y,x,Math.max(bx.w,bx.h)*1.1,bx.h*1.7+p.lift+20,f)); }
+    { const al=b.globalAlpha, bx=foeBox(f); occ.push(occOf(f.redraw=c=>{ c.globalAlpha=al; if(sq){ c.translate(x,y); c.scale(1+sq,1-sq); c.translate(-x,-y); } drawEnemyArt(c,f.sp,x,y,p.s,pose); },p.y,x,Math.max(bx.w,bx.h)*1.1,bx.h*1.7+p.lift+20,f)); }
     b.globalAlpha=1;
     const prep=B.prep&&B.prep.f===f?Math.abs(Math.sin(B.prep.t/90))*0.75:0;
     flashOver(art,x,y,Math.max(f.flash/250,prep)*(1-f.fade));
@@ -3535,7 +3535,7 @@ function drawBattleScene(dt){
     if(p.a<1||p.flip){ if(p.a>0.02){ b.save(); b.globalAlpha*=p.a; if(p.flip){ b.translate(p.x,0); b.scale(-1,1); b.translate(-p.x,0); } drawMember(b,p.id,p.x,p.y,k); b.restore(); } return; }      /* (Behind You: blinkAt) */
     const py=p.y-(p.lift||0); if(p.ghosts) for(const g of p.ghosts){ const t0=B.anim.t; b.save(); b.globalAlpha*=g.a; B.anim.t=g.t; try{ drawMember(b,p.id,g.x,g.y,k); } finally{ B.anim.t=t0; b.restore(); } }
     drawMember(b,p.id,p.x,py,k); occ.push(occOf(c=>drawMember(c,p.id,p.x,py,k),p.y,p.x,120,190,p.id));
-    if(p.among) B.foes.filter(f=>f.fade<1&&f.again&&foeSpot(f).y>p.y+3).sort((a,z)=>foeSpot(a).y-foeSpot(z).y).forEach(f=>{ b.save(); f.again(b); b.restore(); });      /* (over among the pests: those nearer than them are in front) */
+    if(p.among) B.foes.filter(f=>f.fade<1&&f.redraw&&foeSpot(f).y>p.y+3).sort((a,z)=>foeSpot(a).y-foeSpot(z).y).forEach(f=>{ b.save(); f.redraw(b); b.restore(); });      /* (over among the pests: those nearer than them are in front) */
     const r=mrc(p.id); if(r>0.3) flashOver(c=>drawMember(c,p.id,0,0,k),p.x,p.y,(r-0.3)/0.7);
   });
   if(typeof blFront==='function') blFront();           /* (the log in the forests' corner, over whoever's there: 122-back-layers.js) */
