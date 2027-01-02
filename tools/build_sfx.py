@@ -1,6 +1,6 @@
 """Builds the game's sound effects from the art folder's sfx/ recordings.
 
-    python tools/build_sfx.py
+    python tools/build_sfx.py [--only <start of a name>]      (--only: just those, the rest left as they are)
 
 Each sfx/<name>.wav (or .mp3) becomes assets/audio/sfx/<key>.m4a, and js/data/sounds.js lists
 them (SOUNDS: key -> {files, dur}). The key is the file name in lower case with spaces
@@ -22,7 +22,7 @@ instead, so the game can repeat it without a seam.
 How loud each one plays in the game is then set by SOUND_VOL in js/03-audio.js.
 Needs: pip install imageio-ffmpeg librosa soundfile scipy
 """
-import os, re, glob, json, subprocess, tempfile
+import os, re, sys, glob, json, subprocess, tempfile
 import numpy as np, librosa, soundfile as sf, imageio_ffmpeg
 from scipy.signal import butter, sosfiltfilt
 
@@ -122,10 +122,14 @@ def main():
     sounds = {}
     # each sound's takes, numbered 1, 2, 3... in name order (a sound with one take keeps its key)
     takes = {}
-    for path in sorted(glob.glob(os.path.join(ART, '*.wav')) + glob.glob(os.path.join(ART, '*.mp3')), key=lambda p: os.path.basename(p).lower()):   # (.mp3 too: Dec 14)
+    only = key_of(sys.argv[sys.argv.index('--only') + 1]) if '--only' in sys.argv else None
+    for path in sorted(glob.glob(os.path.join(ART, '*.wav')) + glob.glob(os.path.join(ART, 'quail', '*.wav')) + glob.glob(os.path.join(ART, '*.mp3')), key=lambda p: os.path.basename(p).lower()):   # (.mp3 too: Dec 14)
         if os.path.basename(path).lower().startswith('ambience '): continue      # (long background recordings: tools/build_ambience.py's, fetched only where they're heard)
+        if os.path.basename(path).lower().startswith('quail calls'): continue      # (cut into single calls, in quail/, by tools/cut_quail.py)
         takes.setdefault(key_of(os.path.splitext(os.path.basename(path))[0]), []).append(path)
-    for old in glob.glob(os.path.join(OUT_AUDIO, '*.m4a')): os.remove(old)       # (no stale takes left behind)
+    if only:
+        takes = {k: v for k, v in takes.items() if k.startswith(only)}; sounds = json.loads(re.search(r'^const SOUNDS=(.*);$', open(OUT_JS, encoding='utf-8').read(), re.M).group(1)); sounds = {k: v for k, v in sounds.items() if not k.startswith(only)}
+    for old in glob.glob(os.path.join(OUT_AUDIO, (only or '') + '*.m4a')): os.remove(old)       # (no stale takes left behind)
     for key, paths in sorted(takes.items()):
       for i, path in enumerate(paths):
         file = key if len(paths) == 1 else '%s_%d' % (key, i + 1)
@@ -144,7 +148,7 @@ def main():
     with open(OUT_JS, 'w', encoding='utf-8') as f:
         f.write('/* made by tools/build_sfx.py from the art folder\'s sfx/ recordings:\n'
                 '   key -> its files in assets/audio/sfx/ (takes of one sound) and the longest one\'s length in seconds */\n')
-        f.write('const SOUNDS=' + json.dumps(sounds, separators=(',', ':')) + ';\n')
+        f.write('const SOUNDS=' + json.dumps(dict(sorted(sounds.items())), separators=(',', ':')) + ';\n')
     print(len(sounds), 'sounds ->', os.path.relpath(OUT_JS, ROOT))
 
 

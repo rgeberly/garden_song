@@ -700,9 +700,9 @@ function placeInteract(){
     const nm=GOODS[k].name; say("Found "+(/^[aeiou]/i.test(nm)?"an ":"a ")+nm+"! A rare flower from the top of the mountain."); sfxAt('summit_flower'); passTime(5); autoSave(); return; }
   const g=nearGather();
   if(g>=0){ const k=gatherAt(g), two=Math.random()<hwPerk('gather'); { const S=gatherSpots()[g]; for(let i=0;i<(two?2:1);i++) popOut((c,x,y,box)=>drawGoodIcon(c,k,x,y,box),S[0],S[1],i*2); } gatherPicked().push(g); G.goods[k]=(G.goods[k]||0)+(two?2:1);   /* (two: the Heartwood's Forager's Fortune) */
-    say((two?"Found two of "+GOODS[k].name+"!":"Found "+(GOODS[k].one?aOrAn(GOODS[k].name):GOODS[k].name)+"!")+tinyFoundText(k)); sfxAt('gather'); passTime(5); autoSave(); return; }
+    say(tinyGotText(k,two)||(two?"Found two of "+GOODS[k].name+"!":"Found "+(GOODS[k].one?aOrAn(GOODS[k].name):GOODS[k].name)+"!")); sfxAt('gather'); passTime(5); autoSave(); tinyEnough(k); return; }
   if(nearPond()){ if(!G.rod) say("You'll need a rod and reel. Cap'n Dolph sells them in town."); else startFishing(); return; }
-  { const t={town:"Sweetbay is bustling today.",beach:"The sea breeze is lovely.",cove:"The sea breeze is lovely.",mountain:"The mountain air is lovely."}[G.area]; if(t) say(t); }
+  { const t={town:"Sweetbay is bustling today.",beach:"The sea breeze is lovely.",cove:"The sea breeze is lovely.",mountain:"The mountain air is lovely."}[G.area]; if(t&&!(G.msgT>0)) say(t); }      /* (never over what she's just been told: a second press hid "Got a Twig!", Jan 1) */
 }
 /* a shop that closes (TOWN_HOURS) with her inside: its keeper says so, then she's shown out to town */
 const CLOSING={cafe:"Sorry, we're closed now! Kitchen opens again at 8. Go eat a real dinner, sis.",
@@ -946,15 +946,16 @@ const TOWN_SHOPS={
       'kickers','scalecharm','scarf','clover','fangpolish','bell',
       'clawtips','ribbon','catnip','moonstone','dentures','mossshell','sunstone','shellpolish']).concat(goodRows(JUNK_SUPPLIES))},
     {name:"Sell", empty:"Nothing to sell — try foraging on the mountain!", items:()=>{
-      const L=sellGoods().map(k=>({sell:true,name:GOODS[k].name,count:G.goods[k],cost:goodsPrice(k),art:{good:k},
-        note:catName(goodCat(k))+(spareGear(k)&&goodCat(k)==='equip'?" (a spare)":""),desc:(GOODS[k].flavor?GOODS[k].flavor+" ":"")+"You can buy it back later for "+buyBackPrice(k)+"c.",btn:"Sell 1  ·  "+goodsPrice(k)+"c",
-        buy:()=>{ G.goods[k]--; if(G.goods[k]<=0) delete G.goods[k]; G.coins+=goodsPrice(k); pawn(k,1); }}));
-      if(L.length){ const tot=sellGoods().reduce((a,k)=>a+goodsPrice(k)*G.goods[k],0), n=sellGoods().reduce((a,k)=>a+G.goods[k],0);
-        const U=uselessGoods(), ut=U.reduce((a,k)=>a+goodsPrice(k)*G.goods[k],0), un=U.reduce((a,k)=>a+G.goods[k],0);
+      const L=sellGoods().map(k=>({sell:true,name:GOODS[k].name,count:G.goods[k],cost:starLot(k,1,goodsPrice),art:{good:k},
+        note:catName(goodCat(k))+(spareGear(k)&&goodCat(k)==='equip'?" (a spare)":""),desc:(hasStars(k)?starCount(k)+".  ":"")+(GOODS[k].flavor?GOODS[k].flavor+" ":"")+"You can buy it back later for "+buyBackPrice(k)+"c.",btn:"Sell 1  ·  "+starLot(k,1,goodsPrice)+"c",
+        buy:()=>{ G.coins+=starLot(k,1,goodsPrice); G.goods[k]--; if(G.goods[k]<=0) delete G.goods[k]; pawn(k,1); }}));
+      if(L.length){ const tot=sellGoods().reduce((a,k)=>a+starLot(k,G.goods[k],goodsPrice),0), n=sellGoods().reduce((a,k)=>a+G.goods[k],0);
+        const U=uselessGoods(), ut=U.reduce((a,k)=>a+starLot(k,G.goods[k],goodsPrice),0), un=U.reduce((a,k)=>a+G.goods[k],0);
         if(U.length&&U.length<sellGoods().length) L.unshift({sell:true,all:true,name:WIDE?"Sell trinkets and spares":"Sell trinkets",cost:ut,art:{shop:'harvest basket'},
           desc:"Sell "+(un>1?"the "+un+" trinkets and spare pieces of gear":"it")+". Anything to eat, use, wear or craft with is kept.",btn:"Sell them  ·  "+ut+"c",
           done:"Sold them all for "+ut+"c!",
           buy:()=>{ G.coins+=ut; U.forEach(k=>{ pawn(k,G.goods[k]); delete G.goods[k]; }); }});
+        L.unshift(extrasRow({keys:sellGoods,have:k=>G.goods[k]||0,price:goodsPrice,sum:(k,n)=>starLot(k,n,goodsPrice),take:(k,n)=>{ pawn(k,n); G.goods[k]-=n; if(G.goods[k]<=0) delete G.goods[k]; }}));
         L.unshift({sell:true,all:true,name:"Sell everything",cost:tot,art:{shop:'harvest basket'},desc:"Sell all "+n+" of your forage, fish and pest finds.",btn:"Sell all  ·  "+tot+"c",
           buy:()=>{ G.coins+=tot; sellGoods().forEach(k=>{ pawn(k,G.goods[k]); delete G.goods[k]; }); }}); }
       return L; }},

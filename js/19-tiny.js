@@ -51,7 +51,7 @@ const tinyEggFound=()=>[
   {say:'kaitlyn',face:'kaitlyn-determined',text:"Maybe I need to...rehabilitate it. I'll need to build a nest."},
   ...meetOut(),
   {run:()=>{ G.story.tiny='egg'; addGood('egg');
-    say("Got the Tiny Egg! Gather "+TINY_NEED+" Twigs and "+TINY_NEED+" Pinestraw on the trail."); sfxAt('found_popup'); }},
+    say("Got the Tiny Egg! Gather "+TINY_NEED+" Twigs and "+TINY_NEED+" bundles of Pinestraw on the trail."); sfxAt('found_popup'); }},
 ];
 /* Twigs and pinestraw among the trail's gathering spots, while she still needs them:
    about one spot in five (three or four a day) (s: the spot's number for the day, from gatherAt) */
@@ -61,8 +61,18 @@ function tinyGather(s){
   if(!(tw||pn)||(s>>3)%5!==0) return null;
   return tw&&pn?((s>>5)%2?'twig':'pinestraw'):tw?'twig':'pinestraw';
 }
-/* "Found a Twig! (2/3)" */
-const tinyFoundText=k=>(k==='twig'||k==='pinestraw')&&G.story.tiny==='egg'?"  ("+Math.min(have(k),TINY_NEED)+"/"+TINY_NEED+")":"";
+/* "Got a Twig!", how many there are so far at the foot of the screen meanwhile (the user, Jan 1, 2027), and with enough of both she says so, once */
+const tinyGotText=(k,two)=>k==='twig'?two?"Got two Twigs!":"Got a Twig!":k==='pinestraw'?two?"Got two bundles of Pinestraw!":"Got some Pinestraw!":"";
+const tinyAll=()=>have('twig')>=TINY_NEED&&have('pinestraw')>=TINY_NEED;
+function tinyEnough(k){ if(k!=='twig'&&k!=='pinestraw') return; TINY_CNT[k]=G.t; if(G.story.tiny!=='egg'||!tinyAll()||G.story.tinyEnough) return; G.story.tinyEnough=G.day;
+  playStory([{wait:700},{say:'kaitlyn',face:'kaitlyn-warm-smile',text:"I think that's enough. Time to go home and build a nest. Somewhere warm...maybe by the fireplace?"}]); }
+const TINY_CNT={twig:-1e9,pinestraw:-1e9};
+const tinyCounting=()=>G.area==='mountain'&&!G.indoors&&G.story.tiny==='egg'&&(!tinyAll()||G.t-Math.max(TINY_CNT.twig,TINY_CNT.pinestraw)<2600)&&(G.scene==='world'||G.scene==='story'&&story&&story.steps[story.i]&&!story.steps[story.i].say&&!story.steps[story.i].popup&&!story.steps[story.i].art);
+const tinyCountBox=()=>{ const w=176, h=40, up=WIDE&&!wideStrip()&&G.msgT>0?66:0; return WIDE?{x:Math.round((SCR_W-w)/2),y:VIEW_H-h-9-up,w,h}:{x:8,y:clockY(),w,h}; };          /* (tall: beside the clock, clear of her) */
+function drawTinyCount(words){ if(!tinyCounting()) return; const Q=tinyCountBox(); if(!words) rpgWin(Q,CLOCK_GLASS);
+  ['twig','pinestraw'].forEach((k,i)=>{ const x=Q.x+12+i*(Q.w/2-4), cy=Q.y+Q.h/2, n=Math.min(have(k),TINY_NEED), t=G.t-TINY_CNT[k], z=t>=0&&t<500?1+0.35*Math.sin(t/500*Math.PI):1;
+    if(!words){ b.fillStyle='rgba(232,238,255,.82)'; b.beginPath(); b.roundRect(x-3,cy-15,32,30,6); b.fill(); drawGoodIcon(b,k,x+13,cy,(k==='twig'?30:27)*z); } else      /* (on a pale tile: a twig's thin and dark) */
+      TS(n+"/"+TINY_NEED,x+34,cy+7,24,n>=TINY_NEED?WIN_TXT.gold:WIN_TXT.title,'left',true); }); }
 
 /* ---------- the nest on the hearth ---------- */
 function nearTinyNest(f=1){
@@ -274,3 +284,5 @@ function tinyTest(step,lv){
   else return "Steps: egg, nest, hatch, worms, grown, fight";
   return "Tiny One quest: "+step+" (day "+G.day+", "+season()+")";
 }
+/* (how many twigs and bundles of pinestraw so far, drawn with the clock: drawTinyCount) */
+drawClockBack=(was=>function(){ was(); drawTinyCount(false); })(drawClockBack); drawClockText=(was=>function(){ was(); drawTinyCount(true); })(drawClockText);

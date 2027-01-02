@@ -63,8 +63,8 @@ let nearDizzy=()=>{ const d=!openingOn()&&!NIGHT1.on&&dizzyHere(); return !!d&&M
    and Dizzy's neck is where it is in each picture (sprawled as she fell, curled up, standing). She's drawn in front of Dizzy meanwhile (dizzySortY).
    opToDizzy: a story's step that runs her there (through any points first). */
 const DIZ_PET={sprawl:[-68,-8],lie:[-60,1.1],stand:[-69,-21.5]};
-function dizzyPetSpot(d){ const o=DIZ_PET[d.pose==='lie'||d.pose==='up'||d.pose==='down'?(d.sprawl?'sprawl':'lie'):'stand'], f=d.face?-1:1, q=G.indoors?houseKait(d.y)/SC/houseK():placeKait(d.y)/WORLD_ZOOM/SC;
-  return {x:d.x+f*o[0]*q, y:d.y+o[1]*q-(G.indoors?0:12), flip:!!d.face}; }
+function dizzyPetSpot(d){ const o=DIZ_PET[d.pose==='lie'||d.pose==='up'||d.pose==='down'?(d.sprawl?'sprawl':'lie'):'stand'], f=d.face?-1:1, h=typeof omHand==='function'?omHand():[0,0], q=G.indoors?houseKait(d.y)/SC/houseK():placeKait(d.y)/WORLD_ZOOM/SC;
+  return {x:d.x+f*(o[0]+h[0])*q, y:d.y+(o[1]+h[1])*q-(G.indoors?0:12), flip:!!d.face}; }
 const opToDizzy=(via=[])=>({run:()=>{ const s=dizzyPetSpot(DIZ); OP.mv=OP.mv.filter(v=>v.who!=='K'); OP.mv.push({who:'K',path:via.map(p=>p.slice()).concat([[s.x,s.y]]),run:true,dir:2}); }});
 const dizzySortY=(d,ky)=>KACT&&KACT.k==='kneel'&&Math.abs(G.player.x-d.x)<60&&Math.abs(ky-d.y)<30?Math.min(d.y,ky-0.01):d.y;
 const DIZ_SHUT=1100;                 /* ms her eye takes to close (DIZ.shutT: when it began; the ending) */

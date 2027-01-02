@@ -28,13 +28,13 @@ SPR = os.path.join(ROOT, 'assets', 'sprites')
 STYLE_PARTS = ['skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'eyes', 'boots', 'freckles', 'bikini', 'lips', 'glasses', 'blush', 'legs']    # (as the doll's DOLL_PARTS)
 # sets where her bikini is (Dec 14: the user's bikini art in one flat lime key colour, found exactly: build_doll.lime_of;
 # the game paints it in the colour or print she wears, and always, as the lime's never shown)
-LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout', 'ptbikini', 'ptbikinibattle', 'batlbikini', 'kobikini')
+LIME_SETS = ('bikini', 'bikiniswim', 'bikinirun', 'swimin', 'swimout', 'ptbikini', 'ptbikinibattle', 'batlbikini', 'kobikini', 'mapkickbikini', 'kneelbikini')
 # (socks and tights: never in her bikini. Changing, they come and go with her skirt (the user, Dec 21): changing back, from the frame it's
 # pulled up, the 35th; changing in, till it starts to fall, the 15th. Until then: none changing in, and back only from the 50th, her pose)
 LEGS_FROM = {'swimout': 34}
 LEGS_TILL = {'swimin': 14}
 RAISED = ('run', 'batl')                  # (sets where a boot's held up high: build_doll.raised_boots)
-ONLY_BIKINI = ('bikini', 'bikiniswim', 'bikinirun', 'ptbikini', 'ptbikinibattle', 'batlbikini', 'kobikini')       # (her in just her bikini: no flannel, skirt or boots)
+ONLY_BIKINI = ('bikini', 'bikiniswim', 'bikinirun', 'ptbikini', 'ptbikinibattle', 'batlbikini', 'kobikini', 'mapkickbikini', 'kneelbikini')       # (her in just her bikini: no flannel, skirt or boots)
 
 
 
@@ -738,6 +738,19 @@ def write_whole(path, text):
 
 TO_EDGE = ('skin', 'plaid', 'cuff', 'shirt', 'skirt', 'hair', 'boots', 'bikini', 'legs')
 RIM, RIM_REACH = 3.2, 3.2           # (how near her line a rim pixel is, and how near the part it joins, px)
+def white_top(f,p):
+    """her undershirt where it was taken for a rolled-up cuff (kicking and running at a slant it was, so it stayed white under a dyed one: Jan 1, 2027): cuffs are a pale green, it's
+    plain white. p: the parts, painted as the map's red; gives the pixels that are shirt"""
+    b,g,r=[f[...,i].astype(int) for i in range(3)]; gr=g-(r+b)/2; lo=np.minimum(np.minimum(r,g),b); hi=np.maximum(np.maximum(r,g),b)
+    c=(p==STYLE_PARTS.index('cuff')+1)&(f[...,3]>128); seed=c&(lo>205)&(gr<7); near=c&((lo>200)&(gr<17)|(gr<6.5)&(lo>95))&(hi-lo<40)
+    n,l,s,_=cv2.connectedComponentsWithStats(near.astype('uint8'),connectivity=8); k=np.bincount(l[seed],minlength=n); ok=(k>=5)&(k>=0.2*s[:,4]); ok[0]=False; m=ok[l]
+    # (the thin rim left between it and her flannel or skin: what's two pixels wide at most there)
+    for _ in range(2):
+        r_=c&~m; fat=cv2.erode(cv2.copyMakeBorder(r_.astype('uint8'),1,1,1,1,cv2.BORDER_CONSTANT),np.ones((3,3),'uint8')); fat=cv2.dilate(fat,np.ones((3,3),'uint8'))[1:-1,1:-1]>0
+        t=cv2.dilate(m.astype('uint8'),np.ones((3,3),'uint8'))>0; m|=r_&~fat&t
+    return m
+
+
 def to_edge(P, f, pt=None):
     """a frame's parts run out to her line (the user, Dec 16): the thin rim the finders leave between a part and her
     outline (her hair's and skin's darker edge) joins the part beside it, so a dye or tan goes right up to the line.
@@ -798,6 +811,9 @@ def main():
             ('pt', 'portrait.png', lambda H, W: [(0, 0, W, H)], True, None),
             ('ptbikini', 'portrait_bikini.png', lambda H, W: [(0, 0, W, H)], True, None),
             ('ptbikinibattle', 'portrait_bikini_battle.png', lambda H, W: [(0, 0, W, H)], True, None)]
+    OK_ = js_const('OUTFIT_KICK', 'js/data/outfit_moves.js').get('bikini'); ON_ = js_const('OUTFIT_KNEEL', 'js/data/outfit_moves.js').get('bikini')          # (her kick on the map and her kneeling in it: tools/build_outfit_moves.py)
+    for k_, M_ in (('mapkickbikini', OK_), ('kneelbikini', ON_)):
+        if M_: SETS.append((k_, os.path.basename(M_['img']), grid(M_['cw'], M_['ch']), False, None))
     BBM = js_const('BATL_BIKINI_META', 'js/data/battle_bikini.js') if os.path.exists(os.path.join(ROOT, 'js', 'data', 'battle_bikini.js')) else None
     if BBM:                       # (her battle sheet in her bikini: tools/build_battle_bikini.py)
         bbf = [f for r in BBM['rows'] for f in r['f']]
@@ -813,9 +829,13 @@ def main():
              'swimin': lambda R_: {'group': [0] * len(R_), 'loop': False}, 'swimout': lambda R_: {'group': [0] * len(R_), 'loop': False},
              'bikini': lambda R_: dict(by_y(BK['ch'], True)(R_), pair=2), 'bikiniswim': by_y(BS['ch'], True), 'bikinirun': by_y(BR['ch'], True)}
     if BBM: MOVES['batlbikini'] = by_row(BBM)
+    for k_, M_ in (('mapkickbikini', OK_), ('kneelbikini', ON_)):
+        if M_: MOVES[k_] = by_y(M_['ch'], False)
     # (where a print's measured from in a frame: [her feet's row in the cell, the blue that stands for it])
     ANCHOR = {'bikini': [BK['foot'], 192], 'bikinirun': [BR.get('foot', 173), 192], 'swimin': [SI['foot'], 192], 'swimout': [SO['foot'], 192],
               'bikiniswim': [BS['mid'], 128]}
+    for k_, M_ in (('mapkickbikini', OK_), ('kneelbikini', ON_)):
+        if M_: ANCHOR[k_] = [M_['foot'], 192]
     if BBM: ANCHOR['batlbikini'] = {'offs': [(f[4], f[5]) for f in bbf], 'y': 192, 1: 192}
     have = os.path.exists(os.path.join(ROOT, 'js', 'data', 'style.js'))
     made = js_const('STYLE_SETS', 'js/data/style.js') if have else {}
@@ -838,6 +858,8 @@ def main():
         if not portrait:          # (the line round her is no part of her: dye and clothes leave it black)
             for x, y, w, h in regions(*im.shape[:2]): P[y:y + h, x:x + w][outline.on_line(im[y:y + h, x:x + w])] = 0
             for x, y, w, h in regions(*im.shape[:2]): to_edge(P[y:y + h, x:x + w], im[y:y + h, x:x + w], painting[y:y + h, x:x + w] if painting is not None else None)
+        if key in ('mapkick', 'run', 'anim', 'batl', 'party'):
+            sh = white_top(im, P[..., 2]); P[..., 2][sh & (painting == 0 if painting is not None else True)] = STYLE_PARTS.index('shirt') + 1
         if key in ('ko', 'kobikini'): P = np.rot90(P, -1).copy(); im = np.rot90(im, -1).copy(); ko_fix(key, P, im)
         if key == 'inbed':        # (her lips and blush are only found with her eyes open; the same places asleep)
             w = im.shape[1] // 2 - 2; A, B = P[:, :w], P[:, -w:]; q = np.isin(B[..., 2], [STYLE_PARTS.index(n) + 1 for n in ('lips', 'blush')]) & (A[..., 2] == STYLE_PARTS.index('skin') + 1); A[q] = B[q]

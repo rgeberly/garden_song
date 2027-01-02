@@ -28,10 +28,19 @@ const PER_PAGE=8;
    as two digits (x01); each can be picked (shop.cIdx: 0 Buy, 1 Cancel, 2 tens, 3 ones) and
    turned up or down like a lock's wheel, 0-9 round, then kept between 1 and what she can have */
 const SHOP_MAX_QTY=99;
-const qtyMax=it=>it&&it.stock&&!it.sell?Math.max(1,Math.min(it.stock,SHOP_MAX_QTY,Math.floor(G.coins/it.cost))):1;
+/* Sell extras (Jan 1, 2027, the user's: twenty dungballs, keep five, and the same for everything at once): a row with excess {keys(), have(k), price(k), take(k,n), sum(k,n): what n of them come to (stars: 151-crop-stars.js)}.
+   Its confirm window's two digits are how many of each to keep (0 to 99; the last one picked is remembered: kgs-keep); what's over that is sold */
+let KEEP_N=5; try{ const k=parseInt(localStorage.getItem('kgs-keep')); if(k>=0&&k<=99) KEEP_N=k; }catch(e){}
+const overOf=(it,keep)=>it.excess.keys().map(k=>[k,it.excess.have(k)-keep]).filter(q=>q[1]>0);
+const overSum=(it,keep)=>overOf(it,keep).reduce((a,[k,n])=>[a[0]+n,a[1]+(it.excess.sum?it.excess.sum(k,n):n*it.excess.price(k))],[0,0]);
+const extrasRow=X=>({type:'town',sell:true,all:true,excess:X,name:"Sell extras",cost:overSum({excess:X},KEEP_N)[1],art:{shop:'harvest basket'},
+  desc:"Keep a few of each thing and sell the rest. You pick how many to keep.",btn:"Sell extras"});
+function sellExtras(it){ const keep=shop.qty, L=overOf(it,keep), [n,c]=overSum(it,keep); if(!n){ say("You don't have more than "+keep+" of anything."); sfxAt('cant_do_that'); return; }
+  KEEP_N=keep; try{ localStorage.setItem('kgs-keep',keep); }catch(e){} shop.confirm=null; L.forEach(([k,m])=>it.excess.take(k,m)); G.coins+=c; say("Sold "+n+" thing"+(n>1?"s":"")+" for "+c+"c!"); coinChime(); shopClampIdx(); autoSave(); }
+const qtyMax=it=>it&&it.excess?99:it&&it.stock&&!it.sell?Math.max(1,Math.min(it.stock,SHOP_MAX_QTY,Math.floor(G.coins/it.cost))):1;
 function shopDigit(pos,d){
   const m=qtyMax(shop.confirm), t=Math.floor(shop.qty/10), o=shop.qty%10;
-  const want=pos===2?((t+d+10)%10)*10+o:t*10+(o+d+10)%10, q=clamp(want,1,m);
+  const want=pos===2?((t+d+10)%10)*10+o:t*10+(o+d+10)%10, q=clamp(want,shop.confirm.excess?0:1,m);
   if(q!==want) sfxAt('cant_do_that');
   shop.qty=q;
 }
@@ -61,20 +70,22 @@ function shopItems(){
   if(shop.tab===TAB_YARD) return YARD.filter(g=>!(g.gear?G.gear:G.yard)[g.id]).map(g=>({type:'yard',...g,desc:cap(g.desc)+"."}));
   /* Sell: one row per crop carried, then Sell all */
   const l=cropList().map(sp=>{ const S=SPECIES[sp], n=G.crops[sp];
-    return {type:'crop',id:sp,sell:true,name:S.name,cost:sellPrice(sp),art:{crop:sp},
-      desc:"Sells for "+sellPrice(sp)+"c each. Or eat it: "+eatText(sp)+".",
-      note:"you have x"+n,btn:"Sell 1  ·  "+sellPrice(sp)+"c"}; });
+    const one=starLot(sp,1,sellPrice);          /* (the plainest goes first) */
+    return {type:'crop',id:sp,sell:true,name:S.name,cost:one,art:{crop:sp},
+      desc:hasStars(sp)?"Sells for "+starPrices(sp,sellPrice)+". You have "+starCount(sp)+".":"Sells for "+sellPrice(sp)+"c each. Or eat it: "+eatText(sp)+".",
+      note:"you have x"+n,btn:"Sell 1  ·  "+one+"c"}; });
   /* (forage, fish and what pests leave behind go to Lil's, Raisin Brands, in town) */
   if(l.length){ const n=cropList().reduce((a,sp)=>a+G.crops[sp],0), total=sellAllTotal();
+    l.unshift(extrasRow({keys:cropList,have:k=>G.crops[k]||0,price:sellPrice,sum:(k,n)=>starLot(k,n,sellPrice),take:(k,n)=>{ G.crops[k]-=n; if(G.crops[k]<=0) delete G.crops[k]; }}));
     l.unshift({type:'sellall',sell:true,name:"Sell all",cost:total,art:{shop:'harvest basket'},
       desc:"Sell all "+n+" things you are carrying.",btn:"Sell all  ·  "+total+"c"}); }
   return l;
 }
-const sellAllTotal=()=>cropList().reduce((a,sp)=>a+sellPrice(sp)*G.crops[sp],0);
+const sellAllTotal=()=>cropList().reduce((a,sp)=>a+starLot(sp,G.crops[sp],sellPrice),0);
 function sellCrop(sp,n){
   const k=Math.min(n,G.crops[sp]||0); if(!k) return 0;
-  G.crops[sp]-=k; if(G.crops[sp]<=0) delete G.crops[sp];
-  const got=sellPrice(sp)*k; G.coins+=got; return got;
+  const got=starLot(sp,k,sellPrice); G.crops[sp]-=k; if(G.crops[sp]<=0) delete G.crops[sp];
+  G.coins+=got; return got;
 }
 function sellAll(){
   let got=0, n=0; cropList().forEach(sp=>{ n+=G.crops[sp]; got+=sellCrop(sp,G.crops[sp]); });
@@ -105,7 +116,7 @@ function shopClampIdx(){
 function askBuy(i){
   const it=shopItems()[i]; if(!it) return;
   if(it.type==='town'&&(it.sell||it.now)&&!it.all){ townDeal(it); return; }       /* selling one (or a gift: now): no need to ask */
-  if(it.type==='town'&&it.all){ shop.confirm=it; shop.cIdx=0; return; }
+  if(it.type==='town'&&it.all){ shop.confirm=it; shop.cIdx=0; if(it.excess){ shop.qty=KEEP_N; shop.cIdx=3; } return; }
   if(it.type==='good'){ G.goods[it.id]--; if(G.goods[it.id]<=0) delete G.goods[it.id]; G.coins+=it.cost;
     say("Sold "+aOrAn(it.name)+" for "+it.cost+"c."); coinChime(); shopClampIdx(); autoSave(); return; }
   if(it.type==='crop'){ sellCrop(it.id,1); say("Sold "+aOrAn(it.name)+" for "+it.cost+"c.");
@@ -126,6 +137,7 @@ function townDeal(it,n){
   shopClampIdx(); autoSave();
 }
 function doBuy(){
+  if(shop.confirm&&shop.confirm.excess){ sellExtras(shop.confirm); return; }
   const it=shop.confirm, n=Math.min(shop.qty||1,qtyMax(it)); shop.confirm=null;
   if(it&&it.type==='town'){ townDeal(it,n); return; }
   if(it&&it.type==='sellall'){ sellAll(); shopClampIdx(); return; }
@@ -231,14 +243,15 @@ function shopConfirmBack(){ const Q=SHOP_QTY, many=qtyMax(shop.confirm)>1, Ly=co
 }
 function shopConfirmWords(){
     const C=shop.confirm, sellAllAsk=C.type==='sellall'||!!C.all, Q=SHOP_QTY, many=qtyMax(C)>1, n=many?shop.qty:1, Ly=confirmLay(many);
-    TS(sellAllAsk?"Sell everything?":"Confirm purchase",180,Ly.title,26,WIN_TXT.title,'center',true);
-    TS(sellAllAsk?C.desc:C.name,180,Ly.name,sellAllAsk?19:22,WIN_TXT.body,'center',true);
+    const ex=C.excess&&overSum(C,n);
+    TS(ex?"Sell extras":sellAllAsk?"Sell everything?":"Confirm purchase",180,Ly.title,26,WIN_TXT.title,'center',true);
+    TS(ex?"Keep how many of each?":sellAllAsk?C.desc:C.name,180,Ly.name,sellAllAsk?19:22,WIN_TXT.body,'center',true);
     if(many){
-      if(C.have!==undefined) TS("you have "+C.have,180,Ly.have,16,WIN_TXT.note,'center');
+      if(ex) TS(ex[0]?"sells "+ex[0]+" thing"+(ex[0]>1?"s":""):"nothing to sell over that",180,Ly.have,16,WIN_TXT.note,'center'); else if(C.have!==undefined) TS("you have "+C.have,180,Ly.have,16,WIN_TXT.note,'center');
       const my=Q.y+Q.h/2+9, ds=String(n).padStart(2,'0');
-      TS("x",qtyBoxX(2)-14,my,24,WIN_TXT.title,'center',true);
+      if(!ex) TS("x",qtyBoxX(2)-14,my,24,WIN_TXT.title,'center',true);
       [2,3].forEach((pos,i)=>TS(ds[i],qtyBoxX(pos)+Q.w/2,my,28,WIN_TXT.title,'center',true)); }
-    TS((sellAllAsk?"You get ":"Cost ")+C.cost*n+"c",180,Ly.cost,20,WIN_TXT.gold,'center',true);
+    TS((sellAllAsk?"You get ":"Cost ")+(ex?ex[1]:C.cost*n)+"c",180,Ly.cost,20,WIN_TXT.gold,'center',true);
     TS("your coins: "+G.coins+"c",180,Ly.cost+16,16,WIN_TXT.note,'center');
     TS(sellAllAsk?"Sell":"Buy",118,Ly.btn+27,24,WIN_TXT.title,'center',true);
     TS("Cancel",259,Ly.btn+27,24,WIN_TXT.title,'center',true);

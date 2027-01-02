@@ -310,7 +310,7 @@ const PEST_LATE=6, PEST_LATE_ATK=0.05, PEST_LATE_HP=0.03, PEST_LATE_CAP=11;
 function pestStats(sp,lv){
   const P=PESTS[sp], b=P.lv, L=Math.max(b,lv||b), d=L-b, kh=(L+2)/(b+2), ka=PEST_ATK_CURVE(L)/PEST_ATK_CURVE(b);
   const late=P.boss?0:clamp(L-PEST_LATE,0,PEST_LATE_CAP), la=1+PEST_LATE_ATK*late, lh=1+PEST_LATE_HP*Math.max(0,late-2);
-  if(P.tiny){ const l=Math.max(1,lv||b); return {hp:P.hp,atk:P.atk*PEST_ATK_CURVE(l)/PEST_ATK_CURVE(b),def:P.def,agi:P.agi+Math.max(0,l-b),xp:P.level?Array.from({length:+P.level},(_,i)=>xpNeed(l+i)).reduce((a,v)=>a+v,0):P.xp,coin:P.coin}; }      /* (Bingbong: the same few HP at any level, and worth a whole one; Panama Jr. Jr. three) */
+  if(P.tiny){ const l=Math.max(1,lv||b); return {hp:P.hp,atk:P.atk*PEST_ATK_CURVE(l)/PEST_ATK_CURVE(b),def:P.def,agi:P.agi+Math.max(0,l-b),xp:P.level?Math.round(Array.from({length:Math.ceil(+P.level)},(_,i)=>xpNeed(l+i)*Math.min(1,P.level-i)).reduce((a,v)=>a+v,0)):P.xp,coin:P.coin}; }      /* (Bingbong: the same few HP at any level, and worth a whole one; Panama Jr. Jr. three) */
   return {hp:Math.round(P.hp*kh*lh),atk:P.atk*ka*la,def:P.def*(1+0.06*d),agi:P.agi+d*0.5,xp:Math.round(P.xp*ka),coin:Math.round(P.coin*kh)};
 }
 /* the party's level: the average of who's out */

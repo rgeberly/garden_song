@@ -103,10 +103,17 @@ function runDust(){ const P=G.player; if(!FX2||!P.running||G.swim||G.indoors||(c
    in use are cut into rows (cutSheet, 00-core.js), her run made ready while she's still walking; one not drawn for a minute is let go.
    (One in her own dyes is a canvas already.) */
 const HER_KEPT=new Map(), HER_BIG=4e6;
-function herSheet(im,cw,ch){ if(!im||im.getContext||!(im.naturalWidth*im.naturalHeight>HER_BIG)) return im; let K=HER_KEPT.get(im), now=performance.now();
+function herSheet(im,cw,ch){ if(!im||!(im.naturalWidth*im.naturalHeight>HER_BIG)) return im; let K=HER_KEPT.get(im), now=performance.now();
+  /* (in her own dyes it's a canvas, and a whole one of those was sent over to the graphics chip again and again, 33 MB at a time: ten times the slow frames in
+     a dyed flannel than in her own clothes. So it's cut too, each row as it's first drawn: Jan 1, 2027) */
+  if(!K&&im.getContext){ K={}; HER_KEPT.set(im,K); const rows=[]; for(let y=0;y+ch<=im.naturalHeight+1;y+=ch){ const L=[]; for(let x=0;x+cw<=im.naturalWidth+1;x+=cw) L.push([x,y,cw,ch]); rows.push(L); } cutSheet(im,rows,true);
+    for(const [i,q] of HER_KEPT) if(q!==K&&now-q.used>60000){ if(i._free) i._free(); i._cut=null; HER_KEPT.delete(i); } }
   if(!K){ K={}; HER_KEPT.set(im,K); (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{ if(HER_KEPT.get(im)!==K||im._cut) return; const rows=[]; for(let y=0;y+ch<=im.naturalHeight+1;y+=ch){ const L=[]; for(let x=0;x+cw<=im.naturalWidth+1;x+=cw) L.push([x,y,cw,ch]); rows.push(L); } cutSheet(im,rows); });
     for(const [i,q] of HER_KEPT) if(q!==K&&now-q.used>60000){ if(i._free) i._free(); i._cut=null; HER_KEPT.delete(i); } }
   K.used=now; return im; }
+/* (and her fight sheet, 32 MB: a canvas for each of its rows, as each is first drawn) */
+const herRows=(im,R)=>{ if(!im||!(im.naturalWidth*im.naturalHeight>HER_BIG)) return; let K=HER_KEPT.get(im); const now=performance.now(); if(K){ K.used=now; return; } K={used:now}; HER_KEPT.set(im,K);
+  const M=[BATL_META,typeof BATL_BIKINI_META!=='undefined'&&BATL_BIKINI_META,typeof NB_BATL_META!=='undefined'&&NB_BATL_META,typeof SD_ART!=='undefined'&&SD_ART.battle,typeof CB_ART!=='undefined'&&CB_ART.battle].find(m=>m&&m.rows.includes(R)); if(M&&!im._cut) cutSheet(im,M.rows.map(r=>r.f),true); };
 let herRunAt=0;
 kaitlynFrame=(was=>function(dir,t,moving){ const f=was(dir,t,moving); if(!f) return f; f.img=herSheet(f.img,f.cw,f.ch);
   const P=G&&G.player, now=performance.now(); if(P&&now-herRunAt>1500){ herRunAt=now; const r=P.running; try{ for(const run of [true,false]){ P.running=run; const q=was(dir,0,true); if(q) herSheet(q.img,q.cw,q.ch); } } finally{ P.running=r; } }

@@ -4,7 +4,7 @@
    What's new to PESTS (what does it is in 12-battle.js, where each flag is read):
      tiny      every hit does 1 (3 for a critical or an inspired one), so do venom and poison; no trouble takes but Asleep, and that a quarter as often
      runs      [chance, chance once it's been hit]: runs off as its turn comes, from the second round on (f.fled: worth nothing)
-     level     worth a whole level at its own level (Bingbong)
+     level     how much of a level it's worth, at its own level (Bingbong 0.5; it was a whole one till Jan 1, 2027, the user's)
      shy       on the map it runs from her instead of at her (shyTick, below)
      again     the HP it gets back up with, once, the first time it falls (a share of it; under 1 HP is 1 HP)
      friends   how often two or three of it come together
@@ -16,7 +16,7 @@
    ================================================================ */
 Object.assign(PESTS,{
   /* Bottlenose Cove's */
-  bingbong:{name:"Bingbong",proper:true, hp:8,atk:20,def:4,agi:60,xp:1,coin:3,min:1,col:'#9ae830',lv:31,where:'any',tiny:true,runs:[0.4,0.6],level:true,shy:true,friends:1/6,dodge:0.35,noChamp:true,
+  bingbong:{name:"Bingbong",proper:true, hp:8,atk:20,def:4,agi:60,xp:1,coin:3,min:1,col:'#9ae830',lv:31,where:'any',tiny:true,runs:[0.4,0.6],level:0.5,shy:true,friends:1/6,dodge:0.35,noChamp:true,
           about:"Says his name. Runs away. Everybody in Sweetbay has a theory.",skills:[
     {name:"Boing",kind:'hit',pow:0.5,w:2,fx:'bash'},
     {name:"Raspberry",kind:'guard',w:2,fx:'fade',say:"Bingbong blows a raspberry. Nothing happens."},

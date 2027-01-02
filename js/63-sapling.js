@@ -78,6 +78,10 @@ function saplingMorning(){ const S=G.story; if(beatN('hoa')>0&&S.hoa!=='done'&&S
   if(S.hoa==='due'){ S.hoa='inspect'; S.hoaDay=G.day; S.hoaBeat=beatN('hoa'); } }
 /* (where he comes round by luck: only once this part of the story's behind her) */
 const hoaByLuck=()=>hoaAt()==='done';
+/* (once he's been beaten for the story he's only a pest who turns up in the garden, and can be run from like one; Cancer too, on his summer
+   nights: the user, Jan 1) */
+Object.defineProperty(PESTS.hoa,'canFlee',{configurable:true,enumerable:true,get:()=>hoaByLuck()?0.4:0});
+if(PESTS.cancer) Object.defineProperty(PESTS.cancer,'canFlee',{configurable:true,enumerable:true,get:()=>beatN('cancer')>0?0.4:0});
 /* the letter: the first moment she's outside */
 function hoaLetterTick(){ if(hoaAt()!=='letter'||G.area!=='garden'||G.indoors||G.scene!=='world'||G.poolSeq||G.cast||story||NIGHT1.on) return; const near=Math.hypot(G.player.x-DIZ_STEPS.foot[0],G.player.y-DIZ_STEPS.foot[1])<150; if(!near) return;
   G.story.hoa='summons'; G.player.moving=false; playStory([{wait:300}].concat(SAPW.found,[{run:paperSound}],letterPages(SAPW.letter),SAPW.read,[{run:()=>autoSave()}])); }

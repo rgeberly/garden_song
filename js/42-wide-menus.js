@@ -154,6 +154,7 @@ function drawCalendar(){
     b.globalAlpha=gone?0.5:1; b.fillStyle='rgba(24,32,74,.85)'; b.beginPath(); b.arc(cx,cy,r,0,TAU); b.fill();
     if(F) festFlag(b,cx,cy,r*0.64,F.icon); else weatherIcon(b,wxOf(first+d),cx,cy,r*0.64,false);
     if(calMark(first+d)){ const z=WIDE?30:15; drawShopPic('panama icon',WIDE?C.x+C.w-z*0.62-3:cx-r-4,cy+(WIDE?2:4),z,z*1.25); }
+    { const two=!WIDE&&calMark(first+d); bdayMark(first+d,WIDE?C.x+17:two?C.x+11:C.x+C.w/2-4,cy+(WIDE?0:two?-13:8),WIDE?30:two?15:17); }          /* (somebody's birthday: 152-tips-birthdays.js) */
     b.globalAlpha=1; if(calPick===d+1){ b.strokeStyle='#ffffff'; b.lineWidth=WIDE?3.4:2.6; b.shadowColor='#ffd870'; b.shadowBlur=(7+3*Math.sin(performance.now()/260))*SC; b.beginPath(); b.roundRect(C.x-1.5,C.y-1.5,C.w+3,C.h+3,7); b.stroke(); }
     b.restore(); }
   const m0=WIDE?14:9, y0=P.y+C0.low, half=WIDE?Math.round((P.w-28-10)*0.54):P.w-18, dayB={x:P.x+m0,y:y0,w:half,h:WIDE?P.h-C0.low-12:142}, nextB=WIDE?{x:P.x+m0+half+10,y:y0,w:P.w-28-10-half,h:dayB.h}:{x:P.x+m0,y:y0+148,w:half,h:P.h-C0.low-148-9};

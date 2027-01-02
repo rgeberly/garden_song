@@ -46,8 +46,8 @@ const DIFFICULTY={
   extreme:{name:"Extreme",spawn:1.2, hp:1.6, atk:1.75,xp:1,   focus:0.7, champ:2.5,smart:1.6, bossActs:1,about:"For RPG veterans: pests are much tougher and smarter, more are grumpy, and bosses act once more a round."}};
 const DIFF_ORDER=['story','easy','normal','hard','extreme'];
 /* Running (twice walking speed): hold B to run, hold B to walk, or B switches */
-const RUN_MODES={hold:"Hold B to run",walk:"Hold B to walk",toggle:"B switches"}, RUN_ORDER=['hold','walk','toggle'];
-const runWanted=()=>{ const held=btnBHeld||GP.run||keys['h']||keys['escape']||keys['shift'];
+const RUN_MODES={hold:"Hold B to run",walk:"Hold B to walk",toggle:"Hold B to switch"}, RUN_ORDER=['hold','walk','toggle'];
+const runWanted=()=>{ const held=btnBHeld||GP.run||keys['shift'];          /* (the touch deck's B held, R1, Shift: cancel only cancels and kicks on a keyboard or a controller since Jan 1, 2027, the user's) */
   return G.runMode==='walk'?!held:G.runMode==='toggle'?G.runOn:held; };
 const running=()=>opRun()||(!G.swim||!!G.suit)&&runWanted();      /* (always: the Sturdy Boots are gone, the user, Dec 20) */   /* (in the pool: swimming) */
 const diff=()=>DIFFICULTY[G.diff]||DIFFICULTY.normal;

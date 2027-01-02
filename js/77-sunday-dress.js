@@ -62,7 +62,7 @@ const dcOwned=o=>{ const r=DC_ROWS.find(r=>r.outfit===o); return dcHas(o)&&!!G&&
 /* the one she's wearing (under her bikini too), or null; dcOn: the one to draw her in now: on the map, in the menus, talking, but never in a fight */
 function dcWorn(){ const o=G&&G.style&&G.style.wear&&G.style.wear.outfit; return DC.includes(o)&&dcHas(o)?o:null; }
 function dcOn(){ if(B||G.suit||openingOn()||endingOn()) return null; return dcWorn(); }
-const dcSets=()=>{ const o=dcWorn(); return o?[o,o+'run','pt'+o,o+'flute','batl'+o,'ko'+o,'pt'+o+'battle','mapkick'+o].filter(k=>STYLE_SETS[k]):[]; };
+let dcSets=()=>{ const o=dcWorn(); return o?[o,o+'run','pt'+o,o+'flute','batl'+o,'ko'+o,'pt'+o+'battle','mapkick'+o].filter(k=>STYLE_SETS[k]):[]; };
 /* ---------- their pictures, fetched when first wanted, let go once she's changed out of them ---------- */
 const DC_IMG={};
 function dcBase(k){
@@ -92,7 +92,7 @@ nbBase=(was=>function(k){ return dcBase(k)||was(k); })(nbBase);
 nbBatlRow=(was=>function(name){ return name==='flute'&&dcFluteRow()||was(name); })(nbBatlRow);
 nbFaceFor=(was=>function(id){ const o=(id==='kaitlyn'||/^kaitlyn-/.test(id)&&id!=='kaitlyn-bikini-battle')&&dcOn(); if(!o) return was(id);
   return dcOk('pt'+o)?styledImg('pt'+o,dcBase('pt'+o)):null; })(nbFaceFor);
-kaitAct=(was=>function(k,flip,ms){ if(!dcOn()) was(k,flip,ms); })(kaitAct);
+kaitAct=(was=>function(k,flip,ms){ if(!dcOn()||k==='kneel') was(k,flip,ms); })(kaitAct);
 /* ---------- the Wardrobe's doll: its figure is DOLL[o], its face her portrait in it, made in the look tried on ---------- */
 const dcDoll=()=>{ const o=!boutique?null:boutique.mode==='makeover'?dcOn():dollOutfit().k; return DC.includes(o)&&DOLL[o]?o:null; };
 function dcDollPt(o,sel){

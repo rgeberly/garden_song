@@ -40,7 +40,7 @@ let boothTalk=()=>{}, drawBooth=()=>{};
    paintings, the same all four seasons. Each string: its two ends, how far it sags, and where it hangs front to back, so the tree and anyone
    nearer are in front of it (null: over everything). Town px. */
 const BUNT_AT={bistro:[200.5,212],chum:[468,204.5],sw:[174.5,436],se:[545,449],a:[266,299],b:[394,281],c:[505,244]};      /* (a, b, c: the tops of the Derby's own poles on the beach, 97-festivals.js) */
-const BUNTING=[['bistro','chum',21,290],['bistro','sw',12,null],['chum','se',14,null],['sw','se',22,519.5],['a','b',12,407,'beach'],['b','c',8,380,'beach']], buntOf=(a,over)=>BUNTING.map((q,i)=>i).filter(i=>(BUNTING[i][4]||'town')===a&&(over===undefined||(BUNTING[i][3]===null)===over));
+const BUNTING=[['bistro','chum',21,290],['bistro','sw',12,null],['chum','se',14,null],['sw','se',22,543],['a','b',12,407,'beach'],['b','c',8,380,'beach']], buntOf=(a,over)=>BUNTING.map((q,i)=>i).filter(i=>(BUNTING[i][4]||'town')===a&&(over===undefined||(BUNTING[i][3]===null)===over));
 const FLAG_COLS=['#c2483c','#dfae4c','#5c8db4','#7d9a4e','#d58c9c','#efe4cc'];
 /* its pictures, made once: little cloth pennants with a hem and a fold, outlined as the paintings' things are, a bulb, and each string's rope */
 const BUNT_K=6, BUNT_PIC={};

@@ -32,7 +32,7 @@ const REQUESTERS={
                 thanks:["Darlin', you're a legend. Here, take a cut.","Ha! Knew you'd come through. I'll write a verse about you. A short one."], gift:['courage']},
   "Ginger":      {goods:['gullfeather','blackfeather','owlfeather','turkeyfeather','cocoon','violet','snowdrop','daisy'],
                 asks:["If it isn't any trouble: {what}, for the shop window?","I'm mending an old instrument. I need {what}. There's no hurry. Well, a little.","{what}, please. It's for a lesson. I'll explain, if you like."],
-                thanks:["Oh, these are perfect. Thank you. I mean it.","You remembered. People don't always. Thank you."]},
+                thanks:["Oh, these are perfect. Thank you. I mean it.","You remembered. People don't always. Thank you."], gift:['tea','lozenge']},
   "Ruby":      {crops:['strawberry','muscadine'], goods:['cocoon','shellshard','sanddollar','gullfeather','heronplume','violet','daisy','button','blackberry'],
                 asks:["I'm on the edge of something fabulous, darling. All it needs is {what}.","Bring me {what} and don't ask. You'll see it on somebody by Songday.","Emergency. A fashion one, so the real kind. {what}!"],
                 thanks:["Oh, you have the EYE. Look at these!","Darling. You've saved the whole collection."], gift:['lemonade','sorbet']},
@@ -89,8 +89,8 @@ function newRequest(){
     const o=O[ri(0,O.length-1)], v=o.type==='crop'?SPECIES[o.key].value:GOODS[o.key].value;
     const n=v<12?ri(3,5):v<30?ri(2,4):v<60?ri(1,3):1;
     const W=REQUESTERS[who], r={who,type:o.type,key:o.key,n,posted:G.day,until:G.day+REQ_DAYS};
-    r.coins=Math.round((v*n*1.7+25)/5)*5;
-    if(W.gift&&Math.random()<0.5) r.gift=W.gift[ri(0,W.gift.length-1)];
+    r.coins=Math.round((v*n*3+75)/5)*5;                       /* (Jan 1, 2027, the user's: about twice what it was, and something with it more often) */
+    if(W.gift&&Math.random()<0.75) r.gift=W.gift[ri(0,W.gift.length-1)];
     const t=W.asks[ri(0,W.asks.length-1)].replace('{what}',howMany(r));
     r.text=(t.charAt(0).toUpperCase()+t.slice(1)).replace(/([.!?] )([a-z])/g,(m,p,c)=>p+c.toUpperCase());   /* (a sentence that starts with it) */
     S.list.push(r); return r; }
@@ -117,6 +117,8 @@ function openBoard(){
   ask={idx:0,top:0,kind:'board'}; padVec={x:0,y:0}; padId=null; btnHeld=false; G.scene='ask'; sfxAt('menu_confirm');
 }
 const boardChoices=()=>reqState().list.map(r=>({id:'req',name:r.who,r})).concat([{id:'no',name:"Not now"}]);
+/* the last one on the board: a little more from the village */
+const BOARD_EXTRA=150;
 /* handing one in: the things go, the asker thanks her, and pays */
 function handIn(r){
   const have=reqHave(r);
@@ -128,7 +130,7 @@ function handIn(r){
   const W=REQUESTERS[r.who], who=personNamed(r.who), T=W.thanks[ri(0,W.thanks.length-1)];
   G.scene='world';
   playStory([{say:'npc',who,text:T},
-    {run:()=>{ if(!(sfxAt('request_done')>0)) sfxAt('buy'); const more=boardMore(); if(more===REQ_MAX) sfxAt('requests_more'); say("Request done! +"+r.coins+"c"+(r.gift?" and "+GOODS[r.gift].name:"")+"."+(more?" New ones are going up.":"")); autoSave(); }}]);
+    {run:()=>{ if(!(sfxAt('request_done')>0)) sfxAt('buy'); const done=!S.list.length&&!(S.left>0), more=boardMore(), extra=done?BOARD_EXTRA:0; G.coins+=extra; if(more===REQ_MAX) sfxAt('requests_more'); say("Request done! +"+r.coins+"c"+(r.gift?" and "+GOODS[r.gift].name:"")+"."+(extra?" That's all of them: "+extra+"c extra!":more?" New ones are going up.":"")); autoSave(); }}]);
   return true;
 }
 

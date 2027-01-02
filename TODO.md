@@ -17,12 +17,12 @@ What's still to make, as of Dec 29, 2026. **(you)** is yours, **(me)** is mine. 
 - [ ] (you) Look at Din, Crystal and Sunshine in the ending (`?ending`), with their faces in the talk box
 - [ ] (you, with me) The Onighee's eight-legged part hasn't the right number of legs: to be redone with you watching
 - [ ] After the ending, Fight God (decided Dec 19, not designed yet)
-- [ ] (you, optional) The inside of Gerald's cabin on Mount Smoky
 
 ## People
 
+- [ ] (you, then me) Second and third evenings at the park, and matchmaking: `drafts/evenings-and-matchmaking-draft.md`
+- [ ] (you, then me) Gear in clear tiers, and a quest for each friend's best: `drafts/gear-tiers-draft.md`, `drafts/ultimate-gear-draft.md`
 - [ ] (you) Record Kaitlyn's 17 shouts (anyone's voice; a pitch can be set in the file's name): the list is in the sound effects editor, "Kaitlyn's shouts"
-- [ ] (you) Some real songs for Scooter's busking (`SCOOTER_SONGS`), then (me) a tip jar and louder as she nears
 - [ ] Another church outfit, less girlish: one design picture first
 - [ ] (you) Should Tiny One and Tex be able to turn up sooner for a fast player? (He comes in fall, day 21; Tex in winter, day 31)
 - [ ] (you) More for Dracula to say at each heart: `drafts/dracula-hearts-draft.md` is ready to read

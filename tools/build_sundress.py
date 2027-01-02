@@ -80,15 +80,37 @@ def label(f, N, clear, fight=False):
 def as_drawn(f, a, p, N): return f.astype(np.float32)
 
 
+def faded(q, on, top, skin=(146, 172, 224)):
+    p = q[..., :3].astype(np.float32); b, g, r = p[..., 0], p[..., 1], p[..., 2]; sp = p.max(2) - p.min(2); warm = on & (r > g) & (g >= b - 1) & (r > 128) & (r < 215); warm[:top] = False
+    n, lb, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx((warm & (sp > 17) & (sp < 42) & (r - b > 17)).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)), connectivity=8); flesh = cv2.dilate((on & (r > 200) & (r - b > 50) & (r - b < 120) & (g > 140)).astype(np.uint8), np.ones((19, 19), np.uint8)) > 0
+    dt = cv2.distanceTransform((lb > 0).astype(np.uint8), cv2.DIST_L2, 3); thick = np.zeros(n); np.maximum.at(thick, lb, dt)          # (a gap's a thin sliver; a knee isn't)
+    ok = np.zeros(n, bool); ok[1:] = (st[1:, 4] >= 30) & (thick[1:] >= 4.2) & (np.bincount(lb[flesh], minlength=n)[1:] > 3); m = ok[lb]
+    if not m.any(): return
+    m = (cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=7) > 0) & warm; w = np.clip((72 - sp) / 34, 0, 1) * m; k = np.clip(r / 178, .7, 1.12)[..., None] * np.float32(skin); q[..., :3] = (p * (1 - w[..., None]) + k * w[..., None]).clip(0, 255).astype(np.uint8)
+
+
+def ungrey(q, least=8):
+    """the plain grey AutoSprite leaves in gaps its cut missed (between an arm and her dress, in a closed hand, under the other knee) cleared, with its soft
+    edge; her line's darker and her eyes are above it (the user, Jan 1, 2027: slivers of grey by her waist). A warmer grey is skin that lost its colour in
+    the cut (a far knee or elbow as she runs): that gets it back"""
+    on = q[..., 3] > 60; ys = np.nonzero(on.any(1))[0]
+    if not len(ys): return q
+    q = q.copy(); faded(q, on, ys[0] + int((ys[-1] - ys[0]) * .2)); p = q[..., :3].astype(np.int16); mx = p.max(2); sp = np.ptp(p, axis=2); g = on & (sp < 24) & (mx > 98) & (mx < 222); g[:ys[0] + int((ys[-1] - ys[0]) * .2)] = False
+    n, lb, st, _ = cv2.connectedComponentsWithStats(g.astype(np.uint8), connectivity=8); core = g & (mx > 105) & (sp < 20); ok = np.zeros(n, bool); ok[1:] = (st[1:, 4] >= least) & (np.bincount(lb[core], minlength=n)[1:] >= least * .6); g = ok[lb]
+    if not g.any(): return q
+    for _ in range(2): g |= cv2.dilate(g.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & on & (sp < 40) & (mx > 84)
+    q[g] = 0; return q
+
+
 def cells_of(path, nx=0):
-    """a sheet's frames, cut out as they are"""
+    """a sheet's frames, cut out as they are (and the grey left in gaps cleared)"""
     im = cv2.imread(path, cv2.IMREAD_UNCHANGED)
     if im is None: raise SystemExit('missing ' + path)
     W, H = im.shape[1], im.shape[0]; c = W // nx if nx else next(W // q for q in (8, 7, 6, 5) if W % q == 0 and H % (W // q) == 0 and 440 < W // q < 540); out = []
     for i in range(H // c * (W // c)):
         q = im[i // (W // c) * c:(i // (W // c) + 1) * c, i % (W // c) * c:(i % (W // c) + 1) * c]
         if (q[..., 3] > 40).sum() < 400: break
-        out.append(np.ascontiguousarray(q))
+        out.append(ungrey(np.ascontiguousarray(q)))
     return out
 
 
@@ -239,6 +261,7 @@ def main():
         fh.write("/* made by tools/build_sundress.py: Kaitlyn in her sunflower sundress (js/132-sundress.js): her map sheets, fights, knocked out, faces and doll, their\n   parts maps (STYLE_SETS), mixed pixels (NB_MIX) and the part of its own the cloth is (after Nightbloom's in STYLE_PARTS) */\n")
         fh.write("const SD_ART=%s;\nif(typeof STYLE_PARTS!=='undefined'&&typeof NB_MIX!=='undefined'){ if(!STYLE_PARTS.includes('%s')) STYLE_PARTS.push('%s'); Object.assign(STYLE_SETS,%s); Object.assign(NB_MIX,%s); }\n" % (J(data), PART, PART, J(has('_parts.png')), J(has('_mix.png'))))
     print('wrote', OUT_JS)
+    if 'map' in want: import steady_eyes; steady_eyes.steady('sundress')
 
 
 if __name__ == '__main__': main()

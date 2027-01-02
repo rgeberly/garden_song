@@ -43,7 +43,7 @@ function menuChoose(i,many){
   let n=0;
   const plant=p=>{ if(!G.seeds[sp])return false;
     G.seeds[sp]--; if(G.seeds[sp]<=0) delete G.seeds[sp];
-    Object.assign(p,{sp,stage:0,growth:0,health:100,sungDay:0,fullDay:0}); n++; return true; };
+    Object.assign(p,{sp,stage:0,growth:0,health:100,sungDay:0,fullDay:0,star:0}); n++; return true; };
   const more=apronSpots(sp).slice(0,clamp((many||1)-1,0,max-1));
   plant(menu.plot); more.forEach(plant);
   G.scene='world';

@@ -18,7 +18,8 @@ SIZE = {'town': lambda y: 294 * (0.63 + 0.34 * y / 3072),
         'swamp': lambda y: 224 * (0.8 + 0.3 * y / 2268),
         'cove': lambda y: 224 * (0.8 + 0.3 * y / 2268), 'bayside': lambda y: 224 * (0.96 + 0.29 * y / 2268),
         'den': lambda y: 331 * (0.85 + 0.35 * y / 4608)}
-FEET = {'town': 13, 'square': 13, 'mountain': 10, 'backlane': 10, 'swamp': 10, 'den': 14, 'cove': 10, 'bayside': 10}
+SIZE['orchard'] = lambda y: 69 * 3072 / 864 * (0.92 + 0.08 * y / 3072)
+FEET = {'orchard': 11, 'town': 13, 'square': 13, 'mountain': 10, 'backlane': 10, 'swamp': 10, 'den': 14, 'cove': 10, 'bayside': 10}
 # (the dungeons': their paintings are 4032, 3072 or 2592 px wide)
 import dungeon_places as DP
 for _k, (_n, _f, _p, (_w, _h), (_a, _b), _c) in DP.PLACES.items():

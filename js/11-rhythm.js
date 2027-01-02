@@ -382,7 +382,7 @@ function finishRhythm(){
     setGrowth(q,q.growth+share); spread++; } });
   addXp(Math.max(1,Math.round(cropXp(plot.sp)*(0.4+1.4*acc)))); addGardenXp(Math.round(4+acc*8));
   G.player.mp=Math.min(maxMp(),G.player.mp+1);
-  let msg="+"+gain+" growth"+(plot.raised?" (raised +30%)":"");
+  let msg=starText(songStars(plot,acc))+"  +"+gain+" growth"+(plot.raised?" (raised +30%)":"");
   if(h>1.001) msg+=" · harmony x"+h.toFixed(2);
   if(spread) msg+=" · +"+share+" to "+spread+" more";
   R_=null; G.scene='world'; say(msg); autoSave();

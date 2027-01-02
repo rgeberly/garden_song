@@ -520,6 +520,9 @@ def build_doll(chk):
         m = np.zeros((h, w), bool); m[:hh] = ph == N[k]; p[m & np.isin(p, [0, N['skin'], N['eyes']])] = N[k]
     bl[:hh][ph == N['freckles']] = pbl[ph == N['freckles']]
     P[..., 2] = p; P[..., 0] = bl
+    gl = (P[..., 2] == 18).astype(np.uint8); n_, l_, s_, c_ = cv2.connectedComponentsWithStats(gl)          # (a small patch over the dress is a flower of its embroidery, not a glove)
+    for q_ in range(1, n_):
+        if s_[q_, 4] < 300: P[..., 2][l_ == q_] = 17
     cv2.imwrite(os.path.join(SPR, 'doll_nb.png'), im); cv2.imwrite(os.path.join(SPR, 'doll_nb_parts.png'), P)
     check('doll', im, P, chk); print('doll_nb.png', w, 'x', h)
     return {'NB_DOLL': {'w': w, 'h': h}}

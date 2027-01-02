@@ -232,7 +232,7 @@ function drawKitchen(dt){ const K=KIT, L=kitLay(), n=RECIPES.length, R=RECIPES[K
     glowAt(P.x,P.y,P.s*0.72,g.col||'#a8d8ff',0.2+(pop>1?0.25:0));
     b.globalAlpha=ok?1:0.6; drawGoodIcon(b,R.id,P.x,P.y,P.s*pop); b.globalAlpha=1; }
   C.chips.forEach((c,i)=>{ const q=N[i], has=q.have>=q.n; b.fillStyle='rgba(10,15,42,.42)'; b.beginPath(); b.roundRect(c.x,c.y,c.w,c.h,6); b.fill(); b.strokeStyle=has?'rgba(184,240,160,.55)':'rgba(255,154,138,.8)'; b.lineWidth=1.2; b.stroke();
-    b.globalAlpha=q.have?1:0.4; if(q.pic) ckIngPic(q.pic,c.x+(c.row?22:18),c.y+c.h/2,c.row?32:28); b.globalAlpha=1; });
+    b.globalAlpha=q.have?1:0.4; if(q.pic) ckIngPic(q.pic,c.x+(c.row?22:18),c.y+c.h/2,c.row?32:28); b.globalAlpha=1; if(typeof q.k==='string'&&hasStars(q.k)) starMark(c.x+(c.row?22:18),c.y+c.h-5,starTop(q.k),3.4); });      /* (the best she has of it) */
   C.btn.forEach((r,i)=>{ const on=K.focus==='how'&&K.how===i; b.globalAlpha=ok?1:0.5; b.fillStyle='rgba(10,15,42,.5)'; b.beginPath(); b.roundRect(r.x,r.y,r.w,r.h,7); b.fill(); b.strokeStyle=on?'rgba(255,224,138,'+pulse+')':'rgba(200,212,255,.5)'; b.lineWidth=on?1.8:1.2; b.stroke();
     if(on) winCursor(r.x+2,r.y+2,r.w-4,r.h-4); b.globalAlpha=1; });
   blit(); bigOn();          /* (a wide screen: its words bigger, 10-menu-pause.js; drawCooking turns it off) */
@@ -364,8 +364,8 @@ function ckBegin(){ const s=ckStep(), C=CKG; C.st='go'; C.t=0; ckPop("Go!",'#ffe
 function ckQuiet(){ if(CKG&&CKG.loop){ CKG.loop.stop(); CKG.loop=null; } }
 const ckPop=(text,col)=>CKG.pops.push({text,col,t:0});
 function ckFinish(p,flaw){ const C=CKG; C.S.push(clamp(Math.round(p),0,100)); C.F.push(flaw||null); ckQuiet(); C.st='done'; C.t=0; const s=cookStars(p); ckPop(s===3?"Perfect!":s===2?"Nice!":"Well, it's food.",s===3?'#ffe08a':s===2?'#b8f0a0':'#ffb0a0'); sfxAt(s===3?'cook_step_best':s===2?'cook_step_good':'cook_step_bad'); }
-function ckEnd(){ const C=CKG, p=C.S.reduce((a,v)=>a+v,0)/C.S.length, n=cookStars(p), R=C.R; C.st='end'; C.t=0; C.stars=n; C.was=bestStars(R.id); C.stamped=false; ckQuiet(); motionOff();
-  if(n>C.was) (G.lore.chef||(G.lore.chef={}))[R.id]=n; cook(R,n); C.made=GOODS[n>1?R.id+'_'+n:R.id];
+function ckEnd(){ const C=CKG, p0=C.S.reduce((a,v)=>a+v,0)/C.S.length, R=C.R, p=p0+ckCropBonus(R), n=cookStars(p);          /* (good crops help a little: 151-crop-stars.js) */ C.st='end'; C.t=0; C.stars=n; C.was=bestStars(R.id); C.stamped=false; ckQuiet(); motionOff();
+  if(n>C.was) (G.lore.chef||(G.lore.chef={}))[R.id]=n; starBest(ckCrops(R),()=>cook(R,n)); C.lift=n>cookStars(p0); C.made=GOODS[n>1?R.id+'_'+n:R.id];
   const V=ckVerdict(C,n), L=(G.party||[]).filter(id=>id!=='kaitlyn'&&TASTE[id]&&member(id)&&member(id).hp>0), who=L.length?ckAny(L):'kaitlyn';
   if(Math.random()<0.5){ C.bite={who,text:TASTE_SAYS[who][n-1].replace('{v}',V.v)}; C.verdict=null; C.note=null; }      /* (the friend gives the verdict, or the judging does and the friend just eats) */
   else { C.bite={who,text:ckAny(TASTE[who][n-1])}; C.verdict=V.v; C.note=V.note||null; }
@@ -452,7 +452,7 @@ function drawCookingIn(dt){
   if(C.st!=='end'){ b.fillStyle='rgba(16,22,60,.85)'; b.strokeStyle='rgba(200,212,255,.5)'; b.lineWidth=1.2; b.beginPath(); b.roundRect(cx-52,X.y+X.h+8,104,26,8); b.fill(); b.stroke(); }
   blit();
   if(C.st==='end'){ TS(C.made.name,cx,X.y+34,24,WIN_TXT.title,'center',true); for(let i=0;i<3;i++){ const q=clamp((C.t-250-i*260)/240,0,1); if(q>0) TS(i<C.stars?"★":"☆",cx+(i-1)*34,X.y+200,24+10*(1-q)+(i<C.stars?6:0),i<C.stars?'#ffe08a':'#7c84b0','center',true); }
-    const news=C.stars>C.was&&C.stars===3?"You can always make it this well now.":C.stars>C.was&&C.was?"Your best yet!":null, note=[C.note,news].filter(Boolean).join("  ")||(C.verdict?"":C.stars===3?"Cooked just right.":"Tasty.");
+    const news=C.stars>C.was&&C.stars===3?"You can always make it this well now.":C.stars>C.was&&C.was?"Your best yet!":null, note=[C.lift?"Good crops made the difference.":C.note,news].filter(Boolean).join("  ")||(C.verdict?"":C.stars===3?"Cooked just right.":"Tasty.");
     if(C.verdict&&C.t>1150){ const q=clamp((C.t-1150)/200,0,1); m.save(); m.globalAlpha=q; TSfit("“"+C.verdict+"”",cx,X.y+234,X.w-28,22+8*(1-q),C.stars===3?'#ffe08a':C.stars===2?'#b8f0a0':'#ffb0a0','center',true,0.7); m.restore(); }
     const E=wrapLines(cap(effText(goodEffect(C.stars>1?C.R.id+'_'+C.stars:C.R.id)))+".",16,X.w-28).slice(0,2), ey=X.y+(C.verdict?258:238)-(E.length>1?3:0); E.forEach((l,i)=>TS(l,cx,ey+i*13,16,WIN_TXT.good,'center')); if(note) TSfit(note,cx,ey+E.length*13+(C.verdict?9:11),X.w-28,14.5,WIN_TXT.note,'center',false,0.7);
     if(C.bite&&C.t>1500){ const B1=ckBiteBox(X), L=wrapLines(C.bite.text,16,B1.w-74).slice(0,3); L.forEach((l,i)=>TS(l,B1.x+64,B1.y+B1.h/2+6-(L.length-1)*8+i*16,16,WIN_TXT.body)); }

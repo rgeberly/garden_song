@@ -177,9 +177,10 @@ function drawTalk(s,bottom){
 }
 /* a window in the middle of the view, e.g. someone joining the party (who: shown in it) */
 function drawPopup(text,who,pic){
-  const tv=WIDE, w=tv?470:300, h=tv?(who||pic?152:98):who||pic?126:76, x=(LW-w)/2, y=Math.round(VIEW_H/2-h/2), ty=y+(tv?(who||pic?100:38):who||pic?93:34);          /* (wide: taller, its words a TV's size) */
+  const low=pic&&pic.cup&&typeof CUPT!=='undefined'&&G.t>=CUPT&&G.t-CUPT<CUP_MS; if(low) pic=null;      /* (the festival's cup: she's holding it up herself, so the window keeps to the foot of the view, clear of her) */
+  const tv=WIDE, w=tv?470:300, h=low?(tv?68:58):tv?(who||pic?152:98):who||pic?126:76, x=(LW-w)/2, y=low?Math.round(VIEW_H-h-(tv?22:12)):Math.round(VIEW_H/2-h/2), ty=y+(low?(tv?36:28):tv?(who||pic?100:38):who||pic?93:34);          /* (wide: taller, its words a TV's size) */
   wipeBuf();
-  scrim(.35);
+  scrim(low?.08:.35);
   panel(x,y,w,h);
   b.fillStyle='rgba(255,224,138,.7)'; b.fillRect(x+10,y+8,w-20,1.5);
   if(pic) drawPopPic(pic,LW/2,y+(tv?46:43),story.t);

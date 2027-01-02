@@ -480,6 +480,7 @@ function drawBattleRow(c,name,idx,cx,footY,zoom){
   if(assetsReady<3) return;
   const B2=batlRow(name); if(!B2) return; const R=B2.R;
   const F=R.f[clamp(idx,0,R.n-1)], hd=B2.hd||1, z=(zoom?(B2.bikini||B2.nb?zoom*(BATL_META.grow||1):zoom):2)/hd;    /* (a field song's flute: her bikini's rows weren't enlarged as the old ones were) */
+  if(typeof herRows==='function') herRows(B2.img,R);
   c.save(); c.scale(z/SC,z/SC);
   c.drawImage(B2.img,F[0],F[1],F[2],F[3],Math.round(cx*SC/z+F[4]),Math.round(footY*SC/z+3*hd+F[5]),F[2],F[3]);
   c.restore();

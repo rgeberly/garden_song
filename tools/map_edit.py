@@ -57,6 +57,9 @@ AREAS = {
                   front=lambda s: 'cove_%s_front' % s, props=lambda s: 'cove_%s_props' % s, game=dict(w=1244, h=700, grid=4, foot=-3), kait=0.92, pace=1),
     'bayside': _area(name='Bayside Park', seasons=None, paint=lambda s: 'bayside', walls=lambda s: 'bayside_collision',
                      front=lambda s: 'bayside_front', props=lambda s: 'bayside_props', game=dict(w=1244, h=700, grid=4, foot=-3), kait=1.1, pace=1),
+    # (the old orchard, Jan 1 2027: how it sleeps, `asleep` and under snow `frozen`, beside its four seasons; js/155-orchard.js shows each tree by itself)
+    'orchard': _area(name='The Old Orchard', seasons=SEASONS + ('asleep', 'frozen'), paint=lambda s: 'orchard_' + s, walls=lambda s: 'orchard_collision',
+                     front=lambda s: 'orchard_%s_front' % s, props=lambda s: 'orchard_%s_props' % s, game=dict(w=864, h=864, grid=4, foot=-3), kait=0.96, pace=1),
     'square': _area(name='Church square', seasons=SEASONS, paint=lambda s: 'square_' + s, walls=lambda s: 'square_collision',
                     front=lambda s: 'square_%s_front' % s, props=lambda s: 'square_%s_props' % s, game=dict(w=720, h=720, grid=4, foot=-3), kait=0.8, pace=1),
     'house': _area(name='House', seasons=None, paint=lambda s: 'house interior', walls=lambda s: 'house_collision',
@@ -82,7 +85,7 @@ for _k, (_n, _p) in HOMES.items():
     AREAS[_k] = _area(name=_n, seasons=None, paint=(lambda p: lambda s: p)(_p), walls=(lambda k: lambda s: k + '_collision')(_k), front=(lambda k: lambda s: k + '_front')(_k), props=(lambda k: lambda s: k + '_props')(_k),
                       game=dict(w=600, h=600, grid=4, foot=-3), kait=1.22, pace=1)
 ORDER = ['garden', 'house', 'town', 'cafe', 'music', 'fishshop', 'bar', 'square', 'church', 'clinic', 'graveyard', 'mountain', 'forest',
-         'deepwoods', 'trail', 'beach', 'boutique', 'backlane', 'den', 'swamp', 'cove', 'bayside'] + list(DP.KEYS) + ['cabin'] + list(HOMES)
+         'deepwoods', 'trail', 'beach', 'boutique', 'backlane', 'den', 'swamp', 'cove', 'bayside'] + list(DP.KEYS) + ['cabin', 'orchard'] + list(HOMES)
 
 
 def files(key, season):

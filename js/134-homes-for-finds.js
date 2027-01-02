@@ -11,7 +11,7 @@
     /* (the user's own: Doc's piña colada and glazed salmon; the shake's Cap'n's, Chason's and Phil's; Lil's espresso and lavender latte) */
     Doc:['colada','glazedsalmon','satsumatart','eyedrops'], "Cap'n":['shake','crabboil','pieceofeight','tricorn','halfhotdog'], Chason:['shake','omelette','ramps','seaweed','pecanpie','squashcasserole','pepper'], Phil:['shake','pretzel','scratchoff'],
     Lil:['espresso','latte','muscadinejelly','marble','windupkey','loosescrew'],
-    Ginger:['tea','sunbread','tinyfiddle','lozenge'], Gerald:['fiddlehead','turkeytail','fernskillet','pecanpie','berryjam','citronella','honeycake'], Ruby:['gardensalad','avotoast','cavepearl','glowdust','seaweedsalad'],
+    Ginger:['tea','sunbread','tinyfiddle','lozenge','owlfeather','frigatefeather','moonfeather','featherjar'], Gerald:['fiddlehead','turkeytail','fernskillet','pecanpie','berryjam','citronella','honeycake'], Ruby:['gardensalad','avotoast','cavepearl','glowdust','seaweedsalad'],
     Scooter:['cobbler','jarhum','scratchoff','pecans'], 'Sister Colette':['spanishmoss','umbrella','violetwax','sevcandles','brassheart'], Panama:['amberglass','goldtooth','pieceofeight'],
     Dracula:['inkpot','ledgerpage','honeycake'], Bella:['bouncyball','oldboot']});
   add(DISLIKES,{
@@ -20,7 +20,9 @@
   add(PET_LIKES,{Bella:['halfhotdog','potroast']});
   /* (never both at once for the same one) */
   for(const n in LOVES) if(DISLIKES[n]) LOVES[n]=LOVES[n].filter(k=>!DISLIKES[n].includes(k)); }
-const FIND_WORDS={Doc:{colada:"\"There's a little umbrella. ...I'm keeping the umbrella.\""},Lil:{latte:"\"LAVENDER. In my COFFEE. Who thought of this? I want to hire them.\""},
+const FIND_WORDS={Ginger:{owlfeather:"\"An owl's. Run your finger along the edge. That's why you never hear them coming.\"",gullfeather:"She holds it up to the window. \"...A laughing gull. They really do, you know.\"",
+    frigatefeather:"\"They can sleep while they're flying. I think about that a lot.\"",blackfeather:"\"A crow's. They remember faces. This one must like yours.\"",turkeyfeather:"\"Look at the bars on it. Like staff lines.\"",
+    featherjar:"\"I already have a jar of... Now I have two. I've always wanted two.\"",moonfeather:"She doesn't say anything. She just turns off the lamp, to see it better."},Doc:{colada:"\"There's a little umbrella. ...I'm keeping the umbrella.\""},Lil:{latte:"\"LAVENDER. In my COFFEE. Who thought of this? I want to hire them.\""},
   Phil:{shake:"He drinks it at the bar, in front of everyone, without blinking."},Bella:{oldboot:"She carries it off by the tongue. You won't be seeing it again."},Gerald:{fiddlehead:"\"Two weeks a year, those. You spent one on me.\""},
   "Cap'n":{halfhotdog:"He eats it in one bite. \"...Where's the other half?\""},
   Dracula:{no_mirror:"He looks into it for a long time. \"It is broken.\""}};      /* (no_<good>: for one they can't stand) */

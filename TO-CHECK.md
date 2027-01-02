@@ -5,7 +5,31 @@ you're done with it. Pictures to judge are on the Good or bad page. What's still
 
 **To try something:** put the address after the game's own (`http://localhost:8000/` here, or the live site), then New Game. Nothing's saved.
 
-## Newest (Dec 31, last thing): your playthrough notes, and the Windows download
+## Newest (Jan 1, 2027, evening): the orchard, the quail, and your comments
+- [ ] **Good or bad page**, "Jan 1, evening": 17 pictures
+- [ ] **The Old Orchard**: `?alltest&orchard`, or past the clinic once the Heartwood's Young (words: `ORCHW`, `js/155-orchard.js`)
+- [ ] **The quail**: mend the quail house (boards and wire from Lil), then Chason's letter the next morning. To skip ahead: `?alltest&orchard`, then `quailTest(5)` in the console (words: `QW`, `js/156-quail.js`)
+- [ ] **Crop stars**, **Scooter's tip jar**, **birthdays** (words: `TIPW`, `BDAYW`, `js/152-tips-birthdays.js`)
+- [ ] **Re-setting an accessory** with Sister Colette: `?alltest`, then `resetTest()` in the console
+- [ ] **Memories**: play "Something in the Garden", and read the seven new names
+- [ ] **The map**: the orchard, and Gerald's house on the right side
+- [ ] **Running from the HOA President** when he comes back
+- [ ] **Ideas to answer**: gear tiers and ultimate gear (the private page), `drafts/evenings-and-matchmaking-draft.md`, `drafts/photo-album-draft.md`
+
+## Jan 1, 2027: your notes from that night, and the festival games
+- [ ] **The kick**: quicker, and she can walk straight out of it; circle only kicks and cancels now, R1 (or Shift) runs
+- [ ] **Kicks and petting Dizzy in every outfit**, all eight ways
+- [ ] **Festival games**: new backgrounds, tables, scorecards and cup pose after your comments (Good or bad page, "Jan 1, afternoon"); `?alltest&fest=spring` (or summer, fall)
+- [ ] **Nightbloom's spin kick** and the sundress's kicks and hair, from the page's comments
+- [ ] **New words**: the fireworks told of all day (`FIRE_SAY`, `js/97-festivals.js`), and the hosts' reminder after the last contest
+- [ ] **Sell extras** at Gerald's and Lil's
+- [ ] **Trying clothes on** in a shop before you buy them
+- [ ] **The notice board's pay**: about double, more gifts, and 150c more when it's cleared
+- [ ] **Ginger and feathers** (words: `FIND_WORDS.Ginger`, `js/134-homes-for-finds.js`)
+- [ ] **Tiny One's twigs and pinestraw**: a counter, and her line when there's enough
+- [ ] **Speed** in dyed clothes, on the laptop and the TV
+
+## Dec 31, last thing: your playthrough notes, and the Windows download
 - [ ] **Leaving rooms**: right up against the door, it can still be picked
 - [ ] **Sunshine Song for Windows**: `https://rgeberly.github.io/garden_song/download/` (try it on another computer if you can)
 - [ ] **The rooms after your comments** (on the Good or bad page, "Dec 31, late"): Cap'n's, Chason's, the President's, Phil's chess board, the shack's chest

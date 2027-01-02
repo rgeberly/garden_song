@@ -109,19 +109,19 @@ function interact(){
 const cropXp=sp=>Math.max(1,Math.round(SPECIES[sp].xp/25*pestWorth(Math.round(partyLevel()))));
 function harvestOne(plot){
   const S=SPECIES[plot.sp], xp=cropXp(plot.sp);
-  G.crops[plot.sp]=(G.crops[plot.sp]||0)+1;
+  cropGain(plot.sp,plot.star||1);          /* (as many stars as its best song: 151-crop-stars.js) */
   addXp(xp); addGardenXp(Math.round(S.xp*1.2)); G.harvests++; hwAdd('crop_'+plot.sp);   /* (the Heartwood's garden goals) */
   if(Math.random()<SEED_DROP) G.seeds[plot.sp]=(G.seeds[plot.sp]||0)+1;   /* seeds are mostly bought */
-  Object.assign(plot,{sp:null,stage:0,growth:0,health:100,sungDay:0,fullDay:0});
+  Object.assign(plot,{sp:null,stage:0,growth:0,health:100,sungDay:0,fullDay:0,star:0});
   return xp;
 }
 function harvest(plot){
-  let xp=0,n=0; const name=SPECIES[plot.sp].name;
+  let xp=0,n=0; const st=[0,0,0,0],  name=SPECIES[plot.sp].name;
   if(gearOn('basket')){
-    plots.forEach(p=>{ if(active(p)&&p.sp&&p.stage>=3&&plotArea(p)===plotArea(plot)){ xp+=harvestOne(p); n++; } });
-  } else { xp=harvestOne(plot); n=1; }
+    plots.forEach(p=>{ if(active(p)&&p.sp&&p.stage>=3&&plotArea(p)===plotArea(plot)){ st[p.star||1]++; xp+=harvestOne(p); n++; } });
+  } else { st[plot.star||1]++; xp=harvestOne(plot); n=1; }
   G.player.mp=Math.min(maxMp(),G.player.mp+2*n);
-  say((n>1?"Harvested "+n+" crops!":"Harvested "+aOrAn(name)+"!")+"  "+xpEach(xp));
+  say((n>1?"Harvested "+n+" crops!":"Harvested "+aOrAn(name)+"!")+(n>1?st[3]?"  "+(st[3]===n?"All":st[3])+" with ★★★":st[2]?"  "+(st[2]===n?"All":st[2])+" with ★★":"":"  "+starText(st[3]?3:st[2]?2:1))+"  "+xpEach(xp));
   sfxAt('harvest');
   autoSave();      /* (just the sound picked for it, the moment 'harvest': its three made-up notes are gone. The user, Dec 28) */
 }
@@ -448,6 +448,7 @@ function drawWorld(){
         if(p.stage>0) groundShadow(b,c=>drawPlant(c,0,0,p.sp,p.stage,p.tree),x,y,p.tree?14:8,0,cropsReady()?p.sp+p.stage+(p.tree?'t':''):null);
         { const z=sproutZ(p); if(z){ b.save(); b.translate(x,y); b.scale(z[0],z[1]); drawPlant(b,0,0,p.sp,p.stage,p.tree); b.restore(); } else drawPlant(b,x,y,p.sp,p.stage,p.tree); }      /* (just planted, it springs up) */
         drawMeter(b,x,y+(p.tree?26:14),p.growth/plantNeed(p),p.stage>=3,p.health);
+        if(p.star>1&&Math.hypot(p.x-G.player.x,p.y-G.player.y)<70) starMark(x,y+(p.tree?26:14)-6,p.star);      /* (how many stars it'll have, as she comes near) */
         if(p.sungDay===G.day) drawSungNote(b,p,x,y); } }}); });
   Object.keys(DECOR_SPOT).forEach(id=>{ if(!G.yard[id])return;
     const [x,y]=DECOR_SPOT[id]; ents.push({y,sh:c=>decorShadow(c,id,x-cam.x,y-cam.y),f:()=>{

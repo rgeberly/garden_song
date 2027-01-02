@@ -127,9 +127,11 @@ const giftedToday=n=>(G.daily.gifts&&G.daily.gifts.day===G.day&&G.daily.gifts[n]
 const GIFT_SPARE={Panama:['blurryphoto']};      /* (a spare of a find that's gear too, for the one who's after it: 79-panama.js) */
 const giftable=n=>cropList().map(sp=>({crop:sp})).concat(goodsList().filter(k=>GOODS[k].kind!=='quest'&&GOODS[k].kind!=='wardrobe'&&(!EQUIP[k]||(GIFT_SPARE[n]||[]).includes(k))&&!GOODS[k].noGift).map(k=>({good:k})));   /* (a coffee for Lil, a tonic for Doc; never her clothes or gear, which can't be given away: the user, Dec 20) */
 const giftKey=x=>x.crop||x.good, giftName=x=>x.crop?SPECIES[x.crop].name:GOODS[x.good].name;
+/* and what someone's simply pleased with (not a love to be found, nor a rumor): Ginger's everyday feathers (the user, Jan 1, 2027) */
+const LIKES={Ginger:['gullfeather','blackfeather','turkeyfeather','hummingbirdfeather']};
 function giftWorth(name,x){ const k=giftKey(x); if((LOVES[name]||[]).includes(k)) return 'love'; if((DISLIKES[name]||[]).includes(k)) return 'hate';
   if(PET_LIKES[name]) return PET_LIKES[name].includes(k)?'like':'fine';
-  if(x.good&&GOODS[x.good].cooked) return 'like'; return 'fine'; }
+  if(x.good&&GOODS[x.good].cooked||(LIKES[name]||[]).includes(k)) return 'like'; return 'fine'; }
 function giveGift(name,x){
   if(giftedToday(name)){ say(name+" already got a gift today."); sfxAt('cant_do_that'); return false; }
   const k=giftKey(x), bag=x.crop?G.crops:G.goods; if(!(bag[k]>0)) return false;
@@ -203,7 +205,7 @@ function giftOrder(name){
 function giftRows(name){
   if(giftedToday(name)) return [];
   return giftOrder(name).map(x=>{ const w=giftWorth(name,x), known=w!=='love'||loveKnown(name,x);
-    return {name:giftName(x),cost:0,art:x.crop?{crop:x.crop}:{good:x.good},count:x.crop?G.crops[x.crop]:G.goods[x.good],
+    return {name:giftName(x)+(hasStars(giftKey(x))?" "+"★".repeat(starTop(giftKey(x))):""),cost:0,art:x.crop?{crop:x.crop}:{good:x.good},count:x.crop?G.crops[x.crop]:G.goods[x.good],
       desc:"Give one to "+name+"."+(w==='love'&&!loveKnown(name,x)&&starLove(name,x)?" Cooked just right: anyone would love that.":w==='love'&&known?" "+name+" loves this!":w==='hate'&&hateKnown(name,giftKey(x))?" Not one of "+name+"'s favorites.":w==='like'?(PET_LIKES[name]?" A treat a dog would beg for.":" A home-cooked dish: anyone likes that."):""),
       btn:"Give",now:true,buy:()=>{ if(giveGift(name,x)) G.scene='world'; return false; }}; });
 }

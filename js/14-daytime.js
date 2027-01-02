@@ -111,7 +111,7 @@ const PLACE_SHADE={town:145,beach:50,garden:18,cove:50,bayside:25,wellbottom:90,
 const shadeDir=()=>(PLACE_SHADE[G.area]!==undefined&&!G.indoors?PLACE_SHADE[G.area]*Math.PI/180:SHADOW_DIR);
 /* in the dungeons (89-dungeons.js) there's no sun: the same short, steady shadow at any hour, in no colour of the season's */
 const underGround=()=>!G.indoors&&!!(PLACES[G.area]&&PLACES[G.area].dungeon);
-const shadeRGB=()=>underGround()?[20,18,30]:SHADOW_RGB[season()];
+const shadeRGB=()=>underGround()?[20,18,30]:G.scene==='fest'&&FZ&&FZ.id==='derby'?[58,34,26]:SHADOW_RGB[season()];      /* (on the dock's planks, brown) */
 function shadeSun(){ if(underGround()){ const a=shadeDir(); return {gx:Math.cos(a),gy:Math.sin(a),len:0.24,strength:0}; }      /* (only the soft pool under everyone: a cast one lay below her, apart, and she seemed to float) */
   const s=sunAt(G.clock/60), p=clamp((G.clock/60-SUNRISE)/(sunsetHour()-SUNRISE),0,1), a=shadeDir()+SHADOW_SWING*(1-2*p);
   return {gx:Math.cos(a),gy:Math.sin(a),len:SHADOW_NOON+(SHADOW_LOW-SHADOW_NOON)*Math.pow(Math.abs(p-0.5)*2,2),strength:s.strength}; }

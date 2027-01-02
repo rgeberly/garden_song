@@ -27,7 +27,7 @@ const KEY_ACTS=[
   ['left',"Left",'a',"Walking, and left in a menu. The left arrow does too."],
   ['right',"Right",'d',"Walking, and right in a menu. The right arrow does too."],
   ['ok',"Confirm",'j',"Accepts, talks, picks things up. Enter and Space do too."],
-  ['back',"Back · run",'h',"Goes back. Out on the map it's the running button. Esc does too."],
+  ['back',"Back · kick",'h',"Goes back. Out on the map it's a kick. Esc does too. Shift runs."],
   ['menu',"Menu",'m',"Opens the menu, and closes it."],
   ['cal',"Calendar",'c',"The season's days, and what's coming up."],
   ['map',"Map",'n',"Your map: where you've been, and what's there."],
@@ -44,7 +44,7 @@ const KEY_ACTS=[
   ['dflt',"Default look",'r',"The Wardrobe's Default look."]];
 const PAD_ACTS=[
   [0,"Confirm","Accepts, talks, picks things up."],
-  [1,"Back · run","Goes back. Out on the map it's the running button."],
+  [1,"Back · kick","Goes back. Out on the map it's a kick."],
   [3,"Menu · look","The menu. In a fight, anyone's info."],
   [9,"Menu · calendar","The menu. On a wide screen, the calendar."],
   [2,"Auto battle · party bars","A fight's Auto. Out on the map, everyone's HP and MP. Optimize, Status's radar, the Wardrobe's Default look."],

@@ -265,6 +265,8 @@ PLACE_SIZE.update({k: DP.size(k) for k in DP.KEYS}); AREA_ZONE_SIZE.update({k: D
 PLACE_SIZE['bayside'] = AREA_ZONE_SIZE['bayside'] = (1244, 700); ZONE_DESTS += ('bayside',); ZONE_COLS['bayside'] = (0, 200, 160); ZONE_TOL['bayside'] = 12
 # (Gerald's house on Mount Smoky, Dec 31. A new place goes after it.)
 PLACE_SIZE['cabin'] = AREA_ZONE_SIZE['cabin'] = (600, 600); ZONE_DESTS += ('cabin',); ZONE_COLS['cabin'] = (170, 90, 40); ZONE_TOL['cabin'] = 12
+# (the old orchard past the clinic, Jan 1 2027: after the cabin. A new place goes after it.)
+PLACE_SIZE['orchard'] = AREA_ZONE_SIZE['orchard'] = (864, 864); ZONE_DESTS += ('orchard',); ZONE_COLS['orchard'] = (120, 200, 60); ZONE_TOL['orchard'] = 12
 # (the seven homes, Dec 31, homes_map.py: rooms gone into by a knock, js/146-homes.js, so no ways picture has a patch to one and they aren't in ZONE_DESTS)
 HOME_KEYS = ('gingerhome', 'dochome', 'kenhome', 'kenup', 'lilhome', 'philhome', 'oldpaper', 'rubyroom', 'chasonup', 'capnup', 'philup', 'shack')
 PLACE_SIZE.update({k: (600, 600) for k in HOME_KEYS}); AREA_ZONE_SIZE.update({k: (600, 600) for k in HOME_KEYS})

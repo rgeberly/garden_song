@@ -3,7 +3,7 @@
    Any gamepad the browser knows (the Gamepad API: PC, Android and iPhone, by cable or Bluetooth), read
    once a frame (gpPoll, from the main loop). Its buttons press the game's own keys, so every screen
    that works with a keyboard works with it:
-   - cross: J (accept, act), circle: H / Esc (back; held, run), triangle or Options: the menu
+   - cross: J (accept, act), circle: H / Esc (back; on the map, a kick), triangle or Options: the menu
      (in a fight, triangle: I, anyone's info),
      square: the fight's speed, the wardrobe's Default look, the Equip page's Optimize; Create / Share: wait a while (T)
    - the left stick walks like the touch pad (padVec, padAmp: boots and coffee quicken with how far
@@ -63,7 +63,7 @@ function gpPoll(now){
   if(!stick&&!dpad) GP.lock=false;
   /* the stick as a direction */
   const v=dpad?{x:dx/Math.hypot(dx,dy),y:dy/Math.hypot(dx,dy)}:stick?{x:R.x/mag,y:R.y/mag}:null, amp=dpad?1:clamp((mag-GP_DEAD)/(GP_FULL-GP_DEAD),0,1);
-  const held=GP.ui&&G.scene==='world'&&(R.b[1]||R.b[5]);
+  const held=GP.ui&&G.scene==='world'&&R.b[5];          /* (R1 alone: circle kicks) */
   GP.run=held;
   const rdt=Math.min(60,now-(GP.t||now)); GP.t=now;
   ROLL_V=GP.ui&&Math.abs(R.ry)>0.25?Math.sign(R.ry)*(Math.abs(R.ry)-0.25)/0.75:0;      /* (rolls a list by hand: rollHand, 12-battle.js) */
@@ -128,7 +128,7 @@ function gpDown(i){
   if(i===17){ if(S==='world'||S==='sys'||S==='map') onPress('n'); return; }      /* (the touchpad: Kaitlyn's map, 106-world-map.js; the user, Dec 26) */
   if(i>=12) return;                                        /* (the d-pad: gpPoll) */
   if(i===0){ if(S==='world') btnHeld=true; onPress('enter'); }
-  else if(i===1){ if(S==='world') btnBHeld=true; onPress('escape'); }
+  else if(i===1) onPress('escape');
   else if(i===2){ if(S==='battle') onPress('g'); else if(S==='boutique') onPress('r'); else if(S==='sys') onPress('o'); else if(S==='world') onPress('b'); else if(S==='calib') onPress('enter'); }
   else if(i===9&&WIDE&&(S==='world'||S==='sys'&&onHome()&&sys.focus==='tabs')) onPress('c');   /* (Options: the calendar, 42-wide-menus.js) */
   else if(i===3||i===9){ if(S==='calendar'||S==='map') onPress('m'); else if(S==='world'||S==='sys') onPress('m'); else if(S==='battle'&&i===3) onPress('i'); else if(S==='title'||S==='calib') onPress('enter'); }
@@ -188,7 +188,7 @@ const HT=(touch,key)=>padOn()?padWords(key):IS_TOUCH?touch:typeof keyWords==='fu
    touch screen, where the words are the button. (The everyday ones, move, accept, back, are never named: the user, Dec 22) */
 const sideBtn=(btn,job)=>padOn()?PADCH[btn]+" ":IS_TOUCH?"":(typeof KEYMAP!=='undefined'?KEYMAP[job]:'o').toUpperCase()+"  ";
 /* words said whatever's in her hands, with a button in them ("Hold B to run") */
-const HB=t=>IS_TOUCH&&!padOn()?t:t==="B switches"?"Switches":t.replace(/ B /g," ");      /* (the touch deck's own B; with keys or a controller no button's named: the user, Dec 22) */
+const HB=t=>IS_TOUCH&&!padOn()?t:t.replace(/ B /g," ");      /* (the touch deck's own B; with keys or a controller no button's named: the user, Dec 22) */
 const TITLE_PAD=()=>"move: stick    act: "+PADCH.cross+"    back: "+PADCH.circle+"    menu: "+PADCH.triangle;
 /* ---------- the symbols ---------- */
 const PAD_LOOK={ps:{cross:['#8ab4ff'],circle:['#ff8a8a'],square:['#f0a0dc'],triangle:['#7ae0b8'],l1:['L1'],r1:['R1'],l2:['L2'],r2:['R2'],rs:['#e8eeff','R'],ls:['#e8eeff','L'],share:['#e8eeff','C'],opt:['#e8eeff','≡'],dl:['#e8eeff'],dr:['#e8eeff']},

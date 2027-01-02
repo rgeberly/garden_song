@@ -142,7 +142,7 @@ function openSys(){ if(G.cast) return; G.code=exportCode();
 const SETTINGS=[{id:'diff',name:"Difficulty",opts:DIFF_ORDER,label:v=>DIFFICULTY[v].name,
   about:v=>DIFFICULTY[v].about,get:()=>G.diff,set:v=>{ G.diff=v; }},
   {id:'run',name:"Running",opts:RUN_ORDER,label:v=>HB(RUN_MODES[v]),
-   about:v=>HB({hold:"Hold B to run, let go to walk.",walk:"Run all the time; hold B to slow to a walk.",toggle:"Press B to switch between running and walking."}[v]),
+   about:v=>HB({hold:"Hold B to run, let go to walk.",walk:"Run all the time; hold B to slow to a walk.",toggle:"Hold B a moment to switch between running and walking."}[v]),
    get:()=>G.runMode,set:v=>{ G.runMode=v; G.runOn=false; }},
   /* opens the Sound window (soundRows); left/right mutes and unmutes everything at once */
   {id:'sound',name:"Sound",opens:'sound',opts:['on','muted'],label:v=>v==='muted'?"Muted":"On",
@@ -599,7 +599,7 @@ function loreFoot(R){
   if(R.folk&&!hasHearts(R.folk)) return [R.folk,FOLK_INFO[R.folk].about];
   if(R.folk){ const F=(G.lovesFound&&G.lovesFound[R.folk])||[];
     return [R.folk+"  "+heartText(R.folk),"Talk once a day, help with their requests and bring gifts. "+(F.length?"Loves: "+F.map(thingName).join(", ")+".":"Find out what they love by giving gifts.")]; }
-  if(R.mem) return R.mem.seen()?[R.mem.name,R.mem.about+"."]:["???","A moment still to come."];
+  if(R.mem) return R.mem.seen()?[R.mem.name,R.mem.about+(/[.!?]$/.test(R.mem.about)?"":".")]:["???","A moment still to come."];
   if(R.beast){ const k=R.beast; return knowBeast(k)?[PESTS[k].name,PESTS[k].about]:["???","Not beaten yet."]; }
   if(R.fish){ const g=GOODS[R.fish]; return knowFish(R.fish)?[g.name,g.flavor+" Sells for "+goodsPrice(R.fish)+"c."]
                                                             :["???","Not caught yet. Bites in: "+fishWhen(g)+". "+(fishWhereText(R.fish)||"Found somewhere you haven't been yet")+"."]; }      /* (the user, Dec 29: where to look for it, too) */
@@ -702,10 +702,10 @@ function itemInfo(r){
     return {name:EQUIP[k].name,who:w,desc:({weapon:"Weapon",clothes:"Clothes",acc:"Accessory"})[s]+". "+equipDesc(k)+(w?" "+PARTY_INFO[w].name+" has it on.":"")+(n?" "+(n>1?n+" spares":"A spare")+" to sell at Raisin Brands.":""),
       pic:()=>(cx,cy,q)=>drawShopPic(equipPic(k),cx,cy,q,q)}; }
   if(r.crop){ const S=SPECIES[r.crop];
-    return {name:S.name,n:G.crops[r.crop],desc:(S.flavor?S.flavor+" ":"")+"Eat: "+eatText(r.crop)+". Sells for "+sellPrice(r.crop)+"c at Gerald's stand.",pic:()=>(cx,cy,s)=>drawCropIcon(b,r.crop,cx,cy,s)}; }
+    return {name:S.name,n:G.crops[r.crop],desc:(hasStars(r.crop)?starCount(r.crop)+".  ":"")+(S.flavor?S.flavor+" ":"")+"Eat: "+eatText(r.crop)+". Sells for "+(hasStars(r.crop)?starPrices(r.crop,sellPrice):sellPrice(r.crop)+"c")+" at Gerald's stand.",pic:()=>(cx,cy,s)=>drawCropIcon(b,r.crop,cx,cy,s)}; }
   if(r.good){ const g=GOODS[r.good], e=goodEffect(r.good);
-    const use=e&&!g.full?(battleOnly(e)?"In a fight: ":boughtGood(r.good)?"Use: ":"Eat: ")+effText(e)+"."+fightWords(r.good):"", sell=boughtGood(r.good)||g.kind==='quest'||g.kind==='wardrobe'?"":" Sells for "+goodsPrice(r.good)+"c at Raisin Brands.";
-    return {name:g.name,n:G.goods[r.good],desc:(g.flavor?g.flavor+" ":"")+use+sell,pic:()=>(cx,cy,s)=>drawGoodIcon(b,r.good,cx,cy,s)}; }
+    const use=e&&!g.full?(battleOnly(e)?"In a fight: ":boughtGood(r.good)?"Use: ":"Eat: ")+effText(e)+"."+fightWords(r.good):"", sell=boughtGood(r.good)||g.kind==='quest'||g.kind==='wardrobe'?"":" Sells for "+(hasStars(r.good)?starPrices(r.good,goodsPrice):goodsPrice(r.good)+"c")+" at Raisin Brands.";
+    return {name:g.name,n:G.goods[r.good],desc:(hasStars(r.good)?starCount(r.good)+".  ":"")+(g.flavor?g.flavor+" ":"")+use+sell,pic:()=>(cx,cy,s)=>drawGoodIcon(b,r.good,cx,cy,s)}; }
   if(r.seed){ const S=SPECIES[r.seed];
     return {name:seedName(r.seed),n:G.seeds[r.seed],desc:(S.kind==='tree'?"Plant it in a stone ring.":S.kind==='raised'?"Plant it in a raised bed.":S.kind==='ground'?"Plant it in the ground plot.":"Plant it in an empty garden spot.")+" Does best in "+SEASON_NAME[S.best]+".",
       pic:()=>(cx,cy,s)=>drawShopPic(seedName(r.seed).toLowerCase(),cx,cy,s*0.75,s)}; }
@@ -1573,9 +1573,10 @@ function drawSysIn(){
   /* a long list glides to where it scrolls (glide), its rows clipped to the list (listClip) */
   const two=!home&&twoCol(), st=sys.vtop=glide(sys,'top',sys.top,[t,sys.cat,sys.lore,sys.gfx,sys.who,sys.focus==='list'].join(':')), s0=Math.floor(st);
   const rowY=i=>P.y+pageRowsY()+(i-st)*R.h;
-  const vis=home||t==='Party'||t==='Equip'||two?[]:R.rows.slice(s0,s0+fit+1).map((r,j)=>({r,i:s0+j}));
+  const alb=!home&&typeof albumPage==='function'&&albumPage();                          /* (Lore's Memories are photographs: 154-album.js) */
+  const vis=home||t==='Party'||t==='Equip'||two||alb?[]:R.rows.slice(s0,s0+fit+1).map((r,j)=>({r,i:s0+j}));
   const cells=two?R.rows.slice(s0*2,(s0+fit+1)*2).map((r,j)=>({r,i:s0*2+j})):[];
-  const listClip=c=>clipTo(c,P.x,P.y+pageRowsY()-2,P.w,(two?fit*22:fit*R.h)+2);
+  const listClip=c=>alb?clipTo(c,P.x+4,ALB().y0-3,P.w-8,ALB().room+6):clipTo(c,P.x,P.y+pageRowsY()-2,P.w,(two?fit*22:fit*R.h)+2);
   if(home){ drawHomeBack(P); const now=Date.now(); drawSceneGlow(Math.min(50,now-(sys.glowT||now))); sys.glowT=now; }
   else {
     /* Status, Skills and Equip: whose page it is, with their portrait */
@@ -1587,6 +1588,7 @@ function drawSysIn(){
     if(t==='Party'||t==='Equip'){}
     else if(two) cells.forEach(({i})=>{ const C=itemCell(i); litBox(C.x,C.y,C.w,C.h,sys.focus==='list'&&i===sys.idx,false); });
     if(basketPage()) drawBasketPicks(cells);
+    else if(alb) drawAlbum();
     else if(sys.focus==='list'&&R.rows.length&&!two&&t!=='Party'&&t!=='Equip') winCursor(P.x+6,rowY(sys.idx),P.w-12,R.h-2);      /* (two columns: the lit box is the cursor, and Equip and Party have their own; since the basket the flute had pointed down one column's rows on all of them, at the wrong thing or nothing: Dec 31) */
     vis.forEach(({r,i})=>{ const y=rowY(i);
       if(t==='Status'&&r.stat){ const v=statOf(whoId(),r.stat), mx={hp:300,mp:120}[r.stat]||80; gauge(P.x+150,y+8,WIDE?P.w-220:72,4,v,mx,'#f0c84a','#fff0b0'); }
@@ -1673,7 +1675,8 @@ function drawSysIn(){
     const fav=isFav(r), fx=fav?12:0; if(fav) favStar(m,(C.x+11)*SC,(C.y+10.5)*SC,4.6*SC,true);
     TS(I2.name,C.x+7+fx,C.y+15,fitSize(I2.name,WIDE?16:14,C.w-12-rw-fx,sel,10),r.gear&&!I2.on?'#8a94c4':'#f4f6ff',null,sel);
     if(right) TS(right,C.x+C.w-5,C.y+15,13,r.gear?(I2.on?'#b8f0a0':'#ff9a8a'):'#ffe08a','right',true); });
-  unclip(m);
+  if(alb) drawAlbumWords();
+  unclip(m); if(alb) albumMore();
   if(t==='Lore'&&sys.loreSel) loreDetailText(P);
   if(t==='Items'&&sys.cat&&!R.rows.length) TS(catNow().none,P.x+P.w/2,P.y+pageRowsY()+42,fitSize(catNow().none,16,P.w-24,false,9),'#aab6e8','center');
   if(t==='Save') TS("Slot "+G.slot+" · Lv."+G.player.lv+" · "+G.coins+"c · "+SEASON_NAME[season()]+" Day "+G.day,P.x+P.w/2,saveFootY(P),17,'#c8d4ff','center'), saveFootWords(P);
@@ -1686,8 +1689,8 @@ function drawSysIn(){
       const tx=e.t+(e.party?" *":""); TS(tx,x,y,fitSize(tx,13,E.cw-8,false,10),e.party?'#ffe08a':'#c8f0b0'); });
     m.globalAlpha=1; unclip(m);
     if(E.L.some(e=>e.party)) TS("* for the whole party",P.x+P.w-18,E.y+16,12,'#ffe08a','right'); }
-  if(t!=='Party'&&t!=='Equip'&&sys.top>0) TS("▲",P.x+P.w-20,P.y+pageRowsY()-(two?9:4),14,'#c8d4ff','center');   /* (two columns: up clear of the top right cell's count) */
-  if(t!=='Party'&&t!=='Equip'&&sys.top+fit<(two?Math.ceil(R.rows.length/2):R.rows.length)) TS("▼",P.x+P.w-20,P.y+P.h-footH()-10,14,'#c8d4ff','center');
+  if(t!=='Party'&&t!=='Equip'&&!alb&&sys.top>0) TS("▲",P.x+P.w-20,P.y+pageRowsY()-(two?9:4),14,'#c8d4ff','center');   /* (two columns: up clear of the top right cell's count) */
+  if(t!=='Party'&&t!=='Equip'&&!alb&&sys.top+fit<(two?Math.ceil(R.rows.length/2):R.rows.length)) TS("▼",P.x+P.w-20,P.y+P.h-footH()-10,14,'#c8d4ff','center');
   if(footH()){ const fy=P.y+P.h-footH()-4;
     if(t==='Items'){ const r=sys.focus==='list'&&R.rows[sys.idx];
       if(r&&r.cat){ const w=r.cat.about; TS(w,P.x+P.w/2,fy+footH()/2+5,fitSize(w,wideUp(15,2),P.w-32,false,11),'#c8d4ff','center'); }

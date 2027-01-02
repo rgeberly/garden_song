@@ -85,6 +85,10 @@ def clips():
     SD=js('sundress','SD_ART'); grid('sundress',SD['map']); grid('sundressrun',SD['run'])
     grid('nb',js('nightbloom','NB_META')); grid('nbrun',js('nightbloom','NB_RUN_META')); grid('moves',js('moves','KAIT_MOVES'))
     grid('mapkick',js('mapkick','MAPKICK')); CB=js('coat_battle','CB_ART'); grid('coatkick',CB['kick'],'mapkickcoat')          # (her kick on the maps, everyday and in her coat)
+    for o,M in js('outfit_moves','OUTFIT_KICK').items():
+        if o!='bikini': grid('mapkick'+o,M)          # (and in her other outfits; and kneeling by Dizzy in each)
+    for o,M in js('outfit_moves','OUTFIT_KNEEL').items():
+        if o!='bikini': grid('coatkneel' if o=='coat' else 'kneel'+o,{**M,'rows':[{**r,'k':'kneel'} for r in M['rows']]},'kneel'+o)
     for st,M,im in (('batl',js('js/assets.js','BATL_META'),'battle.png'),('batlnb',js('nightbloom','NB_BATL_META'),'battle_nb.png'),('batlsundress',SD['battle'],'battle_sundress.png'),('coatbatl',CB['battle'],'battle_coat.png')):
         for r in M['rows']: C['%s/%s'%(st,r['name'])]=dict(set='batlcoat' if st=='coatbatl' else st,img=SP+im,loop=r['name'] in('stance','focus'),dir=2,f=[tuple(f) for f in r['f']])
     C['pose/stance']=dict(set='pose',img=SP+'pose.png',loop=False,dir=2,f=[(0,0,130,196,0,0)])
@@ -247,11 +251,11 @@ SD_HD=1.3
 # the friends: the hat on their stance (x,y,turn), the head's box there, the brim's width, how far off to look when lost
 FRIEND={'ivy':((12,-35,16),(3,-40,22,-25),14,70),'tiny':((19,-63,-8),(8,-68,37,-45),20,70),'tituba':((33,-73,-6),(16,-84,49,-50),19,70),
         'tex':((61,-79,2),(48,-84,76,-64),24,0),'dracula':((-6,-234,-3),(-25,-245,13,-207),38,70)}
-R_={'anim':17,'run':17,'sunday':17,'sundayrun':17,'sundayflute':17,'moves':17,'coat':17,'coatrun':17,'coatflute':17,'nb':16,'nbrun':16,'batl':19,'pose':19,'kaitlyn':19,'batlnb':22,'sundress':16,'sundressrun':16,'batlsundress':19*SD_HD,'mapkick':17,'coatkick':17,'coatbatl':17*SD_HD}
+R_={'anim':17,'run':17,'sunday':17,'sundayrun':17,'sundayflute':17,'moves':17,'coat':17,'coatrun':17,'coatflute':17,'nb':16,'nbrun':16,'batl':19,'pose':19,'kaitlyn':19,'batlnb':22,'sundress':16,'sundressrun':16,'batlsundress':19*SD_HD,'mapkick':17,'coatkick':17,'coatbatl':17*SD_HD,'mapkicksundress':16,'mapkicknb':16,'kneelsundress':16,'kneelnb':16,'kneelsunday':17,'coatkneel':17}
 WK,UP=2.2,0.3               # the brim's width and how high it sits over the head's middle, in head radiuses
 FOLK={"cap'n":(12.5,1),'chason':(13,1),'doc':(15,0),'dracula':(15,0),'ginger':(15,0),'docw':(15,0),'gingerw':(15,0),'lil':(13.5,1),'phil':(12.5,0),'ruby':(14,0),'scooter':(14,0),'lilw':(13.5,1),'philw':(13.5,1),'rubyw':(14.5,1),'scooterw':(14,1),"cap'nw":(13,1),'chasonw':(15,1)}    # (their head's radius, a cap to take off)
 # what's cut away above the brim's line as they're drawn (a hat or a bun of their own): [behind, before], in brim widths
-CUT={'coat':(0.8,1.2,0.12,0.07),'coatrun':(0.8,1.2,0.12,0.03),'coatflute':(0.8,1.2,0.12),'coatkick':(0.8,1.2,0.12,0.07),'coatbatl':(0.6,0.6,0.12),'nb':(0.8,0.8),'nbrun':(0.8,0.8),'batlnb':(0.8,0.4)}
+CUT={'coat':(0.8,1.2,0.12,0.07),'coatrun':(0.8,1.2,0.12,0.03),'coatflute':(0.8,1.2,0.12),'coatkick':(0.8,1.2,0.12,0.07),'coatkneel':(0.8,1.2,0.12,0.07),'mapkicknb':(0.8,0.8),'kneelnb':(0.8,0.8),'coatbatl':(0.6,0.6,0.12),'nb':(0.8,0.8),'nbrun':(0.8,0.8),'batlnb':(0.8,0.4)}
 LILS=('folk_lil','folk_lilw')          # (in winter her cap has a warm band under it, which stays: only the cap goes, billless)
 WCUT={'folk_philw':(0.55,1.1,0.12)}
 # (the winter caps, a beret, a flat cap and a beanie, go whole under it: how much further down it comes for that, by row)
@@ -373,8 +377,8 @@ def place(name,C):
         w=WK*R_[who]; F=capfit(c,who=='coatbatl'); fx,dy=(0,1) if who=='coatrun' and sl==2 else COAT[sl]; ang=np.median([f[2] for f in F if f])*(0.85 if who=='coatflute' else 0.62) if side else 4
         S=[f and (f[0]+side*fx,f[1]+dy,ang+((f[2]*0.62-ang)*0.5 if side and who!='coatflute' else 0),side>0) for f in F]; low=[i for i,f in enumerate(F) if not f]
     else:
-        r=R_[who]; w=WK*r; F=fit(c,r,'bun' if who in('nb','nbrun','batlnb') else 'hair'); cur=side
-        turns=who in('batl','batlnb','batlsundress','pose','kaitlyn','moves') or who.endswith('flute'); off=NB[sl] if who in('nb','nbrun') else (0,3) if who=='sundayflute' else (0,0)
+        r=R_[who]; w=WK*r; F=fit(c,r,'bun' if who in('nb','nbrun','batlnb','mapkicknb','kneelnb') else 'hair'); cur=side
+        turns=who in('batl','batlnb','batlsundress','pose','kaitlyn','moves') or who.endswith('flute'); off=NB[sl] if who in('nb','nbrun','mapkicknb','kneelnb') else (0,3) if who=='sundayflute' else (0,0)
         for i,f in enumerate(F):
             if not f: continue
             if turns and f[4]>60: cur=1 if f[3]>3 else -1 if f[3]<-3 else cur

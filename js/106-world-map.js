@@ -33,9 +33,9 @@ const WMAPW={
   handin:"I have what someone on the notice board wants.", hoa:"The HOA President wants to see me. The cottage by the road.", inspect:"The inspection.", lantern:"The old lantern, now the brambles are off it.", stairs:"The stairs under the graves.",
   well:"The old well.", ginger:"Ginger wrote. My flute!", parcel:"The parcel from the ship goes to Ginger.", films:n=>"Doc's missing "+(n>1?"these films":"this film")+".", hole:"The hole under the Heartwood.", boat:"Panama's boat, behind the falls."};
 /* pin x, y; its name's middle x, y */
-const WM_AT={garden:[640,560,640,636],town:[395,524,395,606],square:[262,500,250,552],bayside:[118,560,118,625],graveyard:[200,345,200,398],backlane:[392,380,392,432],mountain:[630,165,630,250],forest:[338,250,338,302],deepwoods:[315,160,315,205],den:[300,75,300,116],
+const WM_AT={garden:[640,560,640,636],town:[395,524,395,606],square:[262,500,250,552],orchard:[300,402,300,446],bayside:[118,560,118,625],graveyard:[200,345,200,398],backlane:[392,380,392,432],mountain:[630,165,630,250],forest:[338,250,338,302],deepwoods:[315,160,315,205],den:[300,75,300,116],
   trail:[835,595,835,650],swamp:[1045,480,1045,545],beach:[735,735,735,790],cove:[1010,715,1010,782],ship:[905,812,752,838]};
-const WM_LINKS=[['garden','town'],['garden','mountain'],['garden','trail'],['mountain','forest'],['forest','deepwoods'],['deepwoods','den'],['town','square'],['square','bayside'],['square','graveyard'],['graveyard','backlane'],['town','backlane'],['trail','beach'],['trail','swamp'],['swamp','cove'],['beach','cove']];
+const WM_LINKS=[['garden','town'],['garden','mountain'],['garden','trail'],['mountain','forest'],['forest','deepwoods'],['deepwoods','den'],['town','square'],['square','bayside'],['square','graveyard'],['square','orchard'],['graveyard','backlane'],['town','backlane'],['trail','beach'],['trail','swamp'],['swamp','cove'],['beach','cove']];
 const WM_IN={cafe:'town',music:'town',fishshop:'town',bar:'town',church:'square',clinic:'square',boutique:'beach',cabin:'mountain'};
 const WM_DUNG={well:'backlane',house:'backlane',ship:'ship',catacombs:'graveyard',roots:'garden',cave:'cove'};
 const wmOf=a=>WM_AT[a]?a:WM_IN[a]||(typeof HOMES!=='undefined'&&HOMES[a]?wmOf(HOMES[a].out):null)||(DUNGEON_PLACES[a]?WM_DUNG[dungOf(a)]:null), wmName=a=>a==='garden'?"The Garden":a==='ship'?"The Fermata":PLACES[a].name;
@@ -159,7 +159,7 @@ function wmSections(a){ const n=wmLevel(a), I=wmInside(a), C=WIN_TXT, H=WMAPW.he
 /* ---------- the sky's light, the weather and the water on it ---------- */
 /* lamps and windows, px of the painting as it came (1152 x 864), by place: lit after dark once she knows it */
 const WM_LAMPS={garden:[[625,555,9],[652,551,8]],town:[[330,488,9],[352,472,8],[412,470,9],[436,482,8],[322,512,8],[355,532,9],[428,515,9],[382,500,12]],square:[[222,478,9],[243,470,10],[276,466,8]],backlane:[[330,384,7],[368,357,7],[414,372,7]],
-  mountain:[[587,203,9]],swamp:[[1042,480,9]],beach:[[738,731,9]],cove:[],den:[],bayside:[[112,540,8]],graveyard:[[222,378,7]]};
+  mountain:[[690,277,8]],swamp:[[1042,480,9]],beach:[[738,731,9]],cove:[],den:[],bayside:[[112,540,8]],graveyard:[[222,378,7]]};
 function wmSky(R,s,dt){ const h=G.clock/60, t=tintAt(h), w=wx(), N=clamp((t.a-0.12)/0.4,0,1), dark=1-daylight();
   b.save(); b.beginPath(); b.roundRect(R.x,R.y,R.w,R.h,4); b.clip();
   wmWater(R,s,dark);

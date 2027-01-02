@@ -12,7 +12,7 @@
    stockings and boots; its flowers are as drawn unless dyed. Her sets: nb (standing and walking: NB_META, a walk row
    steps steps long), nbrun, batlnb (her battle rows: nbBatlRow, from 00-core.js's batlRow), konb (knocked out), ptnb (her portrait:
    every face of hers in the talk box, the menu and cut-ins while she wears it, as there's one picture: nbFaceFor).
-   Not in it: the opening's and the story's own moves (kneeling, planting: 66-kait-moves.js skip while it's on), and changing by the
+   Her kick on the map and her kneeling are 149-outfit-moves.js's. Not in it: planting and the other story moves, and changing by the
    pool, where she just stands till she's in her bikini (drawSwimChange).
    ================================================================ */
 const NB_OUTFIT='nightbloom';
@@ -71,7 +71,7 @@ if(typeof NB_PARTS!=='undefined'){
   NB_PARTS.forEach(p=>{ if(!DOLL_PARTS.includes(p)) DOLL_PARTS.push(p); });
   NB_ROWS.forEach(r=>{ WARDROBE_ROWS.push(r); STYLE_ROWS.push(r);
     r.opts.forEach(o=>{ const c=o.v||o.tint||r.def;                 /* (their Wardrobe items, as 35-boutique.js makes the others') */
-      GOODS[wardKey(r,o)]={name:o.name,value:0,kind:'wardrobe',col:c?'rgb('+c.join(',')+')':'#2a2830',flavor:o.flavor,pic:o.pic||r.base,tint:o.pic?null:(o.v||o.tint||null),ward:{row:r.k,id:o.id}}; }); });
+      GOODS[wardKey(r,o)]={name:o.name,value:0,kind:'wardrobe',col:c?'rgb('+c.join(',')+')':'#2a2830',flavor:o.flavor,pic:o.pic||r.base,tint:o.pic&&!(o.v&&o.pic==='nightbloom cheongsam')?null:(o.v||o.tint||null),ward:{row:r.k,id:o.id}}; }); });
   NB_KEYS.forEach(k=>{ STYLE_ONLY[k]=NB_USE; });
 }
 const nbSet=k=>NB_KEYS.includes(k)&&nbHas()&&!!NB_SETS[k];

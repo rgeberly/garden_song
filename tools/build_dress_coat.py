@@ -260,6 +260,9 @@ def main():
         fh.write('/* made by tools/build_dress_coat.py: Kaitlyn in her Sunday dress and her winter coat (js/77-sunday-dress.js, js/78-winter-coat.js): each one\'s map, run, flute, face and doll,\n   their parts maps (STYLE_SETS) and mixed pixels (NB_MIX) */\n')
         fh.write('const DC_ART=%s;\nif(typeof STYLE_PARTS!==\'undefined\'){ Object.assign(STYLE_SETS,%s); Object.assign(NB_MIX,%s); }\n' % (J(data), J(sets), J(mix)))
     print('wrote', OUT_JS)
+    if 'map' in want:
+        import steady_eyes
+        for key in who: steady_eyes.steady(key)          # (her eyes as she blinks)
 
 
 if __name__ == '__main__': main()

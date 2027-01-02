@@ -207,6 +207,11 @@ import bayside_map as BAYSIDE
 S['bayside'] = dict(folder='bayside', paint='bayside', seasons=None, hk=MC.SIZE['bayside'], margin=(0.11, 0.047), wired=BAYSIDE, exits=BAYSIDE.EXITS)
 
 
+# ---------- the old orchard (Jan 1, 2027: its data in orchard_map.py; asleep and woken, everything cut from each painting) ----------
+import orchard_map as ORCHARD
+S['orchard'] = dict(folder='orchard', paint='orchard_%s', seasons=ORCHARD.TAGS, one_wall=True, hk=MC.SIZE['orchard'], margin=(0.13, 0.05), wired=ORCHARD, exits=ORCHARD.EXITS)
+
+
 # the story's four dungeons (Dec 24): traced by hand as the den was, a file a dungeon with a class of tables for each place
 # (dungeon_places.py's Map says what's in one); a place not traced yet isn't here
 import dungeon_places as DP, importlib
@@ -496,6 +501,7 @@ def wired_props(D, pic, season):
         if n not in done: k = dict(k); k.pop('foot'); done[n] = LC.leaf([partial(pic, x) for x in D['seasons']], **k)
         L[n] = (W.LEAF[n]['foot'], done[n])
     for n, (f, pg, least) in getattr(W, 'INK', {}).items(): L[n] = (f, inked(a, pg, least))
+    for n, (f, cut_) in getattr(W, 'EACH', {}).items(): L[n] = (f, cut_(a, season))          # (cut afresh from every painting: the orchard's)
     for n, (f, reach, sure, least) in getattr(W, 'PLANTS', {}).items():
         if n not in done: a0 = pic((D['seasons'] or (None,))[0]) if a0 is None else a0; done[n] = planted(a0, reach, sure, least)
         L[n] = (f, done[n])
@@ -592,6 +598,7 @@ def wired(key, D, ss, pic, d):
         for i, (n, f, m) in enumerate(L): grp[m.box][m.m] = i + 1
         if chk: np.savez_compressed(os.path.join(chk, tag + '.npz'), walk=walk, grp=grp, names=np.array([n for n, f, m in L]), feet=np.array([float(f) for n, f, m in L]))
         name = tag + '_props'; sk = os.path.join(d if wr else chk or d, name + '_skirts.png')
+        if getattr(D['wired'], 'SHEER', None): cv2.imwrite(os.path.join(d if wr else chk or d, name + '_sheer.png'), D['wired'].SHEER(a, s))          # (how solid each px is: its chicken wire)
         if (wr and not bad) or chk or '--skirts' in sys.argv: skirts(whole, grp, walk, D['hk'], ME.AREAS[key]['game']['w'], sk)
         if '--skirts' in sys.argv: continue
         if wr and not bad and put(name + '.png', np.dstack([a, np.where(grp > 0, 255, 0).astype(np.uint8)])):

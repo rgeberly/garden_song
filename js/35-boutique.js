@@ -154,7 +154,7 @@ function dollLoad(){
   return false;
 }
 /* sRGB <-> Lab (D65), Lab's a and b in the same units as OpenCV's 8-bit ones */
-const lin=c=>{ c/=255; return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4); };
+const LIN_T=Float64Array.from({length:256},(_,i)=>{ const c=i/255; return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4); }), lin=c=>LIN_T[c]!==undefined?LIN_T[c]:(c/=255)<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);      /* (a table: whole numbers 0 to 255 nearly always) */
 const unlin=c=>{ const v=c<=0.0031308?12.92*c:1.055*Math.pow(c,1/2.4)-0.055; return Math.max(0,Math.min(255,Math.round(v*255))); };
 const fLab=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116, fInv=t=>{ const c=t*t*t; return c>0.008856?c:(t-16/116)/7.787; };
 function toLab(r,g,b){ r=lin(r); g=lin(g); b=lin(b);
@@ -286,7 +286,7 @@ function dollPtBikini(sel){
   go();
 }
 /* ---------- a Wardrobe item's icon: its own picture, or its row's recoloured (36-style.js's way, in Lab) ---------- */
-const WARD_ICON={};
+const WARD_ICON={}, ICON_PRINT=3;                          /* (how many of the picture's widths tall she'd be: how big a print looks on it) */
 /* (not goods, just an icon: the Tipsy Toad's green chartreuse, the wine bottle in green till it has its own picture) */
 const ICON_ONLY={chartreuse:{tint:[150,196,44],pic:'elderberry wine',label:[0.1,0.5,0.9,0.86]}};
 function wardIcon(k){
@@ -295,10 +295,13 @@ function wardIcon(k){
   const r=typeof SHOP_ART!=='undefined'&&SHOP_ART[g.pic], img=shopArtImg(); if(!r||!img) return null;
   const [sx,sy,w,h]=r, cv=document.createElement('canvas'); cv.width=w; cv.height=h; const c=cv.getContext('2d');
   c.drawImage(img,sx,sy,w,h,0,0,w,h); const D=c.getImageData(0,0,w,h), d=D.data, L=[]; let sL=0,sa=0,sb=0;
-  for(let i=0;i<w*h;i++){ if(d[i*4+3]<20) continue; const l=toLab(d[i*4],d[i*4+1],d[i*4+2]); if(Math.hypot(l[1],l[2])<12&&g.pic!=='white undershirt'&&g.pic!=='white sunglasses') continue;
+  for(let i=0;i<w*h;i++){ if(d[i*4+3]<20) continue; const l=toLab(d[i*4],d[i*4+1],d[i*4+2]); if(Math.hypot(l[1],l[2])<12&&g.pic!=='nightbloom cheongsam'&&!['white undershirt','white sunglasses','white tights'].includes(g.pic)) continue;
+    if(g.pic==='nightbloom cheongsam'){ if(l[0]<4||l[0]>62||Math.hypot(l[1],l[2])>13) continue; } else      /* (black silk: its greys are the cloth, not its gold or sash) */
     if(l[0]<14||g.pic==='sunflower sundress'&&l[2]>-3) continue; L.push(i,l); sL+=l[0]; sa+=l[1]; sb+=l[2]; }      /* (its coloured part: not its outline, nor white bits unless it's white) */
-  const n=L.length/2;
-  if(n){ const m=[sL/n,sa/n,sb/n], t=toLab(...g.tint);
+  const n=L.length/2, pt=g.ward&&(styleRowOf(g.ward.row)||{opts:[]}).opts.find(o=>o.id===g.ward.id), pv=pt&&pt.v&&(pt.v.print||pt.v.pat)?pt.v:null;      /* (a patterned bikini: its own print over the picture, Jan 1) */
+  if(pv&&pv.print&&!(BK_PRINTS[pv.print]||{}).data){ printsLoad(); return null; }
+  if(n&&pv){ const at=[], labs=[]; for(let j=0;j<L.length;j+=2){ at.push(L[j]); labs.push(L[j+1]); } const paint=bikiniPaint(pv,w*ICON_PRINT,labs); at.forEach((i,j)=>{ const q=paint(i%w-w/2,((i/w)|0)-h/2,labs[j]); d[i*4]=q[0]; d[i*4+1]=q[1]; d[i*4+2]=q[2]; }); }
+  else if(n){ const m=[sL/n,sa/n,sb/n], t=toLab(...g.tint);
     for(let j=0;j<L.length;j+=2){ const i=L[j], p=L[j+1], q=fromLab(t[0]+(p[0]-m[0]),t[1]+(p[1]-m[1])*0.25,t[2]+(p[2]-m[2])*0.25); d[i*4]=q[0]; d[i*4+1]=q[1]; d[i*4+2]=q[2]; } }
   c.putImageData(D,0,0);
   if(g.label){ const [x0,y0,x1,y1]=g.label.map((v,i)=>Math.round(v*(i%2?h:w))), lw=x1-x0, lh=y1-y0, u=Math.max(1,Math.round(lw/12)), mx=x0+Math.round(lw/2), my=y0+Math.round(lh/2);   /* (its own label over the borrowed bottle's: a monk's cross) */
@@ -318,7 +321,7 @@ let boutique=null;
 const DOLL_OUTFITS=[{k:'everyday',name:"Everyday",pic:'body'},{k:'nightbloom',name:"Nightbloom",pic:'nb',shown:()=>typeof nbOwned==='function'&&nbOwned()},
   {k:'sunday',name:"Sunday Dress",pic:'sunday',shown:()=>dcOwned('sunday')},{k:'coat',name:"Winter Coat",pic:'coat',shown:()=>dcOwned('coat')},{k:'sundress',name:"Sundress",pic:'sundress',shown:()=>dcOwned('sundress')},{k:'bikini',name:"Bikini",pic:'bikini',shown:()=>BIKINI_LOOKS()&&boutique&&boutique.where==='boutique'}];
 const dollOutfits=()=>DOLL_OUTFITS.filter(o=>!o.shown||o.shown());
-const dollOutfit=()=>{ const L=dollOutfits(); return L[Math.min(boutique&&boutique.outfit||0,L.length-1)]; };
+const dollOutfit=()=>{ if(boutique&&boutique.tryK) return DOLL_OUTFITS.find(o=>o.k===boutique.tryK)||DOLL_OUTFITS[0];      /* (tried on in a shop, hers or not: 150-try-on.js) */ const L=dollOutfits(); return L[Math.min(boutique&&boutique.outfit||0,L.length-1)]; };
 /* the doll's in her bikini: the outfit picked in the Wardrobe; in the Makeover, the one she has on */
 const dollInBikini=()=>!!boutique&&!!DOLL.bikini&&(boutique.mode==='makeover'?!!G.suit:dollOutfit().pic==='bikini');
 const OUTFIT_ROW={k:'_outfit',name:"Outfit"};
@@ -457,7 +460,7 @@ function drawBoutique(dt){
    room out and in instead. She can't be moved meanwhile, and the clock waits. A spot's path is her place
    (not her feet in a place; her feet at home), clip: she's drawn only on that side of x while in it. ---- */
 const CHANGE_MIN=1200, CHANGE_MAX=20000, FADE_MS=450, POSE_FRAME_MS=64;
-const CHANGE_SETS=()=>typeof STYLE_MAP!=='undefined'?STYLE_MAP.concat(STYLE_REST,['bikinirun'],Object.keys(STYLE_SETS).filter(k=>/^face:/.test(k)),G.suit?['batlbikini','kobikini','ptbikinibattle']:[],typeof nbWorn==='function'&&nbWorn()?nbSets():[],dcSets()):[];   /* (everything, her faces and bikini run too: nothing plain after) */
+const CHANGE_SETS=()=>typeof STYLE_MAP!=='undefined'?STYLE_MAP.concat(G.suit?STYLE_REST.concat(['bikinirun']):STYLE_REST.filter(k=>!/bikini/.test(k)),Object.keys(STYLE_SETS).filter(k=>/^face:/.test(k)),G.suit?['batlbikini','kobikini','ptbikinibattle']:[],typeof nbWorn==='function'&&nbWorn()?nbSets():[],dcSets()):[];   /* (everything, her faces too: nothing plain after; her bikini's big ones only when she's in it, else they're made as she changes for a swim: suitSetsReady) */
 const CHANGE_SPOTS={boutique:{out:{x:190,y:252},door:{x:190,y:232},hide:{x:132,y:232},clipX:170,front:250},
   home:{out:{x:246,y:350},hide:{x:150,y:384},clipX:null,face:6,direct:true}};   /* (at home: straight to the armoire, all the way behind the hutch, so none of her shows; its doors open, she changes, they shut, out she walks: the user, Dec 21) */
 /* her pose as she comes out: in her bikini her getting-ready frames 34-64, else her done-swimming 50-64 */

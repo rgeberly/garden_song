@@ -5,7 +5,7 @@
      match being fought, B.jr.n, or the best she's had: its hp, atk, acts and skills are getters). It's sparring: whoever's hurt, down or out of MP is
      as they were before it (B.jr.snap), won, lost or walked away from, and no coins are lost. Prizes: JR_PRIZE.
    PANAMA JR. JR. (panjrjr), the same but smaller: this game's liquid metal. On the map wherever Bingbong is, one time in eight instead of him
-     (JRJR_P, 60-new-pests.js); he runs quicker and for longer than Bingbong (shyAs), but not as quick as she runs. Worth three levels.
+     (JRJR_P, 60-new-pests.js); he runs quicker and for longer than Bingbong (shyAs), but not as quick as she runs. Worth a level and a half (it was three till Jan 1, 2027).
    Neither of them ever speaks. What they are is never explained. Every word: JRW, and PESTS' own; all first drafts, to edit.
    Saved: G.story.jr {won: matches won, day: the last day they sparred}, G.story.jrjr (she's fought the little one).
    Their pictures are AutoSprite's, animated from the user's pick of design (Dec 24; enemies/panama jr/); the little one uses his.
@@ -33,7 +33,7 @@ PESTS.panjr={name:"Panama Jr.",proper:true, get hp(){ return jrAs().hp; },get at
   def:9,agi:15,xp:1700,coin:0,min:1,col:'#f0b830',lv:JR_READY,where:'',boss:true,few:true,canFlee:0.95,takes:['bound'],slips:2,shrugs:"He's a pineapple.",hello:'panjr_hello',
   intro:"Panama Jr. climbs down off the cart.",noFlee:"",outro:"",about:"Forty rings, one smile, and no known weaknesses. He watches the shop at night.",
   get skills(){ const L=jrAs().moves; return JR_MOVES.filter(s=>L.includes(s.name)); }};
-PESTS.panjrjr={name:"Panama Jr. Jr.",proper:true, hp:20,atk:22,def:4,agi:66,xp:1,coin:4,min:1,col:'#f0b830',lv:31,where:'any',tiny:true,runs:[0.5,0.65],level:3,shy:true,dodge:0.45,noChamp:true,size:0.78,hello:'panjr_hello',
+PESTS.panjrjr={name:"Panama Jr. Jr.",proper:true, hp:20,atk:22,def:4,agi:66,xp:1,coin:4,min:1,col:'#f0b830',lv:31,where:'any',tiny:true,runs:[0.5,0.65],level:1.5,shy:true,dodge:0.45,noChamp:true,size:0.78,hello:'panjr_hello',
   shyAs:{sees:185,safe:320,pace:1.82,puff:8000,rest:1800}, cheer:["JR. JR.!",'#ffc21e','#3a2204'],
   about:"The same smile, but further down. He has somewhere to be.",skills:[
     {name:"Tinier Kick",kind:'hit',pow:0.5,w:2,fx:'bash',atk:'attack'},
